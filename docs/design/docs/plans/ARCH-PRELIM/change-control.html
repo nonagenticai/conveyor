@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRELIM — change control · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRELIM/change-control.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-prelim--change-control">ARCH-PRELIM — change control</h1>
+<p>The baseline this document controls is the ARCH-PRELIM scope baseline, which is <strong>not yet approved</strong>: <code>baselines.list</code> returns <code>items: []</code>, <code>pm.get.baselines</code> is <code>[]</code>, and <code>projects.get.meta.measured_status</code> is <code>proposed</code> (read 2026-12-28). Until a baseline is approved, a change is recorded against the plan and the live project row; no change request is invented here.</p>
+<h2 id="change-requests">Change requests</h2>
+<p>A change request carries the identifier <code>CR-&lt;KEY&gt;-nnn</code>, the affected baseline item, the cause, the proposal, the impact and the requested decider. A change after the delivery contract is approved is a new contract version and re-opens the design gate and the Phase-G review. An approved baseline is immutable: a scope, schedule or cost change is a change request, never an edit in place.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Request</th>
+<th>Cause</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CR-A4-01</td>
+<td>Programme re-baseline accepted: record the A3 re-derived plan, sequence, architecture contracts, WBS skeleton and scope baselines; authorise tranche 0 only on the accepted baseline</td>
+<td>2026-12-25 evidence audit; A1–A3 re-derived plan</td>
+<td>Prepared in <code>docs/plans/architecture/a4-acceptance-dossier.md</code> §3; owner acceptance unsigned (<code>docs/plans/architecture/a4-owner-decision-request-2026-12-26.md</code> front-matter: "acceptance unsigned")</td>
+</tr>
+</tbody>
+</table>
+<p>No ARCH-PRELIM-specific change request row was read back from the live record in this session. The A3 plan entry for ARCH-PRELIM carries <code>disposition: re-baselined</code> and <code>tranche_before: 17</code> with <code>meta.tranche: 0</code>; owner decision OD-27 (2026-12-27) confirms the five ARCH-* projects in tranche 0 (<code>docs/plans/architecture/owner-decisions-2026-12-27.md</code>).</p>
+<h2 id="impact-of-cr-a4-01-on-arch-prelim">Impact of CR-A4-01 on ARCH-PRELIM</h2>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Impact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Scope</td>
+<td>ARCH-PRELIM is re-baselined to tranche 0, capability C-02, requirement RQ-02, 18 declared outputs, mandatory artefacts <code>principles_catalog</code>, <code>principle_derivation</code>, <code>principle_realization</code> (A3 plan entry)</td>
+</tr>
+<tr>
+<td>Schedule</td>
+<td>Tranche 0 placement; the live WBS remains 17 <code>open</code> nodes pending acceptance</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td>No cost baseline exists to change; <code>baselines.list</code> is empty</td>
+</tr>
+<tr>
+<td>Contract</td>
+<td>No contract version changes: the four live contracts stay as read back; the draft preliminary SoAW <code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code> remains <code>draft</code></td>
+</tr>
+<tr>
+<td>Record</td>
+<td><code>measured_status: proposed</code> until the acceptance is recorded; <code>charter_asset_id: null</code>, <code>gates: []</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="change-rule">Change rule</h2>
+<ol type="1">
+<li>A scope change is a change request plus a new contract version; the approved body is immutable and the change re-opens the Phase-A gate.</li>
+<li>A deviation accepted under a compliance review is a waiver under the governance baseline, not a scope change (<code>docs/plans/architecture/preliminary/governance-baseline.md</code> §4).</li>
+<li>No session approves its own change; the owner or the Board decides and the decision is recorded in the live record.</li>
+<li>A record without a named decider and date is <code>pending</code>, never approved.</li>
+</ol>
+<h2 id="links">Links</h2>
+<ul>
+<li>WBS, baseline and registers: <code>docs/plans/ARCH-PRELIM/project-wbs-baseline-registers.md</code></li>
+<li>A3 plan: <code>docs/plans/architecture/a3-remediation-plan.json</code></li>
+<li>A4 dossier: <code>docs/plans/architecture/a4-acceptance-dossier.md</code></li>
+<li>Owner decisions: <code>docs/plans/architecture/owner-decisions-2026-12-27.md</code></li>
+<li>Delivery contract: <code>docs/plans/ARCH-PRELIM/delivery-contract.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRELIM/change-control.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

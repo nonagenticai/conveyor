@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>CONTENT — Content production — Change control · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/CONTENT/change-control.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="content--content-production--change-control">CONTENT — Content production — Change control</h1>
+<h2 id="state">State</h2>
+<p>No approved scope baseline exists on the live record (<code>baselines.list</code> returns 0 rows), so no change request can yet be raised against a baseline for CONTENT. <code>changes.request</code> requires an approved scope baseline; the change gate is not reachable until #3896 records the baseline.</p>
+<h2 id="recorded-changes-and-dispositions">Recorded changes and dispositions</h2>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Source</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A3 re-baseline: project moved from tranche 15 to tranche 0</td>
+<td><code>docs/plans/architecture/a3-remediation-plan.json</code> (<code>disposition: re-baselined</code>)</td>
+<td>recorded in the plan; live baseline not approved</td>
+</tr>
+<tr>
+<td>Scope baseline draft: requirements CON-01, RQ-08, deliverable <code>724327ce-b3e2-56ed-83fc-be2c8f937d8f</code>, 18 declared outputs</td>
+<td>A3 plan project <code>01a289d0-b16c-77b5-adc0-faad7e8b5ead</code></td>
+<td>draft; approval pending #3896</td>
+</tr>
+<tr>
+<td>Tranche-15 exit text names CONTENT</td>
+<td>absorbed slice #3896 (<code>seed/programme-definition.json</code>)</td>
+<td>merged into the carrier branch</td>
+</tr>
+<tr>
+<td>CONTENT.10 bound to <code>content_wp4.sh contentwp4.10</code></td>
+<td>absorbed slice #3897</td>
+<td>merged into the carrier branch; kept in the manifest and proof harness</td>
+</tr>
+<tr>
+<td>CONTENT.4–13 bound to offline harnesses; evidence_class behavioural; scope map</td>
+<td>this delivery</td>
+<td>in the carrier branch</td>
+</tr>
+</tbody>
+</table>
+<h2 id="control">Control</h2>
+<p>Any change to scope, schedule or cost after the baseline is approved is raised as a <code>change</code> register row on the approved scope baseline and decided at its gate. Changes to the content contract go through <code>docs/plans/content-production.md</code> and the design pack; changes to the architecture register go through <code>docs/architecture/content/manifest.json</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/CONTENT/change-control.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

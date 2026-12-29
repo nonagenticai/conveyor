@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-BIZ — Architecture analysis · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-BIZ/architecture-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-biz--architecture-analysis">ARCH-BIZ — Architecture analysis</h1>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>ARCH-BIZ is the Phase B (Business Architecture) slice of the programme's C-02 Enterprise architecture design (ADM) capability, at ADM phase b and plateau hld (draft contract <code>01a2b65a-76f8-77e2-9f3b-baf83ce988de</code>, body <code>adm_phase: b</code>, <code>plateau: hld</code>). It owns no application-service, component, interface or data subject. Its mandatory artefact is <code>business_capability_map</code>; its requirement is RQ-02 (Typed ADM artefacts and phase gates, D63).</p>
+<h2 id="source-architecture">Source architecture</h2>
+<p>The Phase B content is the owner-decided 2026-12-19 baseline in <code>docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md</code>: 21 active canonical capabilities C-01…C-10 and C-12…C-22 over 7 domains (C-11 Sales deferred), value streams VS-01…03, stages ST-01…14 (ST-14 deferred), business services BS-01…22, functions, processes, objects, contracts and measures; the RACI baseline is <code>docs/architecture/programme/models/business_layer_raci.json</code> (<code>business-layer-raci/v1</code>). The offline model and its views live in <code>docs/architecture/conveyor-strategy/</code> and are checked by <code>scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY</code>.</p>
+<h2 id="typed-artefacts-on-the-live-record-read-2026-12-28">Typed artefacts on the live record (read 2026-12-28)</h2>
+<p><code>architecture.artifacts_list</code> returns 5 approved <code>architecture_artifact</code> rows, all version 2, all <code>model_binding: unbacked</code>, all <code>contract_id: null</code>, authored by <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> and reviewed by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> on 2026-12-25:</p>
+<table>
+<thead>
+<tr>
+<th>id</th>
+<th>type</th>
+<th>phase</th>
+<th>title</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a2ac6a-f663-793b-9315-e2577f130dbf</code></td>
+<td>business_capability_map (diagram)</td>
+<td>b</td>
+<td>Conveyor — Business Capability Map (Phase B, HLD)</td>
+</tr>
+<tr>
+<td><code>01a2ac6b-3c66-7bcf-b920-7f5e6453b8a9</code></td>
+<td>business_footprint (diagram)</td>
+<td>b</td>
+<td>Conveyor — Business Footprint (Phase B, HLD)</td>
+</tr>
+<tr>
+<td><code>01a2ac6b-822e-7e03-bdd1-5b394368086c</code></td>
+<td>functional_decomposition (diagram)</td>
+<td>b</td>
+<td>Conveyor — Functional Decomposition (Phase B, HLD)</td>
+</tr>
+<tr>
+<td><code>01a2ac6b-cb23-70cb-af8d-105dd2f4e7d1</code></td>
+<td>value_stream_stages (diagram)</td>
+<td>b</td>
+<td>Conveyor — Value Stream Stages (Phase B, HLD)</td>
+</tr>
+<tr>
+<td><code>01a2ab4e-2e80-7f56-b458-6ebe592b8ca8</code></td>
+<td>implementation_migration_plan (catalog)</td>
+<td>f</td>
+<td>Conveyor — Implementation and Migration Plan (Phase F, HLD)</td>
+</tr>
+</tbody>
+</table>
+<p>Each row carries a composed document id (for example <code>01a2ac6a-e5a9-7107-b2e8-b129fd09abca</code> for the capability map) and <code>change_initiative</code> "T17 — Architecture buildout (conveyor#3151); ADM phase content live act".</p>
+<h2 id="typed-artefact-package">Typed artefact package</h2>
+<p><code>docs/architecture/arch-biz/manifest.json</code> (<code>model-artefacts/v1</code>, <code>project_key</code> ARCH-BIZ, <code>project_id</code> <code>01a29282-a9f9-7212-8798-0311e8be4fc7</code>, order 60) binds one model (<code>models/business_hld.archimate.json</code>) to five artefact files: <code>business_capability_map.json</code>, <code>business_footprint.json</code>, <code>actor_role_process.json</code>, <code>functional_decomposition.json</code>, <code>value_stream_stages.json</code>. The manifest declares no UML or BPMN requirement.</p>
+<h2 id="analysis">Analysis</h2>
+<ul>
+<li>The mandatory <code>business_capability_map</code> is approved on the live record as <code>01a2ac6a-f663-793b-9315-e2577f130dbf</code>; its scope names 21 active capability entries.</li>
+<li>The Phase B diagram rows exist as live approved artefacts, but every row is <code>unbacked</code> (no published model binding) and references no contract; <code>architecture.reviews_list</code> is empty.</li>
+<li><code>verify-project.py --project ARCH-BIZ</code> reports 13 checks, 9 failures: no baseline, no live board-approved delivery contract, no Phase-G review, zero WSJF inputs on 9 WBS nodes, no demo credit, 8 open mandatory artefact packages, 8 unresolved P0/P1 rework packages, and scope coverage blocked by the absent approved baseline (receipt stale against snapshot <code>3d38a377cf71</code>).</li>
+</ul>
+<h2 id="acceptance-analysis">Acceptance analysis</h2>
+<p>The acceptance manifest <code>acceptance/programme/ARCH-BIZ.toml</code> binds 4 behavioural scenarios to <code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code>: ARCHBIZ.1 (business layer catalogue and matrix agree with the Phase B model), ARCHBIZ.2 (a draft or stale model binding is refused and writes no row), ARCHBIZ.3 (capability catalogue and domain vocabulary served from the database), ARCHBIZ.4 (ADM phase coverage: Phase D technology baseline/target and technology_standards).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-BIZ/architecture-analysis.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

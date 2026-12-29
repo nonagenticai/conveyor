@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Wave 8 — the execution and settings floors act on their records — unit #2396 evidence · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/walk-wave8-actions.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="wave-8--the-execution-and-settings-floors-act-on-their-records--unit-2396-evidence">Wave 8 — the execution and settings floors act on their records — unit #2396 evidence</h1>
+<p>Code head of record: <code>issue/2396-wave8-actions@685bd1f872</code> (the renderer fix <code>39373fede7</code> and the contract corrections <code>9da5abaff2</code>, refreshed evidence <code>b7e66007d8</code>; earlier lane commits that repaired the then-red main ledgers were superseded when main's own green ledger was merged through <code>origin/main@5a1b6912f2</code>; the final lane diff is 7 files). Baseline <code>origin/main@08a4d91c1a</code>. Scenario ids <code>W8.1</code>–<code>W8.4</code> in the unit issue. Parity: <code>apps/walk/src/destinations/{execution,meetings,runs,approvals,settings,programme,validation,platform,search}.js</code> at <code>origin/main</code>.</p>
+<h2 id="the-gap-measured">The gap, measured</h2>
+<p>The execution, meetings, runs, approvals and settings routes carried reads and a single <code>write</code> only. A run could not be stopped or nudged from <code>/execution</code>, nor cancelled from its queue row; a meeting could not be opened, closed or given a position from its detail; an approval could not be requested or decided from its row; the sole-holder waiver had no control; and the settings admin/members/roles/services controls (audit log, licence, billing summaries, invites, member role/remove, role policy, service endpoints and their test) were absent.</p>
+<h2 id="the-change">The change</h2>
+<ul>
+<li><strong><code>data/screens.json</code></strong> — 19 screen actions and 6 row actions across the wave's 13 routes, none of them destructive:
+<ul>
+<li><code>/execution</code>: adds the <code>presence.list</code> read at index 3 (Agent/Run/Card/Executor/Status/ Working/Started/Lease until); actions <code>runs.cancel</code> "Stop run" (input <code>{"id": "@0:/items/0/id"}</code>) and <code>runs.nudge</code> "Nudge run" (input <code>{"run_id": "@0:/items/0/id"}</code>).</li>
+<li><code>/meetings/:id</code>: actions <code>meetings.open</code> "Open meeting", <code>meetings.close</code> "Close meeting" and <code>meetings.position</code> "Record position", all prefilled with <code>{"meeting_id": "$id"}</code>; the existing write <code>meetings.open</code> stays. <code>/meetings</code> stays action-less.</li>
+<li><code>/runs</code>: row action <code>runs.cancel</code> "Cancel run" on <code>runs.list</code>, field <code>id</code>, key <code>id</code>, input <code>{}</code>, no <code>if_match_key</code>.</li>
+<li><code>/approvals</code>: action <code>approvals.request</code> "Request an approval"; row actions on <code>approvals.list</code> — <code>approvals.decide</code> "Approve" (<code>decision: "approve"</code>) and "Reject" (<code>decision: "reject"</code>), field <code>id</code>, key <code>approval_id</code>; and on <code>approval_policies.list</code> — <code>approval_policies.set</code> "Record the sole-holder waiver", field <code>action</code>, key <code>action</code>, input <code>{"approval": "required", "self_approval": "allowed"}</code>. The existing write <code>approvals.decide</code> stays.</li>
+<li><code>/settings/admin</code>: actions <code>tenants.update_settings</code> "Update settings" (input <code>{"settings": "@0:/settings"}</code>, <code>if_match_key: "version"</code>), <code>audit.list</code> "Audit log", <code>licences.get</code> "Licence", <code>billing.summary</code> "Billing summary", <code>billing.rollup</code> "Billing rollup"; the existing write stays.</li>
+<li><code>/settings/members</code>: actions <code>invites.create</code> "Invite a member", <code>invites.list</code> "Invitations", <code>invites.revoke</code> "Revoke an invitation"; row actions on <code>members.list</code> — <code>members.set_role</code> "Change role" (field <code>user_id</code>, key <code>user_id</code>, <code>if_match_key: "version"</code>, <code>prefill_from_row: [["role", "role"]]</code>) and <code>members.remove</code> "Remove" (field <code>user_id</code>, key <code>user_id</code>). The existing write <code>members.set_role</code> stays.</li>
+<li><code>/settings/roles</code>: actions <code>roles.policy_set</code> "Set the policy" and <code>roles.policy_reset</code> "Reset the policy"; the existing write stays.</li>
+<li><code>/settings/services</code>: actions <code>service_endpoint.set</code> "Register an endpoint", <code>service_endpoint.delete</code> "Remove the endpoint" and the <code>service_endpoint.test</code> "Test" probe; the probe is a screen action whose schema form collects <code>service</code> (the read's <code>{services: [...]}</code> wrapper cannot key a row action — see the boundaries); the existing write stays.</li>
+<li><code>/programme</code>, <code>/validation</code>, <code>/platform</code> and <code>/search</code> declare no actions.</li>
+</ul></li>
+<li><strong><code>tests/wave8_catalog.rs</code></strong> — eight focused tests and the W8.1 acceptance node <code>the_execution_and_settings_surfaces_parse_in_parity_order</code>: the routes, read indices, labels, inputs, row-action keys, that no wave-8 action is destructive, and that only <code>tenants.update_settings</code> and <code>members.set_role</code> declare an <code>if_match_key</code> (<code>version</code>).</li>
+<li><strong><code>e2e/wave8.spec.ts</code></strong> — W8.2–W8.4; <code>playwright.config.ts</code>'s interaction regex includes <code>wave8</code>.</li>
+<li><strong><code>crates/walk-game/src/destinations/screen.rs</code></strong> — <code>prefill_initial</code> seeds a resolved non-string prefill as its JSON text (strings pass through, null seeds nothing), as the board sheet's row prefill already does; <code>/settings/admin</code>'s <code>tenants.update_settings</code> object prefill (<code>@0:/settings</code>) now fills the required Settings JSON editor (parity <code>JSON.stringify(tenant.settings)</code>), with a unit test.</li>
+<li><strong><code>scripts/ci/tests/walk_wave8_e2e.sh</code></strong> — the scenario attestation's offline harness for W8.2–W8.4: each tagged spec test exists, is not skipped or focused, is selected by the interaction project, and carries its scenario's assertions (runs.cancel id, no If-Match and no approval id; withheld control; zero <code>/api</code> requests), printing <code>ok: W8.x</code>.</li>
+</ul>
+<h2 id="acceptance-routes-scenario-attestation">Acceptance routes (scenario attestation)</h2>
+<ul>
+<li><strong>W8.1</strong> — <code>crates/walk-game/tests/wave8_catalog.rs::the_execution_and_settings_surfaces_parse_in_parity_order</code>: the nextest node in the <code>checks-shard</code> JUnit corpus (<code>walk-game::wave8_catalog</code>).</li>
+<li><strong>W8.2–W8.4</strong> — <code>bash scripts/ci/tests/walk_wave8_e2e.sh W8.x</code>: the bounded offline harness printing <code>ok: W8.x</code>; the browser run is the <code>bevy.yml</code> interaction dispatch recorded below.</li>
+</ul>
+<h2 id="the-server-contract-measured-at-originmain-issue-correction-recorded-2026-12-14">The server contract measured at <code>origin/main</code> (issue correction recorded 2026-12-14)</h2>
+<p>The file's W8.1/W8.2 said <code>runs.cancel</code> sends <code>If-Match: 4</code> from the run row's <code>version</code>. The handlers say otherwise, and the issue body was corrected to the measured contract:</p>
+<ul>
+<li><code>runs.cancel</code>, <code>runs.nudge</code>, <code>approvals.decide</code>, <code>approvals.request</code>, <code>approval_policies.set</code>, <code>invites.*</code>, <code>members.remove</code>, <code>roles.policy_*</code>, <code>service_endpoint.*</code>, <code>meetings.close</code>, <code>meetings.position</code>, <code>meetings.open</code> and <code>runs.cancel</code> are state-guarded: none calls <code>require_precondition_with</code> (<code>crates/actions/src/control/runs.rs</code> and the family files), and only <code>tenants.update_settings</code> and <code>members.set_role</code> refuse without <code>ctx.version</code>. The wave's row actions therefore send no <code>If-Match</code>. (<code>meetings.open</code> forwards an <em>optional</em> <code>ctx.version</code> to <code>store::meetings::open_tx</code>; the catalog declares no <code>if_match_key</code> because the parity control sends none and the handler requires none.)</li>
+<li><strong><code>tenants.update_settings</code></strong> (<code>crates/actions/src/handlers.rs:436</code>) and <strong><code>members.set_role</code></strong> (<code>handlers.rs:547</code>) require <code>If-Match</code>: both refuse with <code>precondition</code> when <code>ctx.version</code> is absent and compare it to the row's <code>version</code> (<code>TenantView.version</code>, <code>MemberView.version</code>). They are the only wave-8 catalog entries with <code>if_match_key: "version"</code>.</li>
+<li><code>presence.list</code> returns <code>{long_running_after_s, items}</code> — a read, so it joins the <code>/execution</code> reads at index 3.</li>
+<li><code>approval_policies.set</code>'s input is <code>{action, approval, self_approval}</code> (<code>approval</code> is <code>required|waived</code>, <code>self_approval</code> is <code>forbidden|allowed</code>); the waiver row action fixes <code>approval: "required", self_approval: "allowed"</code> and fills <code>action</code> from the row.</li>
+<li><code>approvals.decide</code> takes <code>{approval_id, decision}</code>; the two row actions fill <code>approval_id</code> from the row's <code>id</code> and fix <code>decision</code> to <code>approve</code> / <code>reject</code>.</li>
+<li><code>members.set_role</code> takes <code>{user_id, role}</code> and its row action fills both from the member row; <code>runs.cancel</code> takes <code>{id}</code>; <code>service_endpoint.test</code> takes <code>{service}</code>.</li>
+<li><strong>No wave-8 handler is destructive.</strong> Every one declares <code>effect = "write"</code> (the probes <code>"read"</code>) with <code>confirm = "none"</code>; the manifest's <code>effect</code> decides the confirmation (<code>docs/design/GEMBA-WALK-ECS.md</code>: "the server's gate is the only gate") and parity derives destructive from <code>describe.effect === "destructive"</code> (<code>apps/walk/src/shell/shell.js</code>), false for all of them. The walk ORs the catalog <code>destructive</code> with the served effect (<code>crates/walk-game/src/destinations/state.rs</code>), so a catalog <code>true</code> here would demand an approval id the server ignores and the API parses as a uuid (<code>crates/api/src/actions.rs:parse_body</code>). The catalog marks none of the wave's entries destructive.</li>
+<li><code>service_endpoint.list</code> outputs <code>{"services": [...]}</code> (<code>ServiceEndpointListOut</code>), while <code>screens::rows</code> unwraps only <code>items</code>, a bare array or a single object: the read renders the wrapper row, and a row action keyed off it finds no <code>service</code> and would sit dead. The probe is therefore catalogued as a screen action whose form collects <code>service</code>.</li>
+</ul>
+<h2 id="verification">Verification</h2>
+<p>Measured at the code heads through <code>685bd1f872</code>:</p>
+<ul>
+<li><code>preflight.yml</code> <a href="https://github.com/nonagenticai/conveyor/actions/runs/49591562238">49591562238</a> <strong>success</strong> at <code>433e966d3e</code> (fmt + clippy <code>--all-targets -D warnings</code>); earlier heads <code>df812ced92</code> (49560457860), <code>7aa9e6d5d2</code> (49544131846), <code>edc2ec2034</code> (49512302307) and <code>b7e66007d8</code> (49496328950) also passed.</li>
+<li>Push run (<code>bevy.yml</code>) <a href="https://github.com/nonagenticai/conveyor/actions/runs/49496328513">49496328513</a> at <code>b7e66007d8</code>: <strong>native success · wasm success · e2e success</strong>.</li>
+<li>Interaction dispatch <a href="https://github.com/nonagenticai/conveyor/actions/runs/49504439961">49504439961</a> at <code>0e255135ad</code> (<code>bevy.yml</code>, <code>e2e_profile=full</code>, <code>e2e_project=interaction</code>, <code>e2e_grep=@verify=W8</code>): <strong>success</strong>; the same dispatch on <code>b7e66007d8</code> (<a href="https://github.com/nonagenticai/conveyor/actions/runs/49496379683">49496379683</a>) passed <strong>3 scenarios in 7.8 m (W8.2 4.6 m, W8.3 2.4 m, W8.4 43.3 s)</strong>.</li>
+<li>The PR's own run at the final head is the merge gate; at this writing no PR is open.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>W8.1</td>
+<td>PASS — <code>wave8_catalog</code> 9 tests in the native jobs of runs 49399821245, 49457906032 and 49496379683; coverage at the merged head <code>routes 75 · actions 1002 · gaps 0</code></td>
+</tr>
+<tr>
+<td>W8.2</td>
+<td>PASS — the <code>runs.cancel</code> row action sent the run row's <code>id</code>, drew no approval-id field and sent no <code>If-Match</code> and no <code>approval_id</code></td>
+</tr>
+<tr>
+<td>W8.3</td>
+<td>PASS — the withheld <code>invites.revoke</code> drew no control and issued nothing; exactly the granted screen actions drew</td>
+</tr>
+<tr>
+<td>W8.4</td>
+<td>PASS — the signed-out demo drew no execution control and made zero <code>/api</code> requests</td>
+</tr>
+</tbody>
+</table>
+<h2 id="known-boundaries-recorded-not-hidden">Known boundaries (recorded, not hidden)</h2>
+<ul>
+<li><strong>Status gates are not expressible in the catalog.</strong> Parity draws <code>meetings.open</code> only when the meeting is <code>scheduled</code>, <code>meetings.close</code> only when <code>live</code>, <code>approvals.decide</code> only on <code>pending</code> rows and the sole-holder waiver only when <code>self_approval !== "allowed"</code>. The screen schema has no row-state condition, so the controls draw on every row/route; the server's refusal (409/422) is shown verbatim. A status-gated action feature is its own unit.</li>
+<li><strong>Pre-existing <code>write</code> entries carry the destructive flag.</strong> Earlier waves declared <code>destructive: true</code> on the legacy write of <code>/runs/:run_id</code> (<code>runs.cancel</code>), <code>/approvals</code> (<code>approvals.decide</code>), <code>/settings/admin</code> (<code>tenants.update_settings</code>), <code>/settings/members</code> (<code>members.set_role</code>), <code>/settings/roles</code> (<code>roles.policy_set</code>), <code>/settings/services</code> (<code>service_endpoint.set</code>) and <code>/settings/inference</code> (<code>approval_policies.set</code>), though each handler declares <code>effect = "write"</code>, <code>confirm = "none"</code>. This unit does not alter those entries and does not copy the flag into its new controls; a cleanup of the legacy writes is its own unit. (<code>approval_policies.set</code> gates only a <code>waived</code> approval or an <code>auto</code> approver server-side; the catalog's waiver input is <code>approval: "required", self_approval: "allowed"</code>, <code>approver_kind</code> defaulting to human, which is not gated.)</li>
+<li><strong><code>/settings/services</code>' read renders its wrapper.</strong> <code>service_endpoint.list</code> answers <code>{"services": [...]}</code> and the walk's row extractor has no wrapped-list selector (existing <code>screens::rows</code> behaviour), so the table shows one wrapper row and the existing <code>url</code> column does not match the view's <code>resolved_url</code>. The read predates this unit; the new Test probe is a screen action for that reason. A wrapped-list selector in the screen schema is its own unit.</li>
+<li><strong><code>/execution</code>'s screen controls take the first row of <code>runs.list</code> (<code>@0:/items/0/id</code>), not a selected run.</strong> The walk renderer draws screen actions off the first read row; parity's selected-run panel is approximated by the list's first row and the row action on <code>/runs</code>.</li>
+<li><strong>The meeting agenda-item actions remain out of scope.</strong> <code>meetings.close_item</code> and <code>meetings.defer</code> address a nested item inside <code>meetings.get</code>'s <code>agenda</code> list the <code>@</code> pointer form cannot reach; they are their own unit (the issue's Out of scope).</li>
+<li><strong><code>/platform</code> and <code>/search</code> stay dynamic consoles</strong> (no parity openAction call sites), and the <code>/validation</code> GET read keeps its literal form (no named action to key rows on).</li>
+<li><strong>The settings read columns are unchanged.</strong> <code>/settings/roles</code>' existing <code>roles.policy_get</code> columns (<code>role</code>, <code>scope</code>, <code>allowed</code>) read a <code>{scopes, roles, cells}</code> object as one row; that is the existing catalog shape and no part of this wave.</li>
+</ul>
+<h2 id="independent-verdict">Independent verdict</h2>
+<p>The first fresh <code>validator-deep</code> pass returned NO on the pre-correction head <code>f1542e78f3</code> (two findings: the twelve destructive flags contradicted the handlers' <code>effect = "write"</code> and the parity rule, and the <code>service_endpoint.test</code> row action was dead over the <code>{services}</code> wrapper). Both were corrected at <code>9da5abaff2</code>. A fresh pass at <code>b7e66007d8</code> returned YES. The wave-8 code is unchanged since that YES; main's green ledger was merged and the lane's earlier ledger repairs were superseded. On the merged tree <code>verify-claims.py --check</code> (3338 observations, all evidenced), <code>closure_reviews.sh</code> and <code>check-egress.py --check</code> pass; the PR's CI run is the final gate at the PR head.</p>
+<h2 id="non-compiling-local-gates">Non-compiling local gates</h2>
+<p><code>cargo fmt --all -- --check</code> 0 · <code>cargo metadata --locked</code> 0 · <code>bash scripts/ci/tests/walk_game_e2e.sh</code> 0 · <code>bash scripts/ci/tests/walk_wave8_e2e.sh</code> 0 · <code>git diff --check</code> 0 · <code>python3 scripts/build-walk-coverage.py --check --game</code> <code>routes 75 · actions 1002 · gaps 0</code> at the merged head · <code>python3 -I scripts/ci/walk-grounding-check.py --routes --record docs/evidence/walk-census.json</code> 75 routes grounded · <code>bash scripts/ci/tests/walk_grounding.sh</code> and <code>bash scripts/ci/tests/walk_coverage.sh</code> 0 · <code>python3 -I scripts/verify-claims.py --check</code> and <code>bash scripts/ci/tests/closure_reviews.sh</code> 0 after the ledger repairs · <code>wave8_catalog</code> 9 passed in the native jobs of runs 49399821245, 49457906032 and 49496379683 (local compile through cargo-guard not repeated after the merges; the GitHub preflight and native jobs are the compile verdict).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/walk-wave8-actions.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

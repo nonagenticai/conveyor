@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-DATA — Delivery contract · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-DATA/delivery-contract.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-data--delivery-contract">ARCH-DATA — Delivery contract</h1>
+<blockquote>
+<p><strong>Prepared, not approved.</strong> No live <code>architecture_contract</code> row of kind <code>delivery_contract</code> exists for ARCH-DATA; <code>architecture.contracts_list</code> returns only the draft <code>statement_of_architecture_work</code> <code>01a2b65a-92f6-77ab-ab49-c9a7f39eaacb</code>. The Board decision, distinct-approver approval and Phase-G review are <strong>to record</strong>. This document asserts no live contract, verdict or approval.</p>
+</blockquote>
+<h2 id="1-record-and-assignment">1. Record and assignment</h2>
+<p><strong>Live project.</strong> <code>development_projects</code> row <code>01a29282-637c-76e6-8ce2-c2f8c39a71f4</code> — <code>ARCH-DATA</code>, <code>active</code>, version 4, tranche 0, ADM phase c, <code>measured_status: proposed</code>. Its 18 declared outputs are catalogued in <code>docs/plans/ARCH-DATA/artifact-register.md</code>.</p>
+<p><strong>Assignment.</strong> This contract derives from the Statement of Architecture Work (<code>docs/plans/ARCH-DATA/statement-of-architecture-work.md</code>) and the A3 plan (<code>docs/plans/architecture/a3-remediation-plan.json</code>). It commits the delivery to the C-22 capability and requirements CON-05, CON-07, RQ-10, RQ-14, and to the acceptance manifest <code>acceptance/programme/ARCH-DATA.toml</code>.</p>
+<h2 id="2-delivery-commitments">2. Delivery commitments</h2>
+<h3 id="21-the-project-gate">2.1 The project gate</h3>
+<p>The acceptance manifest's gate sentence: "the data architecture review and governance cover every governed table, tenant provisioning creates the tenant, first user and licence token once, and a new tenant table carries RLS ENABLE+FORCE with a tenant_isolation policy."</p>
+<h3 id="22-the-five-behavioural-scenarios">2.2 The five behavioural scenarios</h3>
+<p>Each scenario is proved by a committed offline harness, run by <code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh &lt;id&gt;</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Proves</th>
+<th>Harness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ARCHDATA.1</code></td>
+<td>the full-scope data architecture review names the measured landscape</td>
+<td><code>data_architecture_review.sh DATA-REV.1</code></td>
+</tr>
+<tr>
+<td><code>ARCHDATA.2</code></td>
+<td>every governed catalogued table carries owner, classification and retention; gaps are named</td>
+<td><code>data_governance.sh DATA-GOV.1</code></td>
+</tr>
+<tr>
+<td><code>ARCHDATA.3</code></td>
+<td>the capability catalogue maps every legacy capability domain to its corrected new domain</td>
+<td><code>arch_capability_catalogue.sh CU1.2</code></td>
+</tr>
+<tr>
+<td><code>ARCHDATA.4</code></td>
+<td>an approved request provisions the tenant, the first user and the one-time licence token once</td>
+<td><code>tenant_rollup.sh RUP-TENANT.4</code></td>
+</tr>
+<tr>
+<td><code>ARCHDATA.5</code></td>
+<td>a new tenant table carries RLS ENABLE+FORCE and a <code>tenant_isolation</code> policy</td>
+<td><code>c1_baseline_model_decision.sh C1BL.1</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="23-requirement-coverage-scope-map">2.3 Requirement coverage (scope map)</h3>
+<p>From <code>acceptance/programme/ARCH-DATA.toml</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Scenarios</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CON-05</code> Tenant provisioning outside conveyor</td>
+<td>ARCHDATA.4</td>
+</tr>
+<tr>
+<td><code>CON-07</code> One service = one database = one database user</td>
+<td>ARCHDATA.3, ARCHDATA.4</td>
+</tr>
+<tr>
+<td><code>RQ-10</code> Tenant policy rows over code</td>
+<td>ARCHDATA.2</td>
+</tr>
+<tr>
+<td><code>RQ-14</code> Tenant isolation structural</td>
+<td>ARCHDATA.1, ARCHDATA.5</td>
+</tr>
+</tbody>
+</table>
+<p>The declared deliverable <code>13af8357-c5cb-5701-b0c5-b7235a466da5</code> and all 18 declared outputs map to the five scenarios in the manifest's <code>[[scope]]</code> rows.</p>
+<h3 id="24-manifest-checks">2.4 Manifest checks</h3>
+<p><code>acceptance/programme/ARCH-DATA.toml</code> declares 12 checks (<code>ARCH-DATA-project</code>, <code>-baseline</code>, <code>-contract</code>, <code>-review</code>, <code>-waivers</code>, <code>-pi-cadence</code>, <code>-wsjf</code>, <code>-demo-credits</code>, <code>-product</code>, <code>-artefact-standard</code>, <code>-rework</code>, <code>-scope-coverage</code>). The baseline, contract and review checks read live rows that do not yet exist; they are met only when the live record carries them.</p>
+<h2 id="3-evidence-status">3. Evidence status</h2>
+<p>The executed receipt <code>docs/evidence/rework/ARCH-DATA/scenario-runs.json</code> records all five scenarios <code>passed</code>, exit 0, at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> and source <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>, <code>recorded_at</code> 2026-12-28T07:19:13Z. Scenario evidence does not substitute for the live contract, baseline and review rows; those remain open.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-DATA/delivery-contract.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

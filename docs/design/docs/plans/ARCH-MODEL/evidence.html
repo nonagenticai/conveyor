@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-MODEL — Evidence · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-MODEL/evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-model--evidence">ARCH-MODEL — Evidence</h1>
+<h2 id="claim">Claim</h2>
+<p>This is the evidence register for ARCH-MODEL (ARCH-MODEL-A1 in <code>artifact-register.md</code>). Every live id below was read back from the live record on 2026-12-28 (<code>conveyor-ctl</code>, <code>conveyor doctor: OK</code>); every file fact was read from the committed tree. Three status words are used in this exact sense:</p>
+<ul>
+<li><strong>recorded</strong> — the named file exists in the tree and was read by this session.</li>
+<li><strong>passed</strong> — the named command was executed at HEAD and the receipt records exit 0.</li>
+<li><strong>not recorded</strong> — no live row exists.</li>
+</ul>
+<h2 id="live-record-read-back-2026-12-28">Live record read-back (2026-12-28)</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project</td>
+<td><code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code>, key ARCH-MODEL, status active, version 4</td>
+<td><code>projects.get</code></td>
+</tr>
+<tr>
+<td>Meta</td>
+<td><code>adm_phase: a</code>, <code>tranche: 0</code>, <code>track: architecture</code>, <code>plan_status: active</code>, <code>measured_status: proposed</code>, <code>start_state: started</code>, <code>depends_on: []</code></td>
+<td><code>projects.get</code></td>
+</tr>
+<tr>
+<td>Owner / programme / portfolio</td>
+<td><code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> / <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code> / <code>01a2377d-6a8b-7035-a6e1-2ffd1524c337</code></td>
+<td><code>projects.get</code></td>
+</tr>
+<tr>
+<td>Board</td>
+<td><code>01a29282-879c-7a89-b9c6-b12d6ada2674</code></td>
+<td><code>projects.get</code></td>
+</tr>
+<tr>
+<td>Plan</td>
+<td><code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code></td>
+<td><code>projects.get</code> <code>meta.plan</code></td>
+</tr>
+<tr>
+<td><code>pm.get</code></td>
+<td><code>baselines: []</code>, <code>charter_asset_id: null</code>, <code>gates: []</code></td>
+<td><code>pm.get</code></td>
+</tr>
+<tr>
+<td>Contracts</td>
+<td>one <code>statement_of_architecture_work</code> <code>01a2b65a-a979-74f9-9901-3c96b2186b61</code>, status <code>draft</code>, version 1, approval null</td>
+<td><code>architecture.contracts_list</code></td>
+</tr>
+<tr>
+<td>Architecture artefacts</td>
+<td>0</td>
+<td><code>architecture.artifacts_list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>Reviews</td>
+<td>0</td>
+<td><code>architecture.reviews_list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>Baselines</td>
+<td>0</td>
+<td><code>baselines.list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>Waivers</td>
+<td>0</td>
+<td><code>architecture.waivers_list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>WBS</td>
+<td>19 nodes (9 phase, 3 milestone, 7 work_package), all <code>open</code></td>
+<td><code>wbs.list</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="scenario-evidence-passed">Scenario evidence (passed)</h2>
+<p>Receipt <code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code>: schema <code>scenario-runs/v1</code>, project <code>ARCH-MODEL</code>, recorded_at <code>2026-12-28T07:19:18Z</code>, source_sha <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>, snapshot git_sha <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARCHMODEL.1</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.1</code></td>
+<td>passed, exit 0</td>
+</tr>
+<tr>
+<td>ARCHMODEL.2</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.2</code></td>
+<td>passed, exit 0</td>
+</tr>
+<tr>
+<td>ARCHMODEL.3</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.3</code></td>
+<td>passed, exit 0</td>
+</tr>
+<tr>
+<td>ARCHMODEL.4</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.4</code></td>
+<td>passed, exit 0</td>
+</tr>
+<tr>
+<td>ARCHMODEL.5</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.5</code></td>
+<td>passed, exit 0</td>
+</tr>
+<tr>
+<td>ARCHMODEL.6</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.6</code></td>
+<td>passed, exit 0</td>
+</tr>
+</tbody>
+</table>
+<p>The receipt's <code>scenario_files</code> digests match HEAD (<code>bash scripts/ci/tests/arch_projects_closure_package.sh ARCP.2</code> exits 0, executed 2026-12-28).</p>
+<h2 id="tree-evidence-recorded">Tree evidence (recorded)</h2>
+<ul>
+<li>Acceptance manifest <code>acceptance/programme/ARCH-MODEL.toml</code> — 12 gate checks, 6 scenarios, the <code>[[scope]]</code> map of RQ-04, RQ-12, the 18 declared outputs and deliverable <code>79198578-f2af-5831-a039-df8ef37feeb4</code>.</li>
+<li>Proof harness <code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code> — ARCHMODEL.1–6 bound to <code>arch_programme_model_core.sh CU9.1</code>, <code>arch_programme_model_bindings.sh CU6.1</code>, <code>arch_strategy_join.sh CU4.1</code>, <code>arch_benefits_trace.sh CU5.1</code>, <code>arch_strategy_architect.sh CU7.1</code>, <code>arch_trace_ends.sh CU2.1</code>.</li>
+<li>Programme model mirror <code>docs/architecture/programme/manifest.json</code> — <code>programme-model-mirror/v1</code>, <code>project_key: PROGRAMME</code>, <code>status: published</code>, <code>content_hash: 2bceed08…f4308</code>, <code>published_revision_id: null</code>.</li>
+<li>A3 plan <code>docs/plans/architecture/a3-remediation-plan.json</code> — measured 2026-12-27; project disposition <code>re-baselined</code>; 3 work packages <code>d0cac381-…</code>, <code>37224e68-…</code>, <code>14c49271-…</code>.</li>
+<li>Anchor issues #3868, #3869, #3870 — OPEN (GitHub, read 2026-12-28).</li>
+</ul>
+<h2 id="what-evidence-is-still-missing-for-closure">What evidence is still missing for closure</h2>
+<ol type="1">
+<li><strong>Approved scope baseline</strong> — <code>baselines.list</code> → <code>items: []</code>; <code>pm.get.baselines []</code>.</li>
+<li><strong>Approved delivery contract</strong> — no <code>delivery_contract</code> row; only the draft SoAW <code>01a2b65a-a979-74f9-9901-3c96b2186b61</code>.</li>
+<li><strong>Approved architecture artefacts</strong> — 0 rows; the 4 mandatory types (<code>driver_goal_objective</code>, <code>requirements_catalog</code>, <code>solution_concept</code>, <code>stakeholder_map</code>) have no approved row.</li>
+<li><strong>Phase-G compliance review</strong> — <code>architecture.reviews_list</code> → <code>items: []</code>.</li>
+<li><strong>WBS acceptance</strong> — all 19 live WBS nodes <code>open</code>; milestone acceptance <code>met: false</code>; anchors #3868–#3870 OPEN.</li>
+<li><strong>Closure gate</strong> — not met; see <code>docs/plans/ARCH-MODEL/closure-review.md</code>.</li>
+</ol>
+<h2 id="links">Links</h2>
+<ul>
+<li>Manifest: <code>acceptance/programme/ARCH-MODEL.toml</code></li>
+<li>Receipt: <code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code></li>
+<li>Closure review: <code>docs/plans/ARCH-MODEL/closure-review.md</code></li>
+<li>Anchors: #3868, #3869, #3870</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-MODEL/evidence.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

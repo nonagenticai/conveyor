@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>CONTENT — Content production — Architecture analysis · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/CONTENT/architecture-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="content--content-production--architecture-analysis">CONTENT — Content production — Architecture analysis</h1>
+<h2 id="capability-and-boundary">Capability and boundary</h2>
+<p>The project delivers <strong>C-12 Content production</strong> and owns no application-service, component, interface or data subject; it composes existing actions, documents and channel surfaces. The A3 plan records the architecture contract at ADM phase <code>a</code>, plateau <code>psa</code> with mandatory artefacts <code>driver_goal_objective</code>, <code>requirements_catalog</code>, <code>solution_concept</code> and <code>stakeholder_map</code>, and a compliance gate at phase g (status <code>pending-baseline (A4)</code>).</p>
+<h2 id="requirements-plan-r1r20">Requirements (plan R1–R20)</h2>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Requirements</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Content contract and evidence</td>
+<td>R1 content spec <code>/2</code> with legacy <code>/1</code>; R2 <code>content.content_brief/1</code>; R3 <code>content.evidence_ledger/1</code>; R4 <code>supersedes</code> corrections; R5 benchmark normalisation; R6 leaderboard snapshot with <code>official_rank: false</code></td>
+</tr>
+<tr>
+<td>Figures, checks, QA, build</td>
+<td>R7 <code>content.figure_plan/1</code> provenance; R8 deterministic checks; R9 browser QA <code>content.qa_report/1</code>; R10 sandboxed build/verify</td>
+</tr>
+<tr>
+<td>Delivery and channels</td>
+<td>R11 git delivery lane (one PR, never merge); R14 website adapter beside W1's seam; R15 blog programme reused unchanged; R16 newsletter approval-gated send; R17 video-input pack; R18 stills/audio/decks share the figure/asset plan</td>
+</tr>
+<tr>
+<td>Roles, UI, proof, registration</td>
+<td>R12 fresh-agent roles and prompt/checklist pack; R13 seeded card type, workflow and workbench UI; R19 CONTENT row registered; R20 M1 deterministic vertical slice</td>
+</tr>
+</tbody>
+</table>
+<h2 id="architecture-elements">Architecture elements</h2>
+<ul>
+<li><strong>Documents and actions:</strong> the content spec, brief, evidence ledger, figure plan, QA report and benchmark records live in the document store and the <code>content.*</code> action family.</li>
+<li><strong>Model-backed register:</strong> <code>docs/architecture/content/manifest.json</code> (8 models, 11 artefacts, 4 BPMN processes <code>content-page-production</code>, <code>content-review-correction</code>, <code>content-newsletter-issue</code>, <code>content-video-input-pack</code>).</li>
+<li><strong>Channels:</strong> website adapter (repo-native, manifest/body/assets), blog (unchanged), newsletter (<code>email.send</code>, <code>email_suppression</code>, M4 consent), video-input pack (hand-off to M5V, no render), other multimedia (shared asset plan; deck theme/export stays with #2742).</li>
+</ul>
+<h2 id="constraints">Constraints</h2>
+<ul>
+<li>Channel specifics remain on W1, BLOG-PROGRAMME, M5A, M5T, M5V, M4 and M8; no umbrella merqi row exists; open issues are adopted or referenced, not duplicated.</li>
+<li>No raw HTML authoring, no auto-send, no auto-merge, no official leaderboard rank, no video rendering (M5V owns it under D11).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/CONTENT/architecture-analysis.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

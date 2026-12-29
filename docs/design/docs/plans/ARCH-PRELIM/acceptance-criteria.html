@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRELIM — acceptance criteria · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRELIM/acceptance-criteria.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-prelim--acceptance-criteria">ARCH-PRELIM — acceptance criteria</h1>
+<p>The behavioural acceptance of ARCH-PRELIM is the four scenarios of <code>acceptance/programme/ARCH-PRELIM.toml</code> (<code>evidence_class = "behavioural"</code>). Each scenario runs <code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh &lt;id&gt;</code>, which runs the committed offline harness and prints <code>ok: &lt;id&gt; …</code>.</p>
+<h2 id="feature-arch-prelim-behavioural-acceptance">Feature: ARCH-PRELIM behavioural acceptance</h2>
+<pre class="gherkin"><code>Feature: Preliminary foundations, governance and harness
+
+  @verify=ARCHPRELIM.1
+  Scenario: Typed ADM artefacts are model-backed
+    Given the committed source and tests of the architecture artefact binding
+    When arch_model_artefacts.sh CU3.1 runs
+    Then an artefact binds a published model view and artifacts_get reports the binding
+    And a draft or stale model binding is refused without writing a row
+
+  @verify=ARCHPRELIM.2
+  Scenario: The ADM phase gate requires the mandatory approved artefacts
+    Given the committed source and tests of the phase gate
+    When t9_adm_phase_gate.sh ADMP1.1 runs
+    Then phase_progress marks a phase cell evidenced only by the shared gate rule
+    And a live delivery contract without an approved implementation_migration_plan is not-evidenced
+
+  @verify=ARCHPRELIM.3
+  Scenario: A model-bound stale mandatory artefact is reported not-evidenced
+    Given the committed source and tests of phase_progress and stale_bound_artifact_refusal
+    When arch_phase_model_stale.sh PGST.1 runs
+    Then a stale bound mandatory artefact produces refusal code architecture_artifact_model_stale
+    And the evidenced cell requires stale_refusal.is_none()
+
+  @verify=ARCHPRELIM.4
+  Scenario: The governance baseline is prepared
+    Given the Design Board charter, the PR-ARCH procedure drafts and the waiver review calendar
+    When governance_followup.sh GOVP.1 runs
+    Then the Design Board charter is prepared and the four governance procedures PR-ARCH-11..14 are drafted
+    And the governance_integration GOV phrases remain</code></pre>
+<h2 id="gate-checks-acceptanceprogrammearch-prelimtoml">Gate checks (<code>acceptance/programme/ARCH-PRELIM.toml</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Check id</th>
+<th>Requirement</th>
+<th>Severity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ARCH-PRELIM-project</code></td>
+<td>the project's live row is recorded; closed only when measured acceptance is green</td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-baseline</code></td>
+<td>the scope baseline is approved; the close gate reads the approved row</td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-contract</code></td>
+<td>a live board-approved delivery contract exists</td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-review</code></td>
+<td>the Phase-G review cites a published standing delegation</td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-waivers</code></td>
+<td>no active waiver is expired or owned by its reviewer</td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-pi-cadence</code></td>
+<td>the project's PI has a cadence row and a backlog-refinement row</td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-wsjf</code></td>
+<td>every WBS deliverable carries the four typed WSJF inputs</td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-demo-credits</code></td>
+<td>every accepted deliverable has a demo credit carrying its evidence</td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-product</code></td>
+<td>no open P0 product finding remains</td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-artefact-standard</code></td>
+<td>every mandatory standard artefact this project owns is evidenced</td>
+<td>P1</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-rework</code></td>
+<td>no unresolved P0/P1 rework package remains</td>
+<td>P0</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-scope-coverage</code></td>
+<td>every baseline requirement and declared output maps to @verify scenarios and every scenario has a passing keyed run at the snapshot SHA</td>
+<td>P0</td>
+</tr>
+</tbody>
+</table>
+<h2 id="scope-map">Scope map</h2>
+<p>Requirement <code>RQ-02</code>, deliverable <code>c3c6071f-3f90-567e-9303-8a8883898d5c</code>, and the 18 declared outputs (project-brief … closure-review) all map to scenarios ARCHPRELIM.1–4 in the manifest.</p>
+<h2 id="verify-commands-and-results">Verify commands and results</h2>
+<ul>
+<li><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.N</code> — N = 1..4: all four exit 0 (committed receipt).</li>
+<li>Receipt: <code>docs/evidence/rework/ARCH-PRELIM/scenario-runs.json</code> — 4/4 <code>passed</code>, <code>exit: 0</code> (its <code>recorded_at</code>, <code>source_sha</code> and <code>snapshot.git_sha</code> are the receipt's own fields).</li>
+<li><code>python3 scripts/verify-project.py --project ARCH-PRELIM --snapshot &lt;snap&gt;/data</code> — not run in this session; the twelve gate checks above are not recorded in the scenario receipt.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRELIM/acceptance-criteria.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

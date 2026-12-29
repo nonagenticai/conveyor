@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRINCIPLES — Inception analysis · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRINCIPLES/inception-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-principles--inception-analysis">ARCH-PRINCIPLES — Inception analysis</h1>
+<h2 id="business-outcome">Business outcome</h2>
+<p>The architecture function gets <strong>one</strong> principle vocabulary and one governed catalogue: PF-1 v5, 33 entries <code>AP-01…AP-33</code> — 20 core principles (<code>AP-01…AP-10</code> system invariants, <code>AP-11…AP-20</code> architecture principles) and 13 data principles (<code>AP-21…AP-33</code>). Every legacy citation resolves through the recorded crosswalk, every principle is derived from a benefit/goal and realized at HEAD, the phase gate refuses a catalogue that does not match the snapshot, and a gate cannot be decided by the principal that requested it.</p>
+<h2 id="current-state-measured">Current state (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live project row</td>
+<td>active, tranche 0, ADM phase preliminary, <code>measured_status</code> proposed</td>
+<td><code>projects.get</code> <code>01a29282-42d1-725f-b781-b520b50b6b6b</code></td>
+</tr>
+<tr>
+<td>Principles catalogue</td>
+<td><strong>PF-1 v5 approved</strong> <code>01a29265-dc42-7a32-9421-fda93f18518e</code>, 33 entries, artifact_version 1, row version 2, reviewed 2026-12-20</td>
+<td><code>docs/architecture/principles/catalogue.v5.json</code>; <code>docs/SPEC_V2.md</code> §3</td>
+</tr>
+<tr>
+<td>Superseded catalogue</td>
+<td>v4 <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code> superseded by v5, immutable</td>
+<td>reissue receipt <code>docs/evidence/architecture-links/principles-v5-reissue.md</code></td>
+</tr>
+<tr>
+<td>Snapshot and projection</td>
+<td>sha256 <code>fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238</code>; SPEC §3 checked by <code>check-principles.py</code></td>
+<td><code>catalogue.v5.json</code>; <code>scripts/ci/tests/arch_pf1_v5.sh</code></td>
+</tr>
+<tr>
+<td>Approved architecture artefacts</td>
+<td>2 approved diagrams: principle realization <code>01a2ab50-8e67-7ca7-8439-1eedcecf84ec</code>, principle derivation <code>01a2ab50-41e3-7fe5-a97d-e6d6b4cdfa86</code> (reviewed 2026-12-25)</td>
+<td><code>architecture.artifacts_list</code></td>
+</tr>
+<tr>
+<td>Contract</td>
+<td>1 draft <code>statement_of_architecture_work</code> <code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code>, <code>approval_id: null</code></td>
+<td><code>architecture.contracts_list</code></td>
+</tr>
+<tr>
+<td>Reviews / baselines / gates</td>
+<td>0 reviews, 0 baselines, 0 gates, <code>charter_asset_id: null</code></td>
+<td><code>architecture.reviews_list</code>, <code>baselines.list</code>, <code>pm.get</code></td>
+</tr>
+<tr>
+<td>WBS</td>
+<td>14 nodes (9 phase, 2 milestone, 3 work_package), all <code>open</code></td>
+<td><code>wbs.list</code></td>
+</tr>
+<tr>
+<td>Acceptance proof</td>
+<td>4 scenarios <code>ARCHPRINCIPLES.1–4</code> pass, receipt recorded 2026-12-28</td>
+<td><code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="gap-analysis">Gap analysis</h2>
+<p>The catalogue defect the project exists to fix is closed at the catalogue level: v5 is approved, the snapshot and <code>docs/SPEC_V2.md</code> §3 agree, the crosswalk is recorded in §15.1 (D100), and the two approved principle diagrams exist. The delivery record is <strong>not</strong> closed: the project carries no approved scope baseline, no approved delivery contract, no Phase-G compliance review and no accepted WBS (<code>pm.get</code>, <code>architecture.contracts_list</code>, <code>architecture.reviews_list</code>, <code>baselines.list</code>). Three work-package anchors track the remainder: #3873 (WP0 architecture contract and scope baseline), #3874 (WP1 Requirements Catalog types and trace links, RQ-04), #3875 (WP2 dual control on gates, RQ-06).</p>
+<h2 id="design-decisions-observed-in-the-committed-record">Design decisions observed in the committed record</h2>
+<ol type="1">
+<li><strong>One catalogue, fresh sequence.</strong> <code>AP-01…AP-33</code> replaces the retired <code>AP-01…AP-20</code>, SPEC the retired SPEC ids, the retired PF-1 v4 ids and the retired data-principle ids; old ids resolve through the crosswalk.</li>
+<li><strong>Snapshot is hash-bound.</strong> <code>catalogue.v5.json</code> carries <code>snapshot_sha256</code> and per-entry <code>body_sha256</code>; <code>docs/SPEC_V2.md</code> §3 is a checked projection.</li>
+<li><strong>Derivation and realization per entry.</strong> Every entry carries <code>derivation</code> (B1–B6) and <code>realization</code> evidence paths that must exist at HEAD (<code>arch_principles_derivation.sh</code> PU3.1).</li>
+<li><strong>Dual control on gates.</strong> <code>architecture.artifacts_approve</code> refuses the author (<code>409 requester_is_approver</code>); the distinct approver test is <code>crates/actions/tests/architecture_artifact_approval.rs::a_distinct_approver_approves_the_artefact</code>.</li>
+<li><strong>Trace links are governed.</strong> A model element traces to the operational record it governs (<code>arch_trace_ends.sh</code> CU2.1; <code>crates/actions/tests/trace_link_ends.rs</code>).</li>
+<li><strong>Evidence truth on the phase gate.</strong> <code>architecture.phases_advance</code> refuses a Preliminary advance whose catalogue keys, count or snapshot hash mismatch the v5 snapshot, or whose derivation/realization is missing (PU3.3).</li>
+</ol>
+<h2 id="open-questions">Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Is the scope baseline approved?</td>
+<td>No — <code>pm.get</code> baselines <code>[]</code>, <code>baselines.list</code> <code>[]</code>; tracked by #3873</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Is a delivery contract approved?</td>
+<td>No — only draft SoAW <code>01a2b65a-…</code>; tracked by #3873</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Is the Phase-G compliance review recorded?</td>
+<td>No — <code>architecture.reviews_list</code> <code>[]</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Is the WBS accepted?</td>
+<td>No — all 14 live nodes and the A3 WBS nodes are <code>open</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td>Are the 31 prior <code>ARCH-CU*</code> scenario ids in force?</td>
+<td>No — dropped from the manifest per the recorded decision (same as T0 meta ids, conveyor#4299)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="recommendation">Recommendation</h2>
+<p>The project is viable and its behavioural gate is proved by the four scenarios and the receipt. The remaining work is the delivery-record closure: record the scope baseline and a delivery contract (WP0 #3873), close the RQ-04 trace-link work (WP1 #3874) and the RQ-06 dual-control work (WP2 #3875), then record the Phase-G review. Do not close the project on the current record.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Live project: <code>01a29282-42d1-725f-b781-b520b50b6b6b</code></li>
+<li>Catalogue snapshot: <code>docs/architecture/principles/catalogue.v5.json</code></li>
+<li>Reissue receipt: <code>docs/evidence/architecture-links/principles-v5-reissue.md</code></li>
+<li>Acceptance manifest: <code>acceptance/programme/ARCH-PRINCIPLES.toml</code></li>
+<li>Plan: <code>docs/plans/architecture/a3-remediation-plan.json</code> (key <code>ARCH-PRINCIPLES</code>)</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRINCIPLES/inception-analysis.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

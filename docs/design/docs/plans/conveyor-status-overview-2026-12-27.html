@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Conveyor — grounded status overview (2026-12-27) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/conveyor-status-overview-2026-12-27.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="conveyor--grounded-status-overview-2026-12-27">Conveyor — grounded status overview (2026-12-27)</h1>
+<ul>
+<li><strong>Baseline:</strong> <code>origin/main @ e33e2d909c569aaa3ba55a5752b775f37b7306cf</code> (2026-12-27).</li>
+<li><strong>Status snapshot:</strong> PR/check/run states are <strong>as of 2026-12-27T16:37Z</strong> — re-run §5 before acting.</li>
+<li><strong>After the audit snapshot (16:37Z):</strong> measured 16:51Z — main moved to <code>83b545c8</code> when PR #4223 merged at 16:45:54Z; PR #4255's previous-head shards finished 25 pass / 3 fail (<code>verify-key</code>, <code>checks-fast</code>, <code>checks</code>), then a new commit <code>fa4babe5</code> (16:49:35Z, quoting the r04 README rationale YAML for pandoc) started a fresh run (in progress at 16:51Z, BLOCKED); the open-PR set is 15 stable + 1 transient registry PR (#4271) = 16. Measurements below are at baseline <code>e33e2d909c</code>.</li>
+<li><strong>Method:</strong> four parallel read-only audits of the tree at the baseline — (A) execution engine and agent runtime, (B) programme record and governance actions, (C) evidence/acceptance pipeline and the G1–G9 gate rules, (D) repo/CI health and the plan of record. Every claim below is read from code/data at the baseline or from a read-only command. No Rust was compiled or tested locally (CI is the compile verdict); no database or cluster was queried — live DB row counts are <strong>UNVERIFIED</strong> and marked. Labels: <strong>VERIFIED</strong> (read/run at the baseline), <strong>INFERRED</strong>, <strong>UNVERIFIED</strong>.</li>
+<li><strong>Companion plan:</strong> <code>~/.claude/plans/conveyor-first-close-plan-2026-12-27.md</code> (the 2026-12-27 close plan). §4 lists where this measurement corrects it.</li>
+</ul>
+<h2 id="0-the-short-answer">0. The short answer</h2>
+<blockquote>
+<p><strong>Terms.</strong> <em>receipt</em> — JSON the verifier reads; <em>snapshot</em> — committed design-pack data at a git sha; <em>ratchet</em> — may stay at the accepted count, must not grow; <em>release grant</em> — the operations a run's release snapshot allows; <em>PI plan</em> — programme-increment plan; <em>WBS</em> / <em>card_id</em> — work-package node / the board card that executes it.</p>
+</blockquote>
+<p>Conveyor today is <strong>a governance record, a delivery-contract machine, and a bounded LLM agent step</strong>. It is <strong>not</strong> an autonomous delivery engine.</p>
+<ul>
+<li>It can run <strong>one bounded <code>agent.run</code> loop</strong> (model via the inference-router, tools via the action registry and the broker) and <strong>one work-package delivery step</strong>. The <code>internal_agent</code> executor itself only composes a <strong>draft document</strong>; but a bound run pinned to the seeded <code>backend_engineer</code> release can dispatch <code>coding.jobs.create</code>/<code>coding.test_runs.create</code> to the external <code>coding</code> service, and a started <code>development_*</code> process agent can call the 29 coding tools via <code>tools.call</code> (a process step runs with <code>release: None</code> and no release-grant narrowing). No seed release grants any <code>github.*</code> op — still no PR or merge.</li>
+<li>It <strong>cannot</strong> run a programme, project, work package or task end-to-end on its own: no executor edits code in-repo, runs a test, opens a PR or merges. The claim → branch → implement → PR → merge chain is performed by external Claude Code sessions (the issue/PR protocol), and conveyor records and gates it.</li>
+<li>The programme record is <strong>not strictly frozen</strong>: no action moves tranche 0 <code>planned → authorised</code>, and while all tranches are <code>planned</code> no programme project can start or close. But <code>review_tranche_tx</code> accepts a <code>planned</code> tranche (<code>spine.rs:1962-1967</code>), so a governed <code>continue</code> review of tranche 0 closes it and authorises tranche 1; a <code>closed</code> tranche passes the start gate (<code>spine.rs:6648</code>), standalone projects are unaffected (<code>spine.rs:6639</code>), and the sequencing gate is inactive only while no tranche is <code>authorised|in_review</code>.</li>
+<li>The evidence pipeline that would prove "done" has <strong>no producers</strong>: 3 scenario-run receipts (offline anchor checks), 0 live-probe, 0 CI-pin; 64 of 75 project receipts are stale; only 1 of 75 projects is PROVEN and it is stale against the snapshot CI installed; 52 P0/P1 conformance gaps are accepted under a ratchet; <strong>no G1–G9 evaluator exists</strong>.</li>
+<li><strong>main is red in practice</strong>: <code>design-pack-publish</code> (push main) fails three data checks; the <code>ci-public</code> push run is green only because <code>merge_proven</code> skips the heavy jobs on push. The fix for #4235 is open as PR #4255 (itself now blocked on a pandoc failure in its new README.md).</li>
+</ul>
+<h2 id="1-question-1--what-is-conveyor-actually-capable-of-right-now">1. Question 1 — what is conveyor actually capable of right now?</h2>
+<h3 id="11-by-level">1.1 By level</h3>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Can conveyor execute it on its own today?</th>
+<th>Evidence (baseline)</th>
+<th>Limitation / what is missing</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Programme / tranche</strong></td>
+<td><strong>No.</strong> Record + gate only; one unattended tick drafts cards from an <em>already human-approved</em> PI plan.</td>
+<td><code>crates/actions/src/programme.rs:352</code> <code>assert_project_can_start</code>; <code>apps/server/src/cadence.rs:1-14,24</code> (unapproved plan drafts nothing); tranche state changes are human-invoked actions (<code>tranches.update</code> cannot change state).</td>
+<td>Nothing sequences projects in a tranche, authorises a tranche, or reviews/advances it unattended.</td>
+</tr>
+<tr>
+<td><strong>Project</strong></td>
+<td><strong>No end-to-end — one bounded start-analysis process only.</strong></td>
+<td><code>crates/actions/src/board/projects.rs:799,901</code> <code>projects.execute</code> starts <code>project_start_request_analysis.READY</code>; the same start seam also runs unattended from <code>wip.pull</code> (<code>board/pull.rs:182</code>), activation (<code>projects.rs:1870</code>), cadence (<code>cadence.rs:54</code>) and create-handoff (<code>projects.rs:1009,1089</code>); its agent's tools are documents/cards only (<code>seed/processes/types/project_start_request_analysis.yaml:10-17</code>).</td>
+<td>Nothing turns the project into delivered work; no implementation, PR or deploy unless a caller invokes <code>development_projects.*</code>.</td>
+</tr>
+<tr>
+<td><strong>Work package</strong></td>
+<td><strong>No end-to-end.</strong> One bounded step exists: a bound, INVEST-ready card → queued delivery run → <code>run.execute</code> → <code>internal_agent</code> executor → one <code>agent.run</code> loop → <code>documents.compose</code> draft (+ optional <code>gate.precheck</code>, optional <code>ladder.apply_draft</code>). No in-repo code edit, test, PR or merge.</td>
+<td><code>board/pull.rs:53</code>, <code>board/delivery.rs:54,218-240</code>, <code>control/run_create.rs:84,141,335-339</code>; executor <code>executor/internal_agent.rs:108,317,346,418,480,527-548</code>; only two registered executor kinds — <code>procedure</code> (always refuses, <code>executor/procedure.rs:42-50</code>) and <code>internal_agent</code> (<code>executor/mod.rs:109-120</code>, <code>domain/src/executor.rs:20-23</code>).</td>
+<td>A delivery <code>RunExecutor</code>; card→process start wiring (<code>cards.move</code> starts no run, <code>board/cards.rs:922</code>); a PR/merge caller; a bridge to <code>development_projects.record_step</code>/<code>close</code>. <code>dev.open</code> requires an already-pushed <code>issue/&lt;n&gt;-*</code> lane (<code>development.rs:4188-4198</code>); the review gate is human (<code>development.rs:1992</code>). Agents carry <code>tools.call</code> (coding toolkit granted, see §1.2) but no release narrows/grants it on a bound delivery run. See §2 C1–C5.</td>
+</tr>
+<tr>
+<td><strong>Task</strong></td>
+<td><strong>No — not an executable unit at all.</strong></td>
+<td><code>tasks.*</code> are board checklist rows (<code>board/tasks.rs</code>); <code>run</code> has no task FK (every <code>ALTER TABLE run</code> migration checked).</td>
+<td>A task→card/run model, or a rule that a task is always materialised as a card.</td>
+</tr>
+<tr>
+<td><strong>Agent / run step</strong></td>
+<td><strong>Yes, within caps and the granted tool surface.</strong></td>
+<td>Pure loop <code>crates/workflow/src/agent.rs</code> (caps 8/32 turns, 20/50 tool calls, 300/1200 s); driver <code>crates/actions/src/workflow/agent.rs:1765</code>; model via <code>inference.chat</code> → inference-router (<code>integrations/inference.rs:151</code>); tools via <code>invoke</code> / <code>tools.call</code> broker (<code>broker.rs:1207</code>).</td>
+<td>The loop stops at a <code>run_step</code> row. A bound run is narrowed by its release grant; a process step runs with <code>release: None</code> (<code>workflow/agent.rs:2135-2155</code>) and the broker skips the release-grant check without a job binding (<code>broker.rs:465-485</code>), so its tools are the durable toolkit grant under <code>tools.call</code>.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="12-the-autonomous-chain-that-exists--and-where-it-stops">1.2 The autonomous chain that exists — and where it stops</h3>
+<pre><code>worker tick (schedule materialise + cadence on an approved PI plan)
+  → wip.pull (card moved into active / assigned)
+  → create_bound_run_tx (DoR gate, plan pin, enqueue run.execute)
+  → run.execute → internal_agent executor
+  → one agent.run loop (inference.chat + granted tools)
+  → documents.compose (draft) → gate.precheck → finish_succeeded / waiting_approval
+  ■ STOP — no github.* op, PR or merge follows (a bound backend_engineer run may dispatch
+    coding.jobs.create / coding.test_runs.create; a started development_* process agent may
+    call the 29 coding tools via tools.call — external coding service, UNVERIFIED deployed)</code></pre>
+<ul>
+<li>One worker process (<code>apps/server/src/worker.rs:270-374</code>) polls jobs; job kinds dispatch to <code>workflow.node</code>, <code>process.step</code>, <code>run.execute</code>, <code>run.resume</code>, <code>run.reap</code>, <code>err.card</code>, and the benchmark/eval/publish jobs (<code>worker.rs:756-832</code>). K8s Jobs are used only for media / verify / benchmark (<code>runner_dispatch.rs:63-97</code>, <code>crates/runner</code>).</li>
+<li>A <code>Project</code> run with no binding is a no-op (<code>executor/mod.rs:579-641</code>); a delivery card without a binding cannot even move into Active (<code>board/cards.rs:1012</code>).</li>
+<li>Seeded <code>development_*</code> processes are <strong>never started</strong> by a card move; the <code>process_runs_start</code> callers are projects, coach, ingest, blog, incidents, call, m6, plus a workflow <code>procedure</code> node (<code>workflow/node.rs:819</code>), the benchmark producer (<code>benchmark_producer.rs:1233</code>) and the action surface/web UI — none triggered by a card move.</li>
+<li>1,421 <code>#[crate::action(</code> declarations + 116 <code>ActionRegistration::new</code> in <code>crates/actions/src</code>; the action registry, HTTP/OpenAPI and MCP projection all exist and are real. The delivery gap is the executor and its wiring, not the action surface.</li>
+<li>The seeded <code>coding</code> (29 tools) and <code>github</code> (37 tools) toolkits call the external <code>coding</code> service (<code>CONVEYOR_EXTERNAL_CODING_URL</code>, <code>github_gateway.rs:44</code>), which is <strong>not in this repository</strong>. The seed <strong>does</strong> grant them: <code>seed/agent-grants.json</code> gives the coding toolkit (write; 29 tools, 27 for the report-only 39th) to 39 agents including all 8 <code>development_*</code>; <code>seed/tenant-tool-bindings.json</code> binds coding/github to <code>backend_engineer</code>, <code>qa_engineer</code> and <code>reviewer</code>; <code>docs/evidence/agent-wiring/role-text.json</code> records 39 coding grants in seed, <strong>38 applied live</strong> (2026-12-23; <code>code_duplication_analysis</code> is report-only, <code>enabled: false</code>). Process agents carry <code>tools.call</code> and run with <code>release: None</code> (<code>workflow/agent.rs:2135-2155</code>); the broker skips the release-grant check without a job binding (<code>broker.rs:465-485</code>), so the 29 coding tools are projected without release narrowing. A bound <code>internal_agent</code> run on the seeded <code>backend_engineer</code> release (<code>seed/organisation.json:226-260</code>) is offered only <code>coding.jobs.create|get</code> and <code>coding.test_runs.create</code>. No seed release grants any <code>github.*</code> op, so still no PR/merge. Whether the external <code>coding</code> service exists is <strong>UNVERIFIED</strong>.</li>
+</ul>
+<h3 id="13-the-programme-record-all-planned-no-genesis-authorisation">1.3 The programme record: all-planned, no genesis authorisation</h3>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th style="text-align: right;">Projects</th>
+<th style="text-align: right;">Tranches</th>
+<th style="text-align: right;">WBS</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A3 plan <code>docs/plans/architecture/a3-remediation-plan.json</code></td>
+<td style="text-align: right;"><strong>85</strong></td>
+<td style="text-align: right;"><strong>14</strong> (0–13, <strong>all <code>planned</code></strong>)</td>
+<td style="text-align: right;">565 = 170 phase + <strong>310 work_package</strong> + 85 deliverable; 3,155 <code>needs</code> edges</td>
+<td>sha256 <code>147ed845…</code>; <strong>0 of 310 WPs carry a <code>card_id</code></strong></td>
+</tr>
+<tr>
+<td>Seed <code>seed/programme.json</code> + <code>seed/programme-definition.json</code></td>
+<td style="text-align: right;">75</td>
+<td style="text-align: right;">17 (closed 1, authorised 1, planned 15)</td>
+<td style="text-align: right;">—</td>
+<td>loader forces <strong>every</strong> tranche to <code>planned</code> (<code>crates/store/src/seed_programme.rs:632</code>)</td>
+</tr>
+<tr>
+<td>Committed snapshot <code>3d38a377…</code> (<code>docs/plans/PROGRAMME-PROGRESS.md</code>)</td>
+<td style="text-align: right;">83</td>
+<td style="text-align: right;">18 (2 authorised — 15 and 17 — 16 closed)</td>
+<td style="text-align: right;">177</td>
+<td>pre-reset record; the sequencing gate sees &gt;1 authorised → not in force</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>No governed <code>planned → authorised</code> path exists for tranche 0.</strong> <code>tranches.reopen</code> refuses a <code>planned</code> tranche (<code>crates/store/src/spine.rs:2620-2623</code>, <code>TrancheNotReopenable</code>); <code>tranches.authorise</code> needs a <code>continue</code> review of tranche n−1 (<code>spine.rs:2101,2123</code>); a <code>continue</code> review only ever targets n+1 (<code>spine.rs:1975-2012</code>). The only writers of <code>authorised</code> are those two and <code>reopen_tranche_tx</code>, itself unreachable from <code>planned</code>. Gap <code>surface-authorise-planned-genesis</code> is open with no PR.</li>
+<li>Consequence: while all tranches are <code>planned</code>, <code>assert_project_tranche_authorised_tx</code> (<code>spine.rs:6633-6722</code>) refuses start and close with <code>tranche_not_authorised</code>; standalone projects are unaffected (<code>spine.rs:6639</code>). But a <code>planned</code> tranche is reviewable — <code>review_tranche_tx</code> accepts it (<code>spine.rs:1962-1967</code>) — so a governed <code>continue</code> review of tranche 0 closes it and authorises tranche 1 (<code>spine.rs:1975-2070</code>), and a <code>closed</code> tranche passes the start/close gate (<code>spine.rs:6648</code>). The sequencing rules return <code>[]</code> / skip when no tranche is <code>authorised|in_review</code> (<code>scripts/ci/issue_contract.py:1650-1674,2077-2079</code>; <code>scripts/audit-programme-conformance.py:992,1040,1194</code>) — <strong>a green run today proves nothing</strong>.</li>
+<li>The A4 acceptance is <strong>unsigned</strong> on main (<code>a4-acceptance-dossier.md:4,167</code>; <code>a4-verification-2026-12-26.json</code> <code>acceptance.status: "unsigned"</code>). The A4 recording plan is stale: built on plan sha <code>3186791d…</code> (80 projects / 294 WPs) vs the current plan <code>147ed845…</code> (85 / 310). PR #4228 carries a 2026-12-27 owner-direction record and a claimed live apply — not on main, UNVERIFIED live.</li>
+<li><code>projects.close</code> enforces closure outputs, closure-review open items, authorised tranche, approved closure gate with a distinct approver and a human decision, charter/scope/contract/ Phase-G/registers/accepted deliverable (<code>crates/actions/src/programme.rs:491-821</code>) — but <strong>no general open-card or open-run check</strong> (only open P0 findings/rework cards, <code>programme.rs:1196-1227</code>).</li>
+<li><code>projects.baseline</code> requires a <code>card_id</code> on every work package (<code>crates/actions/src/pm/mod.rs:916-920</code>) and an approved charter gate (<code>pm/mod.rs:883-888</code>, <code>409 charter_not_approved</code>); with 310/310 WPs card-less, no project scope baseline can be recorded.</li>
+<li>Actions that do exist: <code>benefits.measure</code> (<code>spine/mod.rs:4362</code>), <code>benefits.transition_upsert</code> (<code>:4848</code>), <code>projects.baseline</code> (<code>pm/mod.rs:814</code>), <code>wbs.update</code> accepted-with-evidence (<code>spine/mod.rs:1913,1991-2000</code>), <code>tranches.reopen/authorise/review/resume</code>. Missing on main: WBS needs-edge actions/table, definition-jobs action, typed acceptance — all in open PR #3841.</li>
+</ul>
+<h3 id="14-the-evidence-pipeline-measured-at-the-baseline">1.4 The evidence pipeline (measured at the baseline)</h3>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Measured</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Acceptance manifests</td>
+<td><strong>75</strong> files; <strong>3</strong> (T2, T13, T16) declare <code>[[scope]]</code> + <code>[[scenario]]</code> (21 scenario rows, <strong>0 live</strong>) and <code>evidence_class="behavioural"</code>; <strong>72 have none</strong></td>
+<td><code>acceptance/programme/*.toml</code></td>
+</tr>
+<tr>
+<td>Scenario-run receipts</td>
+<td><strong>3</strong> (<code>docs/evidence/rework/{T2,T13,T16}/scenario-runs.json</code>), all pass <code>evaluate_scenario_runs</code> at HEAD — but their commands are <strong>offline anchor/grep checks</strong>, not executed Rust tests</td>
+<td>T16 receipt's own <code>limitations</code>; <code>scripts/ci/tests/t1_t2_declared_rules.sh:23-25</code></td>
+</tr>
+<tr>
+<td>Live-probe receipts</td>
+<td><strong>0</strong></td>
+<td><code>find docs/evidence -name live-probe.json</code></td>
+</tr>
+<tr>
+<td>CI-pin receipts</td>
+<td><strong>0</strong>; 8 manifests call <code>--ci-evidence-pin</code> and get exit 3</td>
+<td><code>verify-project.py:2293,2436,2465</code></td>
+</tr>
+<tr>
+<td>Producers for <code>scenario-runs/v1</code>, <code>live-probe/v1</code>, <code>ci-evidence.json</code></td>
+<td><strong>none exists</strong> — only the verifier reads them</td>
+<td>grep whole repo</td>
+</tr>
+<tr>
+<td>Claims ledger <code>docs/evidence/claims.json</code></td>
+<td>3,944 rows: PROVEN <strong>992</strong> (action 954, screen 34, instrument 3, project <strong>1 = T10</strong>), UNPROVEN <strong>2,949</strong>, HONEST-EMPTY 2, MISSING 1; <strong>outputs 2,227 → 0 PROVEN</strong></td>
+<td>JSON read</td>
+</tr>
+<tr>
+<td>Project-acceptance receipts</td>
+<td><strong>75</strong> (53 green / 22 red); <strong>11 at the committed snapshot <code>3d38a377…</code></strong> (10 green, T12 red), <strong>64 stale</strong>; <strong>0 at the CI-installed <code>4b68fda4a1</code></strong></td>
+<td><code>docs/evidence/rework/*.json</code></td>
+</tr>
+<tr>
+<td>T10 PROVEN</td>
+<td>not stale by sha against the committed snapshot <code>3d38a377…</code>; <strong>stale against the snapshot CI installed (<code>4b68fda4a1</code>, 2,260 outputs)</strong> — <code>design-pack-publish</code> fails on it; and it would now fail <code>scope-coverage-missing</code> (no <code>scope_coverage</code> check, no exception)</td>
+<td><code>design-pack-publish</code> log; <code>verify-project.py:3085-3131</code></td>
+</tr>
+<tr>
+<td>Conformance baseline</td>
+<td><strong>52 accepted P0/P1 gaps</strong> (17 P0: 15 <code>tranche_exit_unmet</code>, 2 <code>closed_without_closure_review</code>; 35 P1: 20 <code>mandatory_artefacts</code>, 15 <code>unpublished_declared_output</code>), all <code>rework</code>, expire 2027-02-18; strict gate is a <strong>ratchet</strong>, not zero</td>
+<td><code>docs/evidence/conformance-baseline.json</code></td>
+</tr>
+<tr>
+<td><code>run_step</code> scenario keys</td>
+<td>0 of 3,311 per the 2026-12-25 audit — plumbing exists (<code>migrations/0120</code>, <code>definition.rs:233-239</code>, <code>scheduler.rs:97-98</code>), the count needs live <code>work.json</code> (<strong>UNVERIFIED</strong> here)</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>Checker defects, fail-opens and wiring found (all VERIFIED in code):</p>
+<ul>
+<li><strong>Two doors disagree on <code>scope_coverage</code></strong>: <code>claim_truth.py:1295</code> rejects it as static while <code>verify-project.py:145,2790</code> classifies it behavioural — T2/T13/T16 are green in verify-project and UNPROVEN in the ledger.</li>
+<li><code>claim_truth.project_proof_problems:1652</code> does not require <code>scope_coverage</code>, so T10 is PROVEN while today's verify-project would red it.</li>
+<li><strong>Sequencing fail-open</strong>: <code>issue_contract.active_tranche:1650</code> returns <code>None</code> with 0 or &gt;1 authorised tranches; <code>sequencing_gaps:2077-2079</code> returns <code>[]</code>; the audit's sequencing rules (<code>audit-programme-conformance.py:992,1040,1194</code>) return early. G3's <code>wbs_accepted_without_verified_dod</code> is therefore inert.</li>
+<li><strong><code>verify-project.py --all</code> is not run in any CI job.</strong> The 75 project-acceptance receipts are written by <code>verify-project.py</code> (<code>:2645,3196</code>) but never regenerated in CI; the behavioural sub-receipts have no producer; <code>verify-claims --check</code> re-validates only PROVEN project rows (today T10) through <code>project_proof_problems</code> (<code>verify-claims.py:1383</code> — freshness, behavioural receipt, closure truth, scenario runs). The verifier's rules ARE fixture-tested in CI (<code>design-pack.sh:567-576</code> VPB.1–8, <code>merqi_ci_evidence_pin.sh</code> PIN.1/2, <code>verify_claims_proof.sh</code> CLAIMPROOF.1–4); the 75 real manifests/receipts are not re-run.</li>
+<li><strong>Unwired checkers that exist</strong>: <code>scripts/verify-viability.py</code> (the only caller of <code>verify-project.py --all</code>, <code>:268-279</code>), <code>scripts/ci/tests/t0_record_manifests.sh</code> (per-manifest offline re-run), <code>scripts/ci/t20_ci_evidence.py</code> + <code>t20_behavioural.sh</code> + <code>t20_acceptance_gate.sh</code> (T20's CI-run-log route, not <code>ci-evidence.json</code>), <code>check-remediation-plan.py --check</code>, <code>check-development-project-deliveries.py --check</code>. Wired: <code>closure-open-items.py --check</code> via <code>scripts/ci/tests/t17_gate.sh:73</code> (design-pack DATA line 456); <code>check-tranche-exit.py</code> into the governed act (<code>scripts/programme-record.py:392</code>) and design-pack DATA — it checks receipt <strong>freshness</strong> at the tranche boundary, not G1–G9.</li>
+<li><strong>No G1–G9 evaluator exists anywhere</strong>: the only enumeration is a test (<code>scripts/ci/tests/programme_remediation_decisions.sh:48</code>); <code>board.py</code>'s G1–G12 are issue-board structure rules; <code>check-tranche-exit.py</code> checks only that each member's latest receipt is green and fresh at the snapshot <code>git_sha</code>.</li>
+<li>G6 has no "no open card or run" check; G8 has no "tranche review recorded before the state moved" or "prerequisite FULLY DONE" rule; <strong>G9 has no per-project benefit-measurement check</strong> (only a global baseline check in <code>P0.toml</code>).</li>
+<li>G7 compares a CI pin to the data snapshot sha, not the merge SHA: <code>--merge-sha</code> exists (<code>verify-project.py:4611</code>) but no manifest passes it, so it falls back to the snapshot <code>git_sha</code> (<code>verify-project.py:2475-2488</code>).</li>
+</ul>
+<h3 id="15-repo-health-at-the-baseline-statuses-as-of-2026-12-27t1637z">1.5 Repo health at the baseline (statuses as of 2026-12-27T16:37Z)</h3>
+<ul>
+<li><strong><code>ci-public</code> push on main is "success" by skip</strong>: <code>merge_proven=true</code> skips <code>design-data</code>, <code>checks-fast</code>, shards and the rest on push main (<code>ci-public.yml:482</code>).</li>
+<li><strong><code>design-pack-publish</code> (push main) is red</strong> on three data checks: <code>verify-claims.py --check</code> (T10 receipt stale against the installed snapshot <code>4b68fda4a1</code>), <code>choice_analysis.sh</code> (<code>AssertionError (12,15)</code>), <code>arch_capability_reconcile.sh CU0.2</code> (24 vs 22 capabilities; C-11 DEFERRED). Any non-generated PR whose <code>ci-public</code> run starts after <code>e33e2d909c</code> reached main (13:51:48Z) fails <code>design-data</code> (2) on <code>r04_catalogue_adoption.sh R04.1/R04.2</code> and (3) on <code>arch_capability_reconcile.sh CU0.2</code> (#4228, #4233, #4257). The six green non-generated PRs (#4224, #3847, #4222, #3837, #3841, #4230) show <code>design-data</code> green only because their latest run predates 13:51:48Z; their results are stale against main.</li>
+<li><strong>Issue #4235</strong> (main design-data red after #4163) is open and <strong>not DoR-ready</strong> ("Tranche 0 is planned"). Its fix is <strong>PR #4255</strong> (open, MERGEABLE, mergeStateStatus BLOCKED; 16 checks pass; <code>verify-key</code> and <code>checks-fast</code> fail on pandoc exit 64 rendering its new <code>docs/evidence/architecture-preliminary/r04-capability-catalogue-adoption/README.md</code>; <code>checks-shard</code> 1–8 still running at 16:36Z). #4255 does not touch the T10 / <code>choice_analysis</code> / <code>studio_roadmap REM.2</code> reds — those need a second fix (PR #4228 claims them, but is itself red on its own seed test <code>keybind_gap_superseded_fixes::seed_status_1…</code> and on the main red).</li>
+<li>Scheduled reds: <strong>project-board</strong> (no <code>PROJECT_BOARD_TOKEN</code>; run 52115719371), <strong>acceptance</strong> (latest schedule 52115625724 at 13:28Z failed on <code>contexts: 'image' is in_progress, not completed on 4424e411b6f8</code> — the scheduled run races main's push run; live probes <code>/health</code>, <code>/health/ready</code>, <code>/design/</code> return 200/401; the 503/404 lines are self-test fixtures; red on most scheduled runs since at least 2026-12-10; 12-26 passed contexts+probes then failed later on <code>the study figures are fresh</code>).</li>
+<li><strong>Open PRs (15 stable + 1 transient at 2026-12-27T16:37Z — re-run <code>gh pr list</code> before acting):</strong>
+<ul>
+<li><em>In flight:</em> #4255 (the #4235 fix; BLOCKED on its new README.md pandoc failure, 8 shards running).</li>
+<li><em>Green and mergeable:</em> #4232 (OD-49 REMED → 86 projects / 321 WPs), #4225, #4224 (ADR 0044 branch model), #4223 (independent), #4222, #4219, #4189, #3847 (ADR 0043 gate wiring), #3841 (WBS needs edges, typed acceptance, definition jobs), #3837 (<code>wp/**</code> preflight, CI budget) — <code>design-data</code> results predate <code>e33e2d909c</code> on main.</li>
+<li><em>Green but stale:</em> #4230 (seed re-baseline targets the 80/294 plan; the plan is 85/310, 86/321 after #4232).</li>
+<li><em>Red:</em> #4233 (walk: missing <code>WALK_*</code> CI config + own verify-key failures + main red), #4228 (main red + own seed test), #4220 (CONFLICTING/DIRTY).</li>
+<li><em>Transient:</em> a rotating <code>automation/issue-registry-*</code> PR (#4259 at 16:37Z; #4254 closed 16:27:50Z, #4257 closed 16:36:32Z, unmerged; red on the main <code>design-data</code> reds; rotates ~10 min).</li>
+<li>Contested overlaps: #4224↔︎#3847 (7 files), #4224↔︎#3837 (3), #4228↔︎#4222 (9), #4255↔︎#4228 (2), #4224↔︎#4228 (3). #4232 and #4223 are independent of the others.</li>
+</ul></li>
+<li>Delivery pipeline that exists: 10 registered hooks; nine required contexts; live merge-queue ruleset is <strong>HEADGREEN / build-1</strong> (live ruleset 27178695 — <code>03-DELIVERY.md:915-925</code> is stale); GitHub rulesets for <code>project/**</code> and <code>tranche/**</code> are already live without a <code>branch-model</code> context. ADR 0043 doc + <code>work_package_lineage.py</code> + project board exist on main. The ADR 0044 hierarchy is already enforced on main by the claim-gate hooks (<code>block-unissued-pr.py</code>, landed #4200 = 4424e411b6; <code>CLAUDE.md</code>) and <code>block-unready-claim.py</code> loads <code>work_package_lineage.py</code>; what is missing on main is the ADR 0044 doc file, <code>branch_model.py</code>, the <code>branch-model</code> job, the <code>wp/**</code> preflight trigger and the PR-contract/conformance-audit wiring (PRs #4224, #3837, #3847).</li>
+<li>Issue #4179 (BREC-1.1) is stale: the register was re-anchored by #4151 and <code>checks-fast</code> passes on non-generated PRs; the issue is still open.</li>
+</ul>
+<h2 id="2-question-2--major-code-parts-still-to-be-created-and-what-each-depends-on">2. Question 2 — major code parts still to be created, and what each depends on</h2>
+<p><strong>Key:</strong> A = programme record, B = evidence/acceptance, C = delivery engine, D = repo/CI unblock.</p>
+<h3 id="21-table">2.1 Table</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Part</th>
+<th>State at <code>e33e2d909c</code></th>
+<th>Where it belongs</th>
+<th>Depends on</th>
+<th>Can start now?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>A1</strong></td>
+<td><strong>Genesis tranche authorisation</strong> — governed <code>planned → authorised</code> for tranche 0 under an approved <code>tranche.reopen</code> gate</td>
+<td><strong>MISSING</strong> (no path at all)</td>
+<td><code>crates/store/src/spine.rs:2595-2755</code> (<code>reopen_tranche_tx</code> or new action), <code>crates/actions/src/spine/mod.rs:3973</code>, tests <code>crates/actions/tests/tranche_reopen.rs</code></td>
+<td>no code dependency; apply needs the gate + owner decision</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td><strong>A2</strong></td>
+<td><strong>Work-package cards for 310 WPs</strong> — a governed bulk/backfill way to create the card and record <code>card_id</code></td>
+<td><strong>PARTIAL</strong> — single-node path exists (<code>cards.create</code> with <code>meta.wbs_node_id</code>, <code>board/cards.rs:664-672</code>; <code>wbs.update</code> accepts <code>card_id</code>, <code>spine/mod.rs:1934-1941</code>); only bulk/backfill is missing (0/310 WPs carry <code>card_id</code>)</td>
+<td>new action / backfill (mirror <code>scripts/ci/wp_anchor_issues.py</code>); <code>pm/mod.rs:916-920</code></td>
+<td>none for the action; scope baselines also need the approved charter gate per project (gap <code>prerequisite-charter-gate</code>, <code>pm/mod.rs:883-888</code>)</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td><strong>A3</strong></td>
+<td><strong>Archive an active/unstarted project</strong> (gap <code>surface-archive-active-row</code>) — or drop it after DEC-PROBES registers the 3 rows as projects</td>
+<td><strong>MISSING</strong> (<code>projects.archive</code> accepts only <code>closed</code>, <code>board/projects.rs:1916-1924</code>)</td>
+<td><code>crates/actions/src/board/projects.rs</code></td>
+<td>decision only</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td><strong>A4</strong></td>
+<td><strong>Plan/seed/A4 alignment</strong> — redo seed re-baseline on the current plan (#4230 stale), regenerate the A4 recording plan on the current plan sha, apply REMED (#4232), and land the A4 apply/decision</td>
+<td><strong>PARTIAL</strong> — #4232 green; #4230 stale; A4 recording plan stale (<code>3186791d…</code> vs <code>147ed845…</code>). Apply prerequisites (recording-plan gaps): <code>prerequisite-charter-gate</code>, <code>prerequisite-tranche-change-ref</code> (CR-A4-01), <code>prerequisite-owner-acceptance</code>, <code>benefit-project-unresolved-B1</code> (T18 or T2), <code>benefit-profile-missing-B8</code>, <code>benefit-link-incomplete-B8-LIVE-GEMBA-01a21bf7</code> — owner/BCM decisions</td>
+<td><code>seed/programme.json</code>, <code>seed/programme-definition.json</code>, <code>docs/evidence/architecture/a4-recording-plan-2026-12-26.json</code></td>
+<td>#4255, #4232, A6 merge; then regenerate</td>
+<td>After #4255/#4232</td>
+</tr>
+<tr>
+<td><strong>A5</strong></td>
+<td><strong>Land the open green governance PRs</strong> (not new code)</td>
+<td><strong>IN PRs</strong>: #3841 (WBS needs edges + typed acceptance + definition jobs), #3847 (ADR 0043 gate wiring), #4224 (ADR 0044 branch model), #3837 (<code>wp/**</code> preflight + CI budget)</td>
+<td>—</td>
+<td>merge order: #3847 → #4224 → #3837; #3841 mostly independent; #4224↔︎#3847 share 7 files</td>
+<td>Merge when main green</td>
+</tr>
+<tr>
+<td><strong>A6</strong></td>
+<td><strong>A4 re-baseline recorder defect fixes</strong> (#4176) — gate freshness, typed <code>depends_on</code>, retire read-back, <code>benefits.unlink</code> gate, unrecorded WBS node</td>
+<td><strong>OPEN</strong> (issue #4176, claimed, not-ready)</td>
+<td><code>scripts/programme-rebaseline-record.py</code> + tests</td>
+<td>none</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td><strong>B1</strong></td>
+<td><strong>Scenario runner + <code>scenario-runs/v1</code> producer</strong> — execute a WP's <code>@verify</code> scenarios at HEAD and write <code>docs/evidence/rework/&lt;KEY&gt;/scenario-runs.json</code> (with real executed tests, not anchor greps)</td>
+<td><strong>MISSING</strong> (3 receipts exist, written by hand; commands are offline anchor checks)</td>
+<td>new <code>scripts/ci/scenario_runs.py</code> or a <code>verify-project.py</code> subcommand</td>
+<td>manifests with <code>[[scenario]]</code>; installed snapshot <code>manifest.json</code>; <code>git rev-parse HEAD</code></td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td><strong>B2</strong></td>
+<td><strong>Manifest backfill</strong> — <code>evidence_class</code>, <code>[[scope]]</code>, <code>[[scenario]]</code>, <code>scope_coverage</code> check for the 72 manifests lacking them</td>
+<td><strong>MISSING</strong> (3/75 have it)</td>
+<td><code>acceptance/programme/&lt;KEY&gt;.toml</code></td>
+<td>approved scope baselines for full coverage; T0's manifest can start now (and its 13 meta scenarios must be re-authored or dropped — close plan P2.1)</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td><strong>B3</strong></td>
+<td><strong>Live-probe producer</strong> — <code>live-probe/v1</code> (<code>proven: true</code>, read_back, snapshot sha) for manifests with a live surface</td>
+<td><strong>MISSING</strong> (0 receipts, 0 live scenario rows)</td>
+<td>new <code>scripts/ci/live_probe.py</code></td>
+<td>live surface + scratch-tenant credential (live probes <code>/health</code> return 200 today)</td>
+<td>Offline part <strong>yes</strong>; live blocked</td>
+</tr>
+<tr>
+<td><strong>B4</strong></td>
+<td><strong>CI-evidence pin producer + merge-SHA comparison</strong> — write <code>ci-evidence.json</code> from a successful run at the implementation merge SHA; stop comparing it to the data-snapshot sha</td>
+<td><strong>MISSING</strong> producer; existing check compares to snapshot sha (<code>verify-project.py:2475-2488</code>; <code>--merge-sha</code> exists at <code>:4611</code> but no manifest uses it)</td>
+<td>new <code>scripts/ci/ci_evidence_pin.py</code>; fix <code>verify-project.py:2406-2488</code>, <code>claim_truth.py:1374-1384</code></td>
+<td>a green CI run at the merge SHA</td>
+<td><strong>Yes</strong> (producer code); a real receipt needs a green CI run at the merge SHA</td>
+</tr>
+<tr>
+<td><strong>B5</strong></td>
+<td><strong>Wire the checkers into CI</strong> — <code>verify-project.py --all</code> at the snapshot (via <code>verify-viability.py</code> or direct); <code>check-remediation-plan.py --check</code>; <code>check-development-project-deliveries.py --check</code>; <code>t0_record_manifests.sh</code>; T20's <code>t20_ci_evidence.py</code> route</td>
+<td><strong>MISSING</strong> (none run in a workflow)</td>
+<td><code>scripts/ci/design-pack.sh</code> DATA list / <code>ci-public.yml</code> policy job</td>
+<td>B1–B4 so a run can be green</td>
+<td>After B1–B4</td>
+</tr>
+<tr>
+<td><strong>B6</strong></td>
+<td><strong>Gate repairs</strong> — (a) <code>scope_coverage</code> two-door disagreement; (b) <code>project_proof_problems</code> requires <code>scope_coverage</code>; (c) fail-closed sequencing (report <code>unprovable</code>, not <code>[]</code>); (d) G6 open-card/run check + gate <code>projects.close</code>; (e) G8 tranche-review-order + prerequisite FULLY DONE rules; (f) G9 per-project benefit-measurement check</td>
+<td><strong>MISSING/PARTIAL</strong> — exact lines in §1.4</td>
+<td><code>scripts/ci/claim_truth.py:1295,1652</code>; <code>scripts/ci/issue_contract.py:2077-2079</code>; <code>scripts/audit-programme-conformance.py:992,1040,1194</code> (+ new rules); <code>scripts/verify-project.py</code> new checks; <code>scripts/programme-record.py:392</code></td>
+<td>(a)/(b) a decision on whether <code>scope_coverage</code> is behavioural; (c)/(e) need a unique authorised tranche to bite; (d)/(f) need the snapshot's <code>work.json</code>/<code>msp.json</code></td>
+<td><strong>Yes</strong> (code), bites after A1</td>
+</tr>
+<tr>
+<td><strong>B7</strong></td>
+<td><strong>Regenerate receipts and the claims ledger</strong> at the installed snapshot</td>
+<td><strong>DATA</strong> — 64 stale receipts, ledger stale against <code>4b68fda4</code></td>
+<td><code>docs/evidence/rework/*.json</code>, <code>docs/evidence/claims.json</code> (<code>verify-claims.py --build</code>)</td>
+<td>B1–B6, A4</td>
+<td>After B1–B6</td>
+</tr>
+<tr>
+<td><strong>B8</strong></td>
+<td><strong>G1–G9 evaluator + conformance strict gate</strong> — build the nine-gate evaluator (none exists today); run <code>audit-programme-conformance.py --strict --fail-on P0,P1</code> in CI; land #3736 (U3.2 WP DoR + scenario verification); clear the 52 accepted gaps</td>
+<td><strong>MISSING</strong> (no evaluator; strict not in CI; 52 accepted)</td>
+<td><code>scripts/ci/design-pack.sh</code> / <code>ci-public.yml</code>; new evaluator + <code>scripts/audit-programme-conformance.py</code></td>
+<td>B1–B7 + A1</td>
+<td><strong>Yes</strong> (evaluator code); strict gate after B1–B7</td>
+</tr>
+<tr>
+<td><strong>C1</strong></td>
+<td><strong>Delivery <code>RunExecutor</code> kind</strong> — take a bound work-package run through implement → test → PR → (gate) merge → receipt; register in both registries</td>
+<td><strong>MISSING</strong> — only <code>procedure</code> (refuses) and <code>internal_agent</code> (one draft document) exist</td>
+<td><code>crates/actions/src/executor/</code> + <code>crates/domain/src/executor.rs:182-193</code></td>
+<td>a decision: external <code>coding</code> service vs an in-repo workspace; a binding/release anatomy with grants</td>
+<td><strong>Decision first</strong> — the decision can be taken now; building waits on it</td>
+</tr>
+<tr>
+<td><strong>C2</strong></td>
+<td><strong>Card-type → development process start wiring</strong> — start the seeded <code>development_*</code> process when a card is moved/assigned</td>
+<td><strong>MISSING</strong> (<code>cards.move</code> starts no run)</td>
+<td><code>crates/actions/src/board/</code> (<code>cards.rs</code>, <code>delivery.rs</code>)</td>
+<td>card-type → process selection rule; process publish path</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td><strong>C3</strong></td>
+<td><strong>Delivery tool grants</strong> — <code>verify.command</code> grants, any <code>github.*</code> op in a release, and a release that grants tools on a bound delivery run</td>
+<td><strong>PARTIAL</strong> — 39 coding grants in seed; 38 recorded applied live (1 report-only agent skipped), incl. all <code>development_*</code>; <code>github</code> write on <code>backend_engineer</code>; process agents reach them through <code>tools.call</code> with no release-grant narrowing (<code>run_step</code> passes <code>release: None</code>). Missing: <code>verify.command</code> grants, any <code>github.*</code> op, and a release granting tools on a bound delivery run (only <code>backend_engineer</code> grants three <code>coding.*</code> ops)</td>
+<td><code>seed/processes/**</code>, <code>seed/toolkits/{coding,github}.json</code>, <code>seed/organisation.json</code></td>
+<td>C1 decision; the external <code>coding</code> service (not in this repo) or an in-repo replacement</td>
+<td>After C1 decision</td>
+</tr>
+<tr>
+<td><strong>C4</strong></td>
+<td><strong>Agent step → delivery evidence bridge</strong> — turn the agent's output into <code>development_projects.record_step</code>/<code>close</code></td>
+<td><strong>MISSING</strong> (<code>internal_agent</code> only <code>documents.compose</code>/<code>ladder.apply_draft</code>)</td>
+<td><code>crates/actions/src/executor/internal_agent.rs</code> or a new executor step</td>
+<td>C1</td>
+<td>After C1</td>
+</tr>
+<tr>
+<td><strong>C5</strong></td>
+<td><strong>Work-package PR/merge actions</strong> — a caller of the GitHub write methods for a work package</td>
+<td><strong>MISSING</strong> for work packages (exists for content/blog/site; gateway actions exist)</td>
+<td><code>crates/actions/src/integrations/github.rs</code>, gateway</td>
+<td>GitHub credential path; C1</td>
+<td><strong>Yes</strong> (actions), wired by C1</td>
+</tr>
+<tr>
+<td><strong>C6</strong></td>
+<td><strong>Task execution model</strong> — task→card link and run FK, or tasks always materialised as cards</td>
+<td><strong>MISSING</strong> (data-model change)</td>
+<td>migrations + <code>board/tasks.rs</code></td>
+<td>product decision that tasks are executable</td>
+<td>Decision first</td>
+</tr>
+<tr>
+<td><strong>C7</strong></td>
+<td><strong>Tranche/programme driver</strong> (optional) — sequence projects within a tranche, advance a tranche unattended</td>
+<td><strong>MISSING</strong> (nothing sequences; <code>cadence::tick</code> drafts from an approved plan only)</td>
+<td>new worker job / executor</td>
+<td>A1, C1</td>
+<td>After A1/C1</td>
+</tr>
+<tr>
+<td><strong>D</strong></td>
+<td><strong>Immediate repo/CI unblock (not new code)</strong> — land #4255 (fix its new r04 README.md pandoc exit 64 first) + the T10/<code>choice_analysis</code>/REM.2 fixes; merge the green PR cluster in conflict-aware order. <strong>Owner acts:</strong> A4 signature, tranche-0 <code>tranche.reopen</code> gate + distinct approver, closure/review gates, benefit measurements, Projects-capable token. <strong>Operational fixes:</strong> <code>WALK_*</code> CI config, <code>PROJECT_BOARD_TOKEN</code></td>
+<td><strong>OPEN</strong></td>
+<td>—</td>
+<td>—</td>
+<td><strong>Now</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>The 13 A4 recording-plan gaps → §2 mapping:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Mapped to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>registry-tranches-reopen</code></td>
+<td>stale — closed by #3780 (<code>tranches.reopen</code> is registered on main, <code>spine/mod.rs:3973</code>)</td>
+</tr>
+<tr>
+<td><code>surface-authorise-planned-genesis</code></td>
+<td><strong>A1</strong></td>
+</tr>
+<tr>
+<td><code>surface-archive-active-row</code></td>
+<td><strong>A3</strong></td>
+</tr>
+<tr>
+<td><code>surface-wbs-dependency</code></td>
+<td><strong>A5</strong> (#3841, WBS needs edges)</td>
+</tr>
+<tr>
+<td><code>surface-programme-definition-jobs</code></td>
+<td><strong>A5</strong> (#3841, definition jobs)</td>
+</tr>
+<tr>
+<td><code>prerequisite-charter-gate</code></td>
+<td>owner/governance act (approved charter gate per project) + <strong>A2</strong> prerequisite</td>
+</tr>
+<tr>
+<td><code>prerequisite-work-package-card</code></td>
+<td><strong>A2</strong></td>
+</tr>
+<tr>
+<td><code>prerequisite-approval-distinct</code></td>
+<td>owner act (distinct approver on contracts and baseline gate)</td>
+</tr>
+<tr>
+<td><code>prerequisite-tranche-change-ref</code></td>
+<td>owner/BCM decision (CR-A4-01 change register item)</td>
+</tr>
+<tr>
+<td><code>prerequisite-owner-acceptance</code></td>
+<td>owner act (A4 signature / <code>--decision-ref</code>)</td>
+</tr>
+<tr>
+<td><code>benefit-project-unresolved-B1</code></td>
+<td>owner/BCM decision (T18 or T2)</td>
+</tr>
+<tr>
+<td><code>benefit-profile-missing-B8</code></td>
+<td>owner/BCM decision (baseline/target/method + owner job UUIDs)</td>
+</tr>
+<tr>
+<td><code>benefit-link-incomplete-B8-LIVE-GEMBA-01a21bf7</code></td>
+<td>owner/BCM decision (all five levels)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="22-ordering">2.2 Ordering</h3>
+<pre><code>D:  #4255 (main design-data green) + T10 / choice_analysis / REM.2 fix
+      → #4232 (REMED: 86 projects / 321 WPs) → redo #4230 (seed re-baseline) → regenerate A4
+      → owner signs A4; requests + distinct approver approves the tranche.reopen gate
+A1: genesis authorisation action (can start now, in parallel) ──┐
+                                                                ▼
+      tranches.reopen tranche 0 → authorised  (owner act) → tranche 0 is the single active tranche
+                                                                │
+B1–B4, B6, A2, A6 (can start now, in parallel): scenario runner, manifest backfill,
+      live-probe (offline part), CI pin, gate repairs, WP cards (A2), A4 recorder defects (A6)
+      [B5 after B1–B4; B7 after B1–B6; B8 after B1–B7] ──┤
+                                                                ▼
+      T0: scope baseline + behavioural scenarios executed at HEAD + receipts + closure review
+      + distinct-approver closure gate + benefit B5 post-transition measurement
+                                                                ▼
+      G1–G9 green for T0 (evaluator = B8) → check-tranche-exit.py (receipt freshness only)
+      → `tranches.review` continue
+                                                                ▼
+      tranche 1 authorised</code></pre>
+<ul>
+<li><strong>Critical path to the first closed project (T0):</strong> D (#4255 → #4232 → seed/A4) → A1 → owner authorisation → B1–B4/B6 + T0 manifests/baseline → T0 closure → G1–G9 (B8).</li>
+<li><strong>Parallel, no owner act:</strong> A1, A2, A3, A6, B1, B2 (T0 first), B3 (offline part), B4, B6, B8 (evaluator code), C2, C5, C1's design decision (the decision can be taken now in parallel; building C1 waits on it).</li>
+<li><strong>Blocked on an owner act or an operational fix outside the code:</strong> owner acts — A4's apply (A4 signature + <code>--decision-ref</code>), <code>tranche.reopen</code> gate + distinct approver, tranche-0 authorisation itself, closure/review gates, benefit measurements, Projects-capable token; operational fixes — <code>WALK_*</code> CI config, <code>PROJECT_BOARD_TOKEN</code>.</li>
+<li><strong>Blocked on a product decision:</strong> C1 (external <code>coding</code> service vs in-repo workspace), C6 (are tasks executable at all).</li>
+</ul>
+<h2 id="3-what-this-means-in-one-line-per-audience">3. What this means in one line per audience</h2>
+<ul>
+<li><strong>Can I trust a green CI run today?</strong> No: for any PR run started after <code>e33e2d909c</code> reached main (13:51:48Z) <code>design-data</code> is red, and the sequencing rules fail open when no tranche is authorised.</li>
+<li><strong>Can conveyor deliver work by itself?</strong> No. It can run a bounded agent step, draft a document on a card, and dispatch coding jobs/tools to the external <code>coding</code> service; a Claude Code session (or a human) still does claim → code → test → PR → merge.</li>
+<li><strong>What is the single unblock?</strong> Land the main-green fix (#4255 + T10/choice_analysis), then build A1 (genesis authorisation) — without it the programme cannot start any project. In parallel, build the three receipt producers (B1/B3/B4), the gate repairs (B6) and the G1–G9 evaluator (B8) — without them "done" cannot be evidenced.</li>
+</ul>
+<h2 id="4-corrections-to-the-2026-12-27-close-plan-measured-at-e33e2d909c">4. Corrections to the 2026-12-27 close plan (measured at <code>e33e2d909c</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Plan said</th>
+<th>Measured</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>76 manifests in <code>acceptance/programme/*.toml</code></td>
+<td><strong>75</strong> (3 with <code>[[scope]]</code>: T2, T13, T16)</td>
+</tr>
+<tr>
+<td>all 89 receipts stale at <code>72c77c5a</code>/<code>3d38a377</code></td>
+<td>89 JSON files in <code>docs/evidence/rework/</code>; <strong>75</strong> are <code>project-acceptance/v1</code> receipts (53 green / 22 red); 11 at <code>3d38a377</code> (10 green, T12 red), 64 stale; CI's installed snapshot is <code>4b68fda4a1</code> and T10 is stale against it</td>
+</tr>
+<tr>
+<td>#4235 "lane-start only, no PR yet"</td>
+<td><strong>PR #4255 is open</strong> (MERGEABLE, BLOCKED; 16 pass; <code>verify-key</code> + <code>checks-fast</code> fail on pandoc exit 64 on its new r04 README.md; 8 shards running at 16:37Z)</td>
+</tr>
+<tr>
+<td>"3 scenario-runs … all at snapshot 3d38a377"</td>
+<td>true, and they pass the checker — but their commands are offline anchor checks, not executed tests (T16 receipt <code>limitations</code>; <code>t1_t2_declared_rules.sh:23-25</code>)</td>
+</tr>
+<tr>
+<td>all 14 tranches planned (live)</td>
+<td>true of the <strong>A3 plan</strong>; the seed says 17 (1 authorised) and the committed snapshot says 18 (2 authorised, 16 closed) — three sources disagree</td>
+</tr>
+<tr>
+<td>G9 "FAIL — no per-project gate"</td>
+<td>correct: no per-project check exists (only a global baseline check in <code>P0.toml</code>)</td>
+</tr>
+<tr>
+<td>G5 "52 accepted P0/P1 gaps"</td>
+<td>correct — and strict is a <strong>ratchet</strong> over that baseline, not zero</td>
+</tr>
+<tr>
+<td><code>03-DELIVERY.md</code> (stale) said: merge queue ALLGREEN/build-3</td>
+<td>live ruleset is <strong>HEADGREEN / build-1</strong>; <code>03-DELIVERY.md:915-925</code> is stale</td>
+</tr>
+<tr>
+<td>#4232/#4228/#4224 open</td>
+<td>#4232, #4225, #4224, #4223, #4222, #4219, #4189, #3847, #3841, #3837 green (design-data stale); #4230 stale; #4233, #4228, #4220 red; transient <code>automation/issue-registry-*</code> PR (#4259 at 16:37Z, rotating ~10 min); #4255 BLOCKED (pandoc exit 64 + 8 shards running)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-evidence-commands">5. Evidence commands</h2>
+<pre class="bash"><code># baseline
+git -C &lt;tree&gt; rev-parse HEAD
+# plan / seed / A4
+sha256sum docs/plans/architecture/a3-remediation-plan.json
+python3 -c &quot;import json;d=json.load(open(&#39;docs/plans/architecture/a3-remediation-plan.json&#39;));print(len(d[&#39;projects&#39;]),len(d[&#39;tranches&#39;]),sum(1 for t in d[&#39;tranches&#39;] if t[&#39;state&#39;]==&#39;planned&#39;))&quot;
+# manifests / receipts / claims
+ls acceptance/programme/*.toml | wc -l ; grep -l &#39;\[\[scope\]\]&#39; acceptance/programme/*.toml | wc -l
+find docs/evidence -name scenario-runs.json -o -name live-probe.json -o -name ci-evidence.json
+python3 -c &quot;import json;r=json.load(open(&#39;docs/evidence/claims.json&#39;))[&#39;rows&#39;];from collections import Counter;print(Counter(x[&#39;verdict&#39;] for x in r))&quot;
+# gates (verify-claims --check is GREEN here: no installed snapshot; T10 red needs 4b68fda4a1)
+PYTHONDONTWRITEBYTECODE=1 python3 -I scripts/verify-claims.py --check --allow-absent-snapshot
+PYTHONDONTWRITEBYTECODE=1 python3 -I scripts/check-remediation-plan.py --check
+PYTHONDONTWRITEBYTECODE=1 python3 -I scripts/closure-open-items.py --check
+# repo health (read-only)
+gh run list --branch main --event push --limit 20 --json name,conclusion,headSha,createdAt
+gh run list --workflow design-pack-publish.yml --branch main --limit 3 --json name,conclusion,headSha,createdAt
+gh pr list --state open --limit 50 --json number,title,headRefName,statusCheckRollup</code></pre>
+<h2 id="6-not-verified-here">6. Not verified here</h2>
+<ul>
+<li>Live Postgres row counts (no DB connection): tranche states, WBS rows, cards, runs, receipts in any tenant; whether a live <code>tranche_review</code> row already includes a <code>continue</code> review of tranche 0.</li>
+<li>Whether the live deployed record is the pre-reset snapshot (<code>3d38a377</code>) or the post-reset <code>4b68fda4</code> (which exists on unmerged branch <code>origin/issue/3840-u2-post-reset-ledgers</code> and is what CI installed) — the two disagree on projects/tranches.</li>
+<li>Whether PR #4255's <code>checks-shard (1)–(8)</code> pass and whether #4255 alone clears all of <code>design-data</code> (the <code>verify-key</code>/<code>checks-fast</code> failure is known: pandoc exit 64 on its new r04 README.md).</li>
+<li>Whether the external <code>coding</code> service exists and implements <code>coding.*</code> / <code>github.*</code>, whether <code>CONVEYOR_EXTERNAL_CODING_URL</code> is configured in any deployment, and whether the live tenant's applied grants match <code>docs/evidence/agent-wiring/role-text.json</code> today (evidence dated 2026-12-23).</li>
+<li>The 2026-12-25 audit's live figures (<code>0 of 3,311 run steps with scenario_keys</code>, <code>1 of 83 projects fully done</code>, etc.) — the live <code>work.json</code> is not committed; pairwise PR merge cleanliness.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/conveyor-status-overview-2026-12-27.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

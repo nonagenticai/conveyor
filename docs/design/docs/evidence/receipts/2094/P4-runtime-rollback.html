@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>P4 receipt — the runtime, deploy and rollback proofs · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/receipts/2094/P4-runtime-rollback.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="p4-receipt--the-runtime-deploy-and-rollback-proofs">P4 receipt — the runtime, deploy and rollback proofs</h1>
+<p>Unit: conveyor#2094 · measured 2026-12-10 at deployed <code>a2c2b72af4</code>. A proof that cannot run is recorded with its refusal and the exact command; a decision the session cannot make is recorded as such.</p>
+<h2 id="p41--the-runtime-proofs">P4.1 — the runtime proofs</h2>
+<!-- runtime: router-rehearsal -->
+
+<h3 id="live-router-rehearsal">live-router rehearsal</h3>
+<ul>
+<li>Status: GATED</li>
+<li>Prerequisite: a router token and a real provider response on a tenant with a sealed licence (the owner-approved chain, #2084).</li>
+<li>Command: the rehearsal's recorded invocation with the router token, capturing the provider response.</li>
+<li>Missing: no sealed token in this session.</li>
+</ul>
+<!-- runtime: ops-live-proof -->
+
+<h3 id="scriptsops-live-proofsh--the-live-clause"><code>scripts/ops-live-proof.sh</code> — the live clause</h3>
+<ul>
+<li>Status: GATED</li>
+<li>Prerequisite: a deployment carrying <code>ca155fada</code> and <code>conveyor-ctl</code>. <strong>The deployed revision <code>a2c2b72af4</code> does not contain <code>ca155fada</code></strong> (<code>git merge-base --is-ancestor ca155fada a2c2b72af4</code> exits non-zero), and <code>conveyor-ctl</code> is absent from this host; the harness env gate still skips <code>the_live_read_returns_the_pod_list</code>.</li>
+<li>Command: <code>bash scripts/ops-live-proof.sh</code> after a deploy carrying <code>ca155fada</code>; the pod-list read is <code>the_live_read_returns_the_pod_list</code> and must run, not be skipped.</li>
+<li>Refusal recorded: the deployed build cannot satisfy the clause; a deploy is required first.</li>
+</ul>
+<!-- runtime: t12-p7 -->
+
+<h3 id="t12-p7s-live-half">T12 P7's live half</h3>
+<ul>
+<li>Status: GATED</li>
+<li>Prerequisite: the tranche-12 live tenant and the T12 programme chain.</li>
+<li>Command: T12 P7's recorded live invocation; its owner is the T12 lane (#2018).</li>
+</ul>
+<!-- runtime: benefit-delta -->
+
+<h3 id="a-live-benefit-delta">a live benefit delta</h3>
+<ul>
+<li>Status: GATED</li>
+<li>Prerequisite: a live tenant run. <code>architecture_and_benefits_acceptance</code> alone is a harness test, not a live measurement.</li>
+<li>Command: the benefit measurement against the live tenant, recorded with the delta.</li>
+</ul>
+<!-- runtime: t11-threshold -->
+
+<h3 id="the-t11-live-tenant-threshold-row">the T11 live tenant threshold row</h3>
+<ul>
+<li>Status: GATED</li>
+<li>Prerequisite: the live tenant the T11 review could not see.</li>
+<li>Command: read the tenant's threshold row back and record it; the T11 review's live gap closes with that read.</li>
+</ul>
+<h2 id="p42--the-deploy-migration-and-budget-boundaries">P4.2 — the deploy, migration and budget boundaries</h2>
+<!-- p42: applier -->
+
+<h3 id="the-production-deploy-applier-gap">the production deploy applier gap</h3>
+<ul>
+<li>Status: GATED</li>
+<li>Prerequisite: an ops window. The rollback must run through the <strong>deployment repository and GitOps</strong>, not conveyor's applier; the applier is the dev path and must not be the production rollback path.</li>
+<li>Command: the rollback exercise through the deployment repository and GitOps, timed end to end; the bound is ≤15 min, measured to <code>/health</code> at the restored digest.</li>
+</ul>
+<!-- p42: destructive-migration -->
+
+<h3 id="the-destructive-migration-boundary">the destructive migration boundary</h3>
+<ul>
+<li>Status: GATED</li>
+<li>Prerequisite: a disposable tenant with a destructive migration card. The refusal test exists; the live run beside it is owed.</li>
+<li>Command: apply the destructive migration card on the disposable tenant, with the refusal case (no approved gate) exercised first and the approved case second.</li>
+</ul>
+<!-- p42: budget-binding -->
+
+<h3 id="the-budget-binding">the budget binding</h3>
+<ul>
+<li>Status: DECISION-REQUIRED</li>
+<li>Prerequisite: the programme owner's decision. The scope is one of tenant, programme or job, with tenant and per-binding defaults recorded. Proposed default: tenant scope, overridable per binding; the owner decides and the decision is recorded with its scope and defaults.</li>
+<li>Command: the spend-budget binding is read back after the decision; no spend target is set until the conveyor is whole (owner 2026-11-26), so the binding is recorded, not enforced.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/receipts/2094/P4-runtime-rollback.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

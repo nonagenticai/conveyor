@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Maturity baseline and plan — prepared live repair (ADMP2.3, prepared — live-pending) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/t9-phase-gate/maturity-baseline-plan-repair-prepared.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="maturity-baseline-and-plan--prepared-live-repair-admp23-prepared--live-pending">Maturity baseline and plan — prepared live repair (ADMP2.3, prepared — live-pending)</h1>
+<p><strong>Status: prepared — live-pending. This record writes nothing.</strong> The duplicate removal, the one dated nine-dimension baseline and the plan milestones are recorded through the governed actions by the owner/Board (the destructive removal carries its approval gate). No live <code>wbs_node</code>, waiver or target score is claimed by this delivery.</p>
+<h2 id="1-measured-live-baseline-origindesign-pack-data289b12db-2026-11-19">1. Measured live baseline (origin/design-pack-data@289b12db, 2026-11-19)</h2>
+<table>
+<thead>
+<tr>
+<th>assessment_id</th>
+<th>stage</th>
+<th>assessed_at</th>
+<th>rows</th>
+<th>scores</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a1f2c2-3e8c-730f-906d-cd2baf65722a</code></td>
+<td><code>under development (baseline 2026-11-19)</code></td>
+<td>2026-11-19</td>
+<td>9</td>
+<td>3,3,3,2,2,2,2,2,1</td>
+</tr>
+<tr>
+<td><code>01a1f2ca-fdf6-7698-b685-e1e94dd454be</code></td>
+<td><code>under development (baseline 2026-11-19)</code></td>
+<td>2026-11-19</td>
+<td>9</td>
+<td>identical twin</td>
+</tr>
+</tbody>
+</table>
+<p>The two groups share stage, all nine dimension scores and date: they are duplicates rather than distinguishable baselines (measured in <code>docs/evidence/t9-live/duplicate-group-20261210T194219Z.json</code>). The snapshot reports each assessment's <code>assessment_id</code>, <code>stage</code>, <code>assessed_at</code> and <code>evidence</code>; the retained baseline is the one dated nine-dimension assessment.</p>
+<h2 id="2-what-the-code-now-enforces">2. What the code now enforces</h2>
+<ul>
+<li><code>architecture.maturity_plan</code> (<code>plan_maturity_tx</code>) writes <code>wbs_node(kind='milestone')</code> rows carrying <code>meta.assessment_id</code>, and when an assessment is named it must carry all nine <code>MATURITY_DIMENSIONS</code> (<code>AssessmentIncomplete</code> otherwise; unknown 404).</li>
+<li>The snapshot reports the plan milestones (<code>architecture.maturity_plan</code>), and the maturity rows carry <code>assessment_id</code>, <code>stage</code>, <code>assessed_at</code> and <code>evidence</code> so duplicates are distinguishable by stage and evidence.</li>
+<li><code>architecture.assessments_remove</code> removes a duplicate group only against an identical twin (destructive, approval-gated).</li>
+<li><code>scripts/ci/tests/t9_adm_phase_gate.sh ADMP2.3</code> checks this source and the tests statically; the Rust tests are compile/runtime-pending (no local cargo compile).</li>
+</ul>
+<h2 id="3-prepared-live-repair-ownerboard--not-executed">3. Prepared live repair (owner/Board — NOT executed)</h2>
+<ol type="1">
+<li><strong>Remove the duplicate twin</strong> through <code>architecture.assessments_remove</code> (destructive; approved gate required; retained twin <code>01a1f2c2-3e8c-730f-906d-cd2baf65722a</code>):</li>
+</ol>
+<pre class="json"><code>{
+  &quot;assessment_id&quot;: &quot;01a1f2ca-fdf6-7698-b685-e1e94dd454be&quot;,
+  &quot;reason&quot;: &quot;ART.16 duplicate of the retained baseline 01a1f2c2-3e8c-730f-906d-cd2baf65722a&quot;
+}</code></pre>
+<p>If removal is not desired, the two groups must instead be distinguished by stage and evidence: record a distinct stage and non-empty evidence per group through <code>architecture.maturity_assess</code> (a new assessment id), keeping one dated nine-dimension baseline as the reference.</p>
+<ol start="2" type="1">
+<li><strong>Record the dated plan</strong> through <code>architecture.maturity_plan</code> against the retained baseline and the capability project (template pending the real project/assessment ids; see <code>docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md</code>):</li>
+</ol>
+<pre class="json"><code>{
+  &quot;project_id&quot;: &quot;&lt;project-id&gt;&quot;,
+  &quot;assessment_id&quot;: &quot;01a1f2c2-3e8c-730f-906d-cd2baf65722a&quot;,
+  &quot;milestones&quot;: [
+    &quot;2026-11-19 — Baseline recorded: nine dimensions scored (stage under development (baseline 2026-11-19))&quot;,
+    &quot;2026-12-19 — Baseline adopted: the owner adopted the nine-dimension model and the Stage 1 / Stage 2 milestones&quot;,
+    &quot;2027-01-15 — Stage 1 target reviewed (Board decision pending)&quot;
+  ]
+}</code></pre>
+<p>The Board records the dated target scores; this file adopts none.</p>
+<h2 id="4-what-this-does-not-claim-live-pending">4. What this does not claim (live-pending)</h2>
+<ul>
+<li><strong>No live removal or plan.</strong> No <code>architecture.assessments_remove</code> and no <code>architecture.maturity_plan</code> call was invoked by this delivery; both rows above are prepared inputs.</li>
+<li><strong>No invented target score.</strong> The dates are the model's adopted/review dates; the Board decides the target scores.</li>
+<li><strong>Runtime tests pending.</strong> The Rust tests covering ADMP2.3 are compile/runtime-pending at preflight; <code>scripts/ci/tests/t9_adm_phase_gate.sh ADMP2.3</code> verifies committed source/tests and this prepared record only.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/t9-phase-gate/maturity-baseline-plan-repair-prepared.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

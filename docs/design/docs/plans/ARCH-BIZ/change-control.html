@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-BIZ — Change control · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-BIZ/change-control.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-biz--change-control">ARCH-BIZ — Change control</h1>
+<h2 id="the-rule">The rule</h2>
+<p>While the pack is draft version 1 and no baseline is approved, corrections are versioned edits. Once a baseline is approved live, a change to the WBS, the scope in/out lists, the dependency typing or an approved artefact is a <strong>change request</strong>, never an edit in place: an approved artefact is superseded (version +1), never rewritten.</p>
+<h2 id="the-request">The request</h2>
+<p>One change is one <code>change-request</code> document carrying: the driver and the from → to statement; why the accepted position no longer meets the direction; the options considered; the impact on scope, schedule, cost, benefit, risk and dependency; the decision (a seat other than the requester); the implementation order, the acceptance evidence per scenario and the rollback.</p>
+<h2 id="the-decision-and-the-re-baseline">The decision and the re-baseline</h2>
+<p>The decision is recorded through the governed change action against the current <code>baseline_ref</code>; the re-baseline is <code>projects.baseline</code> with that <code>change_id</code>. A refusal (<code>human_only_gate</code>, 409) is recorded against the current baseline and never worked around. No session signs for the owner.</p>
+<h2 id="current-state-read-2026-12-28">Current state (read 2026-12-28)</h2>
+<ul>
+<li>No approved baseline exists (<code>baselines.list</code> returns 0 rows; <code>pm.get</code> <code>baselines</code> []), so the re-baseline rule has no live subject yet.</li>
+<li>The A3 re-baseline is recorded in the plan: <code>docs/plans/architecture/a3-remediation-plan.json</code>, disposition <code>re-baselined</code>, tranche 17 → 0, ADM phase b / plateau hld, requirement RQ-02, owner decision OD-27 confirming the five ARCH-* projects in tranche 0 (<code>docs/plans/architecture/owner-decisions-2026-12-27.md</code>).</li>
+<li>No change-request row is asserted in this pack.</li>
+</ul>
+<h2 id="register-and-pack-updates">Register and pack updates</h2>
+<p>A change updates, in the same act: the WBS rows it touches, the scope in/out lists, the risk and dependency registers, the artefact register versions, and this change register. The change register has no open row at this draft; the first <code>CR-ARCH-BIZ-001</code> is opened by whichever act needs it, and its live id, decision and evidence are recorded then.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Plan: <code>docs/plans/architecture/a3-remediation-plan.json</code>; <code>docs/plans/architecture/a3-rebaseline-2026-12-26.md</code></li>
+<li>Registers: <code>docs/plans/ARCH-BIZ/project-wbs-baseline-registers.md</code></li>
+<li>Artefact register: <code>docs/plans/ARCH-BIZ/artifact-register.md</code></li>
+<li>Owner decisions: <code>docs/plans/architecture/owner-decisions-2026-12-27.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-BIZ/change-control.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

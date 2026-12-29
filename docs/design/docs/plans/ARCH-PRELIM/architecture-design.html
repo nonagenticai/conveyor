@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRELIM — architecture design · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRELIM/architecture-design.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-prelim--architecture-design">ARCH-PRELIM — architecture design</h1>
+<h2 id="context-and-boundary">Context and boundary</h2>
+<p>ARCH-PRELIM delivers the Enterprise architecture design (ADM) capability C-02 (requirement RQ-02) for the Preliminary-phase foundations: governance baseline (Design Board, contract chain, waiver PDCA), maturity and skills, RCDA and architecture runway, harness skills and runtime agent wiring, mandatory artefact metadata and ADM phase coverage gaps (live project <code>description</code>, <code>projects.get</code>). The project owns no application-service, component, interface or data subject.</p>
+<h2 id="design-decisions-recorded-in-the-live-contracts">Design decisions recorded in the live contracts</h2>
+<ol type="1">
+<li><strong>Contract chain</strong> — <code>request_for_architecture -&gt; statement_of_architecture_work -&gt; delivery_contract -&gt; statement_of_intent</code>; <code>approve_contract_tx</code> writes a <code>trace_link</code> derives edge between contract ends and the approved body is immutable (contracts <code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code>, <code>01a2b151-f44d-7651-89b1-40d4f87680e6</code>).</li>
+<li><strong>Compliance review</strong> — <code>architecture.reviews_record</code> records exactly one of six levels (<code>irrelevant</code>, <code>consistent</code>, <code>compliant</code>, <code>conformant</code>, <code>fully_conformant</code>, <code>non_conformant</code>) by a reviewer distinct from the contract requester (<code>409 requester_is_reviewer</code>) under a standing <code>delegation_ref</code> (delivery contract <code>compliance_method.review</code>).</li>
+<li><strong>Phase-G gate</strong> — <code>assert_phase_g_tx</code> requires a live <code>delivery_contract</code>, its one compliance review, an active unexpired waiver when the level is <code>non_conformant</code> or <code>irrelevant</code>, and a live <code>statement_of_intent</code> (otherwise <code>409 architecture_soi_missing</code>) (delivery contract <code>compliance_method.phase_g_gate</code>; SoI <code>01a2b151-f44d-7651-89b1-40d4f87680e6</code> <code>phase_g_gate</code>).</li>
+<li><strong>Waiver and PDCA calendar</strong> — <code>architecture_review_calendar</code> (migration <code>0280_waiver_review_calendar.sql</code>) stores the stages <code>plan -&gt; do -&gt; check -&gt; act</code> driven by <code>architecture.reviews_waive</code>, <code>architecture.waivers_renew</code> and <code>architecture.waivers_close</code> (delivery contract <code>compliance_method.pdca_calendar</code>).</li>
+<li><strong>Model-backed typed artefacts</strong> — an artefact binds a published model revision; create validation requires <code>r.status = 'published'</code> and <code>graph_hash == published content_hash</code>; a stale or draft binding is refused <code>422</code> without writing a row (<code>arch_model_artefacts.sh CU3.1</code>/<code>CU3.2</code>; <code>arch_phase_model_stale.sh PGST.1</code>).</li>
+<li><strong>ADM phase gate</strong> — <code>phase_progress</code> marks a phase cell evidenced only by the shared gate rule (<code>evaluate_phase_gate</code>), names the refusing phase in <code>next_required</code>, and a live delivery contract without an approved <code>implementation_migration_plan</code> is not-evidenced (<code>t9_adm_phase_gate.sh ADMP1.1</code>).</li>
+<li><strong>Governance baseline</strong> — the Design Board charter (prepared, live-pending), the four governance procedures PR-ARCH-11…14 and the waiver review calendar (<code>governance_followup.sh GOVP.1</code>).</li>
+</ol>
+<h2 id="typed-artefact-set">Typed artefact set</h2>
+<p>The live record carries 20 approved <code>architecture_artifact</code> rows across phases preliminary, a, d, e, g and h (catalog 10, diagram 6, matrix 4; plateau psa 6, hld 14). All are <code>model_binding: unbacked</code>, <code>contract_id: null</code>, and carry a published <code>document_id</code>. The ids and titles are in <code>docs/plans/ARCH-PRELIM/artifact-register.md</code> §2. The companion model manifest <code>docs/architecture/arch-prelim/manifest.json</code> holds 3 models and 6 artefacts.</p>
+<h2 id="delivery-commitments-live-delivery-contract-01a2b151-c138-75b7-8c96-fa0fee57ac8e">Delivery commitments (live delivery contract <code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code>)</h2>
+<ul>
+<li>Deliver the 14 canonical delivery units in waves 1–4: Wave 1 P-U1, C-U1, C-U2, C-U3; Wave 2 C-U0, P-U2, C-U9, C-U4; Wave 3 C-U5, C-U7, C-U8, P-U3; Wave 4 C-U6, DU4.</li>
+<li>Execute the implementation and migration plan's evolution phases 0–4 (IMP-00…IMP-04).</li>
+<li>Run parallel programme tracks PT-1 (benefit baselines BL-01…BL-05) and PT-2 (compliance-review coverage, G-07).</li>
+<li>Track delivery through the plateau schedule: 7 programme plateaus and 17 tranche plateaus.</li>
+</ul>
+<h2 id="constraints">Constraints</h2>
+<ul>
+<li>Migrations are forward-only; API routes are unversioned; no local Rust compile — the compile verdict is <code>preflight.yml</code>/CI.</li>
+<li>Offline acceptance harnesses read committed source only; no network, no clock, no database.</li>
+</ul>
+<h2 id="not-claimed">Not claimed</h2>
+<p>No compliance review verdict, no approved baseline, no accepted WBS and no closure gate is claimed. The draft preliminary SoAW <code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code> (version 1, <code>draft</code>) is not approved. Open work-package anchors: #3871, #3872.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Register: <code>docs/plans/ARCH-PRELIM/artifact-register.md</code></li>
+<li>Statement of Architecture Work: <code>docs/plans/ARCH-PRELIM/statement-of-architecture-work.md</code></li>
+<li>Delivery contract: <code>docs/plans/ARCH-PRELIM/delivery-contract.md</code></li>
+<li>Governance baseline: <code>docs/plans/architecture/preliminary/governance-baseline.md</code></li>
+<li>Model manifest: <code>docs/architecture/arch-prelim/manifest.json</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRELIM/architecture-design.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

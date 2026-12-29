@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>TOGAF chart core-vs-extension extent on artifacttype — WP-EXTENT (2026-12-22) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/artifact-type-extent/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="togaf-chart-core-vs-extension-extent-on-artifact_type--wp-extent-2026-12-22">TOGAF chart core-vs-extension extent on <code>artifact_type</code> — WP-EXTENT (2026-12-22)</h1>
+<p>Status: <strong>local — pending</strong> (preflight compile and runtime tests are pending; the live migration and live read are pending — this package is <strong>live-pending</strong>). Migration 0263, the store/actions change, the Rust tests and the static harness are local only. No database was touched, no live <code>architecture.profile_get</code> read is claimed, and this note writes no owner or approval row.</p>
+<h2 id="1-bdd-delivery-item">1. BDD delivery item</h2>
+<p><strong>User story.</strong> As a programme architect, I want each seeded diagram <code>artifact_type</code> row to record whether the committed TOGAF artifact reference chart places it among core diagrams or extension diagrams, so that the chart's core-vs-extension distinction is queryable instead of being a recorded gap in the artefact standard.</p>
+<pre class="gherkin"><code>@verify=EXTENT.1
+Scenario: the schema records a diagram&#39;s chart extent honestly
+  Given migration 0263 adds the nullable chart_extent column and its check to artifact_type
+  When a non-diagram row or an unknown value is written under the backfilled column
+  Then the database refuses it with artifact_type_chart_extent_check
+  And the backfill runs under NO FORCE RLS and restores FORCE
+
+@verify=EXTENT.2
+Scenario: the seeded standard, action read and tests carry the recorded extent
+  Given the 64-row standard seed
+  When architecture.profile_get reads the tenant&#39;s standard
+  Then the 13 core diagrams carry &quot;core&quot;, the 6 extension diagrams carry &quot;extension&quot;,
+    the 20 diagrams the chart does not classify stay NULL, and non-diagrams stay NULL
+  And architecture.types_create refuses an extent on a non-diagram or an unknown value
+
+@verify=EXTENT.3
+Scenario: the evidence note is honest about its recorded sources and pending live state
+  Given the committed taxonomy document and Slide 58 chart summary
+  When the evidence note is read
+  Then it quotes the recorded taxonomy, names migration 0263, keeps the live parts live-pending,
+    and adds no approval or owner row</code></pre>
+<p><strong>Definition of Ready (INVEST).</strong> Independent: one migration plus the artifact_type seed/read and this note; no peer-owned doc is edited. Negotiable: the column shape and validation placement are settled at delivery; the extent values are fixed by the recorded chart. Valuable: closes the named gap in <code>artifact-taxonomy-and-metadata.md</code> §1 "Chart groups". Estimable: files and commands are named below. Small: one unit, one migration, one static harness. Testable: every scenario carries a <code>@verify</code> id and a <code>Verify:</code> command below.</p>
+<h3 id="definition-of-done">Definition of Done</h3>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EXTENT.1</td>
+<td>migration 0263 shape, CHECK and RLS-safe backfill; tamper fixtures refused</td>
+<td><code>bash scripts/ci/tests/arch_artifact_type_extent.sh EXTENT.1</code></td>
+<td>static harness exit 0 (9 negative fixtures refused); runtime migration pending preflight/live</td>
+</tr>
+<tr>
+<td>EXTENT.2</td>
+<td>seed rows, store/action read, types_create refusal and Rust tests wired</td>
+<td><code>bash scripts/ci/tests/arch_artifact_type_extent.sh EXTENT.2</code> then <code>cargo-guard.py test -p conveyor-actions --test architecture_artifact_type</code></td>
+<td>static harness exit 0 (10 negative fixtures refused); Rust test runtime pending preflight</td>
+</tr>
+<tr>
+<td>EXTENT.3</td>
+<td>this note, quoted taxonomy and exact peer-doc lines</td>
+<td><code>bash scripts/ci/tests/arch_artifact_type_extent.sh EXTENT.3</code></td>
+<td>static harness exit 0 (8 negative fixtures refused); live-pending</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-recorded-gap-and-source-quotes-read-only-sources">2. Recorded gap and source quotes (read-only sources)</h2>
+<p>The gap is recorded in <code>docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md</code> §1 "Chart groups", lines 95–99:</p>
+<blockquote>
+<p><strong>Chart groups.</strong> The TOGAF chart's four groups are <strong>catalogues</strong>, <strong>matrices</strong>, <strong>core diagrams</strong> and <strong>extension diagrams</strong>. The conveyor standard records the first three as the <code>artifact_kind</code> column and carries the mandatory-per-phase flag; the chart's core/extension distinction is not a separate column today (the phase-mandatory set is the standard's <code>mandatory</code> filter) — recorded as a gap, not invented.</p>
+</blockquote>
+<p>The committed chart itself is an image, not text runs, in <code>docs/conveyor-strategy-architecture-2026-12-19/04-originals/TOGAF-ADM-Non-Agentic-English-Reviewed.pptx</code> (Slide 58, <code>ppt/media/image.png</code>, 1024x663, © The Open Group). The committed transcript summary in <code>docs/conveyor-strategy-architecture-2026-12-19/03-sources/01-deck-togaf-adm-non-agentic.md</code> (Slide 58) states:</p>
+<blockquote>
+<p><strong>Visual content (image, not text runs).</strong> <code>ppt/media/image.png</code> (1024x663) is the Open Group <strong>TOGAF artifact reference</strong> chart: catalogs, matrices, core diagrams and extension diagrams by ADM phase/domain.</p>
+</blockquote>
+<p>The summary table groups each phase/domain's diagrams with core first, extension after the semicolon, for example Business Architecture: "Business Footprint, Business Service/Information, Functional Decomposition, Product Lifecycle, Business Model, Business Capability Map, Value Stream Map, Organization maps; Goal/Objective/Service, Business Use-Case, Organization Decomposition, Process Flow, Event diagrams". The Slide 58 image itself has explicit <strong>Core Diagrams</strong> and <strong>Extension Diagrams</strong> boxes per column; the extent mapping below is read from those boxes (the image was extracted read-only to a temporary directory outside the repository and not written into it). No taxonomy was invented beyond this recorded source.</p>
+<h2 id="3-column-design-and-rationale">3. Column design and rationale</h2>
+<p>Migration <code>migrations/0263_artifact_type_chart_extent.sql</code> adds:</p>
+<pre class="sql"><code>ALTER TABLE artifact_type
+    ADD COLUMN IF NOT EXISTS chart_extent text
+        CONSTRAINT artifact_type_chart_extent_check CHECK (
+            chart_extent IS NULL
+            OR (artifact_kind = &#39;diagram&#39; AND chart_extent IN (&#39;core&#39;, &#39;extension&#39;))
+        );</code></pre>
+<ul>
+<li><strong>Nullable, not <code>NOT NULL DEFAULT 'core'</code>.</strong> The chart's four groups are catalogues, matrices, core diagrams and extension diagrams: catalogues and matrices are their own groups and do not carry a core/extension extent, so their value is NULL. Five seeded diagram keys are not placed in either group by the committed chart; guessing their extent would invent a classification, so they also stay NULL (unmeasured). Twenty such keys exist in the 64-row standard: the 5 above from the 2026-12-22 47-row seed and the 15 diagram rows migration 0286 added on 2026-12-23 (2 UML diagram types + 13 ArchiMate 3.2 viewpoint diagrams). The CHECK refuses any extent on a non-diagram kind and refuses any value outside <code>core</code> / <code>extension</code>.</li>
+<li><strong>Expand-only and RLS-safe backfill.</strong> One nullable column plus a CHECK every existing row satisfies (all existing rows are NULL before the backfill); no table/column is dropped or renamed. The UPDATE mapping runs with <code>ALTER TABLE artifact_type NO FORCE ROW LEVEL SECURITY;</code> and restores <code>FORCE ROW LEVEL SECURITY</code> afterwards (the 0102/0117/0263 pattern); the statement is idempotent (<code>ADD COLUMN IF NOT EXISTS</code>, <code>WHERE t.chart_extent IS NULL</code>).</li>
+</ul>
+<h2 id="4-grounded-backfill-mapping">4. Grounded backfill mapping</h2>
+<p><strong>Core diagrams — 13 seeded keys</strong> (Slide 58 "Core Diagrams" boxes): <code>solution_concept</code>, <code>project_context_diagram</code>, <code>benefits_diagram</code>, <code>business_footprint</code>, <code>functional_decomposition</code>, <code>business_capability_map</code>, <code>conceptual_data</code>, <code>logical_data</code>, <code>data_dissemination</code>, <code>application_communication</code>, <code>application_use_case</code>, <code>platform_decomposition</code>, <code>environments_locations</code>.</p>
+<p><strong>Extension diagrams — 6 seeded keys</strong> (Slide 58 "Extension Diagrams" boxes): <code>business_use_case</code>, <code>process_flow</code>, <code>process_application_realization</code>, <code>application_migration</code>, <code>software_distribution</code>, <code>processing</code>.</p>
+<p><strong>Unmeasured diagrams — 20 seeded keys (NULL):</strong></p>
+<table>
+<thead>
+<tr>
+<th>key</th>
+<th>why it stays NULL</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>principle_derivation</code>, <code>principle_realization</code></td>
+<td>conveyor principle diagrams; Slide 58's Preliminary column carries no diagram</td>
+</tr>
+<tr>
+<td><code>class_diagram</code>, <code>sequence_diagram</code></td>
+<td>UML diagram families; not named in the TOGAF artifact reference chart</td>
+</tr>
+<tr>
+<td><code>value_stream_stages</code></td>
+<td>seeded as a diagram, but the chart names "Value Stream Stages Catalog" (a catalogue) and "Value Stream Map" (a core diagram); no chart diagram has this name, so it is not guessed</td>
+</tr>
+<tr>
+<td><code>component_diagram</code>, <code>package_diagram</code></td>
+<td>UML diagram families added by migration 0286 (2026-12-23); not named in the TOGAF artifact reference chart</td>
+</tr>
+<tr>
+<td><code>organization</code>, <code>business_process_cooperation</code>, <code>product</code>, <code>application_cooperation</code>, <code>application_structure</code>, <code>application_usage</code>, <code>service_realization</code>, <code>physical</code>, <code>requirements_realization</code>, <code>strategy</code>, <code>outcome_realization</code>, <code>resource</code>, <code>layered</code></td>
+<td>ArchiMate 3.2 standard viewpoint diagrams added by migration 0286 (2026-12-23); the TOGAF artifact reference chart does not name them, so no extent is invented</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Non-diagrams — 25 seeded keys (NULL):</strong> all <code>catalog</code>, <code>principles_catalog</code> and <code>matrix</code> rows (including <code>system_technology_matrix</code>, which is also absent from the chart, the conveyor process artefacts <code>implementation_migration_plan</code>, <code>compliance_review</code>, <code>architecture_change_request</code>, <code>architecture_requirement</code>, and the two Preliminary catalogs <code>terminology_register</code> and <code>project_plan</code> added by migration 0286 on 2026-12-23).</p>
+<p>Total 64 seeded rows: 13 core + 6 extension + 45 NULL (20 unmeasured diagrams + 25 non-diagrams).</p>
+<p><strong>Update 2026-12-23.</strong> Migration <code>0286_architecture_standard_diagram_types.sql</code> added 17 standard <code>artifact_type</code> rows — 2 UML diagram types (<code>component_diagram</code>, <code>package_diagram</code>), 13 ArchiMate 3.2 viewpoint diagrams and 2 Preliminary catalogs (<code>terminology_register</code>, <code>project_plan</code>) — all carrying <code>chart_extent</code> NULL (the committed TOGAF chart does not classify them; none is invented). The counts above are the 64-row standard.</p>
+<h2 id="5-code-tests-and-harness">5. Code, tests and harness</h2>
+<ul>
+<li><code>migrations/0263_artifact_type_chart_extent.sql</code> — column, named CHECK, comment, RLS-safe idempotent backfill.</li>
+<li><code>crates/store/src/artifact_type_extent.rs</code> — <code>CHART_EXTENTS</code> and <code>validate_chart_extent</code> (diagram-only, <code>core</code> / <code>extension</code> only, <code>None</code> always allowed). Requires the main thread to add <code>pub mod artifact_type_extent;</code> to <code>crates/store/src/lib.rs</code>.</li>
+<li><code>crates/store/src/architecture.rs</code> — <code>ArtifactTypeRecord.chart_extent</code>, <code>TYPE_COLUMNS</code>, <code>seed_standard_tx</code> (all 64 rows now carry the seventh <code>Option&lt;&amp;str&gt;</code> extent), <code>NewArtifactType</code> and <code>create_type_tx</code> validation/insert.</li>
+<li><code>crates/actions/src/architecture.rs</code> — <code>ArtifactTypeOut.chart_extent</code> exposed by <code>architecture.profile_get</code> and <code>architecture.types_create</code>; <code>TypeCreateIn.chart_extent</code> validated and refused as 422 <code>chart_extent</code> / <code>invalid_value</code>.</li>
+<li><code>crates/actions/tests/architecture_artifact_type.rs</code> — the new extent tests live in this existing wired file (no edit to generated <code>crates/actions/tests/all.rs</code>).</li>
+<li><code>scripts/ci/tests/arch_artifact_type_extent.sh</code> — <code>EXTENT.1</code>, <code>EXTENT.2</code>, <code>EXTENT.3</code> static scenarios with in-memory negative fixtures.</li>
+</ul>
+<h2 id="6-peer-owned-doc-lines-to-update-to-close-the-recorded-gap">6. Peer-owned doc lines to update to close the recorded gap</h2>
+<p><code>docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md</code> was <strong>not edited</strong> (peer owned). The peer can update:</p>
+<ul>
+<li><strong>Lines 23–31</strong> — add <code>migrations/0263_artifact_type_chart_extent.sql</code> to the seed migrations and <code>chart_extent</code> to the row fields ("Each row carries <code>key</code>, <code>name</code>, <code>artifact_kind</code>, <code>phase_code</code>, <code>plateau</code>, <code>mandatory</code>, <code>position</code>" at lines 30–31).</li>
+<li><strong>Lines 95–99</strong> — the "Chart groups." paragraph: the core/extension distinction is now the nullable <code>artifact_type.chart_extent</code> column (<code>core</code> | <code>extension</code>, diagrams only, NULL for catalogues/matrices and unclassified diagrams) enforced by <code>artifact_type_chart_extent_check</code> (migration 0263); clear "recorded as a gap" for this distinction.</li>
+<li><strong>Line 125</strong> (Common metadata table <code>Kind</code> row) — add a <code>Chart extent</code> row naming <code>artifact_type.chart_extent</code> (CHECK diagram-only <code>core</code> | <code>extension</code>, NULL allowed for non-diagrams and unclassified diagrams) and <code>validate_chart_extent</code>.</li>
+<li><strong>Lines 147–148</strong> — the proof tests sentence: <code>architecture_artifact_type.rs</code> now also carries <code>the_standard_records_the_togaf_chart_extent</code>, <code>types_create_validates_the_chart_extent</code> and <code>the_database_refuses_an_invalid_chart_extent</code>.</li>
+<li><strong>Lines 159–165</strong> (§4 recorded gaps) — optionally note that the chart core/extension gap recorded at lines 95–99 is closed locally by WP-EXTENT (live migration/read still pending).</li>
+</ul>
+<h2 id="7-pending-and-not-claimed">7. Pending and not claimed</h2>
+<ul>
+<li><strong>Pending preflight / runtime:</strong> no local compiling cargo run was performed. The Rust tests in <code>architecture_artifact_type.rs</code> and the migration embedding (<code>crates/store/src/migrate.rs</code> ledger) await the main thread's wiring and GitHub-hosted preflight.</li>
+<li><strong>Pending live:</strong> migration 0263 has not been applied live and no live <code>profile_get</code> / extent read was run; those stay live-pending under the ops/migration gate.</li>
+<li><strong>Not claimed:</strong> no new <code>artifact_type</code> row, no change to <code>mandatory</code> flags or ADM profiles, no taxonomy beyond the committed Slide 58 chart and the adopted taxonomy document.</li>
+<li><strong>Main-thread wiring pending:</strong> <code>crates/store/src/lib.rs</code> needs <code>pub mod artifact_type_extent;</code>, <code>crates/store/src/migrate.rs</code> needs the 0263 ledger row, and <code>docs/design/architecture/data-entities.json</code> needs the <code>artifact_type.chart_extent</code> column metadata (derived type <code>text</code>, nullable, constraint <code>artifact_type_chart_extent_check</code>).</li>
+<li><strong>Static checks (local, executed):</strong> <code>bash scripts/ci/tests/arch_artifact_type_extent.sh</code> runs all three scenarios with exit 0 (<code>EXTENT.1</code> 9, <code>EXTENT.2</code> 10, <code>EXTENT.3</code> 8 negative fixtures refused); <code>rustfmt --edition 2024 --check</code> on the touched Rust files exits 0; <code>bash scripts/ci/early-gate.sh</code> exits 0; <code>git diff --check</code> exits 0.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/artifact-type-extent/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

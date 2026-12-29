@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-DATA — Definition of Ready · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-DATA/definition-of-ready.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-data--definition-of-ready">ARCH-DATA — Definition of Ready</h1>
+<p>INVEST rows for the five tracked work-package anchors (#3863–#3867), with this project's own evidence. <strong>Readiness is not met</strong>: the contract is <code>draft</code>, no scope baseline is approved, and the live WBS nodes carry <code>card_id: null</code>. The rows state what each work package has and what is still missing.</p>
+<table>
+<thead>
+<tr>
+<th>Anchor</th>
+<th>WP</th>
+<th>Independent</th>
+<th>Negotiable</th>
+<th>Valuable</th>
+<th>Estimable</th>
+<th>Small</th>
+<th>Testable</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#3863</td>
+<td>WP0 architecture contract and scope baseline</td>
+<td>yes — the contract and baseline are the project's first gate</td>
+<td>scope fixed to C-22 boundary; no application-service ownership</td>
+<td>gates every later WP and the Phase-G review</td>
+<td>the A3 skeleton gives the nodes</td>
+<td>1 work package, 2 skeleton phases</td>
+<td>contract <code>01a2b65a-…</code>; baseline <code>baselines: []</code>; checks <code>ARCH-DATA-contract</code>, <code>ARCH-DATA-baseline</code></td>
+</tr>
+<tr>
+<td>#3864</td>
+<td>WP1 Tenant provisioning outside conveyor (CON-05)</td>
+<td>yes — provisioning is its own path</td>
+<td>one-time token; tenant, first user</td>
+<td>creates a tenant once under one approved request</td>
+<td>seams named in <code>crates/api/src/provisioning.rs</code></td>
+<td>1 work package</td>
+<td><code>ARCHDATA.4</code> — <code>tenant_rollup.sh RUP-TENANT.4</code></td>
+</tr>
+<tr>
+<td>#3865</td>
+<td>WP2 One service = one database = one database user (CON-07)</td>
+<td>yes — ownership boundary per service</td>
+<td>store inventory fixed by the 4 external stores</td>
+<td>each service owns its database and user</td>
+<td>4 services, 24 migration files, 88 tables measured</td>
+<td>1 work package</td>
+<td><code>ARCHDATA.3</code> — <code>arch_capability_catalogue.sh CU1.2</code>; <code>ARCHDATA.4</code></td>
+</tr>
+<tr>
+<td>#3866</td>
+<td>WP3 Tenant policy rows over code (RQ-10)</td>
+<td>yes — governance is its own model</td>
+<td>classification/retention vocabulary</td>
+<td>governance is rows with a coverage read model</td>
+<td>migration <code>0210</code>, 419 catalogued entities</td>
+<td>1 work package</td>
+<td><code>ARCHDATA.2</code> — <code>data_governance.sh DATA-GOV.1</code></td>
+</tr>
+<tr>
+<td>#3867</td>
+<td>WP4 Tenant isolation structural (RQ-14)</td>
+<td>yes — RLS boundary is testable alone</td>
+<td>policy per table</td>
+<td>tenant isolation is structural</td>
+<td>406 force-RLS, 13 allowlist, 0250 proven</td>
+<td>1 work package</td>
+<td><code>ARCHDATA.1</code> — <code>data_architecture_review.sh DATA-REV.1</code>; <code>ARCHDATA.5</code> — <code>c1_baseline_model_decision.sh C1BL.1</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="missing-readiness-evidence">Missing readiness evidence</h2>
+<ul>
+<li><strong>Approved contract:</strong> contract <code>01a2b65a-92f6-77ab-ab49-c9a7f39eaacb</code> is <code>draft</code> with <code>approval_id: null</code>; no delivery contract exists.</li>
+<li><strong>Approved baseline:</strong> <code>pm.get</code> returns <code>baselines: []</code>, <code>charter_asset_id: null</code>, <code>gates: []</code>.</li>
+<li><strong>Card per work package:</strong> the live WBS work packages carry <code>card_id: null</code>; the A4 recording plan names <code>prerequisite-work-package-card</code>.</li>
+<li><strong>Charter gate:</strong> the A4 recording plan names <code>prerequisite-charter-gate</code>.</li>
+<li><strong>Acceptance criteria:</strong> the five canonical scenarios exist in <code>acceptance/programme/ARCH-DATA.toml</code> and are proved by the committed harnesses.</li>
+<li><strong>Dependencies:</strong> the live WBS records P3.M2.1 (#3159) blocked-by #3148, #3147, #3151; typed <code>needs</code> edges are recorded in the A3 plan, not as live WBS dependency rows.</li>
+</ul>
+<p>An anchor enters delivery only when its contract is approved, its baseline is approved, and its card exists; until then the work-package is prepared, not ready.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-DATA/definition-of-ready.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

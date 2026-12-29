@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Claude Code setup — status report 2026-12-27 · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/claude-code-setup-2026-12-27.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="claude-code-setup--status-report-2026-12-27">Claude Code setup — status report 2026-12-27</h1>
+<p>Measured on the developer host (m4.local, Claude Code 2.1.358) on <strong>2026-12-27</strong>. Companion to the owner direction <code>docs/plans/owner-direction-2026-12-27-claude-code-setup.md</code>. Tokens are named, never printed; counts are the measured values at this date.</p>
+<p><strong>State: PARTIAL — installed and live, one defect open.</strong> Both MCP surfaces answer with the session bearer and the right tool counts, the user-scope server entries are gone and the tokens are in the session environment. The role agents do not yet receive their MCP tools: the installed agent frontmatter carries the <code>mcpServers:</code> YAML mapping that Claude Code 2.1.358 silently ignores; the fix is fleet PR #149 (open) and the next host sync.</p>
+<h2 id="1-what-exists">1. What exists</h2>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fleet install (skills, agents, hooks, scripts)</td>
+<td>INSTALLED</td>
+<td><code>~/.claude/.claude-fleet-manifest</code>, installed revision <code>5660fd34</code> (the fleet main after PR #148 merged 2026-12-27 08:09Z); <code>~/.claude/state/fleet-drift.json</code> = <code>clean</code>; <code>~/.claude/state/claude-fleet-sync.installed</code> = <code>5660fd34</code></td>
+</tr>
+<tr>
+<td><code>coding-mcp</code> skill</td>
+<td>INSTALLED</td>
+<td><code>~/.claude/skills/coding-mcp/SKILL.md</code> (26,682 bytes, 10:15) — role-scoped session entry, 359-tool surface, SEP-2663 tasks, <code>coding mcp-hook</code>, exit codes</td>
+</tr>
+<tr>
+<td><code>conveyor-mcp</code> skill</td>
+<td>INSTALLED</td>
+<td><code>~/.claude/skills/conveyor-mcp/SKILL.md</code> (10,438 bytes) — endpoint, licence-bearer auth, mcp channel grant, tool naming, <code>_version</code>, tasks, edge cap</td>
+</tr>
+<tr>
+<td>Ways-of-working skills</td>
+<td>INSTALLED</td>
+<td><code>~/.claude/skills/</code>: <code>conveyor-api</code>, <code>conveyor-program</code>, <code>conveyor-contributor</code>, <code>conveyor-reviewer</code>, <code>conveyor-sop</code>, <code>conveyor-gate-approval</code>, <code>bdd-delivery</code>; 91 <code>coding-*</code> skills</td>
+</tr>
+<tr>
+<td>Role agents</td>
+<td>INSTALLED (frontmatter defect)</td>
+<td><code>~/.claude/agents/coding-mcp.md</code>, <code>~/.claude/agents/conveyor-mcp.md</code> + 18 <code>coding-*</code>, <code>browser-tester</code>, 5 pentest agents — 25 role-scoped; the installed <code>mcpServers:</code> block is the YAML mapping (ignored by 2.1.358)</td>
+</tr>
+<tr>
+<td>Policy hook on the coding MCP path</td>
+<td>WIRED</td>
+<td><code>~/.claude/hooks/coding-policy-guard.py</code> on matcher <code>mcp__coding__.*</code> — claim-before-branch, one PR per unit, protected rule paths, DCO sign-off; single-use audited overrides <code>FLEET_CODING_{CLAIM,SECOND_PR,PROTECTED,DCO}_OVERRIDE</code></td>
+</tr>
+<tr>
+<td>Opt-in no-bash guard</td>
+<td>WIRED, INACTIVE</td>
+<td><code>~/.claude/hooks/coding-tool-guard.py</code> on matcher <code>.*</code>; active only with <code>CODING_TOOL_GUARD=1</code> or <code>~/.claude/state/coding-tool-guard.json</code> (absent)</td>
+</tr>
+<tr>
+<td>Advisory nudge</td>
+<td>WIRED</td>
+<td><code>~/.claude/hooks/coding-api-nudge.py</code> on Bash — a hint for raw curl to the coding API, never denies</td>
+</tr>
+<tr>
+<td>Override reader</td>
+<td>INSTALLED</td>
+<td><code>~/.claude/hooks/_mcp_override.py</code> — single-use sentinel, 15 min TTL, audit line before allow</td>
+</tr>
+<tr>
+<td>Session tokens</td>
+<td>PRESENT</td>
+<td><code>~/.claude/settings.json</code> <code>env.CODING_TOKEN</code>, <code>env.CONVEYOR_TOKEN</code>, <code>env.KALI_TOKEN</code> (43-char licence bearers; never printed)</td>
+</tr>
+<tr>
+<td>Permission allow-list</td>
+<td>PRESENT</td>
+<td><code>~/.claude/settings.json</code> <code>permissions.allow</code> names <code>mcp__coding__*</code> and <code>mcp__conveyor__*</code></td>
+</tr>
+<tr>
+<td>User-scope MCP servers</td>
+<td>REMOVED</td>
+<td><code>~/.claude.json</code> global <code>mcpServers</code> = <code>{}</code>; migration backup <code>~/.claude/settings.json.bak-mcp-role-20261227T091602Z</code>; <code>mcp-role-migrate.py --check</code> = clean</td>
+</tr>
+<tr>
+<td>Repo MCP configs</td>
+<td>EMPTY</td>
+<td><code>~/Movies/nonagenticai/.mcp.json</code> = <code>{"mcpServers": {}}</code>; no <code>.mcp.json</code> in conveyor or coding</td>
+</tr>
+<tr>
+<td>Role registry and scripts</td>
+<td>PRESENT</td>
+<td>fleet <code>mcp-roles.json</code> (6 server definitions, <code>${VAR}</code> placeholders only), <code>scripts/mcp-role-scope.py --check</code> (63 agents, 25 role-scoped, exit 0), <code>scripts/mcp-role-migrate.py --check</code> (clean)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-what-works-live-probes-2026-12-27">2. What works (live probes, 2026-12-27)</h2>
+<table>
+<thead>
+<tr>
+<th>Probe</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>conveyor <code>https://conveyor.nonagentic.ai/mcp</code> <code>initialize</code></td>
+<td>200 — rmcp 3.17.0, protocol 2025-11-25, <code>io.modelcontextprotocol/tasks</code> extension advertised</td>
+</tr>
+<tr>
+<td>conveyor <code>tools/list</code></td>
+<td>1,462 tools (4.59 MB response) — the tenant mcp channel grant (owner decision 2026-12-26: every grantable action)</td>
+</tr>
+<tr>
+<td>conveyor <code>tools/call</code> <code>tranches_list</code></td>
+<td>200, <code>duration_ms</code> + <code>output</code> returned</td>
+</tr>
+<tr>
+<td>coding <code>https://api.nonagentic.ai/coding/mcp</code> <code>initialize</code></td>
+<td>200 — protocol 2026-07-28, tasks extension advertised</td>
+</tr>
+<tr>
+<td>coding <code>tools/list</code></td>
+<td>359 tools (52 fixed + 307 generated)</td>
+</tr>
+<tr>
+<td>coding <code>tools/call</code> <code>github_call</code> <code>repos_get</code> <code>nonagenticai/conveyor</code></td>
+<td>200 — GitHub tenancy answers (the earlier 403 <code>github_app_not_installed</code> regression is gone)</td>
+</tr>
+<tr>
+<td>coding deployment</td>
+<td><code>CODING_MCP_HTTP=1</code>, <code>CODING_MCP_TASKS=1</code>, <code>CODING_DEFAULT_TENANT=conveyor</code></td>
+</tr>
+<tr>
+<td>fleet tests</td>
+<td><code>test-conveyor-mcp.sh</code> 15/0 · <code>test-coding-hooks.sh</code> 37/0 · <code>test-coding-policy-guard.sh</code> 34/0 · <code>test-mcp-role-scope.sh</code> 23/0</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-what-is-missing-to-be-finished">3. What is missing to be "finished"</h2>
+<ol type="1">
+<li><strong>The role agents do not receive their MCP tools yet.</strong> The installed <code>coding-mcp</code> and <code>conveyor-mcp</code> agents carry <code>mcpServers:</code> as a YAML mapping; Claude Code 2.1.358 reads the field as a YAML <strong>list</strong> of one-key maps and ignores a mapping silently — the agents start with only <code>Read</code>/<code>Skill</code>. Fleet PR #149 (<code>fix(mcp-role-scope): emit mcpServers as the YAML list Claude Code reads</code>, open) emits the list form and regenerates all 25 agents; the fix reaches the host on the next hourly fleet sync after the merge. A server also connects asynchronously (conveyor <code>tools/list</code> is ~4.6 MB, ~3.4 s), so a probe must wait a few seconds before its first prompt.</li>
+<li><strong>The programme placement is recorded but not yet applied to the A3 plan.</strong> The owner direction and the proposed <code>CLAUDE-SETUP</code> project (C-09, tranche 0, WBS skeleton, scenarios) are in the owner-direction note. The plan files (<code>a3-remediation-plan.json</code>, <code>a2-trace-matrix.json</code>, <code>capability-model.md</code>) are owned right now by the open owner-decisions lane #4157 (PR #4163), which is re-baselining them; the placement is applied by the next A3/A4 re-baseline.</li>
+<li><strong>The no-bash guard is off by default (by design).</strong> <code>coding-tool-guard.py</code> activates per session with <code>CODING_TOOL_GUARD=1</code> or <code>~/.claude/state/coding-tool-guard.json</code>; a general session keeps Bash/Write/Edit. A coding-only no-bash session must opt in.</li>
+<li><strong><code>mcp-role-scope.py --check</code> runs from the fleet repo, not from <code>~/.claude</code>.</strong> The script reads <code>mcp-roles.json</code> next to the repo root; <code>~/.claude/mcp-roles.json</code> is not installed, so the installed copy exits 2 ("cannot read …/mcp-roles.json"). The check is a repo check.</li>
+</ol>
+<h2 id="4-what-the-conveyor-programme-gains">4. What the conveyor programme gains</h2>
+<ul>
+<li>Every Claude Code session can call <strong>conveyor's own action surface</strong> (1,462 tools on the tenant mcp channel grant) and <strong>the coding app's tools</strong> (359 tools) directly over MCP — the programme's tools are used by, and tested by, the sessions that build the programme.</li>
+<li>The <strong>conveyor way of working is enforced on the MCP path</strong>: <code>coding-policy-guard.py</code> mirrors the local hooks (claim before branch, one PR per unit, protected rule paths, DCO sign-off) and audits every override.</li>
+<li><strong>Role-scoped disclosure</strong>: a general session carries 0 MCP tools (the six user-scope servers put 1,908 tools, ~1.26M tokens of schema, into every session before 2026-12-27); a session that needs a surface runs the role agent that names it.</li>
+<li>Sessions stop rebuilding conveyor's and coding's functions in shell/Python and call the durable surfaces instead.</li>
+</ul>
+<h2 id="5-ordered-remaining-steps">5. Ordered remaining steps</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Step</th>
+<th>Acceptance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Merge fleet PR #149 (list-form <code>mcpServers:</code> frontmatter), then let the hourly fleet sync install the merged main (or run <code>claude-fleet-sync.sh --repo &lt;fleet checkout&gt;</code>); confirm <code>~/.claude/state/claude-fleet-sync.installed</code> moved and <code>~/.claude/agents/conveyor-mcp.md</code> carries the list form</td>
+<td>a <code>claude --agent conveyor-mcp</code> probe with a delayed first prompt lists <code>mcp__conveyor__*</code> tools (~1,462); a <code>claude --agent coding-mcp</code> probe lists <code>mcp__coding__*</code> (359); a general session in <code>/tmp</code> lists 0 <code>mcp__</code> tools</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Apply the <code>CLAUDE-SETUP</code> placement in the next A3/A4 re-baseline once #4157 (PR #4163) lands: project row (C-09, tranche 0), requirement RQ-17, WBS skeleton, scenario inventory entries, pinned counts in the two checkers</td>
+<td><code>python3 -I scripts/check-remediation-plan.py --check</code> and <code>python3 -I scripts/check-architecture-trace.py --check</code> exit 0 with <code>CLAUDE-SETUP</code> traced in tranche 0 under C-09</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Decide the no-bash guard policy for coding-only sessions: opt in with <code>CODING_TOOL_GUARD=1</code> or <code>~/.claude/state/coding-tool-guard.json</code>; keep it inactive for general sessions</td>
+<td>a coding-only session refuses Bash/Write/Edit with the guard active; a general session is unaffected</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Make the installed <code>mcp-role-scope.py --check</code> usable from <code>~/.claude</code> (install <code>mcp-roles.json</code> beside it, or document the fleet-repo invocation in the skill)</td>
+<td><code>python3 ~/.claude/scripts/mcp-role-scope.py --check</code> exits 0 (63 agents, 25 role-scoped)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Record the live probe evidence (tool counts, agent probe, guard test) as the <code>CLAUDE-SETUP</code> project's evidence once the project row exists</td>
+<td>the project's evidence cites the probe date, the two counts and the agent probe result</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/claude-code-setup-2026-12-27.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRELIM — delivery contract · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRELIM/delivery-contract.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-prelim--delivery-contract">ARCH-PRELIM — delivery contract</h1>
+<h2 id="1-record-and-subject">1. Record and subject</h2>
+<p><strong>Live delivery contract:</strong> <code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code>, kind <code>delivery_contract</code>, phase <code>f</code>, version 2, status <code>live</code>, requested by <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>, approved 2026-12-26T07:47:42.396715Z by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (distinct from the requester), approval id <code>01a2b151-ce88-7987-b7f9-120a99927ae0</code> (read 2026-12-28 via <code>architecture.contracts_list</code>). Its subject is "Delivery Contract for the conveyor architecture capability buildout after Phase F (Migration Planning)".</p>
+<p><strong>Live project:</strong> <code>development_projects</code> <code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code> — <code>ARCH-PRELIM</code>, <code>active</code>, version 4, tranche 0, ADM phase <code>preliminary</code>.</p>
+<p><strong>Contract chain</strong> (contract body): <code>request_for_architecture -&gt; statement_of_architecture_work -&gt; delivery_contract -&gt; statement_of_intent</code>; predecessor <code>statement_of_architecture_work</code> (phase a, <code>01a2ab51-01d4-7076-9b2f-655f40470ccb</code>), successor <code>statement_of_intent</code> (phase g, <code>01a2b151-f44d-7651-89b1-40d4f87680e6</code>); <code>approve_contract_tx</code> writes a <code>trace_link</code> derives edge between contract ends and the approved body is immutable.</p>
+<h2 id="2-delivery-commitments-contract-delivery_commitments">2. Delivery commitments (contract <code>delivery_commitments</code>)</h2>
+<ol type="1">
+<li>Deliver the 14 canonical delivery units in waves 1–4: Wave 1 P-U1, C-U1, C-U2, C-U3; Wave 2 C-U0, P-U2, C-U9, C-U4; Wave 3 C-U5, C-U7, C-U8, P-U3; Wave 4 C-U6, DU4.</li>
+<li>Execute the implementation and migration plan's evolution phases 0–4 (IMP-00…IMP-04): authority and reconciliation; graph bridge and join schema; catalogue, model core and strategy join; conveyor's own model bindings and mirror; contract.</li>
+<li>Run parallel programme tracks PT-1 (benefit baselines BL-01…BL-05) and PT-2 (compliance-review coverage, G-07) as governed programme work.</li>
+<li>Track delivery through the plateau schedule: 7 programme plateaus (P-programme-2026, P-programme-D1-spine…D5-product, P-programme-TARGET) and 17 tranche plateaus (P-tranche-00…P-tranche-16).</li>
+</ol>
+<h2 id="3-artefacts-named-by-the-contract">3. Artefacts named by the contract</h2>
+<ul>
+<li><code>implementation_migration_plan</code> — catalog, phase f, plateau hld, mandatory; 26 prepared entries IMP-00…IMP-04, WAVE-1…WAVE-4, MIG-01…MIG-08, PL-01…PL-09.</li>
+<li><code>business_capability_map</code> — the other Phase-F artefact named by <code>00-decisions/02</code> §4B.</li>
+</ul>
+<h2 id="4-compliance-method-contract-compliance_method">4. Compliance method (contract <code>compliance_method</code>)</h2>
+<ul>
+<li><strong>Review.</strong> <code>architecture.reviews_record</code> records exactly one of the six levels (<code>irrelevant</code>, <code>consistent</code>, <code>compliant</code>, <code>conformant</code>, <code>fully_conformant</code>, <code>non_conformant</code>) by a reviewer distinct from the contract requester (<code>409 requester_is_reviewer</code>) under a standing <code>delegation_ref</code>. The live <code>delivery_contract</code> is the compliance-review subject.</li>
+<li><strong>Phase-G gate.</strong> <code>assert_phase_g_tx</code> requires a live <code>delivery_contract</code>, its one compliance review, an active unexpired waiver when the level is <code>non_conformant</code> or <code>irrelevant</code>, and a live <code>statement_of_intent</code> (otherwise <code>409 architecture_soi_missing</code>).</li>
+<li><strong>Deviation.</strong> A deviation is rejected, mitigated or waived for a defined period through <code>architecture_waiver</code> naming the accepting owner, reason, cost impact, risk impact and <code>reassessment_at</code>; a high or unknown risk needs an approved Architecture Board decision.</li>
+<li><strong>PDCA calendar.</strong> <code>architecture_review_calendar</code> (migration <code>0280_waiver_review_calendar.sql</code>) stores the stages <code>plan -&gt; do -&gt; check -&gt; act</code> driven by <code>architecture.reviews_waive</code>, <code>architecture.waivers_renew</code> and <code>architecture.waivers_close</code>.</li>
+<li><strong>Approval route.</strong> A delivery contract is approved only against an approved Architecture Board decision about this contract; <code>architecture.contracts_approve</code> refuses the requester (<code>409 requester_is_approver</code>).</li>
+</ul>
+<h2 id="5-compliance-status-measured-2026-12-28">5. Compliance status (measured 2026-12-28)</h2>
+<p><code>architecture.reviews_list</code> returns <code>items: []</code> — <strong>no compliance review is recorded</strong> for this project. No level is asserted here. <code>baselines.list</code> returns <code>items: []</code> — no approved baseline. The draft preliminary SoAW <code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code> body records <code>compliance_gate.status: pending-baseline (A4)</code>.</p>
+<h2 id="6-not-claimed">6. Not claimed</h2>
+<p>No compliance verdict, no waiver, no baseline and no closure gate is claimed. Open work-package anchors: #3871, #3872.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Statement of Architecture Work: <code>docs/plans/ARCH-PRELIM/statement-of-architecture-work.md</code></li>
+<li>Compliance review: <code>docs/plans/ARCH-PRELIM/compliance-review.md</code></li>
+<li>Register: <code>docs/plans/ARCH-PRELIM/artifact-register.md</code></li>
+<li>Governance baseline: <code>docs/plans/architecture/preliminary/governance-baseline.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRELIM/delivery-contract.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

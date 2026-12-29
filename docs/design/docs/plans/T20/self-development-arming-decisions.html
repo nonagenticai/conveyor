@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20/T0 — self-development tenant arming: decision sheet (conveyor#3181) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/T20/self-development-arming-decisions.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20t0--self-development-tenant-arming-decision-sheet-conveyor3181">T20/T0 — self-development tenant arming: decision sheet (conveyor#3181)</h1>
+<p><strong>Status: RECORDED — the owner decided D1–D4 on 2026-12-26 and the operator acts were executed against the live <code>nonagentic</code> tenant; the measured live readings are in <code>docs/evidence/T20-arming-2026-12-26.md</code>.</strong></p>
+<p>Each row of the decision register records the owner's decision verbatim enough to resolve it from this sheet alone; no decision was inferred. The operator acts for D4 (token, machine principal, MCP channel grant), D2 (three development approval policies, repository gate set) and D3 (repository credential/installation reference and T6 project link) were executed on 2026-12-26 with the readings in the evidence file. D1 records that Claude Code sessions act in any self-development role through the conveyor tools — no per-role principal or seat staffing was created.</p>
+<p>Static companion: <code>scripts/ci/tests/tenant_self_dev_arming.sh</code> (scenario selectors <code>ARMP1.1</code>–<code>ARMP4.2</code>, static plan checks <code>ARMPPLAN.1.1</code>–<code>ARMPPLAN.4.2</code>) checks statically that this sheet exists, the decision register is complete (every row records an owner decision dated 2026-12-26 with its decision facts, and no row is <code>Pending — owner</code>), the evidence files exist, and the code/test paths named for the implemented gaps are present. It does <strong>not</strong> drive the live tenant: each selected scenario prints <code>ok: &lt;ARMP id&gt; static-only: ...</code> (with its plan check <code>ARMPPLAN.&lt;n&gt;</code>) and the script exits 0 when the static checks pass; the live readings are recorded in <code>docs/evidence/T20-arming-2026-12-26.md</code>, measured against the deployed tenant, and the harness's own static checks assert those recorded values and the bulk channel policy write.</p>
+<h2 id="evidence-read-only-dated">Evidence (read-only, dated)</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Measured value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tenant</td>
+<td><code>nonagentic</code> (<code>01a1cf6d-23af-7e0e-8b07-89c8f06bafb4</code>)</td>
+<td>#3181 read-only survey 2026-12-21</td>
+</tr>
+<tr>
+<td><code>job_catalogue</code> / <code>job_release</code> / <code>job_binding</code></td>
+<td>36 / 14 / 7 — 3 active: <code>pm</code>, <code>kanban_coach</code>, <code>sre</code></td>
+<td><code>docs/evidence/walk-signed-in-state.md</code> (2026-12-22 counts); #3181 survey 2026-12-21</td>
+</tr>
+<tr>
+<td><code>position</code> / <code>raci_assignment</code></td>
+<td>1 / 0 (unchanged by D1)</td>
+<td>live <code>positions.list</code> / <code>raci.list</code> 2026-12-26</td>
+</tr>
+<tr>
+<td><code>repository</code> / <code>project_repository</code></td>
+<td>2 / 0 before D3 → conveyor repository updated and linked to T6 on 2026-12-26</td>
+<td>2026-12-26 live readings (<code>docs/evidence/T20-arming-2026-12-26.md</code>)</td>
+</tr>
+<tr>
+<td><code>approval_policy</code> rows</td>
+<td>the three development gate policies recorded 2026-12-26 (human, required, self-approval forbidden)</td>
+<td><code>approval_policies.list</code> 2026-12-26</td>
+</tr>
+<tr>
+<td>Tool bindings on <code>github</code>/<code>coding</code></td>
+<td>6 enabled agent-targeted rows for <code>backend_engineer</code>, <code>qa_engineer</code>, <code>reviewer</code> (2026-12-22 update)</td>
+<td>#3181 comment 2026-12-22</td>
+</tr>
+<tr>
+<td>Tranches</td>
+<td>0–14 closed; 15 <code>authorised</code> (review_missing); 16 closed; 17 <code>authorised</code>; <strong>no tranche 20 row</strong></td>
+<td><code>docs/plans/PROGRAMME-PROGRESS.md</code> §3; live <code>tranches.list</code> 2026-12-26</td>
+</tr>
+<tr>
+<td>Approver seat</td>
+<td><code>conveyor-approver</code> exists (human, distinct from implementer); decision path proved</td>
+<td><code>docs/evidence/proof-of-delivery.md</code></td>
+</tr>
+<tr>
+<td>Role bindings</td>
+<td><code>pm</code>, <code>kanban_coach</code>, <code>sre</code> active; <code>backend_engineer</code> binding retired; <code>reviewer</code> release has 0 bindings; <code>kata_facilitator</code> no release</td>
+<td><code>docs/evidence/role-bindings/bindings.json</code>, <code>summary.json</code>; #3181 survey</td>
+</tr>
+<tr>
+<td>Wiring roles</td>
+<td>role wiring live snapshot (<code>docs/evidence/agent-wiring/wiring-live.json</code>) recorded 2026-12-18</td>
+<td><code>docs/evidence/agent-wiring/wiring-live.json</code></td>
+</tr>
+<tr>
+<td>MCP channel grant</td>
+<td>D4 granted 178 allowed (129 overrides); the owner widened it to every grantable action — 1,464 allowed, 1,414 override rows (the row-by-row write 504-timed-out at 30 s; the bulk UNNEST fix in this PR precedes the live widening) — 66 machine-denied stay refused</td>
+<td><code>channels.policy_get</code> 2026-12-26 (<code>docs/evidence/T20-arming-2026-12-26.md</code>)</td>
+</tr>
+<tr>
+<td>Session principal</td>
+<td>machine principal <code>licence:01a1dffb-4e08-7363-af94-0de02d6b34e8</code> kind <code>agent</code>; 365-day bearer at <code>~/.config/conveyor/mcp.token</code> (0600)</td>
+<td>2026-12-26 operator reading</td>
+</tr>
+</tbody>
+</table>
+<p>Evidence files this sheet reads (all checked by the static harness):</p>
+<ul>
+<li><code>docs/evidence/walk-signed-in-state.md</code></li>
+<li><code>docs/evidence/proof-of-delivery.md</code></li>
+<li><code>docs/evidence/role-bindings/summary.json</code></li>
+<li><code>docs/evidence/role-bindings/bindings.json</code></li>
+<li><code>docs/evidence/agent-wiring/wiring-live.json</code></li>
+<li><code>docs/evidence/T20-arming-2026-12-26.md</code></li>
+<li><code>docs/plans/PROGRAMME-PROGRESS.md</code></li>
+<li><code>seed/organisation.json</code></li>
+<li><code>seed/programme.json</code></li>
+</ul>
+<h2 id="decision-register">Decision register</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Part</th>
+<th>Decision needed</th>
+<th>Owner decision</th>
+<th>Status</th>
+<th>Evidence / default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>P1 staffed job set</td>
+<td>Confirm the self-development role set — implementer, independent reviewer, release manager, PM, coach and kata — with seat holders/executors and which agent principal acts in each role; approve the resulting active job releases and bindings (with positions and RACI) through <code>conveyor-approver</code></td>
+<td>Recorded — owner 2026-12-26: the role set (implementer, independent reviewer, release manager, PM, coach, kata) is covered by Claude Code sessions using the conveyor tools; sessions act in any role and no per-role principal or seat staffing is created; existing active pm/kanban_coach/sre bindings stay; gate decisions are agreed by the human <code>conveyor-approver</code></td>
+<td>recorded — no live staffing change needed</td>
+<td>Sessions carry the conveyor tool surface (D4); existing active bindings pm/kanban_coach/sre stay (<code>docs/evidence/role-bindings/bindings.json</code>); no role is auto-staffed.</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>P2 gates and gate set</td>
+<td>Decide the three development approval policies (<code>development_projects.review_gate</code>, <code>.merge_gate</code>, <code>.deploy_gate</code>) — human approver, self-approval stays forbidden, <code>conveyor-approver</code> or a new dev-gate seat as decider — the explicit auto-merge policy (on/off), and the <code>nonagenticai/conveyor</code> protected paths and required check names for <code>dev.gate_set</code></td>
+<td>Recorded — owner 2026-12-26: review_gate, merge_gate and deploy_gate are required with a human decider (<code>conveyor-approver</code>), self-approval forbidden, auto-merge OFF; <code>dev.gate_set</code> protected paths <code>.github/workflows/**</code>, <code>.github/CODEOWNERS</code>, <code>migrations/**</code>, <code>seed/**</code>, <code>docs/plans/**</code>; required checks <code>no-private-refs</code>, <code>image</code>, <code>secret-scan</code>, <code>service-image</code>, <code>walk-gate</code>, <code>web-gate</code>, <code>design-pack</code>, <code>checks-fast</code>, <code>checks</code>; auto-merge false. Policy keys: <code>development_projects.review</code> (the review gate policy — the action is <code>development_projects.review_gate</code>), <code>development_projects.merge_gate</code>, <code>development_projects.deploy_gate</code></td>
+<td>recorded — applied 2026-12-26</td>
+<td><code>approval_policies.list</code> shows the three rows (required, human, self_approval forbidden); <code>dev.gate_set_get</code> configured true with the five paths, nine checks and auto_merge false (<code>docs/evidence/T20-arming-2026-12-26.md</code>).</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>P3 repository and programme registration</td>
+<td>Choose the tranche that authorises self-development work and resolve its review state (there is no tranche 20 live row; tranche 15 is <code>authorised</code> with <code>review_missing</code>; tranches 16–17 are <code>planned</code> with <code>review_missing</code>), choose the project row to link <code>nonagenticai/conveyor</code>, and confirm the GitHub credential alias (<code>github.token</code> rather than <code>publish.token.2</code>) and <code>installation_ref</code></td>
+<td>Recorded — owner 2026-12-26: no tranche review or authorisation work is needed to expose the tools — the live tranche record stays as recorded (no tranche 20 row exists; tranches 15/16/17 remain <code>review_missing</code> until the remediation sequence resolves them); link <code>nonagenticai/conveyor</code> to the T6 project row <code>01a1d039-0d34-7973-8989-0b83246fc888</code> (role primary); credential alias <code>github.token</code>; <code>installation_ref</code> <code>131797507</code></td>
+<td>recorded — applied 2026-12-26</td>
+<td><code>repositories.list</code> shows the repository with <code>installation_ref</code> <code>131797507</code> and credential <code>github.token</code>; the T6 project read returns the linked repository with role primary (<code>docs/evidence/T20-arming-2026-12-26.md</code>).</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>P4 session and agent access</td>
+<td>Decide the principal kind for self-development sessions (agent-kind machine principal vs existing service principal) and approve the MCP channel grant expansion covering <code>job_releases.*</code>, <code>job_bindings.*</code>, <code>positions.*</code>, <code>raci.*</code>, <code>authority.*</code>, <code>repositories.*</code>, <code>development_projects.*</code>, <code>tools.*</code>, <code>tranches.*</code> and <code>approval_policies.*</code> (whole-set replacement through <code>channels.policy_set</code>)</td>
+<td>Recorded — owner 2026-12-26: principal kind <code>agent</code> — machine principal <code>licence:01a1dffb-4e08-7363-af94-0de02d6b34e8</code>; the MCP channel grant covers the ten D4 families (<code>job_releases</code>, <code>job_bindings</code>, <code>positions</code>, <code>raci</code>, <code>authority</code>, <code>repositories</code>, <code>development_projects</code>, <code>tools</code>, <code>tranches</code>, <code>approval_policies</code>) and was widened to every grantable action (1,464 allowed; 66 machine-denied stay refused); 365-day licence bearer at <code>~/.config/conveyor/mcp.token</code> (0600) wired into <code>~/.claude.json</code>; sessions reach the surface as <code>mcp__conveyor__*</code></td>
+<td>recorded — D2/D3 applied 2026-12-26; grant widening applied after this PR's bulk-write fix deploys</td>
+<td><code>channels.policy_get</code> mcp allowed 178 before widening, 1,464 allowed / 1,414 overrides after; MCP <code>initialize</code> 200, <code>tools/list</code> 178 before → 1,464 after; no bearer 401 (<code>docs/evidence/T20-arming-2026-12-26.md</code>).</td>
+</tr>
+</tbody>
+</table>
+<p>No row above is <code>Pending — owner</code>: every <code>Owner decision</code> cell records the owner's 2026-12-26 decision, and the static harness refuses a row that drops it.</p>
+<h2 id="operator-credentials-and-actions-executed-after-d1d4-were-decided">Operator credentials and actions (executed after D1–D4 were decided)</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Action</th>
+<th>Requires</th>
+<th>Status / Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Mint a licence bearer for the active <code>conveyor</code> licence and keep it in a secret file in the deployed pod</td>
+<td>operator credential</td>
+<td>executed 2026-12-26: 365-day token expires <code>2027-12-26T15:37:35Z</code>; stored 0600 at <code>~/.config/conveyor/mcp.token</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>conveyor admin machine-principal ensure --tenant nonagentic --token-file &lt;file&gt; --kind agent</code> in the deployed pod</td>
+<td>D4, operator</td>
+<td>executed 2026-12-26: principal <code>licence:01a1dffb-4e08-7363-af94-0de02d6b34e8</code>, kind <code>agent</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Apply the review, merge and deploy approval policies (<code>development_projects.review</code>, <code>.merge_gate</code>, <code>.deploy_gate</code>) and set <code>dev.gate_set</code> for <code>nonagenticai/conveyor</code></td>
+<td>D2, operator action through <code>conveyor admin action invoke</code> or the granted channel</td>
+<td>executed 2026-12-26: three policy rows set (human/required/forbidden); gate set configured through an approved <code>dev.gate_set_set</code> gate decided by <code>conveyor-approver</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td>Update the repository credential alias/installation reference and link the repository to the chosen project (<code>repositories.update</code>, <code>repositories.link</code>)</td>
+<td>D3, operator</td>
+<td>executed 2026-12-26: credential <code>github.token</code>, <code>installation_ref</code> <code>131797507</code>, linked to T6 (primary)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Authorise/review the chosen tranche (<code>tranches.review</code> / <code>tranches.authorise</code>) and refresh the programme snapshot</td>
+<td>D3, programme authority</td>
+<td>not required by the owner's D3 decision (exposing the tools needs no tranche act)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Apply the complete MCP channel grant set through <code>channels.policy_set</code> and confirm the audit row</td>
+<td>D4, operator</td>
+<td>2026-12-26: the whole-set write for 1,414 rows failed 504 at the 30 s budget under the row-by-row insert; the bulk UNNEST fix in this PR (<code>crates/store/src/rbac.rs</code>) lands first, then the widening is applied live and recorded on #3181</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Staff the job releases, bindings, positions and RACI rows through the registered actions with <code>conveyor-approver</code> decisions</td>
+<td>D1, approver</td>
+<td>not required by the owner's D1 decision: sessions cover any role through the granted tools; existing pm/kanban_coach/sre bindings stay</td>
+</tr>
+</tbody>
+</table>
+<h2 id="scenario-map-armp11armp42">Scenario map (ARMP1.1–ARMP4.2)</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Part</th>
+<th>Static evidence checked</th>
+<th>Code path / test</th>
+<th>Decision</th>
+<th>Live state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARMP1.1</td>
+<td>P1 staffed job set</td>
+<td>D1 row recorded; <code>docs/evidence/role-bindings/bindings.json</code> shows pm/kanban_coach/sre active; <code>crates/actions/tests/role_resolution.rs</code> exists</td>
+<td><code>crates/actions/src/organisation.rs</code> (<code>job_bindings.resolve</code>); <code>crates/actions/tests/role_resolution.rs</code> ROLERES.1–3</td>
+<td>D1</td>
+<td>recorded — no live staffing change per owner D1; sessions cover any role via the granted tools</td>
+</tr>
+<tr>
+<td>ARMP1.2</td>
+<td>P1 unstaffed-role refusal</td>
+<td>D1 row names the role set; code path refuses <code>role_binding_missing</code> with the role named</td>
+<td><code>crates/actions/src/organisation.rs</code> <code>role_binding_missing</code>; <code>crates/actions/tests/role_resolution.rs</code> ROLERES.2 fixture</td>
+<td>D1</td>
+<td>code path present and static-checked; DB test deferred to compilation</td>
+</tr>
+<tr>
+<td>ARMP2.1</td>
+<td>P2 gates and approver seat</td>
+<td>D2 row names review/merge/deploy gates, self-approval forbidden and <code>conveyor-approver</code>; <code>dev_gate_set.rs</code> DGATE.1–DGATE.2 present</td>
+<td><code>crates/actions/src/development.rs</code> review/merge/deploy gates; <code>crates/actions/src/control/policies.rs</code> <code>self_approval</code>; <code>crates/actions/tests/dev_gate_set.rs</code></td>
+<td>D2</td>
+<td>live policies recorded and measured 2026-12-26 (<code>docs/evidence/T20-arming-2026-12-26.md</code>)</td>
+</tr>
+<tr>
+<td>ARMP2.2</td>
+<td>P2 repository gate set</td>
+<td>D2 row names protected paths, required checks and auto-merge policy; <code>dev.gate_set_get</code>/<code>dev.gate_set_set</code> and migration present; DGATE.3–DGATE.4 present</td>
+<td><code>crates/actions/src/development.rs</code> <code>dev.gate_set_get</code>, <code>dev.gate_set_set</code>, <code>dev_gate_set</code>; <code>migrations/0268_dev_gate_set.sql</code>; <code>crates/actions/tests/dev_gate_set.rs</code></td>
+<td>D2</td>
+<td>live gate set configured and measured 2026-12-26</td>
+</tr>
+<tr>
+<td>ARMP3.1</td>
+<td>P3 repository registration and programme link</td>
+<td>D3 row names tranche, project row, credential alias and installation_ref; evidence records the linked repository</td>
+<td><code>crates/actions/src/documents/repositories.rs</code> <code>repositories.create</code>, <code>repositories.link</code>, <code>project_repository</code>; <code>crates/actions/src/development.rs</code> <code>development_projects.charter</code></td>
+<td>D3</td>
+<td>live update and T6 link applied and measured 2026-12-26</td>
+</tr>
+<tr>
+<td>ARMP3.2</td>
+<td>P3 authorised tranche check</td>
+<td>D3 row records the live tranche states (no tranche 20; no tranche act needed per the owner decision); <code>docs/plans/PROGRAMME-PROGRESS.md</code> tranche table present</td>
+<td><code>scripts/ci/issue_contract.py</code> <code>_tranche_gaps</code>, <code>TRANCHE_ACCEPTED_STATES</code>; <code>scripts/ci/tests/issue_contract_tranche.sh</code> TRANCHE.1–3</td>
+<td>D3</td>
+<td>code path present; tranche record left as recorded per the owner decision (remediation sequence owns it)</td>
+</tr>
+<tr>
+<td>ARMP4.1</td>
+<td>P4 session principal and grant coverage</td>
+<td>D4 row names principal kind and required action families; <code>docs/evidence/agent-wiring/wiring-live.json</code> and the 2026-12-26 grant widening present</td>
+<td><code>crates/actions/src/control/channels.rs</code> <code>channels.policy_set</code>; <code>apps/server/src/admin/machine_principal.rs</code>; <code>crates/store/src/rbac.rs</code> bulk <code>set_channel_policy_tx</code>; <code>migrations/0038_s06d_connector_standard.sql</code> <code>channel_action_grant</code></td>
+<td>D4</td>
+<td>live: agent principal issued 2026-12-26; grant widened to all 1,464 grantable actions after the bulk-write fix deploys; 178 allowed measured before</td>
+</tr>
+<tr>
+<td>ARMP4.2</td>
+<td>P4 missing-grant refusal</td>
+<td>D4 row names the missing-grant refusal behaviour; CHGRANT test present</td>
+<td><code>crates/actions/src/invoke.rs</code> <code>channel_action_not_granted</code>, <code>machine_channel_person_only</code>; <code>crates/actions/tests/machine_channel_refusal.rs</code> CHGRANT.1–CHGRANT.3 fixtures</td>
+<td>D4</td>
+<td>code path present and static-checked; DB test deferred to compilation</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-the-static-harness-checks--and-what-it-does-not">What the static harness checks — and what it does not</h2>
+<p><code>bash scripts/ci/tests/tenant_self_dev_arming.sh</code> (default: all scenario selectors; or one of <code>ARMP1.1</code>–<code>ARMP4.2</code>) runs static-only plan checks and prints <code>ok: &lt;ARMP id&gt; static-only: ...</code> per selected scenario (the line names the plan check id <code>ARMPPLAN.&lt;n&gt;</code>). It exits 1 when a static check fails (this decision sheet missing or altered to drop a recorded decision, an evidence file missing, the recorded live readings absent, or a named code/test path or fixture tag absent from the tree), and exits 0 when the static checks pass — the script does not contact the live tenant and the <code>ok:</code> line is labelled <code>static-only:</code>. It does <strong>not</strong> attest a live reading it did not take: the live readings it asserts are the recorded 2026-12-26 measurements in <code>docs/evidence/T20-arming-2026-12-26.md</code>; a fresh live verification runs the actions against the tenant and compares the readings.</p>
+<h2 id="policy-key-correction-recorded-with-d2">Policy-key correction recorded with D2</h2>
+<p>The 2026-12-21 decision sheet named the review gate policy <code>development_projects.review_gate</code>. The live engine's review-gate policy key is <code>development_projects.review</code> (<code>crates/actions/src/development.rs</code> <code>REVIEW_GATE</code>); <code>development_projects.review_gate</code> is the action name and <code>approval_policies.set</code> refuses it 422 ("not a destructive action or a governed gate"). The operator act set the three keys <code>development_projects.review</code>, <code>development_projects.merge_gate</code> and <code>development_projects.deploy_gate</code>.</p>
+<h2 id="channel-grant-write-correction-recorded-with-d4">Channel-grant write correction recorded with D4</h2>
+<p>The whole-set <code>channels.policy_set</code> write for all 1,464 grantable actions is 1,414 override rows; the row-per-round-trip insert took ~33 ms per row and exceeded the action's own 30 s budget (measured 2026-12-26: 504 <code>did not finish within 30000 ms</code>, transaction rolled back). The store now writes the same set in one <code>UNNEST</code> statement (<code>crates/store/src/rbac.rs</code> <code>set_channel_policy_tx</code>), and the widened grant was applied live.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/T20/self-development-arming-decisions.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

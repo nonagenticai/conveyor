@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-MODEL — Statement of Architecture Work · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-MODEL/statement-of-architecture-work.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-model--statement-of-architecture-work">ARCH-MODEL — Statement of Architecture Work</h1>
+<h2 id="live-contract-read-2026-12-28">Live contract (read 2026-12-28)</h2>
+<p><code>architecture.contracts_list</code> for the project returns exactly one contract:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td><code>01a2b65a-a979-74f9-9901-3c96b2186b61</code></td>
+</tr>
+<tr>
+<td>kind</td>
+<td><code>statement_of_architecture_work</code></td>
+</tr>
+<tr>
+<td>phase_code</td>
+<td><code>a</code></td>
+</tr>
+<tr>
+<td>status</td>
+<td><code>draft</code></td>
+</tr>
+<tr>
+<td>version</td>
+<td>1</td>
+</tr>
+<tr>
+<td>title</td>
+<td>Architecture contract — ARCH-MODEL ARCH-MODEL — Motivation &amp; Strategy model core and trace</td>
+</tr>
+<tr>
+<td>requested_by</td>
+<td><code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code></td>
+</tr>
+<tr>
+<td>approval_id / approved_at / approved_by</td>
+<td>null / null / null</td>
+</tr>
+<tr>
+<td>review_date</td>
+<td>2027-01-15</td>
+</tr>
+<tr>
+<td>scope</td>
+<td>capability-level delivery of C-18 (Strategy and motivation modelling); owns no application-service, component, interface or data subject</td>
+</tr>
+<tr>
+<td>purpose</td>
+<td>ARCH-MODEL — Motivation &amp; Strategy model core and trace — delivers the Strategy and motivation modelling capability (C-18); gate: not recorded in seed</td>
+</tr>
+<tr>
+<td>capability</td>
+<td>C-18; plateau <code>psa</code>; ADM phase <code>a</code></td>
+</tr>
+<tr>
+<td>mandatory_artefacts</td>
+<td>driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map</td>
+</tr>
+<tr>
+<td>requirements</td>
+<td>RQ-04, RQ-12</td>
+</tr>
+<tr>
+<td>compliance_gate</td>
+<td>artefact <code>compliance_review</code>, phase <code>g</code>, gate null, status <code>pending-baseline (A4)</code></td>
+</tr>
+<tr>
+<td>source</td>
+<td>A3 remediation plan (<code>conveyor-remediation-plan/v1</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The contract is a draft: it has no approval and no Board decision. No approved delivery contract exists (<code>architecture.contracts_list</code> returns no <code>delivery_contract</code> row).</p>
+<h2 id="assignment">Assignment</h2>
+<p>The project is assigned the capability-level delivery of C-18 Strategy and motivation modelling at ADM phase <code>a</code> / plateau <code>psa</code>, under requirements RQ-04 (Requirements Catalog types and trace links) and RQ-12 (Strategy claim evidence and person approval (M8)). The assignment carries the 18 declared outputs listed in <code>artifact-register.md</code>.</p>
+<h2 id="scope">Scope</h2>
+<p><strong>In:</strong> the programme Motivation/Strategy model core; the trace bridge (<code>trace_link</code> END_TYPES 10→18, trace meta); model-backed ADM artefacts; the strategy join anchors; <code>benefits.trace</code>; the <code>strategy-architect</code> skill, viewpoints and allowlist; the console Motivation &amp; Strategy tab; the model bindings and committed mirror.</p>
+<p><strong>Out, deliberately:</strong> no application-service, component, interface or data subject is owned (contract body <code>boundary</code>); no recorded benefits (<code>benefits: []</code>); no canonical components or interfaces.</p>
+<h2 id="responsibilities">Responsibilities</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Board</td>
+<td>reviews the set; approves the contract when recorded — the decision and approval are not recorded</td>
+</tr>
+<tr>
+<td>programme-architect</td>
+<td>owns the architecture set, the artefact register and the contract; never signs its own contract</td>
+</tr>
+<tr>
+<td>programme-manager</td>
+<td>owns the WBS, baseline, registers and the closure review</td>
+</tr>
+<tr>
+<td>business-analyst</td>
+<td>owns the brief, the inception analysis and the BDD pack</td>
+</tr>
+<tr>
+<td>pmo-lead</td>
+<td>owns change control</td>
+</tr>
+<tr>
+<td>delivery sessions</td>
+<td>own their work package (anchors #3868, #3869, #3870)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="deliverables">Deliverables</h2>
+<p>The 18 declared outputs: project-brief, inception-analysis, architecture-analysis, architecture-design, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done, evidence, closure-review. Each maps to its document in <code>artifact-register.md</code>.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>The manifest <code>acceptance/programme/ARCH-MODEL.toml</code> states the gate and binds six scenarios ARCHMODEL.1–6 to <code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code>. The receipt <code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code> records all six passed (exit 0) at source_sha <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>. The manifest's 12 gate checks include the live-record acts not yet met (approved baseline, board-approved contract, Phase-G review, WBS acceptance) — see <code>closure-review.md</code>.</p>
+<h2 id="constraints-and-assumptions">Constraints and assumptions</h2>
+<ul>
+<li>The graph is profile-legal under <code>conveyor-archimate-3.2-v1</code>.</li>
+<li>The published mirror binds the model revision by content hash (<code>docs/architecture/programme/manifest.json</code>).</li>
+<li>The model anchor surface allows at most one of project, programme or portfolio (<code>docs/architecture/programme/model-anchor-surface.md</code>).</li>
+<li>Offline harnesses read committed files only; the live results of <code>models.validate</code>, <code>models.publish</code> and <code>models.traceability</code> are live-pending per the harness headers.</li>
+</ul>
+<h2 id="contract">Contract</h2>
+<p>This document is the Phase-A Statement of Architecture Work. The live row is the draft contract <code>01a2b65a-a979-74f9-9901-3c96b2186b61</code>; a Board decision and a distinct approver are not recorded. The Phase-G compliance review reads the live delivery contract, not this statement.</p>
+<h2 id="versioning">Versioning</h2>
+<p>The approved body is immutable; a scope change is a new version with a dated version note. A change below this level is a decision against the project baseline, recorded in <code>change-control.md</code>.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Register: <code>docs/plans/ARCH-MODEL/artifact-register.md</code></li>
+<li>Brief: <code>docs/plans/ARCH-MODEL/project-brief.md</code></li>
+<li>Design: <code>docs/plans/ARCH-MODEL/architecture-design.md</code></li>
+<li>Live contract: <code>01a2b65a-a979-74f9-9901-3c96b2186b61</code></li>
+<li>Anchors: #3868, #3869, #3870</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-MODEL/statement-of-architecture-work.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

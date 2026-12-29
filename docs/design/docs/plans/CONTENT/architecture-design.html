@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>CONTENT — Content production — Architecture design · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/CONTENT/architecture-design.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="content--content-production--architecture-design">CONTENT — Content production — Architecture design</h1>
+<h2 id="contract-state">Contract state</h2>
+<p>The live record holds 0 architecture contracts for CONTENT; this design is the draft version 1 of the statement of architecture work (<code>docs/plans/CONTENT/statement-of-architecture-work.md</code>), unapproved. The A3 plan's compliance gate names <code>compliance_review</code> at phase g, status <code>pending-baseline (A4)</code>.</p>
+<h2 id="target-design">Target design</h2>
+<ol type="1">
+<li><strong>Shared content core:</strong> <code>site.page_spec/2</code> extending W1's <code>/1</code> with typed closed blocks, channel/target refs and no raw HTML; <code>content.content_brief/1</code>; <code>content.evidence_ledger/1</code> with pinned sources (repo/ref/commit/path/sha256) and <code>supersedes</code> corrections; <code>content.architecture_audit/1</code>.</li>
+<li><strong>Benchmarks and leaderboards:</strong> normalise paired counts through the existing domain McNemar and paired-delta code; comparability false for self-graded, gold-scope or branch reruns; leaderboard snapshot with revision, CSV hash, hidden-row policy, visible median and <code>official_rank: false</code>.</li>
+<li><strong>Figures and checks:</strong> <code>content.figure_plan/1</code> records source→render sha256, renderer version, data refs, alt, caption and dimensions; deterministic checks gate public-safe copy, evidence/caveats, SEO/a11y + i18n policy, figure provenance and public repo/licence links.</li>
+<li><strong>QA and build:</strong> browser QA (<code>media.qa_page</code>) produces <code>content.qa_report/1</code> bound to the page plan sha and source commit; the sandboxed build/verify runner runs only repository-admin profiles with no write token and no egress default.</li>
+<li><strong>Delivery lane:</strong> claim a branch, commit content and build outputs with bounded non-forcing retry, open one non-draft PR, never merge, read status once, approval-gated merge/cleanup.</li>
+<li><strong>Channels:</strong> website adapter emits manifest/body/assets beside W1's unchanged <code>site.publish_page</code> seam; blog reused unchanged; newsletter composes <code>email.send</code> behind a distinct approval and server-side suppression; video-input pack hands off with no render; stills/audio/decks share the figure/asset plan.</li>
+<li><strong>Orchestration and UI:</strong> versioned prompt/checklist pack, seeded content card type and <code>content.publication</code> workflow, workbench UI reading through actions only, M1 deterministic vertical slice.</li>
+</ol>
+<h2 id="decisions">Decisions</h2>
+<p>AD1/AD2/AD10/AD12 (contract, evidence, benchmarks), AD8, the channel boundaries and the deferred video ruling (D11/D19) are recorded in <code>docs/plans/content-production.md</code> § Decisions.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/CONTENT/architecture-design.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

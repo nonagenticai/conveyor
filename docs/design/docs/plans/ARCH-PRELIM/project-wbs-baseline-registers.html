@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRELIM — WBS, baseline and registers · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRELIM/project-wbs-baseline-registers.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-prelim--wbs-baseline-and-registers">ARCH-PRELIM — WBS, baseline and registers</h1>
+<p>This one document satisfies the declared outputs <code>project-wbs</code>, <code>project-baseline</code> and <code>project-registers</code>. Every live fact was read 2026-12-28 with <code>conveyor-ctl</code> against project <code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code>.</p>
+<h2 id="1-wbs">1. WBS</h2>
+<h3 id="11-live-wbs-17-nodes-wbslist--pmgetwbs--all-status-open">1.1 Live WBS (17 nodes, <code>wbs.list</code> / <code>pm.get.wbs</code>) — all <code>status: open</code></h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Kind</th>
+<th>Parent</th>
+<th>Title</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a2b631-28b9-740b-b687-d12bc7e30ae5</code></td>
+<td>phase</td>
+<td>—</td>
+<td>Phase preliminary</td>
+</tr>
+<tr>
+<td><code>01a2b631-28d2-7cd7-88cf-a19b090b50ba</code></td>
+<td>phase</td>
+<td>—</td>
+<td>Phase a</td>
+</tr>
+<tr>
+<td><code>01a2b631-29d1-71b8-9aae-2433a595d8ed</code></td>
+<td>phase</td>
+<td>—</td>
+<td>Phase b</td>
+</tr>
+<tr>
+<td><code>01a2b631-29ea-795a-8ae7-817e440a25a2</code></td>
+<td>phase</td>
+<td>—</td>
+<td>Phase c</td>
+</tr>
+<tr>
+<td><code>01a2b631-2a03-7844-8508-0792265f5e88</code></td>
+<td>phase</td>
+<td>—</td>
+<td>Phase d</td>
+</tr>
+<tr>
+<td><code>01a2b631-2a1c-7ffe-95bf-a967f9d76b0d</code></td>
+<td>phase</td>
+<td>—</td>
+<td>Phase e</td>
+</tr>
+<tr>
+<td><code>01a2b631-2a36-7b77-908c-5a6a616086ae</code></td>
+<td>phase</td>
+<td>—</td>
+<td>Phase f</td>
+</tr>
+<tr>
+<td><code>01a2b631-2a50-750d-83a3-ec522eb6b853</code></td>
+<td>phase</td>
+<td>—</td>
+<td>Phase g</td>
+</tr>
+<tr>
+<td><code>01a2b631-2a69-7b3d-88fa-c741f3c853b1</code></td>
+<td>phase</td>
+<td>—</td>
+<td>Phase h</td>
+</tr>
+<tr>
+<td><code>01a29283-ca0b-77f4-bee7-ef687407ebb1</code></td>
+<td>milestone</td>
+<td>—</td>
+<td>M1 — Preliminary governance and capability baseline complete</td>
+</tr>
+<tr>
+<td><code>01a29284-08ce-772c-b69a-9d024a4f4f1b</code></td>
+<td>milestone</td>
+<td>—</td>
+<td>M2 — Artefact metadata and ADM phase coverage enforced</td>
+</tr>
+<tr>
+<td><code>01a29285-63db-7537-923e-1a3f220f19c7</code></td>
+<td>work_package</td>
+<td>M1</td>
+<td>P1.M1.1 — complete the architecture governance baseline (#3153)</td>
+</tr>
+<tr>
+<td><code>01a29285-7014-71e5-989b-67a38bea59b3</code></td>
+<td>work_package</td>
+<td>M1</td>
+<td>P1.M1.2 — harden the maturity and skills assessment surface (#3154)</td>
+</tr>
+<tr>
+<td><code>01a29285-7ba5-7230-9190-10280b0161d1</code></td>
+<td>work_package</td>
+<td>M1</td>
+<td>P1.M1.3 — publish the RCDA procedure drafts and exercise the architecture runway backlog (#3155)</td>
+</tr>
+<tr>
+<td><code>01a29285-859b-7762-948c-750832b070b1</code></td>
+<td>work_package</td>
+<td>M1</td>
+<td>P1.M1.4 — give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring (#3156)</td>
+</tr>
+<tr>
+<td><code>01a29285-8f6b-718a-ba93-fc8d3fb874a7</code></td>
+<td>work_package</td>
+<td>M2</td>
+<td>P1.M2.1 — enforce the mandatory artefact metadata in the C-02/C-U3 artefact unit (#3152)</td>
+</tr>
+<tr>
+<td><code>01a29285-990e-7914-82a4-ec9b28887f7d</code></td>
+<td>work_package</td>
+<td>M2</td>
+<td>P1.M2.2 — close the ADM phase coverage gaps — Phase D, Phase E, Phase H and Phase A content (#3157)</td>
+</tr>
+</tbody>
+</table>
+<p>All 17 nodes carry WSJF inputs 0.0 (<code>business_value</code>, <code>time_criticality</code>, <code>risk_reduction</code> 0; <code>job_size</code> 1). Every milestone and work-package acceptance criterion is <code>met: false</code>. The six work packages name verify scenarios: P1.M1.1 GOVP.1–3; P1.M1.2 MSH.1–2; P1.M1.3 RCDAP.1–2; P1.M1.4 PREAG.1–2; P1.M2.1 METAENF.1–2; P1.M2.2 ADMC.1–3.</p>
+<h3 id="12-plan-wbs-a3-plan-wbs-block-docsplansarchitecturea3-remediation-planjson">1.2 Plan WBS (A3 plan <code>wbs</code> block, <code>docs/plans/architecture/a3-remediation-plan.json</code>)</h3>
+<ul>
+<li>Phases: <code>3c71a6bf-5827-5337-b90f-9e5f691b5ac4</code> ("Architecture and contract (ADM preliminary, psa)"), <code>df8b4c2f-ea5c-57fc-b73d-032f70f4cc15</code> ("Delivery and closure").</li>
+<li>Work packages: <code>7198601b-2eda-5630-ad9d-634b193e073e</code> ("architecture contract and scope baseline", anchor #3871) and <code>cfdd6ef2-6ddf-57d0-8a4f-beb5d610b7ff</code> ("Typed ADM artefacts and phase gates (D63) (RQ-02)", anchor #3872).</li>
+<li>Deliverable: <code>c3c6071f-3f90-567e-9303-8a8883898d5c</code> (declared outputs and accepted evidence).</li>
+<li>31 prior scenario ids (ARCH-CU, ARCH-CU1.1 … ARCH-CU7.4) are recorded in the plan; they are dropped from the acceptance manifest by the recorded decision (conveyor#4299, P2.1).</li>
+</ul>
+<h2 id="2-baseline--not-approved">2. Baseline — not approved</h2>
+<p><code>baselines.list</code> returns <code>items: []</code>; <code>pm.get.baselines: []</code>; <code>projects.get.meta.measured_status: proposed</code>. No scope, schedule or cost baseline id, approver or date exists to cite.</p>
+<p><strong>Draft scope (from the plan and live records):</strong> in scope — capability C-02, requirement RQ-02, the 18 declared outputs, the mandatory artefacts <code>principles_catalog</code>, <code>principle_derivation</code>, <code>principle_realization</code>, the six live WBS work packages. Out of scope — any application-service, component, interface or data subject (<code>boundary</code> in draft contract <code>01a2b65a-…</code>).</p>
+<p>The A4 re-baseline (change request CR-A4-01 in <code>docs/plans/architecture/a4-acceptance-dossier.md</code> §3) is prepared but the owner acceptance is unsigned (<code>docs/plans/architecture/a4-owner-decision-request-2026-12-26.md</code> front-matter).</p>
+<h2 id="3-registers">3. Registers</h2>
+<h3 id="31-risk-register">3.1 Risk register</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Risk</th>
+<th>Owner</th>
+<th>Control / status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R-PRELIM-1</td>
+<td>Baseline not approved</td>
+<td>programme-manager</td>
+<td>Open — <code>baselines.list</code> empty; <code>-baseline</code> gate check unmet</td>
+</tr>
+<tr>
+<td>R-PRELIM-2</td>
+<td>No compliance review recorded</td>
+<td>programme-architect</td>
+<td>Open — <code>architecture.reviews_list</code> empty</td>
+</tr>
+<tr>
+<td>R-PRELIM-3</td>
+<td>WBS not accepted</td>
+<td>programme-manager</td>
+<td>Open — 17 nodes <code>open</code>, acceptance <code>met: false</code></td>
+</tr>
+<tr>
+<td>R-PRELIM-4</td>
+<td>Design Board charter live-pending</td>
+<td>programme-architect</td>
+<td>Open — charter <code>prepared</code>, no live row</td>
+</tr>
+<tr>
+<td>R-PRELIM-5</td>
+<td>Artefact model bindings unbacked</td>
+<td>programme-architect</td>
+<td>Open — 20/20 <code>model_binding: unbacked</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="32-assumption-register">3.2 Assumption register</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Assumption</th>
+<th>If false</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A-PRELIM-1</td>
+<td>The live delivery contract <code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code> is the compliance-review subject</td>
+<td>The subject is re-declared by a contract version</td>
+</tr>
+<tr>
+<td>A-PRELIM-2</td>
+<td>The A4 re-baseline is accepted and recorded</td>
+<td>The scope baseline stays unapproved and the close gate cannot read it</td>
+</tr>
+<tr>
+<td>A-PRELIM-3</td>
+<td>The offline harness proves the behavioural acceptance</td>
+<td>The gate check must be re-run against a snapshot</td>
+</tr>
+</tbody>
+</table>
+<h3 id="33-dependency-register">3.3 Dependency register</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Dependency</th>
+<th>What ARCH-PRELIM consumes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D-PRELIM-1</td>
+<td>RQ-02 / C-02</td>
+<td>The capability and requirement the project delivers</td>
+</tr>
+<tr>
+<td>D-PRELIM-2</td>
+<td>Tranche 0 (OD-27, 2026-12-27)</td>
+<td>The project's tranche placement</td>
+</tr>
+<tr>
+<td>D-PRELIM-3</td>
+<td>Governance baseline (adopted 2026-12-19, P-BA-06)</td>
+<td>Board charter, contract chain, waiver/PDCA</td>
+</tr>
+<tr>
+<td>D-PRELIM-4</td>
+<td>RCDA practice (adopted 2026-12-19, P-BA-07)</td>
+<td>RCDA procedures PR-ARCH-09/10</td>
+</tr>
+<tr>
+<td>D-PRELIM-5</td>
+<td>A4 acceptance (unsigned)</td>
+<td>Approved scope baseline</td>
+</tr>
+</tbody>
+</table>
+<h3 id="34-open-items">3.4 Open items</h3>
+<table>
+<thead>
+<tr>
+<th>Carrier</th>
+<th>Title</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#3871</td>
+<td>WP0 — architecture contract and scope baseline (<code>wp:7198601b-…</code>)</td>
+<td>OPEN</td>
+</tr>
+<tr>
+<td>#3872</td>
+<td>WP1 — Typed ADM artefacts and phase gates (D63) (RQ-02) (<code>wp:cfdd6ef2-…</code>)</td>
+<td>OPEN</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-change-control">4. Change control</h2>
+<p>See <code>docs/plans/ARCH-PRELIM/change-control.md</code>. No change request row was read back in this session; none is invented here.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRELIM/project-wbs-baseline-registers.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

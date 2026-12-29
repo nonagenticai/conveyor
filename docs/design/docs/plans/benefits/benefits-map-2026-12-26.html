@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Benefits map — re-linked to real outputs (2026-12-26) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/benefits/benefits-map-2026-12-26.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="benefits-map--re-linked-to-real-outputs-2026-12-26">Benefits map — re-linked to real outputs (2026-12-26)</h1>
+<p>Phase A, unit A2. This is the re-linked benefits map: each of the 12 profiles in <code>seed/programme-definition.json</code> (plus the live <code>B-LOOP</code> and the live <code>B8-LIVE-GEMBA</code> collision record) linked to a real output of a traced project, with the baseline recorded and its <code>measured_at</code> compared to the transition's <code>enacted_at</code>. The machine-checked source is <code>docs/plans/architecture/a2-trace-matrix.json</code> <code>benefits</code> and <code>outputs</code>; the checker (<code>python3 -I scripts/check-architecture-trace.py --check</code>) refuses a benefit with no resolved real output and refuses a baseline measured after its transition.</p>
+<p><strong>Output forms.</strong> <code>wbs:&lt;uuid&gt;</code> is a recorded WBS deliverable or work_package node from the 2026-12-25 design-pack snapshot (<code>msp.json</code> <code>wbs_nodes</code>) — the accepted deliverable is used when two share a title (A2-F-07). <code>&lt;KEY&gt;:&lt;category&gt;</code> is a declared output category of the project in <code>seed/programme.json</code> (<code>meta.expected_outputs</code> + <code>meta.closure_outputs</code>); the six benefit projects with no WBS deliverable yet (M3, M4, W1, M5A, C1, A1) link to these declared outputs (A2-F-20).</p>
+<table>
+<thead>
+<tr>
+<th>Ref</th>
+<th>Benefit</th>
+<th>Project(s)</th>
+<th>Real output(s)</th>
+<th>Capability</th>
+<th>Outcome</th>
+<th>Objective</th>
+<th>Baseline</th>
+<th>Measured before transition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>B1</td>
+<td>Auditable decisions</td>
+<td>T18, T2</td>
+<td><code>wbs:01a2005c-5973-782b-b582-e8934bde20b8</code>; <code>wbs:01a22405-291a-72f4-9829-d62d4702c217</code></td>
+<td>C-04</td>
+<td>O3 Every decision is auditable</td>
+<td>decision ladder (rule -&gt; laya -&gt; generation -&gt; human)</td>
+<td>0.15861 decisions per run at 2026-11-22T20:00:00+00:00 (count approval_decision / count run)</td>
+<td>yes (enacted 2026-11-26T00:00:00+00:00)</td>
+</tr>
+<tr>
+<td>B2</td>
+<td>Less bespoke tooling</td>
+<td>T13</td>
+<td><code>wbs:01a20277-8d10-702f-a975-4dd6469e7b1d</code></td>
+<td>C-08</td>
+<td>O4 Every tool is governed</td>
+<td>versioned toolkit with a probe, binding and ledger</td>
+<td>18.0 tool_call rows at 2026-11-22T20:00:00+00:00 (count tool_call rows)</td>
+<td>yes (enacted 2026-11-26T00:00:00+00:00)</td>
+</tr>
+<tr>
+<td>B3</td>
+<td>Self-development</td>
+<td>T6</td>
+<td><code>wbs:01a22ba6-172b-734b-847a-669bf28f86ba</code></td>
+<td>C-09</td>
+<td>O5 The conveyor develops and operates itself</td>
+<td>development projects under gates</td>
+<td>0.0 self-development runs at 2026-11-22T20:00:00+00:00 (T6 development project runs reaching live verification)</td>
+<td>yes (enacted 2026-12-06T05:03:49+00:00)</td>
+</tr>
+<tr>
+<td>B4</td>
+<td>Public collaboration</td>
+<td>DESIGN-PUBLISH</td>
+<td><code>wbs:01a1ff3e-50d7-74e4-bf2c-5e866b75cc86</code></td>
+<td>C-02</td>
+<td>O6 The public can see and challenge the design</td>
+<td>public repository and published outputs</td>
+<td>0.0 outside contributions at 2026-11-22T20:00:00+00:00 (merged PR authors outside the org)</td>
+<td>yes (no transition enacted)</td>
+</tr>
+<tr>
+<td>B5</td>
+<td>One model</td>
+<td>T0</td>
+<td><code>wbs:01a1ff47-4f70-70cd-add0-59feb9b25955</code></td>
+<td>C-04</td>
+<td>O1 One model, one store</td>
+<td>one store and one action registry</td>
+<td>1.0 model stores at 2026-11-22T20:00:00+00:00 (the ownership matrix's one home)</td>
+<td>yes (enacted 2026-11-26T00:00:00+00:00)</td>
+</tr>
+<tr>
+<td>B6</td>
+<td>Predictable delivery</td>
+<td>P0, T1</td>
+<td><code>wbs:01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7</code>, <code>wbs:01a1ff8a-b41e-739d-9398-1a910931746e</code></td>
+<td>C-01, C-20</td>
+<td>O2 Jobs, not code paths</td>
+<td>programme plan and coverage instrument</td>
+<td>28.0 open register/coverage findings at 2026-11-22T20:00:00+00:00 (coverage.json vs seed/programme.json vs the published checklist at the W1 snapshot)</td>
+<td>yes (enacted 2026-12-04T06:00:00+00:00)</td>
+</tr>
+<tr>
+<td>B7</td>
+<td>Deliberated cross-department decisions</td>
+<td>T19, T19F, T20</td>
+<td><code>wbs:01a22409-6da8-70d9-abd5-9d4681a008a4</code>; <code>wbs:01a22872-790a-7458-bb0c-cdcfa4cfff33</code>; <code>wbs:01a26f28-ed8e-7c0e-a1d3-5f958eeecd58</code></td>
+<td>C-05, C-06</td>
+<td>O7 Meetings decide with the affected departments</td>
+<td>decision ladder (rule -&gt; laya -&gt; generation -&gt; human)</td>
+<td>0.0 meetings with a position per required department at 2026-11-24T23:59:59+00:00 (count of qualifying meetings before the T19F forum bindings went live; the only meeting at 2026-11-24 was T19's live-gate drill (01a20c8a-33ac-7f2a-b02f-0d2165ef05d5: 1 attendee, 0 positions), so the qualifying count is 0)</td>
+<td>yes (enacted 2026-11-26T00:00:00+00:00)</td>
+</tr>
+<tr>
+<td>B8</td>
+<td>Marketing and sales outcomes for product applications</td>
+<td>M3, M4</td>
+<td><code>M3:project-brief</code>, <code>M3:inception-analysis</code>, <code>M3:architecture-design</code>, <code>... (18 outputs)</code>; <code>M4:project-brief</code>, <code>M4:inception-analysis</code>, <code>M4:architecture-design</code>, <code>... (18 outputs)</code></td>
+<td>C-10, C-11</td>
+<td>O8 Marketing and sales run on governed runs</td>
+<td>product applications acquire and convert customers through the conveyor</td>
+<td>unmeasured — not measured - M1 names the stores and measure windows (BL-01 lead response time, BL-02 campaign-to-lead conversion, BL-03 manual touches per closed deal, BL-05 incident rate); no log, row or metered record has been read yet</td>
+<td>n/a (unmeasured; no transition)</td>
+</tr>
+<tr>
+<td>B9</td>
+<td>Website content authored and published through one governed path</td>
+<td>W1</td>
+<td><code>W1:project-brief</code>, <code>W1:inception-analysis</code>, <code>W1:architecture-design</code>, <code>... (18 outputs)</code></td>
+<td>C-15</td>
+<td>O9 Website content is authored, reviewed and published through one governed path</td>
+<td>governed content publication into the shared website harness</td>
+<td>0.0 page specs published through the governed path at 2026-12-16T00:00:00+00:00 (site.inventory_list and the W1 publish records (site.plan</td>
+<td>publish</td>
+</tr>
+<tr>
+<td>B10</td>
+<td>Content production (text, stills, audio) usable in campaigns</td>
+<td>M5A</td>
+<td><code>M5A:project-brief</code>, <code>M5A:inception-analysis</code>, <code>M5A:architecture-design</code>, <code>... (18 outputs)</code></td>
+<td>C-12</td>
+<td>O10 Content production is registered, metered and budgeted</td>
+<td>product applications' content is produced through the conveyor's tool estate</td>
+<td>0.0 metered production runs (M1 BL-04) at 2026-12-16T00:00:00+00:00 (run_usage.cost_usd, inference_usage.report and billing.rollup over production runs)</td>
+<td>yes (no transition enacted)</td>
+</tr>
+<tr>
+<td>B11</td>
+<td>Configuration improvement measured before adoption</td>
+<td>C1</td>
+<td><code>C1:project-brief</code>, <code>C1:inception-analysis</code>, <code>C1:architecture-design</code>, <code>... (18 outputs)</code></td>
+<td>C-07</td>
+<td>O11 Configuration changes are measured and adopted on evidence</td>
+<td>a measured improvement loop over the conveyor's own configuration</td>
+<td>0.0 standing configuration baselines at 2026-12-16T00:00:00+00:00 (C1's standing loop over benchmark_runs, evals, kata measurements and metrics at a pinned metric_threshold version)</td>
+<td>yes (no transition enacted)</td>
+</tr>
+<tr>
+<td>B12</td>
+<td>One governed integration boundary for the agent platform and its product application</td>
+<td>A1</td>
+<td><code>A1:project-brief</code>, <code>A1:evidence</code>, <code>A1:inception-analysis</code>, <code>... (18 outputs)</code></td>
+<td>C-17</td>
+<td>O12 The agent platform integrates through one governed boundary</td>
+<td>one governed integration boundary between the agent platform and the conveyor</td>
+<td>0.0 recorded wiring report seams at 2026-12-16T00:00:00+00:00 (A1's wiring report and gate (scripts/ci/tests/agent_wiring.sh, the first tool grant and the live drill))</td>
+<td>yes (no transition enacted)</td>
+</tr>
+<tr>
+<td>B-LOOP</td>
+<td>The loop's operational improvement: from a failed deploy to a resolved incident with a promoted lesson</td>
+<td>T12</td>
+<td><code>wbs:01a22d2b-11b6-70d3-81ed-0582ec03a182</code></td>
+<td>C-09</td>
+<td>—</td>
+<td>—</td>
+<td>10.0 hours at 2026-12-04T18:00:00+00:00 (the T12 plan's pre-transition reading; source docs/plans/T12/evidence.md)</td>
+<td>yes (enacted 2026-12-04T18:33:40+00:00)</td>
+</tr>
+<tr>
+<td>B8-LIVE-GEMBA</td>
+<td>Enabling benefit: the Gemba Walk proves the action contract is UI-independent, so a future UI change is a client change and never a backend change.</td>
+<td>GEMBA-WALK</td>
+<td><code>wbs:01a21bf7-a565-7651-9e56-a7e97f517338</code></td>
+<td>C-04</td>
+<td>—</td>
+<td>—</td>
+<td>0.0 destinations with a passing spec at 2026-11-27T00:00:00+00:00 (scripts/build-walk-coverage.py --check and the committed record at 2026-11-27 (git_sha 10e6531): routes_total 56, registered 54, verified 0, routes_absent 2)</td>
+<td>yes (enacted 2026-11-29T00:00:00+00:00)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="b8-collision">B8 collision</h2>
+<p>The seed <code>B8</code> (Marketing and sales outcomes for product applications, M3 and M4) and the live <code>B8</code> (the GEMBA-WALK enabling benefit, project GEMBA-WALK) share a reference. The map keeps both meanings visibly separate — <code>B8</code> is the seed profile (M3/M4, baseline unmeasured) and <code>B8-LIVE-GEMBA</code> is the live profile (<code>01a21af9-cfcd-73ab-8eff-39cab33f7525</code>, baseline 0 at 2026-11-27, 59 destinations with a passing spec at the latest reading). The live benefit id <code>01a21af9-...</code> carries the M3/M4 links as well; the trace matrix assigns M3/M4 to the seed <code>B8</code> and flags the re-label for A4 (findings A2-F-04).</p>
+<h2 id="baselines">Baselines</h2>
+<p>Every measured baseline was taken before the transition's <code>enacted_at</code>: B1 2026-11-22 &lt;= 2026-11-26; B2/B5 2026-11-22 &lt;= 2026-11-26; B3 2026-11-22 &lt;= 2026-12-06; B4 2026-11-22 (no transition enacted); B6 2026-11-22 &lt;= 2026-12-04; B7 2026-11-24 &lt;= 2026-11-26; B-LOOP 2026-12-04T18:00 &lt;= 2026-12-04T18:33:40; B8-LIVE-GEMBA 2026-11-27 &lt;= 2026-11-29. B9–B12 are baselined 2026-12-16 with no transition enacted; B8 (seed marketing) is unmeasured until M1's BL-01…BL-05 stores are read.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/benefits/benefits-map-2026-12-26.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

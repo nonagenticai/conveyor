@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-DATA — Implementation evidence · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-DATA/evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-data--implementation-evidence">ARCH-DATA — Implementation evidence</h1>
+<h2 id="claim">Claim</h2>
+<p>This is the evidence register for ARCH-DATA. It records only what was read from the live record through <code>conveyor-ctl</code> on 2026-12-28 and from committed repository files that were read; it claims no approval, review or baseline that the live record does not carry. Three status words: <strong>recorded</strong> (exists in the tree or live record), <strong>passed</strong> (executed with a receipt), <strong>NOT MET</strong> (absent from the live record).</p>
+<h2 id="live-record-read-back">Live record read-back</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project row</td>
+<td><code>01a29282-637c-76e6-8ce2-c2f8c39a71f4</code>, <code>ARCH-DATA</code>, status <code>active</code>, version 4</td>
+<td><code>projects.get</code>, <code>pm.get</code></td>
+</tr>
+<tr>
+<td>Tranche / phase</td>
+<td>tranche 0; <code>adm_phase: c</code>; <code>measured_status: proposed</code></td>
+<td><code>projects.get</code></td>
+</tr>
+<tr>
+<td>Baselines</td>
+<td><code>[]</code></td>
+<td><code>pm.get</code></td>
+</tr>
+<tr>
+<td>Charter asset / gates</td>
+<td><code>charter_asset_id: null</code>, <code>gates: []</code></td>
+<td><code>pm.get</code></td>
+</tr>
+<tr>
+<td>Contract</td>
+<td><code>01a2b65a-92f6-77ab-ab49-c9a7f39eaacb</code>, <code>statement_of_architecture_work</code>, <code>draft</code>, <code>approval_id: null</code>, <code>phase_code: c</code>, version 1, <code>review_date: 2027-01-15</code></td>
+<td><code>architecture.contracts_list</code></td>
+</tr>
+<tr>
+<td>Approved artefacts</td>
+<td>4 rows, all <code>approved</code>, <code>artifact_version: 1</code>, c/hld, reviewed 2026-12-25</td>
+<td><code>architecture.artifacts_list</code></td>
+</tr>
+<tr>
+<td>Phase-G reviews</td>
+<td><code>items: []</code></td>
+<td><code>architecture.reviews_list</code></td>
+</tr>
+<tr>
+<td>WBS</td>
+<td>16 nodes (9 phase, 2 milestone, 5 work_package), all <code>open</code></td>
+<td><code>wbs.list</code></td>
+</tr>
+</tbody>
+</table>
+<p>The four approved artefact ids: <code>01a2ab4b-8eed-7063-910e-c3a939ed7148</code> (data_entity_catalog), <code>01a2ab4b-27c4-7afa-960a-12ba0952b854</code> (logical data), <code>01a2ab4a-be73-7b34-a93d-b22f40e467ea</code> (data dissemination), <code>01a2ab4a-5699-7fa4-8dfc-f8917ac20810</code> (conceptual data). Reviewer <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>; <code>contract_id: null</code>; <code>model_binding: unbacked</code>.</p>
+<h2 id="executed-acceptance-evidence">Executed acceptance evidence</h2>
+<p>Receipt: <code>docs/evidence/rework/ARCH-DATA/scenario-runs.json</code> — <code>schema: scenario-runs/v1</code>, <code>recorded_at: 2026-12-28T07:19:13Z</code>, snapshot <code>git_sha: 0233ef455da561b144e34d4ec137709d4d5d0cf8</code>, source <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Harness / scenario</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ARCHDATA.1</code></td>
+<td><code>data_architecture_review.sh DATA-REV.1</code></td>
+<td>passed, exit 0</td>
+</tr>
+<tr>
+<td><code>ARCHDATA.2</code></td>
+<td><code>data_governance.sh DATA-GOV.1</code></td>
+<td>passed, exit 0</td>
+</tr>
+<tr>
+<td><code>ARCHDATA.3</code></td>
+<td><code>arch_capability_catalogue.sh CU1.2</code></td>
+<td>passed, exit 0</td>
+</tr>
+<tr>
+<td><code>ARCHDATA.4</code></td>
+<td><code>tenant_rollup.sh RUP-TENANT.4</code></td>
+<td>passed, exit 0</td>
+</tr>
+<tr>
+<td><code>ARCHDATA.5</code></td>
+<td><code>c1_baseline_model_decision.sh C1BL.1</code></td>
+<td>passed, exit 0</td>
+</tr>
+</tbody>
+</table>
+<p>Manifest: <code>acceptance/programme/ARCH-DATA.toml</code> (5 scenarios, 12 checks, scope map for the four requirements, the deliverable <code>13af8357-c5cb-5701-b0c5-b7235a466da5</code> and 18 declared outputs).</p>
+<h2 id="measured-repository-facts">Measured repository facts</h2>
+<ul>
+<li><code>docs/design/architecture/data-entities.json</code>: 419 entities, 13 contexts, 13 allowlist tables, 7 external stores, 28 core, 0 entities missing owner/classification/retention; lifecycle 262 mutable / 146 append-only / 11 configuration; tenancy 406 force / 13 none.</li>
+<li><code>docs/design/architecture/data-governance.json</code>: 4 classifications, 5 retention classes, 16 ownership scopes, 5 classification assignments, 12 retention policies.</li>
+<li><code>docs/design/architecture/master-data.json</code>: 19 entities, 11 source-of-truth rows, 3 crosswalk rows. <code>data-lineage-gaps.json</code>: 4 gaps.</li>
+<li>Review baseline counts: 419 tables, 13 bounded contexts, 326 migration files, 28 core; external stores 24 migration files and 88 <code>CREATE TABLE</code> statements; 2000 glossary terms; notes on 59.</li>
+<li>Migrations: <code>0210_data_governance.sql</code>, <code>0250_improvement_baseline.sql</code>, <code>0288_capability_domain_vocabulary.sql</code>.</li>
+</ul>
+<h2 id="not-met">NOT MET</h2>
+<p>No approved scope baseline; no approved contract; no live delivery contract; no Phase-G review; WBS not accepted; no closure gate. The five tracked work-package anchors #3863–#3867 are open.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-DATA/evidence.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

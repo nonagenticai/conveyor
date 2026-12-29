@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T16 — Phase-G review delegation reference repair (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T16/2026-12-16-review-delegation.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t16--phase-g-review-delegation-reference-repair-2026-12-16">T16 — Phase-G review delegation reference repair (2026-12-16)</h1>
+<p>Unit #2896. The live delivery contract <code>01a23ac6-8abf-7f32-a30c-f43bbeed3f99</code> carries Phase-G review <code>01a23ac6-9dfe-7ba6-a0d1-0869ebe513c3</code> (level <code>consistent</code>), whose <code>evidence.delegation_ref</code> is <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code> — a standing-delegation document that is no longer published after the 2026-12 re-authoring. <code>verify-project.py</code> <code>T16-review</code> therefore fails because <code>check_review</code> requires the cited delegation to be a published output.</p>
+<p>The published re-authored replacement is document <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> ("Standing delegation extension — the U5 programme rework (2026-11-21)", decision, active, published).</p>
+<h2 id="planned-governed-action">Planned governed action</h2>
+<p><code>architecture.reviews_record</code> through <code>scripts/programme-record.py</code> as the distinct approver <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>) — never the contract requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> — with the review's existing <code>project_id</code>, <code>contract_id</code>, <code>level</code>, <code>findings</code>, <code>outcome</code> and <code>evidence</code> (with <code>delegation_ref</code> replaced by <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>).</p>
+<h2 id="result--blocked-409-one-review-per-contract">Result — BLOCKED (409, one review per contract)</h2>
+<p>The governed write was invoked live through <code>scripts/programme-record.py</code>:</p>
+<pre><code>python3 scripts/programme-record.py \
+  --actor-id 01a1e8a7-8b23-76a9-9114-aafb95f7a545 \
+  --action architecture.reviews_record \
+  --input @/tmp/t16-review-fix-payload.json \
+  --evidence docs/evidence/rework/T16/2026-12-16-review-delegation.md</code></pre>
+<p>The actor <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>) is distinct from the contract requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> (the default admin CLI actor is <code>FR Test</code>, the requester, so the actor was passed explicitly). The action refused:</p>
+<pre><code>error: architecture.reviews_record refused (409): the compliance review: this delivery
+contract already records its one level</code></pre>
+<p><code>store::architecture::record_review_tx</code> inserts with <code>ON CONFLICT (tenant_id, project_id, contract_id) DO NOTHING RETURNING …</code> and refuses a second review on the same contract (<code>migrations/0054_architecture.sql</code>, <code>architecture_compliance_review_one UNIQUE (tenant_id, project_id, contract_id)</code>); there is no review-update action in the registry. The write changed nothing: the read-back of <code>architecture.reviews_list</code> for the project (2026-12-16) still carries review <code>01a23ac6-9dfe-7ba6-a0d1-0869ebe513c3</code> with <code>evidence.delegation_ref</code> <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>, and <code>verify-project.py</code> still reds <code>T16-review</code>.</p>
+<p>Repair route (not taken here, outside this unit's scope): a governed action that can amend a review's evidence, or superseding the live delivery contract and recording a fresh contract and review; neither is authorised by issue #2896.</p>
+<h2 id="resolution--governed-contract-re-issue-2026-12-16-issue-2896">Resolution — governed contract re-issue (2026-12-16, issue #2896)</h2>
+<p>The supersession route is now taken under issue #2896, following the T2/T4/S01/T19F pattern:</p>
+<ol type="1">
+<li><code>architecture.contracts_request</code> (<code>2026-12-16-contract-reissue-request.out</code>) re-issued the delivery contract as <code>01a27fd3-003b-7c66-a707-6c896cc1abf8</code>, superseding <code>01a23ac6-8abf-7f32-a30c-f43bbeed3f99</code>, requested by <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>, with <code>delegation_ref</code> = <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, <code>enacting_actions</code> = <code>["architecture.reviews_record"]</code> and a <code>revision_note</code>.</li>
+<li><code>architecture.board_decide</code> (<code>2026-12-16-contract-reissue-board.out</code>) by the Conveyor Architecture Board, acting as <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>) under the published delegation, approved it (approval <code>01a27fd3-2d4c-7ca3-bebb-7677d9d20312</code>).</li>
+<li><code>architecture.contracts_approve</code> (<code>2026-12-16-contract-reissue-approve.out</code>, If-Match 1) made the revised contract <code>live</code> v2, approved by <code>conveyor-approver</code> distinct from the requester.</li>
+<li><code>architecture.reviews_record</code> (<code>2026-12-16-contract-reissue-review.out</code>, actor <code>conveyor-approver</code>) recorded the same Phase-G verdict — level <code>consistent</code>, same findings, outcome and evidence with <code>delegation_ref</code> = <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> and a <code>repoint</code> note — as review <code>01a27fd3-7b99-7932-9724-6093c5147f59</code> on the live contract.</li>
+</ol>
+<p>Read-backs: <code>2026-12-16-contract-reissue-request-readback.json</code>, <code>2026-12-16-contract-reissue-board-readback.json</code>, <code>2026-12-16-contract-reissue-review-readback.json</code>, and the refreshed snapshot/verify receipt <code>docs/evidence/rework/T16.json</code> (green, <code>T16-review</code> passes).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T16/2026-12-16-review-delegation.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

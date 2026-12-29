@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRELIM — closure review · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRELIM/closure-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-prelim--closure-review">ARCH-PRELIM — closure review</h1>
+<blockquote>
+<p><strong>Live state and evidence (read 2026-12-28, after this review was prepared).</strong> The live record carries the approved charter (asset <code>01a2bbb6-8bf9-78ee-9164-062582658c78</code>, gate <code>01a2bbb6-8d08-7357-b646-b3a65732c16d</code>), the approved scope, schedule and cost baselines (<code>01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd</code>, <code>01a2bbb6-d9e0-7d52-8f8e-3b3610c63e05</code>, <code>01a2bbb6-f45c-7caf-9fad-0f2d9c473c88</code>), the Architecture Board decision <code>01a2b151-ce88-7987-b7f9-120a99927ae0</code> on the live delivery contract <code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code> (v2, declaring <code>architecture.*</code> enacting actions) and its Phase-G compliance review <code>01a2bbb7-8237-7d5c-8594-82248cb1e536</code> (level consistent). The scenario-run receipt <code>docs/evidence/rework/ARCH-PRELIM/scenario-runs.json</code> records every declared scenario passed (exit 0); its <code>source_sha</code>, <code>recorded_at</code> and <code>snapshot.git_sha</code> are the receipt's own fields. Re-probed against a fresh live snapshot at <code>01b1dd7993fc49a4d125b12f2fc19f737469fded</code> (manifest generated 2026-12-28T11:13:06Z): <code>docs/evidence/rework/ARCH-PRELIM.json</code> now records <code>ARCH-PRELIM-baseline</code> and <code>ARCH-PRELIM-review</code> as PASS and 6 failures remain (wsjf, demo-credits, artefact-standard, rework, scope-coverage, gate); scope-coverage also reports the scenario-run receipt recorded at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> as stale for this snapshot. The receipt is regenerated once at the final head. The WBS work packages stay open until PR #4338 merges: work-package acceptance needs the merged PR number and merge SHA. The closure gate stays closed: tranche 0 is planned and the tranche exit gate requires every tranche-0 member receipt green at the head sha. Recommendation unchanged: do not close. Evidence: <code>docs/evidence/architecture-buildout/arch-closure-2026-12-28/</code>.</p>
+</blockquote>
+<p>Prepared 2026-12-28 from the live record read back with <code>conveyor-ctl</code> and from the committed acceptance receipt. Every id, status and result below is read back; no approval, baseline, review level or closure decision is manufactured here.</p>
+<h2 id="project-state-as-read-before-the-live-acts-superseded-by-the-live-state-note-above">Project state (as read before the live acts; superseded by the live state note above)</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live project record</td>
+<td><code>development_projects</code> <code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code> — key <code>ARCH-PRELIM</code>, status <code>active</code>, version 4, tranche 0, ADM phase <code>preliminary</code>, <code>measured_status: proposed</code></td>
+</tr>
+<tr>
+<td>Programme / portfolio</td>
+<td><code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code> / <code>01a2377d-6a8b-7035-a6e1-2ffd1524c337</code></td>
+</tr>
+<tr>
+<td>Contracts</td>
+<td>5 rows: 4 <code>live</code> approved + 1 <code>draft</code> (<code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code>)</td>
+</tr>
+<tr>
+<td>Approved architecture artefacts</td>
+<td>20 rows, all <code>approved</code>, <code>model_binding: unbacked</code></td>
+</tr>
+<tr>
+<td>Compliance reviews</td>
+<td>0 (<code>architecture.reviews_list</code> <code>items: []</code>)</td>
+</tr>
+<tr>
+<td>Baselines</td>
+<td>0 (<code>baselines.list</code> <code>items: []</code>; <code>pm.get.baselines: []</code>)</td>
+</tr>
+<tr>
+<td>Charter asset / gates</td>
+<td><code>charter_asset_id: null</code>, <code>gates: []</code></td>
+</tr>
+<tr>
+<td>WBS</td>
+<td>17 nodes (9 phase, 2 milestone, 6 work_package), all <code>open</code></td>
+</tr>
+<tr>
+<td>Acceptance receipt</td>
+<td><code>docs/evidence/rework/ARCH-PRELIM/scenario-runs.json</code> — 4/4 passed, exit 0</td>
+</tr>
+<tr>
+<td>Plan</td>
+<td>A3 entry <code>docs/plans/architecture/a3-remediation-plan.json</code> (disposition <code>re-baselined</code>, tranche 17 → 0); <code>meta.plan</code> <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="closure-statement--what-is-met-and-what-is-not-as-read-before-the-live-acts-superseded-by-the-live-state-note-above">Closure statement — what is met and what is not (as read before the live acts; superseded by the live state note above)</h2>
+<p><strong>Met (recorded live or executed):</strong></p>
+<ol type="1">
+<li><strong>The four live approved contracts exist</strong>: <code>request_for_architecture</code> <code>01a2ab51-3d24-73b6-9fc9-53b2367a08f4</code> (phase h), <code>statement_of_architecture_work</code> <code>01a2ab51-01d4-7076-9b2f-655f40470ccb</code> (phase a), <code>delivery_contract</code> <code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code> (phase f), <code>statement_of_intent</code> <code>01a2b151-f44d-7651-89b1-40d4f87680e6</code> (phase g); all requested by <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>, approved by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>.</li>
+<li><strong>Twenty approved architecture artefacts</strong> are recorded, across phases preliminary 2, a 4, d 7, e 4, g 1, h 2 (catalog 10, diagram 6, matrix 4; psa 6, hld 14); ids in <code>docs/plans/ARCH-PRELIM/artifact-register.md</code> §2.</li>
+<li><strong>The behavioural acceptance passes</strong>: ARCHPRELIM.1–4, all four <code>passed</code>, exit 0, in the committed receipt (its <code>snapshot.git_sha</code> and <code>source_sha</code> are the receipt's own fields); the proof harness exits 0 at HEAD through ARCM.2/ARCP.2.</li>
+<li><strong>The acceptance manifest and scope map exist</strong>: <code>acceptance/programme/ARCH-PRELIM.toml</code>, 12 gate checks, RQ-02, deliverable <code>c3c6071f-3f90-567e-9303-8a8883898d5c</code>, 18 declared outputs.</li>
+<li><strong>The companion model manifest exists</strong>: <code>docs/architecture/arch-prelim/manifest.json</code> (<code>model-artefacts/v1</code>, order 61; 3 models, 6 artefacts).</li>
+</ol>
+<p><strong>Not met (measured against the live record):</strong></p>
+<ol type="1">
+<li><strong>No approved scope baseline</strong> — <code>baselines.list</code> <code>items: []</code>; <code>pm.get.baselines: []</code>; <code>ARCH-PRELIM-baseline</code> unmet.</li>
+<li><strong>No Phase-G compliance review recorded</strong> — <code>architecture.reviews_list</code> <code>items: []</code>; <code>ARCH-PRELIM-review</code> unmet; no compliance level exists to cite.</li>
+<li><strong>WBS not accepted</strong> — all 17 live WBS nodes <code>open</code>, every acceptance criterion <code>met: false</code>, WSJF inputs 0.0.</li>
+<li><strong>No closure gate</strong> — <code>pm.get.gates: []</code>; <code>charter_asset_id: null</code>.</li>
+<li><strong>The draft preliminary SoAW is unapproved</strong> — <code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code> <code>draft</code>, version 1, <code>compliance_gate.status: pending-baseline (A4)</code>.</li>
+<li><strong>Governance charter live-pending</strong> — <code>docs/plans/architecture/preliminary/design-board-charter.md</code> <code>prepared</code>; no live Design Board row claimed.</li>
+</ol>
+<h2 id="outcome-vs-acceptance">Outcome vs acceptance</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Gate</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARCHPRELIM.1</td>
+<td>typed ADM artefacts are model-backed</td>
+<td>PASS — harness <code>arch_model_artefacts.sh CU3.1</code>, exit 0</td>
+</tr>
+<tr>
+<td>ARCHPRELIM.2</td>
+<td>the ADM phase gate requires the mandatory approved artefacts</td>
+<td>PASS — harness <code>t9_adm_phase_gate.sh ADMP1.1</code>, exit 0</td>
+</tr>
+<tr>
+<td>ARCHPRELIM.3</td>
+<td>a stale model-bound mandatory artefact is reported not-evidenced</td>
+<td>PASS — harness <code>arch_phase_model_stale.sh PGST.1</code>, exit 0</td>
+</tr>
+<tr>
+<td>ARCHPRELIM.4</td>
+<td>the governance baseline is prepared</td>
+<td>PASS — harness <code>governance_followup.sh GOVP.1</code>, exit 0</td>
+</tr>
+<tr>
+<td>Twelve manifest gate checks</td>
+<td><code>verify-project.py --project ARCH-PRELIM --snapshot &lt;snap&gt;/data</code></td>
+<td>NOT-RUN in this session; baseline and review unmet on the live record</td>
+</tr>
+<tr>
+<td>Project closure</td>
+<td>closure gate by a distinct approver</td>
+<td>NOT MET — no gate recorded, <code>measured_status: proposed</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="outputs">Outputs</h2>
+<p>All 18 declared outputs are carried by this pack; live ids are cited only where the live record returned them. Full mapping: <code>docs/plans/ARCH-PRELIM/artifact-register.md</code> §1.</p>
+<table>
+<thead>
+<tr>
+<th>Output</th>
+<th>Pack document</th>
+<th>Live record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>project-brief</td>
+<td><code>docs/plans/ARCH-PRELIM/project-brief.md</code></td>
+<td>draft</td>
+</tr>
+<tr>
+<td>inception-analysis</td>
+<td><code>docs/plans/ARCH-PRELIM/inception-analysis.md</code></td>
+<td>draft</td>
+</tr>
+<tr>
+<td>architecture-analysis</td>
+<td><code>docs/plans/ARCH-PRELIM/architecture-analysis.md</code></td>
+<td>draft</td>
+</tr>
+<tr>
+<td>architecture-design</td>
+<td><code>docs/plans/ARCH-PRELIM/architecture-design.md</code></td>
+<td>draft</td>
+</tr>
+<tr>
+<td>architecture-artifact</td>
+<td><code>docs/plans/ARCH-PRELIM/artifact-register.md</code></td>
+<td>20 approved rows</td>
+</tr>
+<tr>
+<td>statement-of-architecture-work</td>
+<td><code>docs/plans/ARCH-PRELIM/statement-of-architecture-work.md</code></td>
+<td>live <code>01a2ab51-01d4-7076-9b2f-655f40470ccb</code></td>
+</tr>
+<tr>
+<td>delivery-contract</td>
+<td><code>docs/plans/ARCH-PRELIM/delivery-contract.md</code></td>
+<td>live <code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code></td>
+</tr>
+<tr>
+<td>compliance-review</td>
+<td><code>docs/plans/ARCH-PRELIM/compliance-review.md</code></td>
+<td>no review recorded</td>
+</tr>
+<tr>
+<td>project-wbs / project-baseline / project-registers</td>
+<td><code>docs/plans/ARCH-PRELIM/project-wbs-baseline-registers.md</code></td>
+<td>17 WBS nodes open; no baseline</td>
+</tr>
+<tr>
+<td>change-control</td>
+<td><code>docs/plans/ARCH-PRELIM/change-control.md</code></td>
+<td>CR-A4-01 prepared, unsigned</td>
+</tr>
+<tr>
+<td>user-stories / acceptance-criteria / definition-of-ready / definition-of-done</td>
+<td><code>docs/plans/ARCH-PRELIM/user-stories.md</code>, <code>acceptance-criteria.md</code>, <code>definition-of-ready.md</code>, <code>definition-of-done.md</code></td>
+<td>manifest + receipt</td>
+</tr>
+<tr>
+<td>evidence</td>
+<td><code>docs/plans/ARCH-PRELIM/evidence.md</code></td>
+<td>receipt</td>
+</tr>
+<tr>
+<td>closure-review</td>
+<td><code>docs/plans/ARCH-PRELIM/closure-review.md</code></td>
+<td>this document</td>
+</tr>
+</tbody>
+</table>
+<h2 id="open-items--tracked-work-package-anchors">Open items — tracked work-package anchors</h2>
+<p>The work is tracked by two OPEN GitHub work-package anchors:</p>
+<ul>
+<li><strong>#3871</strong> — WP0 — architecture contract and scope baseline (<code>wp:7198601b-2eda-5630-ad9d-634b193e073e</code>).</li>
+<li><strong>#3872</strong> — WP1 — Typed ADM artefacts and phase gates (D63) (RQ-02) (<code>wp:cfdd6ef2-6ddf-57d0-8a4f-beb5d610b7ff</code>).</li>
+</ul>
+<p>Both are OPEN; neither is discharged by this pack.</p>
+<h2 id="recommendation">Recommendation</h2>
+<p><strong>Do not close ARCH-PRELIM in this session.</strong> Keep the live row <code>active</code>. The behavioural acceptance is green (4/4) and the four live contracts and 20 approved artefacts are recorded, but the gates that closure reads are not met: no approved scope baseline, no Phase-G compliance review, WBS not accepted, no closure gate. The closure decision route is the owner/SRO through the tracked anchors #3871 and #3872 and the tranche 0 roll-up.</p>
+<h2 id="sign-off">Sign-off</h2>
+<p>Roles only; no signature is manufactured here.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Act</th>
+<th>Decision</th>
+<th>Date</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>programme-manager (preparer)</td>
+<td>prepared this review from the live record and the receipt</td>
+<td>prepared</td>
+<td>2026-12-28</td>
+</tr>
+<tr>
+<td>programme-architect</td>
+<td>contract chain and artefact set recorded live</td>
+<td>recorded</td>
+<td>2026-12-25 / 2026-12-26</td>
+</tr>
+<tr>
+<td>Architecture Board (reviewer)</td>
+<td>no Phase-G review row recorded</td>
+<td>not recorded</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Owner / SRO</td>
+<td>closure not recommended on current evidence</td>
+<td>not recorded</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="links">Links</h2>
+<ul>
+<li>Register: <code>docs/plans/ARCH-PRELIM/artifact-register.md</code></li>
+<li>Evidence: <code>docs/plans/ARCH-PRELIM/evidence.md</code></li>
+<li>Delivery contract: <code>docs/plans/ARCH-PRELIM/delivery-contract.md</code></li>
+<li>Compliance review: <code>docs/plans/ARCH-PRELIM/compliance-review.md</code></li>
+<li>Acceptance: <code>acceptance/programme/ARCH-PRELIM.toml</code></li>
+<li>Receipt: <code>docs/evidence/rework/ARCH-PRELIM/scenario-runs.json</code></li>
+<li>Anchors: #3871, #3872</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRELIM/closure-review.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

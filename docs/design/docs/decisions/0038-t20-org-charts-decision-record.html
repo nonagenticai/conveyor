@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>0038 — T20: the org charts and chain-of-command decision record · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0038-t20-org-charts-decision-record.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="0038--t20-the-org-charts-and-chain-of-command-decision-record">0038 — T20: the org charts and chain-of-command decision record</h1>
+<p><strong>Status:</strong> Accepted · Date: 2026-12-15</p>
+<ul>
+<li><strong>Project:</strong> T20 <code>01a249bc-6380-7de8-bf09-8367397aa880</code> (active, tranche 10)</li>
+<li><strong>Scope:</strong> the project's governing decision record (<code>project_decision_record:T20</code>, #2487)</li>
+<li><strong>Owner decision:</strong> 2026-12-15 — one approved ADR per project</li>
+</ul>
+<h2 id="context">Context</h2>
+<p>T20 is the SPEC_V2 slice "org charts, the chain of command and the RACI" (SPEC_V2 §12), active in tranche 10 (closed) with plan <code>docs/plans/T20-org-charts-and-chain-of-command.md</code>. Its recorded gate fixes how a chart renders from the one position graph, how a seat resolves <code>accept</code> to the lowest ancestor holding it, and the refusal codes (<code>no_authority_in_chain</code>, <code>accountable_exists</code>, <code>dual_control_same_holder</code>). No approved decision row named the project, so the conformance audit reported <code>project_decision_record:T20</code> (P2).</p>
+<h2 id="decision">Decision</h2>
+<p>T20 delivers the org-chart and chain-of-command slice of SPEC_V2 §12 under its recorded plan and gate, in tranche 10. Its declared gate stands unchanged. This ADR is the project's approved decision record and the row carries its <code>project_id</code>.</p>
+<h2 id="alternatives-considered">Alternatives considered</h2>
+<ol type="1">
+<li>Fold T20 into the T9/T10 governance slices — rejected: T20 has its own plan, gate and declared dependency set.</li>
+<li>Re-scope or relax the gate — rejected: no owner direction changes it and the gate is the slice's acceptance.</li>
+<li>Leave the decision record absent — rejected: the owner chose an approved ADR per project.</li>
+</ol>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li>Live project row <code>01a249bc-6380-7de8-bf09-8367397aa880</code>: description, <code>meta.adm_phase = G</code>, <code>meta.gate</code>, <code>meta.depends_on</code> (T0, T1, T2, T9, T10, T19, P0), <code>meta.expected_outputs</code>.</li>
+<li><code>docs/SPEC_V2.md</code> §12; <code>docs/plans/T20-org-charts-and-chain-of-command.md</code>.</li>
+<li>Owner decision 2026-12-15: one approved ADR per project (#2487).</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<p>The <code>project_decision_record:T20</code> gap closes on the next audit of a fresh snapshot.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/decisions/0038-t20-org-charts-decision-record.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

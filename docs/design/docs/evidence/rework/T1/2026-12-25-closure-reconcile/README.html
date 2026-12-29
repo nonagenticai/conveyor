@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T1 closure-review reconciliation — live act pack (issue #3723, executed 2026-12-25) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T1/2026-12-25-closure-reconcile/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t1-closure-review-reconciliation--live-act-pack-issue-3723-executed-2026-12-25">T1 closure-review reconciliation — live act pack (issue #3723, executed 2026-12-25)</h1>
+<p>Superseding <code>closure-review</code> output for project T1 (<code>01a1d039-0d32-7c81-8365-371217d16ef7</code>), "Closure review — T1 Plan spine (record reconciled, 2026-12-25)", composed, gated and published through <code>scripts/programme-record.py</code> with the georgiedekker actor <code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code>. The <code>documents.publish</code> gate <code>01a2ae72-ec45-782e-ae6e-0507dc2a6b96</code> was approved by <code>conveyor-approver</code> <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> under the published standing delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> (<code>decided_by_kind: rule</code>), distinct from the requester.</p>
+<p><strong>Status: executed 2026-12-25.</strong> Composed document <code>01a2ae72-ccfa-72aa-8633-388167925614</code> (from the rewritten complete body), gate approval <code>01a2ae72-ec45-782e-ae6e-0507dc2a6b96</code> approved (<code>rule</code> under delegation <code>01a2757d-…</code>, approver <code>conveyor-approver</code> distinct from requester), and <code>documents.publish</code> recorded it <code>active</code>, <code>publishable: true</code>, published <code>2026-12-25T18:25:06.822182Z</code>. <code>compose-input.json</code> omits <code>publishable</code> (sending <code>publishable: true</code> is refused with 409 <code>publish_requires_gate</code>, so compose stores <code>publishable: false</code>).</p>
+<p>The T1 acceptance receipt <code>docs/evidence/rework/T1.json</code> is now green on the refreshed 2026-12-25 snapshot: 17 checks (16 gate checks plus the aggregate <code>gate</code> row), <code>failures: []</code>, <code>T1-spine-gate</code> exit 0, generated 2026-12-25T18:33:47Z against snapshot <code>generated_at</code> 2026-12-25T18:25:06Z (<code>git_sha 3d38a377cf71c0afb8c06846e83e67f083e7143f</code>). <code>T1-artefact-standard</code> passes after the accepted project-risk register row <code>01a2ae6b-f22b-7e3e-8b49-98a7aa2ce70b</code> (risk "Project-level risks are tracked in the programme risk register (T1)", status <code>accepted</code>) was created 2026-12-25T18:17:19Z. <code>python3 -I scripts/check-t1-spine-gate.py --self-test</code> exits 0 (<code>6 clauses and 10 tests are mapped and bound with 2 backing manifest checks</code>) and <code>--check</code> exits 0 (<code>the receipt records T1-spine-gate passing over all 10 tests</code>). Both the body's manifest-result item and the <code>## Open items</code> section reflect the green receipt (<code>None.</code>).</p>
+<p>Supersedes the 2026-12-14 published review <code>01a2757e-0914-717b-8bab-1b988e862f6a</code> ("Closure review — T1 (retrospective, 2026-11-21)", page <code>docs/design/docs/output-01a2757e-0914-717b-8bab-1b988e862f6a.html</code>) and discharges its five open items (retrospective governance record, out-of-sequence closure <code>U3-EXC-T1</code>, rework scope baseline, T10 deferrals and Portfolio fixtures, manifest result assertion) on the delivered evidence in the tree. The historical T1 pack is <code>docs/evidence/rework/T1/</code> (the 2026-11-21 retrospective rework and the 2026-12-16 repair/epic acts: <code>review-repair.md</code>, <code>2026-12-16-status-reopen.md</code>, <code>2026-12-16-epic-publication.md</code>, <code>reissue-*</code>, <code>output-provenance.json</code>, <code>content.json</code>); the successor pointer naming both reviews is <code>docs/evidence/rework/T1/README.md</code>.</p>
+<h2 id="evidence-notes">Evidence notes</h2>
+<ul>
+<li><code>docs/evidence/rework/T1.json</code> — green receipt: 17 checks, <code>failures: []</code>, generated 2026-12-25T18:33:47Z; snapshot <code>generated_at</code> 2026-12-25T18:25:06Z, git_sha <code>3d38a377cf71c0afb8c06846e83e67f083e7143f</code>.</li>
+<li><code>scripts/check-t1-spine-gate.py</code> — <code>--self-test</code> exits 0 ("6 clauses and 10 tests are mapped and bound with 2 backing manifest checks"); <code>--check</code> exits 0 ("the receipt records T1-spine-gate passing over all 10 tests").</li>
+<li>Accepted risk row <code>01a2ae6b-f22b-7e3e-8b49-98a7aa2ce70b</code> (T1 project risk, status <code>accepted</code>) in <code>docs/design/data/msp.json</code> <code>register_items</code>; <code>T1-artefact-standard</code> passes.</li>
+<li>T1 closure gate <code>01a20231-0d43-74ad-80ca-42088a1be984</code> is approved by <code>conveyor-approver</code> <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (distinct from requester <code>01a1e607-17d9-77d3-98d3-a43a87c4633d</code>); scope baseline <code>01a1ff8a-b4f0-7e6e-9cc7-4231076e1039</code> is approved and frozen; the live project row is <code>active</code> at version 21.</li>
+<li>T10 closure review <code>01a2acae-17ca-741d-b85c-4dfb44eeee5e</code> was published 2026-12-25 with its Open items section <code>None.</code> (act pack <code>docs/evidence/rework/T10/2026-12-25-closure-review/</code>).</li>
+<li>Portfolio WSJF-backlog, cadence and capacity tabs read live rows via #2095 UI.7–UI.9 (<code>apps/web/e2e/portfolio.spec.ts</code>, <code>apps/web/src/screens/v2.rs</code>), with no <code>[data-fixture]</code>.</li>
+</ul>
+<h2 id="files">Files</h2>
+<ul>
+<li><code>closure-review.md</code> — the body to publish (<code>## Open items</code> exactly <code>None.</code>); <code>compose-input.json</code> — compose payload (body byte-equal to <code>closure-review.md</code>; omits <code>publishable</code>).</li>
+<li><code>request-publish-input.json</code>, <code>gate-request-input.json</code>, <code>gate-decide-input.json</code>, <code>publish-input.json</code> — executed inputs carrying the final document <code>01a2ae72-ccfa-72aa-8633-388167925614</code> and gate approval <code>01a2ae72-ec45-782e-ae6e-0507dc2a6b96</code>.</li>
+<li><code>compose.out</code>, <code>request-publish.out</code>, <code>gate-request.out</code>, <code>gate-decide.out</code>, <code>gate-readback.json</code>, <code>publish.out</code>, <code>documents-get.json</code> — the live outputs and read-backs.</li>
+<li><code>risk-create-input.json</code>, <code>risk-create-evidence.md</code>, <code>risk-create.out</code> — the accepted T1 project risk register row <code>01a2ae6b-f22b-7e3e-8b49-98a7aa2ce70b</code> created before the receipt.</li>
+<li>An earlier aborted compose of the truncated body (document <code>01a2ae71-2638-7221-8164-30bdb523b726</code>, gate approval <code>01a2ae71-6051-7c58-91a4-3699385695ca</code>) was refused 409 <code>output_incomplete</code>; it was never published and is superseded by the executed document above.</li>
+</ul>
+<h2 id="publication-time-notes">Publication-time notes</h2>
+<ul>
+<li>The published T1 body records the receipt as generated <code>2026-12-25T18:21:32Z</code> against the intermediate snapshot generated <code>2026-12-25T18:17:38Z</code>, which was the state at publication (document <code>01a2ae72-ccfa-72aa-8633-388167925614</code>, published <code>2026-12-25T18:25:06Z</code>). The pack's <code>docs/evidence/rework/T1.json</code> was subsequently re-probed at the final pinned snapshot (<code>generated_at</code> <code>2026-12-25T18:25:06Z</code>, <code>git_sha</code> <code>3d38a377cf</code>, generated <code>18:33:47Z</code>); the published body is immutable and is not edited here.</li>
+<li>The live <code>documents.publish</code> decision note recorded at the gate carries the literal placeholder <code>&lt;compose-id&gt;</code> as sent in <code>gate-decide-input.json</code>; the gate target itself is the correct document <code>01a2ae72-ccfa-72aa-8633-388167925614</code> (<code>gate-request-input.json</code>, <code>publish.out</code>). The saved input is left as sent rather than rewritten.</li>
+<li>The T10 act pack cited in the published body, <code>docs/evidence/rework/T10/2026-12-25-closure-review/</code>, is carried by PR #3697 (open, awaiting code-owner review), which must merge before this PR.</li>
+</ul>
+<h2 id="2026-12-26-u31u33-re-probe-note">2026-12-26 U3.1/U3.3 re-probe note</h2>
+<p>The receipt <code>docs/evidence/rework/T1.json</code> was re-probed at the same installed snapshot (<code>git_sha 3d38a377cf71c0afb8c06846e83e67f083e7143f</code>) after <code>acceptance/programme/T1.toml</code> gained the behavioural declared-rules harness checks, <code>[[scenario]]</code>/<code>[[scope]]</code> coverage and fresh keyed <code>docs/evidence/rework/T1/scenario-runs.json</code> receipts. It is green with 24 checks and 0 failures; the published closure-review body remains immutable.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T1/2026-12-25-closure-reconcile/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

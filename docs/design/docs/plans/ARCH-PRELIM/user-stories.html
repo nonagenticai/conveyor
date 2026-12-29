@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRELIM — user stories · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRELIM/user-stories.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-prelim--user-stories">ARCH-PRELIM — user stories</h1>
+<p>The canonical acceptance scenarios of ARCH-PRELIM are the four manifest scenarios ARCHPRELIM.1–4 in <code>acceptance/programme/ARCH-PRELIM.toml</code>, bound to the offline proof harness <code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code>. The 31 prior ARCH-CU scenario ids recorded in the A3 plan are dropped from the manifest by the recorded decision (conveyor#4299, P2.1) and no test in the repository binds them.</p>
+<h2 id="stories">Stories</h2>
+<h3 id="us-1--typed-adm-artefacts-are-model-backed">US-1 — Typed ADM artefacts are model-backed</h3>
+<p>As a programme architect, I want typed ADM artefacts to bind a published model revision and be verified from committed source and tests, so that an artefact cannot claim a model binding that is draft, foreign or stale.</p>
+<ul>
+<li>Scenario: <code>ARCHPRELIM.1</code> — harness <code>arch_model_artefacts.sh CU3.1</code>.</li>
+<li>Story source: draft contract <code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code> (<code>mandatory_artefacts</code>, <code>capability: C-02</code>, <code>requirements: ["RQ-02"]</code>).</li>
+</ul>
+<h3 id="us-2--the-adm-phase-gate-requires-mandatory-approved-artefacts">US-2 — The ADM phase gate requires mandatory approved artefacts</h3>
+<p>As an Architecture Board reviewer, I want the ADM phase gate to require the mandatory approved artefacts before a phase advances, so that a phase cannot be marked evidenced without its artefacts.</p>
+<ul>
+<li>Scenario: <code>ARCHPRELIM.2</code> — harness <code>t9_adm_phase_gate.sh ADMP1.1</code>.</li>
+<li>Story source: live delivery contract <code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code> (<code>compliance_method.phase_g_gate</code>).</li>
+</ul>
+<h3 id="us-3--a-stale-model-bound-artefact-is-not-evidenced">US-3 — A stale model-bound artefact is not-evidenced</h3>
+<p>As a programme manager, I want a model-bound stale mandatory artefact reported not-evidenced in phase progress, so that republishing a model invalidates the evidence until the artefact is re-bound.</p>
+<ul>
+<li>Scenario: <code>ARCHPRELIM.3</code> — harness <code>arch_phase_model_stale.sh PGST.1</code>.</li>
+<li>Story source: <code>docs/plans/architecture/preliminary/governance-baseline.md</code> §5.</li>
+</ul>
+<h3 id="us-4--the-governance-baseline-is-prepared">US-4 — The governance baseline is prepared</h3>
+<p>As a programme owner, I want the Design Board charter, the PR-ARCH procedures and the waiver review calendar prepared and evidenced, so that the governance baseline the contract chain reads exists.</p>
+<ul>
+<li>Scenario: <code>ARCHPRELIM.4</code> — harness <code>governance_followup.sh GOVP.1</code>.</li>
+<li>Story source: <code>docs/plans/architecture/preliminary/governance-baseline.md</code> §1–§4; procedures <code>docs/plans/procedures/architecture-and-pm-procedures.md</code>.</li>
+</ul>
+<h2 id="delivery-items-in-the-live-wbs">Delivery items in the live WBS</h2>
+<p>The six live WBS work packages (<code>wbs.list</code>, 2026-12-28) name their own verify scenarios:</p>
+<table>
+<thead>
+<tr>
+<th>Work package</th>
+<th>Issue</th>
+<th>Verify scenarios</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1.M1.1 — architecture governance baseline</td>
+<td>#3153</td>
+<td>GOVP.1, GOVP.2, GOVP.3</td>
+</tr>
+<tr>
+<td>P1.M1.2 — maturity and skills assessment surface</td>
+<td>#3154</td>
+<td>MSH.1, MSH.2</td>
+</tr>
+<tr>
+<td>P1.M1.3 — RCDA procedure drafts and runway backlog</td>
+<td>#3155</td>
+<td>RCDAP.1, RCDAP.2</td>
+</tr>
+<tr>
+<td>P1.M1.4 — harness skills and runtime agent-layer wiring</td>
+<td>#3156</td>
+<td>PREAG.1, PREAG.2</td>
+</tr>
+<tr>
+<td>P1.M2.1 — mandatory artefact metadata</td>
+<td>#3152</td>
+<td>METAENF.1, METAENF.2</td>
+</tr>
+<tr>
+<td>P1.M2.2 — ADM phase coverage gaps</td>
+<td>#3157</td>
+<td>ADMC.1, ADMC.2, ADMC.3</td>
+</tr>
+</tbody>
+</table>
+<p>All six are <code>status: open</code> with acceptance <code>met: false</code>. The two work-package anchors on GitHub are #3871 (WP0 — architecture contract and scope baseline) and #3872 (WP1 — Typed ADM artefacts and phase gates (D63) (RQ-02)), both OPEN.</p>
+<h2 id="verify">Verify</h2>
+<p><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh &lt;scenario-id&gt;</code>; <code>python3 scripts/verify-project.py --project ARCH-PRELIM --snapshot &lt;snap&gt;/data</code>. Receipt: <code>docs/evidence/rework/ARCH-PRELIM/scenario-runs.json</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRELIM/user-stories.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

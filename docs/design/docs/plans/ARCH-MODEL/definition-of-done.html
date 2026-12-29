@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-MODEL — Definition of Done · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-MODEL/definition-of-done.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-model--definition-of-done">ARCH-MODEL — Definition of Done</h1>
+<p>One row per scenario in <code>acceptance/programme/ARCH-MODEL.toml</code>, with the command and the result recorded in <code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code> (schema <code>scenario-runs/v1</code>, project ARCH-MODEL, recorded_at <code>2026-12-28T07:19:18Z</code>, source_sha <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>, snapshot git_sha <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>).</p>
+<h2 id="scenario-dod">Scenario DoD</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARCHMODEL.1</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.1</code></td>
+<td>passed, exit 0</td>
+</tr>
+<tr>
+<td>ARCHMODEL.2</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.2</code></td>
+<td>passed, exit 0</td>
+</tr>
+<tr>
+<td>ARCHMODEL.3</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.3</code></td>
+<td>passed, exit 0</td>
+</tr>
+<tr>
+<td>ARCHMODEL.4</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.4</code></td>
+<td>passed, exit 0</td>
+</tr>
+<tr>
+<td>ARCHMODEL.5</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.5</code></td>
+<td>passed, exit 0</td>
+</tr>
+<tr>
+<td>ARCHMODEL.6</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.6</code></td>
+<td>passed, exit 0</td>
+</tr>
+</tbody>
+</table>
+<p>The receipt binds the manifest <code>acceptance/programme/ARCH-MODEL.toml</code> (sha256 <code>626c3c66…8c46</code>) and the proof harness <code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code> (sha256 <code>e3b82b06…84b0</code>) at HEAD; <code>bash scripts/ci/tests/arch_projects_closure_package.sh ARCP.2</code> exits 0 at HEAD.</p>
+<h2 id="gate-check-dod-12-checks-declared-in-the-manifest">Gate-check DoD (12 checks declared in the manifest)</h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Severity</th>
+<th>State at 2026-12-28</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>project</td>
+<td>P0</td>
+<td>project row recorded: <code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code>, active, version 4</td>
+</tr>
+<tr>
+<td>project_baseline (require_approved)</td>
+<td>P0</td>
+<td><strong>not met</strong> — <code>baselines.list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>contract</td>
+<td>P0</td>
+<td><strong>not met</strong> — only a draft SoAW <code>01a2b65a-a979-74f9-9901-3c96b2186b61</code>, approval null; no delivery contract</td>
+</tr>
+<tr>
+<td>review</td>
+<td>P0</td>
+<td><strong>not met</strong> — <code>architecture.reviews_list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>waivers</td>
+<td>P0</td>
+<td>no active waiver recorded (<code>architecture.waivers_list</code> → <code>items: []</code>)</td>
+</tr>
+<tr>
+<td>pi_cadence</td>
+<td>P0</td>
+<td>not measured in this session</td>
+</tr>
+<tr>
+<td>wsjf</td>
+<td>P0</td>
+<td>not measured in this session</td>
+</tr>
+<tr>
+<td>demo_credits</td>
+<td>P0</td>
+<td>not measured in this session</td>
+</tr>
+<tr>
+<td>product_findings</td>
+<td>P0</td>
+<td>not measured in this session</td>
+</tr>
+<tr>
+<td>artefact_standard</td>
+<td>P1</td>
+<td><strong>not met</strong> — <code>architecture.artifacts_list</code> → <code>items: []</code>; 0 approved rows for the 4 mandatory artefact types</td>
+</tr>
+<tr>
+<td>rework_resolution</td>
+<td>P0</td>
+<td>not measured in this session</td>
+</tr>
+<tr>
+<td>scope_coverage</td>
+<td>P0</td>
+<td>scenarios and scope map declared; scenario receipt binds the manifest and harness at HEAD</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-a-work-packages-dod-needs">What a work package's DoD needs</h2>
+<p>Per the work-package anchor bodies (#3868, #3869, #3870): the merged work-package PR, its merge SHA and a passing receipt for every <code>@verify</code> scenario at that SHA (<code>work_package_acceptance/v1</code>). None of the three anchors is delivered: all are OPEN, and the live WBS nodes are all <code>open</code> with their acceptance criteria <code>met: false</code>.</p>
+<h2 id="not-claimed">Not claimed</h2>
+<p>Passing scenarios are not project closure. The closure gate is not met; see <code>docs/plans/ARCH-MODEL/closure-review.md</code>.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Manifest: <code>acceptance/programme/ARCH-MODEL.toml</code></li>
+<li>Receipt: <code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code></li>
+<li>Evidence: <code>docs/plans/ARCH-MODEL/evidence.md</code></li>
+<li>Closure review: <code>docs/plans/ARCH-MODEL/closure-review.md</code></li>
+<li>Anchors: #3868, #3869, #3870</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-MODEL/definition-of-done.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

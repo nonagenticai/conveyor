@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>pkg-contracts re-audit — 2026-12-25 (conveyor#2741) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/pkg-contracts-reaudit/2026-12-25/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="pkg-contracts-re-audit--2026-12-25-conveyor2741">pkg-contracts re-audit — 2026-12-25 (conveyor#2741)</h1>
+<p>#2741 was reopened 2026-12-22 by the #3410 verify-key disposition: its 8 PKG-CONTRACTS keys PKG-1.1–PKG-3.2 had no executed test carrying the literal <code>@verify</code> tag. Gap unit #3413 delivered dedicated tests in <code>crates/actions/tests/keybind_gap_produce_decks.rs</code> with the literal tags; on current main all 8 keys are literal <code>@verify</code> tags there and executed PASS in merge_group run 51706624323 at merge head b9b96f9849.</p>
+<h2 id="executed-receipts-run-51706624323-b9b96f9849-2026-12-25">Executed receipts (run 51706624323, b9b96f9849, 2026-12-25)</h2>
+<ul>
+<li><code>PKG-1.1</code> <code>2026-12-25T02:22:46.4306609Z</code>: <code>PASS [   4.580s] ( 288/1172) conveyor-actions::integration keybind_gap_produce_decks::pkg_1_1_film_manifest_lists_scenes_file_references_and_totals</code></li>
+<li><code>PKG-1.2</code> <code>2026-12-25T02:21:22.1745216Z</code>: <code>PASS [   1.913s] ( 284/1171) conveyor-actions::integration keybind_gap_produce_decks::pkg_1_2_scene_total_and_duplicate_scene_ids_are_refused</code></li>
+<li><code>PKG-1.3</code> <code>2026-12-25T02:23:12.9198796Z</code>: <code>PASS [   4.998s] ( 292/1173) conveyor-actions::integration keybind_gap_produce_decks::pkg_1_3_unknown_or_inactive_document_is_refused_by_file_label</code></li>
+<li><code>PKG-2.1</code> <code>2026-12-25T02:22:13.6643698Z</code>: <code>PASS [   6.845s] ( 292/1172) conveyor-actions::integration keybind_gap_produce_decks::pkg_2_1_complete_package_passes_every_verification_check</code></li>
+<li><code>PKG-2.2</code> <code>2026-12-25T02:21:48.3821486Z</code>: <code>PASS [   4.575s] ( 294/1172) conveyor-actions::integration keybind_gap_produce_decks::pkg_2_2_missing_mark_screenshot_and_bad_video_shape_are_reported_by_name</code></li>
+<li><code>PKG-2.3</code> <code>2026-12-25T02:22:15.7857651Z</code>: <code>PASS [   3.678s] ( 292/1173) conveyor-actions::integration keybind_gap_produce_decks::pkg_2_3_secret_and_malformed_json_findings_are_reported_for_their_documents</code></li>
+<li><code>PKG-3.1</code> <code>2026-12-25T02:22:10.5986980Z</code>: <code>PASS [   4.900s] ( 282/1160) conveyor-actions::integration keybind_gap_produce_decks::pkg_3_1_verified_package_exports_delivery_manifest</code></li>
+<li><code>PKG-3.2</code> <code>2026-12-25T02:22:20.3018103Z</code>: <code>PASS [   3.452s] ( 284/1172) conveyor-actions::integration keybind_gap_produce_decks::pkg_3_2_export_of_a_failed_verification_is_refused</code></li>
+</ul>
+<h2 id="local-harness-run-at-the-pr-head">Local harness run at the PR head</h2>
+<pre><code>$ bash scripts/ci/tests/pkg-contracts_reaudit_2741.sh
+ok: R2741.P1 the 8 PKG-CONTRACTS keys are literal @verify tags on the keybind_gap_produce_decks tests
+ok: R2741.P2 the executed PASS receipts for all 8 PKG-CONTRACTS keys are recorded with run 51706624323 at b9b96f9849
+exit 0</code></pre>
+<h2 id="disposition">Disposition</h2>
+<p>Re-audited as new work per the owner decision 2026-12-25. All 8 keys are literal tags on executed passing tests; the unit closes through this PR (<code>Closes #2741</code>).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/pkg-contracts-reaudit/2026-12-25/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

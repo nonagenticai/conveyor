@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>R-04 full capability catalogue adoption — measured evidence (conveyor#3298) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/r04-capability-catalogue-adoption/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="r-04-full-capability-catalogue-adoption--measured-evidence-conveyor3298">R-04 full capability catalogue adoption — measured evidence (conveyor#3298)</h1>
+<p><strong>Status: satisfied by committed sources at HEAD (measured 2026-12-28).</strong> Every acceptance bullet of conveyor#3298 is measured against the committed decision record, catalogue definition, traceability matrix, capability model, A2 trace matrix, code, test and migration at HEAD. <strong>No live database was queried; no live capability row, <code>architecture_artifact</code> adoption row, owner/approver row or approval is written or claimed; no code was changed.</strong> Machine-readable evidence: <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/r04-capability-catalogue-adoption/evidence.json"><code>evidence.json</code></a>.</p>
+<h2 id="acceptance-measurement">Acceptance measurement</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Acceptance bullet</th>
+<th>Status</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1</td>
+<td>The full catalogue is recorded: the 2026-12-19 decision record and TRACEABILITY keep R-04/R-11 (22 defined C-01…C-22, 21 active ids <code>C-01…C-10</code>, <code>C-12…C-22</code>, C-11 DEFERRED until M3), and the post-#4163 capability model, A2 trace matrix and code catalogue carry 24 defined / 24 active C-01…C-24 (C-11 opened with M3 on 2026-12-27, C-23 Research, C-24 HR staffing).</td>
+<td><code>satisfied-by-committed-source</code></td>
+<td><code>02-capability-catalogue-decision.md</code> §3 line 40 and §3a line 58; <code>TRACEABILITY.md</code> (b) lines 29, 43; <code>capability-model.md</code> lines 16-18, 72-74, 90, 102-103; <code>a2-trace-matrix.json</code> (24 capabilities, all active); <code>owner-decisions-2026-12-27.md</code> lines 58, 59, 64; <code>DECISION-REGISTER.md</code> R-04 line 18, R-11 line 25; <code>capability_catalogue.rs</code> lines 99, 402, 462; <code>tools.rs</code> lines 32-33</td>
+</tr>
+<tr>
+<td>A2</td>
+<td>The 7 L1 default domains and the one-definition/two-usages rule are adopted with adoption date 2026-12-19 (R-04).</td>
+<td><code>satisfied-by-committed-source</code></td>
+<td><code>DECISION-REGISTER.md</code> line 9, R-04 line 18, §1a line 44, sign-off line 108 (`</td>
+</tr>
+<tr>
+<td>A3</td>
+<td>C-11 opened with M3 on 2026-12-27 (DEC-M3-DEFERRAL) and is active in the capability model, the A2 trace matrix and the committed code catalogue (24 active ids C-01…C-24).</td>
+<td><code>satisfied-by-committed-source</code></td>
+<td><code>capability-model.md</code> lines 73, 90 (C-11 Sales, no DEFERRED); <code>a2-trace-matrix.json</code> C-11 state=active; no <code>seed/capability-catalogue.json</code>; <code>seed/capability.json</code> carries 20 agent-capability codes, none a C-ID (<code>capability_catalogue.rs</code> test lines 562-571); no non-comment <code>C-##</code> token in any <code>migrations/*.sql</code> (0288 seeds seven domains only); <code>capability_catalogue.rs</code> creates exactly 24 and asserts <code>capabilities.get C-11</code> is 200 with code C-11 (lines 402, 462); <code>tools.rs</code> <code>ACTIVE_CAPABILITY_KEYS</code> carries 24 keys including <code>c-11</code> (line 33); <code>documents.rs</code> line 686 (24 expected, C-01..C-24); planning read <code>capability_portfolio.rs</code> lines 429-430 selects <code>status='active' AND meta-&gt;&gt;'catalogue_id'='business'</code> only</td>
+</tr>
+<tr>
+<td>A4</td>
+<td>The catalogue definition agrees with <code>02-capability-catalogue-decision.md</code> §3a/§3d, <code>TRACEABILITY.md</code> (b), the capability-model §2 projection and the A2 trace matrix.</td>
+<td><code>satisfied-by-committed-source</code></td>
+<td>Programmatic comparison (harness R04.1): the 22 decision ids/labels/domains agree across decision §3a, <code>TRACEABILITY.md</code> (b) and <code>capability-model.md</code> §2; all 24 post-#4163 model ids/labels/domains agree with <code>a2-trace-matrix.json</code> (C-11 Sales/market_content active, C-23 Research/measurement_data, C-24 HR staffing/organisation_governance); all 24 active <code>CATALOGUE</code> entries in <code>capability_catalogue.rs</code> match the capability-model §2 labels and L1→L2 domain map, and their stages, direct goals and AP ids match <code>TRACEABILITY.md</code> (b) (C-01…C-22; ranges <code>ST-05–ST-08</code>, <code>ST-09–ST-13</code> and the <code>OUT-…→GO-…</code> notation resolved; C-11 VS-03 ST-13–ST-14, GO-08, AP-03) with C-23/C-24 goals matching the A2 trace matrix objectives (GO-03, GO-09 and GO-09). 0 mismatches</td>
+</tr>
+</tbody>
+</table>
+<h2 id="catalogue-agreement-measured">Catalogue agreement (measured)</h2>
+<ul>
+<li><strong>24 defined</strong> (<code>C-01…C-24</code>), <strong>24 active</strong> (<code>C-01…C-24</code>) once C-U1 (#3147) lands, <strong>0 deferred</strong> — <code>C-11</code> Sales opened with M3 on 2026-12-27 (DEC-M3-DEFERRAL), <code>C-23</code> Research (OD-34) and <code>C-24</code> HR staffing (OD-36) added 2026-12-27 (<code>capability-model.md</code> §2 lines 72-103; <code>a2-trace-matrix.json</code>; <code>owner-decisions-2026-12-27.md</code> §2).</li>
+<li><strong>The 2026-12-19 decision record and TRACEABILITY (b)</strong> keep the R-04/R-11 record of that date: 22 defined (<code>C-01…C-22</code>), 21 active (<code>C-01…C-10</code>, <code>C-12…C-22</code>), 1 deferred (<code>C-11</code> until M3) — superseded structurally by DEC-M3-DEFERRAL on 2026-12-27.</li>
+<li><strong>The committed code catalogue</strong> (<code>capability_catalogue.rs</code> <code>CATALOGUE</code>, <code>tools.rs</code> <code>ACTIVE_CAPABILITY_KEYS</code>, <code>documents.rs</code>) carries the 24 active entries C-01…C-24 (C-11 included) since the 2026-12-27 owner decisions (#4163); the programme model mirror carries the same 24 active capability elements (c-01..c-24).</li>
+<li><strong>7 L1 default domains</strong> (tenant-editable platform defaults): <code>strategy_architecture</code>, <code>programme_benefits</code>, <code>organisation_governance</code>, <code>delivery_operations</code>, <code>market_content</code>, <code>measurement_data</code>, <code>platform_tools</code> (<code>02-capability-catalogue-decision.md</code> §3 line 40; <code>migrations/0288…sql</code> lines 36-42; <code>capability_domain.rs</code> lines 22-30; <code>capability-model.md</code> line 105).</li>
+<li><strong>One definition (<code>capability</code>), two usages</strong> — business catalogue marked <code>meta.catalogue_id='business'</code> and run capability; no second table (<code>02-capability-catalogue-decision.md</code> §3d line 115).</li>
+<li><strong>Adoption date 2026-12-19</strong> — R-04, R-11 signed by the owner on 2026-12-19 (<code>DECISION-REGISTER.md</code> §1 line 9, §3 line 108).</li>
+</ul>
+<h2 id="local-gap-vs-live-pending">Local gap vs live-pending</h2>
+<ul>
+<li><strong>Local gap: none.</strong> No measured contradiction with the decision was found; code was not modified.</li>
+<li><strong>Live-pending (not claimed here):</strong>
+<ul>
+<li>Live tenant <code>capability</code> rows were not queried. The R-14 owner deviation (2026-12-19) dropped the per-tenant seed import ("No seed import — the database is the truth", <code>DECISION-REGISTER.md</code> §1a line 54); catalogue rows are created per tenant through <code>capabilities.create</code> + <code>capabilities.publish</code>.</li>
+<li><strong>No live <code>architecture_artifact</code> adoption row exists in committed source and none is claimed by R-04.</strong> <code>DECISION-REGISTER.md</code> §3 (line 101) records the owner sign-off and states no Board approval row is claimed here; any live adoption row is a separate live act and is not fabricated by this pack.</li>
+<li>Live application of migration 0288 was not measured locally.</li>
+</ul></li>
+</ul>
+<h2 id="observations-recorded-not-edited">Observations (recorded, not edited)</h2>
+<ul>
+<li>The signed 2026-12-19 decision record (<code>02-capability-catalogue-decision.md</code>, <code>DECISION-REGISTER.md</code> R-04/R-11) and <code>TRACEABILITY.md</code> (b) keep the 22/21/C-11-DEFERRED wording as the record of that date; the 2026-12-27 owner decisions supersede it structurally (DEC-M3-DEFERRAL opens M3 and makes C-11 active, OD-34 adds C-23 Research, OD-36 adds C-24 HR staffing).</li>
+<li><code>crates/store/src/capability_domain.rs:21</code> names the schema-seeding migration as <code>0237</code>; at HEAD the seven-domain migration is <code>migrations/0288_capability_domain_vocabulary.sql</code> (renumbered from 0232 at the 2026-12-21 merge). Non-blocking comment staleness.</li>
+<li><code>capability-model.md</code> §2 states the 24-active catalogue lands with C-U1 (#3147); the committed capability catalogue (<code>capability_catalogue.rs</code> CATALOGUE, <code>ACTIVE_CAPABILITY_KEYS</code>) now carries the 24 active entries C-01…C-24, so the model and the code agree.</li>
+<li>Pre-sign-off wording in the decision source: <code>02-capability-catalogue-decision.md</code> §6 line 227 still sketches the DU3 seed import from <code>seed/capability-catalogue.json</code> via migration <code>0227</code>. That is the recommendation, superseded by the owner outcome R-14 (<code>DECISION-REGISTER.md</code> §1a line 54: no seed import — the database is the truth) and by the committed DB-truth test (<code>capability_catalogue.rs</code> lines 533-589). No seed file exists at HEAD; the acceptance bullets and catalogue definition agree with the owner decision.</li>
+</ul>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: Adopt the full capability catalogue (R-04, conveyor#3298)
+
+  @verify=R04.1
+  Scenario: The post-#4163 capability model carries 24 defined / 24 active capabilities and the 2026-12-19 decision record keeps R-04/R-11
+    Given the committed decision register, capability catalogue decision, TRACEABILITY and capability-model sources
+    And the A2 trace matrix, the committed capability catalogue test, active-key list, domain constant and migration 0288
+    When the catalogue definition is compared with 02-capability-catalogue-decision.md 3a/3d, TRACEABILITY.md (b) and a2-trace-matrix.json
+    Then capability-model.md and the code catalogue carry 24 defined / 24 active capabilities C-01…C-24 (C-11 opened with M3 on 2026-12-27, C-23 Research, C-24 HR staffing)
+    And the 2026-12-19 decision record and TRACEABILITY keep 22 defined, 21 active, C-11 DEFERRED until M3 per R-11
+    And the 7 L1 default domains and the one-definition/two-usages rule are present with adoption date 2026-12-19
+    And the 24 active code entries match the capability-model labels/domains and TRACEABILITY stages, goals and principles
+
+  @verify=R04.2
+  Scenario: The evidence pack is present and tampered catalogues fail the checker
+    Given the r04-capability-catalogue-adoption evidence pack (README.md and evidence.json)
+    When the R04.2 checker reads the pack and runs its fail-closed negative fixtures
+    Then every acceptance bullet is recorded with its status and committed-source citations
+    And a tampered copy where C-11 is DEFERRED in the model, C-23 is missing, C-11 is active in the decision/TRACEABILITY, C-11 is missing from the code catalogue or the active keys, the adoption date is changed, or the evidence citations are removed fails the checker</code></pre>
+<h2 id="verify">Verify</h2>
+<ul>
+<li><code>bash scripts/ci/tests/r04_catalogue_adoption.sh R04.1</code> — exit 0 (capability model, A2 trace matrix and code catalogue: 24 defined / 24 active, C-11 active, C-23/C-24; the 2026-12-19 decision record and TRACEABILITY: 22 defined / 21 active / C-11 DEFERRED; 7 L1 domains; adoption date 2026-12-19; agreement).</li>
+<li><code>bash scripts/ci/tests/r04_catalogue_adoption.sh R04.2</code> — exit 0 (evidence pack present and valid; fail-closed negative fixtures, including a tampered model where C-11 is DEFERRED).</li>
+</ul>
+<h2 id="files">Files</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Content</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>README.md</code></td>
+<td>This measured evidence pack.</td>
+</tr>
+<tr>
+<td><code>evidence.json</code></td>
+<td>Machine-readable acceptance bullets, status, citations, counts and live-pending items.</td>
+</tr>
+<tr>
+<td><code>scripts/ci/tests/r04_catalogue_adoption.sh</code></td>
+<td>Offline harness scenarios <code>R04.1</code> and <code>R04.2</code>.</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/r04-capability-catalogue-adoption/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

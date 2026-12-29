@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-MODEL — Delivery contract · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-MODEL/delivery-contract.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-model--delivery-contract">ARCH-MODEL — Delivery contract</h1>
+<blockquote>
+<p>Draft version 1. No live <code>delivery_contract</code> row exists: <code>architecture.contracts_list</code> for <code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code> returns only the draft <code>statement_of_architecture_work</code> <code>01a2b65a-a979-74f9-9901-3c96b2186b61</code> (approval null). This markdown asserts no live contract, Board decision, verdict or approval.</p>
+</blockquote>
+<h2 id="1-record-and-assignment">1. Record and assignment</h2>
+<p><strong>Live project.</strong> <code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code> — ARCH-MODEL, active, version 4, tranche 0, ADM phase <code>a</code>, plateau <code>psa</code>, <code>measured_status: proposed</code>, owner <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>, programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>, portfolio <code>01a2377d-6a8b-7035-a6e1-2ffd1524c337</code>. Plan: <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code>.</p>
+<p><strong>Assignment.</strong> The contract derives from the Statement of Architecture Work (<code>docs/plans/ARCH-MODEL/statement-of-architecture-work.md</code>; live draft <code>01a2b65a-a979-74f9-9901-3c96b2186b61</code>) and commits the delivery to capability C-18 under requirements RQ-04 and RQ-12. It authorises no work outside the contract body's boundary.</p>
+<h2 id="2-delivery-commitments">2. Delivery commitments</h2>
+<h3 id="21-the-aggregate-acceptance">2.1 The aggregate acceptance</h3>
+<p>The gate sentence in <code>acceptance/programme/ARCH-MODEL.toml</code> (evidence_class behavioural):</p>
+<p>"the programme Motivation/Strategy model core validates structurally, its published mirror binds by content hash, strategy sets and campaigns join the programme by tenant-composite keys, and benefits.trace reads the motivation-to-benefit path"</p>
+<p>Six scenarios carry it, each bound to a harness command:</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command</th>
+<th>Proves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARCHMODEL.1</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.1</code></td>
+<td>the programme Motivation/Strategy model core validates structurally (<code>arch_programme_model_core.sh CU9.1</code>)</td>
+</tr>
+<tr>
+<td>ARCHMODEL.2</td>
+<td>same, <code>ARCHMODEL.2</code></td>
+<td>the published mirror binds the model revision by content hash (<code>arch_programme_model_bindings.sh CU6.1</code>)</td>
+</tr>
+<tr>
+<td>ARCHMODEL.3</td>
+<td>same, <code>ARCHMODEL.3</code></td>
+<td>strategy sets and campaigns join by tenant-composite keys (<code>arch_strategy_join.sh CU4.1</code>)</td>
+</tr>
+<tr>
+<td>ARCHMODEL.4</td>
+<td>same, <code>ARCHMODEL.4</code></td>
+<td><code>benefits.trace</code> reads the motivation-to-benefit path as a tenant read (<code>arch_benefits_trace.sh CU5.1</code>)</td>
+</tr>
+<tr>
+<td>ARCHMODEL.5</td>
+<td>same, <code>ARCHMODEL.5</code></td>
+<td>the <code>strategy-architect</code> allowlist holds the machine-grantable actions incl. <code>strategy.claim.approve</code> (<code>arch_strategy_architect.sh CU7.1</code>)</td>
+</tr>
+<tr>
+<td>ARCHMODEL.6</td>
+<td>same, <code>ARCHMODEL.6</code></td>
+<td>a model element traces to the operational record it governs (<code>arch_trace_ends.sh CU2.1</code>)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="22-the-work-packages">2.2 The work packages</h3>
+<p>The A3 re-baseline (<code>docs/plans/architecture/a3-remediation-plan.json</code>, measured 2026-12-27) names three work packages, each with a GitHub anchor issue (state OPEN, read 2026-12-28):</p>
+<table>
+<thead>
+<tr>
+<th>Anchor</th>
+<th>Work package</th>
+<th>wp uuid</th>
+<th>Branch</th>
+<th>Output</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#3868</td>
+<td>architecture contract and scope baseline</td>
+<td><code>d0cac381-d29d-5c8a-b1d8-5ec11fb91223</code></td>
+<td><code>wp/ARCH-MODEL-d0cac381-architecture-contract-and-scope-baseline</code></td>
+<td><code>ARCH-MODEL:architecture-design</code></td>
+<td>RQ-04</td>
+</tr>
+<tr>
+<td>#3869</td>
+<td>Requirements Catalog types and trace links (RQ-04)</td>
+<td><code>37224e68-b927-58c9-aa46-c726de7e23c8</code></td>
+<td><code>wp/ARCH-MODEL-37224e68-requirements-catalog-types-and-trace-links-rq-04</code></td>
+<td><code>ARCH-MODEL:project-brief</code></td>
+<td>RQ-04</td>
+</tr>
+<tr>
+<td>#3870</td>
+<td>Strategy claim evidence and person approval (M8) (RQ-12)</td>
+<td><code>14c49271-ff54-580b-bff4-5e7418191ee1</code></td>
+<td><code>wp/ARCH-MODEL-14c49271-strategy-claim-evidence-and-person-approval-m8-r</code></td>
+<td><code>ARCH-MODEL:inception-analysis</code></td>
+<td>RQ-12</td>
+</tr>
+</tbody>
+</table>
+<p>All three have no <code>needs</code> prerequisite in the A3 plan. #3868 sits under the phase "ARCH-MODEL — Architecture and contract (ADM a, psa)" (<code>d900aeca-a176-5b57-b154-70248c9d98ce</code>); #3869 and #3870 sit under "ARCH-MODEL — Delivery and closure" (<code>e5304885-9720-5ffa-818e-6d7fe66cd46a</code>).</p>
+<h3 id="23-evidence">2.3 Evidence</h3>
+<p>The evidence is <code>docs/plans/ARCH-MODEL/evidence.md</code> (ARCH-MODEL-A1): the live read-back table, the scenario receipt and the gate-check state. The receipt <code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code> records six runs passed (exit 0), snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>, source_sha <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>, and the manifest and proof-harness digests at HEAD.</p>
+<h2 id="3-delivery-method">3. Delivery method</h2>
+<ul>
+<li>One work package = one branch = one PR (ADR 0043/0044). The anchor issue is closed by the PR body; task issues nest under the anchor and never own a branch.</li>
+<li><code>wbs.update status=accepted</code> requires the merged work-package PR, its merge SHA and a passing receipt for every <code>@verify</code> scenario at that SHA.</li>
+<li>The CI budget is one <code>ci-public</code> PR run, one <code>merge_group</code> run and at most one fix run per work-package PR; preflight is the compile/lint loop.</li>
+<li>No local Rust compile: <code>preflight.yml</code> is the compile verdict.</li>
+<li>Separation of duties: the builder never certifies its own gate.</li>
+</ul>
+<h2 id="4-compliance-method">4. Compliance method</h2>
+<ol type="1">
+<li>The Phase-G review reads a <strong>live, approved delivery contract</strong> — none exists yet.</li>
+<li>Exactly one level per review from the closed set (<code>irrelevant</code>, <code>consistent</code>, <code>compliant</code>, <code>conformant</code>, <code>fully_conformant</code>, <code>non_conformant</code>).</li>
+<li>Each commitment is measured against cited evidence; a clause without evidence is a finding.</li>
+<li>A deviation is a waiver with an owner and a reassessment date; none is recorded (<code>architecture.waivers_list</code> → <code>items: []</code>).</li>
+<li>The live review row and verdict are not recorded (<code>architecture.reviews_list</code> → <code>items: []</code>).</li>
+</ol>
+<h2 id="5-definition-of-done">5. Definition of done</h2>
+<p>The reference is <code>docs/plans/ARCH-MODEL/definition-of-done.md</code>: one row per scenario with the command and its measured result, from the receipt. A scenario without a command and a result is not done; a passing scenario is not project closure.</p>
+<h2 id="6-change-rule">6. Change rule</h2>
+<p>A scope change is a change request plus a new contract version; an approved body is superseded, never edited in place. See <code>docs/plans/ARCH-MODEL/change-control.md</code>.</p>
+<h2 id="7-not-claimed">7. Not claimed</h2>
+<ul>
+<li>No live delivery contract, Board decision, approval, baseline, Phase-G verdict or closure gate.</li>
+<li>No approved architecture artefact: <code>architecture.artifacts_list</code> returns <code>items: []</code>.</li>
+<li>No benefit is recorded (<code>benefits: []</code>).</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li>Manifest: <code>acceptance/programme/ARCH-MODEL.toml</code></li>
+<li>Receipt: <code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code></li>
+<li>SoAW: <code>docs/plans/ARCH-MODEL/statement-of-architecture-work.md</code></li>
+<li>Register: <code>docs/plans/ARCH-MODEL/artifact-register.md</code></li>
+<li>Anchors: #3868, #3869, #3870</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-MODEL/delivery-contract.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

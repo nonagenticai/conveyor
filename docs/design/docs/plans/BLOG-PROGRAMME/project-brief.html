@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>BLOG-PROGRAMME — the conveyor-native blog programme — Project brief · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/BLOG-PROGRAMME/project-brief.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="blog-programme--the-conveyor-native-blog-programme--project-brief">BLOG-PROGRAMME — the conveyor-native blog programme — Project brief</h1>
+<h2 id="outcome">Outcome</h2>
+<p>The estate's websites run one conveyor-native blog production seam: a commissioned backlog row becomes one governed article project and one work package, research becomes a validated typed dossier, authoring diverges and converges, a fresh reviewer certifies, publication produces the website's article HTML and social card through a pull request, and post-publication retrieval is proven. One article is one project; every step is a registered action, a named workflow or a typed evidence row; no step is a private script or an external CMS.</p>
+<h2 id="business-problem">Business problem</h2>
+<p>The live project row (<code>development_projects</code> <code>01a24d28-ff17-713e-9270-5e00b83ee86a</code>, key <code>BLOG-PROGRAMME</code>, status <code>draft</code>, version 6, tranche 0, ADM phase g) records the problem statement: blog articles are produced by a chain of Claude Code agents with no run state, no evidence ledger and no measured process. Its desired outcome: each article runs as a governed conveyor project — researched, authored, reviewed, published as one PR and verified on the merge SHA.</p>
+<h2 id="boundary">Boundary</h2>
+<p>Capability-level delivery of <strong>C-10 Marketing</strong>; the project owns the application service <strong>AS-32 Blog</strong> (<code>docs/plans/architecture/services/AS-32-blog.md</code>), its 38 <code>blog.*</code> actions, the five typed evidence tables (<code>migrations/0167_blog_evidence.sql</code>: <code>blog_claim</code>, <code>blog_artefact</code>, <code>blog_open_question</code>, <code>blog_article_evidence</code>, <code>blog_review</code>) and the three workflows <code>blog.research</code>, <code>blog.divergent_authoring</code> and <code>blog.review</code> (<code>seed/processes/workflows/catalogue.yaml</code>).</p>
+<p><strong>Out:</strong> the websites' site build, theme, hosting and deployment (the publish target is the estate website repository, by role); ownership of the backlog, source, taxonomy, research-question and role registers; any CMS; any runtime dependency on the owner's private development fleet; marketing campaigns (M4) and media generation (M5A).</p>
+<h2 id="scope">Scope</h2>
+<p><strong>In (live WBS, 11 nodes all open):</strong> nine phase nodes (<code>01a24d28-ff82-7395-84dc-77a7c3ecb91b</code> preliminary, <code>01a24d28-ffb5-7f41-b558-931cb3615267</code> a, <code>01a24d28-ffe9-7284-9e8f-a36dd2a11782</code> b, <code>01a24d29-001f-798b-a559-237b13ff5a88</code> c, <code>01a24d29-0059-73a5-88a8-4018f5fdedb5</code> d, <code>01a24d29-008d-7050-a138-95a7bc744e7b</code> e, <code>01a24d29-00c1-7c8b-a7bb-e585e587ff13</code> f, <code>01a24d29-00f5-789f-b662-9457d40948c2</code> g, <code>01a24d29-0128-77fc-b07f-8c2b170a1e64</code> h) and two milestones (<code>01a27f48-3792-70b7-8c98-6ec35955ff0b</code> Wave B — Content &amp; web publishing, <code>01a27f48-7cf9-7cf5-8532-f964b35ee831</code> Wave D — Pull demand generation).</p>
+<p><strong>A3 re-baseline scope (tranche 0, requirements CON-01, RQ-08, RQ-13):</strong> phases 8556dd3c-7b5c-5bf1-9112-320eb2d5b799 (Architecture and contract) and 24afc130-b5d9-5473-adec-eb147cfe3cb1 (Delivery and closure); work packages <code>14dd8deb-0164-57fe-9386-81ba4cd792a3</code> (anchor #3879), <code>e2bf70f1-0b45-55ea-8d0b-d5a8a4d5dd3f</code> (#3880), <code>f1c8094c-a9c8-5220-86ba-12cfd4d057eb</code> (#3881) and <code>15a7ec2d-ac73-5925-bc0b-34ef82b96281</code> (#3882); deliverable <code>a84b6841-10c7-5f67-81c2-cefe3840fe26</code> carrying the 18 declared outputs.</p>
+<h2 id="stakeholders">Stakeholders</h2>
+<p>The blog programme owner (editorial accountability), the Architecture Board and programme architect (ADM phase g / plateau hld), the programme manager and PMO lead (WBS, baseline, registers, change control), the business analyst (brief, stories, acceptance criteria), the delivery sessions for the four work packages, and the SRO (closure).</p>
+<h2 id="what-this-draft-does-not-assert">What this draft does not assert</h2>
+<p>No approved scope baseline, no approved architecture contract, no Phase-G compliance review and no closure gate exists on the live record: <code>baselines.list</code> returns 0 rows, <code>architecture.reviews_list</code> is empty, and the one live contract is a draft unapproved <code>statement_of_intent</code> (<code>01a2b65a-f579-7d31-a18e-c11e47c4026d</code>, version 1, phase g). This brief is draft version 1; its review by the SRO is to record.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/BLOG-PROGRAMME/project-brief.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,721 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ArchiMate decision pack — delivery-readiness review · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/00-decisions/06-final-review-readiness.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="archimate-decision-pack--delivery-readiness-review">ArchiMate decision pack — delivery-readiness review</h1>
+<blockquote>
+<p><strong>REVIEW RECORD — historical, not a decision.</strong> This document is the delivery-readiness review written on 2026-12-19 <strong>before</strong> the audit's final fixes; it is kept as the review trail, not as a decision. <strong>Verdict as written:</strong> "not yet split-ready" (unit skeletons not issue-contract bodies; 2 migrations mis-numbered; 17 owner rows unsigned). <strong>Disposition:</strong> all must-fix/should-fix items were applied in <code>04-consistency-audit.md</code> §8 (M-1…M-13 + §4 corrections) and §9 (MF-1…MF-5, SF-1…SF-8, NT-1…NT-2); the post-review corrections to this record (canonical set amended to <strong>14 units</strong> with C-U9 per MF-4, migrations <strong>0226/0227/0228</strong>, <code>04-originals/</code> decks present, 16 source files, stale line refs) are logged in <code>04-consistency-audit.md</code> §10. <strong>Current status:</strong> the decisions are complete and <strong>owner sign-off is pending</strong> — see the top-level <code>DECISION-REGISTER.md</code> for the decision rows and <code>UNITS.md</code> for the canonical unit set. Since the review, splitting waits only on owner sign-off and the unit contract bodies.</p>
+</blockquote>
+<p><strong>Reviewer:</strong> fresh, read-only, 2026-12-19. <strong>Evidence:</strong> the package markdown files (<code>00-decisions/</code>, <code>01-prior/</code>, <code>02-inputs/</code>, <code>03-sources/</code>; read) against <code>origin/main</code> <code>719bff5352</code> (one commit ahead of the docs' <code>d1e3b86951</code>; verified by <code>git show origin/main:&lt;path&gt;</code>). <strong>Verdict:</strong> the three decisions agree on the design after audit §8; <strong>not yet split-ready</strong>: the unit skeletons are not issue-contract bodies, 2 migrations are mis-numbered against current <code>main</code>, and 17 owner rows are still unsigned. Splitting is safe only after the checklist in §3.</p>
+<h2 id="1-unit-inventory-dedupe-canonical-set">1. Unit inventory, dedupe, canonical set</h2>
+<p>All 26 proposed units across P §5, C §6, D §7, R §8 (line ranges quoted in the original review were measured at the pre-package filenames and are superseded; resolve by section). P=principle doc, C=capability doc, D=data-arch doc, R=prior report. Migration ids <code>0217</code>–<code>0219</code> in the tables below are the originally proposed ids; the applied decisions use <strong><code>0226</code>–<code>0228</code></strong> (see §6 and <code>04-consistency-audit.md</code> §9–§10).</p>
+<table>
+<thead>
+<tr>
+<th>Proposal</th>
+<th>One line</th>
+<th>Source</th>
+<th>Proposed deps</th>
+<th>Overlap / verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P-U1</td>
+<td>Publish PF-1 v5 (AP-01…20), snapshot, SPEC §3 projection, re-issue receipt</td>
+<td>P §5</td>
+<td>— → P-U2</td>
+<td>KEEP; absorbs R CU0 principle half; live Board act needed</td>
+</tr>
+<tr>
+<td>P-U2</td>
+<td>Namespace/ID migration to AP-## + <code>check-principles.py</code> lint</td>
+<td>P §5</td>
+<td>P-U1</td>
+<td>KEEP; shares docs with C-U0 and data docs with P-U3/DU5</td>
+</tr>
+<tr>
+<td>P-U3</td>
+<td>Derivation/realization refresh (20 entries, B1–B6) + phase-gate refusal + evidence paths</td>
+<td>P §5</td>
+<td>P-U2</td>
+<td>KEEP + <strong>merge DU5</strong> (same retired-script/evidence work)</td>
+</tr>
+<tr>
+<td>C-U0</td>
+<td>Capability definition &amp; catalogue reconciliation docs; §8.2/D79; re-point framework map</td>
+<td>C §6</td>
+<td>O-1,O-2,O-4</td>
+<td>KEEP; absorbs R CU0 capability half; shares SPEC/architecture docs with P-U1</td>
+</tr>
+<tr>
+<td>C-U1</td>
+<td>Materialise C-01…C-22 rows under 7 domains (migration + seed)</td>
+<td>C §6</td>
+<td>C-U0, DU2, DU3</td>
+<td><strong>MERGE DU2 + DU3 into C-U1</strong> (3-way duplicate; C-U1 not otherwise independent)</td>
+</tr>
+<tr>
+<td>C-U2</td>
+<td>Trace bridge: <code>trace_link</code> END_TYPES 10→18 (code only)</td>
+<td>C §6</td>
+<td>none</td>
+<td>= R CU1. KEEP; owns D §4.4 trace-end code; no DU owns it</td>
+</tr>
+<tr>
+<td>C-U3</td>
+<td>Model-backed ADM artefacts + phase staleness + Board <code>subject_kind='model'</code></td>
+<td>C §6</td>
+<td>none</td>
+<td>= R CU2. KEEP; scenario set omits board/model + view-mismatch rows</td>
+</tr>
+<tr>
+<td>C-U4</td>
+<td>Join anchors + strategy/campaign fields + strict <code>campaign.create</code> + <code>campaign.get|list</code></td>
+<td>C §6</td>
+<td>C-U2, O-7</td>
+<td>= R CU3. KEEP + <strong>merge DU1</strong> (its migration/data-catalogue half)</td>
+</tr>
+<tr>
+<td>C-U5</td>
+<td><code>benefits.trace</code> read + <code>benefit_link</code> text-ref resolution</td>
+<td>C §6</td>
+<td>C-U2, C-U4</td>
+<td>= R CU4. KEEP + <strong>merge R CU8</strong> (read-time resolution per D §3.3; R CU8 says "backfill" — resolve)</td>
+</tr>
+<tr>
+<td>C-U6</td>
+<td>Conveyor's own Motivation/Strategy model (live) + Phase A/B artefacts</td>
+<td>C §6</td>
+<td>C-U2,C-U3,C-U4,C-U5,C-U7</td>
+<td>= R CU7 extended. KEEP + <strong>merge DU6</strong> (committed mirror + binding check)</td>
+</tr>
+<tr>
+<td>C-U7</td>
+<td><code>strategy-architect</code> skill + viewpoint table + allowlist tests</td>
+<td>C §6</td>
+<td>C-U2,C-U4,C-U5</td>
+<td>= R CU6. KEEP; role/skill table rows owner-applied (O-8)</td>
+</tr>
+<tr>
+<td>DU1</td>
+<td>Migration 0217 join anchors + data-catalogue registration</td>
+<td>D §7</td>
+<td>none</td>
+<td><strong>MERGE into C-U4</strong>; its title "CU3/CU4" mis-aliases (should C-U4/CU3)</td>
+</tr>
+<tr>
+<td>DU2</td>
+<td>Domain vocabulary 9→7 (migration 0218) + code/tests</td>
+<td>D §7</td>
+<td>C-U0</td>
+<td><strong>MERGE into C-U1</strong></td>
+</tr>
+<tr>
+<td>DU3</td>
+<td><code>seed/capability-catalogue.json</code> + <code>seed_catalogue</code> create-only import</td>
+<td>D §7</td>
+<td>DU2</td>
+<td><strong>MERGE into C-U1</strong>; also owns C-U1 cap-cat-1/3/4 acceptance</td>
+</tr>
+<tr>
+<td>DU4</td>
+<td>Contract migration 0219 drop <code>business_capability</code></td>
+<td>D §7</td>
+<td>DU3 live + release; C-U0</td>
+<td>KEEP (Phase 4, late); needs renumber</td>
+</tr>
+<tr>
+<td>DU5</td>
+<td>Data-architecture evidence truth (retired generator, coverage, counts)</td>
+<td>D §7</td>
+<td>none</td>
+<td><strong>MERGE into P-U3</strong> (overlaps <code>principles-der-1</code> + P-U2's data-doc edits)</td>
+</tr>
+<tr>
+<td>DU6</td>
+<td>Committed model mirror + binding-completeness check</td>
+<td>D §7</td>
+<td>C-U2/CU1, C-U6/CU7, DU3</td>
+<td><strong>MERGE into C-U6</strong> (its verify overlaps <code>arch-model-2/4</code>)</td>
+</tr>
+<tr>
+<td>R CU0</td>
+<td>Principle namespace + spec-drift reconciliation</td>
+<td>R §8</td>
+<td>owner decisions 1–2</td>
+<td><strong>SPLIT</strong>: principle half → P-U1, capability half → C-U0</td>
+</tr>
+<tr>
+<td>R CU1</td>
+<td>Trace bridge</td>
+<td>R §8</td>
+<td>none</td>
+<td>≡ C-U2</td>
+</tr>
+<tr>
+<td>R CU2</td>
+<td>Model-backed ADM artefacts</td>
+<td>R §8</td>
+<td>none</td>
+<td>≡ C-U3</td>
+</tr>
+<tr>
+<td>R CU3</td>
+<td>Strategy/campaign join 0217</td>
+<td>R §8</td>
+<td>CU1, dec. 3–6</td>
+<td>≡ C-U4 (≡ DU1)</td>
+</tr>
+<tr>
+<td>R CU4</td>
+<td><code>benefits.trace</code></td>
+<td>R §8</td>
+<td>CU1, CU3</td>
+<td>≡ C-U5</td>
+</tr>
+<tr>
+<td>R CU8</td>
+<td>Resolve <code>benefit_link</code> text refs</td>
+<td>R §8</td>
+<td>CU1, CU3</td>
+<td><strong>MERGE into C-U5</strong>; skeleton only (no scenarios)</td>
+</tr>
+<tr>
+<td>R CU6</td>
+<td>Strategy-architect skill</td>
+<td>R §8</td>
+<td>CU1, CU3, CU4</td>
+<td>≡ C-U7</td>
+</tr>
+<tr>
+<td>R CU5</td>
+<td>Console "Motivation &amp; Strategy" tab + benefit rail</td>
+<td>R §8</td>
+<td>CU2, CU4</td>
+<td>KEEP as <strong>C-U8</strong> (orphan alias); <strong>missing blocking dep C-U4</strong> (counts need a linked campaign)</td>
+</tr>
+<tr>
+<td>R CU7</td>
+<td>Conveyor's own Motivation &amp; Strategy model</td>
+<td>R §8</td>
+<td>CU1–CU6</td>
+<td>≡ C-U6 (extended)</td>
+</tr>
+<tr>
+<td>PT-1 / PT-2</td>
+<td>Baselines BL-01…05; 100 compliance reviews</td>
+<td>R §7/§8</td>
+<td>—</td>
+<td>NOT delivery units (governed programme work); keep out of the rollup split</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Recommended canonical set — 14 issue-sized units</strong> (absorbs the 26 proposals; 13 collapses, 1 new: <strong>C-U9</strong>, added by <code>04-consistency-audit.md</code> §9 MF-4 and defined in C §6 and the <code>INDEX.md</code> canonical unit table; this review as originally written listed 13; C-U4/C-U6 dependencies and C-U6 wave follow C §6 and <code>INDEX.md</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Canonical</th>
+<th>Absorbs</th>
+<th>One-line scope</th>
+<th>Depends (issue)</th>
+<th>Wave</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P-U1</td>
+<td>P-U1, R CU0(a)</td>
+<td>PF-1 v5 catalogue/snapshot/SPEC §3/receipt</td>
+<td>— (sign-off precondition)</td>
+<td>1</td>
+</tr>
+<tr>
+<td>C-U0</td>
+<td>C-U0, R CU0(b)</td>
+<td>Capability reconciliation docs + map re-point</td>
+<td>P-U1 (shared docs)</td>
+<td>1b/2</td>
+</tr>
+<tr>
+<td>P-U2</td>
+<td>P-U2</td>
+<td>AP-## migration + citation lint</td>
+<td>P-U1, C-U0</td>
+<td>2</td>
+</tr>
+<tr>
+<td>P-U3</td>
+<td>P-U3, DU5</td>
+<td>Derivation/realization, gates, evidence truth</td>
+<td>P-U2</td>
+<td>3</td>
+</tr>
+<tr>
+<td>C-U1</td>
+<td>C-U1, DU2, DU3</td>
+<td>9→7 domain migration + C-01…C-22 seed import</td>
+<td>sign-off (O-1…O-4,O-9,O-11,O-12,D-3)</td>
+<td>1</td>
+</tr>
+<tr>
+<td>C-U2</td>
+<td>C-U2, R CU1</td>
+<td><code>trace_link</code> ends 10→18 + tests</td>
+<td>—</td>
+<td>1</td>
+</tr>
+<tr>
+<td>C-U3</td>
+<td>C-U3, R CU2</td>
+<td>Model-backed artefacts, staleness, Board model</td>
+<td>—</td>
+<td>1</td>
+</tr>
+<tr>
+<td><strong>C-U9</strong></td>
+<td><strong>new (MF-4)</strong></td>
+<td><strong>Publish programme Motivation/Strategy model core (COA-01…07, VS-01…03 + ST-01…14, 21 active capability elements, Motivation spine, AP-01…20; no campaign/benefit bindings)</strong></td>
+<td><strong>C-U1, C-U2, C-U3, P-U1</strong></td>
+<td><strong>2</strong></td>
+</tr>
+<tr>
+<td>C-U4</td>
+<td>C-U4, DU1, R CU3</td>
+<td>Join migration + strict campaign + <code>campaign.get|list</code></td>
+<td>C-U2, C-U1, C-U9 (shared <code>migrate.rs</code>/data catalogue)</td>
+<td>2</td>
+</tr>
+<tr>
+<td>C-U5</td>
+<td>C-U5, R CU4, R CU8</td>
+<td><code>benefits.trace</code> incl. text-ref resolution</td>
+<td>C-U2, C-U4</td>
+<td>3</td>
+</tr>
+<tr>
+<td>C-U7</td>
+<td>C-U7, R CU6</td>
+<td>Strategy-architect skill + viewpoints</td>
+<td>C-U2, C-U4, C-U5</td>
+<td>3</td>
+</tr>
+<tr>
+<td>C-U6</td>
+<td>C-U6, R CU7, DU6</td>
+<td>Programme model live + mirror/binding check</td>
+<td>C-U9,C-U2,C-U3,C-U4,C-U5,C-U7,C-U1,P-U1</td>
+<td>4 (after C-U7)</td>
+</tr>
+<tr>
+<td>C-U8</td>
+<td>R CU5</td>
+<td>Console tab + benefit rail + Playwright</td>
+<td>C-U3, C-U4, C-U5</td>
+<td>3</td>
+</tr>
+<tr>
+<td>DU4</td>
+<td>DU4</td>
+<td>Drop <code>business_capability</code> after one release</td>
+<td>C-U0, C-U1 live in a release</td>
+<td>4</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Dependency table (parallel vs sequential).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Wave</th>
+<th>Can run in parallel</th>
+<th>Sequential precondition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>P-U1 · C-U1 · C-U2 · C-U3</td>
+<td>none (after owner sign-off in §3)</td>
+</tr>
+<tr>
+<td>1b/2</td>
+<td>C-U0 (after P-U1) · P-U2 (after C-U0) · C-U9 (after C-U1+C-U2+C-U3+P-U1) · C-U4 (after C-U2+C-U1+C-U9; file-sequenced with C-U1)</td>
+<td>C-U1→C-U4 share <code>crates/store/src/migrate.rs</code>, <code>data-entities.json</code>, <code>data-architecture.md</code> → cannot be parallel PRs</td>
+</tr>
+<tr>
+<td>3</td>
+<td>C-U5 (after C-U4) · C-U7 (after C-U5) · C-U8 (after C-U3, C-U4, C-U5) · P-U3 (after P-U2)</td>
+<td>C-U5 follows C-U4; C-U7/C-U8 follow C-U5</td>
+</tr>
+<tr>
+<td>4</td>
+<td>C-U6 (after C-U9+C-U5+C-U7) · DU4</td>
+<td>C-U6 is last of the code chain; live authoring; DU4 after C-U1/C-U4 shipped and one release</td>
+</tr>
+</tbody>
+</table>
+<p>Critical paths: <strong>(a)</strong> P-U1 → C-U0 → P-U2 → P-U3; <strong>(b)</strong> C-U2 → C-U9 → C-U4 → C-U5 → C-U7 → C-U6; <strong>(c)</strong> C-U1 → C-U9 → C-U4.</p>
+<h2 id="2-template-compliance-contract-originmaindocsplans03-deliverymd-l90-188-githubissue_templateunitmd-scriptsciissue_contractpy-l61-130">2. Template compliance (contract: <code>origin/main:docs/plans/03-DELIVERY.md</code> L90-188, <code>.github/ISSUE_TEMPLATE/unit.md</code>, <code>scripts/ci/issue_contract.py</code> L61-130)</h2>
+<p>Required sections (<code>CONTRACT_SECTIONS</code>): Goal · Programme · References · Baseline · User story · Parts and acceptance criteria · Dependencies · Definition of ready · Definition of done (+ Plan/audit source, Current state measured, Out of scope, Deployment prerequisite, Open questions, Evidence at completion). Story regex requires literal <code>so that</code> (<code>issue_contract.py:112</code>); scenarios need own-line <code>@verify=&lt;id&gt;</code> + <code>Scenario:</code> + <code>Verify:</code> per <code>### P&lt;n&gt;</code> part; <code>Verify:</code> must route to an executable artifact since 2026-12-15; <code>live:</code>/<code>produced:</code> needs <code>acceptance-blocked-by #N</code> since 2026-12-16; INVEST with own evidence; DoD table one row per <code>@verify</code>, evidence filled.</p>
+<p><strong>Gap codes (12 classes, 149 unit×class instances across 14 canonical units; 138 across the original 13 before C-U9):</strong> G1 Goal+Plan/audit source · G2 Programme table values (Tranche/Brief/ADM phase/plateau/Benefits) · G3 References table + Baseline <code>main@sha</code>/date/blob shas · G4 Current state (measured) table · G5 story lacks literal <code>so that</code> · G6 no <code>### P&lt;n&gt;</code> Gherkin <code>Feature:</code>/<code>Scenario:</code> with <code>Verify:</code> per scenario · G7 no INVEST six rows with own evidence · G8 no per-scenario DoD table · G9 no typed Dependencies table (<code>blocked-by</code>/<code>blocks</code>/<code>related</code>, issue #, source) · G10 no action/schema acceptance (registry, <code>parity_http_mcp</code>, <code>served-spec.lock.json</code>, <code>actions.json</code>, design-pack index) · G11 no Out of scope / Deployment prerequisite / Open questions / Evidence at completion, labels, rollup sub-issue link, live gate · G12 <code>board.py --contract-body</code>/<code>--dor</code> not run; split justification (repo rule: ≤5 splits / package issues, <code>issue-create</code> §4).</p>
+<table>
+<thead>
+<tr>
+<th>Canonical</th>
+<th>Source of skeleton</th>
+<th>Missing gap codes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P-U1</td>
+<td>P §5 story + 4 <code>@verify</code> bullets</td>
+<td>G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12 (partial G10 n/a)</td>
+</tr>
+<tr>
+<td>C-U0</td>
+<td>C §6 story + 4 bullets + "Depends: O-1,O-2,O-4"</td>
+<td>G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12</td>
+</tr>
+<tr>
+<td>P-U2</td>
+<td>P §5 story + 4 bullets</td>
+<td>G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12</td>
+</tr>
+<tr>
+<td>C-U1</td>
+<td>C §6 + DU2 + DU3 stories + 12 bullets + DoD lines</td>
+<td>G1,G2,G3,G4,G5,G6,G7,G8,G9,G10,G11,G12</td>
+</tr>
+<tr>
+<td>C-U2</td>
+<td>C-U2 4 bullets + prior CU1 (Gherkin, INVEST, DoD prose, deps)</td>
+<td>G1,G2,G3,G4,G6,G8,G9,G10,G11,G12</td>
+</tr>
+<tr>
+<td>C-U3</td>
+<td>C-U3 4 bullets + prior CU2 (Gherkin, INVEST, DoD prose)</td>
+<td>G1,G2,G3,G4,G6,G8,G9,G10,G11,G12</td>
+</tr>
+<tr>
+<td>C-U9</td>
+<td>C §6 C-U9 story + 3 <code>@verify</code> bullets (new, MF-4; no prior skeleton)</td>
+<td>G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12</td>
+</tr>
+<tr>
+<td>C-U4</td>
+<td>C-U4 4 bullets + DU1 4 bullets/DoD + prior CU3</td>
+<td>G1,G2,G3,G4,G5,G6,G8,G9,G10,G11,G12</td>
+</tr>
+<tr>
+<td>C-U5</td>
+<td>C-U5 4 bullets + prior CU4; R CU8 skeleton has no scenarios</td>
+<td>G1,G2,G3,G4,G5,G6(partial: CU8 rows),G8,G9,G10,G11,G12</td>
+</tr>
+<tr>
+<td>C-U7</td>
+<td>C-U7 3 bullets + prior CU6 (Gherkin, INVEST, DoD prose)</td>
+<td>G1,G2,G3,G4,G5,G6,G8,G9,G11,G12</td>
+</tr>
+<tr>
+<td>C-U6</td>
+<td>C-U6 4 bullets + DU6 4 bullets/DoD + prior CU7</td>
+<td>G1,G2,G3,G4,G5,G6,G8,G9,G11,G12</td>
+</tr>
+<tr>
+<td>C-U8</td>
+<td>prior CU5 (Gherkin, INVEST, DoD prose)</td>
+<td>G1,G2,G3,G4,G6,G8,G9,G11,G12</td>
+</tr>
+<tr>
+<td>P-U3</td>
+<td>P-U3 4 bullets + DU5 4 bullets/DoD</td>
+<td>G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12</td>
+</tr>
+<tr>
+<td>DU4</td>
+<td>DU4 3 bullets + DoD line</td>
+<td>G1,G2,G3,G4,G5,G6,G7,G8,G9,G11,G12</td>
+</tr>
+</tbody>
+</table>
+<p>Notes for the splitter: every decision-doc skeleton is a <strong>unit proposal, not an issue body</strong>; all P/C/D story lines (incl. C-U9) use <code>so</code> or omit the clause (C-U3…C-U7 and C-U9 omit it), so every story must be rewritten with <code>so that</code> or taken from the prior report/analysis (which already has valid <code>so that</code> stories for CU1–CU7). <code>cargo test -p conveyor-api --test togaf_architecture_phases</code> (prior CU2.4) exists (<code>crates/api/tests/togaf_architecture_phases.rs</code>; package <code>conveyor-api</code> at <code>crates/api/Cargo.toml:2</code>); <code>trace_link_ends</code>, <code>strategy_join</code>, <code>campaign_join</code>, <code>benefits_trace</code>, <code>architecture_destination</code> targets exist only as "to create" — mark them and verify the crate (<code>crates/actions/tests</code> vs <code>crates/store/tests</code>).</p>
+<h2 id="3-owner-decisions-blocking-units">3. Owner decisions blocking units</h2>
+<p>Deduped from P §6, C §7, D §8, audit §7, R §10 (line numbers quoted in the original review are superseded; resolve by section).</p>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Blocks</th>
+<th>Blocks issue creation / delivery</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. PF-1 v5 AP-01…AP-20 text/IDs, decision row, adoption date (P §6; D-1; audit 1)</td>
+<td>P-U1 (live artefact/Board), P-U2, P-U3</td>
+<td>creation (shapes catalogue snapshot/SPEC) + delivery (Board receipt)</td>
+</tr>
+<tr>
+<td>2. DP-1…DP-13 fold into v5 now vs crosswalked domain extension (P §6; D-1; audit 2)</td>
+<td>P-U1, P-U2</td>
+<td>creation</td>
+</tr>
+<tr>
+<td>3. Waiver for live compliance reviews still citing old <code>P#</code> (P §6; audit 3)</td>
+<td>P-U3 (compliance scenario)</td>
+<td>delivery only (waiver later)</td>
+</tr>
+<tr>
+<td>4. C-01…C-22, 7 domains, one-definition-two-usages, adoption date (C O-1…O-4; D-2; audit 4)</td>
+<td>C-U0, C-U1, C-U3/C-U6</td>
+<td>creation</td>
+</tr>
+<tr>
+<td>5. O-5 SAFe <code>value_stream</code> row ↔︎ element pair; stages/COA model-only (C §7; audit 5)</td>
+<td>C-U2, C-U1, C-U6</td>
+<td>creation</td>
+</tr>
+<tr>
+<td>6. O-6/D-5 catalogue as planning unit, 17 projects stay, <code>capabilities.portfolio</code>, Board <code>subject_kind='model'</code> (audit 6)</td>
+<td>C-U3, C-U1, C-U6</td>
+<td>creation</td>
+</tr>
+<tr>
+<td>7. O-7/D-5 <code>0226</code> anchors, strict <code>campaign.create</code>, conveyor SoR (audit 7; R dec. 3–6; incl. R dec. 4 "approved strategy set" definition)</td>
+<td>C-U4, C-U5, C-U8</td>
+<td>creation</td>
+</tr>
+<tr>
+<td>8. O-8 <code>strategy-architect</code> skill + role/skill table rows (audit 8)</td>
+<td>C-U7</td>
+<td>creation (skill); delivery (owner-applied role rows)</td>
+</tr>
+<tr>
+<td>9. O-9/D-9 AP-03 + AP-12 seed bootstrap: draft+publish vs owner exception (P §6a; audit §8 item 14)</td>
+<td>C-U1</td>
+<td>creation</td>
+</tr>
+<tr>
+<td>10. O-10/D-10 AP-11 dual representations + canonical <code>meta.principles</code> rule (P §6b)</td>
+<td>C-U1, C-U6, C-U4 (links)</td>
+<td>creation</td>
+</tr>
+<tr>
+<td>11. O-11/D-11 AP-09 C-11 DEFERRED, not seeded active until M3 (P §6c)</td>
+<td>C-U1</td>
+<td>creation</td>
+</tr>
+<tr>
+<td>12. O-12/D-12 AP-04 instrument/noise band for <code>benefits.trace</code>, <code>capabilities.portfolio</code>, seed (P §6d)</td>
+<td>C-U1, C-U5, C-U6</td>
+<td>creation; if deferred → delivery</td>
+</tr>
+<tr>
+<td>13. D-3 <code>0227</code> delete legacy 9 rows vs hide (D §8; audit 9)</td>
+<td>C-U1</td>
+<td>creation</td>
+</tr>
+<tr>
+<td>14. D-4 per-tenant seed for every active tenant (C O-3; D-4; audit 10)</td>
+<td>C-U1</td>
+<td>creation (confirm); delivery (live tenants)</td>
+</tr>
+<tr>
+<td>15. D-6 <code>0228</code> timing ≥1 release + tenant-unique code (D §8; audit 11)</td>
+<td>DU4</td>
+<td>delivery (create as blocked)</td>
+</tr>
+<tr>
+<td>16. D-7 retired <code>build-programme-seed.py</code> / <code>coverage.json</code> build product (D §8; audit 12)</td>
+<td>P-U3</td>
+<td>confirm before creation (docs already recommend)</td>
+</tr>
+<tr>
+<td>17. D-8 no entry trace end / no trace meta column (D §8; audit 13)</td>
+<td>P-U2, C-U2, C-U6</td>
+<td>creation</td>
+</tr>
+<tr>
+<td>R dec. 9 (profile stays permissive), dec. 10 (content provenance deferred)</td>
+<td>none</td>
+<td>not blocking — record as answered/deferred</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Minimal sign-off checklist (in order; sign, then split):</strong></p>
+<ol type="1">
+<li>Adopt PF-1 v5 (AP-01…AP-20 text/IDs, adoption date) and decide DP-1…DP-13 fold vs crosswalked (rows 1–2).</li>
+<li>Adopt C-01…C-22, the 7 L1 domains, and "one definition, two usages" + adoption date (row 4).</li>
+<li>Confirm O-5 (value_stream pair; stages/COA model-only) and D-8 (no entry end/meta) (rows 5, 17).</li>
+<li>Confirm O-6/D-5 (planning unit, Board model subject, <code>capabilities.portfolio</code>), O-7 (anchors, strict campaign, SoR; record the "approved strategy set" rule from R dec. 4) — unlocks C-U3/C-U4/C-U5/C-U8 (rows 6–7).</li>
+<li>Confirm O-8 (skill + owner-applied role rows) — unlocks C-U7 (row 8).</li>
+<li>Confirm O-9…O-12/D-9…D-12 (AP-03/AP-11/AP-09/AP-04) and D-3, D-4, D-6, D-7 — unlocks C-U1, DU4, P-U3 (rows 9–15).</li>
+<li>Note D-7 confirmed and the old-P# waiver (row 3) as a delivery-only follow-up; record R dec. 9–10 as answered/deferred. Then split.</li>
+</ol>
+<h2 id="4-traceability-spot-checked-across-p-c-d-audit-r-agent-ab-originmain">4. Traceability (spot-checked across P, C, D, audit, R, Agent A/B; <code>origin/main</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Family</th>
+<th>Defined in</th>
+<th>Cited in</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AP-01…AP-20</td>
+<td>P §2a/§2b (all 20)</td>
+<td>C §3b cites 17/20 (AP-05, AP-07, AP-12 uncited — no phantom IDs); D cites 7; audit §5 all classes; R pre-namespace (P1–P11/PF-1 P1–P10)</td>
+<td>Consistent; 3 APs have no capability row citation (non-blocking)</td>
+</tr>
+<tr>
+<td>C-01…C-22</td>
+<td>C §3a/§3b (all 22); 7 domains</td>
+<td>D cites C-01/C-11/C-18…22; P cites C-01/C-11/C-22; R says C-01…C-17</td>
+<td>Consistent; R superseded</td>
+</tr>
+<tr>
+<td>7 domain codes</td>
+<td>C §3 L42; D §3.3 L82</td>
+<td>identical in both; 9→7 map covers all 9 old codes</td>
+<td>Consistent</td>
+</tr>
+<tr>
+<td>VS-01…03, ST-01…14, COA-01…07</td>
+<td>Agent A §3.10–3.11</td>
+<td>C §3b (all 14 ST, 3 VS), D §3.1/§3.4, R</td>
+<td>Consistent; C-21 leaves OUT-04→GO-01 vs GO-04 conflict open</td>
+</tr>
+<tr>
+<td>G-01…G-12</td>
+<td>Agent A §5</td>
+<td>R cites 11 (omits G-08); P G-04/G-06; C G-06/G-07/G-10/G-12; D none</td>
+<td>Consistent after G-12 correction; R still carries wrong G-12 "restore coverage.json"</td>
+</tr>
+<tr>
+<td>CU0…CU8</td>
+<td>R §8</td>
+<td>C maps CU0→C-U0, CU1→C-U2, CU2→C-U3, CU3→C-U4, CU4→C-U5, CU6→C-U7, CU7→C-U6; CU5/CU8 un-mapped; C-U1 new</td>
+<td>Fully mapped only after §1 merges; C tables still mix bare <code>CU#</code> aliases (§3a/§4/§5/§7)</td>
+</tr>
+<tr>
+<td>PT-1/PT-2</td>
+<td>R §7/§8</td>
+<td>C §7, D §6</td>
+<td>Consistent; not delivery units</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Residual divergences to resolve at split time:</strong> (1) R (prior) still says 17 capabilities, one migration <code>0217</code>, "restore <code>coverage.json</code>" (§7; line ref in the original review is superseded) — mark R superseded except CU5/CU8 detail; (2) R CU8 says "backfill/resolve procedure", D §3.3 says read-time resolution, no backfill — adopt D, merge into C-U5; (3) C-U6 vs C-U8 dependencies: R CU5 omits CU3 (=C-U4) though its counts need a linked campaign; (4) C §5 assigns <code>capabilities.portfolio</code> to "C-U1/C-U6" — assign to exactly one (recommend C-U1); (5) D §4.4 code-only changes (trace ends, Board model, artefact validation, campaign/strategy, reads) have no DU owner — owned by C-U2/C-U3/C-U4/C-U5; (6) D DU1 title says "DU3/CU4" — should be C-U4/CU3; (7) C-U3 scenarios omit Board <code>subject_kind='model'</code> and prior CU2.3 view-mismatch; (8) baseline/ids: docs cite <code>d1e3b86951</code>, <code>origin/main</code> is <code>719bff5352</code>; <code>migrate.rs:906-919</code> shows <code>0223</code>–<code>0225</code> landed and notes "memory lane takes 0217-0222" — <strong>0217/0218/0219 are stale; next free is 0226</strong>.</p>
+<h2 id="5-first-wave-and-sequential-chains-after-sign-off">5. First wave and sequential chains (after sign-off)</h2>
+<table>
+<thead>
+<tr>
+<th>Session</th>
+<th>Issue</th>
+<th>Reads</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1</td>
+<td>P-U1</td>
+<td>P §1-§4, §6, audit §8; SPEC §3/§8.1; <code>architecture_phase_review.rs</code>; <code>architecture_reissue_evidence.sh</code>; <code>conveyor-gate-approval</code></td>
+</tr>
+<tr>
+<td>S2</td>
+<td>C-U2</td>
+<td>C §3d/§6, D §4.4; <code>crates/store/src/trace_link.rs</code>, <code>model.rs:1353</code>; Agent B CU1</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>C-U3</td>
+<td>C §6, D §4.4; <code>crates/actions/src/architecture.rs</code>, <code>store/src/architecture.rs</code>; Agent B CU2</td>
+</tr>
+<tr>
+<td>S4</td>
+<td>C-U1</td>
+<td>C §3/§5/§7, D §4.2/§5; <code>capability_domain.rs</code>, <code>capability.rs</code>, <code>provisioning.rs</code>, <code>seed/</code>; C O-9/O-11/O-12</td>
+</tr>
+</tbody>
+</table>
+<p>Then: <strong>chain A (docs)</strong> C-U0 → P-U2 → P-U3 (one session each; shared files force sequence); <strong>chain B (code)</strong> C-U9 → C-U4 → C-U5 → C-U7 → C-U6; <strong>C-U8</strong> after C-U5; <strong>DU4</strong> last. Every session reads <code>docs/plans/03-DELIVERY.md</code> § Issue content contract, <code>.github/ISSUE_TEMPLATE/unit.md</code>, <code>.claude/skills/issue-create/SKILL.md</code>, <code>.claude/skills/bdd-delivery/SKILL.md</code>, SPEC §5.8, and re-verifies its refs at <code>origin/main</code>.</p>
+<h2 id="6-gaps-to-close-before-splitting">6. Gaps to close before splitting</h2>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Measured fact</th>
+<th>Fix before split</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline stale</td>
+<td>docs measured at <code>d1e3b86951</code>; <code>origin/main</code> = <code>719bff5352</code> (#3045)</td>
+<td>re-baseline; record <code>main@&lt;sha&gt;</code>, date, blob shas</td>
+</tr>
+<tr>
+<td>Migration ids</td>
+<td><code>0217</code>–<code>0222</code> noted taken by memory lane (<code>migrate.rs:908-909</code>); <code>0223</code>–<code>0225</code> exist (main's own migrations)</td>
+<td>applied mapping: <strong><code>0226</code> = C-U4</strong> (strategy/architecture join anchors) / <strong><code>0227</code> = C-U1</strong> (capability domain vocabulary 9→7) / <strong><code>0228</code> = DU4</strong> (drop <code>business_capability</code>, later release); re-check <code>migrations/README.md:43-55</code> at pickup</td>
+</tr>
+<tr>
+<td>Shared files</td>
+<td>C-U1 and C-U4 both touch <code>migrate.rs</code>, <code>data-entities.json</code>, <code>data-architecture.md</code>; P-U1/C-U0 share SPEC/architecture docs</td>
+<td>sequence as §1 (blocked-by), or one session</td>
+</tr>
+<tr>
+<td>Exact paths</td>
+<td>P cites ellipsised successors; full names at <code>origin/main</code>: <code>docs/evidence/reauthor/2026-12-15/authoring/successors/01a2024b-189b-74a4-ab47-d84fcb283a8d.md</code> and <code>01a2024b-6fec-76e7-9b7d-4c8f89fcead8.md</code></td>
+<td>use full paths</td>
+</tr>
+<tr>
+<td>Test/script names</td>
+<td><code>scripts/ci/check-principles.py</code>, <code>catalogue.v5.json</code>, <code>seed/capability-catalogue.json</code>, <code>apps/web/e2e/motivation-strategy.spec.ts</code>, test targets <code>trace_link_ends</code> / <code>strategy_join</code> / <code>campaign_join</code> / <code>benefits_trace</code> / <code>architecture_destination</code> do not exist (to create); <code>togaf_architecture_phases</code> (prior CU2.4) exists at <code>crates/api/tests/togaf_architecture_phases.rs</code>; existing: <code>scripts/check-migration-ledger.py --check</code>, <code>scripts/check-data-architecture.py --check|--write</code>, <code>scripts/check-data-governance.py --check</code>, <code>scripts/build-coverage.py --check</code>, <code>scripts/ci/tests/data_architecture_review.sh</code>, <code>scripts/ci/tests/architecture_reissue_evidence.sh</code>, <code>scripts/programme-record.py</code></td>
+<td>mark <code>to create</code>; correct package/target; live acts as <code>live:</code> + <code>acceptance-blocked-by #N</code></td>
+</tr>
+<tr>
+<td>Source refs</td>
+<td>original <code>.pptx</code> decks <strong>present</strong> in <code>04-originals/</code> (<code>TOGAF-ADM-Non-Agentic-English-Reviewed.pptx</code>, <code>ADM-Applied-on-Architecture-Capability.pptx</code>); transcripts <code>03-sources/01-deck-togaf-adm-non-agentic.md</code> and <code>03-sources/02-deck-adm-applied-architecture-capability.md</code> (59/59 slides each); Horizzon URL unreadable (JS shell); 7 readable URLs in <code>03-sources/03-articles-digest.md</code></td>
+<td>already packaged under <code>04-originals/</code> and <code>03-sources/</code>; list the 8 URLs with status; do not claim the unreadable one</td>
+</tr>
+<tr>
+<td>Artifact layout</td>
+<td>16 source markdown files (<code>archimate-*.md</code> working copies), no index at review time</td>
+<td>package now laid out as <code>INDEX.md</code> + <code>00-decisions/</code>, <code>01-prior/</code>, <code>02-inputs/</code>, <code>03-sources/</code>, <code>04-originals/</code>; <code>INDEX.md</code> lists each file with role/status/sha256/bytes, baseline <code>origin/main</code> sha, the 8 URLs + status, the exact repo paths each decision governs (P §4b, C §5, D §4.4/§5, audit §8), the 5 convention paths (§5), and the canonical unit → source-section map</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Top 3 to close before splitting:</strong> (1) owner sign-off rows 1–17 (§3) with adoption dates — no issue can carry a frozen contract without them; (2) re-baseline to <code>719bff5352</code> and renumber migrations (<code>0217</code>–<code>0219</code> → <code>0226</code>–<code>0228</code>) plus sequence C-U1/C-U4/C-U9; (3) rewrite the 14 canonical units into contract bodies (Goal, Programme table with live Tranche/Brief/ADM phase/Benefits, References+blob shas, measured Current state, <code>so that</code> story, <code>### P&lt;n&gt;</code> Gherkin with routed <code>Verify:</code>, INVEST, per-<code>@verify</code> DoD table) — pass <code>python3 scripts/ci/board.py --contract-body &lt;body&gt;</code> before creating any issue.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/00-decisions/06-final-review-readiness.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

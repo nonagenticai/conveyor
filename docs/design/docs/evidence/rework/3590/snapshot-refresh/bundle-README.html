@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>#3590 wave-2 snapshot refresh evidence · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/3590/snapshot-refresh/bundle-README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="3590-wave-2-snapshot-refresh-evidence">#3590 wave-2 snapshot refresh evidence</h1>
+<p>Fresh design-pack-data bundle (data + docs) built read-only from the live primary with the sanctioned <code>docs/design/scripts/publish-data.sh --data-only</code> path at current <code>origin/main</code> (<code>266bb7ac392a68036c5d448cc03b604bf4a7c1c3</code>).</p>
+<ul>
+<li>Bundle commit: <code>4a205e3633cd04ed4fc63a79fd34c974c79fcebe</code> (object created locally at build time; subsequently staged on <code>refs/heads/design-pack-data</code> for the publisher)</li>
+<li>Binary: <code>cargo-guard.py build --locked --bin conveyor</code> in a detached <code>origin/main</code> worktree; sha256 <code>88693edb297e31cfab28feaece88ec938fafcf7c1448d32a2bbc6b2aae2c86c1</code>; built_at <code>2026-12-24T13:01:09Z</code></li>
+<li>Snapshot manifest: <code>c850bd2b86dc515cbe8b9f6d1d0075cfb8e4b64c7b43c1ac1daee1dde4c0ef98</code> (472,695 bytes), <code>generated_at</code> <code>2026-12-24T09:27:52.722495+00:00</code>, <code>git_sha</code> <code>266bb7ac392a68036c5d448cc03b604bf4a7c1c3</code>, migration <code>271</code> (<code>tool row timeout backfill rls</code>)</li>
+<li>Counts: 2,219 outputs; 2,220 docs pages (<code>output-*.html</code> + <code>outputs.js</code>); 82 programme projects; 315 governed assets; manifest lists 2,240 files (20 data + 2,220 docs); the bundle directory has 2,241 files including <code>manifest.json</code>.</li>
+</ul>
+<h2 id="files">Files</h2>
+<ul>
+<li><code>build.log</code> — verbatim <code>publish-data.sh --data-only</code> output (no secrets)</li>
+<li><code>bundle.txt</code> — the bundle commit sha (one line)</li>
+<li><code>manifest.json</code> — machine-readable summary (<code>design-pack-snapshot-refresh/v1</code>)</li>
+<li><code>bundle-manifest.json</code> — the bundle's <code>docs/design/data/manifest.json</code> as built</li>
+</ul>
+<h2 id="reproduce">Reproduce</h2>
+<pre class="sh"><code>git fetch origin
+git worktree add --detach /private/tmp/3590-main origin/main
+(cd /private/tmp/3590-main &amp;&amp; ~/.claude/scripts/cargo-guard.py build --locked --bin conveyor)
+cp &lt;repo&gt;/target/claude/debug/conveyor /private/tmp/3590-bin/conveyor
+
+# Read-only database URL for the live primary through a local tunnel, plus APP_KEY etc.,
+# in a 0600 env file; then from /private/tmp/3590-main:
+CONVEYOR_BIN=/private/tmp/3590-bin/conveyor \
+SNAPSHOT_DATABASE_URL=&quot;$SNAPSHOT_DATABASE_URL&quot; \
+BUNDLE_DIR=/private/tmp/3590-bundle \
+TENANT=nonagentic \
+  docs/design/scripts/publish-data.sh --data-only</code></pre>
+<p>The script prints the bundle commit and the staging-ref push / publisher dispatch commands. At build time no ref was pushed and no workflow was dispatched; the lead then pushed this bundle commit to <code>refs/heads/design-pack-data</code> (publisher input), and after merge <code>design-pack-publish</code> installs it and tags the merge commit.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/3590/snapshot-refresh/bundle-README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

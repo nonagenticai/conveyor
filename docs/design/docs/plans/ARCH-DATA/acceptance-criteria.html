@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-DATA — Acceptance criteria · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-DATA/acceptance-criteria.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-data--acceptance-criteria">ARCH-DATA — Acceptance criteria</h1>
+<p>Gherkin per canonical scenario, one unique <code>@verify</code> id per scenario, from <code>acceptance/programme/ARCH-DATA.toml</code>. Every scenario command is <code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh &lt;id&gt;</code>, which runs the committed offline harness with its scenario filter.</p>
+<pre class="gherkin"><code>Feature: ARCH-DATA — capability catalogue, data truth and structural tenancy
+
+  @verify=ARCHDATA.1
+  Scenario: The full-scope data architecture review names the measured landscape
+    Given the committed full-scope data architecture review
+    When the data architecture review harness runs DATA-REV.1
+    Then the review names the record DB, external stores, strata, MinIO, served record and execution surfaces
+    And the measured counts and the commands that produced them are present
+    And the baseline main@cb09be41de is recorded
+
+  @verify=ARCHDATA.2
+  Scenario: Every governed catalogued table carries owner, classification and retention
+    Given the data governance read model and the data-entities catalogue
+    When the governance harness runs DATA-GOV.1
+    Then the coverage total equals the catalogued table count
+    And every catalogued table is owned, classified and retained
+    And a fixture with ungoverned tables names each table and missing field
+    And migration 0210 creates the governance tables with FORCE RLS and approval_state
+
+  @verify=ARCHDATA.3
+  Scenario: The capability catalogue maps every legacy capability domain to its corrected new domain
+    Given migration 0288_capability_domain_vocabulary.sql and the store mapping test
+    When the capability catalogue harness runs CU1.2
+    Then each legacy domain maps to its corrected new domain in the seven defaults
+    And the store test covers every mapping
+
+  @verify=ARCHDATA.4
+  Scenario: An approved request provisions the tenant, the first user and the one-time licence token once
+    Given the provisioning seams in crates/api/src/provisioning.rs and the tenant rollup test
+    When the tenant rollup harness runs RUP-TENANT.4
+    Then provision_tenant and seal_licence_token are bound to the RUP-TENANT.4 test
+    And the test is not ignored
+
+  @verify=ARCHDATA.5
+  Scenario: A new tenant table carries RLS ENABLE+FORCE and a tenant_isolation policy
+    Given migration 0250_improvement_baseline.sql
+    When the C1 baseline model harness runs C1BL.1
+    Then improvement_baseline carries RLS ENABLE and FORCE and a tenant_isolation policy
+    And the migration is forward-only
+    And negative fixtures are refused</code></pre>
+<h2 id="scope-map-from-the-manifest">Scope map (from the manifest)</h2>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Scenarios</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CON-05</code> Tenant provisioning outside conveyor</td>
+<td>ARCHDATA.4</td>
+</tr>
+<tr>
+<td><code>CON-07</code> One service = one database = one database user</td>
+<td>ARCHDATA.3, ARCHDATA.4</td>
+</tr>
+<tr>
+<td><code>RQ-10</code> Tenant policy rows over code</td>
+<td>ARCHDATA.2</td>
+</tr>
+<tr>
+<td><code>RQ-14</code> Tenant isolation structural</td>
+<td>ARCHDATA.1, ARCHDATA.5</td>
+</tr>
+</tbody>
+</table>
+<p>The declared deliverable <code>13af8357-c5cb-5701-b0c5-b7235a466da5</code> and all 18 declared outputs map to <code>ARCHDATA.1</code>–<code>ARCHDATA.5</code> in the manifest's <code>[[scope]]</code> rows. The 31 prior <code>ARCH-CU*</code> ids are prior input only and are dropped from the canonical manifest.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-DATA/acceptance-criteria.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

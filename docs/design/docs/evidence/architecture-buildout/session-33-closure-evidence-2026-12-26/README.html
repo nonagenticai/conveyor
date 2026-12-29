@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Session 33 closure evidence — architecture units and source-deck practice (2026-12-26, re-scoped 2026-12-27) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/session-33-closure-evidence-2026-12-26/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="session-33-closure-evidence--architecture-units-and-source-deck-practice-2026-12-26-re-scoped-2026-12-27">Session 33 closure evidence — architecture units and source-deck practice (2026-12-26, re-scoped 2026-12-27)</h1>
+<p>Measured at the re-scoped branch head <code>99c5413d92</code> (merged <code>origin/main</code> <code>e33e2d909c</code>; all record, claims, acceptance and snapshot-pin files restored to <code>origin/main</code>). The machine-readable half is <code>evidence.json</code> (23 commands, 23 passed, 0 failed). Commands are static/offline; no live write was made in this session.</p>
+<p>The record and acceptance-truth work prepared earlier in session 33 is <strong>not</strong> carried by this branch: the owner closed <code>#3817</code> as superseded by <code>#3840</code> / PR <code>#3845</code> (ported into the records batch <code>#4228</code>) and the open batch PRs <code>#4222</code> (wave-2 acceptance truth), <code>#4228</code> (records batch) and <code>#4235</code> (capability/plan harness align) own those files. The live <code>refs/heads/design-pack-data</code> bundle is <code>d3242e46</code> (2,260 outputs, snapshot <code>4b68fda4a15</code>).</p>
+<h2 id="harness-matrix-at-99c5413d92">Harness matrix at <code>99c5413d92</code></h2>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Scenarios</th>
+<th>Verify command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#3182</td>
+<td><code>PF5PAGE.1–3</code></td>
+<td><code>bash scripts/ci/tests/principles_page_successor.sh PF5PAGE.{1,2,3}</code></td>
+<td>3/3 pass; the live successor document read-back stays live-pending (<code>principles-v5-page-successor.prepared.json</code>)</td>
+</tr>
+<tr>
+<td>#3183</td>
+<td><code>D100REG.1–2</code></td>
+<td><code>bash scripts/ci/tests/d100_live_register.sh D100REG.{1,2}</code></td>
+<td>2/2 pass against the executed 122-ADR-row pack; <code>refs/heads/design-pack-live</code> updates when the post-merge publish runs</td>
+</tr>
+<tr>
+<td>#3185</td>
+<td><code>PT2GOV.1–3</code></td>
+<td><code>bash scripts/ci/tests/phase_g_compliance_coverage.sh PT2GOV.{1,2,3}</code></td>
+<td>3/3 pass (prepared plans: 100 uncovered contracts, 73 projects without a live contract); live distinct-actor reviews/contracts remain owner/Board acts</td>
+</tr>
+<tr>
+<td>#3298</td>
+<td>issue scenarios <code>R04.1–4</code> (harnesses <code>CU1.8</code>, <code>CU0.1</code>, <code>CU0.3</code>)</td>
+<td><code>bash scripts/ci/tests/arch_capability_catalogue.sh CU1.8</code>; <code>arch_capability_reconcile.sh CU0.1</code>; <code>arch_capability_reconcile.sh CU0.3</code></td>
+<td>3/3 pass; catalogue 22 defined / 21 active / C-11 deferred per R-11 (CU0.2 is red on main after the 2026-12-27 owner decisions added C-23/C-24; owned by #4235)</td>
+</tr>
+<tr>
+<td>#3338</td>
+<td><code>PGST.1–2</code></td>
+<td><code>bash scripts/ci/tests/arch_phase_model_stale.sh PGST.{1,2}</code></td>
+<td>2/2 pass</td>
+</tr>
+<tr>
+<td>#3339</td>
+<td><code>WFK.1–2</code></td>
+<td><code>bash scripts/ci/tests/arch_waiver_calendar_fk.sh WFK.{1,2}</code></td>
+<td>2/2 pass; migration present in the deployed 326-migration build</td>
+</tr>
+<tr>
+<td>#3340</td>
+<td><code>CADR.1–4</code></td>
+<td><code>bash scripts/ci/tests/arch_campaign_anchor_validation.sh CADR.{1,2,3,4}</code></td>
+<td>4/4 pass; Rust <code>campaign_join</code> target awaits preflight/CI</td>
+</tr>
+<tr>
+<td>P-series</td>
+<td><code>REF.1–3</code></td>
+<td><code>bash scripts/ci/tests/p_series_refactor_reports.sh REF.{1,2,3}</code></td>
+<td>3/3 pass; 12 refactors live-updated session 30, SPEC-V2 (#3311) completed session 32</td>
+</tr>
+<tr>
+<td>source-decks</td>
+<td><code>ARCHPRAC.1–3</code></td>
+<td><code>bash scripts/ci/tests/architecture_capability_practice.sh</code></td>
+<td>3/3 pass: provenance pack, A1–A10 draft and gap register</td>
+</tr>
+</tbody>
+</table>
+<h2 id="design-pack-data-gate-at-99c5413d92">Design-pack data gate at <code>99c5413d92</code></h2>
+<p><code>PACK_DATA_PIN=1 DESIGN_PACK_REPORT_ALL=1 bash scripts/ci/design-pack.sh --data</code> (pinned bundle <code>d0281e071a0f</code>, snapshot <code>3d38a377…</code>, 563 commands, ~11.5 min): the first run at the re-scoped tree reported 6 failures — three from the docs index lagging the STATE / NEXT-SESSION / README edits (<code>build-docs.py --check</code>, <code>check-docs.cjs</code>, <code>programme_progress_docs.sh all</code> PROGDOC.7), cleared by regenerating the docs index (<code>build-docs.py</code>, 2628 documents; all three exit 0 after the regeneration), and three pre-existing on <code>origin/main</code> <code>e33e2d909c</code> (the files are identical to <code>origin/main</code>): <code>r04_catalogue_adoption.sh R04.1</code>, <code>R04.2</code> and <code>arch_capability_reconcile.sh CU0.2</code>, all caused by the 2026-12-27 owner decisions commit changing <code>docs/plans/architecture/capability-model.md</code> to 24 capabilities (C-23 research, C-24 HR staffing) while those harnesses still assert 22 defined / 21 active / C-11 DEFERRED — owned by <code>#4235</code> (capability/plan harness align). Re-run at the committed head <code>12f4f421d3</code> (563 commands, ~11.5 min): 560 pass and the same three pre-existing <code>origin/main</code> failures remain (<code>r04_catalogue_adoption.sh R04.1</code>, <code>R04.2</code>, <code>arch_capability_reconcile.sh CU0.2</code>, all owned by <code>#4235</code>); the three docs-index checks pass (<code>build-docs.py --check</code>, <code>check-docs.cjs</code>, <code>programme_progress_docs.sh all</code>).</p>
+<h2 id="closure-recommendation-for-the-ship-time-pr">Closure recommendation for the ship-time PR</h2>
+<ul>
+<li><strong>Closable with this branch's merged PR:</strong> <code>#3338</code>, <code>#3339</code>, <code>#3340</code> (code already on main; evidence above). <code>#3817</code>, <code>#3298</code> and <code>#3185</code> were closed on GitHub by the owner / PR #3449 before this branch was re-scoped; <code>#3817</code>'s <code>Closes</code> line in the PR body is the historical claim its merged history carries.</li>
+<li><strong>Keep open with exact reasons:</strong> <code>#3182</code> (published page successor live read-back live-pending), <code>#3183</code> (live pack refresh waits on the post-merge publish run), <code>#3185</code> (live coverage gap acts are owner/Board), <code>#3301</code>/<code>#3308</code>/<code>#3312</code>/<code>#3313</code>/<code>#3315</code> (live-pending refactors: no live write target / no authoritative <code>change_initiative</code>), <code>#3186</code> (needs-human benefit baseline, B10 409 <code>benefit_change_required</code>).</li>
+<li><strong>No fabricated live act:</strong> the design-pack publish and <code>check-study-freshness.py --live</code> remain post-merge ship-time steps; this session made no GitHub/live write.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/session-33-closure-evidence-2026-12-26/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

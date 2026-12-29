@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-DATA — Architecture design · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-DATA/architecture-design.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-data--architecture-design">ARCH-DATA — Architecture design</h1>
+<h2 id="principles">Principles</h2>
+<p>The design extends the Phase-C data principles (<code>docs/design/architecture/data-architecture.md</code>) with <code>AP-27</code>–<code>AP-33</code> from <code>docs/plans/architecture/data-architecture-review.md</code> §3.1: metadata is data, generated and annotated; lineage is a derived read model; governance is rows; master data once; lifecycle is declared and verified; dissemination is evidenced; external stores are in the inventory.</p>
+<h2 id="the-record-database-measured-design">The record database (measured design)</h2>
+<p>The record DB is one Postgres schema born-locked to the conveyor service. At the merged lane tree (2026-12-26) it holds 419 tables in 13 bounded contexts, 28 core entities, 5264 columns and 326 migration files (<code>python3 -I scripts/check-data-architecture.py --check</code>).</p>
+<p>Bounded contexts (tables): <code>work</code> 87, <code>delivery</code> 57, <code>knowledge</code> 50, <code>spine</code> 46, <code>architecture</code> 39, <code>inference</code> 28, <code>organisation</code> 21, <code>eval</code> 12, <code>operations</code> 10, <code>kata</code> 7, <code>benefits</code> 6, <code>benchmark</code> 4, <code>licensing</code> 3. <code>docs/design/architecture/data-architecture.md</code> §4.4 names each context's ownership.</p>
+<h2 id="data-architecture-decisions">Data architecture decisions</h2>
+<p><strong>D-AD1 — The catalogue is generated and annotated (AP-27).</strong> <code>docs/design/architecture/data-entities.json</code> is <code>data-entities/v2</code>; <code>scripts/check-data-architecture.py --check</code> replays the migrations to derive tables, columns, RLS and foreign keys, and refuses an undescribed table or column. The generated catalogue is the ArchiMate <code>data_entity_catalog</code> (<code>docs/design/architecture/data-architecture.md</code> §1.1). Live artefact: <code>01a2ab4b-8eed-7063-910e-c3a939ed7148</code> (catalog, c/hld, approved).</p>
+<p><strong>D-AD2 — Tenancy is structural (RQ-14).</strong> 406 tables carry <code>FORCE ROW LEVEL SECURITY</code>; 13 deliberately global tables are named in <code>tenancy_allowlist</code> (<code>app_user</code>, <code>commercial_price</code>, <code>data_classification_class</code>, <code>data_retention_class</code>, <code>dependency_registry</code>, <code>gate_kind</code>, <code>host_registry</code>, <code>master_entity</code>, <code>platform_admin</code>, <code>signup_approvals</code>, <code>source_of_truth_matrix</code>, <code>tenant</code>, <code>worker_heartbeat</code>). A new tenant table carries <code>ENABLE</code>+<code>FORCE</code> RLS and a <code>tenant_isolation</code> policy (proved for <code>improvement_baseline</code>, migration <code>0250_improvement_baseline.sql</code>, by <code>C1BL.1</code>).</p>
+<p><strong>D-AD3 — Governance is rows (RQ-10, AP-29).</strong> Migration <code>0210_data_governance.sql</code> creates <code>data_asset_ownership</code>, <code>data_classification</code>, <code>data_retention_policy</code>, <code>data_classification_class</code> and <code>data_retention_class</code> with <code>FORCE ROW LEVEL SECURITY</code> and <code>approval_state</code>. <code>docs/design/architecture/data-governance.json</code> carries 4 classifications, 5 retention classes, 16 ownership scopes, 5 classification assignments and 12 retention policies; the read model counts governed tables and names missing fields (<code>DATA-GOV.1</code>).</p>
+<p><strong>D-AD4 — The database is the truth (CON-07, C-U1).</strong> The seven default capability domains (<code>strategy_architecture</code>, <code>programme_benefits</code>, <code>organisation_governance</code>, <code>delivery_operations</code>, <code>market_content</code>, <code>measurement_data</code>, <code>platform_tools</code>) and the 9→7 remap are seeded by migration <code>0288_capability_domain_vocabulary.sql</code>; the 21 active capabilities <code>C-01…C-10</code>, <code>C-12…C-22</code> (<code>C-11</code> deferred) are tenant-scoped <code>capability</code> rows, not a seed import. <code>CU1.2</code> proves the corrected map: <code>content|website|marketing|sales_crm → market_content</code>, <code>operations → organisation_governance</code>, <code>fulfilment → delivery_operations</code>, <code>conversation → platform_tools</code>, <code>research|money → measurement_data</code>.</p>
+<p><strong>D-AD5 — One service = one database = one database user (CON-07).</strong> Each service owns its own database and user; the four external service stores (research, licensing, inference router, scientific; 24 migration files, 88 tables) stay outside the record catalogue and are reached only through typed actions or the broker.</p>
+<p><strong>D-AD6 — Tenant provisioning is a single approved act (CON-05).</strong> An approved request provisions the tenant, the first user and the one-time licence token once; the seams <code>provision_tenant</code> and <code>seal_licence_token</code> live in <code>crates/api/src/provisioning.rs</code> (<code>RUP-TENANT.4</code>).</p>
+<p><strong>D-AD7 — Lifecycle and retention are declared classes (AP-31).</strong> 262 mutable, 146 append-only and 11 configuration tables, zero soft-delete; the catalogue gate verifies the declaration against the derived columns.</p>
+<h2 id="diagrams">Diagrams</h2>
+<p>Three approved Phase-C diagrams accompany the catalogue: Conceptual Data Diagram <code>01a2ab4a-5699-7fa4-8dfc-f8917ac20810</code>, Logical Data Diagram <code>01a2ab4b-27c4-7afa-960a-12ba0952b854</code>, and Data Dissemination Diagram <code>01a2ab4a-be73-7b34-a93d-b22f40e467ea</code> (all <code>approved</code>, <code>artifact_version: 1</code>, c/hld, reviewed 2026-12-25). They are <code>model_binding: unbacked</code>; no model binding is claimed.</p>
+<h2 id="boundaries">Boundaries</h2>
+<p>No second store, no replacement of the record database, no application-service ownership. The design is read by the Phase-G compliance review once a delivery contract is approved; that review does not yet exist (<code>architecture.reviews_list</code> is empty).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-DATA/architecture-design.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

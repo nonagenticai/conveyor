@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRINCIPLES — Definition of Done · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRINCIPLES/definition-of-done.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-principles--definition-of-done">ARCH-PRINCIPLES — Definition of Done</h1>
+<p>One row per scenario of <code>acceptance/programme/ARCH-PRINCIPLES.toml</code>, with the command and the recorded result. The receipt <code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code> records all four <code>status: passed</code>, <code>exit: 0</code> (its <code>source_sha</code> and <code>recorded_at</code> are the receipt's own fields); the proof harness exits 0 at HEAD through ARCM.2/ARCP.2.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario (@verify)</th>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARCHPRINCIPLES.1 — PF-1 v5 catalogue agrees with snapshot and SPEC §3</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.1</code></td>
+<td>passed, exit 0</td>
+</tr>
+<tr>
+<td>ARCHPRINCIPLES.2 — every AP-01…AP-33 entry derived and realized</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.2</code></td>
+<td>passed, exit 0</td>
+</tr>
+<tr>
+<td>ARCHPRINCIPLES.3 — distinct approver decides the artefact gate</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.3</code></td>
+<td>passed, exit 0</td>
+</tr>
+<tr>
+<td>ARCHPRINCIPLES.4 — validated trace link to the operational record</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.4</code></td>
+<td>passed, exit 0</td>
+</tr>
+</tbody>
+</table>
+<h2 id="manifest-gate-checks--state-on-the-live-record">Manifest gate checks — state on the live record</h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ARCH-PRINCIPLES-project</code></td>
+<td>project row recorded, <code>active</code> (<code>projects.get</code>)</td>
+</tr>
+<tr>
+<td><code>ARCH-PRINCIPLES-baseline</code></td>
+<td><strong>not met</strong> — no approved scope baseline (<code>pm.get</code> <code>baselines: []</code>)</td>
+</tr>
+<tr>
+<td><code>ARCH-PRINCIPLES-contract</code></td>
+<td><strong>not met</strong> — no approved delivery contract; draft SoAW <code>01a2b65a-…</code> (<code>approval_id: null</code>)</td>
+</tr>
+<tr>
+<td><code>ARCH-PRINCIPLES-review</code></td>
+<td><strong>not met</strong> — no Phase-G review (<code>architecture.reviews_list</code> <code>[]</code>)</td>
+</tr>
+<tr>
+<td><code>ARCH-PRINCIPLES-waivers</code></td>
+<td>no waiver recorded</td>
+</tr>
+<tr>
+<td><code>ARCH-PRINCIPLES-pi-cadence</code></td>
+<td>not evidenced in the live record read for this pack</td>
+</tr>
+<tr>
+<td><code>ARCH-PRINCIPLES-wsjf</code></td>
+<td><strong>not met</strong> — live WBS nodes carry zero WSJF inputs (<code>wbs.list</code>)</td>
+</tr>
+<tr>
+<td><code>ARCH-PRINCIPLES-demo-credits</code></td>
+<td>not evidenced in the live record read for this pack</td>
+</tr>
+<tr>
+<td><code>ARCH-PRINCIPLES-product</code></td>
+<td>no open P0 product finding recorded in the live record read for this pack</td>
+</tr>
+<tr>
+<td><code>ARCH-PRINCIPLES-artefact-standard</code></td>
+<td>mandatory artefacts exist: principles catalogue approved; two diagrams approved</td>
+</tr>
+<tr>
+<td><code>ARCH-PRINCIPLES-rework</code></td>
+<td>no unresolved rework package recorded in the live record read for this pack</td>
+</tr>
+<tr>
+<td><code>ARCH-PRINCIPLES-scope-coverage</code></td>
+<td>manifest scope map covers RQ-04, RQ-06 and the 18 outputs; receipt binds the scenarios</td>
+</tr>
+</tbody>
+</table>
+<h2 id="project-level-dod">Project-level DoD</h2>
+<p>The project-level Definition of Done is <strong>not met</strong>: the delivery record has no approved scope baseline, no approved delivery contract, no Phase-G compliance review and no accepted WBS. The tracked open work-package anchors are #3873 (WP0), #3874 (WP1) and #3875 (WP2).</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Manifest: <code>acceptance/programme/ARCH-PRINCIPLES.toml</code></li>
+<li>Receipt: <code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code></li>
+<li>Evidence: <code>docs/plans/ARCH-PRINCIPLES/evidence.md</code></li>
+<li>Closure review: <code>docs/plans/ARCH-PRINCIPLES/closure-review.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRINCIPLES/definition-of-done.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

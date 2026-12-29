@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRINCIPLES — Delivery contract · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRINCIPLES/delivery-contract.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-principles--delivery-contract">ARCH-PRINCIPLES — Delivery contract</h1>
+<blockquote>
+<p>Draft prepared from the live record. <strong>No live delivery contract exists yet</strong>: <code>architecture.contracts_list</code> returns one row only, the draft <code>statement_of_architecture_work</code> <code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code> (<code>approval_id: null</code>). This document states the commitment the delivery is read against; the live <code>delivery_contract</code> row, Board decision and distinct-approver approval are to record through the work-package anchor #3873.</p>
+</blockquote>
+<h2 id="1-record-and-assignment">1. Record and assignment</h2>
+<p><strong>Live project.</strong> <code>development_projects</code> row <code>01a29282-42d1-725f-b781-b520b50b6b6b</code> — key <code>ARCH-PRINCIPLES</code>, status <code>active</code>, version 4, tranche 0, ADM phase <code>preliminary</code>, <code>measured_status</code> <code>proposed</code>, capability C-19, requirements RQ-04 and RQ-06.</p>
+<p><strong>Assignment.</strong> This contract derives from the ARCH-PRINCIPLES Statement of Architecture Work (<code>docs/plans/ARCH-PRINCIPLES/statement-of-architecture-work.md</code>; live contract request <code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code>, draft) and from the manifest gate (<code>acceptance/programme/ARCH-PRINCIPLES.toml</code>). It commits the delivery to the four acceptance scenarios and to the three work packages anchored at #3873, #3874 and #3875.</p>
+<h2 id="2-delivery-commitments">2. Delivery commitments</h2>
+<h3 id="21-the-project-gate">2.1 The project gate</h3>
+<p>The project is accepted when the manifest gate holds: "PF-1 v5 is the adopted principles catalogue (AP-01…AP-33) with a derivation and a realization for every principle, and a gate cannot be decided by the principal that requested it".</p>
+<h3 id="22-the-scenarios">2.2 The scenarios</h3>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Commitment</th>
+<th>Proof</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARCHPRINCIPLES.1</td>
+<td>the adopted principles catalogue is PF-1 v5 (AP-01…AP-33); snapshot, SPEC §3 and the artefact agree</td>
+<td><code>arch_pf1_v5.sh PU1.1</code></td>
+</tr>
+<tr>
+<td>ARCHPRINCIPLES.2</td>
+<td>every AP-01…AP-33 entry has a derivation edge and an existing realization path</td>
+<td><code>arch_principles_derivation.sh PU3.1</code></td>
+</tr>
+<tr>
+<td>ARCHPRINCIPLES.3</td>
+<td>dual control: a distinct approver decides the artefact gate the requester opened</td>
+<td><code>crates/actions/tests/architecture_artifact_approval.rs::a_distinct_approver_approves_the_artefact</code></td>
+</tr>
+<tr>
+<td>ARCHPRINCIPLES.4</td>
+<td>a model element carries a validated trace link to the operational record it governs</td>
+<td><code>arch_trace_ends.sh CU2.1</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="23-the-work-packages-a3-plan-nodes">2.3 The work packages (A3 plan nodes)</h3>
+<ul>
+<li><strong>WP0 #3873</strong> — <code>71698e8a-99bd-5a04-bd9b-f84d7def3e99</code> architecture contract and scope baseline: records the approved scope baseline and delivery contract, and the 18 declared outputs.</li>
+<li><strong>WP1 #3874</strong> — <code>3c1bb130-52d0-52fc-949e-c2232956ec78</code> Requirements Catalog types and trace links (RQ-04): the trace-link work behind ARCHPRINCIPLES.2 and ARCHPRINCIPLES.4.</li>
+<li><strong>WP2 #3875</strong> — <code>1676f572-7613-55ae-8a13-6ee9cf522c5a</code> Dual control on gates (RQ-06): the distinct-approver gate behind ARCHPRINCIPLES.3.</li>
+</ul>
+<h3 id="24-evidence">2.4 Evidence</h3>
+<p>Evidence is <code>docs/plans/ARCH-PRINCIPLES/evidence.md</code> and the receipt <code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code> (schema <code>scenario-runs/v1</code>, source sha <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>, recorded 2026-12-28T07:19:36Z). A row is written only from a real run; the four scenarios each record <code>status: passed</code>, <code>exit: 0</code>.</p>
+<h2 id="3-delivery-method">3. Delivery method</h2>
+<ul>
+<li>One work package = one anchor issue = one branch <code>wp/ARCH-PRINCIPLES-&lt;wp8&gt;-&lt;slug&gt;</code> = exactly one non-draft PR (ADR 0043); task issues nest under the anchor and never get their own PR.</li>
+<li>Work in a worktree; never commit in the shared root checkout.</li>
+<li>Local gate: <code>bash scripts/ci/gate-affected.sh</code> green at the exact head before the PR opens.</li>
+<li>CI budget: one <code>ci-public</code> PR run, one <code>merge_group</code> run, at most one fix run after a red.</li>
+<li>No local Rust compile; <code>preflight.yml</code> / CI is the compile and test verdict.</li>
+<li>Separation of duties: the builder never certifies its own gate; the Board approves the contract through a distinct approver.</li>
+</ul>
+<h2 id="4-compliance-method">4. Compliance method</h2>
+<ol type="1">
+<li>The Phase-G review reads the live delivery contract, not the SoAW.</li>
+<li>Exactly one level per delivery project from the closed set (<code>irrelevant</code>, <code>consistent</code>, <code>compliant</code>, <code>conformant</code>, <code>fully_conformant</code>, <code>non_conformant</code>).</li>
+<li>Each commitment is measured against cited evidence; a clause without evidence is a finding.</li>
+<li>A deviation is a waiver with an accepting owner and reassessment date; no session records an owner or verdict on the owner's behalf.</li>
+<li>The live review row and verdict are to record; this draft claims no verdict.</li>
+</ol>
+<h2 id="5-definition-of-done">5. Definition of done</h2>
+<p><code>docs/plans/ARCH-PRINCIPLES/definition-of-done.md</code>: one row per scenario with the command and the result. A unit is done only when its DoD rows are green on a real run.</p>
+<h2 id="6-change-rule">6. Change rule</h2>
+<p>A scope change is a change request plus a new contract version (<code>change-control.md</code>); the approved body is immutable and a new version re-opens its gate.</p>
+<h2 id="7-not-claimed">7. Not claimed</h2>
+<ul>
+<li>No live delivery contract, Board decision, approval, scope baseline, Phase-G verdict or closure.</li>
+<li>No claim that the project is closed or that the WBS is accepted.</li>
+<li>The author does not certify this contract.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li>SoAW: <code>docs/plans/ARCH-PRINCIPLES/statement-of-architecture-work.md</code>; contract request <code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code></li>
+<li>Acceptance manifest: <code>acceptance/programme/ARCH-PRINCIPLES.toml</code></li>
+<li>Evidence: <code>docs/plans/ARCH-PRINCIPLES/evidence.md</code>; <code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code></li>
+<li>Work-package anchors: #3873, #3874, #3875 (open)</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRINCIPLES/delivery-contract.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

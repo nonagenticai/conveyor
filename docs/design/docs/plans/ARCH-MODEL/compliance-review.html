@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-MODEL — Phase-G compliance review (prepared, not recorded) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-MODEL/compliance-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-model--phase-g-compliance-review-prepared-not-recorded">ARCH-MODEL — Phase-G compliance review (prepared, not recorded)</h1>
+<blockquote>
+<p><strong>No live compliance review exists.</strong> <code>architecture.reviews_list</code> for <code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code> returns <code>items: []</code> (read 2026-12-28). This document is the prepared review; it records no level, no reviewer and no approval. The level is determined only when a live review row is recorded against a live, approved delivery contract.</p>
+</blockquote>
+<h2 id="1-subject">1. Subject</h2>
+<p>The Phase-G compliance review's subject is a <strong>live delivery contract</strong> for the project. None exists: <code>architecture.contracts_list</code> returns one contract, the draft <code>statement_of_architecture_work</code> <code>01a2b65a-a979-74f9-9901-3c96b2186b61</code> (<code>approval_id: null</code>, <code>approved_at: null</code>, <code>approved_by: null</code>). The contract body names the compliance gate: <code>artefact: compliance_review</code>, <code>phase: g</code>, <code>gate: null</code>, <code>status: pending-baseline (A4)</code>.</p>
+<ul>
+<li><strong>Not the subject:</strong> the Statement of Architecture Work (<code>docs/plans/ARCH-MODEL/statement-of-architecture-work.md</code>).</li>
+<li><strong>Live project:</strong> <code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code> — ARCH-MODEL, active, version 4, tranche 0, ADM phase <code>a</code>, plateau <code>psa</code>, <code>measured_status: proposed</code>.</li>
+<li><strong>Precondition:</strong> a live, approved delivery contract and an approved scope baseline. Both are absent (<code>baselines.list</code> → <code>items: []</code>).</li>
+</ul>
+<h2 id="2-evidence-to-assemble">2. Evidence to assemble</h2>
+<table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>State (read 2026-12-28)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Acceptance manifest <code>acceptance/programme/ARCH-MODEL.toml</code></td>
+<td>present: 12 gate checks, 6 scenarios ARCHMODEL.1–6, scope map</td>
+</tr>
+<tr>
+<td>Scenario receipt <code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code></td>
+<td>present: six runs passed, exit 0, source_sha <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>; ARCP.2 digests match HEAD</td>
+</tr>
+<tr>
+<td>Proof harness <code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code></td>
+<td>present; ARCHMODEL.1–6 bound to six canonical harnesses</td>
+</tr>
+<tr>
+<td>Programme model mirror <code>docs/architecture/programme/manifest.json</code></td>
+<td>present: <code>status: published</code>, <code>content_hash: 2bceed08…f4308</code></td>
+</tr>
+<tr>
+<td>Approved scope baseline</td>
+<td>absent — <code>baselines.list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>Approved delivery contract</td>
+<td>absent — only the draft SoAW <code>01a2b65a-…</code></td>
+</tr>
+<tr>
+<td>Approved <code>architecture_artifact</code> rows (4 mandatory types)</td>
+<td>absent — <code>architecture.artifacts_list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>Phase-G review row</td>
+<td>absent — <code>architecture.reviews_list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>Waivers</td>
+<td>absent — <code>architecture.waivers_list</code> → <code>items: []</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-evidence-table">3. Evidence table</h2>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Live id</th>
+<th>Status</th>
+<th>Evidence ref</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARCH-MODEL-A0 project-brief</td>
+<td>not recorded</td>
+<td>draft</td>
+<td><code>docs/plans/ARCH-MODEL/project-brief.md</code></td>
+</tr>
+<tr>
+<td>ARCH-MODEL-A1 evidence</td>
+<td>not recorded</td>
+<td>prepared</td>
+<td><code>docs/plans/ARCH-MODEL/evidence.md</code></td>
+</tr>
+<tr>
+<td>ARCH-MODEL-A2 inception-analysis</td>
+<td>not recorded</td>
+<td>draft</td>
+<td><code>docs/plans/ARCH-MODEL/inception-analysis.md</code></td>
+</tr>
+<tr>
+<td>ARCH-MODEL-A3 architecture-analysis</td>
+<td>not recorded</td>
+<td>draft</td>
+<td><code>docs/plans/ARCH-MODEL/architecture-analysis.md</code></td>
+</tr>
+<tr>
+<td>ARCH-MODEL-A4 architecture-design</td>
+<td>not recorded</td>
+<td>draft</td>
+<td><code>docs/plans/ARCH-MODEL/architecture-design.md</code></td>
+</tr>
+<tr>
+<td>ARCH-MODEL-A5 architecture-artifact</td>
+<td>not recorded</td>
+<td>draft</td>
+<td><code>docs/plans/ARCH-MODEL/artifact-register.md</code></td>
+</tr>
+<tr>
+<td>ARCH-MODEL-A6 statement-of-architecture-work</td>
+<td><code>01a2b65a-a979-74f9-9901-3c96b2186b61</code> (draft)</td>
+<td>draft</td>
+<td><code>docs/plans/ARCH-MODEL/statement-of-architecture-work.md</code></td>
+</tr>
+<tr>
+<td>ARCH-MODEL-A7 delivery-contract</td>
+<td>not recorded</td>
+<td>draft</td>
+<td><code>docs/plans/ARCH-MODEL/delivery-contract.md</code></td>
+</tr>
+<tr>
+<td>ARCH-MODEL-A8 compliance-review</td>
+<td>not recorded</td>
+<td>prepared</td>
+<td>this file</td>
+</tr>
+<tr>
+<td>ARCH-MODEL-A9 project-wbs</td>
+<td>not recorded</td>
+<td>draft</td>
+<td><code>docs/plans/ARCH-MODEL/project-wbs-baseline-registers.md</code></td>
+</tr>
+<tr>
+<td>ARCH-MODEL-A10 project-baseline</td>
+<td>not recorded</td>
+<td>draft</td>
+<td>same file (baseline)</td>
+</tr>
+<tr>
+<td>ARCH-MODEL-A11 project-registers</td>
+<td>not recorded</td>
+<td>draft</td>
+<td>same file + <code>artifact-register.md</code></td>
+</tr>
+<tr>
+<td>ARCH-MODEL-A12 change-control</td>
+<td>not recorded</td>
+<td>draft</td>
+<td><code>docs/plans/ARCH-MODEL/change-control.md</code></td>
+</tr>
+<tr>
+<td>ARCH-MODEL-A13–A16 user-stories … definition-of-done</td>
+<td>not recorded</td>
+<td>draft / prepared</td>
+<td><code>docs/plans/ARCH-MODEL/user-stories.md</code>, <code>acceptance-criteria.md</code>, <code>definition-of-ready.md</code>, <code>definition-of-done.md</code></td>
+</tr>
+<tr>
+<td>ARCH-MODEL-A17 closure-review</td>
+<td>not recorded</td>
+<td>prepared</td>
+<td><code>docs/plans/ARCH-MODEL/closure-review.md</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-review-method--not-executed">4. Review method — not executed</h2>
+<p>The review cannot be executed until a live delivery contract and an approved scope baseline exist. What is measurable now: the six acceptance scenarios pass offline at HEAD and the receipt binds the manifest and harness digests (ARCP.2 passes). What is not measurable: the live-record checks of the manifest (project_baseline, contract, review, pi_cadence, wsjf, demo_credits, product_findings, artefact_standard, rework_resolution).</p>
+<h2 id="5-level-determination">5. Level determination</h2>
+<p><strong>None determined.</strong> No <code>architecture_compliance_review</code> row exists. No level from the closed set (<code>irrelevant</code>, <code>consistent</code>, <code>compliant</code>, <code>conformant</code>, <code>fully_conformant</code>, <code>non_conformant</code>) is claimed here.</p>
+<h2 id="6-what-this-document-does-not-decide">6. What this document does not decide</h2>
+<ul>
+<li>No waiver is requested or accepted.</li>
+<li>No owner, SRO or Board signature is claimed.</li>
+<li>No closure: this review informs <code>closure-review.md</code>, which records the open anchors #3868, #3869, #3870.</li>
+</ul>
+<h2 id="7-sign-off">7. Sign-off</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Act</th>
+<th>Decision</th>
+<th>Date</th>
+<th>Live reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>programme-architect (preparer)</td>
+<td>prepared this review and the evidence list</td>
+<td>prepared</td>
+<td>not recorded</td>
+<td>none — review row absent</td>
+</tr>
+<tr>
+<td>Board (reviewer)</td>
+<td>reviewed the artefact set and determined a level</td>
+<td>not recorded</td>
+<td>not recorded</td>
+<td><code>architecture.reviews_list</code> → <code>items: []</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-links">8. Links</h2>
+<ul>
+<li>Register: <code>docs/plans/ARCH-MODEL/artifact-register.md</code></li>
+<li>Delivery contract: <code>docs/plans/ARCH-MODEL/delivery-contract.md</code></li>
+<li>Evidence: <code>docs/plans/ARCH-MODEL/evidence.md</code></li>
+<li>Closure review: <code>docs/plans/ARCH-MODEL/closure-review.md</code></li>
+<li>Anchors: #3868, #3869, #3870</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-MODEL/compliance-review.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

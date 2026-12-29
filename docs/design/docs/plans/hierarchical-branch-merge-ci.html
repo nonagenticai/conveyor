@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Hierarchical branch/merge CI — tranche branch, project branch, work-package PR, task commits · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/hierarchical-branch-merge-ci.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="hierarchical-branchmerge-ci--tranche-branch-project-branch-work-package-pr-task-commits">Hierarchical branch/merge CI — tranche branch, project branch, work-package PR, task commits</h1>
+<p><strong>Status:</strong> proposed design supporting ADR <code>0044-hierarchical-branch-merge-ci.md</code> · Date: 2026-12-27 · Issue: #4184 · Owner direction: 2026-12-27.</p>
+<p>This document is the design evidence for ADR 0044. It defines the branch topology, the roll-up ladder and what "completed unit of work" means at each level, the order of execution within a tranche and a project, the CI plan per level, how "PR as commit" is prevented, how the model interacts with the existing ADR 0043 rules and the exact changes the workflow and hook files need. The pure resolver <code>scripts/ci/branch_model.py</code> and its harness <code>scripts/ci/tests/branch_model.sh</code> (BM.1–BM.8) implement and prove the machine-checkable parts.</p>
+<h2 id="1-context-measured-2026-12-2627">1. Context (measured 2026-12-26..27)</h2>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th style="text-align: right;">Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ci-public</code> runs 2026-12-22..26</td>
+<td style="text-align: right;">1,138 (682 pull_request, 288 merge_group, 156 push, 12 dispatch)</td>
+<td>ADR 0043 § Context</td>
+</tr>
+<tr>
+<td>Workflow-minutes / 182 merged PRs</td>
+<td style="text-align: right;">62,073 (≈ 341 per merge)</td>
+<td>ADR 0043 § Context</td>
+</tr>
+<tr>
+<td>PR created → merged</td>
+<td style="text-align: right;">median 3.0 h, p90 12.2 h, max 52.1 h</td>
+<td>ADR 0043 § Context</td>
+</tr>
+<tr>
+<td>PR branches running <code>ci-public</code> more than once</td>
+<td style="text-align: right;">129 of 262 (49.2%)</td>
+<td>ADR 0043 § Context</td>
+</tr>
+<tr>
+<td>A3 plan tranches / projects / work packages</td>
+<td style="text-align: right;">14 / 80 / 294</td>
+<td><code>docs/plans/architecture/a3-remediation-plan.json</code></td>
+</tr>
+<tr>
+<td>A3 typed <code>needs</code> edges (WBS / project)</td>
+<td style="text-align: right;">3,155 / 203</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Live required contexts on <code>main</code></td>
+<td style="text-align: right;">nine (<code>no-private-refs</code>, <code>image</code>, <code>secret-scan</code>, <code>service-image</code>, <code>walk-gate</code>, <code>web-gate</code>, <code>design-pack</code>, <code>checks-fast</code>, <code>checks</code>)</td>
+<td>classic protection, verified 2026-12-27</td>
+</tr>
+<tr>
+<td>Live <code>main</code> ruleset</td>
+<td style="text-align: right;">27178695 <code>merge_queue</code>, ALLGREEN/build-3 (HEADGREEN/build-1 target)</td>
+<td>ADR 0043 decision 5</td>
+</tr>
+<tr>
+<td>Repo merge methods</td>
+<td style="text-align: right;">squash + rebase allowed, merge commit disallowed, auto-merge allowed</td>
+<td><code>repos/nonagenticai/conveyor</code> settings, 2026-12-27</td>
+</tr>
+</tbody>
+</table>
+<p>ADR 0043 made a work package one PR and a task a commit, but every work-package PR still targets <code>main</code> and waits in the single main merge queue behind unrelated projects. The owner direction of 2026-12-27 moves the integration points down a level: a tranche is a long-living branch, a project is a long-living branch under it, and a work package is one PR into its project branch.</p>
+<h2 id="2-branch-topology">2. Branch topology</h2>
+<pre><code>main                                      receives completed tranches only (merge queue)
+└── tranche/&lt;n&gt;-&lt;slug&gt;                    long-living; one per tranche (n = tranche number)
+    └── project/&lt;KEY&gt;                     long-living; one per project (KEY = project key)
+        └── wp/&lt;project-key&gt;-&lt;wp8&gt;-&lt;slug&gt; one PR into project/&lt;KEY&gt;; tasks are commits</code></pre>
+<table>
+<thead>
+<tr>
+<th>Branch</th>
+<th>Shape (regex)</th>
+<th>Cut from / base</th>
+<th>PR target</th>
+<th>Lifetime</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>main</code></td>
+<td><code>main</code></td>
+<td>—</td>
+<td>—</td>
+<td>permanent</td>
+</tr>
+<tr>
+<td>tranche</td>
+<td><code>^tranche/(?P&lt;number&gt;\d+)-(?P&lt;slug&gt;[a-z0-9][a-z0-9-]*)$</code></td>
+<td><code>main</code> when the tranche is the unique authorised active tranche (or being assembled for its final merge)</td>
+<td><code>main</code></td>
+<td>the tranche</td>
+</tr>
+<tr>
+<td>project</td>
+<td><code>^project/(?P&lt;key&gt;[A-Za-z0-9][A-Za-z0-9._-]*)$</code></td>
+<td>the tranche branch of the project's tranche in the programme record</td>
+<td>its tranche branch</td>
+<td>the project</td>
+</tr>
+<tr>
+<td>work package</td>
+<td><code>^wp/(?P&lt;project&gt;[A-Za-z0-9][A-Za-z0-9._-]*)-(?P&lt;wp8&gt;[0-9a-f]{8})-(?P&lt;slug&gt;[a-z0-9][a-z0-9-]*)$</code> (ADR 0043)</td>
+<td><code>project/&lt;KEY&gt;</code></td>
+<td><code>project/&lt;KEY&gt;</code> (never <code>main</code>)</td>
+<td>one PR</td>
+</tr>
+<tr>
+<td>legacy issue</td>
+<td><code>^issue/(?P&lt;issue&gt;\d+)-(?P&lt;slug&gt;.+)$</code></td>
+<td><code>main</code></td>
+<td><code>main</code></td>
+<td>grandfathered in-flight</td>
+</tr>
+<tr>
+<td>task</td>
+<td><code>^tasks?/</code></td>
+<td>—</td>
+<td>—</td>
+<td><strong>refused</strong> (<code>task_branch_forbidden</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Rules (<code>scripts/ci/branch_model.py:parse_branch,expected_base,pr_target_gaps,target_verdict</code>):</p>
+<ul>
+<li>A <code>wp/...</code> head must target <code>project/&lt;project-key&gt;</code> (<code>wrong_base</code> if it targets <code>main</code> or another project).</li>
+<li>A <code>project/&lt;KEY&gt;</code> head must target a <code>tranche/&lt;n&gt;-...</code> branch whose number equals the project's tranche in the programme record (<code>project_tranche_mismatch</code>); without a record only the shape is checked.</li>
+<li>A <code>tranche/&lt;n&gt;-&lt;slug&gt;</code> head must target <code>main</code> (<code>wrong_base</code> otherwise).</li>
+<li>A legacy <code>issue/&lt;n&gt;-&lt;slug&gt;</code> head targets <code>main</code> (unchanged).</li>
+<li>A <code>task/...</code> head is refused <code>task_branch_forbidden</code>; an unknown shape is refused <code>unknown_branch_shape</code>.</li>
+<li><code>expected_base(head, record)</code> names the required base for tooling and tests.</li>
+</ul>
+<p>Branches are created by the delivery session that owns the roll-up (the project branch when the project is admitted, the tranche branch when the tranche is admitted); they are never created by a task. The programme record (<code>docs/design/data/**</code>, the A3 plan) is the authority for which tranche a project belongs to and which tranche is active — not the branch name.</p>
+<h2 id="3-the-roll-up-ladder-and-its-acceptance">3. The roll-up ladder and its acceptance</h2>
+<pre><code>task  --commit on wp/...--&gt;  work package  --PR merged into project/&lt;KEY&gt;--&gt;  accepted WP
+      --all scoped WPs accepted--&gt;  project complete  --roll-up PR into tranche/&lt;n&gt;-...--&gt;  tranche branch
+      --all projects + tranche deps complete--&gt;  tranche complete  --roll-up PR into main--&gt;  main</code></pre>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>"Completed unit of work" means</th>
+<th>Gate that proves it</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Task</td>
+<td>a commit on the work-package branch (or a nested <code>task</code> issue closed by the WP PR)</td>
+<td>local <code>scripts/ci/gate-affected.sh</code> at the commit; <code>preflight.yml</code> compile loop on the <code>wp/**</code> push</td>
+<td>commit SHA; no CI verdict of its own</td>
+</tr>
+<tr>
+<td>Work package</td>
+<td>one PR merged into <code>project/&lt;KEY&gt;</code></td>
+<td><code>ci-public</code> pull_request suite green at the head; work-package PR contract (ADR 0043); per-scenario <code>@verify</code> attestation at the merge SHA; <code>work_package_acceptance/v1</code> recorded</td>
+<td>PR number + merge SHA + per-scenario receipts (ADR 0043)</td>
+</tr>
+<tr>
+<td>Project</td>
+<td>every work package in the project's scope is <code>accepted</code>: the accepted scope baseline when present, else all its WBS work packages</td>
+<td><code>branch_model.py:project_rollup_gaps</code> is empty (<code>project_incomplete</code>, <code>project_no_work_packages</code> otherwise); roll-up PR body carries <code>Rolls-up: project &lt;KEY&gt;</code></td>
+<td>roll-up PR merged into the tranche branch; project board shows <code>Accepted</code></td>
+</tr>
+<tr>
+<td>Tranche</td>
+<td>every project of the tranche is complete and every <code>depends_on_tranches</code> prerequisite is complete</td>
+<td><code>branch_model.py:tranche_rollup_gaps</code> is empty (<code>tranche_incomplete</code>, <code>tranche_dependency_open</code>, <code>tranche_dependency_missing</code>); tranche exit gate (<code>scripts/check-tranche-exit.py</code>); roll-up PR body carries <code>Rolls-up: tranche &lt;n&gt;</code></td>
+<td>tranche→main PR merged; main receives the tranche</td>
+</tr>
+<tr>
+<td>Main</td>
+<td>a completed tranche has landed</td>
+<td>main ruleset: nine required contexts + merge queue (<code>merge_group</code> validation) + push-main validation</td>
+<td>merge SHA on <code>main</code></td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Roll-up PR body marker.</strong> A roll-up PR (project→tranche or tranche→main) is not a unit PR and carries no <code>Closes #&lt;unit&gt;</code>; it carries <code>Rolls-up: project &lt;KEY&gt;</code> or <code>Rolls-up: tranche &lt;n&gt;</code>. <code>branch_model.py:rollup_marker,rollup_marker_gaps</code> reads and checks it (<code>rollup_marker_missing</code> when absent or mismatched).</li>
+<li><strong>Work-package acceptance</strong> keeps ADR 0043's rule: <code>wbs.update status=accepted</code> requires the typed <code>work_package_acceptance/v1</code> record naming the merged PR and merge SHA plus a passing receipt for every scenario <code>@verify</code> id at that SHA. The roll-up ladder reads <code>accepted</code> WPs from the record (<code>wbs_nodes</code> status) or an explicit override in tests.</li>
+<li><strong>Scope.</strong> A project's scope for completeness is its accepted scope baseline (<code>project_baselines</code> kind <code>scope</code>, approved, frozen, distinct taker) when present; a work package outside the baseline does not block the project roll-up. Without a baseline every WBS work package of the project counts; a project with no work package cannot prove completeness (<code>project_no_work_packages</code>).</li>
+<li><strong>The single final feedback.</strong> <code>main</code> only receives completed tranches (at most 14 merges in the A3 plan instead of 294 work-package merges). Integration is proven progressively on the project branch (per WP) and the tranche branch (per project); the delay of the final <code>main</code> feedback is accepted by the owner direction.</li>
+</ul>
+<h2 id="4-order-of-execution-within-a-tranche-and-a-project">4. Order of execution within a tranche and a project</h2>
+<p>The order is <strong>derived from the programme record</strong>, never maintained in a branch:</p>
+<ul>
+<li><strong>Work packages within a project:</strong> <code>wbs_dependencies</code> edges of kind <code>needs</code> (<code>from</code> depends on <code>to</code>; <code>scripts/ci/work_package_lineage.py:wp_needs_edges</code>, 3,155 edges in A3). A work package is ready when every <code>needs</code> prerequisite is <code>accepted</code>; <code>branch_model.py:ready_work_packages</code> returns <code>{ready, blocked}</code> (a blocked WP names its <code>waiting_on</code> ids); <code>topological_order</code> returns a deterministic Kahn order (tie-break: position, then id) and flags a cycle.</li>
+<li><strong>Projects within a tranche:</strong> project-level <code>needs</code> edges (<code>dependencies.edges</code> in the A3 plan, 203 edges; <code>projects[].meta.depends_on</code> as a fallback; <code>branch_model.py:project_needs</code>). A project is admitted when it is in the unique active tranche (when the sequencing gate is in force: exactly one tranche in state <code>authorised</code>/<code>in_review</code>, ADR 0043 / <code>sequencing.py</code>) and every prerequisite project is complete (<code>project_dependency_open</code>, <code>project_dependency_missing</code>, <code>sequencing_tranche</code>).</li>
+<li><strong>Tranches:</strong> <code>depends_on_tranches</code> on the tranche row (A3 plan: tranche n depends on the earlier tranches listed). <code>branch_model.py:tranche_order_gaps</code> refuses a tranche that is not the active one (<code>tranche_not_active</code>) or whose prerequisite tranche is not complete (<code>tranche_dependency_open</code>). <code>tranche_rollup_gaps</code> enforces the same dependency at roll-up.</li>
+</ul>
+<p><strong>Parallelism rules.</strong></p>
+<ul>
+<li>Within a project, every ready work package (no unmet <code>needs</code>) may be in flight at once; the <code>needs</code> graph is the only ordering authority. Two WPs that do not depend on each other may be worked in parallel; the project branch accepts their PRs in any order.</li>
+<li>Across projects in the same tranche, projects whose project-level <code>needs</code> are complete may be in flight in parallel on their own project branches; their roll-ups into the tranche branch are independent.</li>
+<li>Across tranches, only the unique authorised active tranche (when one is in force) may have branches and work; a tranche whose <code>depends_on_tranches</code> are not complete is refused.</li>
+<li>The global WIP cap and file-disjointness rules (<code>scripts/ci/wip.py</code>, <code>block-over-cap-lane.py</code>, <code>block-duplicate-pr.py</code>) still bound how many lanes run at once.</li>
+</ul>
+<p><strong>How the order is maintained.</strong></p>
+<ul>
+<li>Authority: the programme record — <code>docs/design/data/msp.json</code> / <code>programme.json</code> (generated snapshot) and <code>docs/plans/architecture/a3-remediation-plan.json</code> (A3 re-baseline: tranches, projects, WBS, 3,155 <code>needs</code> edges, 203 project edges). <code>scripts/ci/sequencing.py</code> loads the record; <code>branch_model.py</code> derives the order from it.</li>
+<li>Who updates it: the programme manager / architecture board through the governed record write (<code>scripts/programme-record.py</code> / <code>wbs.update</code> / <code>project_baselines</code>), at the A4 re-baseline or a change-control decision — never a session editing an order in a branch.</li>
+<li>What changes an edge: a re-baseline decision (A4) or a typed change record; the edge change is a record write with the change-control gate, after which the derived order (and the ready lists) change automatically. A session that believes an edge is wrong reports it; it does not bypass the order (the sequencing gate refuses out-of-order work).</li>
+<li>Commands: <code>python3 scripts/ci/branch_model.py order --record &lt;path&gt; --project &lt;KEY&gt;</code> prints the ready/blocked work packages, the topological order and the order gaps; <code>--tranche &lt;n&gt;</code> prints the tranche order gaps.</li>
+</ul>
+<h2 id="5-ci-per-level">5. CI per level</h2>
+<p><code>scripts/ci/branch_model.py:ci_plan(head, event)</code> and <code>merge_policy(head)</code> encode the table; the harness BM.7 asserts it.</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Event</th>
+<th>What runs</th>
+<th>Required contexts</th>
+<th>Budget</th>
+<th>Merge</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Task commit on <code>wp/**</code></td>
+<td>push to the branch (before the PR opens)</td>
+<td><code>preflight.yml</code> only: <code>fmt</code> + <code>lint</code>, no tests, no images</td>
+<td>none (no required status)</td>
+<td><strong>free</strong>, not counted</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Work package</td>
+<td><code>pull_request</code> → <code>project/&lt;KEY&gt;</code></td>
+<td><code>ci-public.yml</code> <code>pull_request</code> suite (<code>classify</code>, <code>checks-early</code>, <code>checks-fast</code>, affected <code>checks-shard</code>, <code>checks-doc</code>, <code>policy</code> incl. DCO, <code>design-pack</code>, <code>secret-scan</code>, <code>no-private-refs</code>, <code>pr-contract</code>, <code>scenario-attest</code>; <code>web</code>/<code>walk</code> path-gated)</td>
+<td>the nine main contexts</td>
+<td><strong>1 PR run + at most 1 fix run</strong></td>
+<td>squash; <strong>no merge queue</strong>; strict up-to-date; the PR run validates the merged tree</td>
+</tr>
+<tr>
+<td>Work package merge</td>
+<td>into <code>project/&lt;KEY&gt;</code></td>
+<td>none extra</td>
+<td>—</td>
+<td>0</td>
+<td>squash on green PR (up to date)</td>
+</tr>
+<tr>
+<td>Project roll-up</td>
+<td><code>pull_request</code> <code>project/&lt;KEY&gt;</code> → <code>tranche/&lt;n&gt;-&lt;slug&gt;</code></td>
+<td><code>ci-public.yml</code> <code>pull_request</code> suite + <code>branch-model</code> roll-up check (<code>rollup_verdict</code>)</td>
+<td>nine + <code>branch-model</code></td>
+<td><strong>1 PR run + at most 1 fix run</strong></td>
+<td>squash; no merge queue; strict up-to-date</td>
+</tr>
+<tr>
+<td>Project merge</td>
+<td>into <code>tranche/&lt;n&gt;-&lt;slug&gt;</code></td>
+<td>none extra</td>
+<td>—</td>
+<td>0</td>
+<td>squash on green PR (up to date)</td>
+</tr>
+<tr>
+<td>Tranche roll-up</td>
+<td><code>pull_request</code> <code>tranche/&lt;n&gt;-&lt;slug&gt;</code> → <code>main</code></td>
+<td><code>ci-public.yml</code> <code>pull_request</code> suite + <code>branch-model</code> roll-up check + tranche exit gate</td>
+<td>nine + <code>branch-model</code></td>
+<td><strong>1 PR run + at most 1 fix run</strong></td>
+<td>main merge queue (HEADGREEN/build-1 target), squash</td>
+</tr>
+<tr>
+<td>Tranche merge</td>
+<td><code>merge_group</code> on <code>main</code></td>
+<td>one <code>merge_group</code> validation of the queued tree</td>
+<td>the nine (queue-effective five)</td>
+<td><strong>1 merge_group run</strong></td>
+<td>queue squash onto <code>main</code></td>
+</tr>
+<tr>
+<td>Main</td>
+<td><code>push: main</code></td>
+<td>existing main validation with proven-push skip</td>
+<td>the nine</td>
+<td>1 push run</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>project/**</code>, <code>tranche/**</code></td>
+<td>push</td>
+<td><strong>none</strong> — the branches move only by merged roll-up PRs</td>
+<td>—</td>
+<td>0</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Why this removes waiting and repeated full suites.</strong></p>
+<ul>
+<li>A work-package PR competes only with the work packages of its own project (bounded by the project's <code>needs</code> order), not with every project on <code>main</code>. The main queue only sees one entry per completed tranche.</li>
+<li>The <code>pull_request</code> suite runs on the PR's merge ref (base + head); with a strict up-to-date branch and a squash merge the merged tree equals the validated tree, so no <code>merge_group</code> run is needed below <code>main</code>. That is the difference from ADR 0043's "one PR run + one merge_group run per WP".</li>
+<li>Task commits pay only the free preflight compile loop; no suite runs per commit.</li>
+<li><strong>Supersession:</strong> the <code>pull_request</code> concurrency group is per PR ref with <code>cancel-in-progress</code> (live: #3832/<code>ci-public.yml</code>); a fix push supersedes the previous PR run. <code>push</code>/<code>merge_group</code> runs are never cancelled (existing rule). <code>wp/**</code> is the preflight trigger (#3832 in flight).</li>
+<li><strong>Budget mapping.</strong> Per work package: 1 PR run (+1 fix). Per project: 1 PR run (+1 fix). Per tranche: 1 PR run (+1 fix) + 1 <code>merge_group</code> + 1 push-main. No push run on <code>project/**</code> or <code>tranche/**</code>. A red twice stops the lane (blocked + handoff), never a CI probe.</li>
+<li><strong>Required contexts.</strong> The nine context names are unchanged so <code>ci-public.yml</code>, <code>pr_state.py</code> and <code>merge_proven.py</code> keep working; the ruleset for <code>project/**</code> and <code>tranche/**</code> requires the same nine plus <code>branch-model</code> (a check run emitted by a <code>branch-model</code> job that runs <code>branch_model.py target</code> on every PR and <code>rollup</code> on roll-up PRs). The main ruleset is unchanged.</li>
+</ul>
+<h2 id="6-preventing-pr-as-commit">6. Preventing "PR as commit"</h2>
+<ul>
+<li><strong>A task is a commit on the work-package branch</strong> (or a nested <code>task</code> issue closed by the work-package PR). A <code>task/...</code> branch head is refused <code>task_branch_forbidden</code>; a PR whose body closes a <code>task</code> issue is refused <code>task_pr_forbidden</code> (<code>branch_model.py:task_pr_gaps</code>, and <code>work_package_lineage.py:lineage_verdict</code> for the full contract). A defect or follow-up found mid-flight is another commit on the same branch.</li>
+<li><strong>One PR per work package.</strong> A second PR naming the same <code>wp:&lt;uuid&gt;</code> is refused <code>duplicate_work_package_pr</code> (<code>work_package_lineage.py:multiplicity_gaps</code>).</li>
+<li><strong>The work-package PR is the only PR below the project branch.</strong> Roll-up PRs are the only PRs above it (one per project, one per tranche).</li>
+<li><strong>Session guidance.</strong> <code>docs/plans/03-DELIVERY.md</code> § The PR — exactly one, the <code>issue-deliver</code> and <code>conveyor-ci-flow</code> skills, and <code>CLAUDE.md</code> state: a PR is a unit of delivery (a work package, a project roll-up, a tranche roll-up), never a commit; never open a PR per small change; fix on the same branch. The hooks (<code>block-unissued-pr.py</code>, <code>block-pr-flags.py</code>) enforce the shape at PR creation.</li>
+<li><strong>Measured anti-pattern this prevents:</strong> ADR 0043 measured 40 issues closed by more than one merged PR (41 extra PRs), 29 issues reusing an <code>issue/&lt;n&gt;-*</code> branch prefix for a second PR, and 2.6 <code>ci-public</code> PR runs per branch; every such PR was a commit wearing a PR.</li>
+</ul>
+<h2 id="7-interaction-with-existing-rules-and-the-exact-changes-needed">7. Interaction with existing rules and the exact changes needed</h2>
+<table>
+<thead>
+<tr>
+<th>Existing rule</th>
+<th>Interaction</th>
+<th>Change needed</th>
+<th>File</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ADR 0043 one PR per WP, task = commit</td>
+<td>retained; the WP PR base changes from <code>main</code> to <code>project/&lt;KEY&gt;</code></td>
+<td>target check added; <code>work_package_lineage.py</code> unchanged</td>
+<td><code>scripts/ci/branch_model.py</code> (done); <code>scripts/ci/pr_contract.py</code> (deferred)</td>
+</tr>
+<tr>
+<td>ADR 0043 HEADGREEN/build-1 main queue</td>
+<td>retained on <code>main</code>; not applied below <code>main</code></td>
+<td>none (ruleset 27178695 / #2917)</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>main</code> branch protection (nine contexts)</td>
+<td>retained for tranche→main PRs</td>
+<td>none</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>wp/**</code> preflight trigger</td>
+<td>retained</td>
+<td>none here (#3832 in flight)</td>
+<td><code>.github/workflows/preflight.yml</code></td>
+</tr>
+<tr>
+<td><code>ci-public.yml</code> triggers</td>
+<td><code>pull_request</code> already fires for any base; <code>merge_group</code> only fires where a merge queue exists (<code>main</code>)</td>
+<td>add a <code>branch-model</code> job/step for PRs whose base is <code>project/**</code>/<code>tranche/**</code> (target + roll-up check) emitting the <code>branch-model</code> check run; <code>classify</code>/shards unchanged; document the base-aware plan</td>
+<td><code>.github/workflows/ci-public.yml</code></td>
+</tr>
+<tr>
+<td><code>merge-flow.yml</code> / <code>scripts/ci/merge_flow.py</code></td>
+<td>the sweep currently checks conflicts against <code>main</code> and enqueues on <code>main</code> only</td>
+<td>check conflicts against each PR's <code>baseRefName</code>; enqueue only for base <code>main</code> (lower levels merge directly on green, no queue)</td>
+<td><code>.github/workflows/merge-flow.yml</code>, <code>scripts/ci/merge_flow.py</code></td>
+</tr>
+<tr>
+<td><code>block-unissued-pr.py</code></td>
+<td>requires head <code>issue/&lt;n&gt;-*</code> and <code>Closes #&lt;n&gt;</code></td>
+<td>accept <code>wp/...</code> → <code>project/&lt;KEY&gt;</code> (four headings + <code>Closes #&lt;anchor&gt;</code>), <code>project/&lt;KEY&gt;</code> → <code>tranche/...</code> with <code>Rolls-up: project &lt;KEY&gt;</code>, <code>tranche/...</code> → <code>main</code> with <code>Rolls-up: tranche &lt;n&gt;</code>; refuse <code>wp/</code>→<code>main</code>, <code>project/</code>→<code>main</code>, <code>task/...</code></td>
+<td><code>.claude/hooks/block-unissued-pr.py</code></td>
+</tr>
+<tr>
+<td><code>block-pr-flags.py</code></td>
+<td>denies <code>gh pr merge --squash</code> everywhere (main is a queue repo)</td>
+<td>allow <code>--squash</code> when the PR base is not <code>main</code> (project/tranche roll-ups squash); keep denying on <code>main</code>; keep <code>--draft</code>/<code>--delete-branch</code> denied</td>
+<td><code>.claude/hooks/block-pr-flags.py</code></td>
+</tr>
+<tr>
+<td><code>block-unready-claim.py</code> / <code>block-over-cap-lane.py</code></td>
+<td>claim hooks for <code>issue/</code> (<code>wp/</code> via #4166)</td>
+<td><code>project/...</code>/<code>tranche/...</code> branch creation is a roll-up action, not a unit claim: admit when the record says the project/tranche is active (or the branch exists); exclude them from the WIP lane count</td>
+<td><code>.claude/hooks/block-unready-claim.py</code>, <code>.claude/hooks/block-over-cap-lane.py</code></td>
+</tr>
+<tr>
+<td><code>block-duplicate-pr.py</code> (global)</td>
+<td>one PR per unit</td>
+<td>allow roll-up PRs (<code>project/...</code>, <code>tranche/...</code>) as distinct units; keep the one-PR-per-WP rule</td>
+<td><code>~/.claude/hooks/block-duplicate-pr.py</code></td>
+</tr>
+<tr>
+<td><code>claim-before-branch.py</code> (global)</td>
+<td>a new branch needs a pushed claim</td>
+<td>admit <code>project/...</code>/<code>tranche/...</code> creation when the parent branch exists / record admits it</td>
+<td><code>~/.claude/hooks/claim-before-branch.py</code></td>
+</tr>
+<tr>
+<td><code>scripts/ci/board.py --claim-check</code></td>
+<td>unit/WP claim</td>
+<td>add project/tranche order via <code>branch_model.order_verdict</code></td>
+<td><code>scripts/ci/board.py</code></td>
+</tr>
+<tr>
+<td><code>scripts/ci/pr_contract.py</code></td>
+<td>issue-linked PR contract</td>
+<td>work-package PR path (ADR 0043, base-aware) and roll-up PR path (delegate to <code>branch_model.rollup_verdict</code>)</td>
+<td><code>scripts/ci/pr_contract.py</code></td>
+</tr>
+<tr>
+<td><code>scripts/ci/sequencing.py</code></td>
+<td>loads the sequencing record</td>
+<td>expose <code>project_needs</code>/<code>tranche_order_gaps</code> via <code>branch_model</code></td>
+<td><code>scripts/ci/sequencing.py</code></td>
+</tr>
+<tr>
+<td><code>03-DELIVERY.md</code> § integration branch policy</td>
+<td>says <code>main</code> is the single integration branch and long-lived tranche/project branches are not the default</td>
+<td>state the hierarchy, the roll-up ladder, the order and the per-level CI budget</td>
+<td><code>docs/plans/03-DELIVERY.md</code></td>
+</tr>
+<tr>
+<td><code>conveyor-ci-flow</code> skill / <code>CLAUDE.md</code></td>
+<td>"Integration branch policy" / role line</td>
+<td>update to the hierarchy</td>
+<td><code>.claude/skills/conveyor-ci-flow/SKILL.md</code>, <code>CLAUDE.md</code></td>
+</tr>
+<tr>
+<td>rulesets (GitHub, not a file)</td>
+<td>new rulesets <code>project/**</code> and <code>tranche/**</code>: <code>pull_request</code> rule, required checks nine + <code>branch-model</code>, strict up-to-date, squash only, <strong>no</strong> <code>merge_queue</code> rule; restrict updates to the automation</td>
+<td>ops step at the A4 boundary</td>
+<td>GitHub repository rulesets</td>
+</tr>
+</tbody>
+</table>
+<h2 id="8-implemented-in-this-unit-vs-deferred">8. Implemented in this unit vs deferred</h2>
+<p><strong>Implemented (new, uncontested files + one additive fixture line):</strong></p>
+<ul>
+<li><code>docs/decisions/0044-hierarchical-branch-merge-ci.md</code> — this ADR.</li>
+<li><code>docs/plans/hierarchical-branch-merge-ci.md</code> — this design.</li>
+<li><code>scripts/ci/branch_model.py</code> — pure resolver and contract: <code>parse_branch</code>, <code>expected_base</code>, <code>pr_target_gaps</code>, <code>target_verdict</code>, <code>rollup_marker</code>, <code>rollup_marker_gaps</code>, <code>project_work_packages</code>, <code>project_rollup_gaps</code>, <code>tranche_dependency_gaps</code>, <code>tranche_rollup_gaps</code>, <code>rollup_verdict</code>, <code>project_needs</code>, <code>ready_work_packages</code>, <code>topological_order</code>, <code>project_order_gaps</code>, <code>tranche_order_gaps</code>, <code>order_verdict</code>, <code>merge_policy</code>, <code>ci_plan</code>, <code>task_pr_gaps</code>; CLI <code>parse|target|rollup|order|ci|task</code> and <code>--self-test</code>.</li>
+<li><code>scripts/ci/tests/branch_model.sh</code> — offline red-before/green-after harness, scenarios <code>BM.1</code>–<code>BM.8</code>, wired into <code>scripts/ci/early-gate.sh</code> as the path-gated <code>branch_model</code> fixture.</li>
+</ul>
+<p><strong>Deferred (contested by the in-flight #3832 / #4166 lanes, or ops):</strong></p>
+<ul>
+<li><code>.github/workflows/ci-public.yml</code> (add the <code>branch-model</code> job/check), <code>preflight.yml</code> (the <code>wp/**</code> trigger is #3832's), <code>merge-flow.yml</code> + <code>scripts/ci/merge_flow.py</code> (base-aware conflict check and enqueue only on <code>main</code>).</li>
+<li><code>.claude/hooks/block-unissued-pr.py</code>, <code>block-pr-flags.py</code>, <code>block-unready-claim.py</code>, <code>block-over-cap-lane.py</code>; the global <code>block-duplicate-pr.py</code> and <code>claim-before-branch.py</code>.</li>
+<li><code>scripts/ci/pr_contract.py</code>, <code>scripts/ci/board.py</code>, <code>scripts/ci/sequencing.py</code> wiring of <code>branch_model</code> (pure functions already available).</li>
+<li>GitHub rulesets for <code>project/**</code> and <code>tranche/**</code>; live branch creation.</li>
+<li><code>docs/plans/03-DELIVERY.md</code>, <code>.claude/skills/conveyor-ci-flow/SKILL.md</code>, <code>CLAUDE.md</code> text updates.</li>
+</ul>
+<h2 id="9-migration-and-compatibility-in-flight-work-2026-12-27">9. Migration and compatibility (in-flight work, 2026-12-27)</h2>
+<ul>
+<li><strong>Forward-only.</strong> In-flight <code>issue/&lt;n&gt;-&lt;slug&gt;</code> lanes and open PRs keep the current protocol and target <code>main</code>. They are never re-branched or re-PR'd.</li>
+<li><strong>No branch exists yet.</strong> The model is design + pure resolver; creating <code>tranche/**</code> or <code>project/**</code> branches and the rulesets is the next unit, after #3832/#4166 merge.</li>
+<li><strong>Tranche state.</strong> The live design-pack-data snapshot has tranches 0–13 <code>planned</code> and 14–17 <code>retired</code> (the A3 re-baseline); the sequencing gate is in force only when exactly one tranche is <code>authorised</code>/<code>in_review</code>. <code>order_verdict</code> reports <code>sequencing.in_force</code> and applies the active-tranche check only when in force (same rule as ADR 0043 / <code>sequencing.py</code>).</li>
+<li><strong>Record authority.</strong> <code>docs/design/data/msp.json</code> + <code>programme.json</code> and the A3 plan both normalise through <code>work_package_lineage.normalize_record</code>; <code>branch_model.py</code> reads either.</li>
+</ul>
+<h2 id="10-open-questions">10. Open questions</h2>
+<ol type="1">
+<li>Adopt the branch names <code>tranche/&lt;n&gt;-&lt;slug&gt;</code> and <code>project/&lt;KEY&gt;</code> (owner, ADR 0044 adoption).</li>
+<li>No merge queue below <code>main</code> (strict up-to-date + squash) rather than a per-branch queue (owner).</li>
+<li>Who creates the <code>project/**</code> and <code>tranche/**</code> rulesets — automation or an ops step at the A4 boundary (owner).</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/hierarchical-branch-merge-ci.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

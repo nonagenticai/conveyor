@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-BIZ — Implementation evidence · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-BIZ/evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-biz--implementation-evidence">ARCH-BIZ — Implementation evidence</h1>
+<h2 id="claim">Claim</h2>
+<p>This is the evidence register for ARCH-BIZ. Every live id below was read back from the record on 2026-12-28 through <code>conveyor-ctl</code>; the acceptance receipt is <code>docs/evidence/rework/ARCH-BIZ/scenario-runs.json</code>; the manifest is <code>acceptance/programme/ARCH-BIZ.toml</code>.</p>
+<h2 id="live-read-back-2026-12-28">Live read-back (2026-12-28)</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project row</td>
+<td><code>01a29282-a9f9-7212-8798-0311e8be4fc7</code>, active, v4, ADM phase b, tranche 0</td>
+<td><code>projects.get</code></td>
+</tr>
+<tr>
+<td>Baselines</td>
+<td>[] ; <code>charter_asset_id</code> null; <code>gates</code> []</td>
+<td><code>pm.get</code></td>
+</tr>
+<tr>
+<td>Architecture contract</td>
+<td>1 draft <code>statement_of_architecture_work</code> <code>01a2b65a-76f8-77e2-9f3b-baf83ce988de</code></td>
+<td><code>architecture.contracts_list</code></td>
+</tr>
+<tr>
+<td>Typed artefacts</td>
+<td>5 approved: business_capability_map <code>01a2ac6a-f663-793b-9315-e2577f130dbf</code>, business_footprint <code>01a2ac6b-3c66-7bcf-b920-7f5e6453b8a9</code>, functional_decomposition <code>01a2ac6b-822e-7e03-bdd1-5b394368086c</code>, value_stream_stages <code>01a2ac6b-cb23-70cb-af8d-105dd2f4e7d1</code>, implementation_migration_plan <code>01a2ab4e-2e80-7f56-b458-6ebe592b8ca8</code></td>
+<td><code>architecture.artifacts_list</code></td>
+</tr>
+<tr>
+<td>Compliance reviews</td>
+<td>0 rows</td>
+<td><code>architecture.reviews_list</code></td>
+</tr>
+<tr>
+<td>Baselines list</td>
+<td>0 rows</td>
+<td><code>baselines.list</code></td>
+</tr>
+<tr>
+<td>WBS</td>
+<td>18 nodes (9 phase, 7 work_package, 2 milestone), all open</td>
+<td><code>wbs.list</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="scenario-evidence">Scenario evidence</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Proof harness</th>
+<th>Receipt result</th>
+<th>Proof harness at HEAD</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARCHBIZ.1</td>
+<td><code>business_layer_extension.sh BA1.1</code></td>
+<td>passed, exit 0</td>
+<td>exits 0 (ARCM.2)</td>
+</tr>
+<tr>
+<td>ARCHBIZ.2</td>
+<td><code>arch_model_artefacts.sh CU3.2</code></td>
+<td>passed, exit 0</td>
+<td>exits 0 (ARCM.2)</td>
+</tr>
+<tr>
+<td>ARCHBIZ.3</td>
+<td><code>arch_capability_catalogue.sh CU1.1</code></td>
+<td>passed, exit 0</td>
+<td>exits 0 (ARCM.2)</td>
+</tr>
+<tr>
+<td>ARCHBIZ.4</td>
+<td><code>adm_phase_coverage.sh ADMC.1</code></td>
+<td>passed, exit 0</td>
+<td>exits 0 (ARCM.2)</td>
+</tr>
+</tbody>
+</table>
+<p>Receipt binding: the manifest and harness sha256 digests match HEAD (ARCP.2); the receipt's snapshot and source sha are the receipt's own fields.</p>
+<h2 id="gate-evidence">Gate evidence</h2>
+<p><code>python3 scripts/verify-project.py --project ARCH-BIZ</code>: 13 checks, 9 failures. Passing: project, waivers, pi-cadence, product. Failing: baseline, contract, review, wsjf, demo-credits, artefact-standard, rework, scope-coverage, gate. <code>docs/evidence/rework/ARCH-BIZ.json</code> records the same 13-check measurement.</p>
+<h2 id="what-evidence-is-still-missing-for-closure">What evidence is still missing for closure</h2>
+<ol type="1">
+<li>An approved scope baseline (<code>projects.baseline</code>, distinct approver).</li>
+<li>A live board-approved delivery contract (no <code>delivery_contract</code> row exists).</li>
+<li>A Phase-G compliance review against that contract (<code>architecture.reviews_list</code> is empty).</li>
+<li>WBS acceptance: 18 open nodes, all acceptance criteria <code>met: false</code>.</li>
+<li>A closure gate (<code>pm.get</code> <code>gates</code> []).</li>
+<li>WSJF inputs on 9 nodes; 8 mandatory artefact packages; 8 unresolved P0/P1 rework packages.</li>
+<li>A fresh scenario-run receipt at the merge snapshot.</li>
+</ol>
+<h2 id="verification-commands">Verification commands</h2>
+<pre class="bash"><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.1
+bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.2
+bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.3
+bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.4
+python3 scripts/verify-project.py --project ARCH-BIZ</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-BIZ/evidence.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

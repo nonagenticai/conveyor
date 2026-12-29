@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-DATA — User stories · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-DATA/user-stories.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-data--user-stories">ARCH-DATA — User stories</h1>
+<p>One story per canonical acceptance scenario in <code>acceptance/programme/ARCH-DATA.toml</code> (<code>ARCHDATA.1</code>–<code>ARCHDATA.5</code>). The stories are cut from the manifest's gate sentence and scenario descriptions; no scenario invents a behaviour the manifest does not state. The manifest and its scope map are the source of record.</p>
+<h2 id="story-archdata1--the-full-scope-data-architecture-review-names-the-measured-landscape">Story ARCHDATA.1 — The full-scope data architecture review names the measured landscape</h2>
+<p>As a <strong>programme architect</strong>, I want the full-scope data architecture review to name the measured landscape (record DB, external service stores, <code>strata</code>, MinIO, served record, execution surfaces) with the commands that produced each count, so that the Phase-C data architecture is written against facts rather than intent.</p>
+<p><strong>Requirement:</strong> RQ-14 (Tenant isolation structural). <strong>Scenario:</strong> <code>ARCHDATA.1</code>.</p>
+<h2 id="story-archdata2--every-governed-table-carries-owner-classification-and-retention">Story ARCHDATA.2 — Every governed table carries owner, classification and retention</h2>
+<p>As a <strong>data owner</strong>, I want the governance coverage read model to count every governed catalogued table and name every table or field that is missing an owner, classification or retention class, so that no catalogued table is ungoverned and every gap is visible.</p>
+<p><strong>Requirement:</strong> RQ-10 (Tenant policy rows over code). <strong>Scenario:</strong> <code>ARCHDATA.2</code>.</p>
+<h2 id="story-archdata3--the-capability-catalogue-maps-legacy-domains-to-the-corrected-new-domain">Story ARCHDATA.3 — The capability catalogue maps legacy domains to the corrected new domain</h2>
+<p>As a <strong>programme manager</strong>, I want the capability catalogue to serve the seven default capability domains from the database and map every legacy domain to its corrected new domain, so that the catalogue is the authoritative tenant-scoped planning and reporting surface.</p>
+<p><strong>Requirement:</strong> CON-07 (One service = one database = one database user). <strong>Scenario:</strong> <code>ARCHDATA.3</code>.</p>
+<h2 id="story-archdata4--an-approved-request-provisions-the-tenant-once">Story ARCHDATA.4 — An approved request provisions the tenant once</h2>
+<p>As a <strong>tenant operator</strong>, I want an approved provisioning request to create the tenant, the first user and the one-time licence token exactly once, so that a new tenant is provisioned through one governed act and cannot be provisioned twice.</p>
+<p><strong>Requirement:</strong> CON-05 (Tenant provisioning outside conveyor). <strong>Scenario:</strong> <code>ARCHDATA.4</code>.</p>
+<h2 id="story-archdata5--a-new-tenant-table-carries-structural-tenant-isolation">Story ARCHDATA.5 — A new tenant table carries structural tenant isolation</h2>
+<p>As a <strong>platform engineer</strong>, I want every new tenant table to carry <code>ENABLE</code>+<code>FORCE ROW LEVEL SECURITY</code> and a <code>tenant_isolation</code> policy, so that tenant isolation is structural rather than a code convention.</p>
+<p><strong>Requirement:</strong> RQ-14 (Tenant isolation structural). <strong>Scenario:</strong> <code>ARCHDATA.5</code>.</p>
+<h2 id="traceability">Traceability</h2>
+<table>
+<thead>
+<tr>
+<th>Story</th>
+<th>Scenario</th>
+<th>Requirement</th>
+<th>Proof harness</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARCHDATA.1</td>
+<td><code>ARCHDATA.1</code></td>
+<td>RQ-14</td>
+<td><code>data_architecture_review.sh DATA-REV.1</code></td>
+</tr>
+<tr>
+<td>ARCHDATA.2</td>
+<td><code>ARCHDATA.2</code></td>
+<td>RQ-10</td>
+<td><code>data_governance.sh DATA-GOV.1</code></td>
+</tr>
+<tr>
+<td>ARCHDATA.3</td>
+<td><code>ARCHDATA.3</code></td>
+<td>CON-07</td>
+<td><code>arch_capability_catalogue.sh CU1.2</code></td>
+</tr>
+<tr>
+<td>ARCHDATA.4</td>
+<td><code>ARCHDATA.4</code></td>
+<td>CON-05</td>
+<td><code>tenant_rollup.sh RUP-TENANT.4</code></td>
+</tr>
+<tr>
+<td>ARCHDATA.5</td>
+<td><code>ARCHDATA.5</code></td>
+<td>RQ-14</td>
+<td><code>c1_baseline_model_decision.sh C1BL.1</code></td>
+</tr>
+</tbody>
+</table>
+<p>The tracked work-package anchors for the delivery are #3863 (contract and scope baseline), #3864 (CON-05), #3865 (CON-07), #3866 (RQ-10) and #3867 (RQ-14), all open.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-DATA/user-stories.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-MODEL — User stories · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-MODEL/user-stories.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-model--user-stories">ARCH-MODEL — User stories</h1>
+<p>One story per behavioural scenario in <code>acceptance/programme/ARCH-MODEL.toml</code>. The manifest is the source of the scenario ids and their commands; the <code>@verify</code> tags bind to <code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code>. The stories below restate the manifest's scenario descriptions — they add no capability beyond C-18, RQ-04 and RQ-12.</p>
+<h2 id="story-map">Story map</h2>
+<table>
+<thead>
+<tr>
+<th>Story</th>
+<th>Requirement</th>
+<th>Scenario</th>
+<th>Story</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>US-1</td>
+<td>RQ-04</td>
+<td>ARCHMODEL.1</td>
+<td>As a programme architect, I want the programme Motivation/Strategy model core to validate structurally, so that the published model is a profile-legal <code>models.*</code> graph rather than untyped entries.</td>
+</tr>
+<tr>
+<td>US-2</td>
+<td>RQ-04</td>
+<td>ARCHMODEL.2</td>
+<td>As a programme architect, I want the published mirror to bind the model revision by content hash, so that the committed mirror and the live published revision cannot drift.</td>
+</tr>
+<tr>
+<td>US-3</td>
+<td>RQ-12</td>
+<td>ARCHMODEL.3</td>
+<td>As a programme manager, I want strategy sets and campaigns to join the programme and project by tenant-composite keys, so that strategy anchors are tenant-scoped and referentially enforced.</td>
+</tr>
+<tr>
+<td>US-4</td>
+<td>RQ-12</td>
+<td>ARCHMODEL.4</td>
+<td>As a benefits manager, I want <code>benefits.trace</code> to read the motivation-to-benefit path as a tenant read, so that a benefit names the model elements that realise it.</td>
+</tr>
+<tr>
+<td>US-5</td>
+<td>RQ-12</td>
+<td>ARCHMODEL.5</td>
+<td>As an agent session, I want the <code>strategy-architect</code> allowlist to hold the machine-grantable actions including <code>strategy.claim.approve</code>, so that model authoring is bounded by a declared allowlist.</td>
+</tr>
+<tr>
+<td>US-6</td>
+<td>RQ-04</td>
+<td>ARCHMODEL.6</td>
+<td>As a programme architect, I want a model element to trace to the operational record it governs, so that requirements catalog trace links are validated in both directions.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="notes-on-the-scenario-inventory">Notes on the scenario inventory</h2>
+<p>The A3 plan records 31 prior scenario ids for this project (<code>ARCH-CU</code>, <code>ARCH-CU1.1</code> … <code>ARCH-CU7.4</code>). The acceptance manifest records them as <strong>dropped</strong>: they come from the prior input <code>docs/conveyor-strategy-architecture-2026-12-19/01-prior/03-app-capability-analysis.md</code>, no test in the repository binds them, and the same decision as the T0 meta ids (conveyor#4299, P2.1) applies. The canonical scenarios re-authored from that prior input (CU1.x…CU9.x, CU7.x, CU6.x, CU5.x, CU4.x, CU2.x) are proved by the committed offline harnesses and are what the manifest's six scenarios invoke.</p>
+<h2 id="delivery-shape">Delivery shape</h2>
+<p>Per the work-package anchor bodies (read 2026-12-28), the four delivery artefacts (user story, acceptance criteria Gherkin, definition of ready, definition of done) live on the work-package PR body for each anchor:</p>
+<table>
+<thead>
+<tr>
+<th>Anchor</th>
+<th>Work package</th>
+<th>Story scope</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#3868</td>
+<td>architecture contract and scope baseline</td>
+<td>contract, scope baseline and architecture design output</td>
+</tr>
+<tr>
+<td>#3869</td>
+<td>Requirements Catalog types and trace links (RQ-04)</td>
+<td>RQ-04 trace links (ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.6)</td>
+</tr>
+<tr>
+<td>#3870</td>
+<td>Strategy claim evidence and person approval (M8) (RQ-12)</td>
+<td>RQ-12 strategy joins, trace and allowlist (ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="not-claimed">Not claimed</h2>
+<p>No story is delivered, accepted or closed: the anchors are OPEN and the live WBS nodes are all <code>open</code>. The scenario receipt (<code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code>) records the six scenarios passing offline at HEAD; that is a passing proof, not an accepted work package.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Manifest: <code>acceptance/programme/ARCH-MODEL.toml</code></li>
+<li>Acceptance criteria: <code>docs/plans/ARCH-MODEL/acceptance-criteria.md</code></li>
+<li>Definition of ready: <code>docs/plans/ARCH-MODEL/definition-of-ready.md</code></li>
+<li>Definition of done: <code>docs/plans/ARCH-MODEL/definition-of-done.md</code></li>
+<li>Anchors: #3868, #3869, #3870</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-MODEL/user-stories.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

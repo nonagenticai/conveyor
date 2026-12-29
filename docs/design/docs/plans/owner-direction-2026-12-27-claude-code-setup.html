@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Owner direction — 2026-12-27 — finish the Claude Code setup early · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/owner-direction-2026-12-27-claude-code-setup.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="owner-direction--2026-12-27--finish-the-claude-code-setup-early">Owner direction — 2026-12-27 — finish the Claude Code setup early</h1>
+<p><strong>Recorded:</strong> 2026-12-27 · <strong>Owner:</strong> conveyor programme owner · <strong>Status:</strong> recorded; the A3 plan application is sequenced behind the open owner-decisions lane #4157 (PR #4163), which owns the plan files while it re-baselines them.</p>
+<h2 id="1-the-direction-owner-2026-12-27">1. The direction (owner, 2026-12-27)</h2>
+<ul>
+<li>The Claude Code setup on the developer host is a <strong>first-class, early</strong> item of the programme outline — not a side errand.</li>
+<li>It is <strong>finished early</strong> so the conveyor programme can benefit from its own already-available tools and <strong>test them</strong>: every session is a live consumer of the conveyor action surface and the coding app's tools.</li>
+<li>Sessions use the conveyor and coding tools directly (the conveyor MCP surface and the coding MCP surface) and follow the conveyor way of working — claim before branch, one PR per unit, DCO sign-off, protected rule paths, the programme model and the delivery contract.</li>
+</ul>
+<h2 id="2-what-the-direction-covers">2. What the direction covers</h2>
+<p>The fleet setup that gives a Claude Code session the two tool surfaces:</p>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Role-scoped MCP servers (never user-global)</td>
+<td>the fleet repository's <code>mcp-roles.json</code> and each agent's frontmatter <code>mcpServers:</code></td>
+</tr>
+<tr>
+<td>conveyor MCP surface</td>
+<td><code>https://conveyor.nonagentic.ai/mcp</code> — the tenant mcp channel grant (1,462 tools measured 2026-12-27)</td>
+</tr>
+<tr>
+<td>coding MCP surface</td>
+<td><code>https://api.nonagentic.ai/coding/mcp</code> — 359 tools, SEP-2663 tasks (measured 2026-12-27)</td>
+</tr>
+<tr>
+<td>Tokens</td>
+<td><code>~/.claude/settings.json</code> <code>env.CONVEYOR_TOKEN</code>, <code>env.CODING_TOKEN</code>, <code>env.KALI_TOKEN</code> — never in a repository</td>
+</tr>
+<tr>
+<td>Policy hooks on the MCP path</td>
+<td><code>~/.claude/hooks/coding-policy-guard.py</code> — claim-before-branch, one PR per unit, protected rule paths, DCO sign-off</td>
+</tr>
+<tr>
+<td>Opt-in no-bash guard</td>
+<td><code>~/.claude/hooks/coding-tool-guard.py</code> — inactive unless <code>CODING_TOOL_GUARD=1</code> or the state marker exists</td>
+</tr>
+<tr>
+<td>Advisory nudge</td>
+<td><code>~/.claude/hooks/coding-api-nudge.py</code> — a hint, never a deny</td>
+</tr>
+<tr>
+<td>Ways-of-working skills</td>
+<td><code>conveyor-mcp</code>, <code>conveyor-api</code>, <code>conveyor-program</code>, <code>conveyor-contributor</code>, <code>conveyor-reviewer</code>, <code>conveyor-sop</code>, <code>conveyor-gate-approval</code>, <code>coding-mcp</code>, the <code>coding-*</code> suite</td>
+</tr>
+<tr>
+<td>Status report</td>
+<td><code>docs/plans/claude-code-setup-2026-12-27.md</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-placement-in-the-programme-outline">3. Placement in the programme outline</h2>
+<p>Proposed new project <strong><code>CLAUDE-SETUP</code></strong> — "Claude Code setup — sessions work through the conveyor and coding tools". No existing project covers it: <code>CODING-DRILL</code> is the coding tool's live ladder probe (an agent provisions a repo in the coding tool), <code>T0</code> is the delivery-item standard and decision ladder, <code>A1</code> is the agent-layer capability record, <code>T9</code> is the TOGAF ADM capability.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Key</td>
+<td><code>CLAUDE-SETUP</code></td>
+</tr>
+<tr>
+<td>Name</td>
+<td>Claude Code setup — sessions on the conveyor and coding tools</td>
+</tr>
+<tr>
+<td>Capability</td>
+<td><code>C-09</code> Software delivery (the capability CODING-DRILL delivers)</td>
+</tr>
+<tr>
+<td>Tranche</td>
+<td><code>0</code> — finish early</td>
+</tr>
+<tr>
+<td>ADM phase / plateau</td>
+<td><code>g</code> / <code>hld</code> (the delivery-project default; <code>compliance_review</code> mandatory)</td>
+</tr>
+<tr>
+<td>Requirement</td>
+<td>a new requirement row (proposed <code>RQ-17</code>): "Claude Code sessions use the conveyor and coding MCP tools and the conveyor way of working"</td>
+</tr>
+<tr>
+<td>Output class</td>
+<td><code>none</code> (no declared output)</td>
+</tr>
+<tr>
+<td>Status</td>
+<td><code>active</code></td>
+</tr>
+</tbody>
+</table>
+<p>Proposed WBS skeleton (ids are allocated when the plan is regenerated):</p>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Title</th>
+<th>Requirement</th>
+<th>Scenarios</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>phase</td>
+<td>CLAUDE-SETUP — Architecture and contract (ADM g, hld)</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>work_package</td>
+<td>CLAUDE-SETUP — architecture contract and scope baseline</td>
+<td>RQ-17</td>
+<td>CLAUDE-SETUP.1</td>
+</tr>
+<tr>
+<td>phase</td>
+<td>CLAUDE-SETUP — Delivery and closure</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td>work_package</td>
+<td>CLAUDE-SETUP — Role-scoped MCP servers and tokens</td>
+<td>RQ-17</td>
+<td>CLAUDE-SETUP.1, CLAUDE-SETUP.2</td>
+</tr>
+<tr>
+<td>work_package</td>
+<td>CLAUDE-SETUP — Policy hooks and ways of working on the MCP path</td>
+<td>RQ-17</td>
+<td>CLAUDE-SETUP.3</td>
+</tr>
+<tr>
+<td>work_package</td>
+<td>CLAUDE-SETUP — Live probe: sessions call conveyor and coding tools</td>
+<td>RQ-17</td>
+<td>CLAUDE-SETUP.2, CLAUDE-SETUP.3</td>
+</tr>
+<tr>
+<td>deliverable</td>
+<td>CLAUDE-SETUP — Claude Code setup: declared outputs and accepted evidence</td>
+<td>RQ-17</td>
+<td>CLAUDE-SETUP.1, CLAUDE-SETUP.2, CLAUDE-SETUP.3</td>
+</tr>
+</tbody>
+</table>
+<p>Acceptance scenarios for the project:</p>
+<pre class="gherkin"><code>Feature: the Claude Code setup is a first-class early programme item
+
+  @verify=CLAUDE-SETUP.1
+  Scenario: the owner direction and the placement are recorded
+    Given the owner direction of 2026-12-27
+    When this note and the status report are read
+    Then the direction, the proposed project CLAUDE-SETUP in tranche 0 under C-09 and the sequencing behind #4157 are named
+
+  @verify=CLAUDE-SETUP.2
+  Scenario: both MCP surfaces answer a session bearer with the measured tool counts
+    Given the host tokens CONVEYOR_TOKEN and CODING_TOKEN in the session environment
+    When an MCP initialize and tools/list is sent to the conveyor and coding endpoints
+    Then conveyor lists 1,462 tools and coding lists 359 tools, and a read tool call returns data
+
+  @verify=CLAUDE-SETUP.3
+  Scenario: the coding MCP path is guarded by the fleet policy hooks
+    Given the installed fleet hooks
+    When a coding MCP call would break a local policy rule (claim-before-branch, one PR per unit, protected path, DCO)
+    Then coding-policy-guard.py refuses it and the only override is a single-use audited sentinel</code></pre>
+<h2 id="4-why-the-a3-plan-files-are-not-edited-in-this-lane">4. Why the A3 plan files are not edited in this lane</h2>
+<p><code>docs/plans/architecture/a3-remediation-plan.json</code>, <code>docs/plans/architecture/a2-trace-matrix.json</code> and <code>docs/plans/architecture/capability-model.md</code> are owned by the open owner-decisions lane <strong>#4157 (PR #4163)</strong>, which is re-baselining the same files (adding projects, capabilities C-23 and C-24, requirements RQ-15 and RQ-16, and updating the pinned counts in <code>scripts/check-remediation-plan.py</code> and <code>scripts/check-architecture-trace.py</code>). A parallel edit would conflict on every one of them and fork the re-baseline.</p>
+<p>The placement above is the input the next A3/A4 re-baseline applies: add the project row, the requirement, the WBS skeleton, the scenario inventory entries and the pinned counts, then run <code>python3 -I scripts/check-remediation-plan.py --check</code> and <code>python3 -I scripts/check-architecture-trace.py --check</code> to green.</p>
+<h2 id="5-what-the-programme-gains">5. What the programme gains</h2>
+<ul>
+<li>Every Claude Code session can call conveyor's own action surface (1,462 tools on the tenant mcp channel grant) and the coding app's tools (359 tools) directly — the programme's tools are used and tested by the sessions that build the programme.</li>
+<li>The conveyor way of working is enforced on the MCP path by <code>coding-policy-guard.py</code>, mirroring the local hooks (claim before branch, one PR per unit, protected rule paths, DCO sign-off).</li>
+<li>The setup's remaining work is listed in <code>docs/plans/claude-code-setup-2026-12-27.md</code> §5.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/owner-direction-2026-12-27-claude-code-setup.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

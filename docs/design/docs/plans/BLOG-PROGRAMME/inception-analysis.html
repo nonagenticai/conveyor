@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>BLOG-PROGRAMME — the conveyor-native blog programme — Inception analysis · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/BLOG-PROGRAMME/inception-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="blog-programme--the-conveyor-native-blog-programme--inception-analysis">BLOG-PROGRAMME — the conveyor-native blog programme — Inception analysis</h1>
+<p>Baseline: <code>main@1512f64e3dd077421d29ab55d09da4e0a2f5b647</code>, measured 2026-12-28. Live record snapshot: <code>docs/design/data/manifest.json</code> git_sha <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>.</p>
+<h2 id="current-state-measured">Current state (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plan set B01–B10 and R01–R11</td>
+<td>DONE</td>
+<td><code>docs/plans/blog/00-INDEX.md</code>, ten B-plans and eleven R-plans; <code>scripts/ci/check-blog-plans.py</code> exits 0</td>
+</tr>
+<tr>
+<td>Architecture register</td>
+<td>DONE</td>
+<td><code>docs/architecture/blog-programme/manifest.json</code> (<code>model-artefacts/v1</code>): 8 models, 11 artefact files, 5 process artefacts; <code>scripts/model-artefacts.py --check --project BLOG-PROGRAMME</code> exits 0</td>
+</tr>
+<tr>
+<td><code>blog.*</code> action family</td>
+<td>DONE</td>
+<td>38 actions in <code>crates/actions/src/blog/</code> and <code>docs/design/data/actions.json</code>; <code>docs/plans/architecture/services/AS-32-blog.md</code></td>
+</tr>
+<tr>
+<td>Typed evidence tables</td>
+<td>DONE</td>
+<td><code>migrations/0167_blog_evidence.sql</code>: <code>blog_claim</code>, <code>blog_artefact</code>, <code>blog_open_question</code>, <code>blog_article_evidence</code>, <code>blog_review</code></td>
+</tr>
+<tr>
+<td>Named workflows</td>
+<td>DONE</td>
+<td><code>seed/processes/workflows/catalogue.yaml</code>: <code>blog.research</code>, <code>blog.divergent_authoring</code>, <code>blog.review</code></td>
+</tr>
+<tr>
+<td>Production seam tests</td>
+<td>DONE (pinned)</td>
+<td><code>crates/actions/tests/blog_seam.rs</code>, <code>blog_seam_variable.rs</code>, <code>blog_verify_retrieval.rs</code>; six named tests sha256-pinned in <code>docs/evidence/rework/BLOG-PROGRAMME/test-pins.json</code></td>
+</tr>
+<tr>
+<td>Acceptance manifest</td>
+<td>DONE (this delivery)</td>
+<td><code>acceptance/programme/BLOG-PROGRAMME.toml</code>: 13 checks, 7 scenarios, 22 scope rows</td>
+</tr>
+<tr>
+<td>Scenario-run receipt</td>
+<td>DONE (this delivery)</td>
+<td><code>docs/evidence/rework/BLOG-PROGRAMME/scenario-runs.json</code></td>
+</tr>
+<tr>
+<td>Closure package</td>
+<td>DONE (this delivery)</td>
+<td><code>docs/plans/BLOG-PROGRAMME/</code> (16 documents covering the 18 declared outputs)</td>
+</tr>
+<tr>
+<td>Output commit provenance (P2)</td>
+<td>OPEN</td>
+<td><code>docs/evidence/rework/BLOG-PROGRAMME/p2-provenance-gap.json</code>: 53 outputs, gate_recorded 53, commit_recorded 0, owner_recorded 53, placeholder 0, thin 0; owned by #2918</td>
+</tr>
+<tr>
+<td>Live baseline, contract, review</td>
+<td>ABSENT</td>
+<td>0 baselines, 1 draft unapproved <code>statement_of_intent</code> contract, 0 compliance reviews</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reuse-sources">Reuse sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>What it answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs/plans/blog/B01-programme-and-delivery-model.md</code> … <code>B10-programme-governance.md</code></td>
+<td>the ten area plans: commissioning, research, dossier, divergent authoring, review, publish/retrieval, enablers, content contract, governance</td>
+</tr>
+<tr>
+<td><code>docs/plans/blog/R01-render.md</code> … <code>R11-integration.md</code></td>
+<td>the render, figure, ingestion, defect, integration and fan-out/convergence plans</td>
+</tr>
+<tr>
+<td><code>docs/plans/inception/BLOG-PROGRAMME/00-project-brief.md</code>, <code>01-inception-analysis.md</code>, <code>02-architecture-design.md</code></td>
+<td>the inception record and acceptance shape</td>
+</tr>
+<tr>
+<td><code>docs/plans/architecture/services/AS-32-blog.md</code></td>
+<td>the service boundary, action family and <code>svc-32.1</code>–<code>svc-32.4</code> acceptance</td>
+</tr>
+<tr>
+<td><code>docs/architecture/blog-programme/</code></td>
+<td>the model-backed architecture register</td>
+</tr>
+<tr>
+<td><code>docs/evidence/rework/BLOG-PROGRAMME/</code></td>
+<td>the gate receipt, output provenance, P2 gap record, status gaps and test pins</td>
+</tr>
+</tbody>
+</table>
+<h2 id="risks">Risks</h2>
+<ul>
+<li>The P2 output commit provenance gap (53 outputs, 0 commit recorded) stays OPEN until #2918 lands; the manifest and closure package record it as OPEN, never discharged.</li>
+<li>The live project row has no approved scope baseline, no approved contract and no Phase-G compliance review; the T0 work packages close those record acts through the operator path.</li>
+<li>Local Rust compilation is withheld (owner direction 2026-11-20); the six pinned seam tests execute in CI's checks-shard and the pin makes a gutted or ignored test a red check.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/BLOG-PROGRAMME/inception-analysis.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

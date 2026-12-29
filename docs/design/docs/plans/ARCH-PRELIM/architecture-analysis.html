@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRELIM — architecture analysis · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRELIM/architecture-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-prelim--architecture-analysis">ARCH-PRELIM — architecture analysis</h1>
+<h2 id="current-state">Current state</h2>
+<p>Read back 2026-12-28 with <code>conveyor-ctl</code> against project <code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code>: the project is <code>active</code> at ADM phase <code>preliminary</code>, plateau <code>psa</code>, tranche 0, with 5 contracts (4 live approved, 1 draft), 20 approved <code>architecture_artifact</code> rows, 0 compliance reviews, 0 baselines, and 17 open WBS nodes. The repository carries the companion model manifest <code>docs/architecture/arch-prelim/manifest.json</code> (3 models, 6 artefacts).</p>
+<h2 id="capability-and-requirement">Capability and requirement</h2>
+<ul>
+<li>Capability C-02 Enterprise architecture design (ADM); requirement RQ-02 (A3 plan project entry; draft contract <code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code> body).</li>
+<li>Mandatory artefacts for <code>preliminary / psa</code>: <code>principles_catalog</code>, <code>principle_derivation</code>, <code>principle_realization</code> (A3 plan; draft contract body).</li>
+<li>Declared outputs: 18 (<code>docs/plans/ARCH-PRELIM/artifact-register.md</code>).</li>
+<li>Scope map in <code>acceptance/programme/ARCH-PRELIM.toml</code>: requirement RQ-02, deliverable <code>c3c6071f-3f90-567e-9303-8a8883898d5c</code>, the 18 declared outputs — all mapped to ARCHPRELIM.1–4.</li>
+</ul>
+<h2 id="the-approved-architecture-artefact-set-20-rows">The approved architecture artefact set (20 rows)</h2>
+<p>All 20 rows are <code>status: approved</code>, <code>model_binding: unbacked</code>, author <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>, reviewer <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, reviewed 2026-12-25, <code>change_initiative</code> "T17 — Architecture buildout (conveyor#3151); ADM phase content live act", <code>contract_id: null</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th>Plateau</th>
+<th style="text-align: right;">Rows</th>
+<th>Kinds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>preliminary</td>
+<td>psa</td>
+<td style="text-align: right;">2</td>
+<td>catalog 2</td>
+</tr>
+<tr>
+<td>a</td>
+<td>psa</td>
+<td style="text-align: right;">4</td>
+<td>catalog 2, diagram 1, matrix 1</td>
+</tr>
+<tr>
+<td>d</td>
+<td>hld</td>
+<td style="text-align: right;">7</td>
+<td>catalog 2, diagram 3, matrix 2</td>
+</tr>
+<tr>
+<td>e</td>
+<td>hld</td>
+<td style="text-align: right;">4</td>
+<td>catalog 1, diagram 2, matrix 1</td>
+</tr>
+<tr>
+<td>g</td>
+<td>hld</td>
+<td style="text-align: right;">1</td>
+<td>catalog 1</td>
+</tr>
+<tr>
+<td>h</td>
+<td>hld</td>
+<td style="text-align: right;">2</td>
+<td>catalog 2</td>
+</tr>
+</tbody>
+</table>
+<p>Totals: catalog 10, diagram 6, matrix 4; plateau psa 6, hld 14. The full id/title table is in <code>docs/plans/ARCH-PRELIM/artifact-register.md</code> §2. Every row has a published <code>document_id</code> in the live record.</p>
+<h2 id="companion-model-manifest">Companion model manifest</h2>
+<p><code>docs/architecture/arch-prelim/manifest.json</code> (<code>model-artefacts/v1</code>, order 61):</p>
+<ul>
+<li>Models: <code>models/preliminary_psa.archimate.json</code>, <code>models/e_hld.archimate.json</code>, <code>models/technology_hld.archimate.json</code>.</li>
+<li>Artefacts: <code>artefacts/solution_concept.json</code>, <code>artefacts/benefits_diagram.json</code>, <code>artefacts/project_context_diagram.json</code>, <code>artefacts/environments_locations.json</code>, <code>artefacts/platform_decomposition.json</code>, <code>artefacts/processing.json</code>.</li>
+<li>No UML and no BPMN subject is bound (manifest <code>notation</code>).</li>
+</ul>
+<h2 id="approved-contracts">Approved contracts</h2>
+<table>
+<thead>
+<tr>
+<th>Contract</th>
+<th>Kind</th>
+<th>Phase</th>
+<th>Version</th>
+<th>Approval</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a2ab51-01d4-7076-9b2f-655f40470ccb</code></td>
+<td>statement_of_architecture_work</td>
+<td>a</td>
+<td>2</td>
+<td><code>01a2ab51-1bfd-7066-8479-e257f7747be4</code></td>
+</tr>
+<tr>
+<td><code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code></td>
+<td>delivery_contract</td>
+<td>f</td>
+<td>2</td>
+<td><code>01a2b151-ce88-7987-b7f9-120a99927ae0</code></td>
+</tr>
+<tr>
+<td><code>01a2b151-f44d-7651-89b1-40d4f87680e6</code></td>
+<td>statement_of_intent</td>
+<td>g</td>
+<td>2</td>
+<td><code>01a2b152-01f1-70e6-8c53-2c4032023e14</code></td>
+</tr>
+<tr>
+<td><code>01a2ab51-3d24-73b6-9fc9-53b2367a08f4</code></td>
+<td>request_for_architecture</td>
+<td>h</td>
+<td>2</td>
+<td><code>01a2ab51-54af-74a8-b352-8452e144104f</code></td>
+</tr>
+</tbody>
+</table>
+<p>Draft, not approved: <code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code> (statement_of_architecture_work, phase preliminary, version 1).</p>
+<h2 id="gaps-measured">Gaps measured</h2>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th>Measurement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No compliance review</td>
+<td><code>architecture.reviews_list</code> returns <code>items: []</code></td>
+</tr>
+<tr>
+<td>No approved baseline</td>
+<td><code>baselines.list</code> <code>items: []</code>; <code>pm.get.baselines: []</code></td>
+</tr>
+<tr>
+<td>No charter asset, no gates</td>
+<td><code>pm.get.charter_asset_id: null</code>, <code>pm.get.gates: []</code></td>
+</tr>
+<tr>
+<td>WBS not accepted</td>
+<td>17 live WBS nodes <code>open</code>; acceptance criteria <code>met: false</code></td>
+</tr>
+<tr>
+<td>Artefact bindings unbacked</td>
+<td>all 20 rows <code>model_binding: unbacked</code>; the companion manifest exists beside them</td>
+</tr>
+<tr>
+<td>No contract link on artefacts</td>
+<td>all 20 rows <code>contract_id: null</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="reuse-decisions">Reuse decisions</h2>
+<ul>
+<li>Reuse the governance baseline <code>docs/plans/architecture/preliminary/governance-baseline.md</code> (adopted 2026-12-19) and the procedure draft set <code>docs/plans/procedures/architecture-and-pm-procedures.md</code> (PR-ARCH-01…14).</li>
+<li>Reuse the model-artefact manifest and the offline acceptance harness <code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code>; no new harness is introduced.</li>
+<li>The 31 prior ARCH-CU scenario ids are dropped from the manifest by the recorded decision (conveyor#4299, P2.1); the canonical scenarios are ARCHPRELIM.1–4.</li>
+</ul>
+<h2 id="constraints">Constraints</h2>
+<p>Offline harnesses read committed source only (no network, no clock, no database, no compile); the Rust proofs run in <code>preflight.yml</code>/<code>ci-public</code>. No private hostname or address is recorded in this pack.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRELIM/architecture-analysis.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

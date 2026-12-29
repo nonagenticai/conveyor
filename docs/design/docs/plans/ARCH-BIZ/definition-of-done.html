@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-BIZ — Definition of Done · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-BIZ/definition-of-done.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-biz--definition-of-done">ARCH-BIZ — Definition of Done</h1>
+<p>Per-scenario rows from <code>acceptance/programme/ARCH-BIZ.toml</code>, with the recorded receipt <code>docs/evidence/rework/ARCH-BIZ/scenario-runs.json</code> (its <code>recorded_at</code>, <code>source_sha</code> and <code>snapshot.git_sha</code> are the receipt's own fields).</p>
+<table>
+<thead>
+<tr>
+<th>Scenario (@verify)</th>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARCHBIZ.1</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.1</code></td>
+<td>passed, exit 0 (committed receipt)</td>
+</tr>
+<tr>
+<td>ARCHBIZ.2</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.2</code></td>
+<td>passed, exit 0 (committed receipt)</td>
+</tr>
+<tr>
+<td>ARCHBIZ.3</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.3</code></td>
+<td>passed, exit 0 (committed receipt)</td>
+</tr>
+<tr>
+<td>ARCHBIZ.4</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHBIZ.4</code></td>
+<td>passed, exit 0 (committed receipt)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="gate-checks--python3-scriptsverify-projectpy---project-arch-biz-13-checks-9-failures">Gate checks — <code>python3 scripts/verify-project.py --project ARCH-BIZ</code> (13 checks, 9 failures)</h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Result</th>
+<th>Detail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARCH-BIZ-project</td>
+<td>PASS</td>
+<td>project ARCH-BIZ is active</td>
+</tr>
+<tr>
+<td>ARCH-BIZ-waivers</td>
+<td>PASS</td>
+<td>0 active waivers</td>
+</tr>
+<tr>
+<td>ARCH-BIZ-pi-cadence</td>
+<td>PASS</td>
+<td>PI cadence <code>01a2ac9f-9386-72fb-8273-73ed554c5984</code>, refinement <code>01a2ac9f-bfb9-79d0-b194-aedd0a6d6be5</code></td>
+</tr>
+<tr>
+<td>ARCH-BIZ-product</td>
+<td>PASS</td>
+<td>no open P0 package</td>
+</tr>
+<tr>
+<td>ARCH-BIZ-baseline</td>
+<td>FAIL</td>
+<td>no project baseline</td>
+</tr>
+<tr>
+<td>ARCH-BIZ-contract</td>
+<td>FAIL</td>
+<td>no live board-approved delivery contract</td>
+</tr>
+<tr>
+<td>ARCH-BIZ-review</td>
+<td>FAIL</td>
+<td>no Phase-G compliance review</td>
+</tr>
+<tr>
+<td>ARCH-BIZ-wsjf</td>
+<td>FAIL</td>
+<td>9 WBS nodes with every value input zero</td>
+</tr>
+<tr>
+<td>ARCH-BIZ-demo-credits</td>
+<td>FAIL</td>
+<td>no accepted deliverable to demo</td>
+</tr>
+<tr>
+<td>ARCH-BIZ-artefact-standard</td>
+<td>FAIL</td>
+<td>8 mandatory artefact packages open</td>
+</tr>
+<tr>
+<td>ARCH-BIZ-rework</td>
+<td>FAIL</td>
+<td>8 unresolved P0/P1 packages</td>
+</tr>
+<tr>
+<td>ARCH-BIZ-scope-coverage</td>
+<td>FAIL</td>
+<td>as recorded by the committed verify-project receipt (pre-baseline snapshot); see the closure review's live state note</td>
+</tr>
+<tr>
+<td>gate</td>
+<td>FAIL</td>
+<td>8 checks did not pass</td>
+</tr>
+</tbody>
+</table>
+<h2 id="work-package-done-criteria">Work-package done criteria</h2>
+<p>A work package is done when its issue Definition of Done is evidenced, its <code>@verify</code> scenarios pass at the delivery PR head, one PR closes the issue, the repo gate is green, and live verification is recorded where declared. The live WBS acceptance criteria for every node are <code>met: false</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-BIZ/definition-of-done.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

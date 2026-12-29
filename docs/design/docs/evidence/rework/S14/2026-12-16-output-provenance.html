@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S14 — published output provenance audit (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S14/2026-12-16-output-provenance.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s14--published-output-provenance-audit-2026-12-16">S14 — published output provenance audit (2026-12-16)</h1>
+<p>Unit #2879, P2. Measured against the fresh snapshot bundle installed from <code>refs/heads/design-pack-data</code> (<code>e399b0e908221b11c44ce4db6040e431d34720c8</code>; snapshot <code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> <code>2026-12-16T14:38:59.448137+00:00</code>, 19 data files and 2,168 docs pages verified against <code>docs/design/data/manifest.json</code>).</p>
+<h2 id="measured">Measured</h2>
+<ul>
+<li>The index <code>docs/design/docs/outputs.js</code> carries <strong>35</strong> outputs for project S14 (<code>01a1d039-0d2f-75f2-a1fb-aa95893aa206</code>), including two <code>closure-review</code> outputs.</li>
+<li>Every one of the 35 carries a recorded <code>provenance.gate</code> id (35/35), <code>owner = georgiedekker</code>, <code>status = active</code>, <code>version = 1</code>, and a document <code>hash</code>. No page renders <code>Gate unrecorded</code>.</li>
+<li>Every one of the 35 carries <code>provenance.commit = null</code>; the rendered pages carry <code>data-provenance-commit="unrecorded"</code> and render "Rendered from unrecorded". This is the shared output-provenance gap: the commit-provenance mechanism (#2918) is not on this batch branch and the published data ref has not been republished with commit values.</li>
+<li>No S14 page contains a placeholder token (<code>TODO</code>, <code>TBD</code>, <code>FIXME</code>, <code>PLACEHOLDER</code>, <code>COMING SOON</code>) and none is a thin prose body: the smallest prose body is 1,424 characters; the two 584/598-character pages are rendered-SVG figure pages ("S14 — Solution concept — rendered svg", "S14 — Business capability map — rendered svg").</li>
+<li>Twelve of the 35 outputs carry a "retrospective" title (the 2026-11-28/30 authored SoAW/project-brief/artefact outputs and the 2026-11-22 owner residual decision). Their bodies are substantive authored documents, not placeholders; they record the tranche-11 retrospective rework and are not by themselves a P2 failure beyond the commit gap.</li>
+<li><code>node docs/design/scripts/check-outputs.cjs</code> exits 0: <code>check-outputs: 2167 page(s) and the index agree</code>. On this branch the script predates #2918's <code>--require-provenance</code> strict mode.</li>
+</ul>
+<h2 id="verdict">Verdict</h2>
+<p>P2 is <strong>not yet passing</strong> solely because <code>provenance.commit</code> is unrecorded on all 35 outputs; gate, owner and body content are sound. The fix belongs to the shared output-provenance mechanism (#2918 / batch branch) and the data-ref republish; this unit does not edit shared pack, script or data files.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/S14/2026-12-16-output-provenance.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

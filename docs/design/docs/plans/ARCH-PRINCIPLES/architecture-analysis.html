@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRINCIPLES — Architecture analysis (PSA) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRINCIPLES/architecture-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-principles--architecture-analysis-psa">ARCH-PRINCIPLES — Architecture analysis (PSA)</h1>
+<h2 id="context">Context</h2>
+<p>ARCH-PRINCIPLES delivers capability <strong>C-19 Architecture governance and compliance</strong> at ADM phase <strong>preliminary</strong>, plateau <strong>psa</strong>, for requirements <strong>RQ-04</strong> and <strong>RQ-06</strong>. Its mandatory artefacts are <code>principles_catalog</code>, <code>principle_derivation</code> and <code>principle_realization</code> (<code>architecture.contracts_list</code>, contract <code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code>, body <code>mandatory_artefacts</code>).</p>
+<h2 id="problem-statement">Problem statement</h2>
+<p>The live project row's <code>problem_statement</code>: "Two conflicting principle catalogues and legacy P# citations leave principle authority, derivation and compliance evidence ambiguous." The measured defect (<code>docs/evidence/architecture-links/principles-v5-reissue.md</code>): <code>SPEC_V2 §3</code> carried the retired SPEC numbering while PF-1 v4 carried its own retired numbering with different meanings, and the data architecture carried a separate <code>P1–P6</code> / <code>P7–P13</code> series, so a <code>P4</code> citation meant either dual control or publication and the data principles were not in the governed catalogue at all.</p>
+<h2 id="requirements">Requirements</h2>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Statement</th>
+<th>Scenarios</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RQ-04</td>
+<td>Requirements typed condition|constraint|assumption|delta; requirements, principles and ADRs are governed assets with <code>trace_link</code></td>
+<td>ARCHPRINCIPLES.2, ARCHPRINCIPLES.4</td>
+</tr>
+<tr>
+<td>RQ-06</td>
+<td>Approver != assignee/executor; D77 sole-holder exception recorded on the decision</td>
+<td>ARCHPRINCIPLES.3, ARCHPRINCIPLES.1</td>
+</tr>
+</tbody>
+</table>
+<p>Source: <code>docs/architecture/programme/models/programme_strategy.archimate.json</code> (elements <code>rq-04</code>, <code>rq-06</code>); scope map in <code>acceptance/programme/ARCH-PRINCIPLES.toml</code>.</p>
+<h2 id="existing-assets-measured">Existing assets (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Asset</th>
+<th>Identity</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Principles catalogue (PF-1 v5)</td>
+<td><code>architecture_artifact(type='principles_catalog')</code> <code>01a29265-dc42-7a32-9421-fda93f18518e</code>, artifact_version 1, row version 2, document <code>01a2757c-9199-7578-9358-31365340f499</code>, project <code>PLATFORM</code> <code>01a1d039-0d39-79ce-84b6-1173b94bc67f</code></td>
+<td>approved 2026-12-20; adoption 2026-12-19; supersedes v4 <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code></td>
+</tr>
+<tr>
+<td>Snapshot</td>
+<td><code>docs/architecture/principles/catalogue.v5.json</code>, sha256 <code>fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238</code></td>
+<td>33 entries <code>AP-01…AP-33</code></td>
+</tr>
+<tr>
+<td>Projection</td>
+<td><code>docs/SPEC_V2.md</code> §3</td>
+<td>checked by <code>scripts/ci/check-principles.py</code></td>
+</tr>
+<tr>
+<td>Derivation link</td>
+<td><code>01a29266-239f-7392-a020-3f4e66ee4d76</code>, kind <code>derivation</code>, v5 → Architecture Requirement Catalog <code>01a227ab-d5d0-7615-8aa4-7cd30e0a57f6</code></td>
+<td>recorded in the reissue receipt</td>
+</tr>
+<tr>
+<td>Principle realization diagram</td>
+<td><code>architecture_artifact</code> <code>01a2ab50-8e67-7ca7-8439-1eedcecf84ec</code>, document <code>01a2ab50-7b27-72cc-a981-ebaa054d61b4</code></td>
+<td>approved 2026-12-25 (<code>architecture.artifacts_list</code>)</td>
+</tr>
+<tr>
+<td>Principle derivation diagram</td>
+<td><code>architecture_artifact</code> <code>01a2ab50-41e3-7fe5-a97d-e6d6b4cdfa86</code>, document <code>01a2ab50-2a98-7636-a8f9-bd530949c1f2</code></td>
+<td>approved 2026-12-25 (<code>architecture.artifacts_list</code>)</td>
+</tr>
+<tr>
+<td>Model manifest</td>
+<td><code>docs/architecture/arch-principles/manifest.json</code> (<code>model-artefacts/v1</code>, <code>project_key</code> ARCH-PRINCIPLES)</td>
+<td>model <code>models/preliminary_psa.archimate.json</code>, artefacts <code>principle_derivation.json</code>, <code>principle_realization.json</code></td>
+</tr>
+<tr>
+<td>Acceptance proof</td>
+<td><code>scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.1…4</code></td>
+<td>4/4 exit 0; receipt <code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="stakeholders">Stakeholders</h2>
+<p>The Architecture Board (reviews the catalogue and the Phase-G evidence), the programme office and programme manager (project record, outputs, anchors), the programme architect (catalogue, AP-## namespace, citation lint), delivery teams and agent sessions (one citation vocabulary), the quality manager (evidence truth and the acceptance receipt).</p>
+<h2 id="constraints">Constraints</h2>
+<ul>
+<li>The snapshot is hash-bound; <code>docs/SPEC_V2.md</code> §3 is a checked projection and <code>scripts/ci/check-principles.py</code> refuses any divergence.</li>
+<li>Approved artefacts are immutable: a superseded artefact is never edited in place.</li>
+<li>No waiver for a live compliance review citing a retired principle id; the reviews are refactored into GitHub issues #3299–#3316 under #3120 (R-03, PU3.6).</li>
+<li>No local Rust compile: <code>preflight.yml</code> / CI is the compile and test verdict; the harnesses read committed files only.</li>
+<li>No private infrastructure reference in any published output (<code>scripts/ci/no-private-refs.sh</code>).</li>
+</ul>
+<h2 id="analysis-conclusions">Analysis conclusions</h2>
+<ol type="1">
+<li>The catalogue authority problem is resolved by one approved v5 catalogue plus the crosswalk; the remaining risk is a legacy citation surviving in a live review, handled by the citation lint and the R-03 refactor.</li>
+<li>The derivation/realization evidence is per entry and must exist at HEAD, which makes a principle's realization falsifiable (PU3.1/PU3.2).</li>
+<li>Dual control is enforced at the artefact gate by a distinct-approver check (RQ-06), proved by the <code>architecture_artifact_approval.rs</code> test.</li>
+<li>Trace links are the governed link between a model element and the operational record (RQ-04), proved by <code>arch_trace_ends.sh</code> CU2.1 and <code>crates/actions/tests/trace_link_ends.rs</code>.</li>
+</ol>
+<h2 id="links">Links</h2>
+<ul>
+<li>Project: <code>01a29282-42d1-725f-b781-b520b50b6b6b</code></li>
+<li>Contract request: <code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code></li>
+<li>Design: <code>docs/plans/ARCH-PRINCIPLES/architecture-design.md</code></li>
+<li>Snapshot: <code>docs/architecture/principles/catalogue.v5.json</code></li>
+<li>Receipt: <code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRINCIPLES/architecture-analysis.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

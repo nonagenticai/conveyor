@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-DATA — Inception analysis · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-DATA/inception-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-data--inception-analysis">ARCH-DATA — Inception analysis</h1>
+<h2 id="business-outcome">Business outcome</h2>
+<p>ARCH-DATA makes the conveyor's data architecture a governed, catalogued and queryable asset: the capability catalogue is the authoritative tenant-scoped planning and reporting surface, the database is the truth, tenant policy and governance are rows, and tenant isolation is structural. It delivers <strong>C-22 Data architecture and ownership</strong> and the four requirements <strong>CON-05, CON-07, RQ-10, RQ-14</strong> (live project row <code>01a29282-637c-76e6-8ce2-c2f8c39a71f4</code>; A3 plan <code>docs/plans/architecture/a3-remediation-plan.json</code>).</p>
+<h2 id="current-state-measured">Current state (measured)</h2>
+<p>The full-scope data architecture review (<code>docs/plans/architecture/data-architecture-review.md</code>, baseline <code>main@cb09be41de</code> measured 2026-12-15; re-measured at the merged lane tree 2026-12-26) records the measured landscape:</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Record catalogue</td>
+<td>419 tables in 13 bounded contexts, 5264 columns, 28 core entities, 326 migration files</td>
+<td><code>python3 -I scripts/check-data-architecture.py --check</code>; <code>docs/design/architecture/data-entities.json</code></td>
+</tr>
+<tr>
+<td>Tenancy boundary</td>
+<td>406 force-RLS tables, 13 deliberately global tables in <code>tenancy_allowlist</code></td>
+<td>catalogue keys <code>tenancy</code>, <code>tenancy_allowlist</code></td>
+</tr>
+<tr>
+<td>Lifecycle</td>
+<td>262 mutable, 146 append-only, 11 configuration, zero soft-delete</td>
+<td>catalogue key <code>lifecycle_class</code></td>
+</tr>
+<tr>
+<td>Governance metadata</td>
+<td>owner, classification and retention class on all 419 entities; 2000 glossary terms; notes on 59</td>
+<td><code>docs/design/architecture/data-governance.json</code>; catalogue</td>
+</tr>
+<tr>
+<td>External stores</td>
+<td>4 services, 24 migration files, 88 <code>CREATE TABLE</code> statements; <code>strata</code>; MinIO; served record</td>
+<td>review §2.2–§2.5</td>
+</tr>
+<tr>
+<td>Gaps</td>
+<td><code>DA-R01</code>–<code>DA-R10</code> (metadata, lineage, governance, master data, external inventory, doc drift, lifecycle/retention, provenance, quality/incidents)</td>
+<td>review §4</td>
+</tr>
+</tbody>
+</table>
+<p>The review's gap register is the measured starting point; every count above is from the committed review and catalogue, not from memory.</p>
+<h2 id="reuse-sources">Reuse sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Path</th>
+<th>Question the analysis answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Data architecture (Phase C reference)</td>
+<td><code>docs/design/architecture/data-architecture.md</code></td>
+<td>the record DB's catalogue, principles and drift gate</td>
+</tr>
+<tr>
+<td>Data entity catalogue</td>
+<td><code>docs/design/architecture/data-entities.json</code> (<code>data-entities/v2</code>)</td>
+<td>the ArchiMate <code>data_entity_catalog</code> and the data family's one owner</td>
+</tr>
+<tr>
+<td>Governance rows</td>
+<td><code>docs/design/architecture/data-governance.json</code>; migration <code>0210_data_governance.sql</code></td>
+<td>ownership, classification, retention vocabulary and rows</td>
+</tr>
+<tr>
+<td>Master data</td>
+<td><code>docs/design/architecture/master-data.json</code> (19 entities, 11 source-of-truth rows, 3 crosswalk rows)</td>
+<td>master entity register and identity crosswalk</td>
+</tr>
+<tr>
+<td>Lineage gaps</td>
+<td><code>docs/design/architecture/data-lineage-gaps.json</code> (4 gaps)</td>
+<td>the remaining lineage gaps</td>
+</tr>
+<tr>
+<td>Review + roadmap</td>
+<td><code>docs/plans/architecture/data-architecture-review.md</code>, <code>data-maturity-roadmap.md</code></td>
+<td>the measured landscape and the H0–H3 maturity order</td>
+</tr>
+</tbody>
+</table>
+<h2 id="gaps-and-risks">Gaps and risks</h2>
+<ul>
+<li><strong>No approved scope baseline yet</strong>: <code>pm.get</code> returns <code>baselines: []</code>, <code>gates: []</code>, <code>charter_asset_id: null</code>. The A3 re-baseline (CR-A4-01) is prepared and unsigned.</li>
+<li><strong>No approved contract</strong>: the single live contract <code>01a2b65a-92f6-77ab-ab49-c9a7f39eaacb</code> (<code>statement_of_architecture_work</code>) is <code>draft</code> with <code>approval_id: null</code>.</li>
+<li><strong>No Phase-G review</strong>: <code>architecture.reviews_list</code> returns <code>items: []</code>.</li>
+<li><strong>WBS not accepted</strong>: 16 live WBS nodes (9 phase, 2 milestone, 5 work_package) are all <code>open</code> and carry unscored WSJF inputs; the five A3 work-package anchors #3863–#3867 are open.</li>
+<li>The 31 prior <code>ARCH-CU*</code> scenario ids are prior input only and are dropped from the canonical manifest (<code>acceptance/programme/ARCH-DATA.toml</code> header); the five canonical scenarios <code>ARCHDATA.1</code>–<code>ARCHDATA.5</code> carry the behavioural proof.</li>
+</ul>
+<h2 id="exclusions">Exclusions</h2>
+<p>Application-service, component, interface and data-subject ownership; a second store; any replacement of the record database; any private infrastructure change. The project boundary is capability-level C-22 only.</p>
+<h2 id="constraints-and-licences">Constraints and licences</h2>
+<p>All work is in this repository: the Rust workspace, Postgres 19 migrations, the existing action registry and the committed catalogue/governance JSON. No third-party licence is introduced. The governance baseline (<code>docs/plans/architecture/preliminary/governance-baseline.md</code>) governs Board, waivers and contracts; the artefact taxonomy (<code>docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md</code>) makes <code>data_entity_catalog</code> the mandatory c/hld artefact.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-DATA/inception-analysis.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

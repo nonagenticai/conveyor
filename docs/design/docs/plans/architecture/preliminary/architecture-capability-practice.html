@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Architecture capability practice — operating model, stage plan and supporting artefacts · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/preliminary/architecture-capability-practice.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="architecture-capability-practice--operating-model-stage-plan-and-supporting-artefacts">Architecture capability practice — operating model, stage plan and supporting artefacts</h1>
+<p><strong>Status: draft for Board review (2026-12-26).</strong> This page authors the ten capability-practice artefacts that were absent from the package when the owner-supplied sources were re-checked on 2026-12-26 (A1–A10 in <code>docs/evidence/architecture-buildout/source-decks-2026-12-26/gap-register.json</code>). Every statement is grounded in a named deck slide, a named source article record, or an existing repository file. Where the source deck leaves a cell blank or the repository holds no owner input (dates, targets, cost/importance weights, interview notes), the item is recorded as a <strong>GAP</strong> and is not invented. This page claims no live row, approval, adoption or owner signature.</p>
+<p>Source records: <code>docs/evidence/architecture-buildout/source-decks-2026-12-26/source-manifest.json</code> (deck and article hashes) and <code>slide-index.json</code>; the committed transcripts and article digest remain <code>docs/conveyor-strategy-architecture-2026-12-19/03-sources/01-deck-togaf-adm-non-agentic.md</code>, <code>02-deck-adm-applied-architecture-capability.md</code> and <code>03-articles-digest.md</code>; the owner dispositions remain <code>docs/conveyor-strategy-architecture-2026-12-19/03-sources/06-framework-application.md</code>. Reuse map: <code>docs/plans/architecture-buildout/TOGAF-ARCHIMATE-GAP-INVENTORY.md</code>.</p>
+<h2 id="a1--architecture-practice-operating-model-and-ways-of-working">A1 — Architecture practice operating model and ways of working</h2>
+<p><strong>Grounding:</strong> D1/D2 slides 6, 33–35 and 59 (architecture in the organisation; enterprise, domain and solution architecture; architecture methods). <strong>Reused:</strong> the six bound roles and capability split in <code>docs/plans/architecture/architecture-roles-and-capabilities.md</code> (five architecture capability agents active, session-32 evidence <code>docs/evidence/architecture-buildout/session-32-live-acts-2026-12-26/s32-arch-role-agents.json</code>); the RCDA decision cycle and runway practice in <code>docs/plans/architecture/preliminary/rcda-practice.md</code>; the governance baseline in <code>docs/plans/architecture/preliminary/governance-baseline.md</code>; and the 14 published <code>PR-ARCH-01…14</code> procedures recorded in <code>docs/evidence/architecture-buildout/session-32-live-acts-2026-12-26/s32-procedures.json</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Practice layer</th>
+<th>Owns / decides</th>
+<th>Consumes / hands to</th>
+<th>Method (source)</th>
+<th>Forum / review point</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enterprise architecture (<code>enterprise_architect</code>, <code>strategic_architect</code>)</td>
+<td>Enterprise target architecture, principles, capability model, roadmap and plateaus</td>
+<td>Domain and solution architectures; Board; programme</td>
+<td>TOGAF ADM Preliminary–H; capability-based planning (D1 S28, S37; R-06)</td>
+<td>Architecture Board (<code>governance-baseline.md</code>); phase gates</td>
+</tr>
+<tr>
+<td>Domain architecture (<code>domain_architect</code>)</td>
+<td>Bounded domain baseline/target, domain artefacts and views</td>
+<td>Enterprise architecture; solution architects; delivery</td>
+<td>Domain baseline/target and viewpoints (D1 S33–S36)</td>
+<td>Board / domain review; conformance audit</td>
+</tr>
+<tr>
+<td>Solution architecture (<code>solution_architect</code>, <code>programme_architect</code>)</td>
+<td>Solution concept, delivery contract, runways and just-in-time decisions</td>
+<td>Delivery teams; architecture runway; programme</td>
+<td>RCDA decision cycle and architecture runway (<code>rcda-practice.md</code>)</td>
+<td>Design Board-forum path and contract gates (<code>governance-baseline.md</code> §5)</td>
+</tr>
+<tr>
+<td>Delivery (projects, agents)</td>
+<td>Implements against the contract and standards</td>
+<td>Architecture artefacts and evidence back to the domain/enterprise</td>
+<td>Delivery contract; Phase-G compliance review</td>
+<td>Contract review and compliance review</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ways of working.</strong> Architecture is produced in the ADM phases with the repository's typed artefacts, standards and models; architecture-in-delivery uses the RCDA microcycle and keeps the architecture runway on the product backlog; non-compliance is named in a compliance review and either remedied or dispositioned through the owner/Board path (never a silent waiver). <strong>Live-pending:</strong> the Design Board row (<code>ADM-H-GAP-02</code>) and the live waiver/PDCA proof remain owner/Board acts; the row above is the operating model, not a claim those rows exist.</p>
+<h2 id="a2--architecture-capability-development-plan-by-maturity-stage-and-project-scope-by-maturity-stage">A2 — Architecture capability development plan by maturity stage, and project scope by maturity stage</h2>
+<p><strong>Grounding:</strong> D1/D2 slides 19–23 and 37 (maturity assessment baseline, Stage 1 and Stage 2 milestones; project scope by maturity stage). <strong>Reused:</strong> the nine-dimension model, the 0–5 scale, the recorded 2026-11-19 baseline and the Stage 1/Stage 2 milestone definitions in <code>docs/plans/architecture/preliminary/architecture-maturity-model.md</code>; the prepared, Board-pending dated target plan in <code>docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md</code>; and the tranche-17 capability project plan in <code>docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md</code> §8.3 (five ARCH projects, 11 milestones <code>MS-01…MS-11</code>, 28 work packages <code>WP-01…WP-28</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Capability development focus (deck-grounded)</th>
+<th>Scope of architecture work (D1/D2 S37)</th>
+<th>Repository instrument</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline (recorded 2026-11-19, scores 1–3)</td>
+<td>Establish the model, baseline and roles; initial practices documented</td>
+<td>Enterprise architecture supports strategic decisions; solution architecture supports operational decisions</td>
+<td><code>architecture_maturity</code> baseline; <code>architecture-skills-framework.md</code> baseline</td>
+</tr>
+<tr>
+<td>Stage 1 (target)</td>
+<td>Architecture process implemented and communicated; the eight other dimensions move one stage</td>
+<td>Enterprise architecture owns target architectures and roadmaps; domain and solution architecture support delivery</td>
+<td><code>maturity-target-plan-prepared.md</code> (prepared, no live row claimed); <code>ADM-PHASES.md</code> §8.3</td>
+</tr>
+<tr>
+<td>Stage 2 (next stage in the deck)</td>
+<td>Capability defined and managed against Stage 1; measured against targets</td>
+<td>Architecture capability is managed as a service to the programme and delivery</td>
+<td><code>architecture.maturity_plan</code> (Board-gated; live-pending)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>GAP:</strong> dated Stage 1/Stage 2 milestones, owners and target scores are the Board's dated target plan (<code>maturity-target-plan-prepared.md</code>, status pending); no date or score is invented here.</p>
+<h2 id="a3--stakeholder-powerinterest-grid-and-analysis-record">A3 — Stakeholder power/interest grid and analysis record</h2>
+<p><strong>Grounding:</strong> D1/D2 slides 30–31 (stakeholder identification, interest/power mapping, interviews and concerns) and article 3's Power Grid. <strong>Reused:</strong> the eight stakeholders <code>SH-01…SH-08</code> and their concern→view framing in <code>docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md</code> §2; the <code>stakeholder_map</code> matrix and 11 <code>stakeholder -[influence]-&gt; goal</code> edges in <code>docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md</code> §4.2/§4.3 (ADM-A-GAP-02 closed 2026-12-22).</p>
+<table>
+<thead>
+<tr>
+<th>Quadrant (power ↑ / interest →)</th>
+<th>Stakeholders from the recorded inventory</th>
+<th>Engagement response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>High power, high interest (manage closely)</td>
+<td>SH-01 programme owner/SRO; SH-03 Architecture Board; SH-04 programme governance seats</td>
+<td>Sponsor the vision, principles, phase gates and Board decisions; regular review</td>
+</tr>
+<tr>
+<td>High power, lower interest (keep satisfied)</td>
+<td>SH-08 executive and business audiences named as owners of marketing/sales channels</td>
+<td>Concise architecture vision and value-stream/capability views; consultation at roadmap points</td>
+</tr>
+<tr>
+<td>Lower power, high interest (keep informed)</td>
+<td>SH-05 delivery teams/agent sessions; SH-07 operations/on-call</td>
+<td>Working artefacts, procedures, contracts and review feedback</td>
+</tr>
+<tr>
+<td>Lower power, lower interest (monitor)</td>
+<td>SH-06 tenant operators/client tenants; channel operations</td>
+<td>Published record and change notices</td>
+</tr>
+</tbody>
+</table>
+<p><strong>GAP:</strong> individual interview notes and any revised power/interest placement require the owner's actual stakeholder interviews; the grid above is the recorded-inventory mapping, not an interview result.</p>
+<h2 id="a4--skills-radar-and-bound-role-assessment-adoption-pack">A4 — Skills radar and bound-role assessment adoption pack</h2>
+<p><strong>Grounding:</strong> D1/D2 slides 24–26 (seven skills categories, detailed assessment, gaps, radar, development plan). <strong>Reused:</strong> the seven-category framework and role development paths in <code>docs/plans/architecture/preliminary/architecture-skills-framework.md</code>; the 21 bound roles × seven categories assessment in <code>docs/evidence/architecture-buildout/skills-assessment-2026-12-22/assessment.json</code> (114 proposed cells grounded, 33 GAP); and the live capability agents named in session-32 evidence. <strong>Radar view:</strong> the seven axes are General, Business and methods, Architecture, Programme/project management, General IT, Technical IT, Legal environment; plot the recorded baseline and proposed target per bound role from the assessment JSON rather than hand-typed scores.</p>
+<p><strong>GAP:</strong> assessment adoption and any live <code>architecture_skill_assessment</code> rows remain live-pending; 33 cells lack a grounded source and are named as GAP in the assessment JSON.</p>
+<h2 id="a5--architecture-communication-plan">A5 — Architecture communication plan</h2>
+<p><strong>Grounding:</strong> D1/D2 slide 20 (maturity dimension: architecture process communicated) and slide 49 (critical success factors include communication); article 4/5 audience viewpoints. <strong>Reused:</strong> existing artefacts and views, <code>docs/plans/architecture/preliminary/governance-baseline.md</code> and <code>docs/plans/architecture/preliminary/design-board-charter.md</code>, and the published documents in <code>docs/evidence/architecture-buildout/session-32-live-acts-2026-12-26/README.md</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Audience</th>
+<th>Artefact / view</th>
+<th>Cadence (grounded)</th>
+<th>Channel</th>
+<th>Feedback / evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Owner / SRO / Board</td>
+<td>Vision, principles, capability model, contract and compliance reviews, roadmap</td>
+<td>At phase gates and Board sittings (<code>governance-baseline.md</code>)</td>
+<td>Board decisions and published documents</td>
+<td>Board decision rows and review read-backs</td>
+</tr>
+<tr>
+<td>Programme and tranche governance</td>
+<td>ADM deliverables, trace matrix, tranche reviews, benefit profile status</td>
+<td>At tranche boundaries (<code>programme-architect</code> / <code>programme-manager</code>)</td>
+<td>Programme record and published pages</td>
+<td>Review outputs and closure records</td>
+</tr>
+<tr>
+<td>Delivery teams / agent sessions</td>
+<td>Contracts, standards, procedures, ADM phase content</td>
+<td>At unit claim and hand-off</td>
+<td>Repository docs and conveyor workbench</td>
+<td>PR gates, checks and DoD evidence</td>
+</tr>
+<tr>
+<td>Tenant operators / clients</td>
+<td>Published catalogue, data architecture, service catalogue</td>
+<td>On change (published pack)</td>
+<td>Served design pack / conveyor</td>
+<td>Read-backs and freshness checks</td>
+</tr>
+</tbody>
+</table>
+<p><strong>GAP:</strong> no dated communication calendar or named communications owner is supplied by the decks; the cadence column therefore cites the existing governance cadence only.</p>
+<h2 id="a6--enterprise-architecture-areas-target-and-roadmap-register-seven-deck-areas">A6 — Enterprise architecture areas target and roadmap register (seven deck areas)</h2>
+<p><strong>Grounding:</strong> D1/D2 slide 36 (each area requires a target architecture and a roadmap) and slide 37 (scope by maturity stage). <strong>Reused:</strong> <code>docs/plans/architecture/current-state.md</code>, <code>future-state.md</code>, <code>programme-architecture.md</code> (business, data, application, technology layers) and <code>capability-model.md</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Deck area</th>
+<th>Target and roadmap reference</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Business</td>
+<td><code>programme-architecture.md</code>; <code>docs/architecture/conveyor-strategy/</code> (published business model)</td>
+<td>present; domain-level target/roadmap tracked by the programme projects</td>
+</tr>
+<tr>
+<td>Data</td>
+<td><code>docs/plans/architecture/data-architecture-review.md</code>; <code>docs/plans/merqi/V2-ROADMAP.md</code> data maturity</td>
+<td>present</td>
+</tr>
+<tr>
+<td>Application</td>
+<td><code>programme-architecture.md</code> application layer; <code>service-catalogue.md</code></td>
+<td>present</td>
+</tr>
+<tr>
+<td>Infrastructure / technology</td>
+<td><code>docs/architecture/conveyor-technology/</code>; <code>TOGAF-ARCHIMATE-GAP-INVENTORY.md</code></td>
+<td>present</td>
+</tr>
+<tr>
+<td>Integration</td>
+<td>service and contract catalogue; architecture runway (RCDA)</td>
+<td><strong>GAP</strong> — no single integration target/roadmap artefact yet</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>architecture governance and compliance capability; security references in the data architecture</td>
+<td><strong>GAP</strong> — no single security-architecture target/roadmap register yet</td>
+</tr>
+<tr>
+<td>Interaction / channels</td>
+<td>customer-facing channels in <code>capability-model.md</code> and the strategy model</td>
+<td><strong>GAP</strong> — channel target/roadmap not consolidated as one area artefact</td>
+</tr>
+</tbody>
+</table>
+<p>The three GAP rows are recorded as absent-buildable follow-ups; they are not filled with unsourced targets.</p>
+<h2 id="a7--business-and-it-domains-map">A7 — Business and IT domains map</h2>
+<p><strong>Grounding:</strong> D1/D2 slide 34 (business domains and shared IT domains). <strong>Reused:</strong> <code>docs/plans/architecture/current-state.md</code> §2 (industries, departments, jobs), the capability catalogue C-01…C-22 and the business model <code>docs/architecture/conveyor-strategy/</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Recorded domains / elements</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Business domains</td>
+<td>conveyor's own operations, product and programme domains as named in <code>capability-model.md</code></td>
+<td><code>capability-model.md</code>; <code>current-state.md</code> §2</td>
+</tr>
+<tr>
+<td>Shared IT domains</td>
+<td>the 13 bounded data contexts and the shared application/technology layers</td>
+<td><code>data-architecture-review.md</code>; <code>programme-architecture.md</code></td>
+</tr>
+<tr>
+<td>Delivery projects</td>
+<td>75–84 live project rows mapped to capabilities in the programme record</td>
+<td><code>docs/design/data/programme.json</code>; <code>a2-trace-matrix.json</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>GAP:</strong> the deck's illustrative org chart (sales, operations, corporate services, IT domains) is an example, not conveyor's org; the map above uses conveyor's recorded capabilities and contexts rather than copying the illustrative chart.</p>
+<h2 id="a8--enterprise-constraints-register-five-deck-constraints">A8 — Enterprise constraints register (five deck constraints)</h2>
+<p><strong>Grounding:</strong> D1/D2 slide 38 (industry choice/market size/audit; collaboration and partnership structure; target market; distribution/reseller; product/service categories). <strong>Reused distinction:</strong> <code>requirements_catalog</code> CON-01…CON-08 are architecture/delivery constraints in <code>docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md</code> §4.3; the deck's five enterprise constraints are a separate register.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Deck enterprise constraint</th>
+<th>Recorded state</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EC-1</td>
+<td>Industry choice, market size and audit requirements</td>
+<td><strong>GAP</strong> — owner input required; no recorded conveyor value</td>
+</tr>
+<tr>
+<td>EC-2</td>
+<td>Collaboration and partnership structure</td>
+<td><strong>GAP</strong> — owner input required</td>
+</tr>
+<tr>
+<td>EC-3</td>
+<td>Target market</td>
+<td><strong>GAP</strong> — owner input required</td>
+</tr>
+<tr>
+<td>EC-4</td>
+<td>Distribution / reseller channel</td>
+<td><strong>GAP</strong> — owner input required</td>
+</tr>
+<tr>
+<td>EC-5</td>
+<td>Product / service categories</td>
+<td><strong>GAP</strong> — owner input required</td>
+</tr>
+</tbody>
+</table>
+<p>No value is invented; the register is a structured place to record the owner's answers.</p>
+<h2 id="a9--architecture-artefact-templates-per-maturity-stage-with-usage-guidance">A9 — Architecture artefact templates per maturity stage with usage guidance</h2>
+<p><strong>Grounding:</strong> D1/D2 slide 45 (artefacts, templates, chart of catalogues/matrices/diagrams and reuse). <strong>Reused:</strong> the 64 seeded <code>artifact_type</code> rows and mandatory metadata standard in <code>docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md</code>; the 39 seeded diagram keys; and the 93 output-standard templates in <code>seed/output-standard.json</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Maturity stage</th>
+<th>Template selection guidance</th>
+<th>Use</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline</td>
+<td>Principles catalog, stakeholder map, motivation/strategy model, current-state views; the mandatory metadata fields</td>
+<td>Establish the architecture record and vocabulary</td>
+</tr>
+<tr>
+<td>Stage 1</td>
+<td>Phase A–D core artefacts (business, data, application, technology models), roadmap/plateau and compliance review templates</td>
+<td>Run the ADM cycle and Phase-G reviews</td>
+</tr>
+<tr>
+<td>Stage 2</td>
+<td>Reusable domain and solution templates, standards conformance and benefit/realization packs, templates cited by the published catalogue</td>
+<td>Scale reuse and measured capability management</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Usage rule:</strong> every artefact selection names the seeded <code>artifact_type</code>, the mandatory metadata fields from the metadata standard, and the owning role; an artefact without an applicable seeded type is recorded as a gap rather than a new invented type.</p>
+<h2 id="a10--architecture-reuse-policy-and-three-level-repository-map">A10 — Architecture reuse policy and three-level repository map</h2>
+<p><strong>Grounding:</strong> D1/D2 slide 46 (reuse and the three-level repository: enterprise, domain, solution); article 7 (Enterprise Continuum ABB/SBB/deployed). <strong>Reused:</strong> <code>architecture.repository_search</code>, <code>architecture_artifact_link</code>, the committed model manifests under <code>docs/architecture/{programme,conveyor-strategy,conveyor-technology,conveyor-plateau}/</code>, and the rules for artefact approval/supersession in <code>governance-baseline.md</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Repository level</th>
+<th>Contents</th>
+<th>Discovery / reuse</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enterprise repository</td>
+<td>Principles, standards, capability model, enterprise target architecture and models, published architecture artefacts</td>
+<td><code>architecture.repository_search</code>; committed manifests and catalogue v5</td>
+</tr>
+<tr>
+<td>Domain repository</td>
+<td>Bounded domain models, views, domain baseline/target artefacts</td>
+<td>Model manifests and typed <code>architecture_artifact</code> rows</td>
+</tr>
+<tr>
+<td>Solution repository</td>
+<td>Delivery contracts, solution models, runways and project artefacts</td>
+<td>Project rows, contracts and <code>architecture_artifact_link</code></td>
+</tr>
+<tr>
+<td>Reuse rule</td>
+<td>Reuse an approved artefact at the level where it is governed; a superseding change is a new version/successor with links, never an edit of an approved row</td>
+<td><code>architecture.artifacts_supersede</code>/<code>approve</code>/<code>link</code>; no silent overwrite</td>
+</tr>
+</tbody>
+</table>
+<p><strong>GAP:</strong> the external industry template libraries (BIAN, Business Architecture Guild) are references only; the C-01…C-22 catalogue remains the decided vocabulary (see <code>06-framework-application.md</code> Table C).</p>
+<h2 id="status-summary">Status summary</h2>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Status</th>
+<th>Authoritative follow-up</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A1–A10 draft text</td>
+<td>drafted in this page for Board review</td>
+<td>Board adoption decision; no owner signature claimed</td>
+</tr>
+<tr>
+<td>Reused live records</td>
+<td>recorded in the cited session-30/32 and T9 evidence; not re-created here</td>
+<td>live read-backs only</td>
+</tr>
+<tr>
+<td>Owner-input gaps</td>
+<td>EC-1…EC-5, interview notes, dated maturity targets, cost/importance weights, blank strategy cells</td>
+<td>owner/Board input; no invention</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/preliminary/architecture-capability-practice.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

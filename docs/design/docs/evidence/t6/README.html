@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T6 — production deploy, live-verify and rollback receipt · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t6/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t6--production-deploy-live-verify-and-rollback-receipt">T6 — production deploy, live-verify and rollback receipt</h1>
+<p>Issue #3136 P2 (<code>OPSP2.1</code>, <code>OPSP2.2</code>). The production path is two registered actions in <code>crates/actions/src/development.rs</code> plus the exercised rollback:</p>
+<table>
+<thead>
+<tr>
+<th>action</th>
+<th>what it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>development_projects.deploy</code></td>
+<td>requires the approved deploy gate and the tested rollback plan; patches the Deployment container image to the requested digest/image through the cluster API, reads the image back, and records the <code>deploy</code> step with <code>digest</code>, <code>migration_generation</code>, <code>namespace</code>, <code>deployment</code>, <code>container</code>, <code>image</code>, <code>previous_image</code> and <code>read_back</code></td>
+</tr>
+<tr>
+<td><code>development_projects.live_verify</code></td>
+<td>probes the recorded <code>/health</code> URL itself; refuses anything but HTTP 200 serving the deployed digest; records the <code>live_verify</code> step (<code>health_status</code>, <code>serving_digest</code>, <code>check_url</code>, <code>acceptance_command</code>, <code>acceptance_exit</code>, <code>observed_at</code>)</td>
+</tr>
+<tr>
+<td><code>development_projects.rollback</code></td>
+<td>drives <code>ops.k8s_rollback</code> to restore the previous ReplicaSet template, then probes the recorded <code>check_url</code> for HTTP 200 serving the restored digest and records <code>deployed_digest</code>, <code>restored_digest</code>, <code>migration_generation</code>, <code>health_status</code>, <code>serving_digest</code>, <code>health_observed</code> and <code>ops_rollback</code> checks on the <code>rollback_exercise</code> step</td>
+</tr>
+</tbody>
+</table>
+<p>The acceptance tests are <code>crates/actions/tests/development_project.rs::a_production_deploy_and_live_verify_record_the_digest_and_migration_generation</code> (<code>OPSP2.1</code>) and <code>::a_production_rollback_restores_the_prior_digest_and_observes_200</code> (<code>OPSP2.2</code>); they use a protocol-level Kubernetes API fixture and a real HTTP <code>/health</code> probe, and call neither <code>GitHubStub</code> nor <code>ops_rollback_stub</code>.</p>
+<p><code>development_projects.rollback</code> waits (bounded, polling <code>/health</code>) for the restored ReplicaSet to serve the prior digest: the cluster patch is asynchronous, so an immediate single probe observes the rolled-back pod or a dropped tunnel rather than the restored release. OPSP2.2 may be exercised on its own disposable workload, so the receipt's <code>rollback.deployed_digest</code> is required to be a real digest distinct from <code>rollback.restored_digest</code> and not necessarily equal to the OPSP2.1 <code>deploy.digest</code>.</p>
+<h2 id="committed-receipt--docsevidencet6production-deploy-rollbackjson">Committed receipt — <code>docs/evidence/t6/production-deploy-rollback.json</code></h2>
+<p><code>scripts/check-t6-dev-gate.py</code> content-verifies this receipt and <code>scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP2.1|OPSP2.2</code> asserts it. Schema (<code>conveyor-t6-production-receipt/v1</code>):</p>
+<pre class="json"><code>{
+  &quot;schema&quot;: &quot;conveyor-t6-production-receipt/v1&quot;,
+  &quot;executed_at&quot;: &quot;2026-12-21T00:00:00Z&quot;,
+  &quot;deploy&quot;: {
+    &quot;digest&quot;: &quot;sha256:&lt;deployed digest&gt;&quot;,
+    &quot;migration_generation&quot;: 122,
+    &quot;namespace&quot;: &quot;&lt;namespace&gt;&quot;,
+    &quot;deployment&quot;: &quot;&lt;deployment&gt;&quot;,
+    &quot;image&quot;: &quot;ghcr.io/...@sha256:&lt;digest&gt;&quot;,
+    &quot;read_back&quot;: {&quot;image&quot;: &quot;ghcr.io/...@sha256:&lt;digest&gt;&quot;, &quot;checked_at&quot;: &quot;...&quot;}
+  },
+  &quot;live_verify&quot;: {
+    &quot;health_status&quot;: 200,
+    &quot;serving_digest&quot;: &quot;sha256:&lt;deployed digest&gt;&quot;,
+    &quot;check_url&quot;: &quot;https://&lt;service&gt;/health&quot;,
+    &quot;observed_at&quot;: &quot;...&quot;
+  },
+  &quot;rollback&quot;: {
+    &quot;deployed_digest&quot;: &quot;sha256:&lt;deployed digest&gt;&quot;,
+    &quot;restored_digest&quot;: &quot;sha256:&lt;prior digest&gt;&quot;,
+    &quot;migration_generation&quot;: 122,
+    &quot;health_status&quot;: 200,
+    &quot;serving_digest&quot;: &quot;sha256:&lt;prior digest&gt;&quot;,
+    &quot;read_back&quot;: {&quot;step&quot;: &quot;rollback_exercise&quot;, &quot;ops_rollback&quot;: {&quot;target&quot;: &quot;...&quot;, &quot;checks&quot;: [{&quot;name&quot;: &quot;pod_template_restored&quot;, &quot;ok&quot;: true}]}}
+  }
+}</code></pre>
+<h2 id="live-drill-commands-serialised-live-window--safe-disposable-workload-only">Live drill commands (serialised live window — safe disposable workload only)</h2>
+<p>Target: a disposable Deployment <code>t6-drill</code> in namespace <code>nonagentic-ops</code> (never a production service), with two revisions: the current revision at digest <code>D</code> and a prior ReplicaSet at digest <code>P</code>. Its <code>/health</code> returns <code>{"status":"ok","digest":"&lt;CONVEYOR_DEPLOYED_DIGEST&gt;"}</code>. The actions run through the operator path on the <strong>worker</strong> pod (<code>deploy/conveyor-worker</code>, which carries the cluster service-account token; the serve container does not).</p>
+<ol type="1">
+<li>Create/charter the drill development project through the operator path:
+<pre class="bash"><code>printf &#39;%s&#39; &#39;{&quot;input&quot;:{&quot;title&quot;:&quot;T6 production drill #3136&quot;,&quot;repo&quot;:&quot;nonagenticai/conveyor&quot;,
+  &quot;lane&quot;:&quot;issue/3136-t6-production-drill&quot;,&quot;issue_ref&quot;:&quot;nonagenticai/conveyor#3136&quot;,
+  &quot;implementer_id&quot;:&quot;&lt;implementer user uuid&gt;&quot;,&quot;acceptance_command&quot;:&quot;bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP2.1&quot;}}&#39; \
+  | ssh -i &quot;$CONVEYOR_SSH_KEY&quot; -o ConnectTimeout=10 &quot;$CONVEYOR_HOST&quot; \
+    &#39;sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n conveyor exec -i deploy/conveyor-worker -c conveyor -- \
+     conveyor admin action invoke --tenant nonagentic --name development_projects.charter --input /dev/stdin&#39;</code></pre>
+Record <code>branch</code>, <code>pull_request</code>, <code>ci</code>, <code>merge</code> and the tested <code>rollback_plan</code> (<code>prior_digest: P</code>, <code>tested: true</code>, <code>backward_compatible: true</code>, evidence) with <code>development_projects.record_step</code>.</li>
+<li>Open the deploy gate (and the review/merge gates by a distinct principal):
+<pre class="bash"><code># implementer opens:
+... --name development_projects.deploy_gate --input &#39;{&quot;development_project_id&quot;:&quot;&lt;id&gt;&quot;}&#39;
+# conveyor-approver decides over HTTP with a minted user token (conveyor-gate-approval skill):
+curl -sS -X POST https://conveyor.nonagentic.ai/api/actions/approvals.decide/invocations \
+  -H &quot;Authorization: Bearer $APPROVER_TOKEN&quot; -H &#39;content-type: application/json&#39; \
+  -d &#39;{&quot;input&quot;:{&quot;approval_id&quot;:&quot;&lt;approval_id&gt;&quot;,&quot;decision&quot;:&quot;approve&quot;,&quot;note&quot;:&quot;T6 production drill approval&quot;}}&#39;</code></pre></li>
+<li>Roll out and verify live (the <code>/health</code> URL is the disposable workload's):
+<pre class="bash"><code>... --name development_projects.deploy --input \
+  &#39;{&quot;development_project_id&quot;:&quot;&lt;id&gt;&quot;,&quot;namespace&quot;:&quot;nonagentic-ops&quot;,&quot;deployment&quot;:&quot;t6-drill&quot;,
+    &quot;digest&quot;:&quot;sha256:&lt;D&gt;&quot;,&quot;image&quot;:&quot;ghcr.io/...@sha256:&lt;D&gt;&quot;,&quot;container&quot;:&quot;serve&quot;,&quot;migration_generation&quot;:122}&#39;
+... --name development_projects.live_verify --input \
+  &#39;{&quot;development_project_id&quot;:&quot;&lt;id&gt;&quot;,&quot;check_url&quot;:&quot;http://&lt;t6-drill-service&gt;/health&quot;}&#39;</code></pre></li>
+<li>Rollback exercise (<code>OPSP2.2</code>): deploy a disposable revision whose <code>/health</code> answers 503 (or record the observed failed <code>live_verify</code> with <code>development_projects.record_step</code>, <code>health_status: 503</code>, <code>acceptance_exit: 1</code>), then:
+<pre class="bash"><code>... --name development_projects.rollback --input \
+  &#39;{&quot;development_project_id&quot;:&quot;&lt;id&gt;&quot;,&quot;deployed_digest&quot;:&quot;sha256:&lt;D&gt;&quot;,&quot;restored_digest&quot;:&quot;sha256:&lt;P&gt;&quot;,
+    &quot;migration_generation&quot;:122,&quot;health_status&quot;:200,&quot;evidence&quot;:[&quot;T6 production rollback drill&quot;]}&#39;
+... --name development_projects.get --input &#39;{&quot;development_project_id&quot;:&quot;&lt;id&gt;&quot;}&#39;</code></pre></li>
+<li>Write the read-back into <code>docs/evidence/t6/production-deploy-rollback.json</code> with the deploy, live-verify and rollback evidence from <code>development_projects.get</code>, then run:
+<pre class="bash"><code>python3 -I scripts/check-t6-dev-gate.py --self-test
+bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP2.1
+bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP2.2</code></pre></li>
+</ol>
+<h2 id="reconciliation--2026-12-23-issue-3479">Reconciliation — 2026-12-23 (issue #3479)</h2>
+<p>The published 2026-12-14 closure review <code>01a27598-ca20-7331-a9f5-4a1695756b7d</code> is reconciled against the executed receipt above in <code>docs/evidence/rework/T6/2026-12-23-reconcile/evidence.md</code>:</p>
+<ul>
+<li>the applier gap (live rollback only through the deployment repository and GitOps) is <strong>DISCHARGED</strong> — the receipt executed on 2026-12-21 drives <code>development_projects.deploy</code>, <code>.live_verify</code> and <code>.rollback</code> (<code>deploy_project_id</code> <code>01a29775-d004-7f44-8a34-453cb6ffa2e9</code>, <code>rollback_project_id</code> <code>01a29778-10ab-7098-8241-dc05a31188f2</code>, <code>migration_generation</code> 233, deploy <code>sha256:c86e7e5d…</code>, rollback <code>sha256:1feb2679…</code> → <code>sha256:f63574ef…</code> with health 200 and <code>pod_template_restored</code> ok);</li>
+<li>the destructive/non-additive migration rollback boundary is <strong>RESIDUAL</strong> — the refusal test exists (<code>an_application_rollback_across_a_non_additive_migration_is_refused</code>) but no live exercise is recorded; the receipt covers one migration boundary;</li>
+<li>the tranche-11 authorisation is <strong>DISCHARGED</strong> — authorised 2026-11-30 and recorded in the published tranche review <code>01a27599-10a0-76c0-8ad3-d3420e38ab0e</code>.</li>
+</ul>
+<p>The 2026-12-21 receipt's <code>failed_live_verify</code> records <code>acceptance_exit</code> 1 truthfully (the <code>bad</code> image variant answered HTTP 200 and its <code>/bad</code> trigger file was absent; no 503 is invented). <code>scripts/check-t6-dev-gate.py</code> now also requires the rollback read-back to name the <code>rollback_exercise</code> step and an <code>ops_rollback</code> target with a passing check.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t6/README.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

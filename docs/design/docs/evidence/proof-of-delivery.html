@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Proof of delivery — the Lean certificate corpus · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/proof-of-delivery.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="proof-of-delivery--the-lean-certificate-corpus">Proof of delivery — the Lean certificate corpus</h1>
+<p>Part of #746, extended by #762. This document records what was actually measured, on which artefact, and what was <strong>not</strong> run. It is a delivery record, not a claim of completeness: § Live on the released engine holds the drills against the deployed engine, and the assumption no certificate removes.</p>
+<h2 id="artefacts">Artefacts</h2>
+<table>
+<thead>
+<tr>
+<th>Thing</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model</td>
+<td><code>docs/spec/lean/DeliveryModel.lean</code>, 3 179 bytes, <code>sha256 d19f8ad3…baca504</code></td>
+</tr>
+<tr>
+<td>Specification pin</td>
+<td><code>docs/SPEC_V2.md</code>, <code>sha256 fc0fe31a…a99b99e2</code></td>
+</tr>
+<tr>
+<td>Toolchain</td>
+<td><code>leanprover/lean4:v4.30.0-rc2</code>, the prover application's own lake project</td>
+</tr>
+<tr>
+<td>Reduction</td>
+<td>kernel only — <code>by decide</code> and <code>simp</code>, no compiler-native reduction, no Mathlib import</td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-the-checks-were-run">How the checks were run</h2>
+<p>Two lanes, and they are deliberately different:</p>
+<ul>
+<li><strong>The corpus and the renderer's exact output</strong> were checked by running <code>lake env lean &lt;file&gt;</code> inside the prover's own pod, against its own lake project, with the file streamed in and removed afterwards. That is the same command the prover's runner issues, so "valid" here means the same thing the API would answer — without going through the HTTP layer.</li>
+<li><strong>The engine path</strong> (the declared <code>lean4.check</code> external, the sealed credential, the persisted invocation, <code>proofs.record</code> and <code>proofs.reverify</code>) is proven by integration tests against a real PostgreSQL 18 and a stub prover: <code>crates/actions/tests/proofs_record.rs</code>, <code>proofs_reverify.rs</code>, <code>pm_gate_proof.rs</code>.</li>
+<li><strong>The live drills</strong> (§ Live on the released engine) run that same engine path against the deployed engine and the real prover, through the public API, with a real tenant bearer.</li>
+</ul>
+<h2 id="measurement--kernel-checks-on-the-exact-artefacts">Measurement — kernel checks on the exact artefacts</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Bytes</th>
+<th>Exit</th>
+<th>Wall clock</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The model alone (definitions + three universal theorems)</td>
+<td>3 179</td>
+<td>0</td>
+<td>10 242 ms (first run after the pod restarted; every later run is ~1.4 s)</td>
+</tr>
+<tr>
+<td>Slice certificate — a closed slice with its evidence</td>
+<td>—</td>
+<td>0</td>
+<td>1 462 ms</td>
+</tr>
+<tr>
+<td>Slice with one required evidence item removed</td>
+<td>—</td>
+<td>1</td>
+<td>1 399 ms</td>
+</tr>
+<tr>
+<td>Model with an escape transition out of <code>closed</code></td>
+<td>—</td>
+<td>1</td>
+<td>1 413 ms</td>
+</tr>
+<tr>
+<td>Programme bundle, 20 leaves, final model</td>
+<td>5 143</td>
+<td>0</td>
+<td>3 107 ms</td>
+</tr>
+<tr>
+<td>Programme bundle, one leaf dropped</td>
+<td>—</td>
+<td>1</td>
+<td>1 925 ms</td>
+</tr>
+<tr>
+<td>Bundle with two slices sharing one certificate digest</td>
+<td>—</td>
+<td>1</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>The renderer's own emission format was checked the same way, once per kind: a rendered <code>slice</code>, a rendered <code>programme</code> bundle and a rendered <code>package</code> manifest each exit 0, including the <code>checks := [("name", true)]</code> pair list. The negative runs are what stop the corpus being vacuous: a model that is not a model, a slice missing its evidence, a bundle missing a leaf, and a bundle that reuses one certificate for two slices are all refused by the kernel, not by us.</p>
+<p>Earlier on the same day, through the prover's HTTP API with a licence token, the same shapes measured: model 1 466 ms, slice 1 462 ms, package 1 598 ms, 20-leaf bundle 6 149 ms, and the same four negatives refused. The HTTP answer agreed with the kernel answer in every case.</p>
+<h2 id="what-the-certificate-says-and-what-it-does-not">What the certificate says, and what it does not</h2>
+<p>A certificate is an instance proof over canonical facts plus a universal proof over a hand-written model. It proves that the facts, as recorded, satisfy <code>checkSlice</code> / <code>checkProgramme</code> / <code>checkPackage</code>, and that a closed item is terminal with an accepted path always carrying evidence.</p>
+<p>It does <strong>not</strong> prove that the engine's facts describe what actually happened in the database. That refinement is assumed, and every certificate names the assumption, the specification digest and the model digest. <code>README.md</code> in <code>docs/spec/lean/</code> states this in the same words a reader of a certificate would need.</p>
+<h2 id="the-engines-refusals-measured-by-test">The engine's refusals, measured by test</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Refusal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A caller writes the Lean source instead of the renderer</td>
+<td><code>422 proof_source_not_rendered</code></td>
+</tr>
+<tr>
+<td>Facts that name a different model than the binary embeds</td>
+<td><code>422 proof_model_mismatch</code></td>
+</tr>
+<tr>
+<td>Facts and certificate pinning different specifications</td>
+<td><code>422 proof_spec_mismatch</code></td>
+</tr>
+<tr>
+<td>Facts missing a required item</td>
+<td><code>422 proof_facts_incomplete</code>, naming the item</td>
+</tr>
+<tr>
+<td>A certificate reused for a different engine invocation</td>
+<td><code>422 proof_invocation_already_recorded</code></td>
+</tr>
+<tr>
+<td>A stored row rewritten and its digest recomputed</td>
+<td><code>422 proof_source_not_rendered</code> on re-verification</td>
+</tr>
+<tr>
+<td>A gate that names <code>lean_proof</code> required, opened without one</td>
+<td><code>422 gate_evidence_missing</code>, naming the kind</td>
+</tr>
+<tr>
+<td>A gate requiring a kind that is not typed</td>
+<td><code>422 gate_evidence_unknown_kind</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="live-on-the-released-engine">Live on the released engine</h2>
+<p>Measured 2026-11-26 against the deployed engine — the image carrying <code>0076</code>, #746 and <code>CONVEYOR_EXTERNAL_LEAN4_URL</code> from the private infrastructure repository — with a real tenant bearer from the application's own OIDC login. Every body below is the deployed engine's answer; none of it is a test double.</p>
+<h3 id="the-credential">The credential</h3>
+<p>The tenant's prover bearer is a licence token minted on the tenant's <strong>own <code>conveyor</code> licence</strong> and sealed with <code>conveyor admin upstream-token --tenant … --service lean4 --token-stdin</code>. The engine reads it as the <code>lean4.token</code> secret and sends <code>Authorization: Bearer …</code>; the prover introspects it and takes the tenant from the licence, never from a header. A dedicated <code>lean4-prover</code> licence app does not exist, so the self-service mint (<code>--mint</code>) is tracked as #776.</p>
+<h3 id="the-measurements">The measurements</h3>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Request</th>
+<th>Deployed engine's answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prover reachability</td>
+<td><code>lean4.check</code>, <code>{"source": "theorem smoke_ok : 2 + 2 = 4 := by decide"}</code></td>
+<td><code>200</code>; <code>{"valid": true, "computation_time_ms": 835.01, "diagnostics": [], "stderr": "", "stdout": ""}</code></td>
+</tr>
+<tr>
+<td>The renderer's own output</td>
+<td><code>lean4.check</code>, the slice certificate <code>render</code> emits from the facts below (3 537 characters)</td>
+<td><code>200</code>; <code>{"valid": true, "computation_time_ms": 1509.88}</code></td>
+</tr>
+<tr>
+<td>Negative control</td>
+<td><code>lean4.check</code>, <code>theorem nope : 1 = 2 := by decide</code></td>
+<td><code>200</code>; <code>{"valid": false, "computation_time_ms": 836.15}</code>, the tactic's message in <code>stdout</code></td>
+</tr>
+<tr>
+<td>The certificate</td>
+<td><code>proofs.record</code> naming that invocation, the facts and <code>theorem delivery_ok</code>, <code>trust: kernel</code></td>
+<td><code>201</code>; <code>{"verdict": "proven", "certificate_sha256": "31feb1ba…33e4648", "facts_sha256": "7c7daf3a…ddc4f0f", "computation_time_ms": 1509.88}</code></td>
+</tr>
+<tr>
+<td>The gate, without the certificate</td>
+<td><code>approvals.request</code>, <code>required_kinds: ["lean_proof"]</code>, <code>require_evidence: true</code>, <code>pinned_spec_sha256</code>, <code>evidence: []</code></td>
+<td><code>422</code>; <code>"type": "gate_evidence_missing"</code>, <code>"detail": "this gate requires a \"lean_proof\" evidence item to open; the request names none"</code></td>
+</tr>
+<tr>
+<td>The gate, with it</td>
+<td>the same request plus <code>evidence: [{"kind": "lean_proof", "id": "&lt;certificate&gt;"}]</code></td>
+<td><code>200</code>; the approval's <code>evidence[0]</code> is <code>{"kind": "lean_proof", "id": "01a219b7…cfea658", "certificate_sha256": "31feb1ba…33e4648", "spec_sha256": "fc0fe31a…a99b99e2"}</code></td>
+</tr>
+<tr>
+<td>The tamper drill</td>
+<td>the stored <code>facts_canonical</code> edited (one evidence item renamed) <strong>with</strong> <code>facts_sha256</code> and <code>certificate_sha256</code> recomputed, so the row is internally consistent; a fresh <code>lean4.check</code> of the unchanged source answers <code>valid: true</code>, then <code>proofs.reverify</code> on the rewritten row</td>
+<td><code>422</code>; <code>"type": "proof_source_not_rendered"</code>, <code>"detail": "proof_id: the stored source is not this rendering of the stored facts"</code></td>
+</tr>
+<tr>
+<td>The refusal is recorded</td>
+<td>the engine's own record of the call above</td>
+<td><code>action_invocation</code> row `proofs.reverify</td>
+</tr>
+</tbody>
+</table>
+<p>The facts the certificate carries name the model digest <code>d19f8ad3…baca504</code> and the specification pin <code>fc0fe31a…a99b99e2</code>; <code>proofs.record</code> re-rendered the facts and refused nothing, which is what makes the row's <code>lean_source</code> the renderer's output rather than a caller's claim.</p>
+<p>An approval must belong to a project, card or run, so the two live gate calls name a project; the earlier attempts on the same morning that omit it are input validation, not the gate.</p>
+<h3 id="a-prover-defect-this-exposed">A prover defect this exposed</h3>
+<p>A check that fails returns <code>valid: false</code> with <code>diagnostics: []</code> and Lean's message in <strong><code>stdout</code></strong>: <code>apps/lean4-prover/src/runner.rs</code> parses only <code>stderr</code> (three call sites). Certificates are unaffected — <code>valid</code> comes from the exit code — but the diagnostic channel is empty for every failure. Worth its own fix; it is not #746's.</p>
+<h3 id="what-this-still-does-not-prove">What this still does not prove</h3>
+<ul>
+<li>That the facts in a certificate describe what actually happened in the database. That refinement is the assumption every certificate names (see <code>docs/spec/lean/README.md</code>); proving it is Verus/Kani work, not part of the corpus.</li>
+<li>The self-service mint path: the credential above was minted and sealed by an operator, and <code>--mint</code> still needs the dedicated client and the licence-app decision (#776).</li>
+</ul>
+<h2 id="units--a0-the-chunk-size-measurement-2026-11-27">Units — A0, the chunk-size measurement (2026-11-27)</h2>
+<p>Part of #836. The unit model is a draft at this point; this section fixes the certificate size from real kernel runs, not from an estimate. The model under measurement is <code>DeliveryModel.lean</code> at 5 537 bytes, <code>sha256 7bc3a1eb…86f859a</code> (the 3 179-byte row above belongs to the pre-unit model).</p>
+<p><code>scripts/proof/a0_units.py</code> generated the sources at N = 40, 80, 200, 400 and 444 synthetic <code>UnitObs</code> records, plus seven one-unit negative controls, an empty ledger and a <code>startsWith</code> probe. Each file was streamed into the prover's own pod and run with the runner's exact command:</p>
+<pre><code>cd /lean-project &amp;&amp; env -i PATH=/usr/local/bin:/usr/bin:/bin:/opt/elan/bin \
+  ELAN_HOME=/opt/elan /opt/elan/bin/lake env /opt/elan/bin/lean /lean-project/_a0_&lt;n&gt;.lean</code></pre>
+<table>
+<thead>
+<tr>
+<th>N</th>
+<th>Source bytes</th>
+<th>Warm wall clock (ms)</th>
+<th>Exit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>40</td>
+<td>11 010</td>
+<td>1 759 · 1 780 · 1 781 · 1 810</td>
+<td>0</td>
+</tr>
+<tr>
+<td>80</td>
+<td>16 390</td>
+<td>1 899 · 1 902 · 1 925 · 1 839</td>
+<td>0</td>
+</tr>
+<tr>
+<td>200</td>
+<td>32 530</td>
+<td>2 211 · 2 154 · 2 215 · 2 239</td>
+<td>0</td>
+</tr>
+<tr>
+<td>400</td>
+<td>59 430</td>
+<td>2 736 · 2 446 · 2 655 (with <code>set_option maxRecDepth 4000</code>)</td>
+<td>0</td>
+</tr>
+<tr>
+<td>444</td>
+<td>65 348</td>
+<td>2 678 · 2 735 · 2 732 (with <code>set_option maxRecDepth 4000</code>)</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>At the default recursion depth, N = 400 and N = 444 both fail in 2.5–2.9 s with <code>maximum recursion depth has been reached</code>; N = 200 passes untouched. The first run of the session was a smoke theorem at 825 ms; the 10 242 ms cold figure above is the pod's first run after a restart and was not re-measured (the live pod was not restarted).</p>
+<p>The negative controls — two branches, two PRs, a draft PR, three CI runs, merged with the issue pending, merged with the branch live, unknown branches — each exit 1: the kernel refuses <code>checkLedger [bad] = true</code>, it is not a render refusal. An empty ledger is also exit 1 (the <code>!isEmpty</code> guard). A <code>String.startsWith "issue/836-"</code> probe under <code>decide</code> exits 1: <strong><code>startsWith</code> is not kernel-reducible in this toolchain</strong>, so prefix checks must arrive as derived facts, never as Lean computation in the checker.</p>
+<p>One <code>lean4.check</code> at N = 200 through the deployed engine was attempted with a machine principal minted in the conveyor pod. It answered <code>403 action-forbidden</code>: the principal lacks the <code>integrations:read</code> scope the action declares. That is a principal/grant result, not a prover result — the direct runner path above is the command the prover issues. A2 must run with a principal holding <code>integrations:read</code> (the check) and <code>approvals:write</code> (the record). A conveyor rollout replaced the pod during the first attempt; the 403 is from the new deployment.</p>
+<p><strong>Decision.</strong> Certificate chunk = <strong>200 units</strong>. At 200 the source is 32 530 bytes against the 100 000-char cap (3× headroom) and the warm maximum is 2 239 ms against the 120 s prover timeout (53× headroom); with the 10 242 ms cold start the worst case is ≈ 12.5 s. The full 444-unit ledger would fit one certificate (65 348 bytes, ≈ 2.7 s) but needs <code>set_option maxRecDepth 4000</code>; 200 is chosen so a failing chunk is bisected cheaply and the default recursion depth stays in force. The ledger window is therefore <strong>all</strong> merged PRs in the window plus the unit issues — about three chunks. The renderer refuses more than 200 units per source unless it emits the option.</p>
+<p>Same assumption as every certificate: the kernel certifies <em>facts ⇒ verdict</em>. The collector's rules, hashes and committed payloads are what a reviewer checks against reality.</p>
+<h3 id="a1--the-shipped-unit-model-2026-11-27">A1 — the shipped unit model (2026-11-27)</h3>
+<p>The A0 draft had six fields. The shipped model adds the two body-observable facts (the PR's <code>Closes #N</code>, the issue's <code>Verify:</code> lines), names <code>checkUnit</code>, and adds <code>ruleResults</code> so a certificate proves the outcome of every rule, not only the aggregate. Model <code>DeliveryModel.lean</code> at 6 709 bytes, <code>sha256 378a1395…574ddae7</code>.</p>
+<p>Measured with <code>scripts/lean/check-model.sh</code> against the same pod command (wall includes the ssh/exec and stream overhead, so it is an upper bound on the kernel time):</p>
+<table>
+<thead>
+<tr>
+<th>N</th>
+<th>Source bytes</th>
+<th>Exit</th>
+<th>Wall (ms)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>40</td>
+<td>14 554</td>
+<td>0</td>
+<td>4 700</td>
+</tr>
+<tr>
+<td>80</td>
+<td>22 094</td>
+<td>0</td>
+<td>4 653</td>
+</tr>
+<tr>
+<td>200</td>
+<td>44 714</td>
+<td>0</td>
+<td>5 892</td>
+</tr>
+</tbody>
+</table>
+<p>The controls file, checked appended to the model, is kernel-refused: 11/11 negative theorems (two branches, two PRs, a draft, three CI runs, merged with the issue pending, merged with the branch live, unknown branches, no <code>Closes</code>, missing <code>Verify:</code>, the empty ledger, a falsified <code>ruleResults</code> literal). The positive control (<code>checkUnit goodUnit = true</code>) elaborates; the refusals are the eleven <code>control_</code> theorems. Renderer tests: 17/17 (<code>cargo-guard test -p conveyor-actions --test proof_render</code>). The <code>unit_ledger</code> subject is recorded end to end by <code>proofs_record::unit_subject_kind</code> (1/1) against an ephemeral PostgreSQL 18: 201, subject <code>unit_ledger</code>, and the stored source is the renderer's output.</p>
+<p>The chunk decision is unchanged: <strong>200 units</strong>. The shipped 200-unit source is 44 714 bytes (2× headroom under the 90 000-byte working limit, 2.2× under the prover's 100 000-character cap) and the warm kernel path is ≈ 2 s; 400 and 444 still require <code>maxRecDepth 4000</code> in the A0 measurement and are not emitted.</p>
+<h3 id="a2--the-evaluation-of-the-real-ledger-offline-2026-11-27">A2 — the evaluation of the real ledger (offline, 2026-11-27)</h3>
+<p>The collector (<code>scripts/proof/collect_units.py</code>, self-test in the <code>checks</code> job) fetched the window once and rendered it offline. The snapshot is committed at <code>docs/evidence/units/2026-11-27/snapshot.json</code>: 371 issues, 447 merged PRs (319 non-automation), 124 live heads and 2 481 workflow runs at 638 shas, collected at <code>48797526c</code>. It is redacted per <code>scripts/ci/no-private-refs.sh</code>: public GitHub issue/PR bodies sometimes quote estate identifiers, so the committed copy carries deterministic placeholders — the facts the certificate uses (state, closing keyword, <code>Verify:</code>) need none of them, and the unredacted payloads are the public GitHub records. Two renders of the same snapshot produced the same corpus hash and byte-identical facts (<code>66544ac7ae1e1ed2…</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Corpus</th>
+<th>Count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Completed units (certified)</td>
+<td>320</td>
+</tr>
+<tr>
+<td>In flight (no merged PR; not certified)</td>
+<td>54</td>
+</tr>
+<tr>
+<td>Orphan merged PRs (no issue)</td>
+<td>12</td>
+</tr>
+<tr>
+<td>Automation PRs excluded (<code>github-actions[bot]</code>, <code>dependabot[bot]</code>, <code>automation/*</code>)</td>
+<td>128</td>
+</tr>
+<tr>
+<td>Chunks at 200 units</td>
+<td>2 (200 + 120)</td>
+</tr>
+</tbody>
+</table>
+<p>The facts documents measure 112 687 and 67 710 bytes (provenance included; the rendered source carries only the observations, so the A1 200-unit source measurement is the prover-side budget). The model is the A1 model (<code>378a1395…</code>); the spec is <code>docs/plans/03-DELIVERY.md</code> <code>12514c99588f8b8c…</code>. The collector's local mirror of the rules reports <strong>56 of 320 completed units failing</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Rule</th>
+<th>Failing units</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ciBudget</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>closesKeyword</code></td>
+<td>12 (the orphans: a merged PR that names no issue)</td>
+</tr>
+<tr>
+<td><code>mergeComplete</code></td>
+<td>15 (orphans, an issue left open, a branch left live)</td>
+</tr>
+<tr>
+<td><code>oneBranch</code></td>
+<td>4</td>
+</tr>
+<tr>
+<td><code>onePull</code></td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>pullUsable</code></td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>verifyParts</code></td>
+<td>50</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>Verify:</code> cross-check against <code>scripts/ci/board.py</code>: 9 units pass the checker and fail the model (the checker accepts one <code>Verify:</code> in the exact section; the model requires one per part), 6 the reverse, 293 agree. Both answers are in <code>units.json</code>; neither is silently adopted.</p>
+<h3 id="the-live-certification-2026-11-27">The live certification (2026-11-27)</h3>
+<p>The deployment gate opened when #836 merged: the rolled image (<code>f3c8a4e8…</code>) carries <code>proofs.render</code>. Three facts about the live path had to be measured first, and they are now part of the method:</p>
+<ul>
+<li><strong>The edge signature.</strong> <code>conveyor.nonagentic.ai</code> answers <code>403</code> <code>error code: 1010</code> to the default <code>Python-urllib/…</code> signature. With the same token and body in the same minute, <code>curl</code> answered 403 for <code>-A Python-urllib/3.15</code> and 200 for <code>-A conveyor-collector/1.0</code>. The collector now sends the named signature (<code>scripts/proof/collect_units.py:Engine.call</code>, asserted by its <code>--self-test</code>).</li>
+<li><strong>The prover bearer's lifetime.</strong> The engine's sealed <code>lean4.token</code> is a <code>mint_bundle_token(tenant, app, 60)</code> — a <strong>60-minute</strong> mint (<code>apps/server/src/admin/upstream_tokens.rs:114</code>). The token sealed on 2026-11-26 had expired, and the first live <code>lean4.check</code> answered the prover's <code>401</code> through the engine. Re-minting with <code>conveyor admin upstream-token --tenant … --service lean4 --mint</code> restored it immediately. Nothing refreshes it (the residual is #776's), so a live run mints immediately before it certifies.</li>
+<li><strong>The grant.</strong> The licence bearer authenticates as the tenant's <code>mcp</code> machine channel, whose authority is the channel policy, not a user role. <code>channels.policy_set</code> takes the <em>complete</em> override set, so the run read <code>channels.policy_get</code> and merged — <strong>108 → 114</strong> stored overrides, adding exactly <code>lean4.check</code>, <code>proofs.render</code>, <code>proofs.record</code>, <code>proofs.reverify</code>, <code>proofs.get</code> and <code>proofs.list</code>. The 108 live overrides (another lane's in-flight work) were preserved. <code>channels.policy_set</code> itself is <code>denial: administration</code>, so the write went through <code>conveyor admin action invoke</code>.</li>
+</ul>
+<p>The collector's <code>certify</code> over the committed corpus <code>66544ac7…</code> recorded two chunk certificates and the programme bundle:</p>
+<table>
+<thead>
+<tr>
+<th>Certificate</th>
+<th>Units</th>
+<th>Verdict</th>
+<th><code>certificate_sha256</code></th>
+<th><code>facts_sha256</code></th>
+<th>Kernel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a21d8a-d07f-7994-b63b-17380345c9f4</code></td>
+<td>200</td>
+<td><code>unproven</code></td>
+<td><code>82a7f781…8f22a61</code></td>
+<td><code>6dcf1e47…e04251c</code></td>
+<td>2 517 ms, <code>valid: false</code></td>
+</tr>
+<tr>
+<td><code>01a21d8a-df06-7f12-9d46-ea68816af74c</code></td>
+<td>120</td>
+<td><code>unproven</code></td>
+<td><code>f152cff6…b83f343</code></td>
+<td><code>d6b6c47e…734c5bf</code></td>
+<td>2 353 ms, <code>valid: false</code></td>
+</tr>
+<tr>
+<td><code>01a21d8a-ec89-77f0-9987-ebf1092a0cbf</code></td>
+<td>bundle</td>
+<td><code>proven</code></td>
+<td><code>a32c262a…cd7da1f</code></td>
+<td>—</td>
+<td><code>valid: true</code></td>
+</tr>
+</tbody>
+</table>
+<p>The bundle is <code>proven</code> because <code>checkProgramme</code> certifies the bundle's structure — the expected leaf set and distinct digests — not its leaves' verdicts. The ledger's two refusals are the deliverable.</p>
+<p>The passing-subset control (<code>scripts/proof/control_units.py control</code>) certifies the 264 units that pass every rule, under a derived corpus <code>4939254241302bf2…</code>, so the live record path is exercised on a real proven set as well:</p>
+<table>
+<thead>
+<tr>
+<th>Certificate</th>
+<th>Units</th>
+<th>Verdict</th>
+<th><code>certificate_sha256</code></th>
+<th>Kernel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a21d8b-1448-7428-8413-8831e3c75ac5</code></td>
+<td>200</td>
+<td><code>proven</code></td>
+<td><code>70f8254b…b8aa3ce</code></td>
+<td>2 592 ms, <code>valid: true</code></td>
+</tr>
+<tr>
+<td><code>01a21d8b-2695-7a11-a17c-2710f4b17b1c</code></td>
+<td>64</td>
+<td><code>proven</code></td>
+<td><code>7df8d678…14e20cc</code></td>
+<td>2 233 ms, <code>valid: true</code></td>
+</tr>
+<tr>
+<td><code>01a21d8b-3def-7420-8573-fcf53dcc2afb</code></td>
+<td>bundle</td>
+<td><code>proven</code></td>
+<td><code>305e321f…fdf8ee7</code></td>
+<td><code>valid: true</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>proofs.reverify</code> on chunk-000 (<code>scripts/proof/control_units.py reverify</code>): the fresh <code>lean4.check</code> answered <code>valid: false</code> in 2 529 ms, the fresh source equalled the stored one, and the stored verdict matched (<code>unproven</code>; the full response is <code>reverify.json</code> beside the certificates). A second <code>certify</code> over the same snapshot replayed the same invocation keys and returned the <strong>same three certificate ids</strong> — the collector is deterministic end to end.</p>
+<p><strong>What this proves, and what it does not.</strong> The kernel certifies that the committed facts do not satisfy <code>checkUnit</code> for the 56 units named above, and the control certifies the path accepts a real passing set. The facts' provenance and the committed snapshot remain the reviewer's lever; the assumption line in § What the certificate says, and what it does not is unchanged.</p>
+<h3 id="the-engine-derived-unit-record-2026-11-27-837">The engine-derived unit record (2026-11-27, #837)</h3>
+<p>The observed ledger's own note said the engine's rows cannot attest issue state, branch liveness, draft flags or run counts, so the unit's Definition of done needed a second structure over the rows it does carry. #837 adds it:</p>
+<ul>
+<li><strong>The model.</strong> <code>docs/spec/lean/DeliveryModel.lean</code> at <code>sha256 bbbc56e1…50a138e57</code> adds <code>UnitRecordFacts</code> and <code>checkRecord</code>, every field an <code>Option</code> that fails closed, plus the theorem <code>record_without_merge_is_unproven</code>. The model alone was streamed into the prover's own project with the runner's command: <strong>exit 0, 4 741 ms</strong>. Rows proven against the older model stay re-verifiable — <code>proofs.reverify</code> skips a row whose facts name a different model — and the new digest is pinned by <code>proof_render.rs::the_model_digest_is_pinned</code>.</li>
+<li><strong>A complete instance closes.</strong> A rendered record with a green CI run, a merge, a deploy and a live check at the deployed digest closes <code>theorem unit_record_ok : checkRecord facts = true := by decide</code> — <strong>exit 0</strong> in the prover's project.</li>
+<li><strong>An incomplete one is refused by the kernel.</strong> The same record with <code>mergeSha := none</code> renders (the renderer never hides a defect) and the kernel answers <strong>exit 1</strong>: <code>Tactic 'decide' proved that the proposition checkRecord facts = true is false</code>.</li>
+<li><strong>The engine path, against PostgreSQL 18.</strong> <code>proofs_attest.rs</code> (9 pass), <code>proofs_record.rs</code> (18 pass, including re-derive / caller-facts / recomputed-tamper) and <code>pm_gate_unit_proof.rs</code> (8 pass: advisory, required, and the policy toggle) run the real actions over migration 0081. The refusal for a required unit without a certificate is the same typed <code>422 gate_evidence_missing</code> a PM gate returns, produced by the factored <code>lean_proof</code> arm.</li>
+</ul>
+<p><strong>The live half is deployment-gated, and is not claimed here.</strong> Measured at <code>2026-11-27T16:28Z</code>, the live primary is at migration <strong>79</strong> and <code>proof_policy</code> does not exist; the branch's <strong>0081</strong> reaches it only through the merge → image → runtime migrator. The first genuine live refusal — this unit's own chartered record, <code>required: true</code>, closed before its certificate exists — is recorded when the deployed engine carries 0081, in the same pattern by which #844's live certification was carried by #855. Concluding "live" from the branch binary against a schema that has not deployed would be exactly the drill this unit exists to replace.</p>
+<h3 id="the-unit-gate-on-the-released-engine-2026-11-27-871">The unit gate on the released engine (2026-11-27, #871)</h3>
+<p>The promise above is kept. The deployed engine carries <code>0081</code> and refuses a real unit's close on its Definition of done; the same unit then closes once its certificate exists. Every body below is the deployed engine's answer — none of it is a test double.</p>
+<p><strong>The deployed identity.</strong> <code>select max(version) from _sqlx_migrations</code> = <strong>81</strong>; the serving pods are <code>ghcr.io/nonagenticai/conveyor:latest@sha256:dbb665e1…98555d</code>, the image of the merge <code>322147b9e</code>; <code>GET /health/ready</code> = <strong>200</strong>.</p>
+<p><strong>The record, chartered from #837's real delivery.</strong> <code>development_projects.charter</code> wrote <code>development_project</code> <code>01a21e1e-857f-…a9143</code> (repo <code>nonagenticai/conveyor</code>, lane <code>issue/837-engine-dod</code>, issue <code>nonagenticai/conveyor#837</code>, implementer <code>01a21820-3510-…3279e9</code>) with <code>proof_policy {spec_name: docs/SPEC_V2.md, spec_sha256: 0651b0ec…a3cc6ad, required: true}</code>. The seven required steps were recorded from the delivery's own facts: <code>branch</code>; <code>pull_request</code> #859 head <code>91a3dea6d</code>; <code>ci</code> run <code>46035785106</code> at that head, <code>green</code>; <code>merge</code> <code>322147b9e</code>; a <strong>tested</strong> <code>rollback_plan</code>; <code>deploy</code> digest <code>sha256:dbb665e1…98555d</code> at <code>migration_generation: 81</code>; <code>live_verify</code> 200, serving digest equal to the deploy's, the acceptance command at exit 0.</p>
+<p>The rollback plan was exercised, not asserted. On staging (Docker, PostgreSQL 18) the prior release <code>sha256:cbee6af8…94654</code> migrated a fresh database to generation 80 and served <code>/health/ready</code> 200; against the same database after applied version <strong>81</strong> was present, its runtime migrator (<code>ignore_missing</code>, <code>crates/store/src/migrate.rs</code>) exited 0 and <code>/health/ready</code> again answered 200 — the application-only rollback reaches Ready. The gate therefore records <code>backward_compatible: true</code> with that evidence, and the plan is the Flux digest pin (<code>scripts/rollback-image.sh --policy conveyor</code>), not a database restore.</p>
+<p><strong>The three gates.</strong> <code>review</code> <code>01a21e1e-dd58-…d68b</code>, <code>merge</code> <code>01a21e1f-dde2-…61bd</code> and <code>deploy</code> <code>01a21e21-7e45-…8c41</code> were each decided <code>approve</code> by <code>01a1e8a7-8b23-…f7a545</code> (the tenant's <code>conveyor-approver</code>), a principal distinct from the implementer. The decisions were made through the operator path under the owner's explicit authorization of 2026-11-27; the audit rows record <code>decided_by_kind: service</code>, which is what the operator path attributes, and the closure names the same <code>reviewer_id</code>.</p>
+<p><strong>The refusal.</strong> Closing before any certificate existed answered, verbatim:</p>
+<pre><code>HTTP/1.1 422 Unprocessable Entity
+{&quot;type&quot;:&quot;gate_evidence_missing&quot;,
+ &quot;title&quot;:&quot;Unprocessable Entity&quot;,&quot;status&quot;:422,
+ &quot;detail&quot;:&quot;this gate requires a \&quot;lean_proof\&quot; evidence item to open; the request names none&quot;,
+ &quot;instance&quot;:&quot;/api/actions/development_projects.close/invocations&quot;,
+ &quot;request_id&quot;:&quot;12d7a3e4-05f5-4570-b70c-ce144d92eb0b&quot;}</code></pre>
+<p>The engine recorded the call itself: an <code>action_invocation</code> row <code>development_projects.close | refused</code> at <code>17:51:53Z</code> by actor <code>01a21820…</code>, and an <code>audit_event</code> <code>development_projects.close | refused</code> at the same instant.</p>
+<p><strong>The path opens.</strong> <code>proofs.attest</code> derived the facts from the rows and wrote nothing: <code>facts_sha256 3d390203…451eaa</code>, model <code>bbbc56e1…a138e57</code>, theorem <code>unit_record_ok</code>, source 10 216 characters. <code>lean4.check</code> of that source answered <code>200 {"valid": true, "computation_time_ms": 3030.91}</code>; <code>proofs.record</code> naming that invocation stored certificate <code>01a21e24-9de2-…f459</code> with <code>verdict: proven</code>, <code>certificate_sha256 fd1eda04…9dec52</code>, <code>facts_sha256 3d390203…451eaa</code>, <code>trust: kernel</code>. The same <code>development_projects.close</code> then answered <strong>201</strong>, and the closure's <code>dod</code> reads:</p>
+<pre><code>{&quot;required&quot;: true, &quot;lean_proof&quot;: &quot;proven&quot;,
+ &quot;proof_id&quot;: &quot;01a21e24-9de2-7c24-944f-650a081fe459&quot;,
+ &quot;facts_sha256&quot;: &quot;3d3902037c34587d31740e2a504cd93d3c520659af9fc855782bfa1385451eaa&quot;,
+ &quot;evidence&quot;: {&quot;kind&quot;:&quot;lean_proof&quot;,&quot;id&quot;:&quot;01a21e24-…&quot;,&quot;certificate_sha256&quot;:&quot;fd1eda04…&quot;,
+              &quot;spec_sha256&quot;:&quot;0651b0ec…&quot;}}</code></pre>
+<p>The closure names the reviewer <code>01a1e8a7…</code>, the merge <code>322147b9e</code>, the deployed digest <code>sha256:dbb665e1…</code>, the CI run <code>46035785106</code> and the live check above. <code>development_project</code> <code>01a21e1e-857f-…</code> is now <code>closed</code>.</p>
+<p><strong>One gap this exposed, and its grant.</strong> <code>proofs.attest</code> — the action #837 added — was not in the <code>mcp</code> channel's override set, so the session bearer's first call answered <code>403 action-forbidden</code>. Measured: 114 grants, <code>proofs.record</code>/<code>reverify</code>/<code>get</code>/<code>list</code> present, <code>proofs.attest</code> absent. The gap was closed with one <code>channels.policy_set</code> carrying the complete 115-entry set (the operator's act, recorded as <code>georgiedekker</code> under the owner's authorization); the same call then answered 200. The grant is durable and is what lets the next unit, and the verifier role, attest without an operator.</p>
+<p><strong>What this proves, and what it does not.</strong> It proves the engine refuses a required DoD without a certificate and opens it with one, on the deployed image, from rows the engine wrote. It does not prove the certificate's facts describe the world — that assumption is named in § What the certificate says, and it does not prove the rollback on the live deployment itself: the staging exercise above starts the prior release against the newer schema, while the production pin remains the operator's gated act.</p>
+<h3 id="the-findings-run-conveyor865">The findings run (conveyor#865)</h3>
+<p>A second live run at 2026-11-27T17:00:47Z (<code>docs/evidence/units/2026-11-27-findings/</code>) re-ran this method over the current ledger: corpus <code>a7cf1a1aa2048be2…</code>, 330 completed units, 24 open in flight, 31 closed without a keyword-linked PR, 11 orphan PRs, certified through the deployed image <code>cbee6af8…</code> as chunk-000 <code>01a21df5-1d01-71f8-a343-1f8a3f40272b</code> and chunk-001 <code>01a21df5-2d86-7ce1-a406-2a03119cd367</code> (both <code>unproven</code>) and the programme bundle <code>01a21df5-3f9d-7f7a-bf50-55230c686bc3</code> (<code>proven</code>). It also found and fixed four instrument defects — the in-flight bucket counted closed issues, <code>verifyParts</code> fired on non-unit issues, two bodies were truncated at a prose <code>#N</code> line, and a console publish PR was counted as an orphan — and classifies every failure in <code>findings.md</code> § The findings. The 11:00 tables above are unchanged; the corrected counts are the findings run's.</p>
+<h3 id="the-scoped-unit-ledger-2026-11-27-868">The scoped unit ledger (2026-11-27, #868)</h3>
+<p>The unit rule applied the issue-content contract to <em>every</em> issue, while <code>03-DELIVERY.md</code> § Issue content contract scopes it to <code>unit</code> deliverables — so eight bug/docs/ci/security/design issues were counted as unit Definition-of-ready failures. #868 carries the fact in the model, so the rule stops firing outside its contract.</p>
+<ul>
+<li><strong>The model.</strong> <code>UnitObs</code> gains <code>unit : Option Bool</code>; <code>partsVerified</code> is vacuously true for <code>unit = some false</code>, and <code>none</code> (an unreadable issue) still fails closed. The model alone, in the prover's own project: <strong>exit 0, 4 734 ms</strong>. The controls: <strong>12/12 kernel-refused</strong>, the new <code>control_unknown_unit</code> included; the positive non-unit case compiles. The A0 corpus at 40, 80 and 200 units: <strong>exit 0</strong>.</li>
+<li><strong>The renderer and the collector.</strong> A facts document that omits <code>unit</code> is refused (<code>units[i].unit is missing</code>), never defaulted; an explicit null travels as <code>none</code>. The model digest is re-pinned at <code>f6020fae…</code>; <code>proof_render</code> <strong>22 passed</strong> and <code>proofs_record</code> <strong>18 passed</strong>, the collector's self-test <strong>ok</strong>.</li>
+<li><strong>The offline ledger.</strong> Fresh snapshot collected at <code>2026-11-27T18:16:03Z</code> from <code>63ddf40e6</code>, corpus <code>0e0c74e83b5f0787…</code>, rendered with the scoped model: <strong>334</strong> completed, 24 open in flight, 31 closed without a keyword-linked PR, 11 orphan PRs, 129 automation excluded — <strong>47 findings</strong>. <code>non-unit-dor</code> <strong>8 → 0</strong> (the eight keys leave the class); <code>unit-dor-verify</code> <strong>28</strong>, <code>multi-lane</code> 5, <code>closure-open</code> 2, <code>branch-live</code> 1 and <code>orphan-pr</code> 11 keep exactly the same keys. Rule failures drop only <code>verifyParts</code>, 47 → 39. The run is at <code>docs/evidence/units/2026-11-27-scoped/</code>.</li>
+<li><strong>The live certification, on the rolled engine.</strong> The deployed engine carries this merge: image <code>sha256:3fc08fc1…</code>, <code>CONVEYOR_GIT_SHA=da0488297…</code>, and the model <code>f6020fae…</code> the facts name. The lean4 bearer was re-minted immediately before the run (<code>lean4.token</code>, source licences, expires 21:59:27Z). <code>collect-units.sh certify</code> recorded chunk-000 (200 units) <code>01a21ece-82d8-708b-851c-1e994a203e8d</code> and chunk-001 (134) <code>01a21ece-a1d6-7ca6-9826-0d73c2808460</code>, both <code>unproven</code> with kernel <code>valid: false</code> — the expected refusal of the 46 failing units — and the programme bundle <code>01a21ece-bcd4-73e9-ab17-3c8b0158f0d2</code> <code>proven</code> (<code>valid: true</code>), which proves the same path accepts a passing set. <code>report.md</code> carries the certificate table; <code>certificates.json</code> is beside it.</li>
+</ul>
+<h3 id="the-adoption-of-the-eight-no-issue-prs-2026-11-27-869">The adoption of the eight no-issue PRs (2026-11-27, #869)</h3>
+<p>Eight merged PRs carried no unit issue: #64, #96, #335 and #774 (docs/deps), #465 (CI), #591 and #597 (inference-router), #613 (actions). The owner chose adoption over an exemption class on 2026-11-27. Each PR now has a closed retro unit record — #890–#897 — and <code>scripts/proof/adopted.json</code> pairs each PR with its record (map sha256 <code>b738259b…</code>). The collector reads the map entry as the PR's closing reference (<code>pull.closing_reference/v1</code>) and carries the map digest in the unit's provenance. The merged PR bodies are not rewritten.</p>
+<ul>
+<li><strong>The records.</strong> All eight pass the issue-content contract (<code>board.contract_gaps</code> → none) and render rule-clean: <code>oneBranch</code>, <code>onePull</code>, <code>ciBudget</code> (one <code>ci</code> run each), <code>mergeComplete</code>, <code>closesKeyword</code> and <code>verifyParts</code> all true. The three merged leftover head branches (<code>lane/ir-reasoning-dialect</code>, <code>lane/ir-stream-reasoning</code>, <code>lane/gpu-1-client-fixes</code>) were deleted so <code>mergeComplete</code> is a live fact; the other five heads were already gone. The collector's self-test covers an adopted PR, an unmapped PR, and a map entry naming a missing issue (fail closed as <code>issue-unreadable</code>).</li>
+<li><strong>The fresh ledger.</strong> Snapshot <code>2026-11-27T22:25:45Z</code> from branch head <code>ef382c8df</code> off <code>main@10e653158</code>, baseline 2026-11-11, model <code>f6020fae…</code> unchanged: <strong>345</strong> completed, 17 open in flight, 32 closed without a keyword-linked PR, <strong>3 orphans</strong>, 130 automation excluded — <strong>38 findings</strong>. <code>orphan-pr</code> <strong>11 → 3</strong>: <code>no-issue</code> <strong>8 → 0</strong>, <code>unlinked-unit</code> 3 unchanged. <code>branch-live</code> <strong>1 → 0</strong> (#528's branch archived the same day). <code>non-unit-dor</code> 0, <code>unit-dor-verify</code> 28, <code>multi-lane</code> 5 and <code>closure-open</code> 2 keep their keys. Rule failures: <code>verifyParts</code> 31, <code>onePull</code> 5, <code>mergeComplete</code> 5, <code>oneBranch</code> 4, <code>closesKeyword</code> 3. The run is at <code>docs/evidence/units/2026-11-27-adopted/</code>.</li>
+<li><strong>Not claimed.</strong> The render is offline and deterministic; #869's acceptance is the pairing, not a new model, and no kernel certificate is claimed here.</li>
+</ul>
+<h3 id="the-f6-model-live-certification-2026-11-30-1064">The F6 model live certification (2026-11-30, #1064)</h3>
+<p>#1047 made the certificate carry the unit's story and scenario facts and re-pinned the model at <code>c142c4d3…</code>. Its live half waited for the merged image: the engine <code>include_str!</code>s the model, so an older image refuses a facts document naming that digest with <code>422 proof_model_mismatch</code>. The deployment gate is now measured open, and the live run below is the first certificate on the F6 model.</p>
+<table>
+<thead>
+<tr>
+<th>Thing</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Deployed image</td>
+<td><code>ghcr.io/nonagenticai/conveyor@sha256:c0021ab3…</code> (tag <code>sha-d23efc0</code>), built 2026-11-30T00:17:31Z</td>
+</tr>
+<tr>
+<td>Built from</td>
+<td><code>d23efc0</code>, then <code>main</code>'s HEAD, descending from the F6 merge <code>08d4ab18e</code></td>
+</tr>
+<tr>
+<td>Model</td>
+<td><code>docs/spec/lean/DeliveryModel.lean</code>, sha256 <code>c142c4d3…c451a44</code></td>
+</tr>
+<tr>
+<td>Specification pin</td>
+<td><code>docs/plans/03-DELIVERY.md</code>, sha256 <code>2511c9da…55b1f5</code></td>
+</tr>
+<tr>
+<td>Corpus</td>
+<td><code>e69dd2abc8c3296c…</code>, collected 2026-11-30T06:55:53Z at <code>0f7ed6fbd</code>; <strong>418</strong> completed units, 3 chunks</td>
+</tr>
+<tr>
+<td>Collector</td>
+<td><code>scripts/proof/collect_units.py</code>, sha256 <code>d23c0973…</code> (the node-name redaction below)</td>
+</tr>
+<tr>
+<td>Credential</td>
+<td>a tenant licence bearer minted in the deployed pod (24 h expiry) and a <code>lean4.token</code> minted through the licences API immediately before the run (60 min)</td>
+</tr>
+</tbody>
+</table>
+<p>The deployed engine recorded three chunk certificates and the programme bundle:</p>
+<table>
+<thead>
+<tr>
+<th>Certificate</th>
+<th>Units</th>
+<th>Verdict</th>
+<th><code>certificate_sha256</code></th>
+<th><code>facts_sha256</code></th>
+<th>Kernel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a22b3d-591d-79eb-b325-289ee1df0421</code></td>
+<td>200</td>
+<td><code>unproven</code></td>
+<td><code>3ac64cb0…</code></td>
+<td><code>0369e15c…</code></td>
+<td>3 233 ms, <code>valid: false</code></td>
+</tr>
+<tr>
+<td><code>01a22b3d-74d7-7cd0-a65e-0bf2d25513ba</code></td>
+<td>200</td>
+<td><code>unproven</code></td>
+<td><code>6e247422…</code></td>
+<td><code>d176997c…</code></td>
+<td>3 294 ms, <code>valid: false</code></td>
+</tr>
+<tr>
+<td><code>01a22b3d-89e4-7dd4-b33d-053e1ebdfe20</code></td>
+<td>18</td>
+<td><code>unproven</code></td>
+<td><code>52afb75b…</code></td>
+<td><code>b82bb57f…</code></td>
+<td>2 720 ms, <code>valid: false</code></td>
+</tr>
+<tr>
+<td><code>01a22b3d-9683-7380-8522-66f9222c6464</code></td>
+<td>bundle</td>
+<td><code>proven</code></td>
+<td><code>19b743c7…</code></td>
+<td>—</td>
+<td><code>valid: true</code></td>
+</tr>
+</tbody>
+</table>
+<p>The chunks' <code>unproven</code> verdicts are the corpus's rule failures, and they are the record, not a run failure: <code>storyShape</code> <strong>15</strong> (the same units #1047 named — issues created on/after 2026-11-28 whose body predates the story template), <code>verifyParts</code> <strong>31</strong>, <code>oneBranch</code> <strong>6</strong>, <code>onePull</code> <strong>6</strong>, <code>mergeComplete</code> <strong>4</strong>, <code>closesKeyword</code> <strong>3</strong>. The bundle is <code>proven</code> because <code>checkProgramme</code> certifies the bundle's structure — the expected leaf set and distinct digests — not its leaves' verdicts.</p>
+<p>The passing-subset control (<code>scripts/proof/control_units.py control</code>), corpus <code>e0882f462b091ad4…</code>, keeps the <strong>369</strong> units that pass every rule and certifies them on the same engine:</p>
+<table>
+<thead>
+<tr>
+<th>Certificate</th>
+<th>Units</th>
+<th>Verdict</th>
+<th><code>certificate_sha256</code></th>
+<th><code>facts_sha256</code></th>
+<th>Kernel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a22b3d-b15e-7af5-bbc0-938c92dd5eb8</code></td>
+<td>200</td>
+<td><code>proven</code></td>
+<td><code>d8cef315…</code></td>
+<td><code>02a84b05…</code></td>
+<td>3 373 ms, <code>valid: true</code></td>
+</tr>
+<tr>
+<td><code>01a22b3d-c960-77b9-b166-0a75dc6617ac</code></td>
+<td>169</td>
+<td><code>proven</code></td>
+<td><code>2a7a26c3…</code></td>
+<td><code>2eaf50cd…</code></td>
+<td>3 139 ms, <code>valid: true</code></td>
+</tr>
+<tr>
+<td><code>01a22b3d-d959-70a0-b701-3ebb7aa73fa9</code></td>
+<td>bundle</td>
+<td><code>proven</code></td>
+<td><code>c10627ff…</code></td>
+<td>—</td>
+<td><code>valid: true</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>The redaction this run forced.</strong> The first fetch (06:42:43Z) quoted 81 estate node names in issue and PR bodies, which the public-tree gate bans (<code>scripts/ci/no-private-refs.sh</code>). The collector's <code>REDACTIONS</code> covered internal hostnames, tailnet addresses and the private repository path, but not the node names; the pattern is now mirrored in the collector (assembled from pieces, as the other rules are) and asserted by <code>collect_units.py --self-test</code>. The snapshot was re-fetched at 06:55:53Z: zero hard-pattern hits, so the committed body quotes no estate identifier.</p>
+<p><strong>What this proves.</strong> The deployed engine embeds the F6 model: every chunk's <code>model_sha256</code> is <code>c142c4d3…</code> — the engine's own render answer, not the collector's claim — and <code>proofs.render</code> / <code>proofs.record</code> accepted the facts with no <code>proof_model_mismatch</code>. The story and scenario facts are therefore checked by the live engine, not only by the collector. The render is deterministic from the committed snapshot (a second render is byte-identical), and the deployed digest measured before and after the run is the same.</p>
+<p><strong>What it does not prove.</strong> The facts' provenance: the snapshot is the collector's observation of GitHub, and the refinement from the database to the facts remains the assumption named in § What the certificate says, and what it does not. The current run is <code>docs/evidence/units/2026-12-08-certified/</code>: 800 completed units, 26 in flight, 63 closed without a keyword-linked PR, 152 automation excluded, 17 waived (each named with a rule and a reason in <code>scripts/proof/adopted.json</code>), 9 superseded, population 781 — four chunks and the programme bundle proven by the deployed engine (certificates <code>01a25546-4bda…</code>, <code>…752b…</code>, <code>…9bae…</code>, <code>…bfa0…</code>; programme <code>01a25546-e0a6…</code>), <code>0</code> completed units failing the model unwaived.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/proof-of-delivery.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

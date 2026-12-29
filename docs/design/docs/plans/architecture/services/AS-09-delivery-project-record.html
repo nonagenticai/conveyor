@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-09 — Delivery project record · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-09-delivery-project-record.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-09--delivery-project-record">AS-09 — Delivery project record</h1>
+<p>Layer: application · Capability: <strong>C-03</strong> Project delivery · Business service: <strong>BS-03</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5.</p>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>development_projects.charter</code>, <code>development_projects.get</code>, <code>development_projects.list</code></td>
+<td>the delivery-project record and its charter</td>
+</tr>
+<tr>
+<td><code>development_projects.record_step</code>, <code>development_projects.review_gate</code>, <code>development_projects.merge_gate</code>, <code>development_projects.deploy_gate</code></td>
+<td>the lane → PR → CI → merge → deploy → live-verify steps and their gates</td>
+</tr>
+<tr>
+<td><code>development_projects.deploy</code>, <code>development_projects.live_verify</code>, <code>development_projects.rollback</code>, <code>development_projects.close</code></td>
+<td>deploy, live verification, rollback and the closure receipt</td>
+</tr>
+<tr>
+<td><code>development_projects.change_judging_surface</code>, <code>development_projects.github_state</code>, <code>development_projects.sync_github</code></td>
+<td>judging-surface change, GitHub state and sync</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As an <strong>implementer seat</strong>, I want <strong>one delivery-project record that records every step from lane to live verify and closes only on resolved evidence</strong>, so that <strong>a delivery is one typed row with an auditable sequence rather than a status message</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Delivery project record
+  # source: capability-model.md §5 (AS-09); action family development_projects.*
+
+  @verify=svc-09.1
+  Scenario: a development project records every step in order and refuses a skipped step
+    Given a chartered development project on nonagenticai/conveyor
+    When development_projects.record_step is invoked for merge before CI
+    Then the call is refused with a 409 step_out_of_order
+    And development_projects.close is refused with a 409 steps_missing naming the missing steps
+
+  @verify=svc-09.2
+  Scenario: a red CI run refuses the merge gate
+    Given a development project with branch, pull request and a red CI step recorded
+    When development_projects.merge_gate is invoked
+    Then the call is refused with a 409 ci_red
+
+  @verify=svc-09.3
+  Scenario: the implementer cannot decide its own merge gate
+    Given a development project with a green pipeline and an approved review
+    When the implementer&#39;s principal calls approvals.decide on its own merge gate
+    Then the call is refused with a 403 implementer_cannot_decide
+    And the gate stays pending with no decision row written
+
+  @verify=svc-09.4
+  Scenario: closure resolves the CI run and merge sha and refuses a fabricated run
+    Given a development project whose named CI run does not resolve
+    When development_projects.close is invoked
+    Then the call is refused with a 409 ci_run_unresolved and no closure row is written
+    And a closure whose run and merge on main resolve records the ci_run_id and merge_sha</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-09.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration development_project</code></td>
+</tr>
+<tr>
+<td><code>svc-09.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration development_project</code></td>
+</tr>
+<tr>
+<td><code>svc-09.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration development_project</code></td>
+</tr>
+<tr>
+<td><code>svc-09.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration development_closure_receipt</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td><code>development_project</code>, <code>development_step</code>, gate and closure rows are owned here; the record cites its approvals, runs and CI receipts by pinned id without editing them</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (one ordered step record with gates and a resolved closure) is fixed; the step-evidence payloads settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-03's T6 delivery record and is the evidence AS-08 closure and AS-13 proofs read</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>the <code>development_projects.*</code> family is in <code>actions.json</code>; <code>development_project</code> and <code>development_closure_receipt</code> tests already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one issue, one PR</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios with existing integration test modules</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-09.1</code></td>
+<td>409 <code>step_out_of_order</code>; 409 <code>steps_missing</code> naming <code>branch</code> and <code>live_verify</code></td>
+<td><code>cargo test -p conveyor-actions --test integration development_project</code></td>
+</tr>
+<tr>
+<td><code>svc-09.2</code></td>
+<td>409 <code>ci_red</code> on the merge gate</td>
+<td><code>cargo test -p conveyor-actions --test integration development_project</code></td>
+</tr>
+<tr>
+<td><code>svc-09.3</code></td>
+<td>403 <code>implementer_cannot_decide</code>; gate stays pending, no decision row</td>
+<td><code>cargo test -p conveyor-actions --test integration development_project</code></td>
+</tr>
+<tr>
+<td><code>svc-09.4</code></td>
+<td>409 <code>ci_run_unresolved</code> with zero closure rows; a resolved run and merge record <code>ci_run_id</code> and <code>merge_sha</code></td>
+<td><code>cargo test -p conveyor-actions --test integration development_closure_receipt</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-2</strong> (typed actions only), <strong>INV-SVC-6</strong> (no completion without evidence) and <strong>INV-SVC-7</strong> (the executor never approves its own work).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-09-delivery-project-record.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

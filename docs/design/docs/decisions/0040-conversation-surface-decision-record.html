@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>0040 — CONVERSATION-SURFACE: the conversation surface, canvas and seat-bound agents decision record · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/decisions/0040-conversation-surface-decision-record.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="0040--conversation-surface-the-conversation-surface-canvas-and-seat-bound-agents-decision-record">0040 — CONVERSATION-SURFACE: the conversation surface, canvas and seat-bound agents decision record</h1>
+<p><strong>Status:</strong> Accepted · Date: 2026-12-18</p>
+<ul>
+<li><strong>Scope:</strong> the conversation surface, A2UI canvas, seat-bound conversations, project-request intake, the definition meeting and the conversation stream scopes (SPEC_V2 §6.9, §10.5, §15.1 D88, D89, D90, D91, D92, D93, D94)</li>
+<li><strong>Owner decision:</strong> 2026-12-18 — the owner's product ask: a large canvas in the middle, a chat rail on the right, asking any agent, intake as a conversation and a definition meeting of expert agents</li>
+</ul>
+<h2 id="context">Context</h2>
+<p>The conveyor has a kanban board, programme/project managers, a kanban coach, a kata agent and other agent roles; a user requests programmes and projects, makes decisions, gives approvals, answers questions and asks any agent directly. Meetings admit the user, and agent-to-agent communication stays minimal — meetings and asynchronous work via the kanban board. The initial request is a <strong>conversation</strong> that establishes the objective, estimated size and complexity, autonomy level and intermediate outputs; the manager then convenes a meeting of expert agents whose contributions define the programme or project, presents the definition to the user and collects feedback. The Leptos UI becomes a <strong>large canvas in the middle</strong> and a <strong>chat sidebar on the right</strong>, so the agent talking to the user can show any data from the created work.</p>
+<p>Measured against the tree, the conversation carried only a user and an optional project, with no subject or seat anchor; there was no surface language and the copilot's action chips stood in for one; the <code>project_request</code> carried no objective, size, complexity, autonomy, outputs or scope; meetings had no agent-contribution mechanism (no trigger, no contribution model); and the SSE topic scopes lacked <code>conversation</code> and <code>meeting</code> arms, with an unmapped topic admitted to any authenticated caller. The autonomy ceiling was a per-capability row whose level gated nothing in the prompt, runner or executor.</p>
+<h2 id="decision">Decision</h2>
+<ol type="1">
+<li><p><strong>D88 — A2UI Basic Catalog is the canvas language.</strong> The canvas is an implementation of the A2UI 1.0 surface language with the Basic Catalog (<code>https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json</code>): the four envelopes, the 18 Basic components, <code>{"@path": "/json/pointer"}</code> bindings, <code>Button</code> <code>action.event</code> <code>{name, context}</code>, and the canonical <code>{locale, direction}</code> metadata. The conveyor owns the emitter, validator and renderer and holds no runtime dependency on another implementation.</p></li>
+<li><p><strong>D89 — Seat-bound conversations compile from the seat's release.</strong> A conversation names a subject and an optional position seat. A seat turn compiles from that seat's binding release (recipe, model, knowledge pins) over the conversation subject's rows with no run row, records <code>prompt_ref</code>, <code>version</code> and <code>sha256</code> in <code>inference_call</code>, and runs tools as the seat's agent principal over the intersected surface (<code>agent_surface</code> ∩ release grants ∩ <code>job_authority</code> ∩ <code>position_authority</code>). An unauthenticated or unauthorised caller and an unbound, ambiguous or non-conversational seat are refused with their distinct refusals and never answered by the generic copilot.</p></li>
+<li><p><strong>D90 — The surface is a descriptor hydrated from live rows.</strong> The turn meta carries only a <code>SurfaceRef {surface_id, kind, subject_kind, subject_id}</code> pointer; the A2UI document is never stored on the turn. The server re-emits the surface from live rows at request time, subject events make the canvas re-fetch, and a surface action is validated against the event declared on the named component of the current surface (<code>422 unknown_surface_action</code>) and dispatched through a static <code>(kind, event)</code> map. The surface can never widen authority, a ceiling or an approval.</p></li>
+<li><p><strong>D91 — Intake on <code>project_request</code> with one narrowing autonomy ceiling.</strong> The intake conversation carries objective, <code>size_estimate</code> (<code>xs|s|m|l|xl</code>), <code>complexity</code> (<code>low|moderate|high|unknown</code>), <code>autonomy</code> (<code>off|assist|approval|automatic</code>), outputs, stage and <code>scope_kind</code> (<code>programme|project</code>) on <code>project_request</code>; clarification is an approval of kind <code>project_request.clarify</code>; approve requires objective, outputs, size, complexity and autonomy at stage <code>proposed</code>, and promote creates the programme or project, writes the <code>autonomy_ceiling</code> and turns a project's outputs into deliverables. The effective autonomy is the strictest of the <code>capability_autonomy</code> ceiling (when set), the programme ceiling and the project ceiling — narrow only — and is enforced at the invocation/agent-run gate: <code>off</code> leaves proposals only, <code>assist</code> turns writes into proposals, <code>approval</code> requires an approval and <code>automatic</code> proceeds within grants; an unset scope ceiling leaves existing behaviour unchanged.</p></li>
+<li><p><strong>D92 — The definition meeting is board-async contribution over approval rows.</strong> The manager selects the expert panel from the request's size, complexity and outputs, schedules a <code>programme_definition</code> or <code>project_definition</code> meeting (convener = the manager's job binding; attendees = the expert role bindings and the requesting user; the meeting is a card), and assigns each expert a contribution card through <code>cards.create</code> + <code>cards.assign</code> (board async — the bound run starts and the result lands as an artefact on the card). The manager drafts the definition as governed assets, a WBS draft and the output list, raises approval <code>kind='project_request.definition'</code> and opens the meeting with an agenda item resolving that approval; the user's feedback and position are recorded, the manager revises, <code>close_item</code> writes the decision arithmetic (<code>via='meeting'</code>) and approve + promote closes the intake. There is no second decision store and no in-meeting agent runtime.</p></li>
+<li><p><strong>D93 — Agent-to-agent communication stays on the board.</strong> Expert-to-manager contribution travels as a card handoff and its result artefact; meeting positions are the deliberation; an asynchronous question from the chat surface creates a card assigned to the addressed agent's binding (or an approval when a decision is needed) and the answer returns to the conversation. No new cross-seat message path is added; a test asserts the intake and definition flow creates zero <code>message</code> or <code>message_thread</code> rows between positions.</p></li>
+<li><p><strong>D94 — Conversation and meeting stream scopes, with a closed unmapped-topic fallback.</strong> A new <code>conversations:read</code> scope is added. SSE topic scopes map <code>conversation</code> → <code>conversations:read</code>, <code>meeting</code> → <code>projects:read</code>, <code>project_request</code> → <code>requests:read</code> and <code>project</code> → <code>projects:read</code>; a topic with no mapping requires <code>events:read</code> instead of being admitted to every authenticated caller. The chat rail subscribes to <code>conversation:{id}</code> and the subject topic, the meeting room to <code>meeting:{id}</code>, and a <code>403</code> stops the client retry and is shown as a refusal.</p></li>
+</ol>
+<p>The shell holds the left nav, the destination canvas in the middle and the persistent right chat rail: the rail is persistent at desktop width, a drawer at ≤1100px, the single-column rules hold at ≤900px, and the 390px and 200% zoom rules and the skip link are preserved (SPEC_V2 §10.5.1, §10.5.6).</p>
+<h2 id="alternatives-considered">Alternatives considered</h2>
+<ol type="1">
+<li><strong>Store the A2UI document on the turn.</strong> Rejected: a stored snapshot drifts from the live rows the canvas is meant to show, so the turn meta carries a pointer and the server hydrates from live rows at request time.</li>
+<li><strong>Conversation left and canvas right (the preliminary layout).</strong> Rejected: the owner's layout keeps the chat rail on the right and the canvas in the middle, with the left nav unchanged.</li>
+<li><strong>Add a cross-seat message channel for expert contributions.</strong> Rejected: §6.6 makes the card the handoff and §6.8 makes the meeting the decision forum over approval rows; no new message path is added.</li>
+<li><strong>Run agents inside the meeting.</strong> Rejected: contributions are assigned and completed asynchronously on the board; the meeting records positions and decisions over the linked approval.</li>
+<li><strong>A second autonomy model for intake.</strong> Rejected: intake sets one ceiling that narrows from the existing <code>capability_autonomy</code> ceiling and is enforced at the existing invocation/agent-run gate; an unset ceiling changes no existing behaviour.</li>
+<li><strong>Leave unmapped SSE topics open to any authenticated caller.</strong> Rejected: an unmapped topic requires <code>events:read</code>, and the new <code>conversations:read</code> scope owns the conversation stream.</li>
+</ol>
+<h2 id="evidence">Evidence</h2>
+<ul>
+<li><code>docs/SPEC_V2.md</code> §6.9 (the conversation surface and the canvas), §10.5 (destination table and the shell canvas and chat rail), §10.5.6 (responsive rules) and §15.1 D88, D89, D90, D91, D92, D93, D94.</li>
+<li>Owner product ask and direction, 2026-12-18: canvas in the middle, chat rail on the right, ask any agent, intake as a conversation, definition meeting with expert agents.</li>
+</ul>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>The conversation store gains a subject and a seat; the intake columns live on <code>project_request</code>; the autonomy ceiling lives on <code>programme</code> and <code>project</code>.</li>
+<li>The surface stack (catalog, validator, eight emitters), the seat compile and action surface, the A2UI renderer, the shell canvas and chat rail, intake, the definition meeting and the stream scopes are delivered as separate units of the same lane; this record fixes the contract they implement.</li>
+<li>The chat surface stays a request-and-proposal surface: a conversation never grants a tool, widens a ceiling or approves its own artefact.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/decisions/0040-conversation-surface-decision-record.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Owner decisions — 2026-12-27 · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/owner-decisions-2026-12-27.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="owner-decisions--2026-12-27">Owner decisions — 2026-12-27</h1>
+<p>The owner answered the 27 pending programme decisions on 2026-12-27 (interview record). This document records each decision verbatim, the disposition or structure each answer changes, and the derived placements flagged for A4 confirmation. The acceptance signature in <code>docs/plans/architecture/a4-owner-decision-request-2026-12-26.md</code> §4 remains unsigned; no <code>owner</code>, <code>approved_by</code> or <code>SRO</code> value is recorded here.</p>
+<h2 id="1-the-27-decisions">1. The 27 decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Owner answer (2026-12-27)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OD-01</code></td>
+<td>Keep GEMBA-WALK in scope, tranche 0</td>
+</tr>
+<tr>
+<td><code>OD-14</code></td>
+<td>Confirm M2 in tranche 1 (C-02)</td>
+</tr>
+<tr>
+<td><code>OD-22</code></td>
+<td>Resume M6 in tranche 3</td>
+</tr>
+<tr>
+<td><code>OD-27</code></td>
+<td>Confirm the five ARCH-* projects in tranche 0</td>
+</tr>
+<tr>
+<td><code>OD-33</code></td>
+<td>Keep SAFe 6.0 conformance under T10, tranche 4</td>
+</tr>
+<tr>
+<td><code>OD-34</code></td>
+<td>New capability C-23 (research)</td>
+</tr>
+<tr>
+<td><code>OD-35</code></td>
+<td>Fold Strategy contract into M8 / C-18</td>
+</tr>
+<tr>
+<td><code>OD-36</code></td>
+<td>New capability C-24 (HR staffing)</td>
+</tr>
+<tr>
+<td><code>OD-37</code></td>
+<td>Fold conversation surface / principal presence into GEMBA-WALK</td>
+</tr>
+<tr>
+<td><code>OD-38</code></td>
+<td>Own project under C-04 (prompt-parts loop)</td>
+</tr>
+<tr>
+<td><code>OD-39</code></td>
+<td>Fold marketing/GTM core into M4 / C-10</td>
+</tr>
+<tr>
+<td><code>OD-40</code></td>
+<td>Register all architecture companion items</td>
+</tr>
+<tr>
+<td><code>OD-41</code></td>
+<td>Record conveyor-replaces-fr/n8n/kanban/w2v as an in-tree scope decision</td>
+</tr>
+<tr>
+<td><code>OD-42</code></td>
+<td>No retirement — MinIO stays in scope (REVERSES the A3-recorded retire disposition; the record must carry the reversal)</td>
+</tr>
+<tr>
+<td><code>OD-43</code></td>
+<td>Record tenant-only licences, map to T11 / C-07</td>
+</tr>
+<tr>
+<td><code>OD-44</code></td>
+<td>Confirm broad MCP grant surface (narrowing declined)</td>
+</tr>
+<tr>
+<td><code>DEC-M3-DEFERRAL</code></td>
+<td>Open M3 now — needs its own design/requirements session (precondition); prior sales implementation re-architected</td>
+</tr>
+<tr>
+<td><code>DEC-M7</code></td>
+<td>Narrow M7 to non-render (video/render deferred until M5V proves parity)</td>
+</tr>
+<tr>
+<td><code>DEC-W1</code></td>
+<td>Build W1 in tranche 6</td>
+</tr>
+<tr>
+<td><code>DEC-ASSET</code></td>
+<td>Build ASSET in tranche 6</td>
+</tr>
+<tr>
+<td><code>DEC-ORPHAN-WBS</code></td>
+<td>Re-home the 9 orphan phases to owning project M5V (owner-confirmed 2026-12-27)</td>
+</tr>
+<tr>
+<td><code>DEC-PROBES</code></td>
+<td>Register the 3 untranched snapshot rows as projects (need tranche, WBS and owner — derive from A3 and flag for confirmation)</td>
+</tr>
+<tr>
+<td><code>ADR-0043-1</code></td>
+<td>One Projects v2 board per project</td>
+</tr>
+<tr>
+<td><code>ADR-0043-2</code></td>
+<td>Required work-package anchor issue</td>
+</tr>
+<tr>
+<td><code>ADR-0043-3</code></td>
+<td>wp/<project-key>-<wp8>-<slug> branch convention</td>
+</tr>
+<tr>
+<td><code>ADR-0043-4</code></td>
+<td>GitHub App org Projects permission</td>
+</tr>
+<tr>
+<td><code>ADR-0043-5</code></td>
+<td>Merge queue HEADGREEN/build-1 + Claude architect agent signs ADR adoption</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-structural-consequences-applied-derived-flagged-for-a4-confirmation">2. Structural consequences applied (derived, flagged for A4 confirmation)</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Change in the plan / trace matrix / capability model</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OD-34</code></td>
+<td>New capability <strong>C-23 Research</strong> (<code>measurement_data</code>), canonical owner and delivering project <code>RESEARCH</code> (derived tranche 7), requirement <code>RQ-15</code>.</td>
+</tr>
+<tr>
+<td><code>OD-36</code></td>
+<td>New capability <strong>C-24 HR staffing</strong> (<code>organisation_governance</code>), delivered by <code>GEMBA-WALK</code> (tranche 0), requirement <code>RQ-16</code>.</td>
+</tr>
+<tr>
+<td><code>OD-38</code></td>
+<td>New project <code>PROMPT-PARTS</code> under C-04 (derived tranche 9), scenarios <code>PROMPT-PARTS.1</code>.</td>
+</tr>
+<tr>
+<td><code>DEC-PROBES</code></td>
+<td>The 3 untranched snapshot rows are registered as projects: <code>BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING</code> (C-10, tranche 0, owner BLOG-PROGRAMME); <code>OPENPLANNER-V2-DEMO-PACKAGE-ASSE</code> (C-04, tranche 4, owner T18); <code>PROCESS-FLOW-PROBE-2026-12-24</code> (C-04, tranche 8, owner S13).</td>
+</tr>
+<tr>
+<td><code>DEC-ORPHAN-WBS</code></td>
+<td>The 9 orphan WBS phases are re-homed to owning project <code>M5V</code> (owner-confirmed 2026-12-27).</td>
+</tr>
+<tr>
+<td><code>DEC-M7</code></td>
+<td>M7 is narrowed to non-render; video/render retirement is deferred until M5V proves parity.</td>
+</tr>
+<tr>
+<td><code>DEC-M3-DEFERRAL</code></td>
+<td>M3 opens now; C-11 Sales is active; M3 needs its own design/requirements session (precondition); the prior sales implementation is re-architected.</td>
+</tr>
+<tr>
+<td><code>OD-42</code></td>
+<td>Reverses the A3-recorded <code>retire</code> disposition: MinIO stays in scope (C-16).</td>
+</tr>
+<tr>
+<td><code>OD-33</code>, <code>OD-35</code>, <code>OD-37</code>, <code>OD-39</code>, <code>OD-43</code>, <code>OD-40</code></td>
+<td>Folded to T10 / C-01+C-20, M8 / C-18, GEMBA-WALK / C-04, M4 / C-10, T11 / C-07, and the five ARCH-* projects.</td>
+</tr>
+<tr>
+<td><code>OD-41</code></td>
+<td>The 2026-11-17 ruling — conveyor replaces fr, n8n, kanban and w2v and the legacy applications do not return — is recorded as an in-tree scope decision (C-16, C-17).</td>
+</tr>
+</tbody>
+</table>
+<h3 id="od-41-scope-decision">OD-41 scope decision</h3>
+<p>The legacy applications <code>fr</code>, <code>n8n</code>, <code>kanban</code> and <code>w2v</code> are replaced by conveyor: their functions are absorbed into conveyor (C-16 Knowledge and memory, C-17 Agent integration) and the legacy applications do not return. This is the in-tree record of the owner ruling of 2026-11-17.</p>
+<h3 id="adr-0043-5-application-2026-12-27">ADR-0043-5 application (2026-12-27)</h3>
+<p>The merge-queue ruleset 27178695 (<code>main</code>, only the <code>merge_queue</code> rule) was moved on 2026-12-27 from <code>grouping_strategy: ALLGREEN</code> / <code>max_entries_to_build: 3</code> to <code>grouping_strategy: HEADGREEN</code> / <code>max_entries_to_build: 1</code>; every other parameter is unchanged (<code>merge_method: SQUASH</code>, <code>min_entries_to_merge: 3</code>, <code>min_entries_to_merge_wait_minutes: 10</code>, <code>max_entries_to_merge: 5</code>, <code>check_response_timeout_minutes: 300</code>). The before/after ruleset JSON and the rollback values (ALLGREEN / <code>max_entries_to_build: 3</code>) are recorded on #2917; the in-tree CI-flow record (<code>docs/plans/03-DELIVERY.md</code> § CI budget, the <code>conveyor-ci-flow</code> and <code>queue-operations</code> skills) names the live tuple.</p>
+<h2 id="3-derived-placements-flagged-for-a4-confirmation">3. Derived placements flagged for A4 confirmation</h2>
+<ul>
+<li>Owning project of the re-homed 9 orphan phases: <code>M5V</code> (owner-confirmed 2026-12-27; the earlier derived owner T9 is superseded).</li>
+<li>Tranche, WBS and owner of the 3 registered probe rows: derived from the A3 plan as named in §2.</li>
+<li>Tranche of the new <code>RESEARCH</code> project: 7; of <code>PROMPT-PARTS</code>: 9.</li>
+</ul>
+<h2 id="4-scenarios-for-the-projects-registered-by-these-decisions">4. Scenarios for the projects registered by these decisions</h2>
+<pre class="gherkin"><code>Feature: the projects registered by the 2026-12-27 owner decisions carry acceptance scenarios
+
+  @verify=RESEARCH.1
+  Scenario: the RESEARCH project delivers C-23 and is traced to RQ-15
+    Given the owner decision OD-34 of 2026-12-27
+    When the A3 plan and A2 trace matrix are read
+    Then RESEARCH is a project with primary capability C-23, requirement RQ-15 and a WBS skeleton
+
+  @verify=PROMPT-PARTS.1
+  Scenario: PROMPT-PARTS is a project under C-04
+    Given the owner decision OD-38 of 2026-12-27
+    When the A3 plan and A2 trace matrix are read
+    Then PROMPT-PARTS is a project with primary capability C-04 and a WBS skeleton
+
+  @verify=BLOG-B-023.1
+  Scenario: the BLOG-B-023 snapshot row is registered as a C-10 project
+    Given the owner decision DEC-PROBES of 2026-12-27
+    When the A3 plan is read
+    Then BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING is a traced project in tranche 0 under C-10
+
+  @verify=OPENPLANNER-V2-DEMO.1
+  Scenario: the OPENPLANNER-V2-DEMO-PACKAGE-ASSE snapshot row is registered as a C-04 project
+    Given the owner decision DEC-PROBES of 2026-12-27
+    When the A3 plan is read
+    Then OPENPLANNER-V2-DEMO-PACKAGE-ASSE is a traced project in tranche 4 under C-04
+
+  @verify=PROCESS-FLOW-PROBE.1
+  Scenario: the PROCESS-FLOW-PROBE-2026-12-24 snapshot row is registered as a C-04 project
+    Given the owner decision DEC-PROBES of 2026-12-27
+    When the A3 plan is read
+    Then PROCESS-FLOW-PROBE-2026-12-24 is a traced project in tranche 8 under C-04</code></pre>
+<h2 id="5-od-49--remed--programme-remediation-owner-decision-2026-12-27">5. OD-49 — REMED — Programme remediation (owner decision 2026-12-27)</h2>
+<p>The owner's verbatim decision of 2026-12-27: <strong>"record the REMED project as an owner decision"</strong>. It approves the <code>REMED — Programme remediation</code> project proposed in PR #4225 (issue #4212, branch <code>issue/4212-remediation-pr-board-map</code>): tranche 0 (Foundations and work-package completion), capability C-04 (Work-package completion), requirement RQ-01, ADM phase g / plateau hld, and 11 work packages — one per open remediation PR stream (branch-model, lineage, board, titles, rulesets, studio, decisions-record, claude-setup, seed, wave2, reaudit) — with readable titles <code>T0 - Foundations and work-package completion - REMED - Programme remediation - WP&lt;n&gt; - &lt;WPName&gt; - &lt;wp8&gt;</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Owner answer (2026-12-27)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OD-49</code></td>
+<td>Record the REMED project as an owner decision — REMED — Programme remediation, tranche 0, C-04, 11 work packages</td>
+</tr>
+</tbody>
+</table>
+<h3 id="structural-consequences-applied-od-49">Structural consequences applied (OD-49)</h3>
+<ul>
+<li><strong>A3 plan</strong> (<code>docs/plans/architecture/a3-remediation-plan.json</code>): project <code>REMED</code> (id <code>69eb632f-13e3-5e37-9197-aaf76909898d</code>, capability C-04, requirement RQ-01, benefits none, declared outputs none — <code>output_class: none</code>, ADM phase g / plateau hld, mandatory artefact <code>compliance_review</code>) in tranche 0; 2 phase nodes, 11 work packages (WP0–WP10) and 1 deliverable node, ids allocated deterministically by the plan's uuid5 scheme (namespace <code>41572027-0000-5000-8000-000000000001</code>, labels <code>project-REMED</code>, <code>phase-arch-REMED</code>, <code>phase-delivery-REMED</code>, <code>wp-REMED-&lt;stream&gt;</code>, <code>deliverable-REMED</code>); scenarios REMED.1–REMED.11.</li>
+<li><strong>A2 trace matrix</strong> (<code>docs/plans/architecture/a2-trace-matrix.json</code>): project <code>REMED</code> in <code>projects</code>, in C-04's <code>projects</code> / <code>primary_projects</code> / <code>model_delivered_by</code>, in RQ-01 / RQ-05 / RQ-11 <code>projects</code> and in the C-04 trace rows; <code>scope.projects</code> 85 → 86.</li>
+<li><strong>Capability model</strong> (<code>docs/plans/architecture/capability-model.md</code>): <code>REMED</code> added to C-04's Delivered-by column.</li>
+<li><strong>Owner-direction register</strong> (<code>docs/plans/owner-direction-register-2026-12-26.md</code>): row OD-49 (disposition <code>new-requirement</code>, CR-OD-49, capability C-04, project REMED, slot 0, confirm <code>decided</code>); 49 rows (32 folded, 17 decided).</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">WP</th>
+<th>Stream</th>
+<th>WP name</th>
+<th>Work-package id</th>
+<th>Readable title</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">WP0</td>
+<td><code>branch-model</code></td>
+<td>Branch and merge hierarchy (ADR 0044)</td>
+<td><code>2cce8537-4a0d-5c0a-9510-be17b88edbeb</code></td>
+<td><code>T0 - Foundations and work-package completion - REMED - Programme remediation - WP0 - Branch and merge hierarchy (ADR 0044) - 2cce8537</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">WP1</td>
+<td><code>lineage</code></td>
+<td>Work-package PR lineage (ADR 0043)</td>
+<td><code>0f0df3f4-8283-598f-b18f-edad3e0e2b50</code></td>
+<td><code>T0 - Foundations and work-package completion - REMED - Programme remediation - WP1 - Work-package PR lineage (ADR 0043) - 0f0df3f4</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">WP2</td>
+<td><code>board</code></td>
+<td>Programme board and truth surface</td>
+<td><code>43873513-5cd2-5bf1-8c80-bf9f6b0dceca</code></td>
+<td><code>T0 - Foundations and work-package completion - REMED - Programme remediation - WP2 - Programme board and truth surface - 43873513</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">WP3</td>
+<td><code>titles</code></td>
+<td>Readable work-package and task titles</td>
+<td><code>1327bfd7-b9fb-59c3-bd07-19cd7a4df203</code></td>
+<td><code>T0 - Foundations and work-package completion - REMED - Programme remediation - WP3 - Readable work-package and task titles - 1327bfd7</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">WP4</td>
+<td><code>rulesets</code></td>
+<td>Merge-queue ruleset HEADGREEN</td>
+<td><code>57785091-e93e-5ecf-83f0-44f5239f76f3</code></td>
+<td><code>T0 - Foundations and work-package completion - REMED - Programme remediation - WP4 - Merge-queue ruleset HEADGREEN - 57785091</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">WP5</td>
+<td><code>studio</code></td>
+<td>Studio programme plan</td>
+<td><code>a1fbd666-fe7b-51cc-9408-9f396d47267a</code></td>
+<td><code>T0 - Foundations and work-package completion - REMED - Programme remediation - WP5 - Studio programme plan - a1fbd666</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">WP6</td>
+<td><code>decisions-record</code></td>
+<td>Owner decisions and A4 re-baseline record</td>
+<td><code>f4bf0a0d-02e2-5a84-8e11-522344c874ce</code></td>
+<td><code>T0 - Foundations and work-package completion - REMED - Programme remediation - WP6 - Owner decisions and A4 re-baseline record - f4bf0a0d</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">WP7</td>
+<td><code>claude-setup</code></td>
+<td>Claude Code setup</td>
+<td><code>84139457-47ab-5ce6-9025-16c1afe6ad05</code></td>
+<td><code>T0 - Foundations and work-package completion - REMED - Programme remediation - WP7 - Claude Code setup - 84139457</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">WP8</td>
+<td><code>seed</code></td>
+<td>Seed, ledger and issue registry</td>
+<td><code>f7daa35f-156b-5c1a-ae5b-9893143f19d0</code></td>
+<td><code>T0 - Foundations and work-package completion - REMED - Programme remediation - WP8 - Seed, ledger and issue registry - f7daa35f</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">WP9</td>
+<td><code>wave2</code></td>
+<td>Wave-2 acceptance truth</td>
+<td><code>c6b5e8f5-05e9-5ebf-a9dc-868ab2668c2e</code></td>
+<td><code>T0 - Foundations and work-package completion - REMED - Programme remediation - WP9 - Wave-2 acceptance truth - c6b5e8f5</code></td>
+</tr>
+<tr>
+<td style="text-align: right;">WP10</td>
+<td><code>reaudit</code></td>
+<td>Re-audit of claimed and closed units</td>
+<td><code>73b28e9b-9740-5246-971e-34b84a695a86</code></td>
+<td><code>T0 - Foundations and work-package completion - REMED - Programme remediation - WP10 - Re-audit of claimed and closed units - 73b28e9b</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="scenarios-for-the-remed-project-od-49">Scenarios for the REMED project (OD-49)</h3>
+<pre class="gherkin"><code>Feature: the REMED — Programme remediation work packages admitted by OD-49 (2026-12-27)
+
+  @verify=REMED.1
+  Scenario: WP0 — the branch and merge hierarchy work package (ADR 0044)
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the work package for the branch and merge hierarchy (ADR 0044) in tranche 0 under C-04
+
+  @verify=REMED.2
+  Scenario: WP1 — the work-package PR lineage work package (ADR 0043)
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the work package for the work-package PR lineage (ADR 0043) in tranche 0 under C-04
+
+  @verify=REMED.3
+  Scenario: WP2 — the programme board and truth surface work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the programme board and truth surface work package in tranche 0 under C-04
+
+  @verify=REMED.4
+  Scenario: WP3 — the readable work-package and task titles work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the readable work-package and task titles work package in tranche 0 under C-04
+
+  @verify=REMED.5
+  Scenario: WP4 — the merge-queue ruleset HEADGREEN work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the merge-queue ruleset HEADGREEN work package in tranche 0 under C-04
+
+  @verify=REMED.6
+  Scenario: WP5 — the studio programme plan work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the studio programme plan work package in tranche 0 under C-04
+
+  @verify=REMED.7
+  Scenario: WP6 — the owner decisions and A4 re-baseline record work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the owner decisions and A4 re-baseline record work package in tranche 0 under C-04
+
+  @verify=REMED.8
+  Scenario: WP7 — the Claude Code setup work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the Claude Code setup work package in tranche 0 under C-04
+
+  @verify=REMED.9
+  Scenario: WP8 — the seed, ledger and issue registry work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the seed, ledger and issue registry work package in tranche 0 under C-04
+
+  @verify=REMED.10
+  Scenario: WP9 — the wave-2 acceptance truth work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the wave-2 acceptance truth work package in tranche 0 under C-04
+
+  @verify=REMED.11
+  Scenario: WP10 — the re-audit of claimed and closed units work package
+    Given the owner decision OD-49 of 2026-12-27
+    When the A3 plan is read
+    Then REMED carries the re-audit of claimed and closed units work package in tranche 0 under C-04</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/owner-decisions-2026-12-27.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

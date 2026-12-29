@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T14 acceptance reconciliation — 2026-12-23 (issue #3479) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T14/2026-12-23-reconcile/evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t14-acceptance-reconciliation--2026-12-23-issue-3479">T14 acceptance reconciliation — 2026-12-23 (issue #3479)</h1>
+<p>Reconciliation of the published T14 closure review <code>01a27589-416b-77e3-9804-95e8ea3dd433</code> (2026-12-14) against the evidence delivered by the closed issue #3136 and the later closed T14 media/toolkit units, at HEAD <code>main@2389a9f0e0</code> and live snapshot <code>origin/design-pack-data@bf709b61bf</code>.</p>
+<h2 id="item-by-item-verdict">Item-by-item verdict</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Published open item</th>
+<th>Verdict</th>
+<th>Evidence (file + id)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>scientific_processor</code> probe and one live call — publish the scientific toolkit, run its probe and one live call, scale it up and back, record result.</td>
+<td><strong>DISCHARGED</strong></td>
+<td><code>seed/toolkits/scientific.json</code> <code>status: published</code> (5 tools); <code>docs/evidence/t14/toolkit-catalogue.json</code> <code>scientific_processor</code> published as toolkit <code>scientific</code>. <code>docs/evidence/t14/live/2026-11-26/01-probe.json</code> scientific <code>probe: live</code>, HTTP 200, toolkit v1; <code>14-call-scientific.json</code> <code>scientific_stats.meta_analysis</code> pooled effect 0.3 (CI 0.022819–0.577181, method random, study_weights [33.33, 16.67]), input <code>14-call-scientific-input.json</code> run <code>01a21a05-2417-7472-9e2a-aaf4c3a88770</code>. Deployed-engine record <code>docs/evidence/t14/live/2026-12-11/scientific_processor.json</code> (observed 2026-12-11T11:30:07Z): publish scientific <code>published</code> v1, probe live HTTP 200 (186 ms), call pooled effect 0.3, result "LIVE PROOF: publish, probe, one live call and scale-up/scale-back executed". Scale receipts at <code>docs/evidence/t14/live/</code>: <code>23-scale-zero.log</code> (1 → 0, <code>kubectl -n scientific-processor scale deployment/scientific-processor --replicas=0</code>), <code>24-scale-up.log</code> (0 → 1), <code>26-scale-outage.log</code> (1 → 0), <code>29-scale-restore.log</code> (0 → 1), <code>31-scale-outage-2.log</code> (1 → 0), <code>34-scale-restore-2.log</code> (0 → 1); <code>25-probe-after-scale-up.json</code> scientific live; <code>36-probe-restored-final.json</code> scientific live HTTP 200. <code>32-probe-outage-2.json</code> scientific unreachable, <code>bindings_disabled</code> 2; <code>2026-12-21/33-call-outage-2.json</code> structured 409 <code>tool_not_ready</code> tied to <code>probe_receipt</code> <code>docs/evidence/t14/live/32-probe-outage-2.json</code>. Content-verified by <code>scripts/check-t14-toolkit-gate.py</code> and <code>OPSP1.1</code>/<code>OPSP1.2</code>.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>The four draft toolkits (<code>worker_management</code>, <code>billing</code>, <code>artifacts</code>, <code>retrieval</code>) remain drafts by design and are outside the published gate.</td>
+<td><strong>DISCHARGED</strong> (superseded by the current record)</td>
+<td><code>retrieval</code> is published: <code>seed/toolkits/retrieval.json</code> <code>status: published</code>; probe <code>docs/evidence/t14/live/2026-11-26/01-probe.json</code> retrieval live HTTP 200, toolkit v2 (matches live); call <code>2026-11-26/14-call-retrieval.json</code>; catalogue <code>strata_rag</code> published as toolkit <code>retrieval</code>. <code>artifacts</code>, <code>billing</code>, <code>worker_management</code> are the three #450 residue rows retired live by published decision <code>01a249c2-3204-708c-b3b2-ba0d36bdbec4</code>: issue #1610 (CLOSED) scenario AGEST.3 records <code>tools.retire</code> calls 0 and <code>toolkits.list</code> reading <code>artifacts v1 retired</code>, <code>billing v1 retired</code>, <code>worker_management v1 retired</code> at deployed <code>62cf5bda4</code> (2026-12-06T15:2xZ), verified by <code>crates/actions/tests/tool_platform.rs::tools_retire_a_draft_residue_by_version</code>. <code>billing_and_licence_reads</code> is the <code>internal_action</code> disposition (<code>billing.summary</code>, <code>licences.get</code>) in <code>docs/evidence/t14/toolkit-catalogue.json</code>. <code>erp</code> was published by #3461 (<code>seed/toolkits/erp.json</code> <code>status: published</code>, internal, 38 tools, dated 2026-12-23 serve-route receipt <code>docs/evidence/t14/live/2026-12-23/14-call-erp.json</code>); the current seed draft set is <code>jeveration</code> (1 tool) and <code>youtube</code> (internal, 17 tools), both <code>draft_by_design</code> with stated reasons in <code>docs/evidence/t14/estate-toolkit-drafts.json</code> (recorded 2026-12-23; sources #3200/#3059) and matching <code>seed/toolkits/</code> under <code>scripts/check-t14-toolkit-gate.py</code> <code>draft_problems()</code>.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>The 2026-11-26 receipts record the executed run's six-toolkit catalogue; the live closure re-measured four published toolkits, difference is replay/live divergence.</td>
+<td><strong>DISCHARGED</strong> (reconciled in the current record)</td>
+<td><code>docs/evidence/t14/toolkit-catalogue-2026-11-26.json</code>: the six toolkits of the 2026-11-26 run (<code>coding</code>, <code>speech</code>, <code>transcription</code>, <code>image_gen</code>, <code>retrieval</code>, <code>scientific</code>); <code>2026-11-26/00-publish.json</code> also created <code>webscraper</code> and <code>lean4</code> as draft v1. <code>docs/evidence/t14/estate-toolkit-remeasure.json</code> (measured 2026-12-10) records the live re-measure (11 published rows observed, four live-proved: coding, speech, transcription, image_gen) and the note that the divergence is proof, not row existence. <code>docs/evidence/t14/toolkit-catalogue.json</code> (recorded 2026-12-21, <code>erp</code> entry updated 2026-12-23) records exactly one status or disposition for every SPEC_V2 §12 T14 subject — 27 entries: 15 published, 2 draft, 10 disposition — and matches <code>seed/toolkits/</code> (<code>scripts/check-t14-toolkit-gate.py</code> <code>catalogue_problems()</code>); <code>docs/evidence/t14/live/2026-12-21/02b-zero-use-after.json</code> re-measures the live published set (408 rows, 15 toolkits, 295 zero-use, <code>window_days</code> 30, <code>since</code> 2026-11-21T16:22:22.194393296Z) and passes <code>zero_use_problems()</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="media-follow-ups-closed-t14-units">Media follow-ups (closed T14 units)</h2>
+<ul>
+<li><code>media_production</code> toolkit published and proved: serve-route call <code>docs/evidence/t14/live/2026-12-21/14-call-media_production.json</code> (<code>tools.call media_production.media_capabilities</code>, request <code>01a29976-cf4e-7468-9818-f931078c51c9</code>, 1 ms); <code>2026-12-23/00-publish.json</code> (17 manifests; <code>media_production</code> v3 <code>published</code>, <code>ops</code> v2 <code>published</code>, <code>erp</code> v1 <code>draft</code>); <code>2026-12-23/01-probe-media_production.json</code> (<code>probe: live</code>, v3); <code>2026-12-23/02-bindings-media_producer.json</code> (agent <code>01a28474-9e66-78f9-bc6f-d2f08381a433</code>, enabled binding <code>01a2a181-de75-74be-ae79-8824c969ae86</code>, <code>media_production</code> v3, <code>spend</code> ceiling).</li>
+<li>Live demo-film proof: <code>docs/evidence/demo-film/2026-12-21/live-proof.json</code> and <code>docs/evidence/demo-film/2026-12-23/live-proof.json</code> (film document <code>01a2a182-c3f7-77ca-affb-965e48af391c</code>, 181 253 bytes, 1920×1080 30 fps 4.026 s; deck document <code>01a2a182-e6a7-749e-add3-e4c15b7e54f0</code>, PDF 1 page 5 448 bytes; verification report <code>01a2a182-d81f-7401-a658-458ba8f35d84</code> <code>probe_source: ffprobe</code>, verdict <code>pass</code>, zero findings).</li>
+</ul>
+<h2 id="notes">Notes</h2>
+<ul>
+<li>The 2026-11-26 <code>01-probe.json</code> and <code>14-call-scientific.json</code> were taken with the branch binary against the estate services; the 2026-12-06 measurement found <code>scientific</code> unconfigured on the deployed engine until #1699 set <code>CONVEYOR_EXTERNAL_SCIENTIFIC_URL</code> and the call path the same day. The 2026-12-11 <code>scientific_processor.json</code> receipt is the deployed-engine repetition and is included in the gate.</li>
+<li><code>docs/evidence/t14/live-gate.md</code> keeps the full dated execution history (2026-11-26, 2026-12-06, 2026-12-07, 2026-12-11, 2026-12-13, 2026-12-21, 2026-12-23).</li>
+</ul>
+<h2 id="commands-run-2026-12-23">Commands run (2026-12-23)</h2>
+<ul>
+<li><code>python3 -I scripts/check-t14-toolkit-gate.py --self-test</code> → exit 0 (<code>t14-toolkit-gate: 4 clauses and 13 tests are mapped and bound</code>).</li>
+<li><code>bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP1.1</code> → exit 0.</li>
+<li><code>bash scripts/ci/tests/t6_t7_t14_live_proofs.sh OPSP1.2</code> → exit 0.</li>
+<li><code>python3 -I scripts/check-t14-toolkit-gate.py --check</code> → exit 1: <code>T14-toolkit-gate: the snapshot manifest docs/design/data/manifest.json is missing</code>; the generated snapshot pack is not installed in this worktree and the sha-bound receipt <code>docs/evidence/rework/T14-toolkit-gate.json</code> is absent (lead-regenerated, not edited here).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T14/2026-12-23-reconcile/evidence.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

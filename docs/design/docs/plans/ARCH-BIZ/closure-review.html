@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-BIZ — Closure review · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-BIZ/closure-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-biz--closure-review">ARCH-BIZ — Closure review</h1>
+<blockquote>
+<p><strong>Live state and evidence (read 2026-12-28, after this review was prepared).</strong> The live record carries the approved charter (asset <code>01a2bbb2-a707-7947-bf35-5502973ef2c1</code>, gate <code>01a2bbb2-a811-7ca0-8ae4-04b502daa8ba</code>), the approved scope, schedule and cost baselines (<code>01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a</code>, <code>01a2bbb3-2216-7086-b11d-a9407d33d2a3</code>, <code>01a2bbb3-4567-7de8-aecd-10f9d61191f4</code>), the Architecture Board decision <code>01a2bdd3-0d2a-7f88-97b3-78c534df8801</code> on the live delivery contract <code>01a2bdd2-ff8d-7d06-859c-d35fb3459b3f</code> (v2, declaring <code>architecture.*</code> enacting actions) and its Phase-G compliance review <code>01a2bdd3-3057-701f-9b0c-ff44dcc4bc72</code> (level consistent). The scenario-run receipt <code>docs/evidence/rework/ARCH-BIZ/scenario-runs.json</code> records every declared scenario passed (exit 0); its <code>source_sha</code>, <code>recorded_at</code> and <code>snapshot.git_sha</code> are the receipt's own fields. Re-probed against a fresh live snapshot at <code>01b1dd7993fc49a4d125b12f2fc19f737469fded</code> (manifest generated 2026-12-28T11:13:06Z): <code>docs/evidence/rework/ARCH-BIZ.json</code> now records <code>ARCH-BIZ-baseline</code>, <code>ARCH-BIZ-contract</code> and <code>ARCH-BIZ-review</code> as PASS and 6 failures remain (wsjf, demo-credits, artefact-standard, rework, scope-coverage, gate); scope-coverage also reports the scenario-run receipt recorded at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> as stale for this snapshot. The receipt is regenerated once at the final head. The WBS work packages stay open until PR #4338 merges: work-package acceptance needs the merged PR number and merge SHA. The closure gate stays closed: tranche 0 is planned and the tranche exit gate requires every tranche-0 member receipt green at the head sha. Recommendation unchanged: do not close. Evidence: <code>docs/evidence/architecture-buildout/arch-closure-2026-12-28/</code>.</p>
+</blockquote>
+<p>Completed from the live record read on 2026-12-28 and the committed acceptance receipt. No gate, approval or verdict is asserted that the record does not carry.</p>
+<h2 id="project-state-as-read-before-the-live-acts-superseded-by-the-live-state-note-above">Project state (as read before the live acts; superseded by the live state note above)</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live project record</td>
+<td><code>development_projects</code> <code>01a29282-a9f9-7212-8798-0311e8be4fc7</code> — key <code>ARCH-BIZ</code>, status <code>active</code>, version 4, ADM phase b, tranche 0, <code>measured_status</code> proposed</td>
+</tr>
+<tr>
+<td>Plan</td>
+<td><code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code>; re-baseline <code>docs/plans/architecture/a3-remediation-plan.json</code></td>
+</tr>
+<tr>
+<td>Architecture contract</td>
+<td>draft <code>statement_of_architecture_work</code> <code>01a2b65a-76f8-77e2-9f3b-baf83ce988de</code>, phase b, v1, unapproved</td>
+</tr>
+<tr>
+<td>Typed artefacts</td>
+<td>5 approved (business_capability_map <code>01a2ac6a-f663-793b-9315-e2577f130dbf</code> and four others), all <code>model_binding: unbacked</code></td>
+</tr>
+<tr>
+<td>Compliance reviews</td>
+<td>0 (<code>architecture.reviews_list</code>)</td>
+</tr>
+<tr>
+<td>Baselines</td>
+<td>0 (<code>baselines.list</code>; <code>pm.get</code> <code>baselines: []</code>)</td>
+</tr>
+<tr>
+<td>WBS</td>
+<td>18 nodes (9 phase, 7 work_package, 2 milestone), all open, acceptance <code>met: false</code></td>
+</tr>
+<tr>
+<td>Gate</td>
+<td><code>python3 scripts/verify-project.py --project ARCH-BIZ</code>: 13 checks, 9 failures</td>
+</tr>
+</tbody>
+</table>
+<h2 id="gates-met-and-not-met-as-read-before-the-live-acts-superseded-by-the-live-state-note-above">Gates met and not met (as read before the live acts; superseded by the live state note above)</h2>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project row active</td>
+<td><strong>met</strong></td>
+<td><code>ARCH-BIZ-project</code> PASS</td>
+</tr>
+<tr>
+<td>Acceptance scenarios</td>
+<td><strong>met (receipt)</strong></td>
+<td>ARCHBIZ.1–4 passed, exit 0, <code>docs/evidence/rework/ARCH-BIZ/scenario-runs.json</code> (the committed receipt records every declared scenario passed; the proof harness exits 0 through ARCM.2/ARCP.2)</td>
+</tr>
+<tr>
+<td>Acceptance manifest</td>
+<td><strong>met</strong></td>
+<td><code>acceptance/programme/ARCH-BIZ.toml</code> (12 checks, 4 scenarios, scope map)</td>
+</tr>
+<tr>
+<td>Waivers, PI cadence, product findings</td>
+<td><strong>met</strong></td>
+<td><code>ARCH-BIZ-waivers</code>, <code>ARCH-BIZ-pi-cadence</code>, <code>ARCH-BIZ-product</code> PASS</td>
+</tr>
+<tr>
+<td>Approved scope baseline</td>
+<td><strong>NOT met</strong></td>
+<td><code>ARCH-BIZ-baseline</code> FAIL — no project baseline</td>
+</tr>
+<tr>
+<td>Approved delivery contract</td>
+<td><strong>NOT met</strong></td>
+<td><code>ARCH-BIZ-contract</code> FAIL — only the draft SoAW exists</td>
+</tr>
+<tr>
+<td>Phase-G compliance review</td>
+<td><strong>NOT met</strong></td>
+<td><code>ARCH-BIZ-review</code> FAIL — 0 reviews</td>
+</tr>
+<tr>
+<td>WBS accepted</td>
+<td><strong>NOT met</strong></td>
+<td>18 open nodes; every acceptance criterion <code>met: false</code></td>
+</tr>
+<tr>
+<td>Closure gate</td>
+<td><strong>NOT met</strong></td>
+<td><code>pm.get</code> <code>gates: []</code>; no close gate recorded</td>
+</tr>
+<tr>
+<td>WSJF inputs</td>
+<td><strong>NOT met</strong></td>
+<td><code>ARCH-BIZ-wsjf</code> FAIL — 9 nodes with zero value inputs</td>
+</tr>
+<tr>
+<td>Artefact standard</td>
+<td><strong>NOT met</strong></td>
+<td><code>ARCH-BIZ-artefact-standard</code> FAIL — 8 mandatory artefact packages open</td>
+</tr>
+<tr>
+<td>Rework resolved</td>
+<td><strong>NOT met</strong></td>
+<td><code>ARCH-BIZ-rework</code> FAIL — 8 unresolved P0/P1 packages</td>
+</tr>
+<tr>
+<td>Scope coverage</td>
+<td><strong>NOT met</strong></td>
+<td><code>ARCH-BIZ-scope-coverage</code> FAIL — no approved baseline; the committed verify-project receipt predates the approved baseline; see the live state note</td>
+</tr>
+<tr>
+<td>Demo credit</td>
+<td><strong>NOT met</strong></td>
+<td><code>ARCH-BIZ-demo-credits</code> FAIL — no accepted deliverable</td>
+</tr>
+</tbody>
+</table>
+<h2 id="open-items">Open items</h2>
+<ul>
+<li><strong>#3861</strong> — WP0 architecture contract and scope baseline (<code>wp:b9e20b7d-9223-5649-b4a8-8c8900d7ae4c</code>), OPEN.</li>
+<li><strong>#3862</strong> — WP1 Typed ADM artefacts and phase gates (D63) (<code>wp:e2e77d57-d61a-5f8a-be49-a5b4089644d4</code>), OPEN.</li>
+<li>Live WBS work packages still open: P5.M1.1 (#3111), P5.M1.2 (#3115), P5.M1.3 (#3116), P5.M1.4 (#3119), P5.M1.5 (#3121), P5.M2.1 (#3137), P5.M2.2 (#3067).</li>
+</ul>
+<h2 id="recommendation">Recommendation</h2>
+<p><strong>Do not close.</strong> The live project row stays <code>active</code>. The first acts are #3861 (approve the scope baseline and the architecture contract) and #3862 (deliver the typed ADM artefacts and the phase gate), then the Phase-G compliance review and a fresh scenario-run receipt.</p>
+<h2 id="sign-off">Sign-off</h2>
+<p>Roles only; no signature is manufactured here.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Decision</th>
+<th>Date</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>programme-manager (preparer)</td>
+<td>prepared this review; does not approve</td>
+<td>2026-12-28</td>
+<td>this document</td>
+</tr>
+<tr>
+<td>Architecture Board (reviewer)</td>
+<td>not recorded</td>
+<td>—</td>
+<td>board <code>01a29282-aab7-7f01-a613-44711e60bc69</code></td>
+</tr>
+<tr>
+<td>SRO</td>
+<td>not recorded</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="links">Links</h2>
+<ul>
+<li>Artefact register: <code>docs/plans/ARCH-BIZ/artifact-register.md</code></li>
+<li>Evidence: <code>docs/plans/ARCH-BIZ/evidence.md</code>; receipt <code>docs/evidence/rework/ARCH-BIZ/scenario-runs.json</code></li>
+<li>Acceptance manifest: <code>acceptance/programme/ARCH-BIZ.toml</code></li>
+<li>Plan: <code>docs/plans/architecture/a3-remediation-plan.json</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-BIZ/closure-review.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

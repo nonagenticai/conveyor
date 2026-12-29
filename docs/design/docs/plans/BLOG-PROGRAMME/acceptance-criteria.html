@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>BLOG-PROGRAMME — the conveyor-native blog programme — Acceptance criteria · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/BLOG-PROGRAMME/acceptance-criteria.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="blog-programme--the-conveyor-native-blog-programme--acceptance-criteria">BLOG-PROGRAMME — the conveyor-native blog programme — Acceptance criteria</h1>
+<p>The behavioural acceptance bound by <code>acceptance/programme/BLOG-PROGRAMME.toml</code>. Each scenario has one unique <code>@verify</code> id and runs <code>bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh &lt;id&gt;</code>.</p>
+<pre class="gherkin"><code>Feature: the blog production seam publishes a commissioned article end to end
+
+  @verify=BLOG-PROGRAMME.1
+  Scenario: the declared gate is discharged by an executable capability check
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.1` runs
+    Then it exits 0 and prints `ok: BLOG-PROGRAMME.1`
+
+  @verify=BLOG-PROGRAMME.2
+  Scenario: every closure output names its real gate and commit (OPEN: recorded, not claimed)
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.2` runs
+    Then it exits 0 and prints `ok: BLOG-PROGRAMME.2`
+
+  @verify=BLOG-PROGRAMME.3
+  Scenario: the live status is corrected to the measured state (held open, gaps recorded)
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.3` runs
+    Then it exits 0 and prints `ok: BLOG-PROGRAMME.3`
+
+  @verify=svc-32.1
+  Scenario: starting a commissioned row writes one brief and replays idempotently
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.1` runs
+    Then it exits 0 and prints `ok: svc-32.1`
+
+  @verify=svc-32.2
+  Scenario: a draft renders into the article shape and refuses an unregistered citation
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.2` runs
+    Then it exits 0 and prints `ok: svc-32.2`
+
+  @verify=svc-32.3
+  Scenario: publication opens one branch, one commit and one pull request, never a merge
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.3` runs
+    Then it exits 0 and prints `ok: svc-32.3`
+
+  @verify=svc-32.4
+  Scenario: retrieval verification refuses an unmerged pull request
+    Given the repository at HEAD
+    When `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.4` runs
+    Then it exits 0 and prints `ok: svc-32.4`</code></pre>
+<h2 id="gate-checks-13-from-the-manifest">Gate checks (13, from the manifest)</h2>
+<p><code>BLOG-PROGRAMME-project</code>, <code>BLOG-PROGRAMME-baseline</code> (P0, approved baseline required), <code>BLOG-PROGRAMME-contract</code>, <code>BLOG-PROGRAMME-review</code>, <code>BLOG-PROGRAMME-waivers</code>, <code>BLOG-PROGRAMME-pi-cadence</code>, <code>BLOG-PROGRAMME-wsjf</code>, <code>BLOG-PROGRAMME-demo-credits</code>, <code>BLOG-PROGRAMME-product</code>, <code>BLOG-PROGRAMME-artefact-standard</code> (P1), <code>BLOG-PROGRAMME-rework</code>, <code>BLOG-PROGRAMME-scope-coverage</code> (P0), <code>BLOG-PROGRAMME-capability-gate</code> (P0).</p>
+<h2 id="scope-map">Scope map</h2>
+<p>Requirements CON-01, RQ-08, RQ-13, the deliverable node <code>a84b6841-10c7-5f67-81c2-cefe3840fe26</code> and each of the 18 declared outputs map to all seven scenarios in the manifest's <code>[[scope]]</code> entries (22 rows). The A3 plan scenario inventory names exactly these seven ids; no prior id was dropped.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/BLOG-PROGRAMME/acceptance-criteria.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-DATA — Capability catalogue, data truth & portfolio: project brief · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-DATA/project-brief.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-data--capability-catalogue-data-truth--portfolio-project-brief">ARCH-DATA — Capability catalogue, data truth &amp; portfolio: project brief</h1>
+<h2 id="outcome">Outcome</h2>
+<p>ARCH-DATA delivers the <strong>C-22 Data architecture and ownership</strong> capability at ADM phase c / plateau hld. Its live project row states the desired outcome verbatim: "The capability catalogue is the authoritative tenant-scoped planning and reporting surface; strategy/campaign anchors are enforced, the retired duplicate table is dropped and the architecture lives in the database."</p>
+<p>The project carries four requirements — <strong>CON-05</strong> (Tenant provisioning outside conveyor), <strong>CON-07</strong> (One service = one database = one database user), <strong>RQ-10</strong> (Tenant policy rows over code) and <strong>RQ-14</strong> (Tenant isolation structural) — and one mandatory Phase-C artefact type, <code>data_entity_catalog</code>.</p>
+<h2 id="business-problem">Business problem</h2>
+<p>The live project row records the problem: "Capability definitions and their data architecture are split between legacy tables, seed import and static drafts, and campaigns are not anchored to strategy sets." The measured landscape behind it is the full-scope data architecture review (<code>docs/plans/architecture/data-architecture-review.md</code>, baseline <code>main@cb09be41de</code>, re-measured at the merged lane tree 2026-12-26): 419 tables in 13 bounded contexts, 326 migration files, 28 core entities, 4 external service databases (24 migration files, 88 <code>CREATE TABLE</code> statements), the <code>strata</code> knowledge store, MinIO object storage, the served record snapshot and the execution surfaces. Findings <code>DA-R01</code>–<code>DA-R10</code> record the gaps.</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> the data architecture review and roadmap; the capability catalogue and the 9→7 domain vocabulary (migration <code>0288_capability_domain_vocabulary.sql</code>); the database-is-the-truth refactor; strategy/campaign join anchors and strict <code>campaign.create</code>; the retirement of <code>business_capability</code>; tenant provisioning (tenant, first user, one-time licence token); data governance rows and the governance coverage read model; structural tenant isolation.</p>
+<p><strong>Out, deliberately:</strong> application-service, component, interface and data-subject ownership — the re-baselined boundary is "capability-level delivery of C-22 (Data architecture and ownership); owns no application-service, component, interface or data subject" (<code>a3-remediation-plan.json</code>). The project does not replace the record database or invent a second store.</p>
+<h2 id="governance">Governance</h2>
+<p>The live <code>development_projects</code> row is <code>01a29282-637c-76e6-8ce2-c2f8c39a71f4</code> — key <code>ARCH-DATA</code>, status <code>active</code>, version 4, tranche 0, <code>meta.adm_phase = c</code>, <code>meta.measured_status = proposed</code>, <code>meta.track = architecture</code>, plan <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code>. <code>programme_id</code> <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>, <code>portfolio_id</code> <code>01a2377d-6a8b-7035-a6e1-2ffd1524c337</code>, <code>owner_user_id</code> <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>.</p>
+<p>Its 18 declared outputs are the A3 plan's <code>declared_outputs</code> list: project-brief, inception-analysis, architecture-analysis, architecture-design, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done, evidence, closure-review. Owner decision <code>OD-27</code> (2026-12-27) confirms the five ARCH-* projects in tranche 0.</p>
+<p>Separation of duties holds: the role that builds a gate's subject never certifies it. This brief claims no approval; the Board review and every approval row are to record.</p>
+<h2 id="stakeholders">Stakeholders</h2>
+<p>SRO / programme sponsor (the C-22 capability delivered on live evidence); programme architect and Architecture Board (the data architecture contract, mandatory <code>data_entity_catalog</code>, Phase-G compliance); data owners and stewards (catalogue, ownership, classification, retention); delivery teams (tenant provisioning, structural isolation, database-is-the-truth); T11 / C2 / S03 / T9 (the other projects tracing C-22 and the four requirements).</p>
+<h2 id="constraints-and-assumptions">Constraints and assumptions</h2>
+<ul>
+<li>Migrations are forward-only on Postgres 19; every tenant table is <code>ENABLE</code>/<code>FORCE ROW LEVEL SECURITY</code> with a <code>tenant_isolation</code> policy on the tenant predicate.</li>
+<li>One service = one database = one database user (CON-07).</li>
+<li>Tenant policy and governance are rows, not code constants (RQ-10); tenancy is structural (RQ-14).</li>
+<li>API routes are unversioned (<code>/api/&lt;resource&gt;</code>).</li>
+<li>The database is the truth: the 21 active catalogue capabilities (<code>C-01…C-10</code>, <code>C-12…C-22</code>) are tenant-scoped <code>capability</code> rows, not a seed import.</li>
+<li>The live record currently shows: one draft <code>statement_of_architecture_work</code> contract <code>01a2b65a-92f6-77ab-ab49-c9a7f39eaacb</code>, four approved architecture artefacts, zero Phase-G reviews, no approved scope baseline, and 16 open WBS nodes. The five tracked work-package anchors are #3863–#3867.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-DATA/project-brief.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

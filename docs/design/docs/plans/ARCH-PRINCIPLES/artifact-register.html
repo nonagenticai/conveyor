@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRINCIPLES — Artefact register · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRINCIPLES/artifact-register.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-principles--artefact-register">ARCH-PRINCIPLES — Artefact register</h1>
+<p>The typed catalogue of the ARCH-PRINCIPLES project set. The live record is the <code>development_projects</code> row <code>01a29282-42d1-725f-b781-b520b50b6b6b</code> (active, version 4, tranche 0, ADM phase preliminary, <code>measured_status</code> proposed). Its 18 declared outputs are listed in the contract request <code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code> and in <code>docs/plans/architecture/a3-remediation-plan.json</code> (<code>projects[ARCH-PRINCIPLES].declared_outputs</code>).</p>
+<h2 id="register">Register</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Output</th>
+<th>Type</th>
+<th>Phase / plateau</th>
+<th>Status in this pack</th>
+<th>Owner</th>
+<th>Reviewer</th>
+<th>Document</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AP-A0</td>
+<td>project-brief</td>
+<td>project-brief</td>
+<td>Preliminary / definition</td>
+<td>draft</td>
+<td>programme-manager</td>
+<td>Board</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/project-brief.md</code></td>
+</tr>
+<tr>
+<td>AP-A1</td>
+<td>inception-analysis</td>
+<td>inception-analysis</td>
+<td>Preliminary / definition</td>
+<td>draft</td>
+<td>business-analyst</td>
+<td>Board</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/inception-analysis.md</code></td>
+</tr>
+<tr>
+<td>AP-A2</td>
+<td>architecture-analysis</td>
+<td>architecture-analysis</td>
+<td>A / PSA</td>
+<td>draft</td>
+<td>programme-architect</td>
+<td>Board</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/architecture-analysis.md</code></td>
+</tr>
+<tr>
+<td>AP-A3</td>
+<td>architecture-design</td>
+<td>architecture-design</td>
+<td>A–F / PSA + HLD</td>
+<td>draft</td>
+<td>programme-architect</td>
+<td>Board</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/architecture-design.md</code></td>
+</tr>
+<tr>
+<td>AP-A4</td>
+<td>architecture-artifact</td>
+<td>architecture-artifact</td>
+<td>A–D / PSA + HLD</td>
+<td>draft</td>
+<td>programme-architect</td>
+<td>Board</td>
+<td>this file + live <code>architecture_artifact</code> rows</td>
+</tr>
+<tr>
+<td>AP-A5</td>
+<td>statement-of-architecture-work</td>
+<td>statement-of-architecture-work</td>
+<td>A / PSA</td>
+<td>draft</td>
+<td>programme-architect</td>
+<td>Board</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/statement-of-architecture-work.md</code></td>
+</tr>
+<tr>
+<td>AP-A6</td>
+<td>delivery-contract</td>
+<td>delivery-contract</td>
+<td>F / HLD</td>
+<td>draft</td>
+<td>programme-architect</td>
+<td>Board</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/delivery-contract.md</code></td>
+</tr>
+<tr>
+<td>AP-A7</td>
+<td>compliance-review</td>
+<td>compliance-review</td>
+<td>G / capability</td>
+<td>prepared</td>
+<td>programme-architect</td>
+<td>Board</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/compliance-review.md</code></td>
+</tr>
+<tr>
+<td>AP-A8</td>
+<td>project-wbs</td>
+<td>project-wbs</td>
+<td>Preliminary / definition</td>
+<td>draft</td>
+<td>programme-manager</td>
+<td>Board</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/project-wbs-baseline-registers.md</code></td>
+</tr>
+<tr>
+<td>AP-A9</td>
+<td>project-baseline</td>
+<td>project-baseline</td>
+<td>Preliminary / definition</td>
+<td>draft</td>
+<td>programme-manager</td>
+<td>Board</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/project-wbs-baseline-registers.md</code></td>
+</tr>
+<tr>
+<td>AP-A10</td>
+<td>project-registers</td>
+<td>project-registers</td>
+<td>Preliminary / definition</td>
+<td>draft</td>
+<td>programme-manager</td>
+<td>Board</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/project-wbs-baseline-registers.md</code> + this file</td>
+</tr>
+<tr>
+<td>AP-A11</td>
+<td>change-control</td>
+<td>change-control</td>
+<td>Preliminary / definition</td>
+<td>draft</td>
+<td>pmo-lead</td>
+<td>Board</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/change-control.md</code></td>
+</tr>
+<tr>
+<td>AP-A12</td>
+<td>user-stories</td>
+<td>user-stories</td>
+<td>G / capability</td>
+<td>draft</td>
+<td>business-analyst</td>
+<td>Board</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/user-stories.md</code></td>
+</tr>
+<tr>
+<td>AP-A13</td>
+<td>acceptance-criteria</td>
+<td>acceptance-criteria</td>
+<td>G / capability</td>
+<td>draft</td>
+<td>business-analyst</td>
+<td>Board</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/acceptance-criteria.md</code></td>
+</tr>
+<tr>
+<td>AP-A14</td>
+<td>definition-of-ready</td>
+<td>definition-of-ready</td>
+<td>G / capability</td>
+<td>draft</td>
+<td>programme-manager</td>
+<td>Board</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/definition-of-ready.md</code></td>
+</tr>
+<tr>
+<td>AP-A15</td>
+<td>definition-of-done</td>
+<td>definition-of-done</td>
+<td>G / capability</td>
+<td>prepared</td>
+<td>programme-manager</td>
+<td>Board</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/definition-of-done.md</code></td>
+</tr>
+<tr>
+<td>AP-A16</td>
+<td>evidence</td>
+<td>evidence</td>
+<td>G / capability</td>
+<td>prepared</td>
+<td>programme-manager</td>
+<td>Board</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/evidence.md</code></td>
+</tr>
+<tr>
+<td>AP-A17</td>
+<td>closure-review</td>
+<td>closure-review</td>
+<td>G / capability</td>
+<td>prepared</td>
+<td>programme-manager</td>
+<td>Board</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/closure-review.md</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="live-artefact-references-measured">Live artefact references (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Live id</th>
+<th>Status</th>
+<th>Read from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Principles catalogue (PF-1 v5)</td>
+<td><code>architecture_artifact</code> <code>01a29265-dc42-7a32-9421-fda93f18518e</code> (document <code>01a2757c-9199-7578-9358-31365340f499</code>, project <code>PLATFORM</code> <code>01a1d039-0d39-79ce-84b6-1173b94bc67f</code>)</td>
+<td>approved 2026-12-20</td>
+<td><code>docs/architecture/principles/catalogue.v5.json</code></td>
+</tr>
+<tr>
+<td>Principle derivation diagram</td>
+<td><code>architecture_artifact</code> <code>01a2ab50-41e3-7fe5-a97d-e6d6b4cdfa86</code> (document <code>01a2ab50-2a98-7636-a8f9-bd530949c1f2</code>)</td>
+<td>approved 2026-12-25</td>
+<td><code>architecture.artifacts_list</code></td>
+</tr>
+<tr>
+<td>Principle realization diagram</td>
+<td><code>architecture_artifact</code> <code>01a2ab50-8e67-7ca7-8439-1eedcecf84ec</code> (document <code>01a2ab50-7b27-72cc-a981-ebaa054d61b4</code>)</td>
+<td>approved 2026-12-25</td>
+<td><code>architecture.artifacts_list</code></td>
+</tr>
+<tr>
+<td>Contract request (SoAW)</td>
+<td><code>architecture_contract</code> <code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code></td>
+<td>draft, <code>approval_id: null</code></td>
+<td><code>architecture.contracts_list</code></td>
+</tr>
+<tr>
+<td>Reviews</td>
+<td>none</td>
+<td><code>items: []</code></td>
+<td><code>architecture.reviews_list</code></td>
+</tr>
+<tr>
+<td>Baselines</td>
+<td>none</td>
+<td><code>items: []</code></td>
+<td><code>baselines.list</code></td>
+</tr>
+</tbody>
+</table>
+<p>The 18 declared outputs are <strong>not</strong> published as live documents: this pack is the prepared closure package. A row is published only when the live record says so.</p>
+<h2 id="coverage--which-document-satisfies-which-output">Coverage — which document satisfies which output</h2>
+<table>
+<thead>
+<tr>
+<th>Output</th>
+<th>Satisfied by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>project-brief</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/project-brief.md</code></td>
+</tr>
+<tr>
+<td>inception-analysis</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/inception-analysis.md</code></td>
+</tr>
+<tr>
+<td>architecture-analysis</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/architecture-analysis.md</code></td>
+</tr>
+<tr>
+<td>architecture-design</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/architecture-design.md</code></td>
+</tr>
+<tr>
+<td>architecture-artifact</td>
+<td>this register + <code>docs/architecture/arch-principles/manifest.json</code> and live rows</td>
+</tr>
+<tr>
+<td>statement-of-architecture-work</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/statement-of-architecture-work.md</code></td>
+</tr>
+<tr>
+<td>delivery-contract</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/delivery-contract.md</code></td>
+</tr>
+<tr>
+<td>compliance-review</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/compliance-review.md</code></td>
+</tr>
+<tr>
+<td>project-wbs / project-baseline / project-registers</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/project-wbs-baseline-registers.md</code> (+ this file)</td>
+</tr>
+<tr>
+<td>change-control</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/change-control.md</code></td>
+</tr>
+<tr>
+<td>user-stories / acceptance-criteria / definition-of-ready / definition-of-done</td>
+<td><code>user-stories.md</code>, <code>acceptance-criteria.md</code>, <code>definition-of-ready.md</code>, <code>definition-of-done.md</code></td>
+</tr>
+<tr>
+<td>evidence</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/evidence.md</code></td>
+</tr>
+<tr>
+<td>closure-review</td>
+<td><code>docs/plans/ARCH-PRINCIPLES/closure-review.md</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="links">Links</h2>
+<table>
+<thead>
+<tr>
+<th>From</th>
+<th>Kind</th>
+<th>To</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>inception-analysis</td>
+<td>derivation</td>
+<td>architecture-design</td>
+<td>the measured gap and assets shape the PSA/HLD</td>
+</tr>
+<tr>
+<td>architecture-design</td>
+<td>realization</td>
+<td>architecture-artifact</td>
+<td>the two diagrams and catalogue realize the design</td>
+</tr>
+<tr>
+<td>statement-of-architecture-work</td>
+<td>derivation</td>
+<td>delivery-contract</td>
+<td>the contract derives from the SoAW scope</td>
+</tr>
+<tr>
+<td>delivery-contract</td>
+<td>realization</td>
+<td>evidence</td>
+<td>the evidence measures the contract clauses</td>
+</tr>
+<tr>
+<td>compliance-review</td>
+<td>dependency</td>
+<td>delivery-contract</td>
+<td>the Phase-G verdict reads the delivery contract</td>
+</tr>
+<tr>
+<td>user-stories</td>
+<td>derivation</td>
+<td>acceptance-criteria</td>
+<td>each criterion verifies a story scenario</td>
+</tr>
+<tr>
+<td>acceptance-criteria</td>
+<td>realization</td>
+<td>definition-of-done</td>
+<td>one DoD row per scenario with command and result</td>
+</tr>
+<tr>
+<td>evidence</td>
+<td>realization</td>
+<td>closure-review</td>
+<td>the closure review reads the evidence and the contract</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRINCIPLES/artifact-register.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

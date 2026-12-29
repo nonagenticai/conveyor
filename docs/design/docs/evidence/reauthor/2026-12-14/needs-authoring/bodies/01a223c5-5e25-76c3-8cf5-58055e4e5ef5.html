@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Definition of ready — Plan spine (T1) · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a223c5-5e25-76c3-8cf5-58055e4e5ef5.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="definition-of-ready--plan-spine-t1">Definition of ready — Plan spine (T1)</h1>
+<h2 id="independent">Independent</h2>
+<p>The unit is one migration set, one plan-spine action family and one test file (<code>crates/actions/tests/plan_spine.rs</code>, plus one case in <code>crates/api/tests/approval_dual.rs</code>), disjoint from T0's files. Its ordering is the typed dependency on #34, not a shared-file coupling. Its ordering is the typed dependency on #34 rather than a shared-file coupling, so the unit can land without editing T0's files.</p>
+<h2 id="negotiable">Negotiable</h2>
+<p>The outcome is fixed — the five parts' scenarios. The implementation was settled at delivery; the four open questions the issue carried have stated defaults (<code>wbs_node</code> is a new table beside <code>outline_node</code> with no backfill; the WSJF inputs sit on <code>wbs_node</code>; the in-flight set is tenant configuration defaulting to <code>active,paused</code>; the stated default applies the requester refusal to all gates). Those defaults were stated when the question was raised, so the scenarios stay fixed while the answers are the recorded choices rather than open questions.</p>
+<h2 id="valuable">Valuable</h2>
+<p>It removes the named gap: at baseline <code>main@5cf3d75</code> no <code>project_baseline</code>, <code>project_register_item</code>, <code>project_dependency</code> or WSJF code existed, and the portfolio had no in-flight rule. It is the spine #73 (T2), #81 (T9), #82 (T10) and #88 (T12) build on. The slice therefore closes the named gap at main@5cf3d75 and provides the spine the later slices build on.</p>
+<h2 id="estimable">Estimable</h2>
+<p>Baseline <code>main@5cf3d75</code>, measured 2026-11-13, with references pinned at <code>main@48fc44c</code>; every part names its file and test target, and the acceptance is eleven test commands. The baseline is main@5cf3d75, measured 2026-11-13, with references pinned at main@48fc44c; every part names its file and test target and the acceptance is eleven test commands.</p>
+<h2 id="small">Small</h2>
+<p>One issue #72, one branch <code>issue/72-plan-spine</code>, one PR, merged at <code>e3d7c4e</code>. No slice was split out of the unit. The whole unit is one issue #72, one branch issue/72-plan-spine and one PR, merged at e3d7c4e; no slice was split out of it and no unrelated change rides along.</p>
+<h2 id="testable">Testable</h2>
+<p>Every part carries a Given/When/Then scenario with a <code>@verify</code> id (<code>@verify=T1.1</code>, <code>@verify=T1.2</code>, <code>@verify=T1.3</code> and the rest through <code>@verify=T1.11</code>) and an exact command; the tests are real Postgres 18 integration tests and none is skipped. The DoD table has one row per scenario. The scenarios use @verify=T1.1, @verify=T1.2, @verify=T1.3 and the rest through @verify=T1.11, each with an exact command; the tests run as real Postgres 18 integration tests and none is skipped, and the DoD table has one row per scenario.</p>
+<h2 id="dependencies">Dependencies</h2>
+<ul>
+<li>blocked-by: #34 (T0) — <code>seed/programme.json</code> T1 <code>depends_on: ["T0"]</code>; closed 2026-11-14.</li>
+<li>blocks: #73 (T2); #81 (T9); #82 (T10); #84 (T11, soft — §12 calls T11 continuous); #88 (T12).</li>
+<li>related: #46, re-scoped by the ADR 0005 amendment (#243) to GPU-surface usage; it is not an absorption. The dependency is recorded in seed/programme.json where T1 depends_on ["T0"]; T0 closed 2026-11-14. It blocks #73 (T2), #81 (T9), #82 (T10), #84 (T11, soft) and #88 (T12), and the related note #46 was re-scoped by the ADR 0005 amendment (#243) to GPU-surface usage, which is a related item rather than an absorption.</li>
+</ul>
+<h2 id="notes">Notes</h2>
+<p>Reconstructed for standard v4 on 2026-11-28 from the #72 body and its closed record. The document was reconstructed for standard v4 on 2026-11-28 from the #72 body and its closed record; it records the readiness that existed at the unit's delivery and cites no evidence beyond that record.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a223c5-5e25-76c3-8cf5-58055e4e5ef5.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

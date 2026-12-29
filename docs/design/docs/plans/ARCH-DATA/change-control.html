@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-DATA — Change control · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-DATA/change-control.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-data--change-control">ARCH-DATA — Change control</h1>
+<h2 id="rule">Rule</h2>
+<p>Every change to the ARCH-DATA baseline is a recorded decision against the baseline; a change that is not a decision is not a change. No baseline exists yet (<code>pm.get</code> returns <code>baselines: []</code>, <code>gates: []</code>, <code>charter_asset_id: null</code>), so no change row can be recorded against ARCH-DATA until the baseline is approved. A session never writes an approval or owner decision; it prepares the evidence and the recommendation.</p>
+<h2 id="current-state">Current state</h2>
+<ul>
+<li><strong>Baseline:</strong> absent (<code>baselines: []</code>). The draft scope baseline is <code>docs/plans/ARCH-DATA/project-wbs-baseline-registers.md</code> §3.</li>
+<li><strong>Contract:</strong> one <code>statement_of_architecture_work</code> contract <code>01a2b65a-92f6-77ab-ab49-c9a7f39eaacb</code>, <code>draft</code>, <code>approval_id: null</code>. No delivery contract.</li>
+<li><strong>Change rows:</strong> none recorded for ARCH-DATA.</li>
+<li><strong>Owner decision <code>OD-27</code> (2026-12-27):</strong> "Confirm the five ARCH-* projects in tranche 0" — recorded in <code>docs/plans/architecture/owner-decisions-2026-12-27.md</code> and the A3 plan (<code>owner_decisions</code>, <code>OD-27</code>). This is a programme-level decision, not a project baseline change.</li>
+</ul>
+<h2 id="pending-change--the-2026-12-26-re-baseline-cr-a4-01">Pending change — the 2026-12-26 re-baseline (CR-A4-01)</h2>
+<p><code>docs/plans/architecture/a4-acceptance-dossier.md</code> §3 records change request <strong>CR-A4-01</strong> ("Programme re-baseline accepted: record the A3 re-derived plan, sequence, architecture contracts, WBS skeleton and scope baselines"). Its owner acceptance form (§4) is <strong>UNSIGNED</strong>; the dossier states the owner has not accepted the re-baseline. For ARCH-DATA, CR-A4-01 would record:</p>
+<ul>
+<li>the re-baselined project metadata (<code>tranche: 0</code>, <code>adm_phase: c</code>, output class, typed <code>needs</code> edges) — <code>projects.programme_meta</code>;</li>
+<li>the architecture contract request (<code>01a2b65a-92f6-77ab-ab49-c9a7f39eaacb</code>, currently draft);</li>
+<li>the A3 WBS skeleton (2 phases, 5 work packages, 1 deliverable) and the scope baseline — <code>projects.baseline</code> kind=<code>scope</code>, which requires its approved charter gate and a <code>card_id</code> per work_package (A4 gaps <code>prerequisite-charter-gate</code>, <code>prerequisite-work-package-card</code>);</li>
+<li>tranche 0 authorisation — blocked today by <code>registry-tranches-reopen</code> and <code>surface-authorise-planned-genesis</code>.</li>
+</ul>
+<p>The dossier records the precondition gaps that block the recording: the owner acceptance is unsigned; baseline gates and contracts need a distinct approver (<code>prerequisite-approval-distinct</code>); tranche <code>baseline_ref</code> needs an approved change register item (<code>prerequisite-tranche-change-ref</code>).</p>
+<h2 id="change-record">Change record</h2>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Status</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CR-A4-01 — programme re-baseline (includes ARCH-DATA)</td>
+<td>prepared, <strong>unsigned</strong>; not recorded for ARCH-DATA</td>
+<td><code>docs/plans/architecture/a4-acceptance-dossier.md</code> §3–§4</td>
+</tr>
+<tr>
+<td>OD-27 — five ARCH-* projects in tranche 0</td>
+<td>decided 2026-12-27</td>
+<td><code>docs/plans/architecture/owner-decisions-2026-12-27.md</code></td>
+</tr>
+<tr>
+<td>ARCH-DATA contract <code>01a2b65a-…</code> approval</td>
+<td>pending</td>
+<td><code>architecture.contracts_list</code>: status draft, approval_id null</td>
+</tr>
+<tr>
+<td>ARCH-DATA scope baseline</td>
+<td>pending</td>
+<td><code>pm.get</code>: baselines []</td>
+</tr>
+</tbody>
+</table>
+<h2 id="open-change-control-items">Open change-control items</h2>
+<ol type="1">
+<li>Owner acceptance of CR-A4-01 (published decision document).</li>
+<li>Charter gate per project (A4 gap <code>prerequisite-charter-gate</code>).</li>
+<li>Card per work_package (A4 gap <code>prerequisite-work-package-card</code>).</li>
+<li>Distinct-approver approval of the architecture contract.</li>
+<li>Scope baseline approval and tranche 0 authorisation.</li>
+</ol>
+<p>Until these are recorded, ARCH-DATA has no approved baseline and no change can be accepted against it.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-DATA/change-control.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

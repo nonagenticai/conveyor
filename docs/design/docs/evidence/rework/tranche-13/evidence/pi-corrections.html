@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Corrections made while writing the readiness rows · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/tranche-13/evidence/pi-corrections.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="corrections-made-while-writing-the-readiness-rows">Corrections made while writing the readiness rows</h1>
+<p>Four measurements corrected the work and are recorded rather than hidden:</p>
+<ol type="1">
+<li><strong><code>cadences.update</code> needs If-Match.</strong> The first update calls were refused <code>412</code> without it; both were re-run with <code>--if-match</code> and the read-back action <code>cadences.list</code>. The writes had applied on the refused attempt, so the verified re-run used the row's current version.</li>
+<li><strong>The document links belong at the top level of the cadence meta.</strong> The first <code>documents</code> block was placed inside <code>pi_plan</code>; the readiness assertion reads <code>meta.documents</code>, so it was moved to the top level and the update re-run (version 6). The tr9 shape is the reference.</li>
+<li><strong>The PI bodies must carry the standard's sections.</strong> <code>documents.compose</code> refused the first PI-plan body (<code>Plan</code>, <code>WSJF order</code>, <code>Dependencies</code>, <code>Backlog refinement</code> missing) and the first PI-objectives body was rewritten to <code>Objectives</code>, <code>Business value</code>, <code>Measurement</code>, <code>Evidence</code>, <code>Risks</code>, <code>Links</code> before it was composed.</li>
+</ol>
+<p>Each correction is the action's own refusal, not a guess; the final rows are the read-backed ones.</p>
+<ol start="4" type="1">
+<li><strong>The record was replaced mid-run.</strong> The <code>/tmp/snap-13-pre</code> snapshot (manifest <code>generated_at</code> 2026-11-28T16:10:15Z, written 17:03:33Z) read T12 as <code>active</code> with <code>updated_at</code> 2026-11-26T10:40:28Z, so the first pack draft used <code>--closes false</code> and published the closure review as a document. At <strong>2026-11-28T17:04:57.486Z</strong> the record was replaced by a copy of the promoted production state — the database's <code>base</code> directory carries that creation time — and the copy now present carries T12 as <code>closed</code> v12 with <code>updated_at</code> 2026-11-27T03:02:59Z and a reshaped <code>meta.depends_on</code>. <strong>No action wrote that row on this record</strong>: its timestamp predates today, this copy's audit holds no <code>projects.close</code> for T12 at any date, and the state itself proves a replacement — the pre-reset copy had tranches 0–6 closed and 7 authorised, this copy has 0–3 closed, 4 authorised, 5–13 planned, which no forward-only action can produce. The only refused <code>projects.close</code> on 2026-11-28 carries no resource id and belongs to T14's sequence. The pack was rebuilt on the measured closed state with <code>--closes true</code>, <code>closure</code> and <code>closure_review</code>, the manifest pin moved from <code>active</code> to <code>closed</code>, and this correction replaces two earlier drafts — one attributing the row to a concurrent close, one to an unlogged writer.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/tranche-13/evidence/pi-corrections.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

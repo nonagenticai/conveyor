@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-DATA — Closure review · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-DATA/closure-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-data--closure-review">ARCH-DATA — Closure review</h1>
+<blockquote>
+<p><strong>Live state and evidence (read 2026-12-28, after this review was prepared).</strong> The live record carries the approved charter (asset <code>01a2bbb4-cb86-7d8a-b0c0-78854340dc06</code>, gate <code>01a2bbb4-cca0-7cc7-bd83-a88b28cb8b97</code>), the approved scope, schedule and cost baselines (<code>01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2</code>, <code>01a2bbb5-24e4-764a-a875-81902e24433f</code>, <code>01a2bbb5-388a-7802-b4f5-0a801d5c84bd</code>), the Architecture Board decision <code>01a2bdce-948c-74ac-b72a-ee6975a8f48f</code> on the live delivery contract <code>01a2bdce-8687-7886-86ef-08d6220d688d</code> (v2, declaring <code>architecture.*</code> enacting actions) and its Phase-G compliance review <code>01a2bdce-bfbb-7091-8a3b-33a792a6b840</code> (level consistent). The scenario-run receipt <code>docs/evidence/rework/ARCH-DATA/scenario-runs.json</code> records every declared scenario passed (exit 0); its <code>source_sha</code>, <code>recorded_at</code> and <code>snapshot.git_sha</code> are the receipt's own fields. Re-probed against a fresh live snapshot at <code>01b1dd7993fc49a4d125b12f2fc19f737469fded</code> (manifest generated 2026-12-28T11:13:06Z): <code>docs/evidence/rework/ARCH-DATA.json</code> now records <code>ARCH-DATA-baseline</code>, <code>ARCH-DATA-contract</code> and <code>ARCH-DATA-review</code> as PASS and 6 failures remain (wsjf, demo-credits, artefact-standard, rework, scope-coverage, gate); scope-coverage also reports the scenario-run receipt recorded at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> as stale for this snapshot. The receipt is regenerated once at the final head. The WBS work packages stay open until PR #4338 merges: work-package acceptance needs the merged PR number and merge SHA. The closure gate stays closed: tranche 0 is planned and the tranche exit gate requires every tranche-0 member receipt green at the head sha. Recommendation unchanged: do not close. Evidence: <code>docs/evidence/architecture-buildout/arch-closure-2026-12-28/</code>.</p>
+</blockquote>
+<p>Prepared from the live record read through <code>conveyor-ctl</code> on 2026-12-28 and the committed acceptance receipt. This review is <strong>honest about what is not met</strong>: ARCH-DATA is not closeable.</p>
+<h2 id="project-state-as-read-before-the-live-acts-superseded-by-the-live-state-note-above">Project state (as read before the live acts; superseded by the live state note above)</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live project row</td>
+<td><code>01a29282-637c-76e6-8ce2-c2f8c39a71f4</code> — <code>ARCH-DATA</code>, status <code>active</code>, version 4, tranche 0, ADM phase c, <code>measured_status: proposed</code></td>
+</tr>
+<tr>
+<td>Capability / requirements</td>
+<td>C-22 Data architecture and ownership; CON-05, CON-07, RQ-10, RQ-14</td>
+</tr>
+<tr>
+<td>Declared outputs</td>
+<td>18 (<code>a3-remediation-plan.json</code>)</td>
+</tr>
+<tr>
+<td>Plan</td>
+<td><code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code>; A3 <code>docs/plans/architecture/a3-remediation-plan.json</code></td>
+</tr>
+<tr>
+<td>Acceptance manifest</td>
+<td><code>acceptance/programme/ARCH-DATA.toml</code> (5 scenarios, 12 checks)</td>
+</tr>
+<tr>
+<td>Receipt</td>
+<td><code>docs/evidence/rework/ARCH-DATA/scenario-runs.json</code> (5/5 passed, exit 0)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="gates--what-is-met-and-what-is-not-as-read-before-the-live-acts-superseded-by-the-live-state-note-above">Gates — what is met and what is not (as read before the live acts; superseded by the live state note above)</h2>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>Status</th>
+<th>Live evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Behavioural scenarios <code>ARCHDATA.1</code>–<code>ARCHDATA.5</code></td>
+<td><strong>MET</strong></td>
+<td>receipt 5/5 passed, exit 0, snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code></td>
+</tr>
+<tr>
+<td>Mandatory <code>data_entity_catalog</code> approved</td>
+<td><strong>MET</strong></td>
+<td><code>01a2ab4b-8eed-7063-910e-c3a939ed7148</code>, approved 2026-12-25 (plus 3 approved diagrams)</td>
+</tr>
+<tr>
+<td>Approved scope baseline</td>
+<td><strong>NOT MET</strong></td>
+<td><code>pm.get</code> returns <code>baselines: []</code>, <code>gates: []</code>, <code>charter_asset_id: null</code></td>
+</tr>
+<tr>
+<td>Approved contract</td>
+<td><strong>NOT MET</strong></td>
+<td>contract <code>01a2b65a-92f6-77ab-ab49-c9a7f39eaacb</code> is <code>draft</code>, <code>approval_id: null</code>; no <code>delivery_contract</code> row</td>
+</tr>
+<tr>
+<td>Phase-G compliance review</td>
+<td><strong>NOT MET</strong></td>
+<td><code>architecture.reviews_list</code> returns <code>items: []</code></td>
+</tr>
+<tr>
+<td>WBS accepted</td>
+<td><strong>NOT MET</strong></td>
+<td>16 live WBS nodes all <code>open</code>, WSJF inputs unscored</td>
+</tr>
+<tr>
+<td>Closure gate</td>
+<td><strong>NOT MET</strong></td>
+<td><code>pm.get</code> <code>gates: []</code>; project row remains <code>active</code></td>
+</tr>
+<tr>
+<td>Declared outputs published</td>
+<td><strong>NOT MET</strong></td>
+<td>18 outputs are draft/prepared in this pack</td>
+</tr>
+</tbody>
+</table>
+<p>The scenario gate is proved; the governance gates (baseline, contract, Phase-G review, WBS acceptance, closure gate) are not. Closing ARCH-DATA on the five passing scenarios alone would overstate the record.</p>
+<h2 id="outcome-vs-acceptance">Outcome vs acceptance</h2>
+<table>
+<thead>
+<tr>
+<th>Work package</th>
+<th>Anchor</th>
+<th>State</th>
+<th>Gate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WP0 — architecture contract and scope baseline</td>
+<td>#3863 (OPEN)</td>
+<td>not accepted</td>
+<td>contract draft; baseline absent</td>
+</tr>
+<tr>
+<td>WP1 — Tenant provisioning outside conveyor (CON-05)</td>
+<td>#3864 (OPEN)</td>
+<td>not accepted</td>
+<td><code>ARCHDATA.4</code> passes; contract/baseline absent</td>
+</tr>
+<tr>
+<td>WP2 — One service = one database = one database user (CON-07)</td>
+<td>#3865 (OPEN)</td>
+<td>not accepted</td>
+<td><code>ARCHDATA.3</code>, <code>ARCHDATA.4</code> pass; contract/baseline absent</td>
+</tr>
+<tr>
+<td>WP3 — Tenant policy rows over code (RQ-10)</td>
+<td>#3866 (OPEN)</td>
+<td>not accepted</td>
+<td><code>ARCHDATA.2</code> passes; contract/baseline absent</td>
+</tr>
+<tr>
+<td>WP4 — Tenant isolation structural (RQ-14)</td>
+<td>#3867 (OPEN)</td>
+<td>not accepted</td>
+<td><code>ARCHDATA.1</code>, <code>ARCHDATA.5</code> pass; contract/baseline absent</td>
+</tr>
+</tbody>
+</table>
+<h2 id="open-items">Open items</h2>
+<p>The tracked work-package anchors, all OPEN:</p>
+<ul>
+<li><strong>#3863</strong> — WP0 architecture contract and scope baseline (<code>wp:1836d29b-7d81-5ad6-8ba6-e1a16bbdaded</code>)</li>
+<li><strong>#3864</strong> — WP1 Tenant provisioning outside conveyor (CON-05) (<code>wp:02dad2e7-fabe-58f9-91e9-58fa3b59842b</code>)</li>
+<li><strong>#3865</strong> — WP2 One service = one database = one database user (CON-07) (<code>wp:e82596a8-89aa-5e6e-badd-ffc4e30465b7</code>)</li>
+<li><strong>#3866</strong> — WP3 Tenant policy rows over code (RQ-10) (<code>wp:195a158a-bec8-5a58-bb4b-8bb57b78bbd6</code>)</li>
+<li><strong>#3867</strong> — WP4 Tenant isolation structural (RQ-14) (<code>wp:004a6bf0-9401-5193-81e5-c2bd4757830c</code>)</li>
+</ul>
+<p>Open acts: approve the SoAW contract (distinct approver, Board decision); record a delivery contract; approve the scope baseline (requires the charter gate and a card per work_package); record the Phase-G compliance review; accept the five work packages; publish the 18 declared outputs. CR-A4-01 owner acceptance is unsigned (<code>docs/plans/architecture/a4-acceptance-dossier.md</code>).</p>
+<h2 id="recommendation">Recommendation</h2>
+<p><strong>Do not close ARCH-DATA; keep the live project row <code>active</code>.</strong> The five scenarios are proved and the mandatory catalogue artefact is approved, but the project has no approved contract, no approved scope baseline, no Phase-G review, no accepted WBS and no closure gate. Closure is blocked on the open items above (#3863–#3867).</p>
+<h2 id="sign-off">Sign-off</h2>
+<p>Roles only; no signature is manufactured here.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Decision</th>
+<th>Date</th>
+<th>Live reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>programme-manager (preparer)</td>
+<td>prepared this review from the live record and the receipt; does not approve</td>
+<td>2026-12-28</td>
+<td>this output; receipt <code>docs/evidence/rework/ARCH-DATA/scenario-runs.json</code></td>
+</tr>
+<tr>
+<td>Owner / SRO</td>
+<td>not recorded — no approval claimed</td>
+<td>—</td>
+<td>live project row <code>01a29282-637c-76e6-8ce2-c2f8c39a71f4</code> (<code>active</code>)</td>
+</tr>
+<tr>
+<td>Architecture Board</td>
+<td>contract draft only; no approval, no review recorded</td>
+<td>—</td>
+<td><code>architecture.contracts_list</code>; <code>architecture.reviews_list</code> <code>items: []</code></td>
+</tr>
+<tr>
+<td>Quality-manager</td>
+<td>closure evidence read back; open items #3863–#3867</td>
+<td>—</td>
+<td><code>acceptance/programme/ARCH-DATA.toml</code>; <code>docs/plans/ARCH-DATA/evidence.md</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="links">Links</h2>
+<p>Pack: <code>docs/plans/ARCH-DATA/</code>. Manifest: <code>acceptance/programme/ARCH-DATA.toml</code>. Receipt: <code>docs/evidence/rework/ARCH-DATA/scenario-runs.json</code>. Plan: <code>docs/plans/architecture/a3-remediation-plan.json</code>. Review: <code>docs/plans/architecture/data-architecture-review.md</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-DATA/closure-review.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

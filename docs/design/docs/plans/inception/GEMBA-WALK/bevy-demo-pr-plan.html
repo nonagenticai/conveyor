@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Bevy demo pull request plan · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/inception/GEMBA-WALK/bevy-demo-pr-plan.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="bevy-demo-pull-request-plan">Bevy demo pull request plan</h1>
+<p>Finish the existing <a href="https://github.com/nonagenticai/conveyor/issues/1572">#1572 signed-out demo</a> in one PR against <code>main</code>. The review route starts in Operations 1 (O1), where the player approaches a colleague and opens their workstation. The player then walks down to Basement 1 (B1) and takes the lift back to O1. The existing branch implements this route. The remaining work is to prove it in a browser and bring its release artifact within the approved transfer budget.</p>
+<h2 id="baseline-on-2026-12-05">Baseline on 2026-12-05</h2>
+<ul>
+<li>Remote <code>main</code> was <code>dce4904ac</code>, 111 commits ahead of the shared checkout. It includes the Bevy integration, LOOK-3, tenant selection and the Bevy browser workflow. The game workflow runs render and boot smoke on pushes and selects the full suite on dispatch. <a href="https://github.com/nonagenticai/conveyor/pull/1371">Bevy integration #1371</a> · <a href="https://github.com/nonagenticai/conveyor/pull/1506">LOOK-3 #1506</a> · <a href="https://github.com/nonagenticai/conveyor/pull/1551">Tenant selection #1551</a> · <a href="https://github.com/nonagenticai/conveyor/pull/1558">Browser workflow #1558</a></li>
+<li><code>issue/1572-bevy-demo</code> was at <code>d31841ba9</code>, with a live claim and no PR. The branch adds character models and gait blending, colleague collision and dialogue, camera modes, a revised HUD, walkable stairs and a rideable lift. Playwright discovers both demo cases. The green Bevy run for implementation commit <code>757dee12a</code> contains native and wasm jobs. At <code>d31841ba9</code>, GitHub lists a green preflight. The two demo scenarios still need browser results for the proposed PR head. <a href="https://github.com/nonagenticai/conveyor/tree/issue/1572-bevy-demo">Branch</a> · <a href="https://github.com/nonagenticai/conveyor/actions/runs/47408497555">Bevy build</a> · <a href="https://github.com/nonagenticai/conveyor/actions/runs/47408524153">Preflight</a></li>
+<li>The downloadable <code>757dee12a</code> artifact totals <strong>12,777,731 B</strong> for wasm and glue recompressed with the Playwright server's Node gzip level-9 method. That is <strong>50,630 B over</strong> the <strong>12,727,101 B</strong> ceiling. The Linux CI log also records <strong>12,808,477 B for wasm alone</strong> using its <code>gzip -9</code> command. The three demo GLBs total <strong>6,578,580 B on disk</strong> and need their own cold-load measurements. <a href="https://github.com/nonagenticai/conveyor/actions/runs/47408497555">CI artifact</a> · <a href="https://github.com/nonagenticai/conveyor/blob/dce4904acf9385907ed08ea0de207c6966fe2917/docs/plans/inception/GEMBA-WALK/14-change-request-005-look3-transfer-ceiling.md">CR-WALK-005</a></li>
+<li>The latest full software-render dispatch on the separate #1581 branch finished with 26 passes, 10 failures and 5 tests that did not run. Use the existing smoke profile for CI feedback and run the physical route at full quality on GPU-backed WebGL2. <a href="https://github.com/nonagenticai/conveyor/issues/1581">#1581 test profile work</a> · <a href="https://github.com/nonagenticai/conveyor/actions/runs/47428364105">Dispatch report</a></li>
+</ul>
+<h2 id="spec-boundaries">Spec boundaries</h2>
+<p>GEMBA-WALK-SPEC §2 specifies physical stairs and lifts, selectable camera modes and fast travel through the directory or palette. §§3, 5, 6.5 and 8 govern manifest authority, Bevy sheets, focus and keyboard access. Keep the workstation on the existing destination path, with sign-in and tenant selection before live work. Signed-out movement and local panels can be demonstrated without <code>/api</code> requests. SPEC V2 §10.5.11 preserves the shared action contract and §5.8 governs the work package and its PR evidence. <a href="https://github.com/nonagenticai/conveyor/blob/dce4904acf9385907ed08ea0de207c6966fe2917/docs/design/GEMBA-WALK-SPEC.md">GEMBA-WALK-SPEC</a> · <a href="https://github.com/nonagenticai/conveyor/blob/dce4904acf9385907ed08ea0de207c6966fe2917/docs/SPEC_V2.md">SPEC V2</a></p>
+<p>GEMBA-WALK-ECS §§1, 2 and 6 give the API authority over programme records and specify a headless fixed-step simulation. The demo currently runs avatar movement and lift timing in <code>walk-game</code>'s variable-frame <code>Update</code> schedule, alongside the separate <code>walk-world</code> simulation. Treat deterministic traversal and renderer integration as follow-up architecture work. Verify movement at different frame rates for this demo and keep local interaction tied to session and presentation state. <a href="https://github.com/nonagenticai/conveyor/blob/dce4904acf9385907ed08ea0de207c6966fe2917/docs/design/GEMBA-WALK-ECS.md">GEMBA-WALK-ECS</a> · <a href="https://github.com/nonagenticai/conveyor/blob/d31841ba93145dbd489d2b7d132cd45e625a54ff/crates/walk-game/src/world/mod.rs">Demo WorldPlugin</a></p>
+<h2 id="implementation-and-review-order">Implementation and review order</h2>
+<ol type="1">
+<li><strong>Continue on the existing claim.</strong> Coordinate with the current claimant and use the existing <code>issue/1572-bevy-demo</code> branch in an issue worktree. Check its merge result against current <code>main</code>, especially the browser workflow and tenant selection. Keep <a href="https://github.com/nonagenticai/conveyor/issues/1581">#1581</a> as related CI work. <a href="../../03-DELIVERY.html">Delivery process</a></li>
+<li><strong>Bring the release artifact within budget.</strong> Rebuild the current head with the pinned Rust and wasm-bindgen versions and the existing strip step. Measure wasm and glue independently and total the gzip transfer. Measure the <code>png</code> feature cost introduced by the branch before choosing an optimization. If image encoding changes, check hair alpha and silhouettes in the game and update the asset recipe and hashes. Record the GLB payload and when those assets arrive. <a href="https://github.com/nonagenticai/conveyor/blob/d31841ba93145dbd489d2b7d132cd45e625a54ff/web/assets/models/demo.LICENSE.md">Demo asset recipe and credits</a></li>
+<li><strong>Run both real-input paths on the same release artifact.</strong> Use GPU-backed Chromium with full-quality rendering. Reuse the two demo tests and fix issues that prevent either scenario from passing. Check the return from the workstation to the world, regressions in keyboard directory and palette access, and sign-in and tenant selection with the existing specs. Use the established Bevy workflow for native, wasm and smoke evidence. <a href="https://github.com/nonagenticai/conveyor/blob/d31841ba93145dbd489d2b7d132cd45e625a54ff/crates/walk-game/e2e/demo.world.spec.ts">Demo tests</a></li>
+<li><strong>Attach evidence and open one PR.</strong> Use <code>#1572 walk: make the Bevy building playable as a visual demo</code> against <code>main</code> with <code>Closes #1572</code>. Carry the issue's story, Gherkin, INVEST and Definition of Done into the PR. Record one evidence entry per scenario with the command, result, artifact or capture, and head SHA. <a href="../../03-DELIVERY.html">Delivery process</a> · <a href="https://github.com/nonagenticai/conveyor/issues/1572">#1572 acceptance contract</a></li>
+</ol>
+<h2 id="evidence-required-for-review">Evidence required for review</h2>
+<table>
+<thead>
+<tr>
+<th>Check</th>
+<th>Passing evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>P1.1</code> colleague and workstation</td>
+<td>Real input reaches a colleague and stops at contact. Conversation opens the correct workstation. Both camera modes work. The existing sign-in state appears for live work and closing the panel restores movement.</td>
+</tr>
+<tr>
+<td><code>P2.1</code> stairs and lift</td>
+<td>The player descends, briefly reverses and reaches B1 by walking. The player calls and enters the lift, selects O1 and rides back out. The trace shows intermediate avatar heights and arrival on the expected floor.</td>
+</tr>
+<tr>
+<td>Regression checks</td>
+<td>The <code>walk-world</code> and <code>walk-game</code> native suites pass, the release wasm builds and the Bevy smoke report is green. Directory and palette navigation, workstation close and keyboard focus, and tenant selection still work. Check that the signed-out demo issues no <code>/api</code> calls.</td>
+</tr>
+<tr>
+<td>Runtime and visuals</td>
+<td>Record the candidate SHA, a full-quality capture of the route, gzip sizes and the GLB payload. Use the current F-UI0 protocol for game readiness (60 s at Slow 4G under CR-WALK-004's split timing), steady-frame p95 (≤33 ms) and heap (≤1.5× after the five-minute soak and after 20 floor changes).</td>
+</tr>
+</tbody>
+</table>
+<p>Core verification commands</p>
+<pre class="sh"><code>cargo test --locked -p walk-world -p walk-game
+cargo check --locked -p walk-game --target wasm32-unknown-unknown
+npm ci --prefix crates/walk-game/e2e
+npm run --prefix crates/walk-game/e2e e2e -- demo.world.spec.ts</code></pre>
+<p>Build <code>web/pkg</code> with the Bevy workflow steps before the browser run. Report F-UI0 against the amended limits. The checked-in <code>fui0.mjs</code> still prints the original 6 MiB and 4 s thresholds. <a href="https://github.com/nonagenticai/conveyor/blob/dce4904acf9385907ed08ea0de207c6966fe2917/.github/workflows/bevy.yml">Bevy workflow</a> · <a href="https://github.com/nonagenticai/conveyor/blob/dce4904acf9385907ed08ea0de207c6966fe2917/docs/plans/inception/GEMBA-WALK/13-change-request-004-fui0-transfer-ceilings.md">CR-WALK-004 runtime rows</a> · <a href="https://github.com/nonagenticai/conveyor/blob/dce4904acf9385907ed08ea0de207c6966fe2917/docs/plans/inception/GEMBA-WALK/14-change-request-005-look3-transfer-ceiling.md">CR-WALK-005 transfer row</a></p>
+<h2 id="follow-up-after-the-demo">Follow-up after the demo</h2>
+<p>The next product slice can prove one authenticated O1 workstation on real seeded tenant data through physical approach, directory and palette. Cover the manifest gate, keyboard focus return, Back and reload, and the server's refusal using the existing platform bridge. The wider visual roadmap also calls for a shared pointer and keyboard target resolver, deterministic traversal, the Kata lift and the remaining floor kit. Keep production rollout and client parity tied to their own evidence. <a href="../../../design/GEMBA-WALK-SPEC.html">GEMBA-WALK-SPEC §§5–9 and 13</a> · <a href="../../../SPEC_V2.html#10511-the-walk-client">SPEC V2 §10.5.11</a></p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/inception/GEMBA-WALK/bevy-demo-pr-plan.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>P0 — the four diagram rows, live · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/asset-authoring/p0/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="p0--the-four-diagram-rows-live">P0 — the four diagram rows, live</h1>
+<p>Unit: conveyor#1321 · branch <code>issue/1321-asset-authoring-p0</code> Measured 2026-12-03 against the live record (operator path, tenant <code>nonagentic</code>).</p>
+<h2 id="what-was-created">What was created</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Artefact (version)</th>
+<th>Document</th>
+<th>Model / view</th>
+<th>Graph hash</th>
+<th>Render sha256</th>
+<th>Entries</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>solution_concept</code></td>
+<td><code>01a239f8-b789-7e3d-a2c5-b5f5d89b3b89</code> (v4)</td>
+<td><code>01a239f8-9e95-72d9-8051-af74cc8be2f5</code></td>
+<td><code>01a239f2-ce3e-70e3-bacb-fa300ffff3c7</code> / <code>01a239f5-8df9-7f0d-a1fd-aa5762d6a2a9</code></td>
+<td><code>bd9e59c93af4…</code></td>
+<td><code>312b270356fd…</code></td>
+<td>18</td>
+</tr>
+<tr>
+<td><code>business_capability_map</code></td>
+<td><code>01a239fd-12a1-77a3-be25-0ebfa7014434</code> (v4)</td>
+<td><code>01a239fc-f889-726a-b022-13000cbe631f</code></td>
+<td><code>01a239f8-ea29-7411-a2e8-0a3e52344d0f</code> / <code>01a239fa-cd85-7cb3-8208-a31835221ca5</code></td>
+<td><code>026ef3946a6f…</code></td>
+<td><code>d41d1938dd88…</code></td>
+<td>16</td>
+</tr>
+<tr>
+<td><code>benefits_diagram</code></td>
+<td><code>01a23a02-b628-772d-86d2-87d84037669a</code> (v2)</td>
+<td><code>01a23a02-9a90-73eb-986e-da369234d2b4</code></td>
+<td><code>01a239fd-45e1-7b12-8725-e910a762248e</code> / <code>01a239ff-b469-784b-adb3-2f829ed02aa0</code></td>
+<td><code>4d520ec5bb3f…</code></td>
+<td><code>3a834d5c031e…</code></td>
+<td>9</td>
+</tr>
+<tr>
+<td><code>project_context_diagram</code></td>
+<td><code>01a23a03-0ed9-7eb1-9742-1bc4f1c725b9</code> (v2)</td>
+<td><code>01a23a02-f3a1-77d8-80b8-2c758ef2b9ec</code></td>
+<td><code>01a239fd-45e1-7b12-8725-e910a762248e</code> / <code>01a23a00-e607-72e5-bb44-eb48f1287e98</code></td>
+<td><code>4d520ec5bb3f…</code></td>
+<td><code>05ac9469f131…</code></td>
+<td>9</td>
+</tr>
+</tbody>
+</table>
+<p>Each supersede names the approved prose row it replaced (If-Match 3, 3, 2, 2 in <code>20261203T032854Z/</code>); the prior rows read <code>superseded</code>, never edited. The benefits and project-context views share one model (<code>p0-archimate-e-hld-v1</code>), so their graph hash is the same and their renders differ by view.</p>
+<h2 id="the-acts-in-order">The acts, in order</h2>
+<ul>
+<li><code>20261203T032854Z</code> — the apply: 229 writes / 50 reads, journal <code>journal.jsonl</code> (229 acts): <code>models.create</code> → elements and relationships → views, objects and connections → <code>models.validate</code> → <code>models.publish</code> → <code>models.render</code> → <code>documents.create</code> (the byte-backed attachment) → <code>architecture.artifacts_supersede</code> → <code>architecture.artifacts_update</code> → <code>architecture.artifacts_link</code> → <code>architecture.artifacts_approve</code>.</li>
+<li><code>20261203T034809Z</code> — the verification's render probes (one per model).</li>
+<li><code>20261203T034908Z</code> — the second apply: <code>writes=0 reads=22</code> (idempotence).</li>
+<li><code>verify-final.txt</code> — <code>OK solution_concept</code>, <code>OK business_capability_map</code>, <code>OK benefits_diagram</code>, <code>OK project_context_diagram</code>, <code>verify P0: ok</code>.</li>
+</ul>
+<p>The approvals were decided under the tenant's published standing delegation by the <code>conveyor-approver</code> seat (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>); the building session did not sign its own rows. The four links are <code>business_capability_map → solution_concept</code>, <code>benefits_diagram → business_capability_map</code>, <code>project_context_diagram → solution_concept</code> (derivation), and the derivation/realization edge each row carries for verification.</p>
+<h2 id="the-notation-determination">The notation determination</h2>
+<p><code>docs/architecture/p0/manifest.json</code> records both languages, each with its sources:</p>
+<ul>
+<li><strong>UML — not required.</strong> P0's design names documents, decisions and a governance structure, not a software structure or an actor-goal use case. Sources examined: P0 § 3 (the definition set) and § 5 (the inception standard).</li>
+<li><strong>BPMN — not required on P0.</strong> The one multi-step process the design names — the end-of-tranche review with its continue, pause or stop decision (P0 § 7) — is already modelled as SPEC-V2's <code>process_flow</code> artefact <code>01a237aa-c726-7601-b4dd-f9aeb1faad0e</code> (delivery unit #1312). The manifest cites that artefact; the process is not duplicated on P0.</li>
+</ul>
+<p>The register now reads row 15 with <code>uml: not required; bpmn: not required</code> — a recorded decision with the sources examined, not a blank.</p>
+<h2 id="discrepancies-found-and-named-not-repaired-outside-this-unit">Discrepancies found and named (not repaired outside this unit)</h2>
+<ol type="1">
+<li><strong>The pack lags the live record.</strong> Register row 15 reports <code>backed 0/4</code> because the pack is a published snapshot (2026-12-02T16:52Z); the live verify reads all four rows model-backed. The pack refresh is the separate pack lane, not this unit.</li>
+<li><strong>P0 carries 25 other typed rows</strong> — catalogs, analyses and matrices (<code>requirements_catalog</code>, <code>data_entity_catalog</code>, <code>technology_standards</code>, <code>driver_goal_objective</code>, <code>stakeholder_map</code>, <code>candidate_solutions</code>, <code>gap_analysis</code>, <code>implementation_migration_plan</code>, <code>compliance_review</code>, <code>architecture_change_request</code>, <code>architecture_requirement</code>). They are not diagram coverage, the owner's scope keeps catalogs and matrices with <code>standards-author</code>, and this unit left them untouched.</li>
+<li><strong>The rollup table was stale.</strong> #1289 listed units through T17 (still open) and did not list T18 (#1297), DESIGN-PUBLISH (#1304) or the SPEC-V2 processes (#1312). This unit corrected T17's state and added the three landed rows plus P0; each state was read from GitHub, not inferred.</li>
+<li><strong>The render is an attachment, not a published page.</strong> <code>documents.create</code> stores the SVG byte-backed and the engine publishes text-bodied outputs only, so the four documents stay unpublished; the artefact's metadata and entries are the public record (the model's own note).</li>
+<li><strong>The verification and second apply created empty run directories</strong> (<code>20261203T032833Z</code>, <code>20261203T034908Z</code>); git tracks files, not directories, so they never reach the commit.</li>
+</ol>
+<h2 id="reproduce">Reproduce</h2>
+<pre class="bash"><code># Operator transport — the estate key path and host are private and deliberately not reproduced.
+# export CONVEYOR_SSH_KEY=&lt;estate key&gt; CONVEYOR_HOST=&lt;operator host&gt;
+python3 -I scripts/model-artefacts.py --check --project P0
+python3 -I scripts/model-artefacts.py --verify --project P0
+python3 -I scripts/model-artefacts.py --apply --project P0   # second run: writes=0</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/asset-authoring/p0/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

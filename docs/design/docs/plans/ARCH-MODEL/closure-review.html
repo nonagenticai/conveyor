@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-MODEL — Closure review (prepared; closure gate NOT met) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-MODEL/closure-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-model--closure-review-prepared-closure-gate-not-met">ARCH-MODEL — Closure review (prepared; closure gate NOT met)</h1>
+<blockquote>
+<p><strong>Live state and evidence (read 2026-12-28, after this review was prepared).</strong> The live record carries the approved charter (asset <code>01a2bbb5-b11d-7c4f-b062-f7bb9ec28667</code>, gate <code>01a2bbb5-b233-71f4-9c2a-7edf9caa4ac6</code>), the approved scope, schedule and cost baselines (<code>01a2bbb5-e770-776e-acc0-33ba7eff8c23</code>, <code>01a2bbb5-fc48-796c-8353-45a651b88e70</code>, <code>01a2bbb6-1051-7ef1-84ae-46d1d2779f4e</code>), the Architecture Board decision <code>01a2bdce-e4ac-77cd-b6d3-e533754150fb</code> on the live delivery contract <code>01a2bdce-d5a1-78f8-9833-0d2bd545c344</code> (v2, declaring <code>architecture.*</code> enacting actions) and its Phase-G compliance review <code>01a2bdcf-0dff-7726-a3ec-945f831d1cb5</code> (level consistent). The scenario-run receipt <code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code> records every declared scenario passed (exit 0); its <code>source_sha</code>, <code>recorded_at</code> and <code>snapshot.git_sha</code> are the receipt's own fields. Re-probed against a fresh live snapshot at <code>01b1dd7993fc49a4d125b12f2fc19f737469fded</code> (manifest generated 2026-12-28T11:13:06Z): <code>docs/evidence/rework/ARCH-MODEL.json</code> now records <code>ARCH-MODEL-baseline</code>, <code>ARCH-MODEL-contract</code> and <code>ARCH-MODEL-review</code> as PASS and 6 failures remain (wsjf, demo-credits, artefact-standard, rework, scope-coverage, gate); scope-coverage also reports the scenario-run receipt recorded at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> as stale for this snapshot. The receipt is regenerated once at the final head. The WBS work packages stay open until PR #4338 merges: work-package acceptance needs the merged PR number and merge SHA. The closure gate stays closed: tranche 0 is planned and the tranche exit gate requires every tranche-0 member receipt green at the head sha. Recommendation unchanged: do not close. Evidence: <code>docs/evidence/architecture-buildout/arch-closure-2026-12-28/</code>.</p>
+</blockquote>
+<p>Prepared 2026-12-28 from the live record read back with <code>conveyor-ctl</code> and from the committed acceptance manifest, proof harness and scenario receipt. Every id below is read back from the live record or from a committed file; nothing is inferred. This review records the honest state: the project is <strong>not closed</strong>, and the gates below are <strong>not met</strong>.</p>
+<h2 id="project-state-as-read-before-the-live-acts-superseded-by-the-live-state-note-above">Project state (as read before the live acts; superseded by the live state note above)</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live project record</td>
+<td><code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code> — key ARCH-MODEL, status <code>active</code>, version 4</td>
+</tr>
+<tr>
+<td>Tranche / ADM phase / plateau</td>
+<td>tranche 0, ADM phase <code>a</code>, plateau <code>psa</code>, <code>measured_status: proposed</code></td>
+</tr>
+<tr>
+<td>Capability / requirements</td>
+<td>C-18 Strategy and motivation modelling; RQ-04, RQ-12</td>
+</tr>
+<tr>
+<td><code>pm.get</code></td>
+<td><code>baselines: []</code>, <code>charter_asset_id: null</code>, <code>gates: []</code></td>
+</tr>
+<tr>
+<td>Contract</td>
+<td>one draft <code>statement_of_architecture_work</code> <code>01a2b65a-a979-74f9-9901-3c96b2186b61</code>, approval null</td>
+</tr>
+<tr>
+<td>Architecture artefacts</td>
+<td>0 — <code>architecture.artifacts_list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>Reviews</td>
+<td>0 — <code>architecture.reviews_list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>Baselines</td>
+<td>0 — <code>baselines.list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>Waivers</td>
+<td>0 — <code>architecture.waivers_list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>WBS</td>
+<td>19 nodes (9 phase, 3 milestone, 7 work_package), all <code>open</code></td>
+</tr>
+<tr>
+<td>Plan</td>
+<td><code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code>; A3 plan <code>docs/plans/architecture/a3-remediation-plan.json</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="gate-state--honest-as-read-before-the-live-acts-superseded-by-the-live-state-note-above">Gate state — honest (as read before the live acts; superseded by the live state note above)</h2>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Acceptance scenarios (ARCHMODEL.1–6)</td>
+<td><strong>met</strong> (offline, at HEAD)</td>
+<td>receipt <code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code>, 6/6 passed, exit 0 (the receipt's own <code>source_sha</code> field); <code>arch_projects_closure_package.sh ARCP.2</code> exits 0</td>
+</tr>
+<tr>
+<td>Project row recorded</td>
+<td><strong>met</strong></td>
+<td><code>projects.get</code> → active, version 4</td>
+</tr>
+<tr>
+<td>Approved scope baseline</td>
+<td><strong>NOT met</strong></td>
+<td><code>baselines.list</code> → <code>items: []</code>; <code>pm.get.baselines []</code></td>
+</tr>
+<tr>
+<td>Approved delivery contract</td>
+<td><strong>NOT met</strong></td>
+<td>no <code>delivery_contract</code> row; only the draft SoAW <code>01a2b65a-…</code>, <code>approval_id: null</code></td>
+</tr>
+<tr>
+<td>Approved artefacts for the 4 mandatory types (driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map)</td>
+<td><strong>NOT met</strong></td>
+<td><code>architecture.artifacts_list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>Phase-G compliance review</td>
+<td><strong>NOT met</strong></td>
+<td><code>architecture.reviews_list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>WBS acceptance</td>
+<td><strong>NOT met</strong></td>
+<td>all 19 live WBS nodes <code>open</code>; milestone acceptance <code>met: false</code></td>
+</tr>
+<tr>
+<td>Closure gate</td>
+<td><strong>NOT met</strong></td>
+<td>none of the owner/live-record gates above is met; no closure gate recorded</td>
+</tr>
+</tbody>
+</table>
+<p>The manifest's 12 gate checks (<code>acceptance/programme/ARCH-MODEL.toml</code>) were not all measured in this session; the measured ones and their states are in <code>definition-of-done.md</code> § Gate-check DoD.</p>
+<h2 id="open-items">Open items</h2>
+<p>The open items are the tracked work-package anchors on GitHub (state OPEN, read 2026-12-28):</p>
+<table>
+<thead>
+<tr>
+<th>Anchor</th>
+<th>Work package</th>
+<th>wp uuid</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#3868</td>
+<td>architecture contract and scope baseline</td>
+<td><code>d0cac381-d29d-5c8a-b1d8-5ec11fb91223</code></td>
+<td>RQ-04</td>
+</tr>
+<tr>
+<td>#3869</td>
+<td>Requirements Catalog types and trace links (RQ-04)</td>
+<td><code>37224e68-b927-58c9-aa46-c726de7e23c8</code></td>
+<td>RQ-04</td>
+</tr>
+<tr>
+<td>#3870</td>
+<td>Strategy claim evidence and person approval (M8) (RQ-12)</td>
+<td><code>14c49271-ff54-580b-bff4-5e7418191ee1</code></td>
+<td>RQ-12</td>
+</tr>
+</tbody>
+</table>
+<p>Also open on the live record: the 7 live WBS work packages P4.M1.1 … P4.M3.3 (<code>wbs.list</code>), the three milestones M1–M3 with acceptance criteria <code>met: false</code>, and the A3 phases <code>d900aeca-…</code> and <code>e5304885-…</code>.</p>
+<h2 id="what-closing-arch-model-would-assert-not-asserted-here">What closing ARCH-MODEL would assert (not asserted here)</h2>
+<p>Closing would assert, on live evidence: an approved scope baseline; a live Board-approved delivery contract; the four mandatory artefact types recorded as approved <code>architecture_artifact</code> rows; a Phase-G compliance review recorded against the live delivery contract with one level; the WBS accepted with a passing receipt for every <code>@verify</code> scenario at the merge SHA; and the closure gate recorded. None of these is true at 2026-12-28.</p>
+<h2 id="benefit-status">Benefit status</h2>
+<p><strong>Unmeasured.</strong> No benefit is recorded for the project (<code>benefits: []</code> in the contract body and the A3 plan); no baseline, target or realisation claim is invented here.</p>
+<h2 id="residual-risks">Residual risks</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Two WBS inventories: live 19 nodes vs A3 6 nodes (ids not in <code>wbs.list</code>)</td>
+<td>open — recorded in <code>project-wbs-baseline-registers.md</code></td>
+</tr>
+<tr>
+<td>Offline harnesses only; <code>models.validate</code> / <code>models.publish</code> live results live-pending</td>
+<td>open — harness headers state the limit</td>
+</tr>
+<tr>
+<td>No owner/Board act recorded (baseline, contract approval, review)</td>
+<td>open — anchors #3868–#3870</td>
+</tr>
+</tbody>
+</table>
+<h2 id="outputs">Outputs</h2>
+<p>The 18 declared outputs are the documents under <code>docs/plans/ARCH-MODEL/</code> (mapping in <code>artifact-register.md</code>). All are draft or prepared version 1 in this pack; <strong>no live document id exists</strong> for any of them — <code>documents.list</code> with the project id returned <code>items: []</code>.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Register: <code>docs/plans/ARCH-MODEL/artifact-register.md</code></li>
+<li>Evidence: <code>docs/plans/ARCH-MODEL/evidence.md</code></li>
+<li>Delivery contract: <code>docs/plans/ARCH-MODEL/delivery-contract.md</code></li>
+<li>Compliance review: <code>docs/plans/ARCH-MODEL/compliance-review.md</code></li>
+<li>Anchors: #3868, #3869, #3870</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-MODEL/closure-review.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

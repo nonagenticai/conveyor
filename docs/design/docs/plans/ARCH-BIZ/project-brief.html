@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate: project brief · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-BIZ/project-brief.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-biz--phase-b-business-layer-strategy-artefacts--live-adm-gate-project-brief">ARCH-BIZ — Phase B business layer, strategy artefacts &amp; live ADM gate: project brief</h1>
+<h2 id="outcome">Outcome</h2>
+<p>ARCH-BIZ delivers the <strong>C-02 Enterprise architecture design (ADM)</strong> capability at ADM phase <strong>b</strong>, plateau <strong>hld</strong>: the Phase B business layer and the adopted strategy artefacts are authored, the live ADM phase gate and Preliminary approval govern the programme's architecture-governed projects, and the four T9 board-and-contracts P1 findings are delivered by one open unit (<code>docs/plans/architecture/a3-remediation-plan.json</code>, project key <code>ARCH-BIZ</code>; <code>docs/plans/architecture/capability-model.md:81</code>).</p>
+<h2 id="business-problem">Business problem</h2>
+<p>The live project row's <code>problem_statement</code> (read back from <code>projects.get</code>) records that the Phase B business layer, adopted strategy artefacts and ADM phase gate are not yet authored or enforced on the live programme record, and T9 closure findings remain unowned. Its <code>desired_outcome</code>: the Phase B business layer and adopted strategy artefacts are authored; the live ADM gate and Preliminary approval govern the programme's architecture projects; the four T9 board and contracts P1 findings are delivered by one open unit.</p>
+<h2 id="boundary">Boundary</h2>
+<p>Capability-level delivery of C-02 (Enterprise architecture design (ADM)); the project owns no application-service, component, interface or data subject (draft architecture contract <code>01a2b65a-76f8-77e2-9f3b-baf83ce988de</code>, <code>boundary</code>). The mandatory artefact for phase b / plateau hld is <code>business_capability_map</code>; the requirement is <code>RQ-02</code> ("Typed ADM artefacts and phase gates (D63)", <code>docs/design/data/architecture.json</code>).</p>
+<h2 id="scope">Scope</h2>
+<p><strong>In (live WBS, read back through <code>wbs.list</code>, 18 nodes, all open):</strong></p>
+<ul>
+<li>M1 — Phase B business layer and strategy artefacts authored: P5.M1.1 (#3111), P5.M1.2 (#3115), P5.M1.3 (#3116), P5.M1.4 (#3119), P5.M1.5 (#3121).</li>
+<li>M2 — Live ADM gate enforced and T9 closure findings delivered: P5.M2.1 (#3137), P5.M2.2 (#3067).</li>
+<li>The A3 re-baseline WBS skeleton: phase <code>59f549e5-7606-5c3d-9bcf-d884dc2eec9f</code>, phase <code>bd0604d3-d42c-5fb9-8893-121f7238413d</code>, work packages <code>b9e20b7d-9223-5649-b4a8-8c8900d7ae4c</code> (anchor #3861) and <code>e2e77d57-d61a-5f8a-be49-a5b4089644d4</code> (anchor #3862), and deliverable <code>8bb5c342-a2f2-5377-94b0-af1670f53d2f</code> carrying the 18 declared outputs.</li>
+</ul>
+<p><strong>Out:</strong> no application-service, component, interface or data subject; no work outside RQ-02.</p>
+<h2 id="governance">Governance</h2>
+<p>Live <code>development_projects</code> row <code>01a29282-a9f9-7212-8798-0311e8be4fc7</code>, key <code>ARCH-BIZ</code>, status <code>active</code>, version 4, <code>project_type_code</code> development, tranche 0, track architecture, <code>measured_status</code> proposed; programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>, portfolio <code>01a2377d-6a8b-7035-a6e1-2ffd1524c337</code>, owner <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>, board <code>01a29282-aab7-7f01-a613-44711e60bc69</code>. Plan: <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code> (<code>plan_status</code> active). Owner decision OD-27 (2026-12-27) confirms the five ARCH-* projects in tranche 0 (<code>docs/plans/architecture/owner-decisions-2026-12-27.md</code>).</p>
+<h2 id="declared-outputs">Declared outputs</h2>
+<p>The 18 declared outputs of the A3 plan: project-brief, inception-analysis, architecture-analysis, architecture-design, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done, evidence, closure-review. The artefact register (<code>docs/plans/ARCH-BIZ/artifact-register.md</code>) maps each to a pack file.</p>
+<h2 id="stakeholders">Stakeholders</h2>
+<p>Architecture Board and programme architect (C-02 capability, ADM gate); programme manager and PMO lead (WBS, baseline, registers, change control); business analyst (brief, stories, acceptance criteria); delivery sessions for the seven work packages; SRO and sponsoring group (closure).</p>
+<h2 id="what-this-draft-does-not-assert">What this draft does not assert</h2>
+<p>No approved scope baseline, no approved architecture contract, no Phase-G compliance review and no closure gate exists on the live record (<code>pm.get</code> returns <code>baselines: []</code> and <code>gates: []</code>; <code>architecture.reviews_list</code> is empty). This brief is a draft version 1; its review by the Board is to record.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-BIZ/project-brief.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

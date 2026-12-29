@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRINCIPLES — Change control · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRINCIPLES/change-control.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-principles--change-control">ARCH-PRINCIPLES — Change control</h1>
+<h2 id="1-status">1. Status</h2>
+<p>The project has <strong>no approved baseline</strong> (<code>pm.get</code> <code>baselines: []</code>, <code>baselines.list</code> <code>items: []</code>), so no change against an approved baseline exists yet. The live record carries no change register item for this project. This document records the rule the project applies once the baseline is approved and the change register's current (empty) state.</p>
+<h2 id="2-the-rule">2. The rule</h2>
+<p>Once the scope baseline is approved, a change to the WBS, the scope in/out lists, an approved artefact or the dependency typing is a <strong>change request</strong>, never an edit in place. An approved artefact is superseded (version +1), never rewritten. A correction while the set is draft is a versioned edit made through review.</p>
+<h2 id="3-the-request">3. The request</h2>
+<p>One change is one document in the <code>change-request</code> category, <code>CR-ARCH-PRINCIPLES-00n</code>, carrying:</p>
+<ul>
+<li>the driver (an owner direction or a measured defect) and the from → to statement;</li>
+<li>why the accepted position no longer meets the direction, with sources;</li>
+<li>the options considered, each assessed, with the chosen option named;</li>
+<li>the impact: scope, schedule, cost, benefit (or "no benefit claimed"), risk-register rows added and closed, affected contracts, decisions and typed artefacts;</li>
+<li>the decision: who decided, under what delegation or signature — never the requester;</li>
+<li>the implementation order, the acceptance evidence per scenario, and the rollback.</li>
+</ul>
+<p>A rollback is itself a change request with its own evidence.</p>
+<h2 id="4-the-decision-and-the-re-baseline">4. The decision and the re-baseline</h2>
+<p>The decision is recorded live through <code>changes.request</code> with the current <code>baseline_ref</code>; the re-baseline is <code>projects.baseline</code> with that <code>change_id</code>, as the engine's <code>baseline_change_guard</code> requires. The decision is taken by a seat other than the requester — the Board or the SRO, as the affected artefact's review assigns. A session prepares the evidence and the recommendation; it never signs for the owner. If the baseline write refuses (<code>human_only_gate</code>, 409), the refusal is recorded against the current baseline and the decision is made through the change.</p>
+<h2 id="5-live-change-control-facts">5. Live change-control facts</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Approved baselines</td>
+<td>none</td>
+<td><code>pm.get</code>, <code>baselines.list</code></td>
+</tr>
+<tr>
+<td>Charter asset</td>
+<td>null</td>
+<td><code>pm.get</code></td>
+</tr>
+<tr>
+<td>Gates</td>
+<td>none</td>
+<td><code>pm.get</code></td>
+</tr>
+<tr>
+<td>Change register rows</td>
+<td>none</td>
+<td><code>pm.get</code></td>
+</tr>
+<tr>
+<td>Scope baseline</td>
+<td>draft in <code>project-wbs-baseline-registers.md</code> §4</td>
+<td>this pack</td>
+</tr>
+<tr>
+<td>Owner decisions on the A3 re-baseline</td>
+<td>recorded in the A3 plan (<code>owner_decisions</code>)</td>
+<td><code>docs/plans/architecture/a3-remediation-plan.json</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-what-a-change-touches">6. What a change touches</h2>
+<p>A change updates, in the same act: the WBS row(s) it touches, the scope in/out lists (if changed), the risk register, the dependency register and the artefact register (row versions). The change register has no open row today; the first <code>CR-ARCH-PRINCIPLES-00n</code> is opened by whichever act needs it, and its live id, decision and evidence are recorded then.</p>
+<h2 id="7-links">7. Links</h2>
+<ul>
+<li>WBS, baseline and registers: <code>docs/plans/ARCH-PRINCIPLES/project-wbs-baseline-registers.md</code></li>
+<li>Artefact register: <code>docs/plans/ARCH-PRINCIPLES/artifact-register.md</code></li>
+<li>A3 plan: <code>docs/plans/architecture/a3-remediation-plan.json</code></li>
+<li>Live project: <code>01a29282-42d1-725f-b781-b520b50b6b6b</code></li>
+<li>Open anchors: #3873, #3874, #3875</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRINCIPLES/change-control.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

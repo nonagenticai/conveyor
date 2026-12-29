@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-MODEL — Motivation & Strategy model core and trace: project brief · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-MODEL/project-brief.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-model--motivation--strategy-model-core-and-trace-project-brief">ARCH-MODEL — Motivation &amp; Strategy model core and trace: project brief</h1>
+<h2 id="outcome">Outcome</h2>
+<p>The programme Motivation/Strategy model — the Motivation and Strategy layers in one profile-legal <code>models.*</code> graph — is published, validated and traceable. Its elements trace to the operational records they govern through <code>trace_link</code> (END_TYPES 10→18, trace meta); model-backed ADM artefacts name the published model revision they render; <code>benefits.trace</code> reads the outcome→goal→driver→principle→capability→value-stream→campaign path; the <code>strategy-architect</code> skill authors under a declared allowlist; and the console carries a "Motivation &amp; Strategy" tab. This restates the project's recorded <code>meta.desired_outcome</code> (read from <code>projects.get</code>, 2026-12-28).</p>
+<h2 id="business-problem">Business problem</h2>
+<p>The recorded <code>meta.problem_statement</code> is: "Motivation/Strategy elements exist only as untyped entries or generic elements, and nothing binds them to benefits, campaigns and strategy sets." The capability is C-18 Strategy and motivation modelling: "Authors, validates and publishes the Motivation and Strategy layers in one profile-legal <code>models.*</code> graph, and traces each element to the operational record it governs" (<code>docs/plans/architecture/capability-model.md</code> §2 C-18). Requirements: RQ-04 Requirements Catalog types and trace links, and RQ-12 Strategy claim evidence and person approval (M8) (<code>docs/plans/architecture/a2-trace-matrix.json</code>).</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> capability-level delivery of C-18 (Strategy and motivation modelling); the project owns no application-service, component, interface or data subject (contract body <code>boundary</code>, read 2026-12-28). Plateau <code>psa</code>, ADM phase <code>a</code>. Mandatory artefacts: driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map.</p>
+<p><strong>Out, deliberately:</strong> no application-service, component, interface or data subject; no recorded benefits (<code>benefits: []</code>); no canonical components or interfaces (<code>canonical_components: []</code>, <code>canonical_interfaces: []</code>) — all read from the live contract body.</p>
+<h2 id="governance-live-record-read-2026-12-28">Governance (live record, read 2026-12-28)</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project</td>
+<td><code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code>, key ARCH-MODEL, status active, version 4</td>
+</tr>
+<tr>
+<td>Owner / programme / portfolio</td>
+<td><code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code> / <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code> / <code>01a2377d-6a8b-7035-a6e1-2ffd1524c337</code></td>
+</tr>
+<tr>
+<td>Tranche / track</td>
+<td>0 / architecture; <code>plan_status: active</code>; <code>measured_status: proposed</code></td>
+</tr>
+<tr>
+<td>Plan</td>
+<td><code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code>; A3 plan <code>docs/plans/architecture/a3-remediation-plan.json</code></td>
+</tr>
+<tr>
+<td>Board</td>
+<td><code>01a29282-879c-7a89-b9c6-b12d6ada2674</code></td>
+</tr>
+<tr>
+<td>Scope baseline</td>
+<td>none — <code>baselines.list</code> empty; <code>pm.get.baselines []</code>, <code>charter_asset_id</code> null, <code>gates []</code></td>
+</tr>
+<tr>
+<td>Contract</td>
+<td>one draft <code>statement_of_architecture_work</code> <code>01a2b65a-a979-74f9-9901-3c96b2186b61</code>, approval null</td>
+</tr>
+<tr>
+<td>Architecture artefacts / reviews</td>
+<td>0 / 0 (<code>architecture.artifacts_list</code>, <code>architecture.reviews_list</code> empty)</td>
+</tr>
+</tbody>
+</table>
+<p>Tranche 0 placement is owner decision OD-27 (2026-12-27); OD-35 folds the Strategy contract into M8 / C-18 (<code>docs/plans/architecture/owner-decisions-2026-12-27.md</code>).</p>
+<h2 id="declared-outputs-18">Declared outputs (18)</h2>
+<p>project-brief, inception-analysis, architecture-analysis, architecture-design, architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done, evidence, closure-review.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>The manifest <code>acceptance/programme/ARCH-MODEL.toml</code> (evidence_class behavioural) states the gate: "the programme Motivation/Strategy model core validates structurally, its published mirror binds by content hash, strategy sets and campaigns join the programme by tenant-composite keys, and benefits.trace reads the motivation-to-benefit path". Six scenarios ARCHMODEL.1–6 are proved by <code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code>; the receipt <code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code> records all six passed, exit 0, at source_sha <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>. The manifest also declares 12 gate checks (project, project_baseline, contract, review, waivers, pi_cadence, wsjf, demo_credits, product_findings, artefact_standard, rework_resolution, scope_coverage); the owner/live-record checks are not met yet (see <code>closure-review.md</code>).</p>
+<h2 id="risks">Risks</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Posture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No approved scope baseline, no approved delivery contract, no Phase-G review</td>
+<td>recorded as open; anchors #3868–#3870 and <code>closure-review.md</code></td>
+</tr>
+<tr>
+<td>Four mandatory artefacts have zero approved <code>architecture_artifact</code> rows</td>
+<td>recorded; mandatory list carried by the draft contract body</td>
+</tr>
+<tr>
+<td>Live WBS (19 buildout nodes) and the A3 re-baseline WBS ids differ</td>
+<td>recorded in <code>project-wbs-baseline-registers.md</code>; not reconciled by this pack</td>
+</tr>
+</tbody>
+</table>
+<h2 id="not-claimed-and-gaps">Not claimed and gaps</h2>
+<p>No approval, baseline, live artefact, contract decision or compliance verdict is asserted here. This pack is draft version 1; every live act is marked not recorded.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Acceptance manifest: <code>acceptance/programme/ARCH-MODEL.toml</code></li>
+<li>Receipt: <code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code></li>
+<li>Plan: <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code></li>
+<li>A3 plan: <code>docs/plans/architecture/a3-remediation-plan.json</code></li>
+<li>Capability: <code>docs/plans/architecture/capability-model.md</code> §2 C-18</li>
+<li>Anchors: #3868, #3869, #3870</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-MODEL/project-brief.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

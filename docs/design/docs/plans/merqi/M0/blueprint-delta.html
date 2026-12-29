@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Blueprint delta — the merqi capability in conveyor · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M0/blueprint-delta.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="blueprint-delta--the-merqi-capability-in-conveyor">Blueprint delta — the merqi capability in conveyor</h1>
+<p>This document amends the programme blueprint (P0's to-be architecture) for the merqi increment. It does not replace it: the aggregates, the action registry, the data model and the deployment estate remain P0's. The delta is the capability and the two client surfaces.</p>
+<h2 id="1-the-capability">1. The capability</h2>
+<p>The owner's target — <strong>"pull-based marketing and agentic sales"</strong> — is a set of governed conveyor actions and procedures over the existing primitives:</p>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>Rides on</th>
+<th>New surface (M2 decides the names)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Target discovery and enrichment</td>
+<td><code>webscraper.*</code>, <code>analyse.*</code>, inference, runs</td>
+<td>target/company/contact records and their runs</td>
+</tr>
+<tr>
+<td>Multi-channel engagement</td>
+<td>channels, messages, procedures, schedules</td>
+<td>campaign and sequence state</td>
+</tr>
+<tr>
+<td>Lead qualification and handover</td>
+<td>typed cards and linked contact/company cards, runs, approvals, eval instruments</td>
+<td>lead records and the handover procedure</td>
+</tr>
+<tr>
+<td>Demo, pricing, proposal, contract</td>
+<td>cards, documents, approvals, templates</td>
+<td>sales procedure and document templates</td>
+</tr>
+<tr>
+<td>Content creation (text, stills, audio, video)</td>
+<td>the M5T tool estate: <code>produce.script</code>/<code>produce.speech</code>, <code>produce.still</code>, <code>media.*</code>, <code>decks.*</code>, documents; <code>produce.render</code> deferred to M5V (#1749)</td>
+<td>blueprint-driven creation procedures; the documents hold the artefacts (M5A); M5V edits and renders video</td>
+</tr>
+<tr>
+<td>Content analysis (QC, performance, research)</td>
+<td>the M5T tool estate: <code>produce.qc</code>, <code>analyse.*</code>, <code>webscraper.*</code>, runs</td>
+<td>analysis procedures; the documents hold findings and evidence (M5B)</td>
+</tr>
+<tr>
+<td>Website review and redesign</td>
+<td>the website-family blueprints, <code>analyse.site</code>, <code>analyse.app</code>, <code>media.render_html</code></td>
+<td>review report and redesign specification/mockup as documents; no live change (M5C)</td>
+</tr>
+<tr>
+<td>Metering and licensing</td>
+<td>licences, billing, inference usage</td>
+<td>per-tenant gates on paid actions</td>
+</tr>
+</tbody>
+</table>
+<p>The action names, the tables and the RLS policies are M2's architecture output, produced as typed artefacts. This pack deliberately does not invent them; it fixes the <strong>primitives to reuse</strong> so M2 does not build a second board, a second approval store or a second document store.</p>
+<p>The M5T tool estate resolves every service through the <strong>per-tenant service endpoint registry</strong> — tenant row → deployment environment → <code>unconfigured</code> — with credentials sealed per tenant per service and write-only (D10). <strong>Video is a tenant-registered external provider</strong>: no local video service is deployed or claimed; <code>media.generate_video</code> is the M5T video tool, and <code>produce.render</code> is deferred to the M5V video-editing-studio project (#1749) under CR-M5T-004.</p>
+<h2 id="2-the-two-clients">2. The two clients</h2>
+<ul>
+<li><strong><code>apps/web</code> (Leptos) is the operator UI and the accessible product path.</strong> Every new capability is reachable there.</li>
+<li><strong>The Gemba Walk is the game client.</strong> Marketing and Sales remain role presets; D5 withdraws the room plan. Campaign, lead and pipeline work rides the existing Portfolio &amp; plan destinations (<code>/portfolio</code>, <code>/portfolio/:programme_id</code>, <code>/programme</code>, <code>/plan</code>, <code>/validation</code>, <code>/execution</code>, <code>/boards</code>, <code>/board/:board_id</code>, <code>/card/:card_id</code>). M2 publishes a client-surface reuse map, not new rooms, and proposes no GEMBA spec amendment. The Go-To-Market room stays the honest gate.</li>
+<li>The walk's contract rules apply unchanged: manifest-driven actions, <code>actions.describe</code> schemas, route parity with <code>apps/web</code>, and the §13 completeness gate — every destination and action reachable and renderable, the Leptos app remains the screen-reader path, the Bevy game renders the work surfaces. The walk spec is <strong>Proposed</strong>; this pack treats it as design input.</li>
+<li>No new client, no third destination, no capability that exists only in the world.</li>
+</ul>
+<h2 id="3-external-dependency-principles">3. External dependency principles</h2>
+<ol type="1">
+<li><strong>A dependency must earn its place.</strong> Each external component is retained only for a capability whose rebuild is not justified by the benefit; the analysis question and the decision are in <code>M0/reuse-and-dependency-map.md</code>. The four source repositories — sales, marketing, growth and Twenty — are <strong>inputs, not dependencies</strong> (D4); conveyor takes no runtime dependency on them.</li>
+<li><strong>One system of record per fact.</strong> Conveyor holds the CRM facts as native typed cards and linked contact/company cards; no external CRM is a second system of record (D5). No bidirectional copy of the same fact.</li>
+<li><strong>Identity and tenancy are conveyor's.</strong> Keycloak principals and the tenant header; an external component receives a conveyor-issued credential, never the user's session.</li>
+<li><strong>Paid work is gated and metered.</strong> A render is an action with a licence gate and a usage record; "automatic" is a policy decision recorded as one. Content generation is autonomous with audit, and each campaign programme carries a spend budget: crossing it needs a person (D9).</li>
+<li><strong>A retiring service is a transition, not a target.</strong> The w2v services may run during migration; the target is their capabilities as conveyor actions and database-resident procedures and knowledge (D2), with the orchestrator and Studio SPA retired per <code>05-W2V-ABSORPTION.md</code>.</li>
+</ol>
+<h2 id="4-data-and-operating-model">4. Data and operating model</h2>
+<ul>
+<li>One service = one database = one database user. The new capability uses conveyor's schema and RLS; it does not share the old applications' databases.</li>
+<li>Long-running marketing work is a conveyor run with a procedure; a card holds the unit of work; an approval holds the gate; a document holds the artefact; memory holds the step context. A lead is a typed card with linked contact/company cards; a pipeline is a board; proposal, pricing and contract are documents on the card (D5).</li>
+<li>Events and the audit trail come from the action registry; no second ledger.</li>
+<li>The capability's destinations are listed in the manifest; a client renders only what the manifest carries.</li>
+</ul>
+<h2 id="5-what-this-delta-does-not-decide">5. What this delta does not decide</h2>
+<ul>
+<li>The lead card's exact typed fields, links and board template, and the card-type authoring path — M2, under D5.</li>
+<li>The exact action families and tables — M2.</li>
+<li>The client-surface reuse map — M2 maps campaign, lead and pipeline work to existing destinations; no new walk rooms (D5).</li>
+<li>The w2v service retirement sequence — M5A–M5C and M7, per project parity (D2, D7, decided 2026-12-04).</li>
+<li>The implementation decision — after the full design and its fresh-agent validation, the owner decides go/no-go and build order (D6).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M0/blueprint-delta.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

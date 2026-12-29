@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-BIZ — Acceptance criteria · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-BIZ/acceptance-criteria.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-biz--acceptance-criteria">ARCH-BIZ — Acceptance criteria</h1>
+<p>The behavioural acceptance bound by <code>acceptance/programme/ARCH-BIZ.toml</code>. Each scenario has one unique <code>@verify</code> id and runs <code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh &lt;id&gt;</code>.</p>
+<pre class="gherkin"><code>Feature: ARCH-BIZ Phase B business layer, strategy artefacts and live ADM gate
+
+  @verify=ARCHBIZ.1
+  Scenario: The Phase B business layer catalogue and matrix agree with the Phase B model
+    Given the owner-decided Phase B business layer catalogues and the capability x stage matrix
+    When business_layer_extension.sh BA1.1 runs
+    Then the catalogue and matrix agree with the Phase B model
+
+  @verify=ARCHBIZ.2
+  Scenario: A draft or stale model binding on a typed ADM artefact is refused
+    Given a typed ADM artefact whose model binding is draft or stale
+    When the artefact is submitted for approval
+    Then the action is refused and writes no row
+
+  @verify=ARCHBIZ.3
+  Scenario: The capability catalogue and domain vocabulary are served from the database
+    Given the capability catalogue and the domain vocabulary are seeded
+    When they are read through the governed action
+    Then both are served from the database
+
+  @verify=ARCHBIZ.4
+  Scenario: ADM phase coverage carries the Phase D technology baseline, target and standards
+    Given the ADM phase coverage is evaluated
+    When the Phase D technology baseline and target and the technology_standards catalogue are read
+    Then the Phase D coverage is present and catalogued</code></pre>
+<h2 id="gate-checks-12-from-the-manifest">Gate checks (12, from the manifest)</h2>
+<p><code>ARCH-BIZ-project</code>, <code>ARCH-BIZ-baseline</code> (P0, approved baseline required), <code>ARCH-BIZ-contract</code>, <code>ARCH-BIZ-review</code>, <code>ARCH-BIZ-waivers</code>, <code>ARCH-BIZ-pi-cadence</code>, <code>ARCH-BIZ-wsjf</code>, <code>ARCH-BIZ-demo-credits</code>, <code>ARCH-BIZ-product</code>, <code>ARCH-BIZ-artefact-standard</code> (P1), <code>ARCH-BIZ-rework</code>, <code>ARCH-BIZ-scope-coverage</code> (P0).</p>
+<h2 id="scope-map">Scope map</h2>
+<p>Requirement RQ-02, the deliverable node <code>8bb5c342-a2f2-5377-94b0-af1670f53d2f</code> and each of the 18 declared outputs map to all four scenarios in the manifest's <code>[[scope]]</code> entries. The 31 prior <code>ARCH-CU*</code> ids are recorded as dropped: no test in the repository binds them.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-BIZ/acceptance-criteria.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

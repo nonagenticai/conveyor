@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRINCIPLES — Definition of Ready (INVEST) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRINCIPLES/definition-of-ready.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-principles--definition-of-ready-invest">ARCH-PRINCIPLES — Definition of Ready (INVEST)</h1>
+<p>The INVEST readiness of the project's delivery items (the four scenarios of <code>acceptance/programme/ARCH-PRINCIPLES.toml</code>), with the evidence for each criterion. The three work-package anchors #3873, #3874 and #3875 are open in GitHub; the Definition of Ready below records the readiness of the behavioural proof, not an acceptance of the work packages.</p>
+<h2 id="scenario-archprinciples1--pf-1-v5-catalogue-agrees-with-snapshot-and-spec-3">Scenario ARCHPRINCIPLES.1 — PF-1 v5 catalogue agrees with snapshot and SPEC §3</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>Reads committed files only (<code>catalogue.v5.json</code>, <code>docs/SPEC_V2.md</code>); no network, no database.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>The outcome is fixed (AP-01…AP-33, one sequence); the harness internals are settled at delivery.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>The measured defect: two conflicting catalogues and ambiguous <code>P4</code> citations (<code>principles-v5-reissue.md</code>).</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>Harness exists: <code>scripts/ci/tests/arch_pf1_v5.sh PU1.1</code>; snapshot sha256 recorded.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One scenario, one harness filter.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.1</code> (exit 0).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="scenario-archprinciples2--every-entry-derived-and-realized">Scenario ARCHPRINCIPLES.2 — Every entry derived and realized</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>Reads the snapshot and the authored views; no network, no database.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>Outcome fixed (derivation edge + realization path per entry); the view wiring is delivery detail.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>A principle without derivation or realization is not evidence (PU3.1/PU3.2).</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>Harness exists: <code>scripts/ci/tests/arch_principles_derivation.sh PU3.1</code>.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One scenario, one harness filter.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.2</code> (exit 0).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="scenario-archprinciples3--dual-control-on-the-artefact-gate">Scenario ARCHPRINCIPLES.3 — Dual control on the artefact gate</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>The Rust test <code>a_distinct_approver_approves_the_artefact</code> in <code>crates/actions/tests/architecture_artifact_approval.rs</code>.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>Outcome fixed (distinct approver; <code>409 requester_is_approver</code>); test fixture detail is delivery.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>RQ-06: approver != assignee/executor.</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>Test is defined and not <code>#[ignore]</code>d; the harness asserts it statically and CI compiles/runs it.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One test function.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.3</code> (exit 0).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="scenario-archprinciples4--validated-trace-link-to-the-operational-record">Scenario ARCHPRINCIPLES.4 — Validated trace link to the operational record</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>Reads the committed trace-link test and harness; no network.</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>Outcome fixed (model_element → benefit_profile <code>realises</code>, one outgoing edge).</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>RQ-04: requirements, principles and ADRs are governed assets with <code>trace_link</code>.</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>Harness exists: <code>scripts/ci/tests/arch_trace_ends.sh CU2.1</code>; test in <code>crates/actions/tests/trace_link_ends.rs</code>.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>One scenario, one harness filter.</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.4</code> (exit 0).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="work-package-anchors">Work-package anchors</h2>
+<table>
+<thead>
+<tr>
+<th>Anchor</th>
+<th>Work package</th>
+<th>State</th>
+<th>DoR note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#3873</td>
+<td>WP0 architecture contract and scope baseline (<code>71698e8a-99bd-5a04-bd9b-f84d7def3e99</code>)</td>
+<td>open</td>
+<td>scope baseline not approved (<code>pm.get</code>)</td>
+</tr>
+<tr>
+<td>#3874</td>
+<td>WP1 Requirements Catalog types and trace links (RQ-04) (<code>3c1bb130-52d0-52fc-949e-c2232956ec78</code>)</td>
+<td>open</td>
+<td>proof scenarios <code>.2</code> and <code>.4</code> pass</td>
+</tr>
+<tr>
+<td>#3875</td>
+<td>WP2 Dual control on gates (RQ-06) (<code>1676f572-7613-55ae-8a13-6ee9cf522c5a</code>)</td>
+<td>open</td>
+<td>proof scenario <code>.3</code> passes</td>
+</tr>
+</tbody>
+</table>
+<h2 id="links">Links</h2>
+<ul>
+<li>Manifest: <code>acceptance/programme/ARCH-PRINCIPLES.toml</code></li>
+<li>User stories: <code>docs/plans/ARCH-PRINCIPLES/user-stories.md</code></li>
+<li>Definition of done: <code>docs/plans/ARCH-PRINCIPLES/definition-of-done.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRINCIPLES/definition-of-ready.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

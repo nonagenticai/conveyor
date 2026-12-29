@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-MODEL — Architecture analysis · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-MODEL/architecture-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-model--architecture-analysis">ARCH-MODEL — Architecture analysis</h1>
+<h2 id="problem">Problem</h2>
+<p>The Motivation/Strategy layers of the architecture are not one graph: elements exist only as untyped entries or generic elements, and nothing binds them to benefits, campaigns and strategy sets (project <code>meta.problem_statement</code>, read 2026-12-28). The capability C-18 states the target: "Authors, validates and publishes the Motivation and Strategy layers in one profile-legal <code>models.*</code> graph, and traces each element to the operational record it governs" (<code>docs/plans/architecture/capability-model.md</code> §2 C-18).</p>
+<p>Two requirements carry the analysis:</p>
+<table>
+<thead>
+<tr>
+<th>Requirement</th>
+<th>Name</th>
+<th>Type</th>
+<th>Capabilities</th>
+<th>Objectives</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RQ-04</td>
+<td>Requirements Catalog types and trace links</td>
+<td>constraint</td>
+<td>C-18, C-19</td>
+<td>GO-01, GO-09</td>
+<td><code>docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md</code> §4.3</td>
+</tr>
+<tr>
+<td>RQ-12</td>
+<td>Strategy claim evidence and person approval (M8)</td>
+<td>constraint</td>
+<td>C-18</td>
+<td>GO-01, GO-09</td>
+<td>same</td>
+</tr>
+</tbody>
+</table>
+<p>Both rows are read from <code>docs/plans/architecture/a2-trace-matrix.json</code> (<code>requirements</code>), with <code>source_status: BUILT</code>.</p>
+<h2 id="what-the-analysis-finds-in-the-tree">What the analysis finds in the tree</h2>
+<ul>
+<li>The canonical unit set is recorded in <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code>: C-U2 (trace bridge, <code>trace_link</code> END_TYPES 10→18), C-U3 (model-backed ADM artefacts + staleness gate + Board <code>subject_kind='model'</code>), C-U9 (publish the programme model core), C-U4 (join anchors, migration <code>0281_strategy_architecture_join.sql</code>), C-U5 (<code>benefits.trace</code>), C-U7 (<code>strategy-architect</code> skill, viewpoints, allowlist), C-U8 (console tab), C-U6 (model bindings, committed mirror, binding-completeness check). Critical path: C-U2 → C-U9 → C-U4 → C-U5 → C-U7 → C-U6.</li>
+<li>The programme model mirror exists at <code>docs/architecture/programme/manifest.json</code> (<code>programme-model-mirror/v1</code>, <code>project_key: PROGRAMME</code>, <code>status: published</code>, <code>content_hash: 2bceed08d38296c53c455c6c8a67d997298763c6a242e79996098fc2e73f4308</code>, <code>published_revision_id: null</code>), with counts 21 active capabilities (<code>c-11</code> deferred), 3 value streams, 14 stages, 7 courses of action, 33 principles.</li>
+<li>Offline proof harnesses exist for each unit family: <code>arch_programme_model_core.sh</code> (CU9.x), <code>arch_programme_model_bindings.sh</code> (CU6.x), <code>arch_strategy_join.sh</code> (CU4.x), <code>arch_benefits_trace.sh</code> (CU5.x), <code>arch_strategy_architect.sh</code> (CU7.x), <code>arch_trace_ends.sh</code> (CU2.x). Each reads committed files only — no network, clock, database or cargo compile.</li>
+<li>Migrations named by the harnesses: <code>0233</code> adds the nullable <code>trace_link.meta</code> jsonb column with default <code>'{}'</code>; <code>0281_strategy_architecture_join.sql</code> adds tenant-composite unique keys, the nullable <code>model</code> / <code>strategy_set</code> / <code>campaign</code> anchors, the composite <code>model_project_fk</code>, the at-most-one CHECKs and the partial indexes.</li>
+</ul>
+<h2 id="live-record-gap-measured-2026-12-28">Live record gap (measured 2026-12-28)</h2>
+<ul>
+<li><code>architecture.artifacts_list</code> → <code>items: []</code>: zero approved <code>architecture_artifact</code> rows, so the four mandatory artefact types (<code>driver_goal_objective</code>, <code>requirements_catalog</code>, <code>solution_concept</code>, <code>stakeholder_map</code>) have no approved live row.</li>
+<li><code>architecture.contracts_list</code> → one draft <code>statement_of_architecture_work</code> <code>01a2b65a-a979-74f9-9901-3c96b2186b61</code>; no <code>delivery_contract</code> row.</li>
+<li><code>architecture.reviews_list</code> → <code>items: []</code>; <code>baselines.list</code> → <code>items: []</code>; <code>architecture.waivers_list</code> → <code>items: []</code>.</li>
+</ul>
+<h2 id="constraints">Constraints</h2>
+<ul>
+<li>The graph is profile-legal under <code>conveyor-archimate-3.2-v1</code> (<code>crates/domain/src/profile/archimate.rs</code>, named by <code>arch_programme_model_core.sh</code>).</li>
+<li>The 21 active capability elements are <code>c-01</code>…<code>c-10</code>, <code>c-12</code>…<code>c-22</code> (<code>c-11</code> absent), grounded in <code>crates/actions/tests/capability_catalogue.rs</code> and <code>docs/plans/architecture/capability-model.md</code>.</li>
+<li>The mirror is content-hash bound; <code>scripts/check-programme-model-mirror.py --published-hash</code> fails named on a mismatch (harness CU6.2).</li>
+<li>Tenant isolation: the model anchor surface allows at most one of project, programme or portfolio (<code>docs/architecture/programme/model-anchor-surface.md</code>, CU6.10–CU6.12).</li>
+</ul>
+<h2 id="conclusion">Conclusion</h2>
+<p>The design target is one validated, published, hash-bound Motivation/Strategy model core, traced to the operational records it governs and read through <code>benefits.trace</code>. The analysis is recorded; the live record is not yet advanced — see <code>closure-review.md</code> for the honest gate state.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Design: <code>docs/plans/ARCH-MODEL/architecture-design.md</code></li>
+<li>Trace matrix: <code>docs/plans/architecture/a2-trace-matrix.json</code></li>
+<li>Units: <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code></li>
+<li>Model mirror: <code>docs/architecture/programme/manifest.json</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-MODEL/architecture-analysis.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

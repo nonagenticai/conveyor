@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-MODEL — Change control · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-MODEL/change-control.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-model--change-control">ARCH-MODEL — Change control</h1>
+<h2 id="1-the-rule">1. The rule</h2>
+<p>While this set is draft version 1, corrections are versioned edits. Once the scope baseline is approved live, a change to the WBS, the scope, the declared outputs or the dependency typing is a <strong>change request</strong>, never an edit in place: an approved artefact is superseded (version +1), never rewritten.</p>
+<h2 id="2-current-change-register">2. Current change register</h2>
+<p><strong>No change request is recorded, and none can be raised yet</strong> — no approved scope baseline exists to cite (<code>baselines.list</code> → <code>items: []</code>; <code>pm.get.baselines []</code>). The live record holds no <code>project_register_item(kind='change')</code> for <code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code> from this pack.</p>
+<h2 id="3-decisions-already-recorded-that-shaped-the-scope">3. Decisions already recorded that shaped the scope</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Date</th>
+<th>Decision</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OD-27</td>
+<td>2026-12-27</td>
+<td>Confirm the five ARCH-* projects in tranche 0</td>
+<td><code>docs/plans/architecture/owner-decisions-2026-12-27.md</code>; <code>a3-remediation-plan.json</code> <code>owner_decisions</code></td>
+</tr>
+<tr>
+<td>OD-35</td>
+<td>2026-12-27</td>
+<td>Fold Strategy contract into M8 / C-18</td>
+<td>same</td>
+</tr>
+<tr>
+<td>A3 re-baseline</td>
+<td>2026-12-27</td>
+<td>ARCH-MODEL re-baselined: tranche 17 → 0, disposition <code>re-baselined</code>, requirements RQ-04, RQ-12</td>
+<td><code>docs/plans/architecture/a3-remediation-plan.json</code> (<code>measured_at: 2026-12-27</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>These are owner decisions recorded in the plan; they are not change requests against a baseline that does not exist.</p>
+<h2 id="4-the-request">4. The request</h2>
+<p>One change is one document in the <code>change-request</code> category, <code>CR-ARCHMODEL-00n</code>:</p>
+<ul>
+<li>the driver (an owner direction or a measured defect) and the from → to statement;</li>
+<li>why the accepted position no longer meets the direction, with sources;</li>
+<li>the options considered, with the chosen option named;</li>
+<li>the impact: scope, schedule, cost, benefit (or "no benefit claimed"), risk-register rows added and closed, affected contracts, decisions and typed artefacts;</li>
+<li>the decision: who decided, under what delegation or signature — never the requester;</li>
+<li>the implementation order, the acceptance evidence per scenario, and the rollback.</li>
+</ul>
+<h2 id="5-the-decision-and-the-re-baseline">5. The decision and the re-baseline</h2>
+<p>The decision is recorded live through <code>changes.request</code> with the current <code>baseline_ref</code>; the re-baseline is <code>projects.baseline</code> with that <code>change_id</code>. The decision is taken by a seat other than the requester. A session prepares the evidence and the recommendation; it never signs for the owner. If the baseline write refuses, the refusal is recorded against the current baseline and the decision is made through the change — the gate is a decision point, not a workaround.</p>
+<h2 id="6-register-and-pack-updates">6. Register and pack updates</h2>
+<p>A change updates, in the same act: the WBS row(s) it touches, the scope lists (if changed), the risk register (rows added and closed), the dependency register (rows re-typed) and the artefact register (the rows' versions). The change register has no open row at this draft; the first <code>CR-ARCHMODEL-00n</code> is opened by whichever act needs it.</p>
+<h2 id="7-what-is-not-claimed">7. What is not claimed</h2>
+<ul>
+<li>No approved baseline, change row, decision id or approval is asserted here.</li>
+<li>The recorded owner decisions in §3 are cited from the plan files, not from a change register.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li>Baseline and registers: <code>docs/plans/ARCH-MODEL/project-wbs-baseline-registers.md</code></li>
+<li>Artefact register: <code>docs/plans/ARCH-MODEL/artifact-register.md</code></li>
+<li>A3 plan: <code>docs/plans/architecture/a3-remediation-plan.json</code></li>
+<li>Owner decisions: <code>docs/plans/architecture/owner-decisions-2026-12-27.md</code></li>
+<li>Anchors: #3868, #3869, #3870</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-MODEL/change-control.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

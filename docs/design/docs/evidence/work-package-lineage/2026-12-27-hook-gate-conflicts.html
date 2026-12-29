@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Work-package PR lineage — hook and gate conflicts recorded 2026-12-27 · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/work-package-lineage/2026-12-27-hook-gate-conflicts.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="work-package-pr-lineage--hook-and-gate-conflicts-recorded-2026-12-27">Work-package PR lineage — hook and gate conflicts recorded 2026-12-27</h1>
+<p>Owner direction 2026-12-27 (ADR 0043, <code>docs/decisions/0043-work-package-pr-lineage.md</code>): a work package is ONE PR — anchor issue (<code>work-package</code> + <code>wp:&lt;uuid&gt;</code>), branch <code>wp/&lt;project-key&gt;-&lt;wp8&gt;-&lt;slug&gt;</code>, tasks as commits or nested <code>task</code> issues. The pure resolver and target rules are <code>scripts/ci/work_package_lineage.py</code> (<code>WP_BRANCH_RE</code>, <code>parse_branch</code>, <code>lineage_verdict</code>, <code>multiplicity_gaps</code>, <code>duplicate_work_package_pr</code>, <code>task_pr_forbidden</code>).</p>
+<p>Measured at <code>origin/main@9110dab301</code> (2026-12-27). <strong>This unit edits none of the files below</strong> (guarded hooks and scripts owned by other lanes); the gate-wiring lane (#3834) and the CI-budget lane (#3832) own the changes. Until they land, a new work-package anchor lane opens its one PR from the transitional <code>issue/&lt;anchor&gt;-&lt;slug&gt;</code> branch with <code>wp:&lt;uuid&gt;</code> on the anchor.</p>
+<h2 id="a-repo-hooks--claudehooks-guarded-owner-applies--gate-wiring-lane">A. Repo hooks — <code>.claude/hooks/</code> (guarded; owner applies / gate-wiring lane)</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Current requirement (measured)</th>
+<th>Conflict with <code>wp/**</code> + <code>work-package</code>/<code>task</code></th>
+<th>Change the gate-wiring lane must make</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.claude/hooks/block-unissued-pr.py</code></td>
+<td><code>HEAD_RE = re.compile(r"^issue/[0-9]+-.+")</code> (line 53); <code>gh pr create</code> denied unless the head matches an <code>issue/&lt;n&gt;-&lt;slug&gt;</code> branch, the body carries <code>Closes #&lt;n&gt;</code> and the four delivery headings; claim-commit rule requires every <code>claim: conveyor#&lt;m&gt;</code> to be in the body's <code>Closes</code> set</td>
+<td>Every <code>wp/&lt;project-key&gt;-&lt;wp8&gt;-&lt;slug&gt;</code> head is denied (<code>PR denied: head ... must be issue/&lt;n&gt;-&lt;slug&gt;</code>); a work-package PR may close an anchor plus many task issues, and a task PR must be refused (<code>task_pr_forbidden</code>) and a second WP PR refused (<code>duplicate_work_package_pr</code>)</td>
+<td>Accept <code>wp/...</code> heads matching <code>work_package_lineage.WP_BRANCH_RE</code> (and the transitional <code>issue/&lt;anchor&gt;-&lt;slug&gt;</code> with a <code>wp:&lt;uuid&gt;</code> anchor); keep <code>Closes</code> allowing anchor + task lines; call <code>work_package_lineage.lineage_verdict</code> for task-PR / duplicate-WP refusal; update <code>.claude/hooks/tests/test-guards.py</code> and <code>test-foreign-claim.py</code> fixtures</td>
+</tr>
+<tr>
+<td><code>.claude/hooks/block-unready-claim.py</code></td>
+<td><code>BRANCH_PREFIX = "issue/"</code> (line 53), `ISSUE_REF_RE = re.compile(r"^issue/(\d+)(?:-</td>
+<td>$)")<code>(line 54); branch creation</code>issue/<n>-*<code>runs</code>board.py --contract N`</td>
+<td>A <code>wp/...</code> branch matches neither pattern: the DoR/sequencing gate is silently skipped for new work; there is no work-package readiness lookup (anchor <code>wp:&lt;uuid&gt;</code>, active-tranche baseline, <code>needs</code>)</td>
+</tr>
+<tr>
+<td><code>.claude/hooks/block-over-cap-lane.py</code></td>
+<td><code>BRANCH_PREFIX = "issue/"</code> (line 44); branch-creating commands naming <code>issue/*</code> are checked against the WIP cap from <code>wip.py</code></td>
+<td><code>wp/...</code> branch creation bypasses the cap; the cap count (<code>wip.py:OPEN_PR_HEAD</code>, <code>board.py:LANE_REF_RE</code>) counts only <code>issue/</code> heads/PRs</td>
+<td>Detect <code>wp/...</code> branch creation, count one lane per work package (<code>wp/&lt;project-key&gt;-&lt;wp8&gt;-&lt;slug&gt;</code> branch or open PR) and apply the cap at the work-package claim, not per task</td>
+</tr>
+<tr>
+<td><code>.claude/hooks/block-shared-root-commit.py</code></td>
+<td>Denies <code>git commit</code> in the shared root; allow message names <code>.worktrees/issue-&lt;n&gt;</code></td>
+<td>None (any worktree is allowed); the guidance text names only <code>.worktrees/issue-&lt;n&gt;</code></td>
+<td>Add <code>.worktrees/wp-&lt;wp8&gt;</code> to the guidance string (cosmetic)</td>
+</tr>
+<tr>
+<td><code>.claude/hooks/block-unmerged-close.py</code></td>
+<td>Protects a <code>unit</code> issue from closing without a MERGED closing PR</td>
+<td>Does not cover <code>work-package</code> anchors or <code>task</code> issues that will close via the work-package PR (<code>Closes #&lt;anchor&gt;</code>, <code>Closes #&lt;task&gt;</code>)</td>
+<td>Extend the label scope to <code>work-package</code> and <code>task</code>; require the merged work-package PR that carries <code>Closes #&lt;n&gt;</code> (one PR per work package)</td>
+</tr>
+<tr>
+<td><code>.claude/hooks/block-ungated-pr.py</code>, <code>block-pr-flags.py</code>, <code>block-unsigned-commit.py</code>, <code>block-unfinished-push.py</code>, <code>block-session-thrash.py</code></td>
+<td>Worktree gate stamp / PR flags / DCO / push subjects / thrash guard</td>
+<td>None — no branch-shape assumption (the gate stamp is per worktree)</td>
+<td>No branch-pattern change; the gate stamp must be written in the <code>wp</code> worktree (<code>gate-affected.sh</code> unchanged)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="b-workflow-triggers--githubworkflows">B. Workflow triggers — <code>.github/workflows/</code></h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Current requirement (measured)</th>
+<th>Conflict with <code>wp/**</code></th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.github/workflows/preflight.yml</code></td>
+<td><code>on.push.branches: ['issue/**', 'lane/**', 'slice/**']</code> (line 28)</td>
+<td>A push to <code>wp/...</code> runs no preflight; the free compile/lint loop is missing for work-package branches</td>
+<td>Add <code>'wp/**'</code> to the push branches (the CI-budget lane #3832 owns the workflow)</td>
+</tr>
+<tr>
+<td><code>.github/workflows/proof.yml</code></td>
+<td><code>on.push.branches: ['issue/**', 'lane/**', 'slice/**']</code> (line 21)</td>
+<td><code>wp/**</code> pushes do not run the proof workflow</td>
+<td>Add <code>'wp/**'</code> when the proof trigger is updated (owner of <code>proof.yml</code> — confirm; not changed here)</td>
+</tr>
+<tr>
+<td><code>.github/workflows/bevy.yml</code></td>
+<td><code>on.push.branches: ['issue/**', 'bevy/**']</code> (line 30)</td>
+<td><code>wp/**</code> pushes do not run bevy; only relevant to bevy work packages</td>
+<td>Add <code>'wp/**'</code> only if a bevy work package is opened</td>
+</tr>
+<tr>
+<td><code>.github/workflows/ci-public.yml</code></td>
+<td><code>merge_group</code> + <code>pull_request</code> suite; <code>pr-contract</code> job runs <code>scripts/ci/pr_contract.py</code>; <code>classify</code>/budget</td>
+<td><code>pr-contract</code> compares one PR body to one linked issue (first <code>Closes #N</code>) and has no work-package PR contract, no <code>duplicate_work_package_pr</code> / <code>task_pr_forbidden</code> check; the CI budget text is per issue (owned by #3832)</td>
+<td>Wire <code>work_package_lineage.lineage_verdict</code>/<code>multiplicity_gaps</code> into <code>pr-contract</code>; one <code>ci-public</code> PR run + one <code>merge_group</code> + one fix run per work-package PR (#3832)</td>
+</tr>
+<tr>
+<td><code>.github/workflows/issue-integrity.yml</code>, <code>board.yml</code></td>
+<td>React to issue <code>opened</code>/<code>edited</code>/<code>closed</code>/<code>create</code> events; <code>issue_integrity.py</code> gates <code>unit</code> issues</td>
+<td>No <code>work-package</code> anchor or <code>task</code> label handling; the <code>work-package</code>/<code>task</code> labels do not exist in the repo label set yet (measured with <code>gh label list</code> 2026-12-27)</td>
+<td>Create the <code>work-package</code> and <code>task</code> labels; extend <code>issue_integrity.py</code> hierarchy/closure to anchors (<code>wp:&lt;uuid&gt;</code>, anchor project/tranche) and light <code>task</code> issues (no full DoR)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="c-scripts-enforcing-issuen--owned-by-3834--3832--siblings--not-edited-here">C. Scripts enforcing <code>issue/&lt;n&gt;-*</code> (owned by #3834 / #3832 / siblings — not edited here)</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Current requirement (measured)</th>
+<th>Conflict with <code>wp/**</code></th>
+<th>Change required</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>scripts/ci/board.py</code></td>
+<td>`LANE_REF_RE = re.compile(r"^issue/(\d+)(?:-</td>
+<td>$)")<code>(line 231);</code>branches_for<code>, </code>branch_for<code>, </code>lane_issue<code>, </code>pr_contract_issue_gaps<code>, </code>readiness_verdict<code>, </code>branch_claim<code>resolve only</code>issue/<n>` refs</td>
+<td>A <code>wp/...</code> branch/PR is invisible to the lane map, claim check and <code>--branch-claim</code>; work-package readiness/sequencing is not evaluated from the <code>wp:</code> label/branch</td>
+</tr>
+<tr>
+<td><code>scripts/ci/wip.py</code></td>
+<td>`OPEN_PR_HEAD = re.compile(r"^issue/(?P<n>[0-9]+)(?:-</td>
+<td>$)")<code>(line 50); a lane is an</code>issue/<n>-*` branch or open PR</td>
+<td>Work-package lanes are not counted in the WIP cap</td>
+</tr>
+<tr>
+<td><code>scripts/ci/control_snapshot.py</code></td>
+<td><code>ISSUE_REF = ^refs/heads/issue/(?P&lt;n&gt;[0-9]+)-</code> (line 64), `LANE_HEAD_REF = ^issue/(?P<n>[0-9]+)(?:-</td>
+<td>$)` (line 65)</td>
+<td>Work-package branches/PRs are invisible in the control snapshot</td>
+</tr>
+<tr>
+<td><code>scripts/ci/queue_alarm.py</code></td>
+<td><code>ISSUE_BRANCH = re.compile(r"^issue/(\d+)-")</code> (line 64); line 670 refuses a head that is "not an issue/<n>-* branch"</td>
+<td>A red <code>merge_group</code> group containing a <code>wp/...</code> PR cannot be attributed or labelled <code>queue-red</code></td>
+<td>Accept <code>wp/...</code> heads (resolve <code>wp8</code> to the work-package anchor) instead of requiring <code>issue/&lt;n&gt;-*</code></td>
+</tr>
+<tr>
+<td><code>scripts/ci/queue_heal.py</code></td>
+<td><code>ISSUE_BRANCH = queue_alarm.ISSUE_BRANCH</code> (line 60); line 201 refuses a non-<code>issue/&lt;n&gt;-*</code> head</td>
+<td>Queue heal never pushes a heal commit to a <code>wp/...</code> branch</td>
+<td>Accept <code>wp/...</code> heads with the same open/same-repo/verified guards</td>
+</tr>
+<tr>
+<td><code>scripts/ci/served-spec-lock.py</code></td>
+<td><code>ISSUE_BRANCH = re.compile(r"^issue/(\d+)-")</code> (line 122); lines 398/467 refuse a non-<code>issue/&lt;n&gt;-*</code> head</td>
+<td>A stale <code>served-spec.lock.json</code> on a <code>wp/...</code> branch cannot be regenerated by the heal path</td>
+<td>Accept <code>wp/...</code> heads (wp8 → work package) for lock healing</td>
+</tr>
+<tr>
+<td><code>scripts/ci/issue_contract.py</code></td>
+<td><code>contract_gaps</code> requires the full unit DoR/story/Gherkin/INVEST/DoD on a <code>unit</code> issue; sequencing binds through <code>wp:&lt;uuid&gt;</code> labels; <code>Package:</code> guard</td>
+<td>A light <code>task</code> issue (<code>task</code> + <code>wp:&lt;uuid&gt;</code>) would be refused the full unit contract; a <code>work-package</code> anchor is not bound/required to <code>wp:&lt;uuid&gt;</code> as the anchor</td>
+<td>Skip the full DoR for <code>task</code> issues, require <code>wp:&lt;uuid&gt;</code> on <code>work-package</code> anchors, keep lenient/forward-only for pre-2026-12-27 issues (G7)</td>
+</tr>
+<tr>
+<td><code>scripts/ci/pr_contract.py</code></td>
+<td><code>linked_issue(pr_body)</code> returns one issue (first <code>Closes #N</code>), compares the PR body to that issue's body; no WP multiplicity check</td>
+<td>A work-package PR closes an anchor plus N task issues; a task-owned PR and a second PR for the same <code>wp:&lt;uuid&gt;</code> are not refused; the PR body is judged against the anchor issue body instead of the work-package contract</td>
+<td>Resolve the work-package identity from the branch/label, accept <code>Closes #&lt;anchor&gt;</code> + <code>Closes #&lt;task&gt;</code>, refuse <code>task_pr_forbidden</code> and <code>duplicate_work_package_pr</code> via <code>work_package_lineage.lineage_verdict</code>/<code>multiplicity_gaps</code>, grandfather pre-2026-12-27 PRs (G2)</td>
+</tr>
+<tr>
+<td><code>scripts/ci/issue_integrity.py</code></td>
+<td>Closure/hierarchy gate for issues labelled <code>unit</code> only; <code>wp:&lt;uuid&gt;</code> checked only when a <code>unit</code> issue carries it and the project has work packages</td>
+<td><code>work-package</code> anchors and <code>task</code> issues are outside the closure/hierarchy gate; a task-owned PR is not refused</td>
+<td>Extend to <code>work-package</code> and <code>task</code> labels; anchor closes via its merged work-package PR; task closes via <code>Closes #&lt;task&gt;</code> (G6)</td>
+</tr>
+<tr>
+<td><code>scripts/ci/early-gate.sh</code></td>
+<td>Offline fixture list (no <code>work_package_lineage.sh</code> entry yet)</td>
+<td>The lineage harness is not run by the early gate</td>
+<td>Wire <code>scripts/ci/tests/work_package_lineage.sh</code> into the early gate (owned by #3834 P6)</td>
+</tr>
+<tr>
+<td><code>scripts/ci/gate-affected.sh</code></td>
+<td>No <code>issue/</code> branch assumption; statics run <code>check-skills.py</code> on <code>.claude/skills</code> changes</td>
+<td>None (compatible with <code>wp/**</code> worktrees)</td>
+<td>No change</td>
+</tr>
+</tbody>
+</table>
+<h2 id="d-host-hook-outside-the-repository">D. Host hook (outside the repository)</h2>
+<ul>
+<li><code>~/.claude/hooks/claim-before-branch.py</code> — <code>UNIT_ID</code> regex <code>(?:^|[/_-])(?P&lt;kind&gt;[a-z]{2,6})[/_-]?(?P&lt;num&gt;\d{2,6}(?:-\d{1,6})*)(?:$|[/_-])</code> does not parse <code>wp/&lt;project-key&gt;-&lt;wp8&gt;-&lt;slug&gt;</code> as a unit id (no numeric id for the <code>wp</code> token), so the hook falls back to its shared-distinctive-word collision check. It does not refuse the name; the owner should add a <code>wp/&lt;project-key&gt;-&lt;wp8&gt;</code> unit-id form if work-package branches start colliding on words.</li>
+</ul>
+<h2 id="e-tests-that-pin-the-legacy-wording-kept-green-by-this-unit">E. Tests that pin the legacy wording (kept green by this unit)</h2>
+<ul>
+<li><code>scripts/ci/tests/delivery_protocol.sh</code> (<code>PROTO.1</code> requires "Work is claimed by a GitHub issue" in <code>CLAUDE.md</code> and <code>## Issue content contract</code> in <code>03-DELIVERY.md</code>).</li>
+<li><code>scripts/ci/tests/delivery_record.sh</code> (<code>P2.1</code>, <code>P3.1</code> require "contract baseline, 2026-11-28", "no second baseline", "One rule covers both.", "one lane and exactly one PR", "absorbed", "never gets its own branch or PR", "one plan = one issue" in <code>03-DELIVERY.md</code>).</li>
+<li><code>scripts/ci/tests/delivery_skills.sh</code> (<code>SC.1</code>–<code>SC.3</code> pin the skill/contract lines).</li>
+<li><code>.claude/hooks/tests/test-foreign-claim.py</code> (<code>foreignclaim.6</code> pins <code>block-unissued-pr.py</code> in <code>CLAUDE.md</code>; <code>foreignclaim.7</code> pins the foreign-claim catalogue anchor in <code>conveyor-refusals</code>).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/work-package-lineage/2026-12-27-hook-gate-conflicts.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

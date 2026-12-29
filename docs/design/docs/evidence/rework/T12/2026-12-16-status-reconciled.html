@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T12 — status reconciled to the measured acceptance (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T12/2026-12-16-status-reconciled.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t12--status-reconciled-to-the-measured-acceptance-2026-12-16">T12 — status reconciled to the measured acceptance (2026-12-16)</h1>
+<p>Unit #2892, P3. The issue's rule: the live row is <code>closed</code> only when P1 (the executable acceptance manifest green on fresh evidence) and P2 (every published output's gate, commit, owner and body) pass; otherwise the row is reopened or held open with the remaining gaps recorded.</p>
+<h2 id="measured-state">Measured state</h2>
+<ul>
+<li>Fresh live snapshot through the deployed pod binary against the live database (<code>git_sha</code> <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, <code>generated_at</code> 2026-12-16T17:09:45Z, 34 T12 outputs and 2,169 page(s) in the index).</li>
+<li>P1: <code>python3 scripts/verify-project.py --project T12 --snapshot docs/design/data --evidence-dir docs/evidence/rework</code> → <strong>green</strong>: 17 checks, 0 failures (<code>docs/evidence/rework/T12.json</code>). The new executable capability check <code>T12-loop-gate</code> (<code>python3 -I scripts/check-t12-loop-gate.py --self-test</code> → 3 clauses, 12 tests mapped and bound, 4 open acceptance items recorded, exit 0) passes, and the re-issued live delivery contract's Phase-G review cites the published delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> (see <code>review-repair.md</code>).</li>
+<li>P2: <code>node docs/design/scripts/check-outputs.cjs</code> → <code>2169 page(s) and the index agree</code> (exit 0; self-test 12/12, exit 0). All 34 T12 outputs carry a recorded gate, commit (<code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>) and owner <code>georgiedekker</code>; no page renders <code>Gate unrecorded</code>, carries a placeholder marker, or is a thin TODO body (<code>docs/evidence/rework/T12/output-provenance.json</code>).</li>
+<li>P1 and P2 both pass, so the measured state is <code>closed</code>.</li>
+</ul>
+<h2 id="read-back">Read-back</h2>
+<p><code>python3 scripts/programme-record.py --check --action projects.get --input '{"id":"01a1d039-0d36-7de8-891c-4d3dcf110cf5"}' --quiet</code> exited 0 and returned the row:</p>
+<ul>
+<li><code>status</code>: <code>closed</code>, <code>version</code>: 17, <code>key</code>: <code>T12</code></li>
+<li><code>meta.viability</code>: <code>rework</code>, <code>meta.tranche</code>: 13, <code>meta.closure_outputs</code>: <code>["closure-review"]</code></li>
+<li>the row's <code>meta.close_reason</code> remains the historical retrospective-rework record; the measured acceptance now stands green and <code>docs/evidence/rework/T12.json</code> records the executable capability evidence.</li>
+</ul>
+<p>Raw read-back: <code>docs/evidence/rework/T12/2026-12-16-projects-get.json</code>.</p>
+<h2 id="decision--no-status-write-needed">Decision — no status write needed</h2>
+<p><code>status: closed</code> matches the measured state (P1 green, P2 pass), so no <code>projects.reopen</code> or <code>projects.close</code> write was issued. The live row was not mutated by this unit; only the governed Phase-G review repair writes were made (contract reissue chain, <code>review-repair.md</code>).</p>
+<h2 id="remaining-shared-code-note">Remaining shared-code note</h2>
+<p>The fresh live snapshot natively records <code>provenance.commit</code> on all outputs. The shared mechanism #2918 / <code>d2427cfadf</code> (which adds the build-pack commit backfill and the <code>check-outputs.cjs</code> refusal of an output without a recorded gate or commit) is delivered by other units; the shared files are not edited on this slice branch.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T12/2026-12-16-status-reconciled.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

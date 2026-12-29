@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>P-series compliance-review refactor — live acts (2026-12-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/p-series-refactor/live-acts-2026-12-28/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="p-series-compliance-review-refactor--live-acts-2026-12-28">P-series compliance-review refactor — live acts (2026-12-28)</h1>
+<p>Receipt and readback for the six T17 units (#3301 S06c, #3308 S16, #3311 SPEC-V2, #3312 T0, #3313 T12, #3315 T19). The machine-readable record is <a href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-preliminary/p-series-refactor/live-acts-2026-12-28/live-acts.json"><code>live-acts.json</code></a>.</p>
+<p><strong>No waiver is granted</strong> (owner decision R-03, <code>DECISION-REGISTER.md</code> §1/§1a); live <code>architecture.waivers_list</code> returns 0 rows. Approved records are immutable: each re-version is a new approved version/contract/artefact or a new document version; superseded history is untouched.</p>
+<h2 id="crosswalk">Crosswalk</h2>
+<p><code>docs/architecture/principles/catalogue.v5.json</code> <code>crosswalk.spec_v2_s3</code>; <code>docs/SPEC_V2.md</code> §15.1 D100. P1→AP-11, P2→AP-01, P3→AP-02, P4→AP-03, P5→AP-04, P6→AP-05, P7→AP-06, P8→AP-07, P9→AP-08, P10→AP-09, P11→AP-10.</p>
+<h2 id="per-unit">Per unit</h2>
+<table>
+<thead>
+<tr>
+<th>Issue</th>
+<th>Project</th>
+<th>Review id (level)</th>
+<th>Live acts and readback</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#3301</td>
+<td>S06c</td>
+<td><code>01a27ffe-a561-74a5-a1aa-c6ee9882661c</code> (compliant)</td>
+<td>Live readback: 0 retired principle citations in the live S06c contracts, artefacts or documents. The issue source's cited row is the embedded T0 SoAW <code>01a1ff45</code>, re-versioned live under #3312 to T0 SoAW <code>01a2b156-f3a0-7006-8613-cb590e8b17db</code> (scope PF-1 v5 AP-01–AP-11). Review readback unchanged.</td>
+</tr>
+<tr>
+<td>#3308</td>
+<td>S16</td>
+<td><code>01a28011-bb3c-7dd5-8065-00aa0ea47dc9</code> (compliant)</td>
+<td>Live readback: 0 retired principle citations in the live S16 contracts, artefacts or documents; the cited T0 SoAW row is re-versioned under #3312. Review readback unchanged.</td>
+</tr>
+<tr>
+<td>#3311</td>
+<td>SPEC-V2</td>
+<td><code>01a2800e-a419-704e-9ba9-1425db10df30</code> (compliant)</td>
+<td>Statement of Intent re-issued live <code>01a2b156-1ff0-777c-8246-76de6109fe29</code> (board decision <code>01a2b156-27ba-7e15-8bb4-079e01d9f2fb</code>, supersedes <code>01a23f95</code>); 4 artefacts re-issued approved (<code>01a2b156-57d7</code>, <code>01a2b156-b6e2</code>, <code>01a2b161-860b</code>, <code>01a2b161-db2a</code>); 7 documents re-versioned 2026-12-26 and 20 more 2026-12-28 (AP-##); review readback unchanged.</td>
+</tr>
+<tr>
+<td>#3312</td>
+<td>T0</td>
+<td><code>01a28012-6ec9-7b35-afcf-2e0b177a0ae8</code> (compliant)</td>
+<td>Statement of Architecture Work re-issued live <code>01a2b156-f3a0-7006-8613-cb590e8b17db</code> (board decision <code>01a2b156-fb34-7a94-a012-1c29b2db2088</code>, supersedes <code>01a23d06</code>); Requirements <code>01a2b157-2b7f</code>, Driver/Goal <code>01a2bc57-38c0</code>, Technology Standards <code>01a2bc57-76f1</code> re-issued approved with AP-##; 5 documents re-versioned; review readback unchanged (delivery contract <code>01a28012-3ef3</code> live).</td>
+</tr>
+<tr>
+<td>#3313</td>
+<td>T12</td>
+<td><code>01a27ffa-71b2-7d90-9a99-d340e596b89c</code> (consistent)</td>
+<td>Requirements Catalog re-issued approved <code>01a2b154-9a5d-7358-8d88-273994db6f64</code> (entry 5 axis_b <code>SPEC_V2 §10.1 and AP-11</code>; supersedes <code>01a22d27-9005</code>); metadata completed from live sources; review readback unchanged.</td>
+</tr>
+<tr>
+<td>#3315</td>
+<td>T19</td>
+<td><code>01a2bc58-78bd-7afd-a203-a7e5da570327</code> (consistent)</td>
+<td>Delivery contract re-issued live <code>01a2b155-ac91-7fe8-9fa3-d12ce15fa26f</code> (board decision <code>01a2b155-b455-7521-a20d-74c784641072</code>, supersedes <code>01a27fee</code>); Technology standards <code>01a2b155-e591</code> and Requirements catalog <code>01a2bc58-0ffe</code> re-issued approved (AP-03); 24 documents re-versioned to AP-03; review re-recorded on the new live contract by <code>conveyor-approver</code> under delegation <code>01a2757d-b30b-7256-990c-b6bed029befa</code>, level consistent.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="live-readback">Live readback</h2>
+<ul>
+<li>Reviews: <code>architecture.reviews_get</code> for each review above (and the prior T19 review <code>01a27ff0-0626-75c1-8f65-ff0e4f7f2e81</code>, still on the superseded contract <code>01a27fee</code>).</li>
+<li>Contracts: <code>architecture.contracts_get</code> — the live statements above and the unchanged live delivery contract for S06c, S16, SPEC-V2, T0 and T12.</li>
+<li>Artefacts: <code>architecture.artifacts_get</code> / <code>architecture.artifacts_entries</code> — new versions approved, predecessors <code>superseded</code>, 0 retired principle citations in active entries.</li>
+<li>Documents: <code>documents.get</code> — re-versioned bodies read back equal to the prepared AP-## rewrite.</li>
+<li>Scan: contracts' live bodies, active artefact entries and active documents carry 0 retired principle citations. Remaining tokens are non-citations: superseded history (immutable), contract purpose/scope prose describing the re-version, T12 delivery-slice part labels (<code>P1–P12</code> scenario parts, excluded by <code>report-t12.md</code>), and T19's project-local principle series (<code>P1–P7</code>).</li>
+</ul>
+<h2 id="verify">Verify</h2>
+<pre class="bash"><code>bash scripts/ci/tests/test_p_series_live_acts.sh
+bash scripts/ci/tests/p_series_refactor_reports.sh REF.1
+bash scripts/ci/tests/p_series_refactor_reports.sh REF.2
+bash scripts/ci/tests/p_series_refactor_reports.sh REF.3
+python3 -I scripts/ci/check-principles.py --root .</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-preliminary/p-series-refactor/live-acts-2026-12-28/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

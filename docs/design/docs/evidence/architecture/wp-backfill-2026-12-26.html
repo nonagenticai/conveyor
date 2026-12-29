@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Work-package lineage backfill report — 2026-12-26 (issue #3833) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture/wp-backfill-2026-12-26.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="work-package-lineage-backfill-report--2026-12-26-issue-3833">Work-package lineage backfill report — 2026-12-26 (issue #3833)</h1>
+<p>Mapping of the existing unit issues and PRs onto the A3 re-derived plan (<code>docs/plans/architecture/a3-remediation-plan.json</code>: 80 projects, 294 <code>work_package</code> nodes, 3,155 typed <code>needs</code> edges) and the committed issue registry (<code>docs/design/data/issues.json</code>: 1,934 issues, 1,821 <code>unit</code>). Full machine report: <code>docs/evidence/architecture/wp-backfill-2026-12-26.json</code>; tool: <code>scripts/ci/wp_backfill.py</code>; harness: <code>scripts/ci/tests/wp_backfill.sh</code>.</p>
+<h2 id="honest-numbers-committed-plan--registry">Honest numbers (committed plan + registry)</h2>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th style="text-align: right;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Projects / A3 work packages / typed needs edges</td>
+<td style="text-align: right;">80 / 294 / 3,155</td>
+</tr>
+<tr>
+<td>A3 work packages with an anchor issue</td>
+<td style="text-align: right;"><strong>0</strong></td>
+</tr>
+<tr>
+<td>A3 work packages needing a new anchor issue</td>
+<td style="text-align: right;"><strong>294</strong></td>
+</tr>
+<tr>
+<td>Unit issues</td>
+<td style="text-align: right;">1,821</td>
+</tr>
+<tr>
+<td>Unit issues matched to a project</td>
+<td style="text-align: right;">1,275 (<code>project_label</code> 1,129, <code>project_label_specific</code> 128, <code>title_prefix</code> 5, <code>closes_pr_evidence</code> 13)</td>
+</tr>
+<tr>
+<td>Unit issues ambiguous at project level</td>
+<td style="text-align: right;">21 (<code>multiple_project_labels</code> 20, <code>pr_projects_disagree</code> 1)</td>
+</tr>
+<tr>
+<td>Unit issues unmatched (no project signal)</td>
+<td style="text-align: right;">525</td>
+</tr>
+<tr>
+<td>Unit issues matched to an A3 work package</td>
+<td style="text-align: right;"><strong>0</strong></td>
+</tr>
+<tr>
+<td>Unit issues with a stale <code>wp:</code> label (pre-A3 node)</td>
+<td style="text-align: right;">2 (<code>#3</code> 9 labels, <code>#3818</code> 1 label)</td>
+</tr>
+<tr>
+<td>Linked PRs in the registry</td>
+<td style="text-align: right;">1,597</td>
+</tr>
+<tr>
+<td>PRs matched to a project / ambiguous / unmatched</td>
+<td style="text-align: right;">1,002 / 36 / 559</td>
+</tr>
+<tr>
+<td>PRs matched to an A3 work package</td>
+<td style="text-align: right;"><strong>0</strong></td>
+</tr>
+</tbody>
+</table>
+<p>All 294 A3 work packages need a new anchor issue: no existing unit issue carries an A3 <code>wp:&lt;uuid&gt;</code> label, a full A3 work-package UUID, a unique A3 output/work-package topic reference, or a <code>Closes #n</code>/PR chain that resolves to one A3 work package. The two issues that do carry <code>wp:</code> labels (<code>#3</code> with 9, <code>#3818</code> with 1) name nodes of the pre-A3 snapshot (the live design-pack-data snapshot still carries 83 projects / 18 tranches / 54 work packages); those labels are reported <code>stale_wp_label</code> and were not re-pointed or fabricated.</p>
+<p>Distribution of the 294 needed anchor issues by tranche: T0 56, T1 29, T2 25, T3 19, T4 47, T5 28, T6 27, T7 11, T8 13, T9 15, T10 8, T11 10, T12 3, T13 3.</p>
+<h2 id="live-github-check-open-gh-issues-and-prs">Live GitHub check (open gh issues and PRs)</h2>
+<p><code>python3 -I scripts/ci/wp_backfill.py --plan docs/plans/architecture/a3-remediation-plan.json --issues docs/design/data/issues.json --gh-live</code> at 2026-12-26 (live state moves; this is a timestamped observation, not part of the committed report digest):</p>
+<ul>
+<li>1,828 unit issues: 1,282 matched to a project, 22 ambiguous, 524 unmatched, 0 matched to an A3 work package.</li>
+<li>1,894 PRs (open + merged/closed): 999 matched to a project, 39 ambiguous, 856 unmatched, 0 matched to an A3 work package.</li>
+<li>Dry-run apply set: <strong>0 planned</strong> (0 protected candidates, 18 closed issues would have needed a project label but are excluded by the open-issue-only policy; 0 open eligible candidates).</li>
+</ul>
+<h2 id="what-was-applied">What was applied</h2>
+<p><strong>Nothing.</strong> The dry-run shows no clean unambiguous open set: 0 issues match an A3 work package (so no <code>wp:&lt;uuid&gt;</code> label can be applied), and the 18 issues that would receive a project label are all closed. Per the unit rule, GitHub labels were not mutated; no issue body was rewritten; <code>#3</code> and <code>#3818</code> (stale pre-A3 <code>wp:</code> labels, both closed) were not touched.</p>
+<h2 id="what-remains">What remains</h2>
+<ol type="1">
+<li>Create the 294 work-package anchor issues (one per A3 <code>work_package</code>, labelled <code>work-package</code> + <code>wp:&lt;uuid&gt;</code> + project key, per ADR 0043) — out of scope here.</li>
+<li>Resolve the 21 ambiguous project labels and 525 unmatched unit issues by human/PMO decision or by adding the missing project evidence; the tool will pick them up on a re-run.</li>
+<li>The live design-pack-data snapshot still lags the A3 plan (54 vs 294 work packages until A4 records the re-baseline); until then <code>wp:&lt;uuid&gt;</code> labels naming A3 nodes would not resolve in the hierarchy gate. Apply must therefore wait for A4 and the anchor issues.</li>
+<li>Re-run the report after any A4 record change; the committed report is a dated snapshot and the harness checks its internal accounting invariants (and exact-digest equality while the registry digest still matches).</li>
+</ol>
+<h2 id="reproduce">Reproduce</h2>
+<pre class="bash"><code>python3 -I scripts/ci/wp_backfill.py \
+  --plan docs/plans/architecture/a3-remediation-plan.json \
+  --issues docs/design/data/issues.json \
+  --report-check docs/evidence/architecture/wp-backfill-2026-12-26.json
+bash scripts/ci/tests/wp_backfill.sh all</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture/wp-backfill-2026-12-26.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

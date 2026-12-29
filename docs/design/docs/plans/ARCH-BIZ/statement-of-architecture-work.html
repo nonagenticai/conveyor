@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-BIZ — Statement of Architecture Work · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-BIZ/statement-of-architecture-work.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-biz--statement-of-architecture-work">ARCH-BIZ — Statement of Architecture Work</h1>
+<blockquote>
+<p>Draft version 1. The live record holds one <code>architecture_contract</code> row of this kind: <code>01a2b65a-76f8-77e2-9f3b-baf83ce988de</code>, kind <code>statement_of_architecture_work</code>, phase_code <code>b</code>, status <strong>draft</strong>, version 1, requested by <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>, review date 2027-01-15, <code>approval_id</code> null, <code>approved_by</code> null, <code>approved_at</code> null. The project board is <code>01a29282-aab7-7f01-a613-44711e60bc69</code>. No approval is asserted here.</p>
+</blockquote>
+<h2 id="assignment">Assignment</h2>
+<p>The Architecture Board assigns ARCH-BIZ — "Phase B business layer, strategy artefacts &amp; live ADM gate" — to deliver capability <strong>C-02 Enterprise architecture design (ADM)</strong> at ADM phase <strong>b</strong>, plateau <strong>hld</strong>, for the conveyor programme (<code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>, tranche 0). The live project row is <code>01a29282-a9f9-7212-8798-0311e8be4fc7</code>, active, version 4. The plan is <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code>; the re-baseline is <code>docs/plans/architecture/a3-remediation-plan.json</code>.</p>
+<h2 id="scope">Scope</h2>
+<p><strong>In:</strong> capability-level delivery of C-02; the mandatory artefact <code>business_capability_map</code>; the 18 declared outputs; requirement RQ-02 (Typed ADM artefacts and phase gates, D63); the seven live WBS work packages P5.M1.1–P5.M1.5, P5.M2.1 and P5.M2.2.</p>
+<p><strong>Out:</strong> no application-service, component, interface or data subject; no change to the ADM profile or the programme record outside the governed actions.</p>
+<h2 id="architecture-orientation">Architecture orientation</h2>
+<ul>
+<li><strong>Phase A (Preliminary / architecture analysis).</strong> The project brief, inception analysis and architecture analysis of the C-02 capability.</li>
+<li><strong>Phase B / HLD (this statement).</strong> The business layer catalogues, capability × stage matrix, RACI and bound views; the strategy artefacts, OUT catalogue and KPI views; the capability catalogue served from the database; the typed ADM artefacts and phase gate (D63).</li>
+<li><strong>Phases C–F.</strong> Typed artefacts for data, application and technology; the Phase D technology baseline/target and technology_standards catalogue (ARCHBIZ.4); the Phase F implementation and migration plan <code>01a2ab4e-2e80-7f56-b458-6ebe592b8ca8</code>.</li>
+<li><strong>Phase G.</strong> The compliance review records one verdict against a live delivery contract; the live record currently has neither (see <code>compliance-review.md</code>).</li>
+</ul>
+<h2 id="responsibilities">Responsibilities</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Architecture Board</td>
+<td>reviews the set; records one compliance level; approves the contract when the T9 repository is used</td>
+</tr>
+<tr>
+<td>programme-architect</td>
+<td>owns the architecture set, the artefact register and the contract</td>
+</tr>
+<tr>
+<td>programme-manager</td>
+<td>owns the WBS, baseline, registers and evidence</td>
+</tr>
+<tr>
+<td>PMO lead</td>
+<td>owns change control and the registers</td>
+</tr>
+<tr>
+<td>business-analyst</td>
+<td>owns the brief, analysis inception, user stories and acceptance criteria</td>
+</tr>
+<tr>
+<td>delivery sessions</td>
+<td>own the seven work packages and their acceptance scenarios</td>
+</tr>
+</tbody>
+</table>
+<h2 id="deliverables">Deliverables</h2>
+<p>The 18 declared outputs map to the pack documents in <code>docs/plans/ARCH-BIZ/artifact-register.md</code>: project-brief, inception-analysis, architecture-analysis, architecture-design, architecture-artifact, statement-of-architecture-work (this file), delivery-contract, compliance-review, project-wbs, project-baseline, project-registers, change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done, evidence, closure-review.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>The acceptance manifest <code>acceptance/programme/ARCH-BIZ.toml</code> binds four behavioural scenarios: ARCHBIZ.1 (business layer catalogue and matrix agree with the Phase B model), ARCHBIZ.2 (a draft or stale model binding is refused and writes no row), ARCHBIZ.3 (capability catalogue and domain vocabulary served from the database), ARCHBIZ.4 (ADM phase coverage: Phase D technology baseline/target and technology_standards catalogue). Each runs <code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh &lt;id&gt;</code>. The gate reads: the Phase B business layer is catalogued and bound to the Phase B model, the capability catalogue is served from the database, the companion architecture artefacts bind their published models, and the ADM phase coverage carries the Phase D technology baseline, target and standards.</p>
+<h2 id="contract-and-versioning">Contract and versioning</h2>
+<p>When the T9 repository is used, <code>architecture.contracts_request</code> records this statement, <code>architecture.board_decide</code> records the Board decision, and <code>architecture.contracts_approve</code> is performed by a distinct approver. The live row is draft version 1; approval is to record. The approved body is immutable; a scope change is a new version with a dated note and a change reference (<code>change-control.md</code>).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-BIZ/statement-of-architecture-work.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

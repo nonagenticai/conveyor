@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>BLOG-PROGRAMME — the conveyor-native blog programme — Compliance review · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/BLOG-PROGRAMME/compliance-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="blog-programme--the-conveyor-native-blog-programme--compliance-review">BLOG-PROGRAMME — the conveyor-native blog programme — Compliance review</h1>
+<h2 id="state-on-the-live-record-read-2026-12-28">State on the live record (read 2026-12-28)</h2>
+<p><code>architecture.reviews_list</code> returns 0 compliance reviews for <code>BLOG-PROGRAMME</code>. No compliance review has been performed, and none is claimed here. The A3 plan's compliance gate is:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Artefact</td>
+<td><code>compliance_review</code></td>
+</tr>
+<tr>
+<td>Gate</td>
+<td>the blog production seam publishes a commissioned article end to end</td>
+</tr>
+<tr>
+<td>Phase</td>
+<td>g</td>
+</tr>
+<tr>
+<td>Status</td>
+<td><code>pending-baseline (A4)</code></td>
+</tr>
+<tr>
+<td>Mandatory artefacts</td>
+<td><code>compliance_review</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-a-phase-g-review-must-find">What a Phase-G review must find</h2>
+<p>A Phase-G compliance review of the delivered architecture must confirm:</p>
+<ol type="1">
+<li>The architecture contract (<code>statement_of_intent</code> <code>01a2b65a-f579-7d31-a18e-c11e47c4026d</code>, phase g) is approved by the Architecture Board.</li>
+<li>The scope baseline for tranche 0 and requirements CON-01, RQ-08, RQ-13 is approved and frozen.</li>
+<li>The model-backed register <code>docs/architecture/blog-programme/manifest.json</code> and the 29 live typed artefact rows (14 approved) cover the mandatory <code>compliance_review</code> artefact.</li>
+<li>The T0 work packages #3879, #3880, #3881, #3882 are accepted with their scenario receipt.</li>
+</ol>
+<h2 id="gates-met-and-not-met">Gates met and not met</h2>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Acceptance manifest, scenarios and scope map</td>
+<td><strong>met</strong></td>
+<td><code>acceptance/programme/BLOG-PROGRAMME.toml</code>; 7 scenarios pass at HEAD</td>
+</tr>
+<tr>
+<td>Scenario-run receipt</td>
+<td><strong>met (receipt)</strong></td>
+<td><code>docs/evidence/rework/BLOG-PROGRAMME/scenario-runs.json</code></td>
+</tr>
+<tr>
+<td>Closure package (18 declared outputs)</td>
+<td><strong>met (draft)</strong></td>
+<td><code>docs/plans/BLOG-PROGRAMME/</code> 16 documents</td>
+</tr>
+<tr>
+<td>Capability gate</td>
+<td><strong>met</strong></td>
+<td><code>BLOG-PROGRAMME-capability-gate</code> PASS</td>
+</tr>
+<tr>
+<td>Compliance review</td>
+<td><strong>NOT met</strong></td>
+<td>0 compliance reviews on the live record</td>
+</tr>
+<tr>
+<td>Approved scope baseline</td>
+<td><strong>NOT met</strong></td>
+<td>0 baselines</td>
+</tr>
+<tr>
+<td>Approved delivery contract</td>
+<td><strong>NOT met</strong></td>
+<td>the live contract is draft, unapproved</td>
+</tr>
+<tr>
+<td>WSJF inputs</td>
+<td><strong>NOT met</strong></td>
+<td>11 WBS nodes with zero value inputs</td>
+</tr>
+<tr>
+<td>Demo credit</td>
+<td><strong>NOT met</strong></td>
+<td>no accepted deliverable</td>
+</tr>
+</tbody>
+</table>
+<h2 id="recommendation">Recommendation</h2>
+<p>Record the Phase-G compliance review only after the Architecture Board approves the contract and the scope baseline. Until then the project stays open on the record.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/BLOG-PROGRAMME/compliance-review.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-DATA — WBS, baseline, registers and change control · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-DATA/project-wbs-baseline-registers.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-data--wbs-baseline-registers-and-change-control">ARCH-DATA — WBS, baseline, registers and change control</h1>
+<p>This one document satisfies three artefact-register rows: <code>project-wbs</code>, <code>project-baseline</code> and <code>project-registers</code>. It records the live WBS and the A3 re-baselined skeleton; it asserts no approved baseline id or acceptance.</p>
+<h2 id="1-live-wbs-read-back">1. Live WBS (read back)</h2>
+<p><code>wbs.list</code> for project <code>01a29282-637c-76e6-8ce2-c2f8c39a71f4</code> returns 16 nodes, all <code>status: open</code>, WSJF inputs unscored (<code>business_value</code> 0, <code>job_size</code> 1, <code>risk_reduction</code> 0, <code>time_criticality</code> 0, <code>wsjf</code> 0.0).</p>
+<p><strong>Phases (9):</strong> <code>01a2b630-e0a6-7dd1-b079-6556f482f641</code> preliminary; <code>01a2b630-e0c0-7909-9f9c-b355fecf3bd4</code> a; <code>01a2b630-e0dc-784a-8166-236a0564a34c</code> b; <code>01a2b630-e0f7-74d9-87ce-864561d8a900</code> c; <code>01a2b630-e111-7398-a9be-92763d604aac</code> d; <code>01a2b630-e12b-706e-8747-89e153319b97</code> e; <code>01a2b630-e144-793c-8c47-9477d6947b5d</code> f; <code>01a2b630-e15d-7e42-b18b-22ba7d879014</code> g; <code>01a2b630-e177-7294-bbb7-df0520b1fb17</code> h.</p>
+<p><strong>Milestones (2):</strong> <code>01a29284-5131-7813-a75e-aaac584b8498</code> — M1 — Capability catalogue and data truth live (#3147, #3117, #3150); <code>01a29284-78d2-73d6-b727-2a622a92045f</code> — M2 — Strategy anchors and legacy contract convergence (#3159, #3165).</p>
+<p><strong>Work packages (5):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Node id</th>
+<th>WP</th>
+<th>Unit</th>
+<th>Wave</th>
+<th>Issue</th>
+<th>Title</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a29285-c3d5-7bb4-bd5c-80ade6d877a4</code></td>
+<td>P3.M1.1</td>
+<td>C-U1</td>
+<td>1</td>
+<td>#3147</td>
+<td>domain vocabulary 9→7 and DB-truth 21-capability catalogue (0232)</td>
+</tr>
+<tr>
+<td><code>01a29285-cd84-7454-a61c-e1862ba04dd7</code></td>
+<td>P3.M1.2</td>
+<td>DB-TRUTH</td>
+<td>1</td>
+<td>#3117</td>
+<td>database-is-the-truth refactor, trace meta column, drop business_capability</td>
+</tr>
+<tr>
+<td><code>01a29285-d715-7adf-8335-b14811d6fd6d</code></td>
+<td>P3.M1.3</td>
+<td>C-U0</td>
+<td>2</td>
+<td>#3150</td>
+<td>capability definition reconciliation docs, SPEC §8.2/D79, framework map re-point</td>
+</tr>
+<tr>
+<td><code>01a29285-e0cc-769d-b293-afe50696f170</code></td>
+<td>P3.M2.1</td>
+<td>C-U4</td>
+<td>2</td>
+<td>#3159</td>
+<td>0226 join anchors, strict campaign.create and campaign.get|list</td>
+</tr>
+<tr>
+<td><code>01a29285-ea4c-785b-9895-03addbc3d138</code></td>
+<td>P3.M2.2</td>
+<td>DU4</td>
+<td>4</td>
+<td>#3165</td>
+<td>contract migration 0228 drop business_capability</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-a3-re-baselined-wbs-skeleton-and-tracked-work-package-anchors">2. A3 re-baselined WBS skeleton and tracked work-package anchors</h2>
+<p><code>docs/plans/architecture/a3-remediation-plan.json</code> (measured 2026-12-27) carries the re-baselined ARCH-DATA skeleton: 2 phases, 5 work packages and 1 deliverable <code>13af8357-c5cb-5701-b0c5-b7235a466da5</code> (18 outputs). The five GitHub work-package anchor issues are all OPEN and labelled <code>work-package</code>, <code>ARCH-DATA</code> and <code>wp:&lt;uuid&gt;</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Anchor</th>
+<th>WP</th>
+<th>Skeleton node id</th>
+<th>Requirement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#3863</td>
+<td>WP0 — architecture contract and scope baseline</td>
+<td><code>1836d29b-7d81-5ad6-8ba6-e1a16bbdaded</code></td>
+<td>CON-05</td>
+</tr>
+<tr>
+<td>#3864</td>
+<td>WP1 — Tenant provisioning outside conveyor (CON-05)</td>
+<td><code>02dad2e7-fabe-58f9-91e9-58fa3b59842b</code></td>
+<td>CON-05</td>
+</tr>
+<tr>
+<td>#3865</td>
+<td>WP2 — One service = one database = one database user (CON-07)</td>
+<td><code>e82596a8-89aa-5e6e-badd-ffc4e30465b7</code></td>
+<td>CON-07</td>
+</tr>
+<tr>
+<td>#3866</td>
+<td>WP3 — Tenant policy rows over code (RQ-10)</td>
+<td><code>195a158a-bec8-5a58-bb4b-8bb57b78bbd6</code></td>
+<td>RQ-10</td>
+</tr>
+<tr>
+<td>#3867</td>
+<td>WP4 — Tenant isolation structural (RQ-14)</td>
+<td><code>004a6bf0-9401-5193-81e5-c2bd4757830c</code></td>
+<td>RQ-14</td>
+</tr>
+</tbody>
+</table>
+<p>Skeleton phases: <code>93be593b-cb6c-51d4-adf9-88abd4933e99</code> (architecture and contract) and <code>432d7fd3-7a8b-5c4d-9f17-98f173ce64e7</code> (delivery and closure). The skeleton's scenarios field still names the 31 prior <code>ARCH-CU*</code> ids; the canonical manifest uses <code>ARCHDATA.1</code>–<code>ARCHDATA.5</code>.</p>
+<h2 id="3-baseline">3. Baseline</h2>
+<p><strong>No approved scope baseline exists.</strong> <code>pm.get</code> returns <code>baselines: []</code>, <code>charter_asset_id: null</code>, <code>gates: []</code>. The A3 re-baseline (CR-A4-01) is prepared and unsigned (<code>docs/plans/architecture/a4-acceptance-dossier.md</code> §4). Owner decision <code>OD-27</code> (2026-12-27) confirms the five ARCH-* projects in tranche 0.</p>
+<p><strong>In scope (draft):</strong> C-22 capability-level delivery — data architecture review and roadmap, capability catalogue and domain vocabulary, database-is-the-truth refactor, strategy/campaign anchors, <code>business_capability</code> drop, tenant provisioning, governance rows, structural tenant isolation, and the mandatory <code>data_entity_catalog</code>.</p>
+<p><strong>Out of scope:</strong> application-service, component, interface and data-subject ownership; any second store; replacement of the record database.</p>
+<h2 id="4-registers">4. Registers</h2>
+<p><strong>Dependencies (from live WBS <code>meta.dependencies</code>):</strong> P3.M2.1 (#3159) is blocked-by #3148, #3147 and #3151, related #3100 and #3117. The A3 plan records typed <code>needs</code> edges; no WBS dependency row is created live (A4 recording-plan gap <code>surface-wbs-dependency</code>).</p>
+<p><strong>Risks (from the review's findings):</strong> <code>DA-R01</code> metadata gaps, <code>DA-R02</code> lineage prose-only, <code>DA-R03</code> governance absent, <code>DA-R04</code> no master-data register, <code>DA-R05</code> external stores uncatalogued, <code>DA-R06</code> doc drift, <code>DA-R07</code> no data-management target, <code>DA-R08</code> lifecycle/retention heuristic, <code>DA-R09</code> indirect served-record provenance, <code>DA-R10</code> no data-quality/incident route.</p>
+<p><strong>Issues:</strong> the five work-package anchors #3863–#3867 are open; the A4 recording plan records engine-surface gaps (<code>registry-tranches-reopen</code>, <code>surface-authorise-planned-genesis</code>, <code>surface-wbs-dependency</code>, <code>prerequisite-charter-gate</code>, <code>prerequisite-work-package-card</code>, <code>prerequisite-approval-distinct</code>, <code>prerequisite-tranche-change-ref</code>).</p>
+<p><strong>Assumptions:</strong> Postgres 19 forward-only migrations; one service = one database = one database user; unversioned API routes; the database is the truth.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-DATA/project-wbs-baseline-registers.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

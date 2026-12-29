@@ -1,0 +1,3390 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>In-flight work lineage map — 2026-12-27 (ADR 0043) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/lineage/in-flight-map-2026-12-27.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="in-flight-work-lineage-map--2026-12-27-adr-0043">In-flight work lineage map — 2026-12-27 (ADR 0043)</h1>
+<p>Generated from <code>docs/evidence/lineage/in-flight-snapshot-2026-12-27.json</code> (collected <strong>2026-12-27T06:06:07Z</strong>, <code>main@fd5d04e09b22</code>) and the A3 plan <code>docs/plans/architecture/a3-remediation-plan.json</code> (sha256 <code>4c996b990fdd…</code>).</p>
+<p>Effective date of the work-package identity: <code>2026-12-27T00:00:00Z</code>; window 48 h; stale threshold 24 h. The map is deterministic from the snapshot (<code>python3 scripts/ci/in_flight_map.py --check</code>); it mutates no GitHub object.</p>
+<h2 id="key-numbers">Key numbers</h2>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th style="text-align: right;">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A3 projects / tranches / work packages</td>
+<td style="text-align: right;">86 / 14 / 321</td>
+</tr>
+<tr>
+<td>A3 work packages anchored</td>
+<td style="text-align: right;"><strong>289</strong> of 321 (289 anchor issues, 289 compliant, 0 unlinked)</td>
+</tr>
+<tr>
+<td>A3 typed needs edges (project / WBS)</td>
+<td style="text-align: right;">203 / 3155</td>
+</tr>
+<tr>
+<td>Pending A3 owner decisions</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>Open PRs</td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr>
+<td>Open unit issues in scope (claimed: 25, created in window: 21)</td>
+<td style="text-align: right;">26 of 126 open units</td>
+</tr>
+<tr>
+<td>Remote branches (total / in window / branch items)</td>
+<td style="text-align: right;">121 / 57 / 113</td>
+</tr>
+<tr>
+<td>Local worktrees (total / in-repo / local-only branches)</td>
+<td style="text-align: right;">84 / 73 / 9</td>
+</tr>
+<tr>
+<td>Rescue archive branches excluded</td>
+<td style="text-align: right;">234</td>
+</tr>
+<tr>
+<td><strong>Items mapped</strong> (PR 8 · issue 26 · branch 122)</td>
+<td style="text-align: right;"><strong>156</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="dispositions-compliance-and-resolution">Dispositions, compliance and resolution</h3>
+<p>| Disposition | Count | | Compliance | Count | | Resolution | matched / ambiguous / unmatched | |---|---:|---|---|---:|---|---| | <code>in_flight_wp_pr</code> | 44 | | <code>compliant</code> | 19 | | project | 110 / 2 / 44 | | <code>task_issue</code> | 1 | | <code>grandfathered</code> | 134 | | work package | 0 / 0 / 156 | | <code>superseded</code> | 89 | | <code>non_compliant</code> | 3 | | | | | <code>non_programme</code> | 18 | | | | | | | | <code>needs_owner</code> | 4 | | | | | | |</p>
+<h3 id="explicit-lists">Explicit lists</h3>
+<table>
+<thead>
+<tr>
+<th>List</th>
+<th style="text-align: right;">Count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>(a) PRs to reterm/relabel as work-package PRs</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr>
+<td>(b) issues needing an anchor or rework</td>
+<td style="text-align: right;">26</td>
+</tr>
+<tr>
+<td>(c) duplicate work-package / lane groups</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td>(d) stale/superseded lanes and claims</td>
+<td style="text-align: right;">89</td>
+</tr>
+<tr>
+<td>(e) unmatched items needing an owner decision</td>
+<td style="text-align: right;">49</td>
+</tr>
+</tbody>
+</table>
+<h3 id="gap-histogram">Gap histogram</h3>
+<table>
+<thead>
+<tr>
+<th>Gap</th>
+<th style="text-align: right;">Items</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>stale_branch_after_merge</code></td>
+<td style="text-align: right;">64</td>
+</tr>
+<tr>
+<td><code>work_package_unassigned</code></td>
+<td style="text-align: right;">59</td>
+</tr>
+<tr>
+<td><code>legacy_branch_name</code></td>
+<td style="text-align: right;">55</td>
+</tr>
+<tr>
+<td><code>no_wp_label</code></td>
+<td style="text-align: right;">33</td>
+</tr>
+<tr>
+<td><code>worktree_after_merge</code></td>
+<td style="text-align: right;">32</td>
+</tr>
+<tr>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">21</td>
+</tr>
+<tr>
+<td><code>issue_not_ready</code></td>
+<td style="text-align: right;">12</td>
+</tr>
+<tr>
+<td><code>local_only_branch</code></td>
+<td style="text-align: right;">8</td>
+</tr>
+<tr>
+<td><code>missing_milestone</code></td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td><code>claimed_without_branch</code></td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><code>milestone_mismatch</code></td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><code>programme_tranche_mismatch</code></td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><code>stale_claim_without_branch</code></td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td><code>branch_no_linked_issue</code></td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td><code>multi_project_batch</code></td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td><code>pr_closes_already_closed_issue</code></td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td><code>pr_closes_issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td><code>project_labels_conflict</code></td>
+<td style="text-align: right;">1</td>
+</tr>
+</tbody>
+</table>
+<h2 id="work-package-anchors-adr-0043">Work-package anchors (ADR 0043)</h2>
+<ul>
+<li>Anchor issues in the snapshot: <strong>289</strong>; attached to an A3 work package: <strong>289</strong> of 321; compliant (label <code>work-package</code> + one valid <code>wp:&lt;uuid&gt;</code> + project key + milestone <code>T&lt;tranche&gt;</code>): <strong>289</strong>.</li>
+<li>Work packages with no anchor issue (32): c8eaedea BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, 35fcc6f3 BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, 25b87376 OPENPLANNER-V2-DEMO-PACKAGE-ASSE, e2057f8d OPENPLANNER-V2-DEMO-PACKAGE-ASSE, bb827093 OPENPLANNER-V2-DEMO-PACKAGE-ASSE, a4ce6467 OPENPLANNER-V2-DEMO-PACKAGE-ASSE, e4069ae1 PROCESS-FLOW-PROBE-2026-12-24, 12f66bbe PROCESS-FLOW-PROBE-2026-12-24, 011f183b PROCESS-FLOW-PROBE-2026-12-24, 80fc50de PROCESS-FLOW-PROBE-2026-12-24, 23853636 PROMPT-PARTS, 990f74ee PROMPT-PARTS, 7386d18a PROMPT-PARTS, 54bb221f PROMPT-PARTS, 2cce8537 REMED, 84139457 REMED, 57785091 REMED, f4bf0a0d REMED, 43873513 REMED, 73b28e9b REMED, 1327bfd7 REMED, f7daa35f REMED, a1fbd666 REMED, c6b5e8f5 REMED, 0f0df3f4 REMED, eba21c6b RESEARCH, 25d8d84d RESEARCH, 78491f8b S06a, 8843dfdd S06a, 1464a8c0 S06a, f55ab18b S06a, d42e5e72 S06a</li>
+</ul>
+<h2 id="live-record-drift">Live record drift</h2>
+<ul>
+<li>Target: A3 plan — 86 projects, 14 tranches, 321 work packages.</li>
+<li>Committed record (the one the live hierarchy gate reads): 83 projects, 18 tranches, 54 work packages.</li>
+<li>Projects whose live tranche differs from the A3 tranche: <strong>28</strong>; projects only in the live record: 0.</li>
+<li>the committed programme record the live hierarchy gate reads still carries the pre-A3 83 projects / 18 tranches / 54 work packages; the A3 re-baseline (80 projects / 14 tranches / 294 work packages) is not yet recorded (A4 owner acceptance unsigned).</li>
+</ul>
+<h2 id="a-prs-that-should-be-retermed--relabelled-as-work-package-prs">(a) PRs that should be retermed / relabelled as work-package PRs</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">PR</th>
+<th>Branch</th>
+<th>Project</th>
+<th style="text-align: right;">Tranche</th>
+<th>WP</th>
+<th>Disposition</th>
+<th>Closes</th>
+<th>Gaps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">#3822</td>
+<td><code>issue/3817-live-refresh-2026-12-26</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>3817</td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3824</td>
+<td><code>issue/3723-wave2-acceptance-truth</code></td>
+<td>—</td>
+<td style="text-align: right;">—</td>
+<td>—</td>
+<td><code>needs_owner</code></td>
+<td>3654,3721,3723,3724,3725,3731,3733,3734,3737,3831</td>
+<td>legacy_branch_name, multi_project_batch, no_wp_label, pr_closes_already_closed_issue, pr_closes_issue_closed_by_merged_pr, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3837</td>
+<td><code>issue/3832-work-package-ci-budget</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>3832</td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3841</td>
+<td><code>issue/3835-work-package-lineage-record</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>3835</td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3845</td>
+<td><code>issue/3840-u2-post-reset-ledgers</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>3840</td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3846</td>
+<td><code>issue/3842-live-registry-pagination-budget</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>3842</td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3847</td>
+<td><code>issue/3834-work-package-lineage</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>3834</td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>#3822</strong> — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>).</li>
+<li><strong>#3824</strong> — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>); keep the work-package PR closing the anchor plus the nested task issues.</li>
+<li><strong>#3837</strong> — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>).</li>
+<li><strong>#3841</strong> — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>).</li>
+<li><strong>#3845</strong> — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>).</li>
+<li><strong>#3846</strong> — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>).</li>
+<li><strong>#3847</strong> — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>).</li>
+</ul>
+<h2 id="b-issues-needing-an-anchor-or-rework">(b) Issues needing an anchor or rework</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Issue</th>
+<th>State</th>
+<th>Project</th>
+<th style="text-align: right;">Tranche</th>
+<th>Disposition</th>
+<th>Gaps</th>
+<th>Recommended actions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">#1163</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#2997</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>superseded</code></td>
+<td>claimed_without_branch, no_wp_label, stale_claim_without_branch, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; resume the claim with a…</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3067</td>
+<td>claimed</td>
+<td>T17</td>
+<td style="text-align: right;">5</td>
+<td><code>superseded</code></td>
+<td>claimed_without_branch, milestone_mismatch, no_wp_label, programme_tranche_mismatch, stale_claim_without_branch, work_package_unassigned</td>
+<td>assign an A3 work package of project T17 from candidates (3 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; set milestone T5 (was …</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3069</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>superseded</code></td>
+<td>claimed_without_branch, no_wp_label, stale_claim_without_branch, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; resume the claim with a…</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3350</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3736</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; rework the body to the …</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3766</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>legacy_branch_name, missing_milestone, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; set milestone T0</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3767</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>legacy_branch_name, missing_milestone, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; set milestone T0</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3769</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>legacy_branch_name, missing_milestone, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; set milestone T0</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3770</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>legacy_branch_name, missing_milestone, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; set milestone T0</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3771</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>legacy_branch_name, missing_milestone, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; set milestone T0</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3772</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>legacy_branch_name, missing_milestone, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; set milestone T0</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3817</td>
+<td>needs-human</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3831</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>task_issue</code></td>
+<td>issue_not_ready, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; rework the body to the …</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3832</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; rework the body to the …</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3834</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; rework the body to the …</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3835</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; rework the body to the …</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3840</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3842</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; rework the body to the …</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3843</td>
+<td>claimed</td>
+<td>BLOG-PROGRAMME</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>issue_not_ready, legacy_branch_name, milestone_mismatch, no_wp_label, programme_tranche_mismatch, work_package_unassigned</td>
+<td>assign an A3 work package of project BLOG-PROGRAMME from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; set milesto…</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3844</td>
+<td>claimed</td>
+<td>BLOG-PROGRAMME</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>issue_not_ready, legacy_branch_name, milestone_mismatch, no_wp_label, programme_tranche_mismatch, project_labels_conflict, work_package_unassigned</td>
+<td>drop the legacy tranche-style project label (candidates: T15, BLOG-PROGRAMME; resolved BLOG-PROGRAMME); assign an A3 work package of project BLOG-PROGRAMME fro…</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3848</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; rework the body to the …</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3849</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; rework the body to the …</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3850</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3851</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; rework the body to the …</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3852</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td><code>in_flight_wp_pr</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+<td>assign an A3 work package of project T0 from candidates (4 listed) or record a new WP; add the wp:<uuid> label once the WP is assigned; rework the body to the …</td>
+</tr>
+</tbody>
+</table>
+<h2 id="c-duplicate-work-package--lane-groups">(c) Duplicate work-package / lane groups</h2>
+<ul>
+<li><strong>branch_contains_open_lane</strong> — 6 active branches/PRs carry the same commits (one branch tip is an ancestor of the other)
+<ul>
+<li><code>branch:issue/3766-agent-plan-round</code> (branch 3766, branch <code>issue/3766-agent-plan-round</code>, <code>in_flight_wp_pr</code>)</li>
+<li><code>branch:issue/3767-agui-reasoning</code> (branch 3767, branch <code>issue/3767-agui-reasoning</code>, <code>in_flight_wp_pr</code>)</li>
+<li><code>branch:issue/3769-router-judge</code> (branch 3769, branch <code>issue/3769-router-judge</code>, <code>in_flight_wp_pr</code>)</li>
+<li><code>branch:issue/3770-portfolio-truthful</code> (branch 3770, branch <code>issue/3770-portfolio-truthful</code>, <code>in_flight_wp_pr</code>)</li>
+<li><code>branch:issue/3771-media-promotion</code> (branch 3771, branch <code>issue/3771-media-promotion</code>, <code>in_flight_wp_pr</code>)</li>
+<li><code>branch:issue/3772-slot-sync-replay</code> (branch 3772, branch <code>issue/3772-slot-sync-replay</code>, <code>in_flight_wp_pr</code>)</li>
+</ul></li>
+<li><strong>branch_reused_by_multiple_prs</strong> — PR #3824 reuses branch issue/3723-wave2-acceptance-truth that already carried PR(s) [3727]
+<ul>
+<li><code>pr:3824</code> (pr 3824, branch <code>issue/3723-wave2-acceptance-truth</code>, <code>needs_owner</code>)</li>
+</ul></li>
+<li><strong>pr_overlaps_closed_issue_delivery</strong> — PR #3824 closes 9 issue(s) already closed by a merged PR: #3654 (PR 3780), #3721 (PR 3780), #3723 (PR 3780), #3724 (PR 3780), #3725 (PR 3780), #3731 (PR 3780), #3733 (PR 3780), #3734 (PR 3780), #3737 (PR 3780)
+<ul>
+<li><code>pr:3824</code> (pr 3824, branch <code>issue/3723-wave2-acceptance-truth</code>, <code>needs_owner</code>)</li>
+</ul></li>
+</ul>
+<h2 id="d-stale--superseded-lanes-and-claims">(d) Stale / superseded lanes and claims</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Kind</th>
+<th>Branch / issue</th>
+<th style="text-align: right;">Remote</th>
+<th>Reason</th>
+<th style="text-align: right;">Age h</th>
+<th style="text-align: right;">Ahead</th>
+<th>Worktree</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>issue:2997</code></td>
+<td>issue</td>
+<td>#2997</td>
+<td style="text-align: right;">—</td>
+<td><code>stale_claim_without_branch</code></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>issue:3067</code></td>
+<td>issue</td>
+<td>#3067</td>
+<td style="text-align: right;">—</td>
+<td><code>stale_claim_without_branch</code></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>issue:3069</code></td>
+<td>issue</td>
+<td>#3069</td>
+<td style="text-align: right;">—</td>
+<td><code>stale_claim_without_branch</code></td>
+<td style="text-align: right;">—</td>
+<td style="text-align: right;">—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>branch:batch/evidence-temp</code></td>
+<td>branch</td>
+<td><code>batch/evidence-temp</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">105.09</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:batch/evidence-temp2</code></td>
+<td>branch</td>
+<td><code>batch/evidence-temp2</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">103.93</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:batch/evidence-temp3</code></td>
+<td>branch</td>
+<td><code>batch/evidence-temp3</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">104.34</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:fix/gate-affected-fail-fast</code></td>
+<td>branch</td>
+<td><code>fix/gate-affected-fail-fast</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">152.16</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:issue/2214-exemption-fixtures-reaudit</code></td>
+<td>branch</td>
+<td><code>issue/2214-exemption-fixtures-reaudit</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">29.57</td>
+<td style="text-align: right;">2</td>
+<td>.worktrees/issue-2214</td>
+</tr>
+<tr>
+<td><code>branch:issue/2221-redis-bus-spec-reaudit</code></td>
+<td>branch</td>
+<td><code>issue/2221-redis-bus-spec-reaudit</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">29.55</td>
+<td style="text-align: right;">2</td>
+<td>.worktrees/issue-2221</td>
+</tr>
+<tr>
+<td><code>branch:issue/2227-rwg-report-reaudit</code></td>
+<td>branch</td>
+<td><code>issue/2227-rwg-report-reaudit</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">29.52</td>
+<td style="text-align: right;">2</td>
+<td>.worktrees/issue-2227</td>
+</tr>
+<tr>
+<td><code>branch:issue/2235-receipt-spec-reaudit</code></td>
+<td>branch</td>
+<td><code>issue/2235-receipt-spec-reaudit</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">29.5</td>
+<td style="text-align: right;">2</td>
+<td>.worktrees/issue-2235</td>
+</tr>
+<tr>
+<td><code>branch:issue/2240-rwg2-report-reaudit</code></td>
+<td>branch</td>
+<td><code>issue/2240-rwg2-report-reaudit</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">23.88</td>
+<td style="text-align: right;">2</td>
+<td>.worktrees/issue-2240</td>
+</tr>
+<tr>
+<td><code>branch:issue/2241-s13-plan-spec-reaudit</code></td>
+<td>branch</td>
+<td><code>issue/2241-s13-plan-spec-reaudit</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">23.85</td>
+<td style="text-align: right;">2</td>
+<td>.worktrees/issue-2241</td>
+</tr>
+<tr>
+<td><code>branch:issue/2244-t12-evidence-reaudit</code></td>
+<td>branch</td>
+<td><code>issue/2244-t12-evidence-reaudit</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">23.83</td>
+<td style="text-align: right;">2</td>
+<td>.worktrees/issue-2244</td>
+</tr>
+<tr>
+<td><code>branch:issue/2345-voices-toolkit-reaudit</code></td>
+<td>branch</td>
+<td><code>issue/2345-voices-toolkit-reaudit</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">23.82</td>
+<td style="text-align: right;">2</td>
+<td>.worktrees/issue-2345</td>
+</tr>
+<tr>
+<td><code>branch:issue/3146-pf1-v5-principles</code></td>
+<td>branch</td>
+<td><code>issue/3146-pf1-v5-principles</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">127.27</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:issue/3147-capability-domains</code></td>
+<td>branch</td>
+<td><code>issue/3147-capability-domains</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">130.89</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:issue/3177-github-channel-sync</code></td>
+<td>branch</td>
+<td><code>issue/3177-github-channel-sync</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">130.38</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:issue/3179-development-surfaces</code></td>
+<td>branch</td>
+<td><code>issue/3179-development-surfaces</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">130.62</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:issue/3187-toolkit-catalogue-receipts</code></td>
+<td>branch</td>
+<td><code>issue/3187-toolkit-catalogue-receipts</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">132.46</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:issue/3189-t18-l2-programme-view</code></td>
+<td>branch</td>
+<td><code>issue/3189-t18-l2-programme-view</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">138.73</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:issue/3190-t18-record-reconciliation</code></td>
+<td>branch</td>
+<td><code>issue/3190-t18-record-reconciliation</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">141.96</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:issue/3191-t20-walk-organisation-view-preset</code></td>
+<td>branch</td>
+<td><code>issue/3191-t20-walk-organisation-view-preset</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">141.78</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:issue/3192-t20-record-reconciliation</code></td>
+<td>branch</td>
+<td><code>issue/3192-t20-record-reconciliation</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">130.42</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:issue/3334-contract-drop</code></td>
+<td>branch</td>
+<td><code>issue/3334-contract-drop</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">109.73</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:issue/3352-bash32-test-fixes</code></td>
+<td>branch</td>
+<td><code>issue/3352-bash32-test-fixes</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">118.73</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:issue/3443-jeveration-price</code></td>
+<td>branch</td>
+<td><code>issue/3443-jeveration-price</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_no_merged_pr</code></td>
+<td style="text-align: right;">104.86</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:issue/3650-publish-fetch-depth</code></td>
+<td>branch</td>
+<td><code>issue/3650-publish-fetch-depth</code></td>
+<td style="text-align: right;">False</td>
+<td><code>local_worktree_issue_closed</code></td>
+<td style="text-align: right;">45.09</td>
+<td style="text-align: right;">—</td>
+<td>.worktrees/issue-3650-publish-fetch-dep…</td>
+</tr>
+<tr>
+<td><code>branch:issue/3653-b023-review-target-citation-manifest</code></td>
+<td>branch</td>
+<td><code>issue/3653-b023-review-target-citation-manifest</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">23.1</td>
+<td style="text-align: right;">4</td>
+<td>.worktrees/issue-3653</td>
+</tr>
+<tr>
+<td><code>branch:issue/3654-t10-safet-tranches-15-17</code></td>
+<td>branch</td>
+<td><code>issue/3654-t10-safet-tranches-15-17</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">31.44</td>
+<td style="text-align: right;">6</td>
+<td>.worktrees/issue-3654</td>
+</tr>
+<tr>
+<td><code>branch:issue/3655-tenant-services-followups-3</code></td>
+<td>branch</td>
+<td><code>issue/3655-tenant-services-followups-3</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">22.55</td>
+<td style="text-align: right;">645</td>
+<td>.worktrees/issue-3655</td>
+</tr>
+<tr>
+<td><code>branch:issue/3665-bevy-game-architecture</code></td>
+<td>branch</td>
+<td><code>issue/3665-bevy-game-architecture</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">24.6</td>
+<td style="text-align: right;">6</td>
+<td>.worktrees/issue-3665-bevy-game-archite…</td>
+</tr>
+<tr>
+<td><code>branch:issue/3672-bevy-game-programme</code></td>
+<td>branch</td>
+<td><code>issue/3672-bevy-game-programme</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">24.59</td>
+<td style="text-align: right;">6</td>
+<td>.worktrees/issue-3672-bevy-game-program…</td>
+</tr>
+<tr>
+<td><code>branch:issue/3675-bevy-game-council</code></td>
+<td>branch</td>
+<td><code>issue/3675-bevy-game-council</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">24.68</td>
+<td style="text-align: right;">5</td>
+<td>.worktrees/issue-3675-bevy-game-council</td>
+</tr>
+<tr>
+<td><code>branch:issue/3676-bevy-game-kanban</code></td>
+<td>branch</td>
+<td><code>issue/3676-bevy-game-kanban</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">24.59</td>
+<td style="text-align: right;">7</td>
+<td>.worktrees/issue-3676-bevy-game-kanban</td>
+</tr>
+<tr>
+<td><code>branch:issue/3677-bevy-game-project-wall</code></td>
+<td>branch</td>
+<td><code>issue/3677-bevy-game-project-wall</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">24.59</td>
+<td style="text-align: right;">5</td>
+<td>.worktrees/issue-3677-bevy-game-project…</td>
+</tr>
+<tr>
+<td><code>branch:issue/3681-bevy-game-staffing-contract</code></td>
+<td>branch</td>
+<td><code>issue/3681-bevy-game-staffing-contract</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">24.59</td>
+<td style="text-align: right;">5</td>
+<td>.worktrees/issue-3681-bevy-game-staffin…</td>
+</tr>
+<tr>
+<td><code>branch:issue/3682-bevy-game-strategy-contract</code></td>
+<td>branch</td>
+<td><code>issue/3682-bevy-game-strategy-contract</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">24.59</td>
+<td style="text-align: right;">5</td>
+<td>.worktrees/issue-3682-bevy-game-strateg…</td>
+</tr>
+<tr>
+<td><code>branch:issue/3683-bevy-game-runtime</code></td>
+<td>branch</td>
+<td><code>issue/3683-bevy-game-runtime</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">24.59</td>
+<td style="text-align: right;">8</td>
+<td>.worktrees/issue-3683-bevy-game-runtime</td>
+</tr>
+<tr>
+<td><code>branch:issue/3721-programme-remediation-decision</code></td>
+<td>branch</td>
+<td><code>issue/3721-programme-remediation-decision</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">36.06</td>
+<td style="text-align: right;">2</td>
+<td>.worktrees/issue-3721</td>
+</tr>
+<tr>
+<td><code>branch:issue/3728-tranche-reopen</code></td>
+<td>branch</td>
+<td><code>issue/3728-tranche-reopen</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">22.43</td>
+<td style="text-align: right;">21</td>
+<td>.worktrees/issue-3728</td>
+</tr>
+<tr>
+<td><code>branch:issue/3731-conformance-baseline-acceptance</code></td>
+<td>branch</td>
+<td><code>issue/3731-conformance-baseline-acceptance</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">32.63</td>
+<td style="text-align: right;">4</td>
+<td>.worktrees/issue-3731</td>
+</tr>
+<tr>
+<td><code>branch:issue/3733-verify-project-behavioural-checks</code></td>
+<td>branch</td>
+<td><code>issue/3733-verify-project-behavioural-checks</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">22.77</td>
+<td style="text-align: right;">4</td>
+<td>.worktrees/issue-3733</td>
+</tr>
+<tr>
+<td><code>branch:issue/3734-tranche-exit-gate</code></td>
+<td>branch</td>
+<td><code>issue/3734-tranche-exit-gate</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">22.75</td>
+<td style="text-align: right;">6</td>
+<td>.worktrees/issue-3734</td>
+</tr>
+<tr>
+<td><code>branch:issue/3735-studio-progress-completion</code></td>
+<td>branch</td>
+<td><code>issue/3735-studio-progress-completion</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">31.41</td>
+<td style="text-align: right;">8</td>
+<td>.worktrees/issue-3735</td>
+</tr>
+<tr>
+<td><code>branch:issue/3737-claims-proof</code></td>
+<td>branch</td>
+<td><code>issue/3737-claims-proof</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">27.01</td>
+<td style="text-align: right;">7</td>
+<td>.worktrees/issue-3737</td>
+</tr>
+<tr>
+<td><code>branch:issue/3763-licences-python-terms</code></td>
+<td>branch</td>
+<td><code>issue/3763-licences-python-terms</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">23.92</td>
+<td style="text-align: right;">9</td>
+<td>.worktrees/issue-3763</td>
+</tr>
+<tr>
+<td><code>branch:issue/3775-registry-refresh-age</code></td>
+<td>branch</td>
+<td><code>issue/3775-registry-refresh-age</code></td>
+<td style="text-align: right;">False</td>
+<td><code>local_worktree_issue_closed</code></td>
+<td style="text-align: right;">23.11</td>
+<td style="text-align: right;">—</td>
+<td>.worktrees/issue-3775-registry-refresh-…</td>
+</tr>
+<tr>
+<td><code>branch:issue/3828-scenario-files-binding</code></td>
+<td>branch</td>
+<td><code>issue/3828-scenario-files-binding</code></td>
+<td style="text-align: right;">False</td>
+<td><code>local_worktree_issue_closed</code></td>
+<td style="text-align: right;">7.72</td>
+<td style="text-align: right;">—</td>
+<td>.worktrees/issue-3828</td>
+</tr>
+<tr>
+<td><code>branch:issue/3830-project-board</code></td>
+<td>branch</td>
+<td><code>issue/3830-project-board</code></td>
+<td style="text-align: right;">False</td>
+<td><code>local_worktree_issue_closed</code></td>
+<td style="text-align: right;">7.17</td>
+<td style="text-align: right;">—</td>
+<td>.worktrees/issue-3830</td>
+</tr>
+<tr>
+<td><code>branch:issue/3833-wp-backfill</code></td>
+<td>branch</td>
+<td><code>issue/3833-wp-backfill</code></td>
+<td style="text-align: right;">False</td>
+<td><code>local_worktree_issue_closed</code></td>
+<td style="text-align: right;">6.97</td>
+<td style="text-align: right;">—</td>
+<td>.worktrees/issue-3833</td>
+</tr>
+<tr>
+<td><code>branch:lane/conversation-store</code></td>
+<td>branch</td>
+<td><code>lane/conversation-store</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">307.97</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:lane/image-broker-timeout</code></td>
+<td>branch</td>
+<td><code>lane/image-broker-timeout</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">86.02</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:lane/prompt-management-followup</code></td>
+<td>branch</td>
+<td><code>lane/prompt-management-followup</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">111.66</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:lane/self-development</code></td>
+<td>branch</td>
+<td><code>lane/self-development</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">87.71</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:lane/site-plan</code></td>
+<td>branch</td>
+<td><code>lane/site-plan</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">324.67</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:lane/spec-v2-wave2</code></td>
+<td>branch</td>
+<td><code>lane/spec-v2-wave2</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">139.23</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:local/long-lived</code></td>
+<td>branch</td>
+<td><code>local/long-lived</code></td>
+<td style="text-align: right;">False</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">50.63</td>
+<td style="text-align: right;">—</td>
+<td>.worktrees/long-lived</td>
+</tr>
+<tr>
+<td><code>branch:repair/registry-3640</code></td>
+<td>branch</td>
+<td><code>repair/registry-3640</code></td>
+<td style="text-align: right;">False</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">44.76</td>
+<td style="text-align: right;">—</td>
+<td>.worktrees/pr-3640-registry-fix</td>
+</tr>
+<tr>
+<td><code>branch:slice/2711-f1</code></td>
+<td>branch</td>
+<td><code>slice/2711-f1</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">282.17</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/2711-f10</code></td>
+<td>branch</td>
+<td><code>slice/2711-f10</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">282.15</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/2711-f2</code></td>
+<td>branch</td>
+<td><code>slice/2711-f2</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">282.48</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/2711-f3</code></td>
+<td>branch</td>
+<td><code>slice/2711-f3</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">282.51</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/2711-f4</code></td>
+<td>branch</td>
+<td><code>slice/2711-f4</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">281.01</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/2711-f5</code></td>
+<td>branch</td>
+<td><code>slice/2711-f5</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">280.83</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/2711-f6</code></td>
+<td>branch</td>
+<td><code>slice/2711-f6</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">282.45</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/2711-f7</code></td>
+<td>branch</td>
+<td><code>slice/2711-f7</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">281.33</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/2711-f8</code></td>
+<td>branch</td>
+<td><code>slice/2711-f8</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">282.39</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/2711-f9</code></td>
+<td>branch</td>
+<td><code>slice/2711-f9</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">281.17</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/3723-wave2-proof-bb99</code></td>
+<td>branch</td>
+<td><code>slice/3723-wave2-proof-bb99</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">14.5</td>
+<td style="text-align: right;">698</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/claude-ci-consumer/part1</code></td>
+<td>branch</td>
+<td><code>slice/claude-ci-consumer/part1</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">254.74</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/denialfloor-mut</code></td>
+<td>branch</td>
+<td><code>slice/denialfloor-mut</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">95.54</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/grants-version-bump/part1</code></td>
+<td>branch</td>
+<td><code>slice/grants-version-bump/part1</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">254.95</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/recon-leftovers</code></td>
+<td>branch</td>
+<td><code>slice/recon-leftovers</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">88.48</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/recon-t12</code></td>
+<td>branch</td>
+<td><code>slice/recon-t12</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">88.56</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/recon-t13t15</code></td>
+<td>branch</td>
+<td><code>slice/recon-t13t15</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">88.5</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/recon-t20</code></td>
+<td>branch</td>
+<td><code>slice/recon-t20</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">88.54</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/recon-t6t14</code></td>
+<td>branch</td>
+<td><code>slice/recon-t6t14</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">88.52</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/spec-v2-wave2/3133-t13</code></td>
+<td>branch</td>
+<td><code>slice/spec-v2-wave2/3133-t13</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">143.74</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/spec-v2-wave2/3134-t10</code></td>
+<td>branch</td>
+<td><code>slice/spec-v2-wave2/3134-t10</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">141.99</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/spec-v2-wave2/3136-t6-t7-t14</code></td>
+<td>branch</td>
+<td><code>slice/spec-v2-wave2/3136-t6-t7-t14</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">142.11</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/spec-v2-wave2/3138-t16-ingest</code></td>
+<td>branch</td>
+<td><code>slice/spec-v2-wave2/3138-t16-ingest</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">156.1</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/spec-v2-wave2/3138-t17-authoring</code></td>
+<td>branch</td>
+<td><code>slice/spec-v2-wave2/3138-t17-authoring</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">156.46</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/spec-v2-wave2/3139-t15</code></td>
+<td>branch</td>
+<td><code>slice/spec-v2-wave2/3139-t15</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">156.66</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/spec-v2-wave2/3140-t1-t2</code></td>
+<td>branch</td>
+<td><code>slice/spec-v2-wave2/3140-t1-t2</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">143.43</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/spec-v2-wave2/3141-t18</code></td>
+<td>branch</td>
+<td><code>slice/spec-v2-wave2/3141-t18</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">142.84</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/spec-v2-wave2/3142-t20</code></td>
+<td>branch</td>
+<td><code>slice/spec-v2-wave2/3142-t20</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">141.5</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:slice/spec-v2-wave2/3143-t0-t3</code></td>
+<td>branch</td>
+<td><code>slice/spec-v2-wave2/3143-t0-t3</code></td>
+<td style="text-align: right;">True</td>
+<td><code>issue_closed_by_merged_pr</code></td>
+<td style="text-align: right;">156.34</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:walk-live</code></td>
+<td>branch</td>
+<td><code>walk-live</code></td>
+<td style="text-align: right;">True</td>
+<td><code>stale_lane_no_open_pr</code></td>
+<td style="text-align: right;">240.3</td>
+<td style="text-align: right;">—</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="e-unmatched-items-needing-an-owner-decision">(e) Unmatched items needing an owner decision</h2>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Kind</th>
+<th>Category</th>
+<th>Project</th>
+<th style="text-align: right;">Tranche</th>
+<th>Blocking decisions</th>
+<th>Candidates / question</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>branch:issue/1163-acceptance-reaudit</code></td>
+<td>branch</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>branch:issue/3182-pf1-v5-page-successor</code></td>
+<td>branch</td>
+<td><code>local_worktree_unclaimed_issue</code></td>
+<td>T17</td>
+<td style="text-align: right;">5</td>
+<td>—</td>
+<td></td>
+</tr>
+<tr>
+<td><code>branch:issue/3350-snapshot-refresh-2026-12-25</code></td>
+<td>branch</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>branch:issue/3736-sequencing-conformance-rules</code></td>
+<td>branch</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>branch:issue/3766-agent-plan-round</code></td>
+<td>branch</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>branch:issue/3767-agui-reasoning</code></td>
+<td>branch</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>branch:issue/3769-router-judge</code></td>
+<td>branch</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>branch:issue/3770-portfolio-truthful</code></td>
+<td>branch</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>branch:issue/3771-media-promotion</code></td>
+<td>branch</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>branch:issue/3772-slot-sync-replay</code></td>
+<td>branch</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>branch:issue/3843-b023-external-uncited-classifier</code></td>
+<td>branch</td>
+<td><code>work_package_unassigned</code></td>
+<td>BLOG-PROGRAMME</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of BLOG-PROGRAMME (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>branch:issue/3844-b023-review-fixer-guard</code></td>
+<td>branch</td>
+<td><code>work_package_unassigned</code></td>
+<td>BLOG-PROGRAMME</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of BLOG-PROGRAMME (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>branch:issue/3848-wp-lineage-session-contract</code></td>
+<td>branch</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>branch:issue/3849-issue-structure-rework</code></td>
+<td>branch</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>branch:issue/3850-wp-anchor-issues</code></td>
+<td>branch</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>branch:issue/3851-in-flight-pr-rework</code></td>
+<td>branch</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>branch:issue/3852-in-flight-lineage-map</code></td>
+<td>branch</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>branch:lane/architecture-buildout</code></td>
+<td>branch</td>
+<td><code>project_unmatched</code></td>
+<td>—</td>
+<td style="text-align: right;">—</td>
+<td>—</td>
+<td>which A3 project does this item belong to?</td>
+</tr>
+<tr>
+<td><code>branch:lane/research-capability</code></td>
+<td>branch</td>
+<td><code>project_unmatched</code></td>
+<td>—</td>
+<td style="text-align: right;">—</td>
+<td>—</td>
+<td>which A3 project does this item belong to?</td>
+</tr>
+<tr>
+<td><code>issue:1163</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3350</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3736</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3766</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3767</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3769</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3770</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3771</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3772</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3817</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3831</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3832</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3834</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3835</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3840</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3842</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3843</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>BLOG-PROGRAMME</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of BLOG-PROGRAMME (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3844</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>BLOG-PROGRAMME</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of BLOG-PROGRAMME (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3848</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3849</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3850</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3851</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>issue:3852</code></td>
+<td>issue</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>pr:3822</code></td>
+<td>pr</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>pr:3824</code></td>
+<td>pr</td>
+<td><code>multi_project_batch</code></td>
+<td>—</td>
+<td style="text-align: right;">—</td>
+<td>—</td>
+<td>this PR closes issues across several projects — split into one work-package PR per project or record the batch as one w…</td>
+</tr>
+<tr>
+<td><code>pr:3837</code></td>
+<td>pr</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>pr:3841</code></td>
+<td>pr</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>pr:3845</code></td>
+<td>pr</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>pr:3846</code></td>
+<td>pr</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+<tr>
+<td><code>pr:3847</code></td>
+<td>pr</td>
+<td><code>work_package_unassigned</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td>which A3 work package of T0 (tranche 0) does this deliver, or is a new work package recorded?</td>
+</tr>
+</tbody>
+</table>
+<h2 id="in-flight-prs">In-flight PRs</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">PR</th>
+<th>Branch</th>
+<th>Project</th>
+<th style="text-align: right;">Tranche</th>
+<th>WP</th>
+<th>Disposition</th>
+<th>Compliance</th>
+<th>Gaps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">#3822</td>
+<td><code>issue/3817-live-refresh-2026-12-26</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3824</td>
+<td><code>issue/3723-wave2-acceptance-truth</code></td>
+<td>—</td>
+<td style="text-align: right;">—</td>
+<td>—</td>
+<td><code>needs_owner</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, multi_project_batch, no_wp_label, pr_closes_already_closed_issue, pr_closes_issue_closed_by_merged_pr, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3837</td>
+<td><code>issue/3832-work-package-ci-budget</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3841</td>
+<td><code>issue/3835-work-package-lineage-record</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3845</td>
+<td><code>issue/3840-u2-post-reset-ledgers</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3846</td>
+<td><code>issue/3842-live-registry-pagination-budget</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3847</td>
+<td><code>issue/3834-work-package-lineage</code></td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#4144</td>
+<td><code>automation/issue-registry-20261227T055936Z</code></td>
+<td>—</td>
+<td style="text-align: right;">—</td>
+<td>—</td>
+<td><code>non_programme</code></td>
+<td><code>compliant</code></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="issues-in-scope">Issues in scope</h2>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Issue</th>
+<th>State</th>
+<th>Project</th>
+<th style="text-align: right;">Tranche</th>
+<th>WP</th>
+<th>Disposition</th>
+<th>Compliance</th>
+<th>Gaps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">#1163</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#2997</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>superseded</code></td>
+<td><code>grandfathered</code></td>
+<td>claimed_without_branch, no_wp_label, stale_claim_without_branch, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3067</td>
+<td>claimed</td>
+<td>T17</td>
+<td style="text-align: right;">5</td>
+<td>—</td>
+<td><code>superseded</code></td>
+<td><code>grandfathered</code></td>
+<td>claimed_without_branch, milestone_mismatch, no_wp_label, programme_tranche_mismatch, stale_claim_without_branch, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3069</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>superseded</code></td>
+<td><code>grandfathered</code></td>
+<td>claimed_without_branch, no_wp_label, stale_claim_without_branch, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3350</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3736</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3766</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, missing_milestone, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3767</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, missing_milestone, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3769</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, missing_milestone, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3770</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, missing_milestone, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3771</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, missing_milestone, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3772</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, missing_milestone, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3817</td>
+<td>needs-human</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3831</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>task_issue</code></td>
+<td><code>grandfathered</code></td>
+<td>issue_not_ready, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3832</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3834</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3835</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3840</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3842</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3843</td>
+<td>claimed</td>
+<td>BLOG-PROGRAMME</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>issue_not_ready, legacy_branch_name, milestone_mismatch, no_wp_label, programme_tranche_mismatch, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3844</td>
+<td>claimed</td>
+<td>BLOG-PROGRAMME</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>issue_not_ready, legacy_branch_name, milestone_mismatch, no_wp_label, programme_tranche_mismatch, project_labels_conflict, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3848</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3849</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3850</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3851</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+<tr>
+<td style="text-align: right;">#3852</td>
+<td>claimed</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td><code>grandfathered</code></td>
+<td>issue_not_ready, legacy_branch_name, no_wp_label, work_package_unassigned</td>
+</tr>
+</tbody>
+</table>
+<h2 id="active-branches-not-superseded--not-non-programme">Active branches (not superseded / not non-programme)</h2>
+<table>
+<thead>
+<tr>
+<th>Branch</th>
+<th style="text-align: right;">Issue</th>
+<th>Project</th>
+<th style="text-align: right;">Tranche</th>
+<th>WP</th>
+<th>Disposition</th>
+<th style="text-align: right;">Remote</th>
+<th style="text-align: right;">In window</th>
+<th>Worktree</th>
+<th>Gaps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>issue/1163-acceptance-reaudit</code></td>
+<td style="text-align: right;">1163</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">False</td>
+<td>.worktrees/issue-1163</td>
+<td>legacy_branch_name, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>issue/3182-pf1-v5-page-successor</code></td>
+<td style="text-align: right;">3182</td>
+<td>T17</td>
+<td style="text-align: right;">5</td>
+<td>—</td>
+<td><code>needs_owner</code></td>
+<td style="text-align: right;">False</td>
+<td style="text-align: right;">False</td>
+<td>.worktrees/architecture-build…</td>
+<td>legacy_branch_name, local_only_branch, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>issue/3350-snapshot-refresh-2026-12-25</code></td>
+<td style="text-align: right;">3350</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">True</td>
+<td>.worktrees/issue-3350</td>
+<td>legacy_branch_name, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>issue/3736-sequencing-conformance-rules</code></td>
+<td style="text-align: right;">3736</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">True</td>
+<td>.worktrees/issue-3736</td>
+<td>legacy_branch_name, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>issue/3766-agent-plan-round</code></td>
+<td style="text-align: right;">3766</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">True</td>
+<td>.worktrees/issue-3766</td>
+<td>legacy_branch_name, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>issue/3767-agui-reasoning</code></td>
+<td style="text-align: right;">3767</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">True</td>
+<td>.worktrees/issue-3767</td>
+<td>legacy_branch_name, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>issue/3769-router-judge</code></td>
+<td style="text-align: right;">3769</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">True</td>
+<td>.worktrees/issue-3769</td>
+<td>legacy_branch_name, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>issue/3770-portfolio-truthful</code></td>
+<td style="text-align: right;">3770</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">True</td>
+<td>.worktrees/issue-3770</td>
+<td>legacy_branch_name, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>issue/3771-media-promotion</code></td>
+<td style="text-align: right;">3771</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">True</td>
+<td>.worktrees/issue-3771</td>
+<td>legacy_branch_name, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>issue/3772-slot-sync-replay</code></td>
+<td style="text-align: right;">3772</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">True</td>
+<td>.worktrees/issue-3772</td>
+<td>legacy_branch_name, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>issue/3843-b023-external-uncited-classifier</code></td>
+<td style="text-align: right;">3843</td>
+<td>BLOG-PROGRAMME</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">True</td>
+<td>.worktrees/issue-3843</td>
+<td>legacy_branch_name, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>issue/3844-b023-review-fixer-guard</code></td>
+<td style="text-align: right;">3844</td>
+<td>BLOG-PROGRAMME</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">True</td>
+<td>.worktrees/issue-3844</td>
+<td>legacy_branch_name, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>issue/3848-wp-lineage-session-contract</code></td>
+<td style="text-align: right;">3848</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">True</td>
+<td>.worktrees/issue-3848</td>
+<td>legacy_branch_name, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>issue/3849-issue-structure-rework</code></td>
+<td style="text-align: right;">3849</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">True</td>
+<td>.worktrees/issue-3849</td>
+<td>legacy_branch_name, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>issue/3850-wp-anchor-issues</code></td>
+<td style="text-align: right;">3850</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">True</td>
+<td>.worktrees/issue-3850</td>
+<td>legacy_branch_name, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>issue/3851-in-flight-pr-rework</code></td>
+<td style="text-align: right;">3851</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">True</td>
+<td>.worktrees/issue-3851</td>
+<td>legacy_branch_name, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>issue/3852-in-flight-lineage-map</code></td>
+<td style="text-align: right;">3852</td>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td>—</td>
+<td><code>in_flight_wp_pr</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">True</td>
+<td>.worktrees/issue-3852</td>
+<td>legacy_branch_name, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>lane/architecture-buildout</code></td>
+<td style="text-align: right;">—</td>
+<td>—</td>
+<td style="text-align: right;">—</td>
+<td>—</td>
+<td><code>needs_owner</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">True</td>
+<td></td>
+<td>branch_no_linked_issue, legacy_branch_name, work_package_unassigned</td>
+</tr>
+<tr>
+<td><code>lane/research-capability</code></td>
+<td style="text-align: right;">—</td>
+<td>—</td>
+<td style="text-align: right;">—</td>
+<td>—</td>
+<td><code>needs_owner</code></td>
+<td style="text-align: right;">True</td>
+<td style="text-align: right;">True</td>
+<td>.worktrees/research-capability</td>
+<td>branch_no_linked_issue, legacy_branch_name, work_package_unassigned</td>
+</tr>
+</tbody>
+</table>
+<h2 id="a3-work-package-coverage-by-project">A3 work-package coverage by project</h2>
+<table>
+<thead>
+<tr>
+<th>Project</th>
+<th style="text-align: right;">Tranche</th>
+<th style="text-align: right;">WPs</th>
+<th style="text-align: right;">Anchored</th>
+<th style="text-align: right;">In-flight items assigned</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARCH-BIZ</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>ARCH-DATA</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>ARCH-MODEL</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>ARCH-PRELIM</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>ARCH-PRINCIPLES</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>BLOG-PROGRAMME</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>CODING-DRILL</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>CONTENT</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>DESIGN-PUBLISH</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>GEMBA-WALK</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>M0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>P0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>PLATFORM</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>REMED</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S00</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S01</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>SPEC-V2</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>WEBSITE-PROSPECTS</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>M1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>M2</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>M5T</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>M5V</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S02</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T1</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T11</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>C1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>M3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>M4</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>M5A</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>M5B</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>M5C</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S03</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>M6</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>M7</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>M8</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S04</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T13</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>A1</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>OPENPLANNER-V2-DEMO-PACKAGE-ASSE</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S05</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S07</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S09</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T10</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T14</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T16</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T18</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T19</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T9</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>C2</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S06</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S08</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S17</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T17</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T20</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T7</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>ASSET</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S06a</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S06b</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S10</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S11</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T19F</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>W1</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>RESEARCH</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S06c</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S15</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S16</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>PROCESS-FLOW-PROBE-2026-12-24</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S06d</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S13</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S19</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>PROMPT-PARTS</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S18</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S20</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S21</td>
+<td style="text-align: right;">9</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S12</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T5</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>S14</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T6</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T8</td>
+<td style="text-align: right;">11</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T15</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>T12</td>
+<td style="text-align: right;">13</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+<h2 id="pending-owner-decisions-a3">Pending owner decisions (A3)</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Status</th>
+<th>Topic</th>
+<th>Blocks projects</th>
+<th style="text-align: right;">Blocks WPs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OD-01</td>
+<td>decided</td>
+<td>GEMBA-WALK</td>
+<td>GEMBA-WALK</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>OD-14</td>
+<td>decided</td>
+<td>M2</td>
+<td>M2, M3, M4, M5A, M5B, M5C, M6, M7, M8, W1</td>
+<td style="text-align: right;">20</td>
+</tr>
+<tr>
+<td>OD-22</td>
+<td>decided</td>
+<td>M6</td>
+<td>M6</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>OD-27</td>
+<td>decided</td>
+<td>ARCH-* placement</td>
+<td>ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES</td>
+<td style="text-align: right;">10</td>
+</tr>
+<tr>
+<td>OD-33</td>
+<td>decided</td>
+<td>SAFe 6.0 conformance</td>
+<td>T10</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>OD-34</td>
+<td>decided</td>
+<td>research capability</td>
+<td>—</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>OD-35</td>
+<td>decided</td>
+<td>Strategy contract</td>
+<td>M8</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>OD-36</td>
+<td>decided</td>
+<td>HR staffing contract</td>
+<td>—</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>OD-37</td>
+<td>decided</td>
+<td>conversation surface</td>
+<td>—</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>OD-38</td>
+<td>decided</td>
+<td>prompt-parts loop</td>
+<td>—</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>OD-39</td>
+<td>decided</td>
+<td>marketing/GTM core</td>
+<td>—</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>OD-40</td>
+<td>decided</td>
+<td>architecture companion items</td>
+<td>—</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>OD-41</td>
+<td>decided</td>
+<td>conveyor replaces fr/n8n/kanban/w2v</td>
+<td>—</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>OD-42</td>
+<td>decided</td>
+<td>MinIO retirement</td>
+<td>—</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>OD-43</td>
+<td>decided</td>
+<td>tenant-only licences</td>
+<td>T11</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>OD-44</td>
+<td>decided</td>
+<td>MCP grant surface</td>
+<td>A1</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>DEC-M3-DEFERRAL</td>
+<td>decided</td>
+<td>M3 deferral</td>
+<td>M3, M6, M7</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td>DEC-M7</td>
+<td>decided</td>
+<td>M7</td>
+<td>M7</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>DEC-W1</td>
+<td>decided</td>
+<td>W1</td>
+<td>W1</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>DEC-ASSET</td>
+<td>decided</td>
+<td>ASSET</td>
+<td>ASSET</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>DEC-ORPHAN-WBS</td>
+<td>decided</td>
+<td>orphan WBS project</td>
+<td>—</td>
+<td style="text-align: right;">9</td>
+</tr>
+<tr>
+<td>DEC-PROBES</td>
+<td>decided</td>
+<td>probes</td>
+<td>—</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>ADR-0043-1</td>
+<td>decided</td>
+<td>GitHub Project topology</td>
+<td>—</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>ADR-0043-2</td>
+<td>decided</td>
+<td>anchor issue</td>
+<td>—</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>ADR-0043-3</td>
+<td>decided</td>
+<td>branch convention</td>
+<td>—</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>ADR-0043-4</td>
+<td>decided</td>
+<td>GitHub Projects v2 write route</td>
+<td>—</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>ADR-0043-5</td>
+<td>decided</td>
+<td>merge-queue ruleset and ADR adoption</td>
+<td>—</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reproduce">Reproduce</h2>
+<pre class="bash"><code>python3 scripts/ci/in_flight_map.py --plan docs/plans/architecture/a3-remediation-plan.json \
+  --snapshot docs/evidence/lineage/in-flight-snapshot-2026-12-27.json \
+  --out docs/evidence/lineage/in-flight-map-2026-12-27.json --md docs/evidence/lineage/in-flight-map-2026-12-27.md
+python3 scripts/ci/in_flight_map.py --plan docs/plans/architecture/a3-remediation-plan.json \
+  --snapshot docs/evidence/lineage/in-flight-snapshot-2026-12-27.json --check docs/evidence/lineage/in-flight-map-2026-12-27.json --md docs/evidence/lineage/in-flight-map-2026-12-27.md</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/lineage/in-flight-map-2026-12-27.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Release receipt — merge 2cea1ac75e6b (PR #3780) · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/RELEASE-2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="release-receipt--merge-2cea1ac75e6b-pr-3780">Release receipt — merge <code>2cea1ac75e6b</code> (PR #3780)</h1>
+<!-- receipt-revision: 2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb -->
+
+<!-- receipt-image: sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34 -->
+
+<p>Measured 2026-12-26T21:43Z after merge 2026-12-26T20:54:12Z. Machine receipt: <code>docs/evidence/v4-release-receipt-2cea1ac7.json</code> (<code>python3 scripts/release-receipt.py check --receipt docs/evidence/v4-release-receipt-2cea1ac7.json --deployed 2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb</code>).</p>
+<h2 id="deployed-identity-at-measurement">Deployed identity at measurement</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Merge commit</td>
+<td><code>2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb</code> — PR #3780 (<code>issue/3330-rework-pin-refresh</code>) MERGED 2026-12-26T20:54:12Z; head <code>bfbe2c5bc86a</code> tree <code>7c65491fa5cd</code> = merge tree</td>
+</tr>
+<tr>
+<td>Image</td>
+<td><code>ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34</code></td>
+</tr>
+<tr>
+<td>Build time</td>
+<td><code>2026-12-26T21:00:01Z</code> (<code>content-live.json</code> deploy.version.build_time; deploy-proof.json carries no build_time field)</td>
+</tr>
+<tr>
+<td>Deployed revision</td>
+<td><code>CONVEYOR_GIT_SHA=2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb</code> in all four workloads</td>
+</tr>
+<tr>
+<td>Migrations</td>
+<td>326 applied (<code>kubectl logs ... -c migrate</code>: "migrations applied and runtime grants re-applied", migrations: 326; highest <code>migrations/0331_tranche_reopen.sql</code>; init migrate exit 0)</td>
+</tr>
+<tr>
+<td>Pods</td>
+<td>conveyor 2/2 (<code>conveyor-696b74b8f8-bxk6d</code> on <node>, <code>conveyor-696b74b8f8-t8f5s</code> on <node>), conveyor-worker 1/1 (<code>conveyor-worker-848ff8c68-stldf</code>), conveyor-record-worker 1/1 (<code>conveyor-record-worker-bfdcc755d-jr4wj</code>), all ready, restartCount 0, on the digest above</td>
+</tr>
+</tbody>
+</table>
+<h2 id="probes-88-pass">Probes (8/8 PASS)</h2>
+<table>
+<thead>
+<tr>
+<th>Probe</th>
+<th>Status</th>
+<th>Observed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>api-health</td>
+<td>PASS</td>
+<td><code>/health</code> 200 <code>{"status":"ok"}</code></td>
+</tr>
+<tr>
+<td>ready</td>
+<td>PASS</td>
+<td><code>/health/ready</code> 200 database/action_registry/worker ok</td>
+</tr>
+<tr>
+<td>actions-list</td>
+<td>PASS</td>
+<td><code>/api/actions</code> 200 with the designated approver bearer; 1,536 role-filtered actions; all six new actions present (content.build_verify, content.page_get, content.page_list, content.qa_record, erp.invoice_from_acceptance, media.qa_page)</td>
+</tr>
+<tr>
+<td>web-root</td>
+<td>PASS</td>
+<td><code>/</code> 200; <code>/content</code> 200 text/html</td>
+</tr>
+<tr>
+<td>worker</td>
+<td>PASS</td>
+<td>conveyor 2/2, worker 1/1, record-worker 1/1 ready on sha256:6ebd4612...; <code>CONVEYOR_GIT_SHA</code> 2cea1ac in all four workloads</td>
+</tr>
+<tr>
+<td>auth-realm</td>
+<td>PASS</td>
+<td><code>auth.nonagentic.ai/realms/portal</code> 200</td>
+</tr>
+<tr>
+<td>registry-count</td>
+<td>PASS</td>
+<td>1,536 served role-filtered actions; registry at 2cea1ac: 1,537 actions consistent across EXPECTED, the api count, the parity samples and the actions dump (<code>check-registry-invariants.py --rev 2cea1ac</code> exit 0)</td>
+</tr>
+<tr>
+<td>evidence-ratchet</td>
+<td>PASS</td>
+<td>PR #3780 ci run 51993035942 policy job + "evidence-ratchet: the required-evidence ratchet" step success at head bfbe2c5b (tree of merge 2cea1ac); main push ci run 52007247022 success (image, checks; policy skipped on push main). The separate design-pack-publish run 52007246998 failed on data checks (below), not the evidence-ratchet step</td>
+</tr>
+</tbody>
+</table>
+<h2 id="live-acts-recorded-for-the-batch-tenant-nonagentic">Live acts recorded for the batch (tenant nonagentic)</h2>
+<ul>
+<li>CONVEYOR-STRATEGY model <code>01a2ab48-538a-7352-9853-81191838d917</code> published 2026-12-26T21:34Z: revision <code>01a2b446-d9ff-7bfc-9eeb-dd134c967eab</code>, seq 1, content_hash <code>02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5</code> matching validation run <code>01a2ab5a-a586-74c5-a5ed-955f2616061e</code> (status ok); board approval <code>01a2b447-0191-79e9-a20d-cc15197420d1</code> approved (delegation_ref <code>01a2757e-5905-778d-bf46-25155d50a106</code>); readback version 2, head_revision 1.</li>
+<li>Content page <code>01a2b447-36b6-719d-80e8-f4c188460474</code> ("Conveyor — one Rust application") composed 21:34Z; <code>content.page_render</code> produced document <code>b0b8c3f7-72f8-5e77-87f8-a60f6b30f85d</code> on branch <code>content/content-pages-home-md</code> (<code>content/index.json</code>, <code>content/pages/home.md</code>; page_plan_sha <code>2038429f...</code>), idempotent on repeat.</li>
+<li>8 content capability agents created and activated (<code>01a2b448-...</code>: content_researcher, grounding_auditor, copy_editor, visual_designer, benchmark_records, writer, visual_qa, verifier); created 8, reused 0, activated 8, refused 0.</li>
+<li>5 architecture role agents created/active (<code>01a2b151-...</code>): strategic_architect (66 allowed actions), enterprise_architect (75), programme_architect (75), domain_architect (70), system_architect (66).</li>
+<li>Contracts (2/2 verified, live v2): delivery_contract <code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code> (Phase F), statement_of_intent <code>01a2b151-f44d-7651-89b1-40d4f87680e6</code> (Phase G).</li>
+<li>Procedures: 14 <code>pr-arch-01..14</code> created (14/14 verified).</li>
+<li>Documents: 31/31 published (ARCH-PRELIM 20, ARCH-DATA 4, ARCH-BIZ 5, ARCH-PRINCIPLES 2), verification all_ok.</li>
+<li>Profile: <code>conveyor-software-delivery-v4</code> adopted (<code>01a2b171-d8af-7965-a4a1-f84aa26de4c2</code>, version 3, board decision <code>01a2b171-e9cc-7998-b015-c817a29cbc9f</code>), 9 phases, 18 artifact requirements, 64 standard rows; prior <code>conveyor-software-delivery</code> unchanged.</li>
+<li>P-series: SPEC-V2 completed; T12, T0, T19 live-pending (no authoritative change_initiative source; nothing written); S06c, S16 live-pending (no live reviewed-record target).</li>
+<li>content-live probes 7/7 true; refusals 0. Independent verification: overall PASS, 0 discrepancies (5/5 arch agents, 8/8 content prompts, 2/2 contracts, 14/14 procedures, 31/31 documents, 17/17 p-series artifacts, 6/6 p-series contracts, 7/7 p-series documents).</li>
+<li>Timestamps: contracts/procedures/arch role agents/content prompts/documents/profile/p-series/verification were executed 07:47–08:23Z (before the 20:54Z merge); model publish, content page, content capability agents and content-live probes ran 21:34–21:37Z after the 2cea1ac rollout (21:29–21:33Z).</li>
+</ul>
+<h2 id="post-merge-defect-found--design-pack-publish-failure-at-2cea1ac">Post-merge defect found — design-pack-publish failure at 2cea1ac</h2>
+<p>Push run 52007246998 (<code>design-pack-publish</code>, main, head <code>2cea1ac75e6b</code>, created 2026-12-26T20:54:14Z, completed 20:58:54Z) concluded <strong>failure</strong> at step "one atomic ref update, never a pull request" (20:54:50Z → 20:58:52Z). <code>design-pack.sh --data</code> ran 166 checks; 163 passed, 3 failed:</p>
+<ul>
+<li><code>python3 -I scripts/verify-claims.py --check</code> → <code>claims: FAIL project:T10: PROVEN project receipt is not proof: the acceptance receipt is stale: it names snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f, the installed snapshot is 9657884d89bd6a1acd5ec9a572afd4d056f942e8; a receipt proves only at the snapshot git_sha</code></li>
+<li><code>bash scripts/ci/tests/choice_analysis.sh</code> → <code>AssertionError: (12, 15)</code></li>
+<li><code>bash scripts/ci/tests/studio_roadmap.sh REM.2</code> → <code>7 passed, 1 failed</code> (<code>FAIL: REM.2 — the claim ledger passes verify-claims --check</code>)</li>
+</ul>
+<p>Classification in <code>deploy-publish.json</code>: <code>real_content_check_data_failure</code> (real content checks, not infra/transient). No publish occurred:</p>
+<ul>
+<li><code>design-pack-live</code> = <code>71a6b6299d0ac8ea48bdb2c7f5a57d0f7040b24b</code> ("design-pack-live: from c84e2d7b4edbf5a24890da7dba40a37901246a61", committed 2026-12-26T16:07:56Z; prior run 51971532224 succeeded at <code>c84e2d7b</code>); <code>design-pack-data</code> = <code>063767246987903d73630c34479132585f5d4c1e</code> ("design-pack-data: snapshot bundle 20261226T155600Z"); no <code>design-pack-data-at/2cea1ac</code> tag.</li>
+<li>Live bundle (design-pack-live): snapshot generated_at 2026-12-25T18:25:06Z, git_sha <code>3d38a377...</code>, 317 governed assets / 122 ADR rows (109 approved, 5 draft, 7 archived, 1 superseded; adr-0042 present), 2227 documents, 83 projects, 321 contracts; expected 315 governed assets / 121 ADR rows — <code>matches_expected_counts: false</code>.</li>
+<li>Staging bundle (design-pack-data): generated_at 2026-12-26T08:06:21Z, git_sha <code>9657884d...</code>, 317 governed assets / 122 ADR rows, 2258 documents, 84 projects, 326 contracts.</li>
+<li>Served <code>https://conveyor.nonagentic.ai/design/data/snapshot.js</code> (sha256 <code>bd838b50...</code>): git_sha <code>2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb</code>, 317 governed assets / 122 ADR rows, 2258 documents, 84 projects, 326 contracts; pod <code>/pack/current/docs/design/data/snapshot.js</code> (sha256 <code>7184511f...</code>) matches origin/design-pack-live (<code>71a6b629</code>, from c84e2d7b).</li>
+<li>Study freshness (<code>check-study-freshness.py --live</code>): exit 1 <strong>DRIFT</strong> — 20 figures vs <code>docs/evidence/study-snapshot-2026-12-24</code> (worktree HEAD e0e8c653); origin/main's <code>study-snapshot-2026-12-26</code> still DRIFT (16 figures): live 2258 documents / 317 governed assets / 326 contracts / 84 projects vs evidence 2227 / 315 / 321 / 83.</li>
+</ul>
+<h2 id="rollback">Rollback</h2>
+<p>Measured 165 s (2 m 45 s) from image-automation suspend to restored-and-ready in the 2026-11-27 live drill (<code>docs/evidence/S14-rollback-2026-11-27.md</code>), inside the 15-minute ceiling; not re-exercised in this session.</p>
+<h2 id="verdict">Verdict</h2>
+<p><strong>Shipped</strong> for merge <code>2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb</code>: deployed identity matched (all four workloads on <code>CONVEYOR_GIT_SHA=2cea1ac</code> and image <code>sha256:6ebd...</code>), 326 migrations applied, probes 8/8 PASS (1,536 actions with all six new actions, <code>/content</code> 200). Design-pack live publication remains on the prior live ref pending the post-merge data-check fix: design-pack-publish run 52007246998 failed real data checks at the deployed revision (T10 stale acceptance receipt in verify-claims, choice_analysis, studio_roadmap REM.2), so <code>design-pack-live</code> remains at <code>c84e2d7b</code> (317 assets / 122 ADRs vs expected 315 / 121) and study freshness is DRIFT. Known follow-ups: refresh the T10 acceptance receipt to the installed snapshot <code>9657884d...</code>, fix <code>choice_analysis</code> (12, 15), re-run design-pack-publish, and refresh the study snapshot evidence.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/RELEASE-2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

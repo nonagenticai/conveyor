@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRINCIPLES — PF-1 v5 principles and citation truth: project brief · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRINCIPLES/project-brief.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-principles--pf-1-v5-principles-and-citation-truth-project-brief">ARCH-PRINCIPLES — PF-1 v5 principles and citation truth: project brief</h1>
+<h2 id="outcome">Outcome</h2>
+<p>One authoritative PF-1 v5 architecture-principles catalogue (AP-01…AP-33, 20 core plus 13 data principles in one sequence), an AP-## namespace migration and citation lint, a derivation and a realization for every principle with evidence truth enforced on the phase gate, and the compliance-review citation refactor. The live project record states the desired outcome as: "PF-1 v5 is the single governed principles catalogue; every citation, derivation and compliance review resolves to the AP-## vocabulary and evidence truth is enforced on the phase gate."</p>
+<h2 id="business-problem">Business problem</h2>
+<p>The live project record's <code>problem_statement</code> is: "Two conflicting principle catalogues and legacy P# citations leave principle authority, derivation and compliance evidence ambiguous." The defect is recorded in <code>docs/evidence/architecture-links/principles-v5-reissue.md</code>: <code>SPEC_V2 §3</code> carried the retired SPEC numbering while PF-1 v4 carried its own retired numbering with different meanings and the data architecture carried a separate <code>P1–P6</code> / <code>P7–P13</code> series, so a <code>P4</code> citation meant either dual control or publication and the data principles were not in the governed catalogue.</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> the PF-1 v5 catalogue <code>architecture_artifact(type='principles_catalog')</code> <code>01a29265-dc42-7a32-9421-fda93f18518e</code> (approved 2026-12-20, adoption date 2026-12-19, superseding v4 <code>01a26a20-e88e-71d6-87b4-8aaacace8015</code>); the hash-bound snapshot <code>docs/architecture/principles/catalogue.v5.json</code>; <code>docs/SPEC_V2.md</code> §3 as a checked projection; <code>scripts/ci/check-principles.py</code> citation lint; the derivation and realization artefacts (<code>docs/architecture/arch-principles/</code>); the phase-gate refusal and evidence truth; the compliance-review citation refactor (R-03); dual control on gates (RQ-06) and trace links (RQ-04).</p>
+<p><strong>Out, deliberately:</strong> no waiver for a live compliance review citing a retired principle id; no second principles catalogue; no edit of a superseded artefact (an approved artefact is superseded, never edited in place); no private infrastructure in a published output.</p>
+<h2 id="capability-and-requirements">Capability and requirements</h2>
+<p>The live contract request (<code>architecture.contracts_list</code>, contract <code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code>) records capability <strong>C-19 Architecture governance and compliance</strong>, requirements <strong>RQ-04</strong> (Requirements Catalog types and trace links: requirements typed condition|constraint|assumption|delta; requirements, principles and ADRs are governed assets with <code>trace_link</code>) and <strong>RQ-06</strong> (dual control on gates: approver != assignee/executor, D77 sole-holder exception recorded on the decision), plateau <strong>psa</strong>, ADM phase <strong>preliminary</strong>, and mandatory artefacts <code>principle_derivation</code>, <code>principle_realization</code>, <code>principles_catalog</code>.</p>
+<h2 id="stakeholders">Stakeholders</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Interest</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Architecture Board</td>
+<td>the single catalogue, its derivation/realization, phase-G compliance evidence</td>
+</tr>
+<tr>
+<td>programme office / programme manager</td>
+<td>the project row, its 18 declared outputs, the work-package anchors</td>
+</tr>
+<tr>
+<td>programme architect</td>
+<td>the principles catalogue, the AP-## namespace and the citation lint</td>
+</tr>
+<tr>
+<td>delivery teams and agent sessions</td>
+<td>one citation vocabulary that resolves to AP-01…AP-33</td>
+</tr>
+<tr>
+<td>quality manager</td>
+<td>evidence truth on the phase gate and the acceptance receipt</td>
+</tr>
+</tbody>
+</table>
+<h2 id="governance">Governance</h2>
+<p>The live <code>development_projects</code> row is <code>01a29282-42d1-725f-b781-b520b50b6b6b</code>: key <code>ARCH-PRINCIPLES</code>, status <code>active</code>, version 4, tranche 0, track <code>architecture</code>, ADM phase <code>preliminary</code>, <code>measured_status</code> <code>proposed</code>, plan <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code>, programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>, portfolio <code>01a2377d-6a8b-7035-a6e1-2ffd1524c337</code>. Its 18 declared outputs are catalogued in <code>docs/plans/ARCH-PRINCIPLES/artifact-register.md</code>; the closure output is <code>closure-review</code>. The live record currently carries no approved baseline, no charter asset, no gate and no compliance review (<code>pm.get</code>, <code>baselines.list</code>, <code>architecture.reviews_list</code>). Separation of duties holds: this draft claims no approval.</p>
+<h2 id="acceptance">Acceptance</h2>
+<p>The gate is the manifest gate string (<code>acceptance/programme/ARCH-PRINCIPLES.toml</code>): "PF-1 v5 is the adopted principles catalogue (AP-01…AP-33) with a derivation and a realization for every principle, and a gate cannot be decided by the principal that requested it". Four behavioural scenarios <code>ARCHPRINCIPLES.1</code>–<code>ARCHPRINCIPLES.4</code> prove it; the receipt <code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code> records all four passing at source sha <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>.</p>
+<h2 id="risks">Risks</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Posture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Legacy principle citations remain after the re-key</td>
+<td><code>scripts/ci/check-principles.py</code> refuses a legacy citation naming file:line (PU1.5)</td>
+</tr>
+<tr>
+<td>A principle has no derivation or realization</td>
+<td>PU3.1/PU3.2 refuse an entry without a B1–B6 derivation edge or an existing realization path</td>
+</tr>
+<tr>
+<td>A requester approves its own artefact</td>
+<td><code>architecture.artifacts_approve</code> refuses the author (<code>409 requester_is_approver</code>); the distinct-approver test is <code>a_distinct_approver_approves_the_artefact</code></td>
+</tr>
+<tr>
+<td>Compliance reviews still cite retired P# ids</td>
+<td>R-03 refactors them into GitHub issues #3299–#3316 under #3120, no waiver (PU3.6)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="links">Links</h2>
+<ul>
+<li>Live project: <code>development_projects</code> <code>01a29282-42d1-725f-b781-b520b50b6b6b</code></li>
+<li>Contract request: <code>architecture_contract</code> <code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code> (draft SoAW)</li>
+<li>Acceptance manifest: <code>acceptance/programme/ARCH-PRINCIPLES.toml</code></li>
+<li>Snapshot: <code>docs/architecture/principles/catalogue.v5.json</code></li>
+<li>Receipt: <code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code></li>
+<li>Work-package anchors: #3873, #3874, #3875 (open)</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRINCIPLES/project-brief.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

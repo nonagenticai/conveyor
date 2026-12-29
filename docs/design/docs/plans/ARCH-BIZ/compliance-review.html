@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-BIZ — Phase-G compliance review · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-BIZ/compliance-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-biz--phase-g-compliance-review">ARCH-BIZ — Phase-G compliance review</h1>
+<blockquote>
+<p><strong>Status: not recorded.</strong> On 2026-12-28 <code>architecture.reviews_list</code> returned 0 rows for the project, and <code>verify-project.py --project ARCH-BIZ</code> reported <code>ARCH-BIZ-review</code> FAIL: "no Phase-G compliance review for the project's live contract". This document is the prepared review; no verdict, approval or delegation is asserted here.</p>
+</blockquote>
+<h2 id="1-subject">1. Subject</h2>
+<p>The subject is the <strong>live ARCH-BIZ delivery contract</strong>. The live record holds none: <code>architecture.contracts_list</code> returns only the draft <code>statement_of_architecture_work</code> <code>01a2b65a-76f8-77e2-9f3b-baf83ce988de</code> (phase_code b, status draft, v1, requested by <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>, <code>approval_id</code> null). Its body records <code>compliance_gate</code>: artefact <code>compliance_review</code>, phase <code>g</code>, gate null, status <code>pending-baseline (A4)</code>. The subject is therefore not yet eligible.</p>
+<h2 id="2-evidence-assembled">2. Evidence assembled</h2>
+<table>
+<thead>
+<tr>
+<th>Evidence</th>
+<th>Live id / path</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project row</td>
+<td><code>01a29282-a9f9-7212-8798-0311e8be4fc7</code></td>
+<td>active, version 4, ADM phase b, tranche 0</td>
+</tr>
+<tr>
+<td>Architecture contract</td>
+<td><code>01a2b65a-76f8-77e2-9f3b-baf83ce988de</code></td>
+<td>draft <code>statement_of_architecture_work</code>, v1, unapproved</td>
+</tr>
+<tr>
+<td>Typed artefacts (5)</td>
+<td><code>01a2ac6a-f663-793b-9315-e2577f130dbf</code> (business_capability_map), <code>01a2ac6b-3c66-7bcf-b920-7f5e6453b8a9</code> (business_footprint), <code>01a2ac6b-822e-7e03-bdd1-5b394368086c</code> (functional_decomposition), <code>01a2ac6b-cb23-70cb-af8d-105dd2f4e7d1</code> (value_stream_stages), <code>01a2ab4e-2e80-7f56-b458-6ebe592b8ca8</code> (implementation_migration_plan)</td>
+<td>approved, v2, model_binding unbacked, contract_id null</td>
+</tr>
+<tr>
+<td>Compliance reviews</td>
+<td>none</td>
+<td><code>architecture.reviews_list</code> 0 rows</td>
+</tr>
+<tr>
+<td>Baselines</td>
+<td>none</td>
+<td><code>baselines.list</code> 0 rows; <code>pm.get</code> baselines []</td>
+</tr>
+<tr>
+<td>Scenario receipt</td>
+<td><code>docs/evidence/rework/ARCH-BIZ/scenario-runs.json</code></td>
+<td>ARCHBIZ.1–4 passed, snapshot <code>0233ef455da5…</code></td>
+</tr>
+<tr>
+<td>Gate measurement</td>
+<td><code>python3 scripts/verify-project.py --project ARCH-BIZ</code></td>
+<td>13 checks, 9 failures</td>
+</tr>
+</tbody>
+</table>
+<h2 id="3-evidence-table--declared-outputs">3. Evidence table — declared outputs</h2>
+<p>All 18 declared outputs are draft version 1 in <code>docs/plans/ARCH-BIZ/</code> (see <code>artifact-register.md</code>). This review reads no live document id for any of them; the five typed artefacts above are the live approved architecture rows read back for the project.</p>
+<h2 id="4-level-determination">4. Level determination</h2>
+<p><strong>Not determined.</strong> No compliance level can be recorded until a live board-approved delivery contract exists and the review is recorded through the governed action. The gate checks <code>ARCH-BIZ-contract</code> and <code>ARCH-BIZ-review</code> both fail.</p>
+<h2 id="5-what-this-document-does-not-decide">5. What this document does not decide</h2>
+<p>It decides no compliance level, records no approval, names no delegation, and does not close the project. The reviewer must be distinct from the contract requester.</p>
+<h2 id="6-sign-off">6. Sign-off</h2>
+<p>Roles only; no signature is manufactured here.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Decision</th>
+<th>Date</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>programme-architect (preparer)</td>
+<td>prepared this review; does not approve</td>
+<td>—</td>
+<td>this document</td>
+</tr>
+<tr>
+<td>Architecture Board (reviewer)</td>
+<td>not recorded</td>
+<td>—</td>
+<td>board <code>01a29282-aab7-7f01-a613-44711e60bc69</code></td>
+</tr>
+<tr>
+<td>SRO</td>
+<td>not recorded</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-open-items">7. Open items</h2>
+<ul>
+<li>#3861 — WP0 architecture contract and scope baseline (open).</li>
+<li>#3862 — WP1 Typed ADM artefacts and phase gates (D63) (open).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-BIZ/compliance-review.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

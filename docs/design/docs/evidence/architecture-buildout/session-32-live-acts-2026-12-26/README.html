@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Session 32 live acts — 2026-12-26 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/session-32-live-acts-2026-12-26/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="session-32-live-acts--2026-12-26">Session 32 live acts — 2026-12-26</h1>
+<p>Live service: <code>https://conveyor.nonagentic.ai</code>, tenant <code>nonagentic</code>. The session has two phases:</p>
+<ol type="1">
+<li><strong>Morning live acts (07:47–08:23Z, before the merge)</strong> — executed against the pre-deploy build <code>CONVEYOR_GIT_SHA=9226a38fe9dc87e86c87f13fca383e05f126b4b1</code> (baseline collected 2026-12-26T07:24:27Z: 284 migrations applied, highest <code>0289_produce_qc_result.sql</code>; image <code>sha256:78aa6dd3…</code>; PR #3758 was CLOSED unmerged so none of the lane's changes were live).</li>
+<li><strong>Post-deploy live acts (21:34–21:51Z, after PR #3780 merged 20:54:12Z as <code>2cea1ac7…</code> and deployed)</strong> — CONVEYOR-STRATEGY model publish + Board approval, truthful model metadata update, content page compose + render plan, 7/7 content probes, 8 content capability agents, and final independent verification.</li>
+</ol>
+<p>All facts below come from the machine result files in this directory (listed at the end) and the filed release receipt (<code>docs/evidence/RELEASE-2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb.md</code>, <code>docs/evidence/v4-release-receipt-2cea1ac7.json</code>). No metadata, approval or id was invented; where a required input had no authoritative source the act was left live-pending.</p>
+<h2 id="merge-and-deploy--pr-3780--2cea1ac7">Merge and deploy — PR #3780 → <code>2cea1ac7</code></h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PR</td>
+<td><strong>#3780</strong> (<code>issue/3330-rework-pin-refresh</code>), <strong>MERGED</strong> 2026-12-26T20:54:12Z</td>
+</tr>
+<tr>
+<td>Merge commit</td>
+<td><code>2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb</code></td>
+</tr>
+<tr>
+<td>PR head</td>
+<td><code>bfbe2c5bc86abec344995b0e15c5affcf8ccafcb</code> (<code>bfbe2c5b</code>); tree <code>7c65491fa5cd750b067b7d51098fbaaf078dacb6</code> = merge tree</td>
+</tr>
+<tr>
+<td>Deployed image</td>
+<td><code>ghcr.io/nonagenticai/conveyor@sha256:6ebd461200ff4b3f5323f37bc59d98674304125066b1d8147f449f0f37bc5c34</code></td>
+</tr>
+<tr>
+<td>Build time</td>
+<td><code>2026-12-26T21:00:01Z</code> (<code>content-live.json</code> deploy.version.build_time; <code>deploy-proof.json</code> carries no build_time field)</td>
+</tr>
+<tr>
+<td>Deployed revision</td>
+<td><code>CONVEYOR_GIT_SHA=2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb</code> in all four workloads</td>
+</tr>
+<tr>
+<td>Migrations</td>
+<td><strong>326</strong> applied; highest <code>migrations/0331_tranche_reopen.sql</code>; init <code>migrate</code> exit 0 on all pods; origin/main tip at measurement <code>4b68fda4a15a798e24dd338f5e65003be9a9d7b0</code> also has 326 migration files ending <code>0331_tranche_reopen.sql</code></td>
+</tr>
+<tr>
+<td>Pods</td>
+<td><strong>4/4 ready</strong>: conveyor 2/2 (<code>conveyor-696b74b8f8-bxk6d</code> on <node>, <code>conveyor-696b74b8f8-t8f5s</code> on <node>), conveyor-worker 1/1 (<code>conveyor-worker-848ff8c68-stldf</code> on <node>), conveyor-record-worker 1/1 (<code>conveyor-record-worker-bfdcc755d-jr4wj</code> on <node>); all Running/Ready, restartCount 0</td>
+</tr>
+<tr>
+<td>Health</td>
+<td><code>GET /health</code> <strong>200</strong> <code>{"status":"ok"}</code>; <code>GET /health/ready</code> <strong>200</strong> <code>{"status":"ok","components":{"database":{"status":"ok"},"action_registry":{"status":"ok"},"worker":{"status":"ok"}}}</code></td>
+</tr>
+<tr>
+<td><code>/api/actions</code></td>
+<td><strong>200</strong>, <strong>1,536</strong> role-filtered actions (approver bearer, generated 2026-12-26T21:34:22Z); all six new actions present: <code>content.page_list</code>, <code>content.page_get</code>, <code>content.qa_record</code>, <code>content.build_verify</code>, <code>media.qa_page</code>, <code>erp.invoice_from_acceptance</code></td>
+</tr>
+<tr>
+<td><code>/content</code></td>
+<td><strong>200</strong> <code>text/html</code></td>
+</tr>
+<tr>
+<td>Registry invariants</td>
+<td><code>python3 -I scripts/check-registry-invariants.py --rev 2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb</code> exit 0: 1,537 actions consistent across EXPECTED, the api count, parity samples and the actions dump</td>
+</tr>
+<tr>
+<td>CI</td>
+<td>PR #3780 <code>ci</code> run 51993035942 <strong>success</strong> (policy job + evidence-ratchet step success at head <code>bfbe2c5b</code>); main push <code>ci</code> run 52007247022 <strong>success</strong> (image, checks; policy skipped on push main)</td>
+</tr>
+</tbody>
+</table>
+<p>Deployed identity measured by <code>s32-deploy-proof.json</code> at 2026-12-26T21:39:24Z. Independent final verification at 2026-12-26T21:49:17Z confirmed every deployment check: <code>pods_running_4_of_4</code>, <code>all_containers_ready</code>, <code>conveyor_git_sha_all_match_target</code>, <code>image_digest_all_workloads_match</code>, <code>migrator_326_all_pods</code>, <code>migrator_init_exit_0_all_pods</code>, <code>health_200_status_ok</code>, <code>health_ready_200_all_ok</code>.</p>
+<h2 id="release-receipt">Release receipt</h2>
+<p>Files: <code>docs/evidence/RELEASE-2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb.md</code> and <code>docs/evidence/v4-release-receipt-2cea1ac7.json</code> (measured 2026-12-26T21:43:05Z).</p>
+<ul>
+<li>Validator (<code>python3 scripts/release-receipt.py check --receipt docs/evidence/v4-release-receipt-2cea1ac7.json --deployed 2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb</code>): <strong>OK — 8 probes PASS; rollback 165s</strong> (exit 0; re-run 2026-12-26).</li>
+<li>8/8 probes PASS: api-health, ready, actions-list (1,536, six new present), web-root (including <code>/content</code> 200), worker (4/4 on the image digest and sha), auth-realm (<code>auth.nonagentic.ai/realms/portal</code> 200), registry-count (1,537 consistent), evidence-ratchet (PR #3780 CI run 51993035942 and main push run 52007247022; the separate design-pack-publish run 52007246998 failure is the post-merge defect below).</li>
+<li>Rollback: <strong>165 s</strong> (2 m 45 s) from image-automation suspend to restored-and-ready — the 2026-11-27 live drill measurement (<code>docs/evidence/S14-rollback-2026-11-27.md</code>), not re-exercised in this session; inside the 15-minute ceiling.</li>
+<li><code>s32-release.json</code> records an earlier validator run (<code>exit 1</code>, <code>REFUSED</code>, probe <code>evidence-ratchet</code> is FAIL) before the filed receipt's evidence-ratchet probe carried PASS; re-running the validator against the filed receipt gives OK 8/8 as above. The design-pack-publish failure is recorded honestly in the receipt and below, not masked.</li>
+</ul>
+<h3 id="post-merge-defect--design-pack-publish-run-52007246998-failed">Post-merge defect — design-pack-publish run 52007246998 failed</h3>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Run</td>
+<td><code>52007246998</code> (<code>design-pack-publish</code>, push, main, head <code>2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb</code>; created 2026-12-26T20:54:14Z, completed 20:58:54Z) — <strong>failure</strong></td>
+</tr>
+<tr>
+<td>Failing step</td>
+<td>step 5 <code>one atomic ref update, never a pull request</code> (20:54:50Z → 20:58:52Z)</td>
+</tr>
+<tr>
+<td>Classification</td>
+<td><code>real_content_check_data_failure</code> — real data/content checks, not infra/transient</td>
+</tr>
+<tr>
+<td>Checks</td>
+<td>166 run; <strong>163 passed, 3 failed</strong></td>
+</tr>
+<tr>
+<td>Failed 1</td>
+<td><code>python3 -I scripts/verify-claims.py --check</code> → <code>claims: FAIL project:T10: PROVEN project receipt is not proof: the acceptance receipt is stale: it names snapshot 3d38a377cf71c0afb8c06846e83e67f083e7143f, the installed snapshot 9657884d89bd6a1acd5ec9a572afd4d056f942e8; a receipt proves only at the snapshot git_sha</code></td>
+</tr>
+<tr>
+<td>Failed 2</td>
+<td><code>bash scripts/ci/tests/choice_analysis.sh</code> → <code>AssertionError: (12, 15)</code></td>
+</tr>
+<tr>
+<td>Failed 3</td>
+<td><code>bash scripts/ci/tests/studio_roadmap.sh REM.2</code> → <code>7 passed, 1 failed</code> (<code>FAIL: REM.2 — the claim ledger passes verify-claims --check</code>)</td>
+</tr>
+<tr>
+<td>Refs (publish did not occur)</td>
+<td><code>design-pack-live</code> remains <code>71a6b6299d0ac8ea48bdb2c7f5a57d0f7040b24b</code> (<code>design-pack-live: from c84e2d7b4edbf5a24890da7dba40a37901246a61</code>, 2026-12-26T16:07:56Z; prior run 51971532224 succeeded at <code>c84e2d7b</code>); <code>design-pack-data</code> = <code>063767246987903d73630c34479132585f5d4c1e</code> (<code>design-pack-data: snapshot bundle 20261226T155600Z</code>); no <code>refs/tags/design-pack-data-at/2cea1ac…</code> tag (18 tags exist)</td>
+</tr>
+<tr>
+<td>Live bundle (<code>design-pack-live</code>)</td>
+<td>snapshot generated_at 2026-12-25T18:25:06Z, git_sha <code>3d38a377…</code>, 317 governed assets / 122 ADR rows (109 approved, 5 draft, 7 archived, 1 superseded; adr-0042 present, status approved), 2227 documents, 83 projects, 321 contracts — expected 315 governed assets / 121 ADR rows (<code>matches_expected_counts: false</code>)</td>
+</tr>
+<tr>
+<td>Staging bundle (<code>design-pack-data</code>)</td>
+<td>generated_at 2026-12-26T08:06:21Z, git_sha <code>9657884d…</code>, 317 governed assets / 122 ADR rows, 2258 documents, 84 projects, 326 contracts</td>
+</tr>
+<tr>
+<td>Served snapshot</td>
+<td><code>https://conveyor.nonagentic.ai/design/data/snapshot.js</code> sha256 <code>bd838b50c93f146fcdd0f0edf64bc4527ccba8d4d3e84394a481c51bc65a370f</code>, git_sha <code>2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb</code>, 317 governed assets / 122 ADR rows, 2258 documents, 84 projects, 326 contracts</td>
+</tr>
+<tr>
+<td>Pod pack file</td>
+<td><code>/pack/current/docs/design/data/snapshot.js</code> sha256 <code>7184511f2dc31de8bbd056375b0d3ad64bf4b1456695926dbaeba0afed933f91</code> matches origin/design-pack-live (<code>71a6b629</code>)</td>
+</tr>
+<tr>
+<td>Study freshness (<code>check-study-freshness.py --live</code>)</td>
+<td><strong>DRIFT</strong>: exit 1, 20 figures vs <code>docs/evidence/study-snapshot-2026-12-24</code> (worktree HEAD <code>e0e8c653</code>); origin/main <code>study-snapshot-2026-12-26</code> exit 1, 16 figures. Live 2258 documents / 317 governed assets / 326 contracts / 84 projects vs evidence 2227/315/321/83 (origin/main) and 2220/315/319/82 (worktree)</td>
+</tr>
+<tr>
+<td>Known follow-ups</td>
+<td>refresh the T10 acceptance receipt to the installed snapshot <code>9657884d89bd6a1acd5ec9a572afd4d056f942e8</code>; fix <code>choice_analysis</code> (12, 15); re-run <code>design-pack-publish</code>; refresh the study snapshot evidence</td>
+</tr>
+</tbody>
+</table>
+<h2 id="post-deploy-live-acts-after-2cea1ac7-deployed">Post-deploy live acts (after <code>2cea1ac7</code> deployed)</h2>
+<h3 id="conveyor-strategy-model-publish">CONVEYOR-STRATEGY model publish</h3>
+<ul>
+<li>Model <code>01a2ab48-538a-7352-9853-81191838d917</code>, project CONVEYOR-STRATEGY <code>01a29282-a9f9-7212-8798-0311e8be4fc7</code>.</li>
+<li><code>models.publish</code> rc 0 → <strong>published revision <code>01a2b446-d9ff-7bfc-9eeb-dd134c967eab</code></strong>, seq 1, <strong>content_hash <code>02c3ccabcc85cae6a8f2c5cf7aac658947522855376ff1f26f5ceed51ed058c5</code></strong> (exact hash ends <code>…058c5</code>; the earlier brief/draft quoted <code>…088c5</code> — a one-hex-digit typo; live <code>models.get</code> validation hash and <code>s32-model-publish.json</code> agree on <code>…058c5</code>).</li>
+<li>Latest validation run <code>01a2ab5a-a586-74c5-a5ed-955f2616061e</code>: ruleset <code>conveyor-archimate-3.2-v1</code> v2, status <code>ok</code>, 0 findings; validation content_hash equals the published content_hash (<code>published_hash_matches_validation: true</code>).</li>
+<li>Board approval <strong><code>01a2b447-0191-79e9-a20d-cc15197420d1</code></strong> (<code>architecture.board_decide</code>, body <code>01a1f2c0-b22a-7e27-a6cc-1a8e48db327e</code> conveyor-architecture-board, subject_kind <code>model</code>, decision <code>approved</code>, delegation_ref <code>01a2757e-5905-778d-bf46-25155d50a106</code>); readback status <code>approved</code>; visible in <code>approvals.list</code>.</li>
+<li>Readback: version 2, head_revision 1, <code>published_revision_id</code> = <code>01a2b446-…</code> (<code>models.get</code> exposes <code>published_revision: null</code> alongside the set id; matched by final verification).</li>
+</ul>
+<h3 id="truthful-metadata-update-modelsupdate">Truthful metadata update (<code>models.update</code>)</h3>
+<p>The final verifier (21:49:17Z) flagged the published model's metadata as a usability blocker: title still said <code>DRAFT</code> and description said <code>Not published.</code> (observation <code>model_metadata_stale</code>). At 21:50:45Z <code>models.update</code> (with <code>_version</code> 2 precondition) made the minimal truthful change:</p>
+<ul>
+<li>title: <code>CONVEYOR-STRATEGY — DRAFT Phase B business architecture (Business layer + Strategy reference slice)</code> → <code>CONVEYOR-STRATEGY — Phase B business architecture (Business layer + Strategy reference slice)</code></li>
+<li>description: removed "model stays an offline draft until" and "the draft model carries … Not published."; now "the BA1.3 model-binding/DB half lands in WP-14 #3164" and "the model carries 164 elements … 318 relationships and 5 views".</li>
+<li>Version <strong>2 → 3</strong>; <code>published_revision_id</code> unchanged (<code>01a2b446-…</code>), <code>head_revision</code> 1 unchanged, content_hash unchanged (<code>02c3ccab…058c5</code>), graph counts unchanged (164 elements / 318 relationships / 5 views); validation still <code>ok</code>; 14/14 checks passed; <code>result.status: SUCCESS</code>.</li>
+<li>Source inspection: <code>models.update</code> updates metadata and version only (<code>crates/store/src/model.rs</code> <code>update_model_tx</code>); it does not touch revision graph, <code>published_revision_id</code>, <code>head_revision</code> or the validation content hash.</li>
+</ul>
+<h3 id="content-page-and-content-production-primitives">Content page and content production primitives</h3>
+<ul>
+<li>Content page document <strong><code>01a2b447-36b6-719d-80e8-f4c188460474</code></strong> (<code>documents.compose</code>, active v1, idempotence check found no existing spec): title <code>Conveyor — one Rust application</code>, content_type <code>text/markdown</code>, <code>meta.page_spec</code> <code>site.page_spec/2</code> (tenant nonagentic, domain <code>conveyor.nonagentic.ai</code>, channel <code>website</code>, locale <code>en-GB</code>, i18n <code>en_only</code>, route <code>/</code>, adapter <code>homepage_manifest_v1</code>, page_path <code>content/pages/home.md</code>, 5 blocks, review_status <code>draft</code>, sha256 <code>236cb14d…</code>).</li>
+<li><code>content.page_render</code> rc 0 → plan document <strong><code>b0b8c3f7-72f8-5e77-87f8-a60f6b30f85d</code></strong> (<code>content.page_plan/1</code>), <code>page_plan_sha</code> <code>2038429f3497f9391f2dd3bac24fa8ca09599b02b824d9e735d79c0df1570132</code>, branch <code>content/content-pages-home-md</code>, files <code>content/index.json</code> (250 B, sha256 <code>9ae983ff…</code>) and <code>content/pages/home.md</code> (1948 B, sha256 <code>4f61d9df…</code>); repeat call <code>created: false</code> (idempotent). <code>page_list</code> after render: total 1 with <code>plan_document_id</code> and <code>page_plan_sha</code> populated; <code>page_get</code> returns <code>spec_status</code> (block_count 5, review_status draft) and the <code>plan</code> object.</li>
+<li><strong>7/7 content action probes PASS</strong> (<code>s32-content-live.json</code> probes_summary all true): P1 <code>content.page_list</code> (rc 0); P2 <code>content.page_get</code> unknown → 404; P3 <code>erp.invoice_from_acceptance</code> unknown → 404; P4 <code>media.qa_page</code> empty/ambiguous input → 422; P5 <code>content.qa_record</code> missing result or job_id → 422, unknown job → 404; P6 <code>content.build_verify</code> forbidden <code>command</code> → 422. Refusals list empty.</li>
+<li><strong>8 content capability agents active</strong> (created rc 0, readback active; created 8 / reused 0 / activated 8 / refused 0), capability <code>01a1d039-0cfa-7ac7-bba6-2394150b788b</code>:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>key</th>
+<th>live id</th>
+<th>status</th>
+<th>prompt_ref</th>
+<th style="text-align: right;">allowed_actions count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>content_researcher</td>
+<td>01a2b448-8cb1-7211-a9a9-ea479aa3056c</td>
+<td>active</td>
+<td>content_researcher@1</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr>
+<td>grounding_auditor</td>
+<td>01a2b448-9461-7da6-997c-61e9fcb922e4</td>
+<td>active</td>
+<td>grounding_auditor@1</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr>
+<td>copy_editor</td>
+<td>01a2b448-9bbd-703d-806b-28d0ae1378c8</td>
+<td>active</td>
+<td>copy_editor@1</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td>visual_designer</td>
+<td>01a2b448-a312-7a45-a696-dda8de7aebde</td>
+<td>active</td>
+<td>visual_designer@1</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td>benchmark_records</td>
+<td>01a2b448-ab4a-7d27-9c29-4fea8d2ca5df</td>
+<td>active</td>
+<td>benchmark_records@1</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td>writer</td>
+<td>01a2b448-b2ab-760d-857a-6c282b5857fe</td>
+<td>active</td>
+<td>writer@1</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr>
+<td>visual_qa</td>
+<td>01a2b448-b9ff-7b74-875b-d266ab4bdcb3</td>
+<td>active</td>
+<td>visual_qa@1</td>
+<td style="text-align: right;">5</td>
+</tr>
+<tr>
+<td>verifier</td>
+<td>01a2b448-c226-7931-b35c-ea416736b57c</td>
+<td>active</td>
+<td>verifier@1</td>
+<td style="text-align: right;">9</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Existing agent list check: 149 agents across 2 pages; no existing agent matched the 8 role keys.</li>
+<li>The 8 content prompt recipes (below) were already active from the morning.</li>
+</ul>
+<h2 id="morning-live-acts-before-the-merge-07470823z">Morning live acts (before the merge; 07:47–08:23Z)</h2>
+<h3 id="architecture-capability-agents-5">Architecture capability agents (5)</h3>
+<p>All five read back <code>active</code> v1, capability <code>01a1d039-0cfb-7325-8a65-4585704a3c82</code>, <code>prompt_ref</code> <code>agent@1</code>, <code>model_ref</code> <code>tier-high</code>, <code>max_iterations</code> 16, <code>timeout_secs</code> 300. Readback verification: params and allowed_actions equal the prepared payload; <code>role_sha256 == payload_role_sha256</code>.</p>
+<table>
+<thead>
+<tr>
+<th>key</th>
+<th>live id</th>
+<th>status</th>
+<th style="text-align: right;">allowed_actions count</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>strategic_architect</td>
+<td>01a2b151-9873-7bef-862a-c1cd8c23940d</td>
+<td>active</td>
+<td style="text-align: right;">66</td>
+</tr>
+<tr>
+<td>enterprise_architect</td>
+<td>01a2b151-9fd7-77fe-813f-6fc7a6f1bdc5</td>
+<td>active</td>
+<td style="text-align: right;">75</td>
+</tr>
+<tr>
+<td>programme_architect</td>
+<td>01a2b151-a725-7bd9-8cfd-52454ed106e3</td>
+<td>active</td>
+<td style="text-align: right;">75</td>
+</tr>
+<tr>
+<td>domain_architect</td>
+<td>01a2b151-ae9b-71b8-acd8-1b836900381d</td>
+<td>active</td>
+<td style="text-align: right;">70</td>
+</tr>
+<tr>
+<td>system_architect</td>
+<td>01a2b151-b5df-788b-9cf6-7c0a51943fc4</td>
+<td>active</td>
+<td style="text-align: right;">66</td>
+</tr>
+</tbody>
+</table>
+<h3 id="content-prompt-recipes-8">Content prompt recipes (8)</h3>
+<p>Summary: created 8, reused 0, activated 8, refused 0. Each was created <code>draft</code> v1 then activated <code>active</code> v1; readback <code>active</code> v1.</p>
+<table>
+<thead>
+<tr>
+<th>key@version</th>
+<th>status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>content_researcher@1</td>
+<td>active</td>
+</tr>
+<tr>
+<td>grounding_auditor@1</td>
+<td>active</td>
+</tr>
+<tr>
+<td>copy_editor@1</td>
+<td>active</td>
+</tr>
+<tr>
+<td>visual_designer@1</td>
+<td>active</td>
+</tr>
+<tr>
+<td>benchmark_records@1</td>
+<td>active</td>
+</tr>
+<tr>
+<td>writer@1</td>
+<td>active</td>
+</tr>
+<tr>
+<td>visual_qa@1</td>
+<td>active</td>
+</tr>
+<tr>
+<td>verifier@1</td>
+<td>active</td>
+</tr>
+</tbody>
+</table>
+<h3 id="architecture-contracts--f-04-and-g-05">Architecture contracts — F-04 and G-05</h3>
+<p>Both: requested by <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>; approved by distinct human <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (<code>requester_approver_distinct: true</code>, approve HTTP 200); readback status <code>live</code>, version 2, verified true. Board approval gate <code>architecture_board</code>, status <code>approved</code>, <code>decided_by_kind: ["rule"]</code>, <code>approver_id: ["01a1cf1e-09dd-7580-99cc-de395f3e86cc"]</code> (the service requester under the delegation; see verification observation), approval row pass true.</p>
+<table>
+<thead>
+<tr>
+<th>gap</th>
+<th>kind</th>
+<th>id</th>
+<th>phase</th>
+<th>version/status</th>
+<th>board approval id</th>
+<th>delegation_ref</th>
+<th>approved_by</th>
+<th>approved_at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ADM-F-GAP-04</td>
+<td>delivery_contract</td>
+<td>01a2b151-c138-75b7-8c96-fa0fee57ac8e</td>
+<td>f</td>
+<td>v2 live</td>
+<td>01a2b151-ce88-7987-b7f9-120a99927ae0</td>
+<td>01a2757e-5905-778d-bf46-25155d50a106</td>
+<td>01a1e8a7-8b23-76a9-9114-aafb95f7a545</td>
+<td>2026-12-26T07:47:42.396715Z</td>
+</tr>
+<tr>
+<td>ADM-G-GAP-05</td>
+<td>statement_of_intent</td>
+<td>01a2b151-f44d-7651-89b1-40d4f87680e6</td>
+<td>g</td>
+<td>v2 live</td>
+<td>01a2b152-01f1-70e6-8c53-2c4032023e14</td>
+<td>01a2757e-5905-778d-bf46-25155d50a106</td>
+<td>01a1e8a7-8b23-76a9-9114-aafb95f7a545</td>
+<td>2026-12-26T07:47:55.597440Z</td>
+</tr>
+</tbody>
+</table>
+<h3 id="procedures-pr-arch-0114">Procedures PR-ARCH-01..14</h3>
+<p>All 14 created <code>draft</code> v1 (rc 0) then published <code>published</code> v1 (rc 0, <code>lock_version</code> 2, <code>publish_refused: false</code>). Pre-scan: 4 pages / 636 rows; no PR-ARCH keys existed before.</p>
+<table>
+<thead>
+<tr>
+<th>key</th>
+<th>title</th>
+<th>procedure id</th>
+<th>version/status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pr-arch-01</td>
+<td>Capability modelling</td>
+<td>01a2b151-980b-7e1f-9d4e-9b7cf1fd5f15</td>
+<td>v1 published</td>
+</tr>
+<tr>
+<td>pr-arch-02</td>
+<td>Resource-gap analysis</td>
+<td>01a2b151-df79-75d7-a27c-ba4c9749160b</td>
+<td>v1 published</td>
+</tr>
+<tr>
+<td>pr-arch-03</td>
+<td>Current-state architecture</td>
+<td>01a2b151-f476-7824-8ea6-937a8657400e</td>
+<td>v1 published</td>
+</tr>
+<tr>
+<td>pr-arch-04</td>
+<td>Future-state and gap closure</td>
+<td>01a2b152-08be-717c-8c62-44090380b449</td>
+<td>v1 published</td>
+</tr>
+<tr>
+<td>pr-arch-05</td>
+<td>State per tranche/project</td>
+<td>01a2b152-1cd4-79e9-8a4b-902bfd8923a8</td>
+<td>v1 published</td>
+</tr>
+<tr>
+<td>pr-arch-06</td>
+<td>Plateau planning</td>
+<td>01a2b152-3169-7b02-87fc-6b398404cce7</td>
+<td>v1 published</td>
+</tr>
+<tr>
+<td>pr-arch-07</td>
+<td>Service catalogue and service BDD</td>
+<td>01a2b152-4ce7-703a-b7b1-9b07ece523d3</td>
+<td>v1 published</td>
+</tr>
+<tr>
+<td>pr-arch-08</td>
+<td>Studio publication and verification</td>
+<td>01a2b152-7059-729a-bbe5-ebbb102031d7</td>
+<td>v1 published</td>
+</tr>
+<tr>
+<td>pr-arch-09</td>
+<td>RCDA decision cycle</td>
+<td>01a2b152-84a1-7759-917e-26ec5586cc5a</td>
+<td>v1 published</td>
+</tr>
+<tr>
+<td>pr-arch-10</td>
+<td>Architecture runway</td>
+<td>01a2b152-9999-719e-8a9a-492a60d45341</td>
+<td>v1 published</td>
+</tr>
+<tr>
+<td>pr-arch-11</td>
+<td>Compliance review</td>
+<td>01a2b152-adcf-7900-b821-e2dde0eebdb2</td>
+<td>v1 published</td>
+</tr>
+<tr>
+<td>pr-arch-12</td>
+<td>Waiver and PDCA review calendar</td>
+<td>01a2b152-c2a0-7566-892d-aa4fb630e690</td>
+<td>v1 published</td>
+</tr>
+<tr>
+<td>pr-arch-13</td>
+<td>Phase advance</td>
+<td>01a2b152-d687-7a9e-b332-edcddda0795c</td>
+<td>v1 published</td>
+</tr>
+<tr>
+<td>pr-arch-14</td>
+<td>Board lifecycle</td>
+<td>01a2b152-eab0-7ba8-843e-ba4e7f17a2ca</td>
+<td>v1 published</td>
+</tr>
+</tbody>
+</table>
+<h3 id="published-documents-31">Published documents (31)</h3>
+<p>Every row: <code>documents.publish</code> gate approved by distinct human <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (target <code>document/&lt;id&gt;</code>, 1 approval, 1 approve decision), document <code>active</code> v1, <code>publishable: true</code>, <code>meta.gate == approval_id</code>, outcome <code>published</code>. Verification at <code>2026-12-26T08:07:09Z</code>: <code>all_ok: true</code>, <code>bad: 0</code>.</p>
+<p>Per project: ARCH-PRELIM 20, ARCH-BIZ 5, ARCH-DATA 4, ARCH-PRINCIPLES 2 (total 31 published, 0 already_published, 0 refused). Full payloads and per-row approval readback are in <code>s32-documents-publish.json</code>.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">#</th>
+<th>document key</th>
+<th>project</th>
+<th>document id</th>
+<th>gate/approval id</th>
+<th>published_at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">1</td>
+<td>ADM-A-GAP-06:driver_goal_objective</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ab48-e7c1-77de-aba3-3da3721f74e8</td>
+<td>01a2b15c-96b5-73b9-be6d-143fe3b11a50</td>
+<td>2026-12-26T07:59:35.330871Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">2</td>
+<td>ADM-A-GAP-06:requirements_catalog</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ab49-4ace-74f5-86f7-70d338aa66d2</td>
+<td>01a2b15d-5bf1-76f5-9477-18273b2bc46d</td>
+<td>2026-12-26T08:00:20.543704Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">3</td>
+<td>ADM-A-GAP-06:solution_concept</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ab49-c37d-705f-8781-626dee1146dc</td>
+<td>01a2b15d-8769-70a9-b2b5-a9ce7bac5bce</td>
+<td>2026-12-26T08:00:31.394420Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">4</td>
+<td>ADM-A-GAP-06:stakeholder_map</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ab48-5598-7566-ad1a-577c1adc8059</td>
+<td>01a2b15d-b11c-7bd9-bcdb-b648e4021d98</td>
+<td>2026-12-26T08:00:41.723617Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">5</td>
+<td>ADM-C-GAP-05:conceptual_data</td>
+<td>ARCH-DATA</td>
+<td>01a2ab4a-340c-7783-b2ba-ff4b7314a328</td>
+<td>01a2b15d-d8f3-72ca-81ce-b64e55528e14</td>
+<td>2026-12-26T08:00:52.140923Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">6</td>
+<td>ADM-C-GAP-05:data_dissemination</td>
+<td>ARCH-DATA</td>
+<td>01a2ab4a-a363-7792-958b-3510d352e47d</td>
+<td>01a2b15e-0274-76d1-8398-d09f9d1b78a1</td>
+<td>2026-12-26T08:01:03.615812Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">7</td>
+<td>ADM-C-GAP-05:logical_data</td>
+<td>ARCH-DATA</td>
+<td>01a2ab4b-0cca-74ec-99d7-da36931c558f</td>
+<td>01a2b15e-30a9-7f0a-9c2a-1777ed1881f7</td>
+<td>2026-12-26T08:01:15.107878Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">8</td>
+<td>ADM-C-GAP-07:data_entity_catalog</td>
+<td>ARCH-DATA</td>
+<td>01a2ab4b-7187-77c2-a444-8e461dcd7461</td>
+<td>01a2b15e-5ccb-76ab-96ef-7b60f0cf4273</td>
+<td>2026-12-26T08:01:25.900810Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">9</td>
+<td>ADM-D-GAP-04:technology_standards</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ab4c-8bf7-76ea-a875-bf21f99fd563</td>
+<td>01a2b15e-86bb-70f3-8253-0a352046cc22</td>
+<td>2026-12-26T08:01:36.626163Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">10</td>
+<td>ADM-E-GAP-09:benefits_diagram</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ab4c-d949-7592-aed8-a41ffdd29fbd</td>
+<td>01a2b15e-b1d3-71eb-8887-a9c83eba1655</td>
+<td>2026-12-26T08:01:47.705460Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">11</td>
+<td>ADM-E-GAP-09:candidate_solutions</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ab4d-294d-75fb-a342-6ed4f04960e7</td>
+<td>01a2b15e-ded6-7998-beb4-85009283b804</td>
+<td>2026-12-26T08:01:59.755991Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">12</td>
+<td>ADM-E-GAP-09:gap_analysis</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ab4d-7ca0-7302-8d13-f365bc3aed2c</td>
+<td>01a2b15f-0a85-79c9-b5ff-52ce574c04c5</td>
+<td>2026-12-26T08:02:10.587732Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">13</td>
+<td>ADM-E-GAP-09:project_context_diagram</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ab4d-c690-7605-a23a-69c4be89dbb5</td>
+<td>01a2b15f-3521-7b08-8a17-86ea6fdd9bd3</td>
+<td>2026-12-26T08:02:21.551874Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">14</td>
+<td>ADM-F-GAP-04:implementation_migration_plan</td>
+<td>ARCH-BIZ</td>
+<td>01a2ab4e-18eb-76cf-bbf0-e6274cdce779</td>
+<td>01a2b15f-5f80-790e-b4ff-a103cf8e52b4</td>
+<td>2026-12-26T08:02:32.177317Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">15</td>
+<td>ADM-G-GAP-06:compliance_review</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ab4e-6579-75f7-aafa-95b1e410d821</td>
+<td>01a2b15f-895b-7b4e-ad00-d21fa1515621</td>
+<td>2026-12-26T08:02:42.976310Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">16</td>
+<td>ADM-H-GAP-04:architecture_change_request</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ab4e-b132-70cc-a16e-b16e8fca1054</td>
+<td>01a2b15f-b381-7dba-9f7e-1d43d2b73502</td>
+<td>2026-12-26T08:02:53.268775Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">17</td>
+<td>ADM-H-GAP-04:architecture_requirement</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ab4f-0204-7350-9245-1b9f048f2095</td>
+<td>01a2b15f-db07-7417-be76-b441e23904dc</td>
+<td>2026-12-26T08:03:03.812007Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">18</td>
+<td>ADM-P-GAP-07:principle_derivation</td>
+<td>ARCH-PRINCIPLES</td>
+<td>01a2ab50-2a98-7636-a8f9-bd530949c1f2</td>
+<td>01a2b160-05c8-7eaf-a178-90e50bf338ab</td>
+<td>2026-12-26T08:03:14.874593Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">19</td>
+<td>ADM-P-GAP-07:principle_realization</td>
+<td>ARCH-PRINCIPLES</td>
+<td>01a2ab50-7b27-72cc-a981-ebaa054d61b4</td>
+<td>01a2b160-300b-7125-97c4-37f55ade5f04</td>
+<td>2026-12-26T08:03:24.847723Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">20</td>
+<td>ADM-D-GAP-04:application_technology_matrix</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ab4b-c107-716d-b099-5617aac9d2a6</td>
+<td>01a2b160-5779-7a82-8965-a54d933a00f2</td>
+<td>2026-12-26T08:03:35.437549Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">21</td>
+<td>ADM-D-GAP-04:system_technology_matrix</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ab4c-022d-75bd-b636-e9d5ca4bfb91</td>
+<td>01a2b160-8176-7fac-aadf-f83eae507b9a</td>
+<td>2026-12-26T08:03:46.257972Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">22</td>
+<td>ADM-D-GAP-04:technology_portfolio</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ab4c-4764-76a4-b72b-6a17a22eacbb</td>
+<td>01a2b160-ab3a-771e-9f98-3b6f45e488c2</td>
+<td>2026-12-26T08:03:57.198282Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">23</td>
+<td>ADM-P-GAP-04:terminology_register</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ab4f-5a65-70ab-83f3-c6f7c8e7b6bc</td>
+<td>01a2b160-d76b-7d8e-ba30-59925b45e4d1</td>
+<td>2026-12-26T08:04:07.963874Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">24</td>
+<td>ADM-P-GAP-05:project_plan</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ab4f-bf2f-7333-8ca3-c01eaedd2438</td>
+<td>01a2b160-ff16-7c11-8910-81777dac9323</td>
+<td>2026-12-26T08:04:18.682871Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">25</td>
+<td>ADM-B-GAP-04:business_capability_map</td>
+<td>ARCH-BIZ</td>
+<td>01a2ac6a-e5a9-7107-b2e8-b129fd09abca</td>
+<td>01a2b161-2958-7520-8d59-858d4e2741a5</td>
+<td>2026-12-26T08:04:29.040413Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">26</td>
+<td>ADM-B-GAP-04:business_footprint</td>
+<td>ARCH-BIZ</td>
+<td>01a2ac6b-2af1-70cb-9972-53a96005f4f2</td>
+<td>01a2b161-5143-7710-ac02-485387edb2ab</td>
+<td>2026-12-26T08:04:39.677496Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">27</td>
+<td>ADM-B-GAP-04:functional_decomposition</td>
+<td>ARCH-BIZ</td>
+<td>01a2ac6b-70de-7594-b37b-68e91d979be1</td>
+<td>01a2b161-7b44-723b-a11d-155d95423d4b</td>
+<td>2026-12-26T08:04:50.801646Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">28</td>
+<td>ADM-B-GAP-04:value_stream_stages</td>
+<td>ARCH-BIZ</td>
+<td>01a2ac6b-b482-7099-a338-dcd720dbaef7</td>
+<td>01a2b161-a7a9-76b6-8bf4-c303c5779dd4</td>
+<td>2026-12-26T08:05:01.965057Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">29</td>
+<td>ADM-D-GAP-04:environments_locations</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ac6b-fcd9-743c-8de4-ee325a958c3f</td>
+<td>01a2b161-d34d-75f7-9463-61945445c09e</td>
+<td>2026-12-26T08:05:13.294055Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">30</td>
+<td>ADM-D-GAP-04:platform_decomposition</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ac6c-40b7-76cb-8979-198bbd058442</td>
+<td>01a2b162-0012-7a5d-b61b-8f55bb416e72</td>
+<td>2026-12-26T08:05:24.522963Z</td>
+</tr>
+<tr>
+<td style="text-align: right;">31</td>
+<td>ADM-D-GAP-04:processing</td>
+<td>ARCH-PRELIM</td>
+<td>01a2ac6c-8185-7077-aed3-acac46fc8261</td>
+<td>01a2b162-7e43-79d5-8cba-cb2dda56a959</td>
+<td>2026-12-26T08:06:03.802184Z</td>
+</tr>
+</tbody>
+</table>
+<h3 id="p-series-citation-refactors">P-series citation refactors</h3>
+<p><code>s32-p-series.json</code> is the earlier run, which recorded interim status <code>refused</code> for all four projects. <code>s32-p-series-completion.json</code> is the final state and the live reads in <code>s32-verification.json</code> match it. No metadata was invented; where no authoritative source existed the status is <code>live-pending</code> (<code>stopped: required metadata has no authoritative source; nothing invented</code>).</p>
+<h4 id="3311-spec-v2--completed">#3311 SPEC-V2 — completed</h4>
+<ul>
+<li>Contract: <code>01a23f95-1228-777f-a3c7-34a29fe1aae6</code> superseded → new live successor <code>01a2b156-1ff0-777c-8246-76de6109fe29</code> v2, approval <code>01a2b156-27ba-7e15-8bb4-079e01d9f2fb</code>.</li>
+<li>Artifacts (4 old superseded, 4 new approved; reviewer <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>; <code>change_initiative</code> = "The SPEC V2 operating-model adoption (tranche 0, retrospective rework #526)"):</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>old artifact (superseded)</th>
+<th>new artifact (approved)</th>
+<th>old v</th>
+<th>new v / artifact_version</th>
+<th style="text-align: right;">entries</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01a227a3-2eda-7ae0-9d24-4a09c829c02a</td>
+<td>01a2b156-57d7-7266-8f53-237a60758422</td>
+<td>v5</td>
+<td>v3 / av5</td>
+<td style="text-align: right;">16 (extra check; no entries_count claim in file)</td>
+</tr>
+<tr>
+<td>01a227a4-b357-765b-8a74-d47086c3b2e9</td>
+<td>01a2b156-b6e2-751f-b143-653787829d6c</td>
+<td>v4</td>
+<td>v4 / av2</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr>
+<td>01a227a3-0797-7046-a459-73cb7eafd2e8</td>
+<td>01a2b161-860b-7103-91a4-bcf88a4a1dca</td>
+<td>v5</td>
+<td>v3 / av5</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr>
+<td>01a227a2-e275-7b7c-9f93-5fc5f9cd61ea</td>
+<td>01a2b161-db2a-7f5f-9246-0c2c12feb39d</td>
+<td>v5</td>
+<td>v3 / av5</td>
+<td style="text-align: right;">8</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>Documents (7, all updated v1→v2, <code>body_matches_prepared: true</code>): <code>01a275b4-3091-7467-b213-ef7c98ee40b2</code> Statement Of Intent; <code>01a27589-e8fc-705d-aef4-ece9be73f090</code> User stories; <code>01a27589-e8ed-756c-8cb8-76e6ec724d5b</code> Acceptance criteria; <code>01a27589-ee40-709e-8c57-9d3461993eed</code> Definition of ready; <code>01a27594-338f-70ea-a265-a238c7cfa51b</code> Requirements catalog; <code>01a27594-6735-732f-911d-263304086939</code> Architecture Requirement Catalogue; <code>01a27594-2cbb-734a-9029-f0266bc0acde</code> Stakeholder map.</li>
+</ul>
+<h4 id="3313-t12--partial--live-pending">#3313 T12 — partial / live-pending</h4>
+<ul>
+<li>Reason: "stopped: the draft successor of the requirements catalog requires change_initiative, purpose, stakeholders and scope, and none of them has an authoritative source for this artifact. Nothing was written."</li>
+<li>Prior-run refusal: <code>409 architecture_artifact_incomplete: 'the catalog artefact is incomplete: missing change_initiative, purpose, stakeholders, scope'</code>.</li>
+<li>Draft successor <code>01a2b154-9a5d-7358-8d88-273994db6f64</code> (draft v2, artifact_version 2) of <code>01a22d27-9005-71f4-9797-9f71d10e4a81</code> (approved v3, not retired). Missing fields: <code>change_initiative</code>, <code>purpose</code>, <code>stakeholders</code>, <code>scope</code> (all live values empty/<code>[]</code>; <code>metadata_sources_found</code> all null). No actions executed this run, no document updates. No metadata invented.</li>
+</ul>
+<h4 id="3315-t19--partial--live-pending">#3315 T19 — partial / live-pending</h4>
+<ul>
+<li>Reason: "stopped: every T19 artifact in this plan requires change_initiative and no authoritative source exists for that field. Purpose/scope are already present; stakeholders has an authoritative committed source in rework-content-T19.json, but change_initiative does not, so nothing was written, the second artifact was not started, and the prepared document updates were not run."</li>
+<li>Prior-run refusal: <code>409 architecture_artifact_incomplete: 'the catalog artefact is incomplete: missing change_initiative, stakeholders'</code>.</li>
+<li>Contract successor <code>01a2b155-ac91-7fe8-9fa3-d12ce15fa26f</code> live v2, approval <code>01a2b155-b455-7521-a20d-74c784641072</code>.</li>
+<li>Draft successor <code>01a2b155-e591-7739-afc0-5f45dcf01ce0</code> (draft v2, artifact_version 3) of <code>01a22408-17a2-7a4e-855b-211237d4f836</code> (approved v4). Missing fields: <code>change_initiative</code>, <code>stakeholders</code>; purpose/scope present on live. Stakeholders source found in <code>docs/evidence/rework/tranche-4/rework-content-T19.json</code> but not written because <code>change_initiative</code> is missing. Second artifact (requirements catalog <code>01a22407-a652-72df-b425-6e28be1061d6</code>) not started. 9 document updates skipped (remain v1). No metadata invented.</li>
+</ul>
+<h4 id="3312-t0--partial--live-pending">#3312 T0 — partial / live-pending</h4>
+<ul>
+<li>Reason: "stopped: every T0 artifact in this plan requires change_initiative and no authoritative source exists for that field. Purpose/scope are already present on all three; stakeholders has an authoritative committed source in rework-content-T0.json, but change_initiative does not, so nothing was written and no skipped artifact was started."</li>
+<li>Prior-run refusal: <code>409 architecture_artifact_incomplete: 'the catalog artefact is incomplete: missing change_initiative, stakeholders'</code>.</li>
+<li>Contract successor <code>01a2b156-f3a0-7006-8613-cb590e8b17db</code> live v2, approval <code>01a2b156-fb34-7a94-a012-1c29b2db2088</code>.</li>
+<li>Draft successor <code>01a2b157-2b7f-7a0c-9854-8e48bff3e94d</code> (draft v2, artifact_version 5) of <code>01a22787-9c5c-7955-81b8-7a4f5f7e3200</code> (approved v4). Missing fields: <code>change_initiative</code>, <code>stakeholders</code>; purpose/scope present on live. Stakeholders source found in <code>docs/evidence/rework/tranche-0/rework-content-T0.json</code> but not written because <code>change_initiative</code> is missing. Skipped artifacts: technology standards <code>01a22788-3693-75f5-b604-cdf61f404af0</code>, driver/goal/objective <code>01a22787-772b-748f-a3dd-398587c23912</code>. No document updates. No metadata invented.</li>
+</ul>
+<h4 id="3301-s06c-and-3308-s16--live-pending-no-live-write-target">#3301 S06c and #3308 S16 — live-pending (no live write target)</h4>
+<ul>
+<li><strong>#3301 S06c</strong>: "No live reviewed-record target carries the retired citation: the live S06c statement-of-architecture-work contract 01a23cfb-0962-7ba1-8cb1-68d5dc5e236d (live v2), the four live S06c SoAW documents (2,278 B each; ids 01a2290c-5557-74b1-8d2f-942b2d4e171d, 01a2758f-e4bb-7480-8a1d-33f78de0901d, 01a26621-a422-72b6-8a92-a4c4d29efc11, 01a2658b-1fe3-7287-ab1b-57e0e7841b49), all live S06c architecture_artifact entries and all 72 live S06c documents contain no retired principle id (P1–P11) and no composed live-record SoAW document exists (the 12 composed live-record SoAW documents with meta.natural_key are S06/S06b/S06d/S08/S10/S11/S13/S15/S17/S19/T17/T19F; none is S06c). The stale citation in the issue's source is in the committed local rework-batch snapshot docs/evidence/rework/batch/tranche-7/S06c-bodies/S06c/statement-of-architecture-work.md (603,560 B), which embeds the T0 SoAW contract row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 (superseded; its live successor T0 SoAW 01a23d06-7e49-7ee0-9b10-e2283af0f106 carries the citation and is targeted by #3312). No live write target can be named without inventing one."</li>
+<li><strong>#3308 S16</strong>: "No live reviewed-record target carries the retired citation: the live S16 statement-of-architecture-work contract 01a23d02-3e5c-7827-9923-3af83d87f2c1 (live v2), the four live S16 SoAW documents (2,356 B each; ids 01a22918-7686-71ab-9b64-853dd80a5368, 01a27590-dd6d-7357-82b3-5e4a23226202, 01a26622-9d2e-70e2-85f0-25440467f6cc, 01a2658b-d39d-7243-9665-13ec65c7e436), all live S16 architecture_artifact entries and all 72 live S16 documents contain no retired principle id (P1–P11) and no composed live-record SoAW document exists for S16. The stale citation in the issue's source is in the committed local rework-batch snapshot docs/evidence/rework/batch/tranche-7/S16-bodies/S16/statement-of-architecture-work.md, which embeds the T0 SoAW contract row 01a1ff45-b2ce-7276-8a88-cf3d744e7976 (targeted by #3312). No live write target can be named without inventing one."</li>
+<li>Both: 0 actions executed; unchanged.</li>
+</ul>
+<h3 id="adm-profile-v4-adoption">ADM profile v4 adoption</h3>
+<ul>
+<li>Old: <code>conveyor-software-delivery</code> id <code>01a1f2c1-14c1-74c5-a078-eef117c4f82c</code>, status <code>adopted</code> v3 (unchanged true), <code>adopted_at</code> <code>2026-11-19T07:50:26.220655Z</code>, board decision <code>01a1f2c8-e26f-79ce-a082-5526648a47c5</code>.</li>
+<li>New: <code>conveyor-software-delivery-v4</code> id <code>01a2b171-d8af-7965-a4a1-f84aa26de4c2</code>, status <code>adopted</code> v3, <code>adopted_at</code> <code>2026-12-26T08:22:46.279822Z</code>, <code>board_decision_id</code> <code>01a2b171-e9cc-7998-b015-c817a29cbc9f</code>.</li>
+<li>Board decision: body <code>01a1f2c0-b22a-7e27-a6cc-1a8e48db327e</code> (conveyor-architecture-board), <code>subject_kind</code> <code>adm_profile</code>, <code>subject_id</code> new profile id, decision <code>approved</code>, <code>delegation_ref</code> <code>01a2757e-5905-778d-bf46-25155d50a106</code>. Steps: draft HTTP 200, board_decide HTTP 201, adopt HTTP 200.</li>
+<li>Requirements: 9 phases (<code>preliminary</code>, <code>a</code>–<code>h</code>); per-phase artifact requirements preliminary 3, a 4, b 1, c 1, d 1, e 4, f 1, g 1, h 2; <strong>total 18</strong>; <code>contract_kinds</code>: a <code>statement_of_architecture_work</code>, f <code>delivery_contract</code>, g <code>statement_of_intent</code>, h <code>request_for_architecture</code>; standard rows 64.</li>
+<li>Readback (<code>architecture.profile_get</code>): v4 adopted; with no key the newest <code>adopted_at</code> wins and returns v4; old profile v3 still adopted and unchanged. <code>approvals.get</code> is not a registered action (404); the approval id is recorded on the profile as <code>board_decision_id</code>.</li>
+</ul>
+<h3 id="independent-verification">Independent verification</h3>
+<p><strong>Morning verifier</strong> — fresh read-only verifier agent (separation of duties; did not perform writes), verified <code>2026-12-26T08:20:59Z</code>; doctor OK — programme <code>conveyor buildout</code> is active.</p>
+<ul>
+<li>Overall <strong>PASS</strong>; discrepancies: <strong>0</strong>.</li>
+<li>Checks: arch_role_agents 5/5; content_prompts 8/8; contracts 2/2; procedures 14/14; documents_publish 31/31; p_series_artifacts 17/17; p_series_contracts 6/6; p_series_documents 7/7; extra_checks_pass true.</li>
+<li>Observation (info) <code>board_rule_approver_equals_requester</code>: architecture_board gate approval rows from <code>architecture.board_decide</code> record <code>decisions[].decided_by_kind='rule'</code> with <code>approver_id == requested_by</code> (<code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>, the service actor) under delegation <code>01a2757e-5905-778d-bf46-25155d50a106</code>; applies to both session-32 contract board approvals and the three p-series board approvals; matches <code>crates/actions/src/architecture.rs</code> <code>delegated_decider_kind()</code> (service principal =&gt; <code>rule</code>). Distinctness holds elsewhere: the contract's <code>approved_by</code> is distinct human <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>; all 31 <code>documents.publish</code> approvals have approver <code>01a1e8a7…</code> distinct from requester <code>01a1cf1e…</code>; approved artifacts have <code>author_id != reviewer_id</code>.</li>
+<li>Observation (info) <code>p_series_earlier_status</code>: <code>s32-p-series.json</code> recorded interim <code>refused</code> for all four projects and a 409 on some artifact approvals; <code>s32-p-series-completion.json</code> records the final state (SPEC-V2 completed; T0/T19/T12 live-pending); live reads match the completion file. T0/T19/T12 draft successors remain draft (<code>reviewer_id</code> null) and no approval row references them; SPEC-V2's 4 old artifacts are superseded and the 4 new ones approved.</li>
+<li>Observation (info) <code>skipped_t19_documents</code>: T19's 9 skipped document ids remain at version 1 (unchanged).</li>
+<li>Extra checks: SPEC-V2 new artifact entries counts 16, 7, 7, 8 (matches completion claims 7, 7, 8 where claimed; first had no claim); p-series draft metadata (T0/T19/T12 <code>change_initiative: ""</code>, <code>stakeholders: []</code>; T12 purpose/scope length 0; all reviewer_id null) matches the stated refusal reasons.</li>
+</ul>
+<p><strong>Post-deploy final verifier</strong> — fresh read-only final verifier agent (separation of duties; own reads, no live writes), verified <code>2026-12-26T21:49:17Z</code> at <code>target_sha</code> <code>2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb</code>; doctor OK.</p>
+<ul>
+<li>Overall <strong>PASS</strong>; discrepancies: <strong>0</strong>; 11 claimed files compared (<code>arch-role-agents.json</code>, <code>content-live.json</code>, <code>content-prompts.json</code>, <code>contracts.json</code>, <code>deploy-proof.json</code>, <code>documents-publish.json</code>, <code>model-publish.json</code>, <code>p-series-completion.json</code>, <code>procedures.json</code>, <code>profile-v4.json</code>, <code>verification.json</code>).</li>
+<li>Item 1 deployment: pass — pods 4/4, all containers ready, <code>CONVEYOR_GIT_SHA</code> all match, image digest all match, migrator 326 all pods, init migrate exit 0 all pods, health 200, ready 200.</li>
+<li>Item 2 CONVEYOR-STRATEGY model: pass — version 2, published_revision_id matches, content_hash matches claim, validation status ok, models.get identical to stage-5 claim, board approval visible in approvals.list, status approved, matches claim. Brief hash typo recorded: brief quoted <code>…51ed088c5</code>; live and claim agree on <code>…51ed058c5</code>.</li>
+<li>Item 3 content capability: pass — <code>/api/actions</code> 200 with six new actions; page_list total 1 and item document_id/plan reference populated; page_get spec_status and plan present; page_list and page_get match claim; 8 content agents active; 5 architecture agents active; content agents and prompt recipes match claim; 8 prompt recipes active.</li>
+<li>Item 4 earlier live acts: pass — F-04/G-05 live v2; 14 procedures published ids match; 31 documents published match; profile v4 adopted v3 current default and old v3 unchanged; SPEC-V2 new artifacts approved / old superseded / docs v2 active; T0/T19/T12 drafts unapproved live-pending with no approval references; p-series artifacts/contracts/docs match prior live snapshot; T19 skipped docs remain v1.</li>
+<li>Item 5 architecture strategy use surface: pass — board list readable, models.list ARCH-BIZ readable, 20 ARCH-PRELIM approved artifacts readable, documents.get published artefact readable, profile v4 adopted.</li>
+<li>Prior verification recheck: live re-read of arch agents, content prompts, contracts, procedures, documents publish, p-series — 0 discrepancies, result <code>consistent</code>.</li>
+<li>Observations: <code>model_metadata_stale</code> (usability-blocker at 21:49Z — title said DRAFT and description said Not published; fixed at 21:50:45Z by <code>models.update</code> v2→v3, see above); <code>board_decision_rule_kind</code> (info, same rule-kind note as morning); <code>t0_t19_t12_live_pending_by_design</code> (info; drafts version 2, reviewer_id null, 0 mentions across 4722 approval rows scanned); <code>content_spec_draft</code> (info; review_status draft, delivery null, qa_artifacts [], plan populated).</li>
+</ul>
+<h2 id="live-pending--not-executed-exact-reasons">Live-pending / not executed (exact reasons)</h2>
+<p>The two items that were pending at the morning checkpoint — CONVEYOR-STRATEGY model publish (waiting on the 512 KiB cap deployment) and the content workbench/actions/agents (waiting on deploy) — are <strong>completed post-deploy</strong> under <code>2cea1ac7</code> (sections above). The items below remain live-pending:</p>
+<ul>
+<li><strong>ADM-F-GAP-03 plateau</strong>: live has no artifact_type for a plateau container (the 64 seeded standard rows contain no plateau type) and plateau-plan §5.2 questions Q5 (SD ownership; no project reaches SD) and Q8 (who authors and approves the 24 typed plateau rows and under which contract) remain open. 24 prepared entries (7 programme + 17 tranche) are authored; container fields (project_id, artifact_type_id, phase_code, plateau, artifact_kind, title, purpose, scope) unresolved — a new type via <code>architecture.types_create</code> and a Board Q8/Q5 decision are owner/Board acts.</li>
+<li><strong>ADM-H-GAP-01 changes.request</strong>: <code>changes.request</code> requires <code>baseline_id</code> = the project's current approved scope baseline (<code>approved_by IS NOT NULL</code>); ARCH-PRELIM (<code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code>) has <code>baselines.list</code> items <code>[]</code>, <code>pm.get</code> baselines <code>[]</code> gates <code>[]</code>. <code>baselines.take</code> writes <code>approved_by NULL</code> (not approved); <code>projects.baseline</code> requires an approved <code>charter</code> gate first. No baseline_id supplied or invented.</li>
+<li><strong>ADM-H-GAP-02 Design Board</strong>: no <code>design_board</code> kind board live (only conveyor-architecture-board <code>01a1f2c0-b22a-7e27-a6cc-1a8e48db327e</code> and t19f-live-gate-board <code>01a210c8-579b-7808-bc32-aef8899b0b7a</code>). Owner-supplied fields missing: <code>commissioning_authority</code> (string), <code>members</code> (seat/position records), <code>decision_limits</code> beyond governance-baseline §2 hand-off (quorum, sitting rules). <code>architecture.board_decide</code> refuses a stub (<code>governance_body_stub_fields</code>: charter, commissioning_authority, members, decision_limits all non-empty). Follow-up RfAW <code>01a2ab51-3d24-73b6-9fc9-53b2367a08f4</code> (live v2, approved under delegation <code>01a2757e-…</code>, approval <code>01a2ab51-54af-74a8-b352-8452e144104f</code>) awaits the same Design Board review/open. No owner value invented.</li>
+<li><strong>ADM-G-GAP-05 waiver cycle</strong>: owner acts. No live waiver (<code>architecture.waivers_list</code> items <code>[]</code>); at plan read (07:45Z) ARCH-PRELIM had no delivery contract or compliance review, and no compliance review exists after the F-04 delivery contract act. A deviation review needs a chosen live delivery_contract, distinct reviewer, level/findings judgement and delegation_ref; the waiver needs <code>owner_user_id</code> (accepting asset owner distinct from reviewer), reason, cost_impact, risk_impact, future <code>reassessment_at</code>, and for high/unknown risk an approved board decision about the review. None of these owner/reviewer/judgement inputs exist in committed sources; none invented.</li>
+<li><strong>phases_advance (all ADM phases, including F and G)</strong>: no ADM phase WBS nodes exist on any ARCH-* project (ARCH-PRELIM 8, ARCH-BIZ 9, ARCH-DATA 7, ARCH-MODEL 10, ARCH-PRINCIPLES 5; all kinds milestone/work_package; <code>materialise_adm_phases_tx</code> only via projects create/update/programme_meta/ pm.charter/pm.plan). <code>advance_phase_tx</code> refuses any requested phase while an earlier phase node is unaccepted (<code>earlier_unaccepted_phase</code>), needs an approved <code>architecture.phases_advance</code> approval gate for (project, phase) (none exists; ARCH-PRELIM approvals list <code>[]</code>), and needs each phase's mandatory approved artefacts on the same project plus its contract kind: preliminary <code>principles_catalog</code> is not approved on any project; f <code>implementation_migration_plan</code> is on ARCH-BIZ (delivery_contract now on ARCH-PRELIM); g needs a live delivery_contract + compliance review + statement_of_intent on the same project (no compliance review exists; the new F-04 contract is on ARCH-PRELIM and the G-05 statement_of_intent is also on ARCH-PRELIM, but no compliance review exists). No mandatory artefact chain is consolidated on one project.</li>
+<li><strong>ADM-G-GAP-06 / G-07 compliance coverage (templates only)</strong>: each review needs a chosen level/findings/evidence for a specific contract by an actor other than the requester; a waiver additionally needs accepting owner, reason, cost/risk impact and future reassessment date; no waiver exists live. Live measurement at plan read (2026-12-26, before the session-32 contract acts): 325 contracts, 155 live, 53 live reviewed by 175 reviews, 102 live without a compliance review (54 SoAW, 41 statement_of_intent, 6 request_for_architecture, 1 delivery_contract); the two new ARCH-PRELIM contracts are among the uncovered. The <code>compliance_review</code> catalogue artefact is approved live on ARCH-PRELIM (<code>01a2ab4e-773b-7c68-970f-885fc0b80070</code>).</li>
+<li><strong>ADM-B-GAP-02 notation</strong>: optional notation. The live standard carries <code>business_use_case</code> <code>01a22e43-1d9c-7050-a941-97ab76e82aca</code> and <code>process_flow</code> <code>01a22e43-1d9d-7108-97bc-0812b5c59ced</code> (both non-mandatory b/hld diagram). No content for either key is authored in committed sources; the choice is an owner decision. No live architecture_artifact of either type exists; prepared Board payload carries only decision evidence, no invented content.</li>
+<li><strong>#3186 benefit baseline (B10 / BL-04)</strong>: profile <code>01a27f47-4899-7328-aeee-80f416ff1699</code> is draft v5 with placeholder baseline 0.0 (unit: metered production runs (M1 BL-04), measured 2026-12-16; "no production run is metered yet"). Session-30 evidence records <code>benefits.baseline</code> refused 409 <code>benefit_change_required</code>: approved <code>benefit_profile</code> gate plus placeholder baseline 0.0; <code>benefits.baseline</code> has no change_id input; a change request is required (repo evidence, not re-executed). Two baseline measurement rows exist (<code>01a29799-d353-7d2c-96d8-914977a11519</code>, <code>01a27f96-e359-7e51-98be-0c698af557b1</code>). No value/target/profile/approval invented.</li>
+<li><strong>design-pack-publish red at <code>2cea1ac7</code></strong>: run 52007246998 failed 3 real data/content checks (T10 stale acceptance receipt in verify-claims, <code>choice_analysis</code> (12, 15), <code>studio_roadmap</code> REM.2); <code>design-pack-live</code> remains <code>c84e2d7b</code> and study freshness is DRIFT. Follow-ups listed above.</li>
+</ul>
+<h2 id="evidence-files-in-this-directory">Evidence files (in this directory)</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>s32-pre-deploy-baseline.json</code></td>
+<td>Read-only live baseline collected 2026-12-26T07:24:27Z: deployed <code>9226a38fe9</code>, 284 migrations, action counts, missing surfaces, prepared-live-act inputs</td>
+</tr>
+<tr>
+<td><code>s32-arch-role-agents.json</code></td>
+<td>Morning: 5 architecture capability agents create/activate/readback</td>
+</tr>
+<tr>
+<td><code>s32-content-prompts.json</code></td>
+<td>Morning: 8 content prompt recipes create/activate/readback</td>
+</tr>
+<tr>
+<td><code>s32-contracts.json</code></td>
+<td>Morning: F-04 delivery_contract and G-05 statement_of_intent request, board decide, approve, readback</td>
+</tr>
+<tr>
+<td><code>s32-procedures.json</code></td>
+<td>Morning: PR-ARCH-01..14 create/publish/readback</td>
+</tr>
+<tr>
+<td><code>s32-documents-publish.json</code></td>
+<td>Morning: 31 architecture documents publish payloads, gates/approvals, readback</td>
+</tr>
+<tr>
+<td><code>s32-p-series.json</code></td>
+<td>Morning P-series earlier run (interim <code>refused</code> statuses, superseded by completion)</td>
+</tr>
+<tr>
+<td><code>s32-p-series-completion.json</code></td>
+<td>Morning P-series final state: SPEC-V2 completed; T12/T19/T0 live-pending; S06c/S16 live-pending</td>
+</tr>
+<tr>
+<td><code>s32-profile-v4.json</code></td>
+<td>Morning: ADM profile v4 draft, board decide, adopt, readback</td>
+</tr>
+<tr>
+<td><code>s32-verification.json</code></td>
+<td>Morning independent verifier PASS at 08:20:59Z, 0 discrepancies</td>
+</tr>
+<tr>
+<td><code>s32-deploy-proof.json</code></td>
+<td>Post-deploy identity: pods 4/4, image digest, <code>CONVEYOR_GIT_SHA</code>, migrator 326, health/ready, <code>/api/actions</code> 1536, <code>/content</code> 200</td>
+</tr>
+<tr>
+<td><code>s32-release.json</code></td>
+<td>Release-manager result for <code>2cea1ac7</code>: merge identity, deployed identity, probes, evidence-ratchet, rollback, honesty caveats</td>
+</tr>
+<tr>
+<td><code>s32-deploy-publish.json</code></td>
+<td>Post-merge design-pack-publish failure classification, refs, live/staging/served bundles, study freshness</td>
+</tr>
+<tr>
+<td><code>s32-model-publish.json</code></td>
+<td>Post-deploy CONVEYOR-STRATEGY <code>models.publish</code> + <code>architecture.board_decide</code> + readback</td>
+</tr>
+<tr>
+<td><code>s32-model-metadata.json</code></td>
+<td>Post-deploy <code>models.update</code> v2→v3 removing DRAFT/Not published wording; published revision/hash unchanged</td>
+</tr>
+<tr>
+<td><code>s32-content-live.json</code></td>
+<td>Post-deploy content page compose + render plan, 7/7 probes, 8 content capability agents, action describes, deploy version/build_time</td>
+</tr>
+<tr>
+<td><code>s32-final-verification.json</code></td>
+<td>Post-deploy final independent verifier PASS at 21:49:17Z at <code>2cea1ac7</code>, 0 discrepancies, prior-verification recheck</td>
+</tr>
+</tbody>
+</table>
+<p>Reference (not copied here, already filed): <code>docs/evidence/RELEASE-2cea1ac75e6bca9f9ba63aee55cea3b52e50bddb.md</code> and <code>docs/evidence/v4-release-receipt-2cea1ac7.json</code>.</p>
+<h2 id="data-notes-and-gaps">Data notes and gaps</h2>
+<ul>
+<li><code>s32-verification.json</code> (verified_at 08:20:59Z) does not cover the ADM profile v4 adoption (08:22:46Z), which is recorded only in <code>s32-profile-v4.json</code> (self-readback; <code>approvals.get</code> is not a registered action, 404). The post-deploy final verifier covers profile v4 and all earlier acts.</li>
+<li><code>s32-final-verification.json</code> (21:49:17Z) predates the <code>models.update</code> metadata refresh (21:50:45Z); <code>s32-model-metadata.json</code> is the agent's own readback (<code>models.get</code> + <code>models.list</code> before/after). Its 14/14 checks passed.</li>
+<li><code>s32-release.json</code> records an earlier validator exit 1 REFUSED on probe <code>evidence-ratchet</code> FAIL; the filed <code>docs/evidence/v4-release-receipt-2cea1ac7.json</code> carries the evidence-ratchet probe PASS and re-running the validator gives OK 8/8 (exit 0). The design-pack-publish failure is recorded separately in the receipt markdown and in <code>s32-deploy-publish.json</code>.</li>
+<li><code>models.get</code> readback shows <code>published_revision_id: 01a2b446-d9ff-7bfc-9eeb-dd134c967eab</code> while the <code>published_revision</code> field is <code>null</code>; the final verifier matched the <code>published_revision_id</code> claim (<code>published_revision_id_matches: true</code>) and the validation content hash matches the published content hash.</li>
+<li>Action counts differ by measurement point: baseline (07:18Z) 1,412; morning plan reads 1,387 live / 1,413 origin_main / 1,419 repo lane; post-deploy served role-filtered 1,536 and registry 1,537 (PR #3780 absorbed earlier batches). The six content actions are absent live at baseline and present post-deploy.</li>
+<li><code>s32-p-series.json</code> interim <code>refused</code> statuses are superseded by <code>s32-p-series-completion.json</code>; the independent verifier confirmed the completion state against live reads.</li>
+<li>The batch merge/deployment after the morning acts is recorded in <code>s32-release.json</code>, <code>s32-deploy-proof.json</code>, <code>s32-deploy-publish.json</code> and the filed release receipt (PR #3780 merged 2026-12-26T20:54:12Z as <code>2cea1ac7</code>; deployed image <code>sha256:6ebd4612…</code>; 326 migrations). At the morning baseline (07:24Z) live was <code>9226a38fe9</code> with PR #3758 CLOSED unmerged.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/session-32-live-acts-2026-12-26/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

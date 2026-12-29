@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Lineage soundness audit — 2026-12-27 · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/lineage/lineage-soundness-audit-2026-12-27.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="lineage-soundness-audit--2026-12-27">Lineage soundness audit — 2026-12-27</h1>
+<p><strong>Auditor:</strong> independent audit session (read-only on the shared root; report in this worktree branch). <strong>Measured at:</strong> 2026-12-27T07:31Z. <strong>Baseline:</strong> <code>origin/main@611ddc6982951c4e6f7917aa2a57dafca13a5233</code>; <code>docs/plans/architecture/a3-remediation-plan.json</code> blob <code>bdad8dcdf359446a5c8b6b27404083d48a2375d6</code> (schema <code>conveyor-remediation-plan/v1</code>: 80 projects, 14 tranches, 294 <code>work_package</code> nodes, 203 project <code>needs</code> edges, 3,155 WBS <code>needs</code> edges — <code>from</code> = dependent, <code>to</code> = prerequisite); ADR 0043 <code>docs/decisions/0043-work-package-pr-lineage.md</code> blob <code>f2f41c26337ff5fff1f2fe7e5da69a118280e4f5</code>. <strong>Live inputs:</strong> <code>gh api repos/nonagenticai/conveyor/issues?state=open</code> (PRs filtered out), GraphQL <code>parent</code> / <code>subIssues</code>, org Projects v2 board #2 (<code>conveyor programme</code>), org projects list, repo ruleset 27178695. The live state is drifting (issues/labels were being applied during the audit); counts are the 07:31Z snapshot.</p>
+<h2 id="verdict">Verdict</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Check</th>
+<th>Verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Anchors (labels, milestone, title convention)</td>
+<td><strong>PASS</strong></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Coverage (294 WPs ↔︎ 289 anchors, no dups, S06a exclusion)</td>
+<td><strong>PASS</strong></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Task issues (resolve to anchor, native sub-issue, not a second anchor)</td>
+<td><strong>FAIL</strong> (D1–D4)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Labels / milestones vs plan project &amp; tranche</td>
+<td><strong>FAIL</strong> for task issues; anchors PASS (D5)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Projects v2 board (<code>conveyor programme</code>, org #2)</td>
+<td><strong>FAIL</strong> — 3 extra items; otherwise PASS (D6, D7)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>27 owner decisions recorded 2026-12-27</td>
+<td><strong>FAIL</strong> — not reflected on <code>main</code> (D8–D10)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="1-anchors--pass">1. Anchors — PASS</h2>
+<p>289 open <code>work-package</code> issues (0 closed). All 289:</p>
+<ul>
+<li>carry exactly one <code>wp:&lt;uuid&gt;</code> label, a valid UUID, distinct, and each matches an A3 <code>work_package</code> node;</li>
+<li>carry the project-key label of that node's project (no missing, no wrong, no extra project-key label);</li>
+<li>carry milestone <code>T&lt;tranche&gt;</code> equal to the plan project's <code>meta.tranche</code> (0 mismatches);</li>
+<li>carry a title matching the <strong>live</strong> convention <code>WP &lt;wp8&gt; &lt;PROJECT-KEY&gt; — &lt;WPName&gt;</code> (289/289; wp8, key and name match the plan);</li>
+<li>carry no other labels (only <code>work-package</code>, <code>wp:&lt;uuid&gt;</code>, project key) and no assignee.</li>
+</ul>
+<p><strong>Title convention in flight:</strong> the owner's new readable convention (<code>T&lt;tranche&gt; - &lt;TrancheName&gt; - &lt;KEY&gt; - &lt;ProjectName&gt; - WP&lt;n&gt; - &lt;WPName&gt; - &lt;uuid8&gt;</code>) is <strong>not live yet</strong>: 0 anchors use it. Issue #4164 is claimed (<code>issue/4164-readable-wp-task-titles</code>, <code>0c090f03a9</code> claim commit only — no code or live retitle). The 289 live anchors are internally consistent under the current convention.</p>
+<p><em>Observation (cosmetic):</em> project-key labels for <code>T0</code>–<code>T20</code>, <code>S02</code>…<code>S21</code>, etc. are pre-existing labels whose descriptions read "V2 slice T<n>" / "Slice plan S<n>" (e.g. <code>T9</code> = "V2 slice T9"). They work as project-key labels (name == key) but collide with the slice label of the same name.</p>
+<h2 id="2-coverage--pass">2. Coverage — PASS</h2>
+<ul>
+<li>Plan has 294 <code>work_package</code> nodes; 289 have an anchor (98.3%).</li>
+<li>The 5 without an anchor are exactly the 5 S06a work packages (<code>d42e5e72</code>, <code>78491f8b</code>, <code>8843dfdd</code>, <code>f55ab18b</code>, <code>1464a8c0</code>). S06a's plan project <code>status</code> is <code>archived</code>; the anchor script <code>scripts/ci/wp_anchor_issues.py</code> excludes archived/retired/superseded projects (<code>retired_excluded=5</code>, <code>retired_projects=[S06a]</code> in <code>docs/evidence/lineage/wp-anchor-issues-2026-12-27.json</code>). <strong>Confirmed retired-excluded.</strong></li>
+<li>0 duplicate anchors (289 distinct wp UUIDs), 0 anchors for a non-existent WP, 0 project/tranche mismatches.</li>
+</ul>
+<h2 id="3-task-issues--fail">3. Task issues — FAIL</h2>
+<p>Snapshot: <strong>131 open <code>unit</code> issues; 20 carry a <code>wp:</code> label</strong> (15.3%), <strong>111 carry none</strong>. None of the 20 is a second anchor (all lack <code>work-package</code>).</p>
+<ul>
+<li><strong>Resolution to an anchor (18/20):</strong> 18 resolve to an A3 WP anchor. <strong>2 do not</strong>: <code>#4155</code> (<code>wp:01a1fdd8-cf24-737d-a364-b0bdc88eac00</code>, PLATFORM) and <code>#4158</code> (<code>wp:01a26f28-ed8e-7c0e-a1d3-5f958eeecd58</code>, T20) carry <code>wp:</code> labels for <strong>snapshot <code>work_package</code> UUIDs</strong> (<code>docs/evidence/architecture/a3-snapshot-input-2026-12-25.json</code>) that are not among the 294 A3 work packages and have no anchor. (The wp label was applied by <code>nonagenticai-claude[bot]</code> at 07:04Z on #4155 and by <code>georgiedekker</code> at 07:09Z on #4158.)</li>
+<li><strong>Native sub-issue link (12/20):</strong> 10 are sub-issues of anchor 4045 (<code>3736, 3832, 3834, 3835, 3848, 3849, 3850, 3851, 3852, 4146</code>), plus <code>2042 → 4024</code> and <code>3023 → 4015</code>.</li>
+<li><strong>Parent conflict with a rollup (4/20):</strong> <code>656 → 1286</code> (T9 rollup), <code>2166 → 3403</code> (T10 rollup), <code>2484 → 2415</code> (T15 rollup), <code>3326 → 3404</code> (T11 rollup). The assignment report recorded these as <code>skipped:parent_conflict:&lt;rollup&gt;</code>; they are not linked to their anchors (4036, 4057, 3926, 4067).</li>
+<li><strong>No parent link (4/20):</strong> <code>4155</code>, <code>4158</code>, and the two newest <code>4157</code>, <code>4164</code> (both <code>wp:9c5ba6b7</code> → anchor 4045, not yet linked as sub-issues).</li>
+<li><strong><code>task</code> label:</strong> 0 of the 20 carries the ADR 0043 <code>task</code> label — they carry <code>unit</code> + <code>wp:</code> + <code>status:*</code> (and project labels). The <code>task</code> label exists in the repo with 0 issues.</li>
+<li><strong>Unassigned open units (111):</strong> 82 <code>ambiguous</code> (candidate WPs listed, content review inconclusive), 29 <code>not_a_wp</code> (not a work-package deliverable — rollups, programme records). From <code>docs/evidence/lineage/issue-wp-assignment-2026-12-27{,-part2}.json</code>, reconciled to the live set (0 unclassified).</li>
+</ul>
+<h2 id="4-labels--milestones--anchors-pass-tasks-fail">4. Labels / milestones — anchors PASS, tasks FAIL</h2>
+<ul>
+<li>Anchors: 0 mismatches (see §1).</li>
+<li>Task milestones not re-derived to the A3 tranche: <code>#3326</code> wp T11 (plan tranche 1) milestone <code>T11</code>; <code>#2166</code> wp T10 (plan tranche 4) milestone <code>T10</code>; <code>#3023</code> wp S16 (plan tranche 7) milestone missing; <code>#2484</code> wp M5T (plan tranche 1) milestone missing. (<code>#4158</code> milestone <code>T10</code> vs plan T20 tranche 5 — the A3 plan re-derived T20 10→5; its wp is a snapshot WP, not in the plan. <code>#4155</code> milestone <code>T0</code> matches plan PLATFORM tranche 0.)</li>
+<li>Extra project-key-shaped label <code>T9</code> (the slice label) on <code>#2042</code> (wp project S18) and <code>#656</code> (wp project S21); milestone <code>T9</code> matches those WPs' plan tranche 9.</li>
+</ul>
+<h2 id="5-projects-v2-board--fail-3-extra-items-rest-pass">5. Projects v2 board — FAIL (3 extra items; rest PASS)</h2>
+<p>Board: org project <strong>#2 <code>conveyor programme</code></strong> (private), <strong>297 items</strong> at 07:31Z.</p>
+<ul>
+<li><strong>294 WP rows</strong> = the 294 plan WPs exactly: 289 anchor issues + 5 S06a draft issues; distinct <code>Work package</code> values = 294; none missing, none duplicated; <code>Project</code>/<code>Tranche</code> fields match the plan on all 294.</li>
+<li><strong>3 extra items:</strong> issues <code>2042</code>, <code>3023</code>, <code>4146</code> (open task issues) with only <code>Title</code>/<code>Status</code> ("In Progress") and no <code>Project</code>/<code>Work package</code>/<code>State</code>/… fields. Added by <code>github-project-automation[bot]</code> at 07:15:09–07:15:41Z right after their <code>wp:</code> labels were applied — the board has the <strong>"Auto-add sub-issues to project"</strong> workflow enabled. This contradicts <code>docs/plans/project-board-layout.md</code> §2 (task issues are not board rows; they are counted on the anchor's <code>Tasks</code> field).</li>
+<li><strong>States:</strong> 56 <code>Ready</code>, 238 <code>Blocked</code> — <strong>0 mismatches</strong> against the plan's <code>needs</code> graph (Blocked iff the WP has any <code>needs</code> prerequisite and all 294 are <code>open</code>/unaccepted; Ready = the 56 WPs with no <code>needs</code> edge). Matches the layout doc's expected 56/238.</li>
+<li><strong>Fields populated on all 294:</strong> <code>Project</code>, <code>Tranche</code>, <code>Work package</code>, <code>State</code>, <code>Acceptance</code> (e.g. "0/31 scenarios; …"), <code>Scenarios</code> (<code>0/0</code>), <code>Tasks</code> (<code>0</code>). Null on all 294: <code>Delivery PR</code>, <code>PR link</code>, <code>Merge SHA</code> (no PRs exist) and <code>Owner</code> (the A3 plan carries no owner field — null per the layout doc, not a defect).</li>
+<li><strong>S06a draft items:</strong> 5 draft items for the archived S06a project's retired-excluded WPs (State <code>Blocked</code>) — the board projects them while the anchor pipeline excludes them.</li>
+<li><code>Tasks</code> is 0 on every row because no issue carries the <code>task</code> label (§3).</li>
+</ul>
+<h2 id="6-27-owner-decisions-2026-12-27--fail-not-reflected-on-main">6. 27 owner decisions (2026-12-27) — FAIL (not reflected on main)</h2>
+<p>The 27 answers are recorded <strong>only in unmerged PRs</strong> #4162 (answers in <code>a4-owner-decision-request-2026-12-26.md</code> §3) and #4163 (<code>issue/4157-owner-decisions-record</code>: all 27 <code>decided</code> + structural consequences). On <code>origin/main@611ddc6982</code>:</p>
+<ul>
+<li>plan <code>owner_decisions</code>: 27, <strong>all <code>pending-owner</code></strong>; 80 projects / 294 WPs; <strong>no C-23 / C-24</strong>; no <code>RESEARCH</code> / <code>PROMPT-PARTS</code> projects; orphan-phases disposition <code>cancel-pending-owner</code>; <code>a2-trace-matrix.json</code> still carries <code>OD-42</code> disposition <code>retire</code> (<code>state: pending-owner</code>); <code>design-pack-data</code> snapshot has no C-23/C-24/RESEARCH/PROMPT-PARTS.</li>
+<li>Anchors reflect the pre-decision plan (289). After #4163 merges the plan has <strong>85 projects / 310 WPs</strong> (16 new WPs: PROMPT-PARTS 4, OPENPLANNER-V2-DEMO-PACKAGE-ASSE 4, PROCESS-FLOW-PROBE-2026-12-24 4, RESEARCH 2, BLOG-B-023-… 2; C-23 Research RQ-15, C-24 HR staffing RQ-16; OD-42 reverses retire — MinIO stays in scope (C-16); existing 294 WPs, tranches and needs edges unchanged). The 16 new WPs will have <strong>no anchor</strong>.</li>
+<li><strong>DEC-ORPHAN-WBS:</strong> the owner answer named no owning project; PR #4163 derives <strong>T9</strong> (TOGAF ADM, C-02), flagged for A4 confirmation. The brief's "re-home to M5V" does <strong>not</strong> match the recorded decision (no M5V reference in <code>owner-decisions-2026-12-27.md</code>).</li>
+<li><strong>ADR-0043-1</strong> (one Projects v2 board per project) is not live: only the single <code>conveyor programme</code> board #2 exists (plus the pre-existing #1 <code>conveyor system roadmap</code>); no per-project boards.</li>
+<li><strong>ADR-0043-5</strong> (merge queue HEADGREEN/build-1) not applied: main ruleset 27178695 is still <code>ALLGREEN</code>, <code>max_entries_to_build: 3</code>, <code>min_entries_to_merge: 3</code>, wait 10 min (answer says at the A4 re-baseline).</li>
+<li><strong>ADR-0043-4:</strong> <code>origin/main</code> project-board workflow still reads <code>PROJECT_BOARD_TOKEN</code> only; PR #4159 (open) moves it to the ci-bot App token.</li>
+</ul>
+<h2 id="defects">Defects</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Defect</th>
+<th>Issue(s)</th>
+<th>Fix by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D1</td>
+<td>2 task issues carry <code>wp:</code> labels for snapshot work-package UUIDs not in the A3 plan and with no anchor</td>
+<td><code>#4155</code>, <code>#4158</code></td>
+<td>claiming sessions (re-label to the A3 WP once the snapshot↔︎A3 mapping is decided, or create an anchor), programme office</td>
+</tr>
+<tr>
+<td>D2</td>
+<td>4 task issues are parented to tranche rollups, not their anchors</td>
+<td><code>#656</code>→1286, <code>#2166</code>→3403, <code>#2484</code>→2415, <code>#3326</code>→3404 (anchors 4036, 4057, 3926, 4067)</td>
+<td>programme office (decide rollup-vs-anchor parent rule, then re-parent)</td>
+</tr>
+<tr>
+<td>D3</td>
+<td>4 task issues with <code>wp:</code> label have no parent link</td>
+<td><code>#4155</code>, <code>#4158</code>, <code>#4157</code>, <code>#4164</code></td>
+<td>claiming sessions / programme office (link as sub-issue of the anchor; 4157/4164 → 4045)</td>
+</tr>
+<tr>
+<td>D4</td>
+<td>0 of 20 task issues carry the ADR 0043 <code>task</code> label (they carry <code>unit</code>); board <code>Tasks</code> field is 0 on all 294 rows</td>
+<td>all 20 task issues</td>
+<td>programme office (label <code>task</code>; board projection reads it)</td>
+</tr>
+<tr>
+<td>D5</td>
+<td>4 task milestones disagree with the A3 plan tranche</td>
+<td><code>#3326</code> (T11→T1), <code>#2166</code> (T10→T4), <code>#3023</code> (missing→T7), <code>#2484</code> (missing→T1)</td>
+<td>programme office</td>
+</tr>
+<tr>
+<td>D6</td>
+<td>Board has 3 extra items (task issues) from the "Auto-add sub-issues to project" workflow; 297 items vs 294</td>
+<td>board #2; <code>#2042</code>, <code>#3023</code>, <code>#4146</code></td>
+<td>owner (disable the board workflow); programme office (remove the 3 items — the sync never deletes extras)</td>
+</tr>
+<tr>
+<td>D7</td>
+<td>Board carries 5 S06a draft items for the archived/retired-excluded S06a WPs (State Blocked) while anchors exclude them</td>
+<td>board #2</td>
+<td>programme office / owner (exclude S06a from the projection or accept)</td>
+</tr>
+<tr>
+<td>D8</td>
+<td>27 owner decisions not applied on <code>main</code>: plan still 27 pending-owner, 80 projects/294 WPs, no C-23/C-24, orphan <code>cancel-pending-owner</code>, OD-42 <code>retire</code>; PRs #4162/#4163 open; after merge 16 new WPs have no anchors</td>
+<td>PRs <code>#4162</code>, <code>#4163</code>; <code>#4157</code>, <code>#4160</code></td>
+<td>programme office / owner (merge the decision PRs; create anchors for the 16 new WPs)</td>
+</tr>
+<tr>
+<td>D9</td>
+<td>Board topology is the single programme board, not one board per project (ADR-0043-1 answer)</td>
+<td>board #2</td>
+<td>programme office (migrate when decided)</td>
+</tr>
+<tr>
+<td>D10</td>
+<td>Project-key label <code>T9</code> collides with the "V2 slice T9" label; extra <code>T9</code> label on <code>#2042</code>, <code>#656</code></td>
+<td>labels</td>
+<td>cosmetic — programme office</td>
+</tr>
+</tbody>
+</table>
+<h2 id="evidence-summary">Evidence summary</h2>
+<ul>
+<li><code>gh api repos/nonagenticai/conveyor/issues?state=open</code> → 445 open issues; 289 <code>work-package</code> anchors; 20 <code>wp:</code>-labelled non-anchor (task) issues; 131 <code>unit</code> issues (20 with <code>wp:</code>, 111 without).</li>
+<li>GraphQL <code>issue.parent</code> for the 20 tasks: 12 = anchor, 4 = rollup, 4 = null.</li>
+<li>GraphQL <code>organization.projectV2(number:2)</code>: 297 items (292 ISSUE + 5 DRAFT_ISSUE), fields Project/Tranche/Work package/Delivery PR/PR link/State/Owner/Acceptance/Merge SHA/Scenarios/ Tasks; State counts Ready 56 / Blocked 238.</li>
+<li><code>gh api repos/nonagenticai/conveyor/rulesets/27178695</code>: merge_queue ALLGREEN, max_entries_to_build 3, min_entries_to_merge 3.</li>
+<li>Plan comparison: <code>origin/main</code> vs <code>origin/issue/4157-owner-decisions-record</code> (PR #4163).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/lineage/lineage-soundness-audit-2026-12-27.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

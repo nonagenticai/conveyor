@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-MODEL — WBS, scope baseline, registers and change control · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-MODEL/project-wbs-baseline-registers.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-model--wbs-scope-baseline-registers-and-change-control">ARCH-MODEL — WBS, scope baseline, registers and change control</h1>
+<p>This one document satisfies ARCH-MODEL-A9 (<code>project-wbs</code>), A10 (<code>project-baseline</code>) and A11 (<code>project-registers</code>); change control is <code>docs/plans/ARCH-MODEL/change-control.md</code> (A12). It records facts read from the live record (2026-12-28) and the A3 plan; it asserts no baseline id, approval or change row.</p>
+<h2 id="1-status-and-authority">1. Status and authority</h2>
+<ul>
+<li><strong>Project (live):</strong> <code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code> — ARCH-MODEL, active, version 4, tranche 0, ADM phase <code>a</code>, plateau <code>psa</code>, <code>measured_status: proposed</code>.</li>
+<li><strong>Plan:</strong> <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code> (<code>meta.plan</code>).</li>
+<li><strong>A3 re-baseline:</strong> <code>docs/plans/architecture/a3-remediation-plan.json</code> (measured 2026-12-27; disposition <code>re-baselined</code>, tranche 17 → 0).</li>
+<li><strong>Owner decisions:</strong> OD-27 (the five ARCH-* projects in tranche 0), OD-35 (Strategy contract folded into M8 / C-18) — <code>docs/plans/architecture/owner-decisions-2026-12-27.md</code>.</li>
+</ul>
+<h2 id="2-wbs--live-record-wbslist-2026-12-28">2. WBS — live record (<code>wbs.list</code>, 2026-12-28)</h2>
+<p>19 nodes, all <code>status: open</code>; 9 phase nodes (preliminary, a, b, c, d, e, f, g, h), 3 milestones, 7 work packages.</p>
+<table>
+<thead>
+<tr>
+<th>Node</th>
+<th>Kind</th>
+<th>id</th>
+<th>Title</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>M1</td>
+<td>milestone</td>
+<td><code>01a29284-93c6-735c-b5cb-c2459e1dd554</code></td>
+<td>M1 — Model-backed ADM artefacts and trace bridge</td>
+</tr>
+<tr>
+<td>P4.M1.1</td>
+<td>work_package</td>
+<td><code>01a29285-f697-74db-8ee7-ab502082c3df</code></td>
+<td>trace_link END_TYPES 10→18 and trace meta column (0233) (#3148)</td>
+</tr>
+<tr>
+<td>P4.M1.2</td>
+<td>work_package</td>
+<td><code>01a29285-ffca-78c9-b9b5-2f20145c8c58</code></td>
+<td>model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model (#3149)</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>milestone</td>
+<td><code>01a29284-aefa-78ec-bf45-0937b4422a88</code></td>
+<td>M2 — Programme Motivation/Strategy model core and benefit trace</td>
+</tr>
+<tr>
+<td>P4.M2.1</td>
+<td>work_package</td>
+<td><code>01a29286-0896-7bee-9824-e7213c6365d2</code></td>
+<td>publish the programme Motivation/Strategy model core (#3151)</td>
+</tr>
+<tr>
+<td>P4.M2.2</td>
+<td>work_package</td>
+<td><code>01a29286-111d-79d1-ac9c-b85a11a7746c</code></td>
+<td>benefits.trace read and benefit_link text-ref resolution (#3160)</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>milestone</td>
+<td><code>01a29284-cac9-70b7-a2ee-aef6ec089127</code></td>
+<td>M3 — Strategy skill, console and model binding</td>
+</tr>
+<tr>
+<td>P4.M3.1</td>
+<td>work_package</td>
+<td><code>01a29286-19b2-78a6-a668-8caa5d7ac047</code></td>
+<td>strategy-architect skill, viewpoints and allowlist tests (#3162)</td>
+</tr>
+<tr>
+<td>P4.M3.2</td>
+<td>work_package</td>
+<td><code>01a29286-225f-7b5a-8844-acd37b120b75</code></td>
+<td>console Motivation &amp; Strategy tab, benefit rail and Playwright (#3163)</td>
+</tr>
+<tr>
+<td>P4.M3.3</td>
+<td>work_package</td>
+<td><code>01a29286-2ad6-7b9b-9a90-900a405105ac</code></td>
+<td>bind published model to campaigns, benefits and strategy sets (#3164)</td>
+</tr>
+</tbody>
+</table>
+<p>Every milestone acceptance criterion reads <code>met: false</code> (e.g. "Work package P4.M1.1 (#3148) is accepted with its issue Definition of Done evidenced"). No WBS node is accepted.</p>
+<h2 id="3-wbs--a3-re-baseline-a3-remediation-planjson-2026-12-27">3. WBS — A3 re-baseline (<code>a3-remediation-plan.json</code>, 2026-12-27)</h2>
+<p>The A3 plan names a different WBS inventory for the project: 2 phases, 3 work packages and 1 deliverable. <strong>These ids are not in the live <code>wbs.list</code> read</strong> (checked 2026-12-28: 0 of 6 found).</p>
+<table>
+<thead>
+<tr>
+<th>Node</th>
+<th>Kind</th>
+<th>id</th>
+<th>Title / output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Phase</td>
+<td>phase</td>
+<td><code>d900aeca-a176-5b57-b154-70248c9d98ce</code></td>
+<td>ARCH-MODEL — Architecture and contract (ADM a, psa)</td>
+</tr>
+<tr>
+<td>WP0</td>
+<td>work_package</td>
+<td><code>d0cac381-d29d-5c8a-b1d8-5ec11fb91223</code></td>
+<td>architecture contract and scope baseline — output <code>architecture-design</code>, RQ-04; anchor #3868</td>
+</tr>
+<tr>
+<td>Phase</td>
+<td>phase</td>
+<td><code>e5304885-9720-5ffa-818e-6d7fe66cd46a</code></td>
+<td>ARCH-MODEL — Delivery and closure</td>
+</tr>
+<tr>
+<td>WP1</td>
+<td>work_package</td>
+<td><code>37224e68-b927-58c9-aa46-c726de7e23c8</code></td>
+<td>Requirements Catalog types and trace links (RQ-04) — output <code>project-brief</code>, RQ-04; anchor #3869</td>
+</tr>
+<tr>
+<td>WP2</td>
+<td>work_package</td>
+<td><code>14c49271-ff54-580b-bff4-5e7418191ee1</code></td>
+<td>Strategy claim evidence and person approval (M8) (RQ-12) — output <code>inception-analysis</code>, RQ-12; anchor #3870</td>
+</tr>
+<tr>
+<td>Deliverable</td>
+<td>deliverable</td>
+<td><code>79198578-f2af-5831-a039-df8ef37feeb4</code></td>
+<td>carries all 18 declared outputs; requirements RQ-04, RQ-12</td>
+</tr>
+</tbody>
+</table>
+<p>The three anchor issues #3868, #3869, #3870 are OPEN on GitHub (read 2026-12-28); none has a <code>needs</code> prerequisite in the A3 plan.</p>
+<h2 id="4-scope-baseline">4. Scope baseline</h2>
+<p><strong>No baseline is approved.</strong> <code>baselines.list</code> → <code>items: []</code>; <code>pm.get.baselines []</code>, <code>charter_asset_id</code> null, <code>gates []</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Baseline</th>
+<th>id</th>
+<th>approved_by</th>
+<th>taken_at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>WBS</td>
+<td>not recorded</td>
+<td>not recorded</td>
+<td>not recorded</td>
+</tr>
+<tr>
+<td>scope</td>
+<td>not recorded</td>
+<td>not recorded</td>
+<td>not recorded</td>
+</tr>
+<tr>
+<td>schedule</td>
+<td>not recorded</td>
+<td>not recorded</td>
+<td>not recorded</td>
+</tr>
+<tr>
+<td>cost</td>
+<td>not recorded</td>
+<td>not recorded</td>
+<td>not recorded</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Draft scope (from the contract body and capability C-18):</strong> capability-level delivery of C-18 (Strategy and motivation modelling) at ADM phase <code>a</code> / plateau <code>psa</code>; mandatory artefacts driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map; requirements RQ-04 and RQ-12; no application-service, component, interface or data subject; no benefits recorded.</p>
+<p>A re-baseline needs an approved change request citing the current baseline (<code>change_id</code>).</p>
+<h2 id="5-registers">5. Registers</h2>
+<h3 id="51-risk-register">5.1 Risk register</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Risk</th>
+<th>Owner</th>
+<th>Control</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R-ARCHMODEL-1</td>
+<td>No approved scope baseline; the project cannot close</td>
+<td>programme-manager</td>
+<td>owner/Board act (<code>projects.baseline</code>); anchor #3868</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>R-ARCHMODEL-2</td>
+<td>No approved delivery contract; the Phase-G review has no subject</td>
+<td>programme-architect</td>
+<td>contract request, Board decision, distinct approval; anchor #3868</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>R-ARCHMODEL-3</td>
+<td>Zero approved <code>architecture_artifact</code> rows for the 4 mandatory types</td>
+<td>programme-architect</td>
+<td>record the artefacts against the project; anchors #3868–#3870</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>R-ARCHMODEL-4</td>
+<td>Two WBS inventories (live 19 nodes vs A3 6 nodes) are not reconciled</td>
+<td>programme-manager</td>
+<td>record in this document; no reconciliation in this pack</td>
+<td>Open</td>
+</tr>
+<tr>
+<td>R-ARCHMODEL-5</td>
+<td>Offline harnesses only: <code>models.validate</code> / <code>models.publish</code> live results are live-pending</td>
+<td>programme-architect</td>
+<td>harness headers record the limit; live act recorded separately</td>
+<td>Open</td>
+</tr>
+</tbody>
+</table>
+<h3 id="52-assumption-register">5.2 Assumption register</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Assumption</th>
+<th>If false</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A-ARCHMODEL-1</td>
+<td>The A3 re-baseline WBS is the delivery WBS for tranche 0</td>
+<td>the live buildout WBS governs; re-baseline by change request</td>
+</tr>
+<tr>
+<td>A-ARCHMODEL-2</td>
+<td>The programme model mirror <code>docs/architecture/programme/manifest.json</code> stays the content-hash reference</td>
+<td>the binding scenario ARCHMODEL.2 is re-measured</td>
+</tr>
+<tr>
+<td>A-ARCHMODEL-3</td>
+<td>The live project row stays active at tranche 0</td>
+<td>this baseline lapses</td>
+</tr>
+<tr>
+<td>A-ARCHMODEL-4</td>
+<td>The 18 declared outputs stay as listed in the contract body</td>
+<td>a change request amends the baseline</td>
+</tr>
+</tbody>
+</table>
+<h3 id="53-dependency-register">5.3 Dependency register</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Dependency</th>
+<th>What the project consumes</th>
+<th>Affected nodes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D-ARCHMODEL-1</td>
+<td><code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code></td>
+<td>canonical units C-U2 … C-U9 and the critical path</td>
+<td>WP0–WP2</td>
+</tr>
+<tr>
+<td>D-ARCHMODEL-2</td>
+<td>capability C-18 (<code>capability-model.md</code> §2)</td>
+<td>capability definition and maturity 4 — managed</td>
+<td>all</td>
+</tr>
+<tr>
+<td>D-ARCHMODEL-3</td>
+<td>requirements RQ-04, RQ-12 (<code>a2-trace-matrix.json</code>)</td>
+<td>the requirement rows and objectives GO-01, GO-09</td>
+<td>WP1, WP2</td>
+</tr>
+<tr>
+<td>D-ARCHMODEL-4</td>
+<td>programme model mirror (<code>docs/architecture/programme/manifest.json</code>)</td>
+<td>published model content hash and counts</td>
+<td>ARCHMODEL.2, ARCHMODEL.4</td>
+</tr>
+<tr>
+<td>D-ARCHMODEL-5</td>
+<td>migrations 0233 and 0281</td>
+<td>trace meta column and join anchors</td>
+<td>ARCHMODEL.3, ARCHMODEL.6</td>
+</tr>
+<tr>
+<td>D-ARCHMODEL-6</td>
+<td>owner decisions OD-27, OD-35 (2026-12-27)</td>
+<td>tranche 0 placement; Strategy contract folded into M8 / C-18</td>
+<td>all</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-links">6. Links</h2>
+<ul>
+<li>A3 plan: <code>docs/plans/architecture/a3-remediation-plan.json</code></li>
+<li>Trace matrix: <code>docs/plans/architecture/a2-trace-matrix.json</code></li>
+<li>Capability model: <code>docs/plans/architecture/capability-model.md</code></li>
+<li>Anchors: #3868, #3869, #3870</li>
+<li>Change control: <code>docs/plans/ARCH-MODEL/change-control.md</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-MODEL/project-wbs-baseline-registers.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

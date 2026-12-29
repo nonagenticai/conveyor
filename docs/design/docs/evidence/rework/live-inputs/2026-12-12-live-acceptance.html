@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>The live half's two false reds — measured and closed 2026-12-12 · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/live-inputs/2026-12-12-live-acceptance.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="the-live-halfs-two-false-reds--measured-and-closed-2026-12-12">The live half's two false reds — measured and closed 2026-12-12</h1>
+<p>Unit #2411. Both halves were measured from a fresh snapshot of the live primary, taken through the deployed pod binary on the control-plane host (<code>manifest</code> <code>c458f57e…</code>, <code>generated_at</code> 2026-12-12T06:48:40Z, <code>git_sha</code> <code>90532f9dfc</code>). No value below is inferred.</p>
+<h2 id="p1--the-live-register-could-not-evidence-the-blueprints-registry-section">P1 — the live register could not evidence the blueprint's registry section</h2>
+<p><code>seed/output-standard.json</code> declares the MSP blueprint's <code>Action registry and data model</code> section's source as <code>computed: action_registry</code>; <code>generate-standards.py</code> reads it from the snapshot's <code>actions.json</code>. <code>fetch-design-pack.sh</code> records <code>actions.json</code> and <code>issues.json</code> as the branch's <strong>tracked</strong> inputs, so the pack-derived register carries them — but a live projection carries neither, and <code>rework_register.build</code> passed the snapshot directory straight to the audit and the generator.</p>
+<p>Measured on the same snapshot:</p>
+<table>
+<thead>
+<tr>
+<th>Register input</th>
+<th>Packages</th>
+<th><code>std-msp-blueprint-…:PLATFORM</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>the live snapshot alone (no <code>actions.json</code>)</td>
+<td>40</td>
+<td>open</td>
+</tr>
+<tr>
+<td>the same snapshot through <code>tracked_input_view</code></td>
+<td>39</td>
+<td>absent</td>
+</tr>
+</tbody>
+</table>
+<p>The fix builds the register from a view that supplies the tracked inputs the snapshot lacks, and never overrides a file the snapshot already carries. A complete snapshot (the pack path) is returned unchanged.</p>
+<p>Proof: <code>verify-project.py --project PLATFORM --kind all</code> on the live snapshot <strong>without</strong> <code>actions.json</code>:</p>
+<pre><code>PASS  PLATFORM-artefact-standard  no open standard artefact package for this project</code></pre>
+<h2 id="p2--the-demo-credit-check-demanded-a-credit-no-action-could-write">P2 — the demo-credit check demanded a credit no action could write</h2>
+<p><code>check_demo_credits</code> counted every accepted WBS node. <code>cadences.credit_demo</code> → <code>credit_demo_tx</code> selects <code>kind = 'deliverable'</code> only, and the conformance audit's own demo rule (<code>audit-programme-conformance.py:demo_credits</code>) skips any other kind. PLATFORM's four accepted <code>work_package</code> rows were therefore uncreditable, and the check was permanently red:</p>
+<pre><code>error: cadences.credit_demo refused (404): no deliverable in this tenant</code></pre>
+<p>The fix filters the check to <code>kind = 'deliverable'</code>, matching the action and the audit; an accepted deliverable without a credit still fails.</p>
+<p>Proof: after the fix, on the same live snapshot:</p>
+<pre><code>PASS  PLATFORM-demo-credits  1 accepted deliverable(s), each with a demo credit
+PLATFORM: green — 10 checks, 0 failures, 0 warnings</code></pre>
+<h2 id="what-is-not-closed-here">What is not closed here</h2>
+<ul>
+<li>S04 and T3 report <code>status is 'active', expected 'closed'</code> and owe <code>std-safe-epic-*</code> packages — an owner decision (close the project or correct the manifest) plus an authorship unit.</li>
+<li>T20's two <code>script-*</code> command checks read <code>docs/design/data</code> from the checkout; the checkout did not carry the pack, so they are measurement setup, not a record red.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/live-inputs/2026-12-12-live-acceptance.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

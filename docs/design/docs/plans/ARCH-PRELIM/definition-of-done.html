@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRELIM — definition of done · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRELIM/definition-of-done.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-prelim--definition-of-done">ARCH-PRELIM — definition of done</h1>
+<p>One row per manifest scenario with the command and the measured result, then the twelve gate checks of <code>acceptance/programme/ARCH-PRELIM.toml</code>. Results are read from <code>docs/evidence/rework/ARCH-PRELIM/scenario-runs.json</code> (recorded 2026-12-28T07:19:19Z at <code>source_sha</code> <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>) and from a direct run on 2026-12-28 in this worktree.</p>
+<h2 id="scenario-definition-of-done">Scenario definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario (@verify)</th>
+<th>Command</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ARCHPRELIM.1</code> — typed ADM artefacts are model-backed</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.1</code> (harness <code>arch_model_artefacts.sh CU3.1</code>)</td>
+<td><strong>passed</strong>, exit 0; receipt status <code>passed</code></td>
+</tr>
+<tr>
+<td><code>ARCHPRELIM.2</code> — the ADM phase gate requires the mandatory approved artefacts</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.2</code> (harness <code>t9_adm_phase_gate.sh ADMP1.1</code>)</td>
+<td><strong>passed</strong>, exit 0; receipt status <code>passed</code></td>
+</tr>
+<tr>
+<td><code>ARCHPRELIM.3</code> — a model-bound stale mandatory artefact is reported not-evidenced</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.3</code> (harness <code>arch_phase_model_stale.sh PGST.1</code>)</td>
+<td><strong>passed</strong>, exit 0; receipt status <code>passed</code></td>
+</tr>
+<tr>
+<td><code>ARCHPRELIM.4</code> — the governance baseline is prepared</td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.4</code> (harness <code>governance_followup.sh GOVP.1</code>)</td>
+<td><strong>passed</strong>, exit 0; receipt status <code>passed</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="gate-checks">Gate checks</h2>
+<p>The twelve gate checks are evaluated by <code>python3 scripts/verify-project.py --project ARCH-PRELIM --snapshot &lt;snap&gt;/data</code>. They were <strong>not run</strong> in this session and are not part of the scenario receipt; the live record read on 2026-12-28 shows:</p>
+<table>
+<thead>
+<tr>
+<th>Check id</th>
+<th>Live state (2026-12-28)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ARCH-PRELIM-project</code></td>
+<td>project row <code>active</code>, version 4</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-baseline</code></td>
+<td>unmet — <code>baselines.list</code> <code>items: []</code></td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-contract</code></td>
+<td>four live approved contracts exist</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-review</code></td>
+<td>unmet — <code>architecture.reviews_list</code> <code>items: []</code></td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-waivers</code></td>
+<td>no waiver row read back</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-pi-cadence</code></td>
+<td>not evidenced in the live record read</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-wsjf</code></td>
+<td>unmet — all 17 WBS nodes carry WSJF inputs 0.0</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-demo-credits</code></td>
+<td>not evidenced in the live record read</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-product</code></td>
+<td>not evidenced in the live record read</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-artefact-standard</code></td>
+<td>20 approved <code>architecture_artifact</code> rows; no mandatory-standards receipt read</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-rework</code></td>
+<td>not evidenced in the live record read</td>
+</tr>
+<tr>
+<td><code>ARCH-PRELIM-scope-coverage</code></td>
+<td>scope map present; scenario runs passed in the receipt</td>
+</tr>
+</tbody>
+</table>
+<h2 id="done-rule">Done rule</h2>
+<p>A scenario is done only when its command exits 0 and the result is recorded in the receipt at the declared snapshot. The project is done only when the twelve gate checks pass and the closure gate is decided by a distinct approver — neither is recorded here. Open anchors: #3871, #3872.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRELIM/definition-of-done.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

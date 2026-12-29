@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRELIM — Preliminary foundations, governance and harness: project brief · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRELIM/project-brief.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-prelim--preliminary-foundations-governance-and-harness-project-brief">ARCH-PRELIM — Preliminary foundations, governance and harness: project brief</h1>
+<h2 id="outcome">Outcome</h2>
+<p>The architecture capability's Preliminary foundations are complete and evidenced: a chartered Design Board and published governance procedures, an enforced contract chain and waiver/PDCA cycle, a hardened maturity/skills surface, published RCDA procedures with an architecture runway backlog, harness skills and runtime agent wiring, mandatory artefact metadata enforcement, and closed ADM phase coverage gaps.</p>
+<h2 id="business-problem">Business problem</h2>
+<p>The live project row (<code>development_projects</code> <code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code>, read 2026-12-28 via <code>projects.get</code>) records the problem statement: the Preliminary-phase foundations and their follow-ups (#3152–#3157) are scattered across one-off architecture work and are not tracked as one area of work in the programme record. The project delivers the Enterprise architecture design (ADM) capability C-02 under requirement RQ-02, at ADM phase <code>preliminary</code> and plateau <code>psa</code>.</p>
+<h2 id="boundary">Boundary</h2>
+<p><strong>In:</strong> capability-level delivery of C-02; the mandatory artefacts <code>principles_catalog</code>, <code>principle_derivation</code> and <code>principle_realization</code> (draft contract <code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code> body; A3 plan entry); the 18 declared outputs listed in <code>docs/plans/ARCH-PRELIM/artifact-register.md</code>; the live WBS work packages P1.M1.1–P1.M1.4 and P1.M2.1–P1.M2.2.</p>
+<p><strong>Out, deliberately:</strong> the project owns no application-service, component, interface or data subject (<code>boundary</code> in the draft contract body, <code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code>).</p>
+<h2 id="governance">Governance</h2>
+<ul>
+<li>Live row: <code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code>, key <code>ARCH-PRELIM</code>, status <code>active</code>, version 4, tranche 0, track <code>architecture</code>, <code>measured_status: proposed</code> (<code>projects.get</code>, 2026-12-28).</li>
+<li>Programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>; portfolio <code>01a2377d-6a8b-7035-a6e1-2ffd1524c337</code>; owner <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>; repo <code>https://github.com/nonagenticai/conveyor</code>.</li>
+<li>Plan of record: <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code> (<code>meta.plan</code>); A3 plan entry <code>docs/plans/architecture/a3-remediation-plan.json</code> (disposition <code>re-baselined</code>, tranche 17 → 0, <code>meta.tranche: 0</code>).</li>
+<li>Owner decision OD-27 (2026-12-27): confirm the five ARCH-* projects in tranche 0 (<code>docs/plans/architecture/owner-decisions-2026-12-27.md</code>).</li>
+<li>Separation of duties: the builder does not certify its own gate; no approval is claimed here.</li>
+</ul>
+<h2 id="benefit-and-reason">Benefit and reason</h2>
+<p>The reason is structural: the Preliminary foundations are the prerequisites the rest of the ADM phase gates read — typed model-backed artefacts, the phase gate over mandatory approved artefacts, staleness detection, and the governance baseline (Design Board charter, PR-ARCH procedures, waiver calendar). <code>benefits</code> is empty in the A3 plan project entry and in the contract bodies.</p>
+<h2 id="constraints-and-assumptions">Constraints and assumptions</h2>
+<ul>
+<li>Migrations are forward-only on Postgres 19; API routes are unversioned.</li>
+<li>The plan's mandatory artefact set for preliminary / psa is the taxonomy's three rows named above (A3 plan; draft contract <code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code> body).</li>
+<li>The live project row carries <code>meta.tranche: 0</code>; <code>measured_status</code> stays <code>proposed</code> until the A4 acceptance is recorded (<code>docs/plans/architecture/a4-owner-decision-request-2026-12-26.md</code> front-matter: acceptance unsigned).</li>
+<li>No approved baseline is recorded (<code>pm.get.baselines: []</code>; <code>baselines.list</code>: <code>items: []</code>) and no architecture compliance review is recorded (<code>architecture.reviews_list</code>: <code>items: []</code>).</li>
+</ul>
+<h2 id="acceptance">Acceptance</h2>
+<p>Manifest <code>acceptance/programme/ARCH-PRELIM.toml</code> (<code>evidence_class = "behavioural"</code>): four scenarios ARCHPRELIM.1–4 and twelve gate checks (<code>ARCH-PRELIM-project</code>, <code>-baseline</code>, <code>-contract</code>, <code>-review</code>, <code>-waivers</code>, <code>-pi-cadence</code>, <code>-wsjf</code>, <code>-demo-credits</code>, <code>-product</code>, <code>-artefact-standard</code>, <code>-rework</code>, <code>-scope-coverage</code>). The receipt <code>docs/evidence/rework/ARCH-PRELIM/scenario-runs.json</code> records all four scenarios passed (exit 0) at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>, <code>source_sha</code> <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>.</p>
+<h2 id="risks">Risks</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Posture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No approved scope baseline</td>
+<td><code>baselines.list</code> and <code>pm.get.baselines</code> are empty; the <code>-baseline</code> check is unmet</td>
+</tr>
+<tr>
+<td>No Phase-G compliance review recorded</td>
+<td><code>architecture.reviews_list</code> is empty; the <code>-review</code> check is unmet</td>
+</tr>
+<tr>
+<td>WBS not accepted</td>
+<td>all 17 live WBS nodes are <code>open</code>, WSJF inputs 0.0</td>
+</tr>
+<tr>
+<td>Draft SoAW unapproved</td>
+<td><code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code> is <code>draft</code>, version 1</td>
+</tr>
+<tr>
+<td>Governance charter live-pending</td>
+<td><code>docs/plans/architecture/preliminary/design-board-charter.md</code> is <code>prepared</code> (live-pending)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="not-claimed-and-gaps">Not claimed and gaps</h2>
+<p>No baseline, review, charter asset, closure gate or acceptance of any work package is claimed. The 18 declared outputs are carried by this pack as drafts; live ids are cited only where the live record returned them. Open work-package anchors: #3871, #3872.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Pack: <code>docs/plans/ARCH-PRELIM/</code></li>
+<li>A3 plan: <code>docs/plans/architecture/a3-remediation-plan.json</code></li>
+<li>Governance baseline: <code>docs/plans/architecture/preliminary/governance-baseline.md</code></li>
+<li>Acceptance: <code>acceptance/programme/ARCH-PRELIM.toml</code></li>
+<li>Evidence receipt: <code>docs/evidence/rework/ARCH-PRELIM/scenario-runs.json</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRELIM/project-brief.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

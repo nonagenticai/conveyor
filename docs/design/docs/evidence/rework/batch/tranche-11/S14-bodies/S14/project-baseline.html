@@ -1,0 +1,1729 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Project Baseline — Cutover — deploy, seed, rehearse, decommission fr / RM / Planka · conveyor documents</title>
+    <link rel="icon" href="../../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/batch/tranche-11/S14-bodies/S14/project-baseline.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="project-baseline--cutover--deploy-seed-rehearse-decommission-fr--rm--planka">Project Baseline — Cutover — deploy, seed, rehearse, decommission fr / RM / Planka</h1>
+<h2 id="scope">Scope</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:14.828383+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-a430-7509-81d8-42714d4fe5f2&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S14-B1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-9618-711d-8996-de418e936dc5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One live service replaces a three-service legacy chain&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-D1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-8a62-772d-a987-e98ada553a44&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S14 depends on S00, S06b, S12 and S13&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-A1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7eaf-7a72-a3a6-d5addb71b39a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed service still runs the digest the cutover shipped&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7314-7246-820e-b9219495298c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The P6 release receipt is absent at HEAD&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-679b-7f35-8dc0-33d6b9ac794e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Issue #29 remains open: the cutover plan rewrite for independent deployment&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-5b75-76f6-a41f-ccb012038b3e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hidden path could still reach a legacy system after the decommission is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-4f89-70f0-96b6-f36ef13bfa22&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The R0\u2013R7 cutover receipts were never committed and cannot be reconstructed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U5-RESIDUAL-S14&quot;,
+            &quot;id&quot;: &quot;01a20208-0c30-7f4f-a3b7-ab1b467e2b46&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;S14 cutover residual accepted by the owner (2026-11-22)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 9,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The cutover record is accepted on its surviving instruments \u2014 the native harness, the parity map and the object-absence decommission \u2014 with the rollback runbook rehearsed&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:40:14.828383+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:14.828383+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-a430-7509-81d8-42714d4fe5f2&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S14-B1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-9618-711d-8996-de418e936dc5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One live service replaces a three-service legacy chain&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-D1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-8a62-772d-a987-e98ada553a44&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S14 depends on S00, S06b, S12 and S13&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-A1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7eaf-7a72-a3a6-d5addb71b39a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed service still runs the digest the cutover shipped&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7314-7246-820e-b9219495298c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The P6 release receipt is absent at HEAD&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-679b-7f35-8dc0-33d6b9ac794e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Issue #29 remains open: the cutover plan rewrite for independent deployment&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-5b75-76f6-a41f-ccb012038b3e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hidden path could still reach a legacy system after the decommission is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-4f89-70f0-96b6-f36ef13bfa22&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The R0\u2013R7 cutover receipts were never committed and cannot be reconstructed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U5-RESIDUAL-S14&quot;,
+            &quot;id&quot;: &quot;01a20208-0c30-7f4f-a3b7-ab1b467e2b46&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;S14 cutover residual accepted by the owner (2026-11-22)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 9,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The cutover record is accepted on its surviving instruments \u2014 the native harness, the parity map and the object-absence decommission \u2014 with the rollback runbook rehearsed&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:40:14.828383+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:18.383607+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-b177-79f3-b58c-c60bbb593137&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S14-B1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-9618-711d-8996-de418e936dc5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One live service replaces a three-service legacy chain&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-D1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-8a62-772d-a987-e98ada553a44&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S14 depends on S00, S06b, S12 and S13&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-A1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7eaf-7a72-a3a6-d5addb71b39a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed service still runs the digest the cutover shipped&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7314-7246-820e-b9219495298c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The P6 release receipt is absent at HEAD&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-679b-7f35-8dc0-33d6b9ac794e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Issue #29 remains open: the cutover plan rewrite for independent deployment&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-5b75-76f6-a41f-ccb012038b3e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hidden path could still reach a legacy system after the decommission is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-4f89-70f0-96b6-f36ef13bfa22&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The R0\u2013R7 cutover receipts were never committed and cannot be reconstructed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U5-RESIDUAL-S14&quot;,
+            &quot;id&quot;: &quot;01a20208-0c30-7f4f-a3b7-ab1b467e2b46&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;S14 cutover residual accepted by the owner (2026-11-22)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 9,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The cutover record is accepted on its surviving instruments \u2014 the native harness, the parity map and the object-absence decommission \u2014 with the rollback runbook rehearsed&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:40:18.383607+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:25.956625+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-ceef-7e70-83ca-d3cc3aca2f4e&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S14-B1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-9618-711d-8996-de418e936dc5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One live service replaces a three-service legacy chain&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-D1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-8a62-772d-a987-e98ada553a44&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S14 depends on S00, S06b, S12 and S13&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-A1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7eaf-7a72-a3a6-d5addb71b39a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed service still runs the digest the cutover shipped&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7314-7246-820e-b9219495298c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The P6 release receipt is absent at HEAD&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-679b-7f35-8dc0-33d6b9ac794e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Issue #29 remains open: the cutover plan rewrite for independent deployment&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-5b75-76f6-a41f-ccb012038b3e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hidden path could still reach a legacy system after the decommission is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-4f89-70f0-96b6-f36ef13bfa22&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The R0\u2013R7 cutover receipts were never committed and cannot be reconstructed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U5-RESIDUAL-S14&quot;,
+            &quot;id&quot;: &quot;01a20208-0c30-7f4f-a3b7-ab1b467e2b46&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;S14 cutover residual accepted by the owner (2026-11-22)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 9,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The cutover record is accepted on its surviving instruments \u2014 the native harness, the parity map and the object-absence decommission \u2014 with the rollback runbook rehearsed&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:40:25.956625+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="schedule">Schedule</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:18.383607+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-b177-79f3-b58c-c60bbb593137&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S14-B1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-9618-711d-8996-de418e936dc5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One live service replaces a three-service legacy chain&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-D1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-8a62-772d-a987-e98ada553a44&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S14 depends on S00, S06b, S12 and S13&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-A1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7eaf-7a72-a3a6-d5addb71b39a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed service still runs the digest the cutover shipped&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7314-7246-820e-b9219495298c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The P6 release receipt is absent at HEAD&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-679b-7f35-8dc0-33d6b9ac794e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Issue #29 remains open: the cutover plan rewrite for independent deployment&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-5b75-76f6-a41f-ccb012038b3e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hidden path could still reach a legacy system after the decommission is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-4f89-70f0-96b6-f36ef13bfa22&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The R0\u2013R7 cutover receipts were never committed and cannot be reconstructed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U5-RESIDUAL-S14&quot;,
+            &quot;id&quot;: &quot;01a20208-0c30-7f4f-a3b7-ab1b467e2b46&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;S14 cutover residual accepted by the owner (2026-11-22)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 9,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The cutover record is accepted on its surviving instruments \u2014 the native harness, the parity map and the object-absence decommission \u2014 with the rollback runbook rehearsed&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:40:18.383607+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:14.828383+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-a430-7509-81d8-42714d4fe5f2&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S14-B1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-9618-711d-8996-de418e936dc5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One live service replaces a three-service legacy chain&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-D1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-8a62-772d-a987-e98ada553a44&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S14 depends on S00, S06b, S12 and S13&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-A1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7eaf-7a72-a3a6-d5addb71b39a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed service still runs the digest the cutover shipped&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7314-7246-820e-b9219495298c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The P6 release receipt is absent at HEAD&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-679b-7f35-8dc0-33d6b9ac794e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Issue #29 remains open: the cutover plan rewrite for independent deployment&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-5b75-76f6-a41f-ccb012038b3e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hidden path could still reach a legacy system after the decommission is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-4f89-70f0-96b6-f36ef13bfa22&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The R0\u2013R7 cutover receipts were never committed and cannot be reconstructed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U5-RESIDUAL-S14&quot;,
+            &quot;id&quot;: &quot;01a20208-0c30-7f4f-a3b7-ab1b467e2b46&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;S14 cutover residual accepted by the owner (2026-11-22)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 9,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The cutover record is accepted on its surviving instruments \u2014 the native harness, the parity map and the object-absence decommission \u2014 with the rollback runbook rehearsed&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:40:14.828383+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:18.383607+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-b177-79f3-b58c-c60bbb593137&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S14-B1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-9618-711d-8996-de418e936dc5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One live service replaces a three-service legacy chain&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-D1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-8a62-772d-a987-e98ada553a44&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S14 depends on S00, S06b, S12 and S13&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-A1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7eaf-7a72-a3a6-d5addb71b39a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed service still runs the digest the cutover shipped&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7314-7246-820e-b9219495298c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The P6 release receipt is absent at HEAD&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-679b-7f35-8dc0-33d6b9ac794e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Issue #29 remains open: the cutover plan rewrite for independent deployment&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-5b75-76f6-a41f-ccb012038b3e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hidden path could still reach a legacy system after the decommission is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-4f89-70f0-96b6-f36ef13bfa22&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The R0\u2013R7 cutover receipts were never committed and cannot be reconstructed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U5-RESIDUAL-S14&quot;,
+            &quot;id&quot;: &quot;01a20208-0c30-7f4f-a3b7-ab1b467e2b46&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;S14 cutover residual accepted by the owner (2026-11-22)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 9,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The cutover record is accepted on its surviving instruments \u2014 the native harness, the parity map and the object-absence decommission \u2014 with the rollback runbook rehearsed&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:40:18.383607+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:25.956625+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-ceef-7e70-83ca-d3cc3aca2f4e&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S14-B1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-9618-711d-8996-de418e936dc5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One live service replaces a three-service legacy chain&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-D1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-8a62-772d-a987-e98ada553a44&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S14 depends on S00, S06b, S12 and S13&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-A1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7eaf-7a72-a3a6-d5addb71b39a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed service still runs the digest the cutover shipped&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7314-7246-820e-b9219495298c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The P6 release receipt is absent at HEAD&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-679b-7f35-8dc0-33d6b9ac794e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Issue #29 remains open: the cutover plan rewrite for independent deployment&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-5b75-76f6-a41f-ccb012038b3e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hidden path could still reach a legacy system after the decommission is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-4f89-70f0-96b6-f36ef13bfa22&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The R0\u2013R7 cutover receipts were never committed and cannot be reconstructed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U5-RESIDUAL-S14&quot;,
+            &quot;id&quot;: &quot;01a20208-0c30-7f4f-a3b7-ab1b467e2b46&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;S14 cutover residual accepted by the owner (2026-11-22)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 9,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The cutover record is accepted on its surviving instruments \u2014 the native harness, the parity map and the object-absence decommission \u2014 with the rollback runbook rehearsed&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:40:25.956625+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="cost">Cost</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 1,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:25.956625+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-ceef-7e70-83ca-d3cc3aca2f4e&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S14-B1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-9618-711d-8996-de418e936dc5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One live service replaces a three-service legacy chain&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-D1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-8a62-772d-a987-e98ada553a44&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S14 depends on S00, S06b, S12 and S13&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-A1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7eaf-7a72-a3a6-d5addb71b39a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed service still runs the digest the cutover shipped&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7314-7246-820e-b9219495298c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The P6 release receipt is absent at HEAD&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-679b-7f35-8dc0-33d6b9ac794e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Issue #29 remains open: the cutover plan rewrite for independent deployment&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-5b75-76f6-a41f-ccb012038b3e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hidden path could still reach a legacy system after the decommission is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-4f89-70f0-96b6-f36ef13bfa22&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The R0\u2013R7 cutover receipts were never committed and cannot be reconstructed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U5-RESIDUAL-S14&quot;,
+            &quot;id&quot;: &quot;01a20208-0c30-7f4f-a3b7-ab1b467e2b46&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;S14 cutover residual accepted by the owner (2026-11-22)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 9,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The cutover record is accepted on its surviving instruments \u2014 the native harness, the parity map and the object-absence decommission \u2014 with the rollback runbook rehearsed&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:40:25.956625+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:14.828383+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-a430-7509-81d8-42714d4fe5f2&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S14-B1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-9618-711d-8996-de418e936dc5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One live service replaces a three-service legacy chain&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-D1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-8a62-772d-a987-e98ada553a44&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S14 depends on S00, S06b, S12 and S13&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-A1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7eaf-7a72-a3a6-d5addb71b39a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed service still runs the digest the cutover shipped&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7314-7246-820e-b9219495298c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The P6 release receipt is absent at HEAD&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-679b-7f35-8dc0-33d6b9ac794e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Issue #29 remains open: the cutover plan rewrite for independent deployment&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-5b75-76f6-a41f-ccb012038b3e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hidden path could still reach a legacy system after the decommission is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-4f89-70f0-96b6-f36ef13bfa22&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The R0\u2013R7 cutover receipts were never committed and cannot be reconstructed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U5-RESIDUAL-S14&quot;,
+            &quot;id&quot;: &quot;01a20208-0c30-7f4f-a3b7-ab1b467e2b46&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;S14 cutover residual accepted by the owner (2026-11-22)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 9,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The cutover record is accepted on its surviving instruments \u2014 the native harness, the parity map and the object-absence decommission \u2014 with the rollback runbook rehearsed&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:40:14.828383+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:18.383607+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-b177-79f3-b58c-c60bbb593137&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S14-B1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-9618-711d-8996-de418e936dc5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One live service replaces a three-service legacy chain&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-D1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-8a62-772d-a987-e98ada553a44&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S14 depends on S00, S06b, S12 and S13&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-A1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7eaf-7a72-a3a6-d5addb71b39a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed service still runs the digest the cutover shipped&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7314-7246-820e-b9219495298c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The P6 release receipt is absent at HEAD&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-679b-7f35-8dc0-33d6b9ac794e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Issue #29 remains open: the cutover plan rewrite for independent deployment&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-5b75-76f6-a41f-ccb012038b3e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hidden path could still reach a legacy system after the decommission is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-4f89-70f0-96b6-f36ef13bfa22&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The R0\u2013R7 cutover receipts were never committed and cannot be reconstructed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U5-RESIDUAL-S14&quot;,
+            &quot;id&quot;: &quot;01a20208-0c30-7f4f-a3b7-ab1b467e2b46&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;S14 cutover residual accepted by the owner (2026-11-22)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 9,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The cutover record is accepted on its surviving instruments \u2014 the native harness, the parity map and the object-absence decommission \u2014 with the rollback runbook rehearsed&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:40:18.383607+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:25.956625+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-ceef-7e70-83ca-d3cc3aca2f4e&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S14-B1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-9618-711d-8996-de418e936dc5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One live service replaces a three-service legacy chain&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-D1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-8a62-772d-a987-e98ada553a44&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S14 depends on S00, S06b, S12 and S13&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-A1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7eaf-7a72-a3a6-d5addb71b39a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed service still runs the digest the cutover shipped&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7314-7246-820e-b9219495298c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The P6 release receipt is absent at HEAD&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-679b-7f35-8dc0-33d6b9ac794e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Issue #29 remains open: the cutover plan rewrite for independent deployment&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-5b75-76f6-a41f-ccb012038b3e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hidden path could still reach a legacy system after the decommission is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-4f89-70f0-96b6-f36ef13bfa22&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The R0\u2013R7 cutover receipts were never committed and cannot be reconstructed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U5-RESIDUAL-S14&quot;,
+            &quot;id&quot;: &quot;01a20208-0c30-7f4f-a3b7-ab1b467e2b46&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;S14 cutover residual accepted by the owner (2026-11-22)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 9,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The cutover record is accepted on its surviving instruments \u2014 the native harness, the parity map and the object-absence decommission \u2014 with the rollback runbook rehearsed&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:40:25.956625+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+<h2 id="approval">Approval</h2>
+<p>The record the section derives from, or an explicit absence.</p>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:14.828383+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22b9c-a502-75c2-8d25-47d444e8d17c&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22b9c-a430-7509-81d8-42714d4fe5f2&quot;,
+        &quot;description&quot;: &quot;Approve the scope baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:41:37.579434+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:18.383607+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22b9c-b24d-7d6c-813c-50fed8cae81f&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22b9c-b177-79f3-b58c-c60bbb593137&quot;,
+        &quot;description&quot;: &quot;Approve the schedule baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:40:21.836752+00:00&quot;,
+      &quot;version&quot;: 2
+    },
+    {
+      &quot;card_id&quot;: null,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:25.956625+00:00&quot;,
+      &quot;expires_at&quot;: null,
+      &quot;gate&quot;: &quot;baseline&quot;,
+      &quot;id&quot;: &quot;01a22b9c-cfc2-7143-9aa4-a46baeff695d&quot;,
+      &quot;kind&quot;: &quot;pm&quot;,
+      &quot;meta&quot;: {
+        &quot;approver_kind&quot;: &quot;human&quot;,
+        &quot;baseline_id&quot;: &quot;01a22b9c-ceef-7e70-83ca-d3cc3aca2f4e&quot;,
+        &quot;description&quot;: &quot;Approve the cost baseline&quot;,
+        &quot;gate_policy&quot;: {
+          &quot;floor&quot;: 1,
+          &quot;source&quot;: &quot;default&quot;
+        }
+      },
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;requested_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;required_decisions&quot;: 1,
+      &quot;run_id&quot;: null,
+      &quot;status&quot;: &quot;approved&quot;,
+      &quot;updated_at&quot;: &quot;2026-11-30T08:40:29.524032+00:00&quot;,
+      &quot;version&quot;: 2
+    }
+  ],
+  &quot;source&quot;: &quot;work.json#/approvals&quot;
+}</code></pre>
+<pre class="json"><code>{
+  &quot;category&quot;: &quot;project-baseline&quot;,
+  &quot;count&quot;: 3,
+  &quot;rows&quot;: [
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:14.828383+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-a430-7509-81d8-42714d4fe5f2&quot;,
+      &quot;kind&quot;: &quot;scope&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S14-B1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-9618-711d-8996-de418e936dc5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One live service replaces a three-service legacy chain&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-D1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-8a62-772d-a987-e98ada553a44&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S14 depends on S00, S06b, S12 and S13&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-A1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7eaf-7a72-a3a6-d5addb71b39a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed service still runs the digest the cutover shipped&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7314-7246-820e-b9219495298c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The P6 release receipt is absent at HEAD&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-679b-7f35-8dc0-33d6b9ac794e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Issue #29 remains open: the cutover plan rewrite for independent deployment&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-5b75-76f6-a41f-ccb012038b3e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hidden path could still reach a legacy system after the decommission is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-4f89-70f0-96b6-f36ef13bfa22&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The R0\u2013R7 cutover receipts were never committed and cannot be reconstructed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U5-RESIDUAL-S14&quot;,
+            &quot;id&quot;: &quot;01a20208-0c30-7f4f-a3b7-ab1b467e2b46&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;S14 cutover residual accepted by the owner (2026-11-22)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 9,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The cutover record is accepted on its surviving instruments \u2014 the native harness, the parity map and the object-absence decommission \u2014 with the rollback runbook rehearsed&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:40:14.828383+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:18.383607+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-b177-79f3-b58c-c60bbb593137&quot;,
+      &quot;kind&quot;: &quot;schedule&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S14-B1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-9618-711d-8996-de418e936dc5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One live service replaces a three-service legacy chain&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-D1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-8a62-772d-a987-e98ada553a44&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S14 depends on S00, S06b, S12 and S13&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-A1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7eaf-7a72-a3a6-d5addb71b39a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed service still runs the digest the cutover shipped&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7314-7246-820e-b9219495298c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The P6 release receipt is absent at HEAD&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-679b-7f35-8dc0-33d6b9ac794e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Issue #29 remains open: the cutover plan rewrite for independent deployment&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-5b75-76f6-a41f-ccb012038b3e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hidden path could still reach a legacy system after the decommission is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-4f89-70f0-96b6-f36ef13bfa22&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The R0\u2013R7 cutover receipts were never committed and cannot be reconstructed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U5-RESIDUAL-S14&quot;,
+            &quot;id&quot;: &quot;01a20208-0c30-7f4f-a3b7-ab1b467e2b46&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;S14 cutover residual accepted by the owner (2026-11-22)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 9,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The cutover record is accepted on its surviving instruments \u2014 the native harness, the parity map and the object-absence decommission \u2014 with the rollback runbook rehearsed&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:40:18.383607+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;approved_by&quot;: &quot;01a1e8a7-8b23-76a9-9114-aafb95f7a545&quot;,
+      &quot;approved_by_name&quot;: &quot;conveyor-approver&quot;,
+      &quot;created_at&quot;: &quot;2026-11-30T08:40:25.956625+00:00&quot;,
+      &quot;id&quot;: &quot;01a22b9c-ceef-7e70-83ca-d3cc3aca2f4e&quot;,
+      &quot;kind&quot;: &quot;cost&quot;,
+      &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+      &quot;snapshot&quot;: {
+        &quot;frozen&quot;: true,
+        &quot;project_id&quot;: &quot;01a1d039-0d2f-75f2-a1fb-aa95893aa206&quot;,
+        &quot;register&quot;: [
+          {
+            &quot;code&quot;: &quot;S14-B1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-9618-711d-8996-de418e936dc5&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;benefit&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;One live service replaces a three-service legacy chain&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-D1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-8a62-772d-a987-e98ada553a44&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;dependency&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;S14 depends on S00, S06b, S12 and S13&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-A1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7eaf-7a72-a3a6-d5addb71b39a&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;assumption&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The deployed service still runs the digest the cutover shipped&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-7314-7246-820e-b9219495298c&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The P6 release receipt is absent at HEAD&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-I1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-679b-7f35-8dc0-33d6b9ac794e&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: null,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;Issue #29 remains open: the cutover plan rewrite for independent deployment&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R2&quot;,
+            &quot;id&quot;: &quot;01a22b9c-5b75-76f6-a41f-ccb012038b3e&quot;,
+            &quot;impact&quot;: 4,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;A hidden path could still reach a legacy system after the decommission is claimed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;S14-R1&quot;,
+            &quot;id&quot;: &quot;01a22b9c-4f89-70f0-96b6-f36ef13bfa22&quot;,
+            &quot;impact&quot;: 3,
+            &quot;kind&quot;: &quot;risk&quot;,
+            &quot;severity&quot;: &quot;high&quot;,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;title&quot;: &quot;The R0\u2013R7 cutover receipts were never committed and cannot be reconstructed&quot;
+          },
+          {
+            &quot;code&quot;: &quot;U5-RESIDUAL-S14&quot;,
+            &quot;id&quot;: &quot;01a20208-0c30-7f4f-a3b7-ab1b467e2b46&quot;,
+            &quot;impact&quot;: null,
+            &quot;kind&quot;: &quot;issue&quot;,
+            &quot;severity&quot;: &quot;P0&quot;,
+            &quot;status&quot;: &quot;accepted&quot;,
+            &quot;title&quot;: &quot;S14 cutover residual accepted by the owner (2026-11-22)&quot;
+          }
+        ],
+        &quot;wbs&quot;: [
+          {
+            &quot;business_value&quot;: 8,
+            &quot;id&quot;: &quot;01a22b9c-a2eb-70a7-b4f4-db4b26e1b54a&quot;,
+            &quot;job_size&quot;: 8,
+            &quot;kind&quot;: &quot;deliverable&quot;,
+            &quot;parent_id&quot;: null,
+            &quot;position&quot;: 1.0,
+            &quot;risk_reduction&quot;: 9,
+            &quot;status&quot;: &quot;open&quot;,
+            &quot;time_criticality&quot;: 7,
+            &quot;title&quot;: &quot;The cutover record is accepted on its surviving instruments \u2014 the native harness, the parity map and the object-absence decommission \u2014 with the rollback runbook rehearsed&quot;
+          }
+        ]
+      },
+      &quot;taken_at&quot;: &quot;2026-11-30T08:40:25.956625+00:00&quot;,
+      &quot;taken_by&quot;: &quot;01a1e607-17d9-77d3-98d3-a43a87c4633d&quot;,
+      &quot;taken_by_name&quot;: &quot;conveyor-e2e&quot;,
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;source&quot;: &quot;msp.json#/project_baselines&quot;
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/batch/tranche-11/S14-bodies/S14/project-baseline.md</code> at build time.</span>
+      <a href="../../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>BLOG-PROGRAMME — the conveyor-native blog programme — Architecture design · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/BLOG-PROGRAMME/architecture-design.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="blog-programme--the-conveyor-native-blog-programme--architecture-design">BLOG-PROGRAMME — the conveyor-native blog programme — Architecture design</h1>
+<h2 id="architecture-contract">Architecture contract</h2>
+<p>The live contract is a draft, unapproved <code>statement_of_intent</code> <code>01a2b65a-f579-7d31-a18e-c11e47c4026d</code>, version 1, phase g, title "Architecture contract — BLOG-PROGRAMME Blog programme", created 2026-12-27. No contract approval is asserted. The A3 plan's compliance gate names the mandatory artefact <code>compliance_review</code> at phase g.</p>
+<h2 id="target-design">Target design</h2>
+<ol type="1">
+<li><strong>Commission → claim:</strong> <code>blog.commission_check</code>, <code>blog.start</code>, <code>blog.claim_map</code>, <code>blog.claims_query</code>, <code>blog.rq</code> turn a commissioned register row into one project, card, brief document and run; a second claim of the same subject is refused, not duplicated.</li>
+<li><strong>Research → dossier:</strong> <code>blog.research_plan</code>, <code>blog.research_compose</code>, <code>blog.dossier_slice</code>, <code>blog.dossier_merge</code>, <code>blog.dossier_export</code>, <code>blog.dossier_validate</code> produce a validated typed dossier; a typed unavailable is an open question, never a substitute source.</li>
+<li><strong>Authoring → contract → checks:</strong> <code>blog.beat_slices</code>, <code>blog.framings_plan</code>, <code>blog.cores_compose</code>, <code>blog.contract_build</code>, <code>blog.contract_check</code>, <code>blog.check_shape</code>, <code>blog.check</code>, <code>blog.index_check</code>, <code>blog.split_refuse</code> outline, contract and check the article.</li>
+<li><strong>Render:</strong> <code>blog.render</code> and <code>blog.og_render</code> emit the website article HTML (one section per beat in fixed order) and its Open Graph card; an unregistered citation is refused with <code>citation_unregistered</code>.</li>
+<li><strong>Review:</strong> <code>blog.review_plan</code>, <code>blog.review_target</code>, <code>blog.review_converge</code>, <code>blog.review_fix</code>, <code>blog.review_certify</code>, <code>blog.review_recheck</code>, <code>blog.check_merge_plan</code> converge one fresh verifier per unresolved sentence; the reviewer never edits the article.</li>
+<li><strong>Publish → retrieval:</strong> <code>blog.publish</code>, <code>blog.pr_status</code>, <code>blog.verify_start</code>, <code>blog.verify_retrieval</code> open exactly one branch, one commit and one pull request (never a merge; DCO sign-off by the transport identity), adopt a second publication of the same snapshot, and verify retrieval only at the merge SHA (<code>409 pr_not_merged</code> for an unmerged PR).</li>
+</ol>
+<h2 id="data-and-evidence">Data and evidence</h2>
+<p>The five typed evidence tables (<code>blog_claim</code>, <code>blog_artefact</code>, <code>blog_open_question</code>, <code>blog_article_evidence</code>, <code>blog_review</code>) are the gate's authoritative rows. The model-backed register is <code>docs/architecture/blog-programme/manifest.json</code> (8 models, 11 artefacts, 5 processes).</p>
+<h2 id="decisions-and-boundaries">Decisions and boundaries</h2>
+<ul>
+<li>Reuse the existing <code>blog.*</code> family and three workflows unchanged; the content contract is <code>B09-content-contract.md</code>.</li>
+<li>Publish through the website repository's one-PR path; the conveyor never owns the site build, theme, hosting or deployment.</li>
+<li>The programme's four T0 work packages are the architecture contract and scope baseline (#3879), video/render deferred (CON-01, #3880), every model call ledgered and budgeted (RQ-08, #3881), and campaign as a regular MSP programme with SAFe projects (RQ-13, #3882).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/BLOG-PROGRAMME/architecture-design.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>PT-1 availability probes — BL-01…BL-05 (conveyor#3186) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/pt1-benefit-baselines/availability-probes.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="pt-1-availability-probes--bl-01bl-05-conveyor3186">PT-1 availability probes — BL-01…BL-05 (conveyor#3186)</h1>
+<p>Read-only probes run from the <code>architecture-buildout</code> worktree on 2026-12-22. No live write, migration, database connection or GitHub write ran. These probes establish what is and is not readable locally; they are <strong>not</strong> benefit measurements.</p>
+<h2 id="1-old-practice-application-data-files-bl-01-bl-02-bl-03-bl-04-bl-05">1. Old-practice application data files (BL-01, BL-02, BL-03, BL-04, BL-05)</h2>
+<p>Query (run in <code>~/Movies/nonagenticai</code>):</p>
+<pre class="bash"><code>for d in sales_app marketing twenty w2v_orchestrator; do
+  echo &quot;== $d&quot;
+  find &quot;$HOME/Movies/nonagenticai/$d&quot; -maxdepth 3 \
+    \( -name &#39;*.db&#39; -o -name &#39;*.sqlite*&#39; -o -name &#39;*.dump&#39; -o -name &#39;*.csv&#39; \)
+done</code></pre>
+<p>Result: no files matched in any of the four checkouts (<code>== sales_app</code>, <code>== marketing</code>, <code>== twenty</code>, <code>== w2v_orchestrator</code> each returned an empty result). The checkouts carry source, migrations and compose definitions only.</p>
+<h2 id="2-running-local-stores-and-cluster-pods">2. Running local stores and cluster pods</h2>
+<p>Query:</p>
+<pre class="bash"><code>docker ps --format &#39;{{.Names}}\t{{.Image}}&#39; | grep -Ei &#39;sales|marketing|w2v|twenty|growth&#39;</code></pre>
+<p>Result: <code>(no matching container)</code>. The only running local Postgres containers are the conveyor and agent development databases; no old-practice application container is running.</p>
+<p>Read-only cluster probe (control-plane host address redacted, no write action):</p>
+<pre class="bash"><code>ssh -i &lt;documented-operator-key&gt; admin@&lt;control-plane-host&gt; \
+  &quot;sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl get pods -A --no-headers | grep -Ei &#39;sales|marketing|w2v|twenty|growth&#39;&quot;</code></pre>
+<p>Result: <code>(no matching pod)</code>. No old-practice application pod is present in the cluster.</p>
+<h2 id="3-stores-declared-by-the-old-practice-sources">3. Stores declared by the old-practice sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source store</th>
+<th>Declared by</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>sales application store</td>
+<td><code>~/Movies/nonagenticai/sales_app/.env.example:11-15</code></td>
+<td><code>POSTGRES_SERVER=sales-postgres:5432</code>, database <code>rmt_sales</code>; definition only, no store data locally</td>
+</tr>
+<tr>
+<td>marketing application store</td>
+<td><code>~/Movies/nonagenticai/marketing/docker-compose.dev.yml:17</code>, <code>:45-51</code></td>
+<td><code>postgresql://rmt_marketing:…@marketing-postgres:5432/rmt_marketing</code>; definition only, no store data locally</td>
+</tr>
+<tr>
+<td>CRM store (Twenty)</td>
+<td><code>~/Movies/nonagenticai/sales_app/docker-compose.dev.yml:147</code>, <code>:169-176</code></td>
+<td><code>postgres://twenty:…@twenty-postgres:5432/twenty</code>; definition only, no store data locally</td>
+</tr>
+<tr>
+<td>w2v orchestrator store</td>
+<td><code>~/Movies/nonagenticai/w2v_orchestrator/docker-compose.yml:5</code>, <code>:21</code>, <code>:136</code></td>
+<td><code>postgresql+psycopg://postgres:…@w2v_orchestrator_postgres:5432/w2v_orchestrator</code>; definition only, no store data locally</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-named-source-definitions-present-in-the-checkouts">4. Named source definitions present in the checkouts</h2>
+<table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>Present at</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>w2v <code>runs</code> table (<code>status</code>, <code>failure_class</code>)</td>
+<td><code>~/Movies/nonagenticai/w2v_orchestrator/src/database/models.py:1024</code> (<code>Run</code>), <code>:1097</code> (<code>status</code>), <code>:1114</code> (<code>failure_class</code>)</td>
+<td>schema definition only; no rows</td>
+</tr>
+<tr>
+<td>w2v <code>run_usage</code> table (<code>cost_usd</code>)</td>
+<td><code>~/Movies/nonagenticai/w2v_orchestrator/src/database/models.py:1414</code> (<code>RunUsage</code>), <code>:1474</code> (<code>cost_usd</code>)</td>
+<td>schema definition only; no rows</td>
+</tr>
+<tr>
+<td>w2v metering writer</td>
+<td><code>~/Movies/nonagenticai/w2v_orchestrator/src/services/llm/metering.py:122</code>, <code>:160</code>, <code>:183</code></td>
+<td>writes <code>RunUsage</code> rows; no metered data locally</td>
+</tr>
+<tr>
+<td>conveyor <code>inference_usage.report</code></td>
+<td><code>crates/actions/src/inference/usage.rs:15</code></td>
+<td>registered action, <code>effect = "read"</code></td>
+</tr>
+<tr>
+<td>conveyor <code>billing.rollup</code></td>
+<td><code>crates/actions/src/integrations/external.rs:2496</code></td>
+<td>registered action, <code>effect = "read"</code> (the issue baseline cites <code>:276</code> on main@6638; line moved on this branch)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-local-committed-read-only-data-snapshot-docsdesigndata-generated_at-2026-12-21t081820z">5. Local committed read-only data snapshot (<code>docs/design/data/</code>, generated_at 2026-12-21T08:18:20Z)</h2>
+<p>Queries and results:</p>
+<ol type="1">
+<li><code>docs/design/data/work.json</code>:
+<ul>
+<li>runs count: <strong>540</strong>; status counts: <code>failed=449</code>, <code>succeeded=63</code>, <code>cancelled=20</code>, <code>running=4</code>, <code>waiting_approval=4</code>; created_at range <code>2026-11-14T18:57:40Z</code> to <code>2026-12-21T07:49:33Z</code>; <code>error_class</code>: <code>process_step_failed=429</code>, <code>None=89</code>, <code>workflow_failed=16</code>, <code>crashed=4</code>, <code>cancelled=2</code>.</li>
+<li>These are conveyor workflow runs; the rows have <code>error_class</code>, not <code>failure_class</code>, and are not the old-practice marketing/sales flow runs named by BL-05.</li>
+</ul></li>
+<li><code>docs/design/data/ops.json</code>:
+<ul>
+<li>incident cards <strong>7</strong>; <strong>4</strong> carry <code>detected_at</code> and a <code>service</code> (<code>ops-proof</code> ×3, <code>conveyor</code> ×1); the other 3 are probe/test cards with no <code>detected_at</code>/<code>service</code>. No marketing/sales flow incident is recorded.</li>
+</ul></li>
+<li><code>docs/design/data/msp.json</code>:
+<ul>
+<li>benefit profile references: <code>B1</code>, <code>B2</code>, <code>B3</code>, <code>B4</code>, <code>B5</code>, <code>B6</code>, <code>B7</code>, <code>B8</code>, <code>B9</code>, <code>B10</code>, <code>B11</code>, <code>B12</code>, <code>B-LOOP</code>. No profile reference is <code>BL-01…BL-05</code>.</li>
+<li>B10 profile <code>01a27f47-4899-7328-aeee-80f416ff1699</code> is <code>draft</code>; its baseline evidence note reads "no production run is metered yet". Its numeric placeholder is <strong>not</strong> a BL-04 measurement and is not used as one.</li>
+<li>The live <code>B8</code> profile is the Gemba Walk profile (<code>01a21af9-cfcd-73ab-8eff-39cab33f7525</code>); the M3/M4 marketing B8 has no live profile (<code>docs/plans/benefits/README.md</code> §The B8 collision).</li>
+</ul></li>
+<li><code>docs/design/data/measure.json</code>:
+<ul>
+<li><code>inference.totals</code>: <code>calls=3017</code>, <code>prompt_tokens=46900798</code>, <code>completion_tokens=987097</code>, <code>cost_usd=7.115312</code>, <code>unpriced_calls=98</code>; note: tenant-wide inference ledger, not <code>run_usage.cost_usd</code> per produced deliverable, and no production-run deliverable set or calendar-month production window is recorded.</li>
+</ul></li>
+</ol>
+<h2 id="6-window-boundary-probes">6. Window boundary probes</h2>
+<ul>
+<li><code>grep -rn -i 'design freeze' docs/plans/merqi</code> → only <code>docs/plans/merqi/M1/benefit-baselines.md:22</code> itself (the BL-01 window text). No M2 design-freeze date is recorded.</li>
+<li><code>grep -rn -i 'campaign cycle' docs/plans/merqi</code> → only <code>docs/plans/merqi/M1/benefit-baselines.md:23</code> itself (the BL-02 window text). No campaign-cycle dates or spend records are recorded.</li>
+<li><code>docs/plans/merqi/M0/decisions/D4-fresh-build-posture.md:33</code> records that the old applications are left untouched operationally (no freeze, no archive, no traffic change), so no operational freeze date can be derived from that decision either.</li>
+</ul>
+<h2 id="7-re-probe-2026-12-22--old-practice-stores-on-the-master-postgres-primary-backups-and-retained-databases">7. Re-probe 2026-12-22 — old-practice stores on the master Postgres primary, backups and retained databases</h2>
+<p><strong>Privacy redaction (2026-12-22).</strong> Host addresses, the operator SSH key path, node names and backup host paths are replaced with role aliases (<code>the master Postgres primary</code>, <code>the control-plane node</code>, <code>the backup host</code>, <code>&lt;backup-path&gt;</code>); commands, database names, counts, rows and sha256s are unchanged.</p>
+<p>The earlier probes (§1–§6) searched local checkouts, local containers, cluster pods and the local snapshot. This re-probe checked the live master Postgres primary, the pre-19 upgrade dump, the retained Twenty CRM backup and the readable old-practice side stores. All commands were read-only (<code>sudo -u postgres psql ... SELECT</code>, <code>sha256sum</code>, <code>tar tzf</code>, <code>tar xzf</code> on a copy); the Twenty backup was restored in a throw-away local <code>postgres:15</code> container for read-only queries.</p>
+<ol type="1">
+<li><strong>Master Postgres database list</strong> (the master Postgres primary, service host redacted, PostgreSQL 19): <code>SELECT datname FROM pg_database WHERE datistemplate=false</code> → 33 databases: agent, agent_demo, artifact_registry, bdd_playwright, bdd_playwright_service, billing, books_fulfillment, carebus, carebus_demo, chat_bridge, chat_bridge_merqi, coding_core, commonpractice, conveyor, cp_coaching, discovery, grafana, inference_router, kata_n8n, keycloak, licenses, listmonk, media_discovery, merqi_edge, nonagenticai_mcp_server, postgres, provisioning, scientific_processor, secrets, strata_ingest, strata_rag, tsymeon_booking, tts_gateway. <strong>Absent:</strong> <code>sales</code>, <code>rmt_sales</code>, <code>rmt_marketing</code>, <code>twenty</code>, <code>w2v_orchestrator</code>. The gitops archive <code>docs/archive/retired-services-2026-11-04/README.md</code> records the marketing/sales DBs as left on master in Nov 2026; they are no longer present.</li>
+<li><strong>Pre-19 upgrade dump</strong> (the backup host, <code>&lt;backup-path&gt;/pre19-20261201T135028Z.sql.gz</code>): <code>zcat ... | grep '^CREATE DATABASE'</code> → the same 33 database names; none of the five absent stores is in it either.</li>
+<li><strong>Twenty CRM PVC backup</strong> (the master host, <code>&lt;backup-path&gt;/twenty-pvc-2026-11-18.tgz</code>, 498 MB, sha256 <code>7bf92229bd7ecca0c8f468789037c22093e4eadcccfac1e2c5a6bfd13e4ec07c</code>; also on the backup host): extracted <code>twenty-db/pgroot/data</code> (<code>PG_VERSION</code> 15), started read-only in local <code>postgres:15</code> (<code>-c shared_preload_libraries= -c ssl=off -c hba_file=/var/lib/postgresql/data/pg_hba.conf</code>). Database <code>default</code> (108 MB): 463 <code>core</code> tables, 6 workspaces:
+<ul>
+<li><code>YCombinator</code> (<code>workspace_3ixj...</code>): 50 seeded demo opportunities created 2026-06-14 11:17:13 in the same second (Apple product names), 1200 persons, 1800 notes/tasks — <strong>seed demo</strong>, excluded;</li>
+<li><code>RaiseMyTickets (tenant-dev)</code> (<code>workspace_7ocm...</code>): 9 opportunities, 10 notes, 16 tasks, 159 timeline activities; 3 opportunities with linked touches: Proefzorg closed deal 5 notes + 3 tasks = 8, Proeflead open deal 3 notes + 1 task = 4, Seeded <code>Slice5 Demo Deal</code> 2 notes;</li>
+<li><code>Merqi</code> (<code>workspace_4ul9...</code>): 1 closed deal <code>Nonagentic BV — Merqi — Autonomous GTM Engine</code> with 7 linked touch rows (5 notes incl. <code>Operator note: demo provenance (2026-10-05)</code> + 2 tasks); 47 claims, 19 personas, 19 segments, 30 competitor profiles, 4 positioning statements; 5 notes, 3 tasks, 1 company, 1 person;</li>
+<li><code>George Dekker</code>, <code>fr-test (tenant-00000001)</code>, <code>Netcare</code>: 6 seeded bulk-created opportunities each with 0 linked touches (Netcare batch created 2026-10-06 12:32:11). Queries and full rows: <code>measurements-2026-12-22.json</code> <code>sources.twenty_crm</code>.</li>
+</ul></li>
+<li><strong><code>chat_bridge_merqi</code></strong> (master Postgres; old merqi.nl chat widget): tables <code>sessions</code> (24), <code>messages</code> (65: assistant 33, visitor 26, george 6), <code>blocked_ips</code> (0). 13 sessions have a visitor first message followed by an assistant/george response; response seconds 2.777..19.507, median 3.788 (all range 2026-07-08..2026-11-01); 30-day window 2026-10-05..2026-11-04: 4 sessions, median 3.529 s.</li>
+<li><strong><code>listmonk</code></strong> (master Postgres; newsletter ESP): campaigns 4 (1 draft, 3 finished 2026-06-30), subscribers 5, <code>campaign_views</code> 0, <code>link_clicks</code> 0, <code>bounces</code> 0; <code>campaigns</code> schema has no spend/budget column. <code>merqi_edge</code> has only <code>edge_outbox</code> (0 rows).</li>
+<li><strong>Committed conveyor snapshot</strong> (generated 2026-12-21T08:18:20Z): <code>measure.json</code> <code>inference.totals</code>: calls 3017, <code>cost_usd</code> 7.115312, <code>tool_cost_usd</code> 0.123516, unpriced calls 98; <code>artefacts.json</code>: 2208 documents (all <code>publishable=true</code> and <code>published_at</code> set), 311 governed assets; <code>work.json</code>: 540 runs (<code>failed</code> 449, <code>succeeded</code> 63, <code>cancelled</code> 20, <code>running</code> 4, <code>waiting_approval</code> 4; <code>error_class</code> process_step_failed 429, workflow_failed 16, crashed 4), created 2026-11-14T18:57Z..2026-12-21T07:49Z; <code>ops.json</code>: 7 incidents, 4 with <code>detected_at</code> (ops-proof 3, conveyor 1: 2026-12-04 rollout pull failure).</li>
+<li><strong>Sibling repos</strong>: <code>sales_app</code>, <code>marketing</code>, <code>twenty</code>, <code>w2v_orchestrator</code>, <code>growth</code> checkouts have no <code>.db</code>/<code>.sqlite</code>/<code>.dump</code>/<code>.csv</code> files and no worktrees; git log on <code>--all</code> finds no baseline/export commit.</li>
+</ol>
+<h2 id="conclusion-of-probes">Conclusion of probes</h2>
+<p>Old-practice runtime data is not in the local checkouts or cluster pods, but it is <strong>not</strong> wholly gone: the Twenty CRM backup and the <code>chat_bridge_merqi</code> / <code>listmonk</code> databases are readable on the estate, and the committed conveyor snapshot carries the cross-check surfaces. Measured on 2026-12-22: BL-01 3.529 s median lead response (chat_bridge_merqi, n=4 in the 30-day window; 3.788 s all 13 sessions), BL-03 8 manual touches per closed deal (Proefzorg, n=1 non-demo deal), BL-04 0.003223 USD per published output and BL-05 5.5 failed runs/week (rate 0.5366, 41 runs over 4 weeks). BL-02 remains <code>unavailable</code> (marketing store absent; listmonk has no spend/lead linkage). Owner disposition stays pending; no owner/approval row is written.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/pt1-benefit-baselines/availability-probes.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

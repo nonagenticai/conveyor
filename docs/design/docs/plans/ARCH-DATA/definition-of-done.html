@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-DATA — Definition of Done · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-DATA/definition-of-done.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-data--definition-of-done">ARCH-DATA — Definition of Done</h1>
+<p>One row per canonical scenario, with the command and the result read from <code>docs/evidence/rework/ARCH-DATA/scenario-runs.json</code> (recorded 2026-12-28T07:19:13Z; snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>; source <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>). Every command is <code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh &lt;id&gt;</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command</th>
+<th>Result</th>
+<th style="text-align: right;">Exit</th>
+<th>Receipt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>ARCHDATA.1</code></td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.1</code></td>
+<td>passed</td>
+<td style="text-align: right;">0</td>
+<td><code>docs/evidence/rework/ARCH-DATA/scenario-runs.json</code></td>
+</tr>
+<tr>
+<td><code>ARCHDATA.2</code></td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.2</code></td>
+<td>passed</td>
+<td style="text-align: right;">0</td>
+<td><code>docs/evidence/rework/ARCH-DATA/scenario-runs.json</code></td>
+</tr>
+<tr>
+<td><code>ARCHDATA.3</code></td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.3</code></td>
+<td>passed</td>
+<td style="text-align: right;">0</td>
+<td><code>docs/evidence/rework/ARCH-DATA/scenario-runs.json</code></td>
+</tr>
+<tr>
+<td><code>ARCHDATA.4</code></td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.4</code></td>
+<td>passed</td>
+<td style="text-align: right;">0</td>
+<td><code>docs/evidence/rework/ARCH-DATA/scenario-runs.json</code></td>
+</tr>
+<tr>
+<td><code>ARCHDATA.5</code></td>
+<td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHDATA.5</code></td>
+<td>passed</td>
+<td style="text-align: right;">0</td>
+<td><code>docs/evidence/rework/ARCH-DATA/scenario-runs.json</code></td>
+</tr>
+</tbody>
+</table>
+<p>The receipt's <code>scenario_files</code> pins <code>acceptance/programme/ARCH-DATA.toml</code> (<code>sha256:8f6900ea1fd48f7b94f94ea25d2de448c3f64c5dd96c5740238222c697357c8a</code>) and <code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code> (<code>sha256:e3b82b06a0826d5f29ada54785961fb8f626ed0b496c31737e08e1a0758184b0</code>).</p>
+<h2 id="project-level-definition-of-done">Project-level Definition of Done</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Status</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5 behavioural scenarios pass at the snapshot</td>
+<td><strong>MET</strong></td>
+<td>receipt, 5/5 exit 0</td>
+</tr>
+<tr>
+<td>4 mandatory/diagram architecture artefacts approved</td>
+<td><strong>MET</strong></td>
+<td><code>architecture.artifacts_list</code>: 4 approved rows, incl. mandatory <code>data_entity_catalog</code> <code>01a2ab4b-8eed-7063-910e-c3a939ed7148</code></td>
+</tr>
+<tr>
+<td>SoAW contract approved</td>
+<td><strong>NOT MET</strong></td>
+<td>contract <code>01a2b65a-92f6-77ab-ab49-c9a7f39eaacb</code> is <code>draft</code>, <code>approval_id: null</code></td>
+</tr>
+<tr>
+<td>Live delivery contract exists</td>
+<td><strong>NOT MET</strong></td>
+<td><code>architecture.contracts_list</code> has no <code>delivery_contract</code> row</td>
+</tr>
+<tr>
+<td>Scope baseline approved</td>
+<td><strong>NOT MET</strong></td>
+<td><code>pm.get</code> <code>baselines: []</code>, <code>gates: []</code>, <code>charter_asset_id: null</code></td>
+</tr>
+<tr>
+<td>Phase-G compliance review recorded</td>
+<td><strong>NOT MET</strong></td>
+<td><code>architecture.reviews_list</code> <code>items: []</code></td>
+</tr>
+<tr>
+<td>WBS accepted</td>
+<td><strong>NOT MET</strong></td>
+<td>16 live WBS nodes all <code>open</code>, WSJF inputs unscored</td>
+</tr>
+<tr>
+<td>Five work packages accepted</td>
+<td><strong>NOT MET</strong></td>
+<td>anchors #3863–#3867 all OPEN</td>
+</tr>
+<tr>
+<td>Declared outputs published</td>
+<td><strong>NOT MET</strong></td>
+<td>18 outputs are draft/prepared in this pack; no live publication claimed</td>
+</tr>
+<tr>
+<td>Closure gate</td>
+<td><strong>NOT MET</strong></td>
+<td><code>pm.get</code> <code>gates: []</code>; live project row <code>active</code></td>
+</tr>
+</tbody>
+</table>
+<p>The scenario DoD is met; the project-level DoD is not. A closure review may not claim the project done on the five passing scenarios alone.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-DATA/definition-of-done.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

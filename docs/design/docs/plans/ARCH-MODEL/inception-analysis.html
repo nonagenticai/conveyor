@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-MODEL — Inception analysis · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-MODEL/inception-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-model--inception-analysis">ARCH-MODEL — Inception analysis</h1>
+<h2 id="business-outcome">Business outcome</h2>
+<p>The programme Motivation/Strategy model becomes one profile-legal <code>models.*</code> graph that is validated, published with a content hash, bound to the operational records it governs, and readable through <code>benefits.trace</code>. The project delivers capability C-18 Strategy and motivation modelling at ADM phase <code>a</code> / plateau <code>psa</code>, under requirements RQ-04 (Requirements Catalog types and trace links) and RQ-12 (Strategy claim evidence and person approval (M8)) — both read from <code>docs/plans/architecture/a2-trace-matrix.json</code> (<code>requirements.RQ-04</code>, <code>requirements.RQ-12</code>).</p>
+<h2 id="current-state-measured-2026-12-28-live-record">Current state (measured 2026-12-28, live record)</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project row</td>
+<td><code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code>, active, version 4, tranche 0, <code>measured_status: proposed</code>, ADM phase <code>a</code></td>
+<td><code>projects.get</code></td>
+</tr>
+<tr>
+<td>Plan pointer</td>
+<td><code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code>, <code>plan_status: active</code></td>
+<td><code>projects.get</code> <code>meta.plan</code></td>
+</tr>
+<tr>
+<td>A3 re-baseline</td>
+<td>disposition <code>re-baselined</code>, tranche 17 → 0, capability C-18, requirements RQ-04, RQ-12</td>
+<td><code>docs/plans/architecture/a3-remediation-plan.json</code> (<code>projects[ARCH-MODEL]</code>, measured 2026-12-27)</td>
+</tr>
+<tr>
+<td>Architecture contract</td>
+<td>one draft <code>statement_of_architecture_work</code> <code>01a2b65a-a979-74f9-9901-3c96b2186b61</code>, version 1, approval null</td>
+<td><code>architecture.contracts_list</code></td>
+</tr>
+<tr>
+<td>Architecture artefacts</td>
+<td>0 rows</td>
+<td><code>architecture.artifacts_list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>Reviews</td>
+<td>0 rows</td>
+<td><code>architecture.reviews_list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>Baselines</td>
+<td>0 rows; <code>charter_asset_id</code> null; <code>gates []</code></td>
+<td><code>baselines.list</code>, <code>pm.get</code></td>
+</tr>
+<tr>
+<td>WBS</td>
+<td>19 nodes: 9 phases, 3 milestones (M1–M3), 7 work packages — all <code>open</code></td>
+<td><code>wbs.list</code></td>
+</tr>
+<tr>
+<td>Waivers</td>
+<td>0 rows</td>
+<td><code>architecture.waivers_list</code> → <code>items: []</code></td>
+</tr>
+<tr>
+<td>Documents</td>
+<td>none recorded for the project</td>
+<td><code>documents.list</code> → <code>items: []</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-already-exists-reuse-sources-read-from-the-tree">What already exists (reuse sources, read from the tree)</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Fact</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs/architecture/programme/manifest.json</code></td>
+<td>programme model mirror (<code>programme-model-mirror/v1</code>, <code>project_key: PROGRAMME</code>, <code>status: published</code>, <code>content_hash: 2bceed08…f4308</code>, counts: 21 active capabilities, <code>c-11</code> deferred, 3 value streams, 14 stages, 7 courses of action, 33 principles; <code>published_revision_id: null</code>)</td>
+</tr>
+<tr>
+<td><code>docs/plans/architecture/capability-model.md</code> §2</td>
+<td>C-18 row; L1 domain <code>strategy_architecture</code> (C-18, C-02, C-19, C-20)</td>
+</tr>
+<tr>
+<td><code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code></td>
+<td>canonical units C-U2, C-U3, C-U9, C-U4, C-U5, C-U7, C-U8, C-U6; critical path C-U2 → C-U9 → C-U4 → C-U5 → C-U7 → C-U6</td>
+</tr>
+<tr>
+<td><code>scripts/ci/tests/arch_programme_model_core.sh</code></td>
+<td>CU9.1–CU9.3 offline harness for the model core</td>
+</tr>
+<tr>
+<td><code>scripts/ci/tests/arch_programme_model_bindings.sh</code></td>
+<td>CU6.1–CU6.12 offline harness for bindings and the committed mirror</td>
+</tr>
+<tr>
+<td><code>scripts/ci/tests/arch_strategy_join.sh</code></td>
+<td>CU4.1–CU4.8 offline harness for the join anchors (migration <code>0281_strategy_architecture_join.sql</code>)</td>
+</tr>
+<tr>
+<td><code>scripts/ci/tests/arch_benefits_trace.sh</code></td>
+<td>CU5.1–CU5.5 offline harness for <code>benefits.trace</code></td>
+</tr>
+<tr>
+<td><code>scripts/ci/tests/arch_strategy_architect.sh</code></td>
+<td>CU7.1–CU7.4 offline harness for the skill, viewpoints and allowlist</td>
+</tr>
+<tr>
+<td><code>scripts/ci/tests/arch_trace_ends.sh</code></td>
+<td>CU2.1–CU2.6 offline harness for <code>trace_link</code> END_TYPES and the <code>trace_link.meta</code> column (migration 0233)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="gap-risks">Gap risks</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Why the gap is real</th>
+<th>What the delivery does, or records</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No approved scope baseline</td>
+<td><code>baselines.list</code> is empty; <code>pm.get.baselines []</code></td>
+<td>recorded as open; a baseline is an owner/Board act, not asserted here</td>
+</tr>
+<tr>
+<td>No approved delivery contract</td>
+<td>only a draft SoAW contract <code>01a2b65a-…</code> exists; no <code>delivery_contract</code> row</td>
+<td>recorded as open; the Phase-G review reads a live delivery contract</td>
+</tr>
+<tr>
+<td>Zero approved mandatory artefacts</td>
+<td><code>architecture.artifacts_list</code> returns <code>items: []</code>; the four mandatory types have no approved row</td>
+<td>recorded; anchor #3868 covers the contract and scope baseline</td>
+</tr>
+<tr>
+<td>WBS not accepted</td>
+<td>all 19 live WBS nodes are <code>open</code>; milestone acceptance criteria all <code>met: false</code></td>
+<td>recorded; anchors #3868–#3870</td>
+</tr>
+<tr>
+<td>Two WBS inventories</td>
+<td>the live <code>wbs.list</code> returns the buildout nodes (P4.M1.1 …); the A3 plan names different node ids</td>
+<td>recorded in <code>project-wbs-baseline-registers.md</code>; not reconciled by this pack</td>
+</tr>
+<tr>
+<td>Offline harnesses only</td>
+<td>the harnesses read committed files; <code>models.validate</code> / <code>models.publish</code> / <code>models.traceability</code> live results are live-pending per the harness headers</td>
+<td>recorded; the receipt binds the manifest and harness at HEAD</td>
+</tr>
+</tbody>
+</table>
+<h2 id="exclusions">Exclusions</h2>
+<ul>
+<li>No application-service, component, interface or data subject (contract body <code>boundary</code>).</li>
+<li>No benefits recorded (<code>benefits: []</code>).</li>
+<li>No approval, baseline, contract decision, review or closure verdict is asserted by this pack.</li>
+</ul>
+<h2 id="recommendation">Recommendation</h2>
+<p>Proceed on the tracked work-package anchors #3868 (architecture contract and scope baseline), #3869 (Requirements Catalog types and trace links, RQ-04) and #3870 (Strategy claim evidence and person approval (M8), RQ-12), in that order: the contract and scope baseline first, then the two requirement work packages. The acceptance scenarios are already bound and passing offline; what is missing is the owner/Board record (baseline, contract approval, approved artefacts, Phase-G review, WBS acceptance).</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Live record: project <code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code></li>
+<li>A3 plan: <code>docs/plans/architecture/a3-remediation-plan.json</code></li>
+<li>Trace matrix: <code>docs/plans/architecture/a2-trace-matrix.json</code></li>
+<li>Capability model: <code>docs/plans/architecture/capability-model.md</code></li>
+<li>Anchors: #3868, #3869, #3870</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-MODEL/inception-analysis.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

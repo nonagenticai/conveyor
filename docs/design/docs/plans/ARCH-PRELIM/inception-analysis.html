@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRELIM — inception analysis · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRELIM/inception-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-prelim--inception-analysis">ARCH-PRELIM — inception analysis</h1>
+<h2 id="business-outcome">Business outcome</h2>
+<p>The project turns the Preliminary-phase foundations into one tracked area of work under C-02 Enterprise architecture design (ADM), requirement RQ-02, at ADM phase <code>preliminary</code> and plateau <code>psa</code>. Its desired outcome (live project row <code>meta.desired_outcome</code>) is: a chartered Design Board and published governance procedures, an enforced contract chain and waiver PDCA cycle, a hardened maturity/skills surface, published RCDA procedures with an architecture runway backlog, harness skills and runtime agent wiring, mandatory artefact metadata enforcement, and closed ADM phase coverage gaps.</p>
+<h2 id="current-state--measured-2026-12-28">Current state — measured 2026-12-28</h2>
+<p>Every live fact below was read back with <code>conveyor-ctl</code> (<code>pm.get</code>, <code>projects.get</code>, <code>wbs.list</code>, <code>architecture.contracts_list</code>, <code>architecture.artifacts_list</code>, <code>architecture.reviews_list</code>, <code>baselines.list</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Project row</td>
+<td><code>active</code>, version 4, key <code>ARCH-PRELIM</code>, id <code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code></td>
+<td><code>projects.get</code></td>
+</tr>
+<tr>
+<td>Placement</td>
+<td>tranche 0, track <code>architecture</code>, <code>measured_status: proposed</code>, <code>plan_status: active</code></td>
+<td><code>projects.get.meta</code></td>
+</tr>
+<tr>
+<td>Contracts</td>
+<td>5 rows: 4 <code>live</code> approved + 1 <code>draft</code> (preliminary SoAW <code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code>)</td>
+<td><code>architecture.contracts_list</code></td>
+</tr>
+<tr>
+<td>Architecture artefacts</td>
+<td>20 rows, all <code>approved</code>, <code>model_binding: unbacked</code>, reviewer <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code></td>
+<td><code>architecture.artifacts_list</code></td>
+</tr>
+<tr>
+<td>Compliance reviews</td>
+<td>none — <code>items: []</code></td>
+<td><code>architecture.reviews_list</code></td>
+</tr>
+<tr>
+<td>Baselines</td>
+<td>none — <code>items: []</code>; <code>pm.get.baselines: []</code></td>
+<td><code>baselines.list</code>, <code>pm.get</code></td>
+</tr>
+<tr>
+<td>Charter asset / gates</td>
+<td><code>charter_asset_id: null</code>, <code>gates: []</code></td>
+<td><code>pm.get</code></td>
+</tr>
+<tr>
+<td>WBS</td>
+<td>17 nodes (9 phase, 2 milestone, 6 work_package), all <code>open</code></td>
+<td><code>wbs.list</code>, <code>pm.get.wbs</code></td>
+</tr>
+<tr>
+<td>Board</td>
+<td>one board <code>01a29281-eac5-7de5-8bb3-d59e0d761530</code> ("Board")</td>
+<td><code>projects.get.boards</code></td>
+</tr>
+</tbody>
+</table>
+<p>Repository state read in this worktree:</p>
+<ul>
+<li><code>docs/plans/architecture/preliminary/governance-baseline.md</code> v2, status <code>adopted</code> (owner 2026-12-19, P-BA-06): Board charter, six compliance categories, waiver/PDCA cycle, contract chain.</li>
+<li><code>docs/plans/architecture/preliminary/design-board-charter.md</code> v1, status <code>prepared</code> (live-pending): no Design Board <code>governance_body</code> row exists live.</li>
+<li><code>docs/plans/procedures/architecture-and-pm-procedures.md</code> v2, status <code>draft</code>: fourteen procedure drafts PR-ARCH-01…PR-ARCH-14, including PR-ARCH-11 compliance review, PR-ARCH-12 waiver and PDCA calendar, PR-ARCH-13 phase advance, PR-ARCH-14 Board lifecycle.</li>
+<li><code>docs/plans/architecture/preliminary/rcda-practice.md</code> v1, status <code>adopted</code> (owner 2026-12-19, P-BA-07).</li>
+<li><code>docs/architecture/arch-prelim/manifest.json</code> (<code>model-artefacts/v1</code>, <code>project_key</code> ARCH-PRELIM, <code>project_id</code> <code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code>, order 61): 3 models, 6 artefacts.</li>
+<li><code>acceptance/programme/ARCH-PRELIM.toml</code>: 4 scenarios, 12 gate checks, scope map.</li>
+<li><code>docs/evidence/rework/ARCH-PRELIM/scenario-runs.json</code>: 4/4 passed, recorded 2026-12-28T07:19:19Z.</li>
+</ul>
+<h2 id="design-decisions-carried-by-the-live-contracts">Design decisions carried by the live contracts</h2>
+<ol type="1">
+<li><strong>Contract chain order</strong> <code>request_for_architecture -&gt; statement_of_architecture_work -&gt; delivery_contract -&gt; statement_of_intent</code>, bound by a <code>trace_link</code> derives edge; the approved body is immutable (<code>contract_chain</code> in contracts <code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code> and <code>01a2b151-f44d-7651-89b1-40d4f87680e6</code>).</li>
+<li><strong>One compliance level</strong> of six (<code>irrelevant</code>, <code>consistent</code>, <code>compliant</code>, <code>conformant</code>, <code>fully_conformant</code>, <code>non_conformant</code>) recorded by a reviewer distinct from the contract requester under a standing <code>delegation_ref</code> (<code>compliance_method.review</code>).</li>
+<li><strong>Phase-G gate</strong>: <code>assert_phase_g_tx</code> requires a live <code>delivery_contract</code>, its one compliance review, an active unexpired waiver when the level is <code>non_conformant</code> or <code>irrelevant</code>, and a live <code>statement_of_intent</code> (<code>compliance_method.phase_g_gate</code>).</li>
+<li><strong>Waiver and PDCA calendar</strong>: <code>architecture_review_calendar</code> (migration <code>0280_waiver_review_calendar.sql</code>) stores stages <code>plan -&gt; do -&gt; check -&gt; act</code> (<code>compliance_method.pdca_calendar</code>).</li>
+<li><strong>Model-backed typed artefacts</strong>: an artefact binds a published model revision by <code>graph_hash</code>/<code>content_hash</code>; a draft or stale binding is refused (<code>arch_model_artefacts.sh CU3.1</code>, <code>arch_phase_model_stale.sh PGST.1</code>).</li>
+</ol>
+<h2 id="gap-risks">Gap risks</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Why the gap is real</th>
+<th>What the record does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline not approved</td>
+<td><code>baselines.list</code> empty; <code>measured_status: proposed</code></td>
+<td>A4 re-baseline prepared, acceptance unsigned (<code>a4-owner-decision-request-2026-12-26.md</code>)</td>
+</tr>
+<tr>
+<td>Review not recorded</td>
+<td><code>architecture.reviews_list</code> empty</td>
+<td>Compliance review is a declared output; no level invented here</td>
+</tr>
+<tr>
+<td>WBS open</td>
+<td>17 live nodes <code>open</code>, acceptance <code>met: false</code></td>
+<td>Work-package anchors #3871, #3872 carry the work</td>
+</tr>
+<tr>
+<td>Charter live-pending</td>
+<td>Design Board charter <code>prepared</code></td>
+<td>Recorded honestly; no live row claimed</td>
+</tr>
+<tr>
+<td>Draft preliminary SoAW</td>
+<td><code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code> <code>draft</code></td>
+<td>The four live contracts are the approved chain</td>
+</tr>
+</tbody>
+</table>
+<h2 id="exclusions">Exclusions</h2>
+<p>No application-service, component, interface or data subject is owned (<code>boundary</code> in the draft contract body). Benefits are empty. No approval, baseline or verdict is manufactured.</p>
+<h2 id="open-questions">Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Which contract is the compliance-review subject for ARCH-PRELIM?</td>
+<td>The live <code>delivery_contract</code> <code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code> (contract body <code>compliance_method.subject</code>)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Does the preliminary draft SoAW <code>01a2b65a-…</code> supersede the live phase-A SoAW <code>01a2ab51-…</code>?</td>
+<td>Not recorded; both exist as read back; no supersession link is set (<code>supersedes_id: null</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="recommendation">Recommendation</h2>
+<p>The project is viable and its behavioural acceptance is green (4/4 scenarios). It is <strong>not closable</strong>: the baseline is unapproved, no compliance review is recorded, the WBS is open and no closure gate exists. Keep the row <code>active</code> and carry the work under anchors #3871 and #3872.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRELIM/inception-analysis.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

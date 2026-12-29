@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-MODEL — Architecture design · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-MODEL/architecture-design.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-model--architecture-design">ARCH-MODEL — Architecture design</h1>
+<h2 id="design-summary">Design summary</h2>
+<p>One profile-legal <code>models.*</code> graph carries the Motivation and Strategy layers; the graph is validated, published with a <code>content_hash</code>, mirrored to a committed manifest, and traced to the operational records it governs. The design is the union of the canonical units recorded in <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code> (C-U2, C-U3, C-U9, C-U4, C-U5, C-U7, C-U8, C-U6), delivered at ADM phase <code>a</code> / plateau <code>psa</code> under capability C-18 and requirements RQ-04 and RQ-12.</p>
+<h2 id="elements-of-the-design">Elements of the design</h2>
+<table>
+<thead>
+<tr>
+<th>Element</th>
+<th>What it is</th>
+<th>Evidence in the tree</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model core</td>
+<td>Motivation and Strategy layers in one <code>models.*</code> graph: COA-01…COA-07, VS-01…VS-03 with ST-01…ST-14, 21 active capability elements (<code>c-01</code>…<code>c-10</code>, <code>c-12</code>…<code>c-22</code>; <code>c-11</code> absent), the Motivation spine, AP-01…AP-33 (PF-1 v5)</td>
+<td><code>scripts/ci/tests/arch_programme_model_core.sh</code> CU9.1; <code>docs/architecture/programme/manifest.json</code> counts</td>
+</tr>
+<tr>
+<td>Trace bridge</td>
+<td><code>trace_link</code> END_TYPES 10→18 and the <code>trace_link.meta</code> column (migration 0233)</td>
+<td><code>scripts/ci/tests/arch_trace_ends.sh</code> CU2.1–CU2.6</td>
+</tr>
+<tr>
+<td>Model-backed ADM artefacts</td>
+<td>an approved ADM artefact names the published model revision it renders; draft/stale/foreign bindings refused at artefact create and phase advance; Board <code>subject_kind=model</code> decides by published revision hash</td>
+<td><code>arch_model_artefacts.sh</code> (CU3.x); <code>arch_phase_model_stale.sh</code></td>
+</tr>
+<tr>
+<td>Join anchors</td>
+<td>migration <code>0281_strategy_architecture_join.sql</code>: tenant-composite unique keys, nullable <code>model</code> / <code>strategy_set</code> / <code>campaign</code> anchors, composite <code>model_project_fk</code>, at-most-one CHECKs, partial indexes</td>
+<td><code>scripts/ci/tests/arch_strategy_join.sh</code> CU4.1–CU4.8</td>
+</tr>
+<tr>
+<td>Benefit trace</td>
+<td><code>benefits.trace</code> read action (internal, scope <code>portfolio:read</code>, effect read, idempotent, tenancy tenant) and <code>benefit_link</code> text-ref resolution</td>
+<td><code>scripts/ci/tests/arch_benefits_trace.sh</code> CU5.1–CU5.5</td>
+</tr>
+<tr>
+<td>Strategy skill</td>
+<td><code>strategy-architect</code> skill, Motivation/Strategy viewpoint pack and allowlist tests (no approve/decide action)</td>
+<td><code>scripts/ci/tests/arch_strategy_architect.sh</code> CU7.1–CU7.4</td>
+</tr>
+<tr>
+<td>Console tab</td>
+<td>Architecture destination "Motivation &amp; Strategy" tab, model render, benefit rail, Playwright spec</td>
+<td>unit C-U8 (<code>UNITS.md</code> §1)</td>
+</tr>
+<tr>
+<td>Bindings and mirror</td>
+<td>published model bound to capabilities, value streams, campaigns, benefits and strategy sets; committed mirror hash-bound to the published revision; binding-completeness check</td>
+<td><code>scripts/ci/tests/arch_programme_model_bindings.sh</code> CU6.1–CU6.12; <code>docs/architecture/programme/manifest.json</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="mandatory-artefacts-contract-body-read-2026-12-28">Mandatory artefacts (contract body, read 2026-12-28)</h2>
+<table>
+<thead>
+<tr>
+<th>Mandatory artefact</th>
+<th>Approved live <code>architecture_artifact</code> row</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>driver_goal_objective</td>
+<td>none — <code>architecture.artifacts_list</code> is empty</td>
+</tr>
+<tr>
+<td>requirements_catalog</td>
+<td>none — same read</td>
+</tr>
+<tr>
+<td>solution_concept</td>
+<td>none — same read</td>
+</tr>
+<tr>
+<td>stakeholder_map</td>
+<td>none — same read</td>
+</tr>
+</tbody>
+</table>
+<h2 id="verification-design">Verification design</h2>
+<p><code>acceptance/programme/ARCH-MODEL.toml</code> binds six behavioural scenarios to the proof harness <code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Harness</th>
+<th>Canonical proof</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ARCHMODEL.1</td>
+<td><code>arch_programme_model_core.sh CU9.1</code></td>
+<td>the model core validates structurally</td>
+</tr>
+<tr>
+<td>ARCHMODEL.2</td>
+<td><code>arch_programme_model_bindings.sh CU6.1</code></td>
+<td>the published mirror binds the model revision by content hash</td>
+</tr>
+<tr>
+<td>ARCHMODEL.3</td>
+<td><code>arch_strategy_join.sh CU4.1</code></td>
+<td>strategy sets and campaigns join by tenant-composite keys</td>
+</tr>
+<tr>
+<td>ARCHMODEL.4</td>
+<td><code>arch_benefits_trace.sh CU5.1</code></td>
+<td><code>benefits.trace</code> reads the motivation-to-benefit path as a tenant read</td>
+</tr>
+<tr>
+<td>ARCHMODEL.5</td>
+<td><code>arch_strategy_architect.sh CU7.1</code></td>
+<td>the <code>strategy-architect</code> allowlist holds the machine-grantable actions incl. <code>strategy.claim.approve</code></td>
+</tr>
+<tr>
+<td>ARCHMODEL.6</td>
+<td><code>arch_trace_ends.sh CU2.1</code></td>
+<td>a model element traces to the operational record it governs</td>
+</tr>
+</tbody>
+</table>
+<h2 id="delivery-shape">Delivery shape</h2>
+<ul>
+<li>A3 re-baseline work packages: <code>d0cac381-…</code> (architecture contract and scope baseline, output <code>architecture-design</code>), <code>37224e68-…</code> (Requirements Catalog types and trace links, RQ-04, output <code>project-brief</code>), <code>14c49271-…</code> (Strategy claim evidence and person approval (M8), RQ-12, output <code>inception-analysis</code>) — anchors #3868, #3869, #3870.</li>
+<li>Legacy buildout WBS (live <code>wbs.list</code>): milestones M1–M3 with work packages P4.M1.1…P4.M3.3 (#3148, #3149, #3151, #3160, #3162, #3163, #3164), all <code>open</code>.</li>
+</ul>
+<h2 id="not-claimed">Not claimed</h2>
+<p>No live architecture artefact row, contract approval, baseline, review or closure verdict is recorded by this design; the live record reads as stated in <code>closure-review.md</code>.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li>Capability model: <code>docs/plans/architecture/capability-model.md</code></li>
+<li>Units: <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code></li>
+<li>Model mirror: <code>docs/architecture/programme/manifest.json</code></li>
+<li>Acceptance: <code>acceptance/programme/ARCH-MODEL.toml</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-MODEL/architecture-design.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

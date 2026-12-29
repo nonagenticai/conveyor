@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRINCIPLES — WBS, scope baseline and registers · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRINCIPLES/project-wbs-baseline-registers.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-principles--wbs-scope-baseline-and-registers">ARCH-PRINCIPLES — WBS, scope baseline and registers</h1>
+<blockquote>
+<p>This document satisfies the <code>project-wbs</code>, <code>project-baseline</code> and <code>project-registers</code> outputs of the ARCH-PRINCIPLES project. The facts are read from the live record (<code>wbs.list</code>, <code>pm.get</code>, <code>baselines.list</code>) and the A3 plan (<code>docs/plans/architecture/a3-remediation-plan.json</code>). No baseline id, approval or accepted WBS is asserted.</p>
+</blockquote>
+<h2 id="1-status-and-authority">1. Status and authority</h2>
+<ul>
+<li><strong>Plan.</strong> <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code> (project meta <code>plan</code>, <code>plan_status: active</code>); A3 remediation plan key <code>ARCH-PRINCIPLES</code> (<code>docs/plans/architecture/a3-remediation-plan.json</code>).</li>
+<li><strong>Live project record.</strong> <code>development_projects</code> <code>01a29282-42d1-725f-b781-b520b50b6b6b</code>, key <code>ARCH-PRINCIPLES</code>, status <code>active</code>, version 4, tranche 0, ADM phase <code>preliminary</code>, <code>measured_status</code> <code>proposed</code>, capability C-19, requirements RQ-04 and RQ-06.</li>
+<li><strong>Baseline state.</strong> <code>pm.get</code> returns <code>baselines: []</code>, <code>charter_asset_id: null</code>, <code>gates: []</code>; <code>baselines.list</code> returns <code>items: []</code>. <strong>No scope baseline is approved.</strong></li>
+</ul>
+<h2 id="2-wbs--live-record-wbslist-14-nodes-all-open">2. WBS — live record (<code>wbs.list</code>, 14 nodes, all <code>open</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Node</th>
+<th>Kind</th>
+<th>Title</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a2b631-49f6-7851-80f3-52dc5c21b38b</code></td>
+<td>phase</td>
+<td>Phase preliminary</td>
+</tr>
+<tr>
+<td><code>01a2b631-4a10-7a5c-9b23-d438cc386f54</code></td>
+<td>phase</td>
+<td>Phase a</td>
+</tr>
+<tr>
+<td><code>01a2b631-4a2c-7375-942b-e64780138524</code></td>
+<td>phase</td>
+<td>Phase b</td>
+</tr>
+<tr>
+<td><code>01a2b631-4b2b-7346-9c2e-4156e5a2bf31</code></td>
+<td>phase</td>
+<td>Phase c</td>
+</tr>
+<tr>
+<td><code>01a2b631-4b44-744e-8efe-73fc0068a855</code></td>
+<td>phase</td>
+<td>Phase d</td>
+</tr>
+<tr>
+<td><code>01a2b631-4b5d-757b-81f6-22e83fb1c85d</code></td>
+<td>phase</td>
+<td>Phase e</td>
+</tr>
+<tr>
+<td><code>01a2b631-4b76-7650-971a-3bada08f41f9</code></td>
+<td>phase</td>
+<td>Phase f</td>
+</tr>
+<tr>
+<td><code>01a2b631-4b8f-7fff-b3f2-07e578885551</code></td>
+<td>phase</td>
+<td>Phase g</td>
+</tr>
+<tr>
+<td><code>01a2b631-4ba9-7017-a1aa-f5083e6adabb</code></td>
+<td>phase</td>
+<td>Phase h</td>
+</tr>
+<tr>
+<td><code>01a29284-23ea-73f0-97d5-99ac2b445fc8</code></td>
+<td>milestone</td>
+<td>M1 — PF-1 v5 published and citations re-keyed (#3146, #3120)</td>
+</tr>
+<tr>
+<td><code>01a29284-3f91-7ee5-8902-30498a255185</code></td>
+<td>milestone</td>
+<td>M2 — Derivation, realization and evidence truth (#3161)</td>
+</tr>
+<tr>
+<td><code>01a29285-a3a2-75b5-9ef4-319f28a55b44</code></td>
+<td>work_package</td>
+<td>P2.M1.1 — P-U1 re-author PF-1 v5 principles catalogue (AP-01…AP-33) with repo re-key (#3146, absorbs #3158)</td>
+</tr>
+<tr>
+<td><code>01a29285-ba79-71f6-bf67-2b16f1f39799</code></td>
+<td>work_package</td>
+<td>P2.M2.1 — P-U3 derivation/realization refresh, phase-gate refusal and evidence truth (#3161)</td>
+</tr>
+<tr>
+<td><code>01a29285-aed5-7357-bf53-3bd7321e4864</code></td>
+<td>work_package</td>
+<td>P2.M1.2 — refactor compliance reviews that cite old P# IDs (R-03) (#3120)</td>
+</tr>
+</tbody>
+</table>
+<p>Every node is <code>status: open</code>; each work package carries <code>acceptance</code> criteria with <code>met: false</code>. The WSJF fields on the live nodes are all zero (<code>business_value: 0</code>, <code>risk_reduction: 0</code>, <code>time_criticality: 0</code>, <code>job_size: 1</code>, <code>wsjf: 0.0</code>); the manifest's <code>wsjf</code> check requires the four typed inputs — this is an open item for the delivery record.</p>
+<h2 id="3-wbs--a3-plan-nodes-a3-remediation-planjson-key-arch-principles">3. WBS — A3 plan nodes (<code>a3-remediation-plan.json</code>, key <code>ARCH-PRINCIPLES</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Node</th>
+<th>Kind</th>
+<th>Title</th>
+<th>Parent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>04b4bf49-9433-5c91-bc3f-3ad9f1d437ee</code></td>
+<td>phase</td>
+<td>Architecture and contract (ADM preliminary, psa)</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>d08722ba-dcde-5762-b926-3fe51080a943</code></td>
+<td>phase</td>
+<td>Delivery and closure</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>71698e8a-99bd-5a04-bd9b-f84d7def3e99</code></td>
+<td>work_package</td>
+<td>architecture contract and scope baseline</td>
+<td><code>04b4bf49-…</code></td>
+</tr>
+<tr>
+<td><code>3c1bb130-52d0-52fc-949e-c2232956ec78</code></td>
+<td>work_package</td>
+<td>Requirements Catalog types and trace links (RQ-04)</td>
+<td><code>d08722ba-…</code></td>
+</tr>
+<tr>
+<td><code>1676f572-7613-55ae-8a13-6ee9cf522c5a</code></td>
+<td>work_package</td>
+<td>Dual control on gates (RQ-06)</td>
+<td><code>d08722ba-…</code></td>
+</tr>
+<tr>
+<td><code>39642203-164f-5576-a858-63353598c1b3</code></td>
+<td>deliverable</td>
+<td>declared outputs and accepted evidence</td>
+<td><code>d08722ba-…</code></td>
+</tr>
+</tbody>
+</table>
+<p>All six nodes are <code>status: open</code>. The three work packages are anchored on GitHub as #3873, #3874 and #3875 (open).</p>
+<h2 id="4-scope-baseline-draft--not-approved">4. Scope baseline (draft — not approved)</h2>
+<p><strong>In scope:</strong> the PF-1 v5 catalogue (<code>AP-01…AP-33</code>), the hash-bound snapshot and SPEC §3 projection, the citation lint, the derivation/realization artefacts, the phase-gate refusal and evidence truth, the compliance-review citation refactor (R-03), dual control on gates (RQ-06) and trace links (RQ-04).</p>
+<p><strong>Out of scope:</strong> a second principles catalogue; editing a superseded artefact; a waiver for a live review citing a retired principle id; any application-service, component, interface or data subject; private infrastructure in a published output.</p>
+<p>A change to either list is a change request (<code>change-control.md</code>).</p>
+<h2 id="5-registers">5. Registers</h2>
+<p><strong>Risk register.</strong></p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Risk</th>
+<th>Control</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R-AP-1</td>
+<td>Legacy <code>P#</code> citation survives</td>
+<td><code>check-principles.py</code> lint; PU1.5</td>
+</tr>
+<tr>
+<td>R-AP-2</td>
+<td>A principle lacks derivation/realization</td>
+<td>PU3.1/PU3.2 refuse; <code>arch_principles_derivation.sh</code></td>
+</tr>
+<tr>
+<td>R-AP-3</td>
+<td>Requester approves its own artefact</td>
+<td><code>409 requester_is_approver</code>; distinct-approver test</td>
+</tr>
+<tr>
+<td>R-AP-4</td>
+<td>Compliance review cites retired id</td>
+<td>R-03 refactor (#3299–#3316 under #3120); no waiver</td>
+</tr>
+<tr>
+<td>R-AP-5</td>
+<td>Delivery record not closed</td>
+<td>open anchors #3873, #3874, #3875</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Assumption register.</strong></p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Assumption</th>
+<th>If false</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A-AP-1</td>
+<td>The snapshot <code>catalogue.v5.json</code> stays the governed mirror of the approved catalogue</td>
+<td>SPEC §3 and the lint change by change request</td>
+</tr>
+<tr>
+<td>A-AP-2</td>
+<td>The approved catalogue <code>01a29265-…</code> is owned by project PLATFORM <code>01a1d039-…</code></td>
+<td>a scope-baseline change names the owner</td>
+</tr>
+<tr>
+<td>A-AP-3</td>
+<td>The acceptance receipt binds the manifest and proof harness digests at HEAD</td>
+<td>re-record the receipt before closure</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Dependency register.</strong></p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Dependency</th>
+<th>What the project consumes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D-AP-1</td>
+<td>RQ-04</td>
+<td>Requirements Catalog types and trace links (WP1 #3874)</td>
+</tr>
+<tr>
+<td>D-AP-2</td>
+<td>RQ-06</td>
+<td>Dual control on gates (WP2 #3875)</td>
+</tr>
+<tr>
+<td>D-AP-3</td>
+<td>Capability C-19</td>
+<td>Architecture governance and compliance</td>
+</tr>
+<tr>
+<td>D-AP-4</td>
+<td>A3 remediation plan</td>
+<td>the project's declared outputs and WBS skeleton</td>
+</tr>
+</tbody>
+</table>
+<h2 id="6-links">6. Links</h2>
+<ul>
+<li>Live record: <code>wbs.list</code>, <code>pm.get</code>, <code>baselines.list</code> for <code>01a29282-42d1-725f-b781-b520b50b6b6b</code></li>
+<li>A3 plan: <code>docs/plans/architecture/a3-remediation-plan.json</code></li>
+<li>Acceptance manifest: <code>acceptance/programme/ARCH-PRINCIPLES.toml</code></li>
+<li>Change control: <code>docs/plans/ARCH-PRINCIPLES/change-control.md</code></li>
+<li>Work-package anchors: #3873, #3874, #3875 (open)</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRINCIPLES/project-wbs-baseline-registers.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRINCIPLES — Closure review (prepared, project held open) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRINCIPLES/closure-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-principles--closure-review-prepared-project-held-open">ARCH-PRINCIPLES — Closure review (prepared, project held open)</h1>
+<blockquote>
+<p><strong>Live state and evidence (read 2026-12-28, after this review was prepared).</strong> The live record carries the approved charter (asset <code>01a2bbb7-c28a-7424-8506-02f34b1adbff</code>, gate <code>01a2bbb7-c3a5-7f68-8047-374f7adbca5f</code>), the approved scope, schedule and cost baselines (<code>01a2bbb7-fc26-7930-a601-bf5c3e547851</code>, <code>01a2bbb8-100b-7bf0-a9d0-9c427a59b3cf</code>, <code>01a2bbb8-2512-7cf4-a91c-627c2bb6b697</code>), the Architecture Board decision <code>01a2bdcf-30ed-7617-aebc-db19fd78ed1f</code> on the live delivery contract <code>01a2bdcf-21a3-783b-9ab5-6234bb79332d</code> (v2, declaring <code>architecture.*</code> enacting actions) and its Phase-G compliance review <code>01a2bdcf-5e1f-7d6f-aee4-50588f4698ad</code> (level consistent). The scenario-run receipt <code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code> records every declared scenario passed (exit 0); its <code>source_sha</code>, <code>recorded_at</code> and <code>snapshot.git_sha</code> are the receipt's own fields. Re-probed against a fresh live snapshot at <code>01b1dd7993fc49a4d125b12f2fc19f737469fded</code> (manifest generated 2026-12-28T11:13:06Z): <code>docs/evidence/rework/ARCH-PRINCIPLES.json</code> now records <code>ARCH-PRINCIPLES-baseline</code>, <code>ARCH-PRINCIPLES-contract</code> and <code>ARCH-PRINCIPLES-review</code> as PASS and 6 failures remain (wsjf, demo-credits, artefact-standard, rework, scope-coverage, gate); scope-coverage also reports the scenario-run receipt recorded at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> as stale for this snapshot. The receipt is regenerated once at the final head. The WBS work packages stay open until PR #4338 merges: work-package acceptance needs the merged PR number and merge SHA. The closure gate stays closed: tranche 0 is planned and the tranche exit gate requires every tranche-0 member receipt green at the head sha. Recommendation unchanged: do not close. Evidence: <code>docs/evidence/architecture-buildout/arch-closure-2026-12-28/</code>.</p>
+</blockquote>
+<p>Prepared from the live record read through <code>conveyor-ctl</code> and the committed files named below. The live project row stays <code>active</code>; this review does not close the project and claims no approval.</p>
+<h2 id="project-state-as-read-before-the-live-acts-superseded-by-the-live-state-note-above">Project state (as read before the live acts; superseded by the live state note above)</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live project record</td>
+<td><code>development_projects</code> <code>01a29282-42d1-725f-b781-b520b50b6b6b</code> — key <code>ARCH-PRINCIPLES</code>, status <code>active</code>, version 4</td>
+<td><code>projects.get</code></td>
+</tr>
+<tr>
+<td>Tranche / phase</td>
+<td>tranche 0, ADM phase <code>preliminary</code>, <code>measured_status</code> <code>proposed</code></td>
+<td><code>projects.get</code></td>
+</tr>
+<tr>
+<td>Capability / requirements</td>
+<td>C-19 Architecture governance and compliance; RQ-04, RQ-06</td>
+<td>contract request <code>01a2b65a-…</code></td>
+</tr>
+<tr>
+<td>Contract request</td>
+<td><code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code>, <code>statement_of_architecture_work</code>, <code>draft</code>, <code>approval_id: null</code></td>
+<td><code>architecture.contracts_list</code></td>
+</tr>
+<tr>
+<td>Approved architecture artefacts</td>
+<td>2: <code>01a2ab50-8e67-7ca7-8439-1eedcecf84ec</code> (realization), <code>01a2ab50-41e3-7fe5-a97d-e6d6b4cdfa86</code> (derivation)</td>
+<td><code>architecture.artifacts_list</code></td>
+</tr>
+<tr>
+<td>Reviews</td>
+<td>none (<code>items: []</code>)</td>
+<td><code>architecture.reviews_list</code></td>
+</tr>
+<tr>
+<td>Baselines</td>
+<td>none (<code>items: []</code>); <code>pm.get</code> <code>baselines: []</code>, <code>charter_asset_id: null</code>, <code>gates: []</code></td>
+<td><code>baselines.list</code>, <code>pm.get</code></td>
+</tr>
+<tr>
+<td>WBS</td>
+<td>14 nodes (9 phase, 2 milestone, 3 work_package), all <code>open</code></td>
+<td><code>wbs.list</code></td>
+</tr>
+<tr>
+<td>Acceptance receipt</td>
+<td>4/4 scenarios passed (the receipt's own <code>source_sha</code> field)</td>
+<td><code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="gates--met-and-not-met">Gates — met and not met</h2>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live project row recorded</td>
+<td><strong>met</strong></td>
+<td><code>projects.get</code> <code>01a29282-…</code> <code>active</code></td>
+</tr>
+<tr>
+<td>Acceptance scenarios ARCHPRINCIPLES.1–4 pass</td>
+<td><strong>met</strong></td>
+<td>receipt; commands re-run exit 0</td>
+</tr>
+<tr>
+<td>PF-1 v5 principles catalogue approved</td>
+<td><strong>met</strong></td>
+<td><code>01a29265-dc42-7a32-9421-fda93f18518e</code> (owned by project PLATFORM <code>01a1d039-…</code>)</td>
+</tr>
+<tr>
+<td>Mandatory artefacts present (preliminary / psa)</td>
+<td><strong>met</strong></td>
+<td>catalogue approved; derivation and realization diagrams approved</td>
+</tr>
+<tr>
+<td>Approved scope baseline</td>
+<td><strong>not met</strong></td>
+<td><code>pm.get</code> <code>baselines: []</code>; <code>baselines.list</code> <code>items: []</code></td>
+</tr>
+<tr>
+<td>Approved delivery contract</td>
+<td><strong>not met</strong></td>
+<td>only draft SoAW <code>01a2b65a-…</code> (<code>approval_id: null</code>)</td>
+</tr>
+<tr>
+<td>Phase-G compliance review</td>
+<td><strong>not met</strong></td>
+<td><code>architecture.reviews_list</code> <code>items: []</code></td>
+</tr>
+<tr>
+<td>WBS accepted</td>
+<td><strong>not met</strong></td>
+<td>14 live nodes <code>open</code>; A3 WBS nodes <code>open</code></td>
+</tr>
+<tr>
+<td>Closure gate</td>
+<td><strong>not met</strong></td>
+<td>no baseline, contract or review to read</td>
+</tr>
+</tbody>
+</table>
+<h2 id="open-items">Open items</h2>
+<p>The project carries three open work-package anchors; they are the tracked remainder and are not discharged by this pack:</p>
+<ul>
+<li><strong>#3873</strong> — WP0 architecture contract and scope baseline (<code>wp:71698e8a-99bd-5a04-bd9b-f84d7def3e99</code>), open.</li>
+<li><strong>#3874</strong> — WP1 Requirements Catalog types and trace links (RQ-04) (<code>wp:3c1bb130-52d0-52fc-949e-c2232956ec78</code>), open.</li>
+<li><strong>#3875</strong> — WP2 Dual control on gates (RQ-06) (<code>wp:1676f572-7613-55ae-8a13-6ee9cf522c5a</code>), open.</li>
+</ul>
+<p>The live record's own WBS work packages <code>P2.M1.1</code> (#3146), <code>P2.M2.1</code> (#3161) and <code>P2.M1.2</code> (#3120) are also all <code>open</code>, with every acceptance criterion <code>met: false</code>.</p>
+<h2 id="recommendation">Recommendation</h2>
+<p><strong>Do not close ARCH-PRINCIPLES in this session; hold the live row <code>active</code>.</strong> The behavioural gate is proved (four scenarios, receipt, re-run exit 0), and the approved catalogue and mandatory diagrams exist. Closure needs an approved scope baseline, an approved delivery contract, a recorded Phase-G compliance review and an accepted WBS, and the three work-package anchors #3873, #3874 and #3875 are open. No owner, Board or SRO approval is manufactured here.</p>
+<h2 id="decision">Decision</h2>
+<p><strong>Hold open.</strong> The live project row stays <code>active</code>; no <code>projects.close_request</code> or <code>projects.close</code> is invoked. The closure state recorded here agrees with the acceptance manifest and the live row.</p>
+<h2 id="sign-off">Sign-off</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Decision</th>
+<th>Live reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>programme-manager (preparer)</td>
+<td>prepared this review; does not approve</td>
+<td>this document; <code>docs/plans/ARCH-PRINCIPLES/evidence.md</code></td>
+</tr>
+<tr>
+<td>Architecture Board (reviewer)</td>
+<td>review not recorded</td>
+<td><code>architecture.reviews_list</code> <code>items: []</code></td>
+</tr>
+<tr>
+<td>Owner / SRO</td>
+<td>not recorded</td>
+<td>live project row <code>01a29282-42d1-725f-b781-b520b50b6b6b</code> (<code>active</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="links">Links</h2>
+<ul>
+<li>Evidence: <code>docs/plans/ARCH-PRINCIPLES/evidence.md</code></li>
+<li>Artefact register: <code>docs/plans/ARCH-PRINCIPLES/artifact-register.md</code></li>
+<li>Acceptance manifest: <code>acceptance/programme/ARCH-PRINCIPLES.toml</code></li>
+<li>Receipt: <code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code></li>
+<li>Open anchors: #3873, #3874, #3875</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRINCIPLES/closure-review.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Acceptance criteria — T18 The real V2 UI (retrospective, 2026-11-28) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/inputs/delivery/T18-acceptance-criteria.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="acceptance-criteria--t18-the-real-v2-ui-retrospective-2026-11-28">Acceptance criteria — T18 The real V2 UI (retrospective, 2026-11-28)</h1>
+<h2 id="scenarios">Scenarios</h2>
+<p>AC1 Given the T18 record, when <code>T18-baseline</code> runs, then the scope baseline is approved; the close gate reads the approved row. AC2 Given the T18 record, when <code>T18-contract</code> runs, then a live board-approved delivery contract exists. AC3 Given the T18 record, when <code>T18-review</code> runs, then the Phase-G review cites a published standing delegation. AC4 Given the T18 record, when <code>T18-waivers</code> runs, then no active waiver is expired or owned by its reviewer. AC5 Given the T18 record, when <code>T18-pi-cadence</code> runs, then the project's PI has a cadence row and a backlog-refinement row. AC6 Given the T18 record, when <code>T18-pi-plan</code> runs, then the project tranche's PI plan is published. AC7 Given the T18 record, when <code>T18-pi-objectives</code> runs, then the project tranche's PI objectives are published. AC8 Given the T18 record, when <code>T18-wsjf</code> runs, then every WBS deliverable of the project carries the four typed WSJF inputs. AC9 Given the T18 record, when <code>T18-demo-credits</code> runs, then every accepted deliverable has a demo credit carrying its evidence. AC10 Given the T18 record, when <code>T18-lessons</code> runs, then the tranche retro produced at least one lesson. AC11 Given the T18 record, when <code>T18-product</code> runs, then no open P0 product finding remains for the project. AC12 Given the T18 record, when <code>T18-coverage</code> runs, then the V2 coverage record reports every destination's route and present spec as exists; no screen renders a fixture. AC13 Given the T18 record, when <code>T18-artefact-standard</code> runs, then every mandatory standard artefact this project owns is evidenced. AC14 Given the T18 record, when <code>T18-rework</code> runs, then no unresolved P0/P1 rework package remains for the project.</p>
+<h2 id="verify-commands">Verify commands</h2>
+<ul>
+<li><code>python3 scripts/verify-project.py --project T18 --snapshot &lt;snap&gt;/data</code></li>
+<li><code>python3 scripts/rework-content-check.py --project T18 --content docs/evidence/rework/tranche-4/rework-content-T18.json --snapshot &lt;snap&gt;/data</code></li>
+<li><code>python3 scripts/promote-record.py --check</code></li>
+</ul>
+<h2 id="results">Results</h2>
+<p>At the 2026-11-28 live audit, T18 The real V2 UI carries <strong>11 open packages</strong> of the v4 standard: std-delivery-acceptance-criteria-t18, std-delivery-definition-of-done-t18, std-delivery-definition-of-ready-t18, std-delivery-user-stories-t18, std-pmp-change-control-t18, std-pmp-closure-review-t18, std-pmp-project-baseline-t18, std-pmp-project-registers-t18, std-togaf-architecture-artifact-t18, std-togaf-compliance-review-t18, std-togaf-phase-g-t18-g. Each criterion above is the gate check the receipt runs; the results are read from <code>docs/evidence/rework/T18.json</code> at the rehearsal snapshot, never asserted here before that run.</p>
+<h2 id="status">Status</h2>
+<p>Rework pending. The live row is <code>active</code> at version 1 with viability <code>None</code>; the toml expects <code>active</code>. The rework reopens the row, records the lifecycle set, and re-closes through the instrument under the standing delegation <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/inputs/delivery/T18-acceptance-criteria.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

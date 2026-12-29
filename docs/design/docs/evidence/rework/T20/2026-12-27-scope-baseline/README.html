@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 scope baseline — live act pack (2026-12-27, executed) · conveyor documents</title>
+    <link rel="icon" href="../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/T20/2026-12-27-scope-baseline/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20-scope-baseline--live-act-pack-2026-12-27-executed">T20 scope baseline — live act pack (2026-12-27, executed)</h1>
+<p>This pack records the live governed acts that gave T20 its approved, frozen scope baseline, following the T15 baseline protocol (<code>docs/evidence/rework/T15/acts.md</code>, <code>scripts/rework-project.py</code> steps 2 and 7/7b/10b): <code>projects.charter</code> → charter gate decided by the distinct approver under the published standing delegation; <code>projects.baseline</code> (<code>baseline_kind: "scope"</code>, <code>wbs: []</code> to freeze the existing WBS) → baseline gate decided by the distinct approver; then the schedule and cost baselines the same way.</p>
+<ul>
+<li>Requester actor (taker): <code>georgiedekker</code> <code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code>.</li>
+<li>Approver actor: <code>conveyor-approver</code> <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>.</li>
+<li>Published standing delegation: <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> (published decision document).</li>
+<li>Live project row: <code>01a249bc-6380-7de8-bf09-8367397aa880</code> (T20, active, ADM phase G, tranche 10).</li>
+<li>Transport: <code>scripts/programme-record.py</code> against the deployed engine (<code>conveyor admin action invoke</code>).</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Act</th>
+<th>Action</th>
+<th>Input</th>
+<th>Output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>projects.charter</code></td>
+<td><code>charter-input.json</code></td>
+<td><code>charter.out</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>approvals.decide</code> (charter gate)</td>
+<td><code>charter-decide-input.json</code></td>
+<td><code>charter-decide.out</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>projects.baseline</code> (scope)</td>
+<td><code>baseline-input.json</code></td>
+<td><code>baseline.out</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>approvals.decide</code> (scope baseline gate)</td>
+<td><code>baseline-decide-input.json</code></td>
+<td><code>baseline-decide.out</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>projects.baseline</code> (schedule)</td>
+<td><code>schedule-baseline-input.json</code></td>
+<td><code>schedule-baseline.out</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>approvals.decide</code> (schedule baseline gate)</td>
+<td><code>schedule-baseline-decide-input.json</code></td>
+<td><code>schedule-baseline-decide.out</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>projects.baseline</code> (cost)</td>
+<td><code>cost-baseline-input.json</code></td>
+<td><code>cost-baseline.out</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>approvals.decide</code> (cost baseline gate)</td>
+<td><code>cost-baseline-decide-input.json</code></td>
+<td><code>cost-baseline-decide.out</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>Read back</td>
+<td><code>baselines.list</code>, <code>approvals.list</code>, <code>pm.get</code></td>
+<td><code>baselines-list-after.json</code>, <code>approvals-list-after.json</code>, <code>pm-get-after.json</code></td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/T20/2026-12-27-scope-baseline/README.md</code> at build time.</span>
+      <a href="../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

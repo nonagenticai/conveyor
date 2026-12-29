@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S04 — Gap analysis · conveyor documents</title>
+    <link rel="icon" href="../../../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2220b-6065-77ea-9248-ab3ae0ef3d32.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s04--gap-analysis">S04 — Gap analysis</h1>
+<h2 id="baseline">Baseline</h2>
+<p>The v1 registry without the derive crate: declarations and routes could drift, and the served spec had no lock. That is the starting point this gap analysis measures against: without the derive crate, the registry's declarations and the routes could diverge, and the served spec carried no lock to stop the drift.</p>
+<h2 id="target">Target</h2>
+<p>The S04 gate: derive, manifest, OpenAPI, MCP, invocation and ingest from one declaration, locked. The target is a single declaration as the source for the derive crate, the manifest, OpenAPI, MCP, invocation and ingest, with the served spec locked so that those surfaces stay tied to that declaration.</p>
+<h2 id="gaps-and-work-packages">Gaps and work packages</h2>
+<p>Closed by the two accepted deliverables (derive crate; registry and vocabularies) under change <code>01a2054b-3f86…</code>; the remaining work packages are the deliverables' decomposition rows, recorded as such. The gap between the unlocked v1 registry in the baseline and the locked single-declaration target in this record is therefore closed by those two accepted deliverables, and the remaining work packages are recorded as the deliverables' decomposition rows.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-14/needs-authoring/bodies/01a2220b-6065-77ea-9248-ab3ae0ef3d32.md</code> at build time.</span>
+      <a href="../../../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>AS-34 — Production · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/architecture/services/AS-34-production.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="as-34--production">AS-34 — Production</h1>
+<p>Layer: application · Capability: <strong>C-12</strong> Content production · Business service: <strong>BS-12</strong> · Provider: <code>apps/server</code> (R-A01), <code>crates/actions</code> (R-A05). Source: <a href="../capability-model.html"><code>capability-model.md</code></a> §5, §6.</p>
+<blockquote>
+<p><strong>Catalogue status.</strong> Delivered service id in <code>service-catalogue.md</code> §3.1 (44 delivered, 0 deferred in §3.2); its <code>produce.*</code> family (22 actions) is served in <code>docs/design/data/actions.json</code> (version 1), and the acceptance tests named below exist in <code>crates/actions/tests/</code>. Delivery projects: M5A, M5T.</p>
+</blockquote>
+<h2 id="action-family">Action family</h2>
+<table>
+<thead>
+<tr>
+<th>Action</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>produce.blueprints</code>, <code>produce.run</code>, <code>produce.brief</code>, <code>produce.script</code>, <code>produce.storyboard</code></td>
+<td>load blueprints, start a blueprint run and author the brief and script</td>
+</tr>
+<tr>
+<td><code>produce.scene_plan</code>, <code>produce.film_plan</code>, <code>produce.film_storyboard</code>, <code>produce.film_timeline</code>, <code>produce.walkthrough</code></td>
+<td>scene and film planning</td>
+</tr>
+<tr>
+<td><code>produce.deck</code>, <code>produce.still</code>, <code>produce.speech</code>, <code>produce.vo_pack</code>, <code>produce.demo_film</code></td>
+<td>content artefacts: deck, still, speech, voice-over pack and demo film</td>
+</tr>
+<tr>
+<td><code>produce.render</code>, <code>produce.asset</code>, <code>produce.redesign</code>, <code>produce.qc</code>, <code>produce.deliver</code></td>
+<td>render, asset, redesign, QC gate and delivery</td>
+</tr>
+<tr>
+<td><code>produce.package</code>, <code>produce.publish_youtube</code></td>
+<td>production package with manifest and scan; YouTube publication</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a <strong>content producer (M5A/M5T accountable seat)</strong>, I want <strong>a committed production blueprint to run as a published workflow that produces stills, decks, speech and a verified package</strong>, so that <strong>every content output is a phase-ordered run with QC evidence and a hashed package</strong>.</p>
+<h2 id="gherkin-acceptance">Gherkin acceptance</h2>
+<pre class="gherkin"><code>Feature: Production
+  # source: capability-model.md §5.3 (AS-34); action family produce.*
+
+  @verify=svc-34.1
+  Scenario: a blueprint starts a run whose steps follow the blueprint
+    Given a project and a committed blueprint with all phase inputs
+    When produce.run is invoked for the blueprint
+    Then one published workflow and one running run are created in blueprint order
+    And an unknown blueprint or missing phase input is a 422 that writes no run
+
+  @verify=svc-34.2
+  Scenario: a QC fail verdict fails the step and the run
+    Given a completed probe job below the required duration floor
+    When the QC gate step runs in a production procedure
+    Then produce.qc records a fail verdict with the finding duration_below_min
+    And the run fails without reaching the delivery step
+
+  @verify=svc-34.3
+  Scenario: a drifted or secret-bearing package is refused
+    Given a package input with file map, selector totals and readiness reasons
+    When produce.package is invoked with a drifted count or a secret in a document
+    Then the call is refused with a typed 422 naming the field or scan finding
+    And no manifest, package document or archive is written
+
+  @verify=svc-34.4
+  Scenario: a still enqueues a PNG render and refuses a non-image background
+    Given a stored PNG background and a title
+    When produce.still is invoked
+    Then one media.render_html job is enqueued in PNG format with the composed HTML and background input
+    And a non-image background is refused with a 422 and enqueues no job</code></pre>
+<h2 id="verification">Verification</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Verify</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-34.1</code></td>
+<td><code>cargo test -p conveyor-actions --test integration produce_run</code></td>
+</tr>
+<tr>
+<td><code>svc-34.2</code></td>
+<td><code>cargo test -p conveyor-actions --test integration produce_procedures</code></td>
+</tr>
+<tr>
+<td><code>svc-34.3</code></td>
+<td><code>cargo test -p conveyor-actions --test integration produce_package</code></td>
+</tr>
+<tr>
+<td><code>svc-34.4</code></td>
+<td><code>cargo test -p conveyor-actions --test integration produce_still</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="invest">INVEST</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence for this service</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Independent</strong></td>
+<td>production owns its blueprints, procedures and package manifest; it composes documents, workflows and media jobs without changing those services</td>
+</tr>
+<tr>
+<td><strong>Negotiable</strong></td>
+<td>the outcome (a phase-ordered run with QC evidence and a scanned package) is fixed; individual blueprint phases settle at delivery</td>
+</tr>
+<tr>
+<td><strong>Valuable</strong></td>
+<td>realises C-12 and BS-12's produced artefact plus content hash</td>
+</tr>
+<tr>
+<td><strong>Estimable</strong></td>
+<td>22 <code>produce.*</code> actions are in <code>docs/design/data/actions.json</code>; <code>crates/actions/tests/produce_run.rs</code>, <code>produce_procedures.rs</code>, <code>produce_package.rs</code> and <code>produce_still.rs</code> already exist</td>
+</tr>
+<tr>
+<td><strong>Small</strong></td>
+<td>one action family, one service document, one issue</td>
+</tr>
+<tr>
+<td><strong>Testable</strong></td>
+<td>four scenarios, each with an existing integration module</td>
+</tr>
+</tbody>
+</table>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>@verify</th>
+<th>Evidence</th>
+<th>Verify passed at PR head</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>svc-34.1</code></td>
+<td>one published workflow, one run, blueprint-ordered steps; typed 422 refusals write no run</td>
+<td><code>cargo test -p conveyor-actions --test integration produce_run</code></td>
+</tr>
+<tr>
+<td><code>svc-34.2</code></td>
+<td>fail verdict <code>duration_below_min</code>, failed run, delivery skipped</td>
+<td><code>cargo test -p conveyor-actions --test integration produce_procedures</code></td>
+</tr>
+<tr>
+<td><code>svc-34.3</code></td>
+<td>422 with named field/finding; no document or archive written</td>
+<td><code>cargo test -p conveyor-actions --test integration produce_package</code></td>
+</tr>
+<tr>
+<td><code>svc-34.4</code></td>
+<td>one <code>media.render_html</code> PNG job with background input; non-image background 422 with no job</td>
+<td><code>cargo test -p conveyor-actions --test integration produce_still</code></td>
+</tr>
+</tbody>
+</table>
+<p>Invariant proved: <strong>INV-SVC-2</strong> (typed actions only), <strong>INV-SVC-6</strong> (no completion without evidence) and <strong>INV-SVC-1</strong> (produced artefacts joined by id and content hash).</p>
+<h2 id="sources">Sources</h2>
+<ul>
+<li><a href="../capability-model.html"><code>capability-model.md</code></a> §5.3 (AS-34), §6</li>
+<li><a href="../service-catalogue.html"><code>service-catalogue.md</code></a> §3.1 (delivered service id AS-34; §3.2 defers 0)</li>
+<li><code>docs/design/data/actions.json</code> (22 <code>produce.*</code> actions)</li>
+<li><code>crates/actions/tests/produce_run.rs</code>, <code>produce_procedures.rs</code>, <code>produce_package.rs</code>, <code>produce_still.rs</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/architecture/services/AS-34-production.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

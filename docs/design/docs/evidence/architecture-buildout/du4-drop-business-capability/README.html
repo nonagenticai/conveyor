@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>DU4 — drop businesscapability contract migration (prepared, live-pending) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture-buildout/du4-drop-business-capability/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="du4--drop-business_capability-contract-migration-prepared-live-pending">DU4 — drop <code>business_capability</code> contract migration (prepared, live-pending)</h1>
+<p><strong>Status: prepared — live-pending.</strong> Owner decision: prepare locally now; no live migration execution, no deploy, no commit or GitHub write from this session.</p>
+<h2 id="what-is-prepared">What is prepared</h2>
+<ul>
+<li><strong>Contract migration:</strong> <code>migrations/0284_drop_business_capability.sql</code> — a clean <code>DROP TABLE business_capability;</code> (no <code>CASCADE</code>; the only inbound FK is its own self-parent FK in <code>0145</code>, and its indexes, policy, constraints, comment and grants fall with the table). Renumbered at pickup from the planned <code>0228</code>; at the 2026-12-23 merge over main's <code>0269_tool_timeout_bound_1500.sql</code> it moved from <code>0280</code> to <code>0281</code>.</li>
+<li><strong>Ledger:</strong> <code>crates/store/src/migrate.rs</code> carries <code>(284, "drop business capability")</code>. <code>python3 scripts/check-migration-ledger.py --check</code> exits 0 (the ledger matched 241 migrations at DU4's commit; 242 after 0246).</li>
+<li><strong>Data catalogue regenerated</strong> with the sanctioned <code>python3 scripts/check-data-architecture.py --write</code>: <strong>308 tables / 3811 columns before → 307 tables / 3799 columns after</strong> (13 bounded contexts, 28 core entities unchanged; the issue's "295 tables" is stale). <code>--check</code> exits 0 and the <code>business_capability</code> entity is gone from <code>data-entities.json</code> and the generated section of <code>data-architecture.md</code>; the canonical ERD did not change.</li>
+<li><strong>No reader:</strong> no code in <code>crates/</code>, <code>apps/</code>, <code>scripts/</code> or <code>seed/</code> reads or writes the table at this head; remaining mentions are test assertions of the drop, historical comments, the unrelated <code>business_capability_map</code> artifact type and static harness fixtures.</li>
+<li><strong>Re-point verified (DU4.2):</strong> <code>seed/output-standard.json</code> already maps concept <code>business_capability</code> to table <code>capability</code>; <code>framework_targets.rs</code> asserts the concept resolves to <code>capability</code> and adds a static drop assertion in <code>migrations_sql()</code>; <code>safe_work_items.rs</code> reads the <code>capability</code> comment and asserts <code>to_regclass('business_capability')</code> is null; <code>scripts/check-data-architecture.py</code> has no <code>^business_capability$</code> rule (its legacy <code>context_for</code> override stays for <code>arch_capability_reconcile.sh</code> CU0.5).</li>
+</ul>
+<h2 id="non-additive-rollback-plan-du43">Non-additive rollback plan (DU4.3)</h2>
+<p><code>rollback-plan.json</code> in this directory is the prepared deploy rollback boundary in the form <code>migrations/README.md</code> requires:</p>
+<ul>
+<li><code>backward_compatible: false</code> — the drop is a contract (non-additive) migration; an application-only rollback from a database carrying 0283 is refused (<code>schema_restore_required</code> by <code>RollbackBoundary::decide</code>).</li>
+<li><code>restore_path</code>: restore the record database to the matching schema generation immediately before 0284 (<code>migration_generation</code> 276) from the last verified backup/dump through the gated ops restore path, pin the prior image digest, and record the restore and <code>/health</code> as the rollback evidence.</li>
+<li><code>deploy_executed: false</code>, <code>status: prepared-live-pending</code>, <code>tested: false</code> — no live deploy or restore is invented; the release that applies 0284 records its own digest and <code>migration_generation</code> live.</li>
+</ul>
+<h2 id="live-status">Live status</h2>
+<p><strong>live-pending.</strong> The migration and rollback plan are delivered and tested at the PR head. The contract drop applies one release after C-U1 (#3147), C-U4 (#3159) and C-U0 (#3150) are live and the prior release has no reader. No live migration, deploy or restore ran here.</p>
+<h2 id="verify">Verify</h2>
+<ul>
+<li><code>bash scripts/ci/tests/arch_drop_business_capability.sh DU4.1</code></li>
+<li><code>bash scripts/ci/tests/arch_drop_business_capability.sh DU4.2</code></li>
+<li><code>bash scripts/ci/tests/arch_drop_business_capability.sh DU4.3</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture-buildout/du4-drop-business-capability/README.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

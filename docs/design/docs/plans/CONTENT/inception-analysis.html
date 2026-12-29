@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>CONTENT — Content production — Inception analysis · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/CONTENT/inception-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="content--content-production--inception-analysis">CONTENT — Content production — Inception analysis</h1>
+<p>Baseline: <code>main@1512f64e3dd077421d29ab55d09da4e0a2f5b647</code>, measured 2026-12-28. Live record snapshot: <code>docs/design/data/manifest.json</code> git_sha <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>.</p>
+<h2 id="current-state-measured">Current state (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Design pack</td>
+<td>DONE</td>
+<td><code>docs/plans/inception/CONTENT/</code> (brief, analysis, architecture design); <code>docs/plans/content-production.md</code> (20 requirements R1–R20, 13 scenarios); <code>docs/plans/content-production/issue-map.md</code> (WP1–WP5); <code>scripts/ci/check-content-plan.py</code> exits 0</td>
+</tr>
+<tr>
+<td>Architecture register</td>
+<td>DONE</td>
+<td><code>docs/architecture/content/manifest.json</code> (<code>model-artefacts/v1</code>): 8 models, 11 artefacts, 4 BPMN processes; <code>scripts/model-artefacts.py --check --project CONTENT</code> exits 0</td>
+</tr>
+<tr>
+<td>CONTENT project row</td>
+<td>DONE</td>
+<td>live <code>development_projects</code> <code>01a289d0-b16c-77b5-adc0-faad7e8b5ead</code>, status <code>CONTENT</code> active, version 2, created 2026-12-18; <code>seed/programme.json</code> carries the row</td>
+</tr>
+<tr>
+<td>Tranche-15 exit text</td>
+<td>DONE</td>
+<td><code>seed/programme-definition.json</code> names CONTENT (absorbed #3896 slice)</td>
+</tr>
+<tr>
+<td>Implementation and tests</td>
+<td>DONE</td>
+<td><code>crates/actions/tests/content_spec.rs</code>, <code>content_evidence.rs</code>, <code>content_benchmarks.rs</code>, <code>content_figures.rs</code>, <code>content_checks.rs</code>, <code>content_qa.rs</code>, <code>content_delivery.rs</code>, <code>content_website_adapter.rs</code>, <code>content_newsletter.rs</code>, <code>content_video_inputs.rs</code>, <code>content_e2e.rs</code>, <code>content_multimedia_assets.rs</code>; offline harnesses <code>content_wp2.sh</code>, <code>content_wp3.sh</code>, <code>content_wp4.sh</code>, <code>content_wp5.sh</code></td>
+</tr>
+<tr>
+<td>Acceptance manifest</td>
+<td>DONE (this delivery)</td>
+<td><code>acceptance/programme/CONTENT.toml</code>: 28 checks, 13 scenarios, 21 scope rows; evidence_class behavioural</td>
+</tr>
+<tr>
+<td>Scenario-run receipt</td>
+<td>DONE (this delivery)</td>
+<td><code>docs/evidence/rework/CONTENT/scenario-runs.json</code></td>
+</tr>
+<tr>
+<td>Closure package</td>
+<td>DONE (this delivery)</td>
+<td><code>docs/plans/CONTENT/</code> (16 documents covering the 18 declared outputs)</td>
+</tr>
+<tr>
+<td>Live contract, artefacts, baseline, review</td>
+<td>ABSENT</td>
+<td>0 contracts, 0 typed artefacts, 0 baselines, 0 compliance reviews; 9 live phase nodes all open</td>
+</tr>
+</tbody>
+</table>
+<h2 id="reuse-sources">Reuse sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>What it answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs/plans/inception/CONTENT/00-project-brief.md</code>, <code>01-inception-analysis.md</code>, <code>02-architecture-design.md</code></td>
+<td>the inception record, boundary and design</td>
+</tr>
+<tr>
+<td><code>docs/plans/content-production.md</code> and <code>docs/plans/content-production/issue-map.md</code></td>
+<td>the 20 requirements, 13 acceptance scenarios, milestones M1–M3 and WP1–WP5</td>
+</tr>
+<tr>
+<td><code>docs/plans/content-production/issues/</code></td>
+<td>the five draft work-package bodies</td>
+</tr>
+<tr>
+<td><code>docs/architecture/content/</code></td>
+<td>the model-backed register: 8 models, 11 artefacts, 4 processes</td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/content_*.rs</code> and <code>scripts/ci/tests/content_wp2.sh</code> … <code>content_wp5.sh</code></td>
+<td>the implementation tests and their offline harnesses</td>
+</tr>
+</tbody>
+</table>
+<h2 id="risks">Risks</h2>
+<ul>
+<li>No live contract, typed artefact, scope baseline or compliance review exists; the T0 work packages record those acts through the operator path.</li>
+<li>CONTENT.1–3 manifest checks consult the CI-evidence-pin path and stay honestly red: no CI run at the design-pack snapshot SHA records these targets, so no pin is recorded.</li>
+<li>The mandatory artefacts (<code>driver_goal_objective</code>, <code>requirements_catalog</code>, <code>solution_concept</code>, <code>stakeholder_map</code>) are open on the live record (<code>CONTENT-artefact-standard</code> FAIL).</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/CONTENT/inception-analysis.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

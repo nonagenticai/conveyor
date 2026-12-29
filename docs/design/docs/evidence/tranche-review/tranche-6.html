@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche 6 — the exit and the review that authorises tranche 7 (#959) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/tranche-6.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-6--the-exit-and-the-review-that-authorises-tranche-7-959">Tranche 6 — the exit and the review that authorises tranche 7 (#959)</h1>
+<p>Recorded live on 2026-11-29. Lane <code>issue/959-tranche-6</code>; the live governance acts ran through the deployed pod (<code>CONVEYOR_GIT_SHA fc4a63b17</code>), the standard's document writes through the lane binary (the 1 MiB output cap this unit carries). The read snapshots were taken through the lane binary against the primary over the lane's SSH tunnel.</p>
+<h2 id="the-record-after-the-run">The record, after the run</h2>
+<table>
+<thead>
+<tr>
+<th>Tranche</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>6</td>
+<td><strong>closed</strong></td>
+<td><code>review_at 2026-11-29T18:44:02Z</code>; authorised by the tranche-5 review <code>01a2285b-00fa-78f9-890a-168e7d74ff24</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>authorised</strong></td>
+<td><code>authorisation_review_id 01a2289f-1f61-7221-b9ab-b7d239ce3a39</code></td>
+</tr>
+</tbody>
+</table>
+<p>The review gate: approval <code>01a2289f-1739-7856-8d14-2a7cfd6ad86d</code> (<code>tranches.review</code>, approve, requester <code>01a1efd4…</code> ≠ approver <code>01a1e8a7…</code>), decided as a <strong>rule</strong> under the standing delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>. The published review document is <code>01a2289f-8cf7-7180-a801-a347f22d9a7f</code> (<code>tranche-review</code>, project P0 <code>01a1dcb8…</code>, unit <code>tranche-6</code>), published <code>2026-11-29T18:44:35Z</code>. (The first compose cited the action's <code>id</code> — the tranche row — in its Decision line; it was unpublished and replaced by this corrected one.)</p>
+<h2 id="the-live-readiness-replay">The live readiness replay</h2>
+<p>The live record carried <strong>no</strong> tranche-6 readiness rows (the #838 delivery ran on the replay record destroyed on 2026-11-28). The ten acts were replayed from the in-repo inputs before the factory:</p>
+<table>
+<thead>
+<tr>
+<th>Act</th>
+<th>Live id</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>cadences.create</code> pi / refinement / demo / retro</td>
+<td><code>01a22860-5b20…</code>, <code>01a22860-5f1d…</code>, <code>01a22860-62f6…</code>, <code>01a22860-66a2…</code></td>
+</tr>
+<tr>
+<td><code>documents.compose</code> PI plan / PI objectives (published, P0, unit <code>tranche-6</code>)</td>
+<td><code>01a22860-6a38…</code>, <code>01a22860-6e49…</code></td>
+</tr>
+<tr>
+<td>pi meta and refinement meta (S06b WSJF 10/13/8/8)</td>
+<td>the two cadence rows</td>
+</tr>
+<tr>
+<td><code>cadences.approve_plan</code> under delegation <code>01a1fb9f…</code></td>
+<td><code>01a22860-7c17…</code></td>
+</tr>
+<tr>
+<td><code>lessons.propose</code> <code>k1</code> on the retro cadence</td>
+<td><code>01a22860-db6c…</code></td>
+</tr>
+<tr>
+<td><code>documents.compose</code> S06a retirement decision</td>
+<td><code>01a22860-deec…</code></td>
+</tr>
+</tbody>
+</table>
+<p>Journal and replay record: <code>docs/evidence/rework/tranche-6/live-readiness-{journal.jsonl,replay.json}</code>. <code>S06a</code>'s manifest check no longer hardcodes the dead replay id; it resolves the published decision by project and category.</p>
+<h2 id="the-five-members-at-the-exit-snapshot">The five members at the exit snapshot</h2>
+<p>Snapshot <code>a0ef83fb12dad4df8eaa2059882a4e5ac0bad421</code>, taken after the last write:</p>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Receipt</th>
+<th>Checks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S06a</td>
+<td>green</td>
+<td>5</td>
+</tr>
+<tr>
+<td>S06b</td>
+<td>green</td>
+<td>18</td>
+</tr>
+<tr>
+<td>S10</td>
+<td>green</td>
+<td>18</td>
+</tr>
+<tr>
+<td>S11</td>
+<td>green</td>
+<td>18</td>
+</tr>
+<tr>
+<td>T19F</td>
+<td>green</td>
+<td>17</td>
+</tr>
+</tbody>
+</table>
+<p><code>python3 scripts/check-tranche-exit.py --tranche 6 --snapshot /tmp/conv-deliver/tr6-post2/data</code> exits 0: <em>every member is green and fresh</em>.</p>
+<h2 id="the-zero-open-measure">The zero-open measure</h2>
+<p>The verifier's register at the same snapshot (the issue's <code>v1-tr6-remeasure</code> measure) returns <strong>zero open member packages at any severity</strong>. During the run the only remaining row was <code>std-delivery-acceptance-criteria-t19f:T19F</code> (P2, advisory to the receipt instrument); T19F's acceptance-criteria document was authored and published before this exit. The review itself was recorded on the preceding exit <code>1c3ac2cf1ad2…</code>, whose register carried that single P2; the final exit and measure above supersede it.</p>
+<h2 id="the-standard-changes-this-unit-carries">The standard changes this unit carries</h2>
+<ul>
+<li><code>MAX_OUTPUT_BYTES</code> raised to 1 MiB and migration <code>0115_document_body_size_1m.sql</code>: the standard's SoAW composition measured <strong>603,681 bytes</strong>; the close gate reads the published document per mandatory category, so the 256 KiB cap blocked every closing member.</li>
+<li><code>scripts/programme-record.py</code> passes <code>-c conveyor</code> explicitly: the deployment's second (<code>migrate</code> init) container made kubectl print <em>"Defaulted container …"</em> as the first <code>rework:</code> line, hiding the real 409 from <code>rework-batch</code>'s resumable path.</li>
+<li>The tranche-6 packs now carry the v4 standard's authored delivery set — seven categories for each closing member (acceptance criteria, DoR, DoD, user stories, inception/architecture analysis and design) and four for T19F — authored from each pack's own SoAW, contract, registers, artefacts and acceptance manifest.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/tranche-6.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

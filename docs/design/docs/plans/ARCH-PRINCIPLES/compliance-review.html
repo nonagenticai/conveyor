@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRINCIPLES — Phase-G compliance review (prepared, not recorded) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRINCIPLES/compliance-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-principles--phase-g-compliance-review-prepared-not-recorded">ARCH-PRINCIPLES — Phase-G compliance review (prepared, not recorded)</h1>
+<blockquote>
+<p><strong>No Phase-G compliance review is recorded.</strong> <code>architecture.reviews_list</code> for project <code>01a29282-42d1-725f-b781-b520b50b6b6b</code> returns <code>items: []</code>. The draft contract request <code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code> carries <code>compliance_gate: {artefact: compliance_review, gate: null, phase: g, status: "pending-baseline (A4)"}</code>. This document prepares the evidence set; it records no level and claims no verdict.</p>
+</blockquote>
+<h2 id="1-subject--not-yet-eligible">1. Subject — not yet eligible</h2>
+<p>The subject of a Phase-G review is a <strong>live, approved delivery contract</strong>. None exists: <code>architecture.contracts_list</code> returns only the draft <code>statement_of_architecture_work</code> <code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code> (<code>approval_id: null</code>, <code>approved_by: null</code>, <code>approved_at: null</code>). There is also no approved scope baseline (<code>pm.get</code> baselines <code>[]</code>, <code>baselines.list</code> <code>[]</code>) and no accepted WBS (<code>wbs.list</code> — all nodes <code>open</code>). The precondition for the review is therefore unmet; tracked by #3873.</p>
+<ul>
+<li><strong>Live project:</strong> <code>development_projects</code> <code>01a29282-42d1-725f-b781-b520b50b6b6b</code>, <code>active</code>, version 4, tranche 0, ADM phase <code>preliminary</code>, <code>measured_status</code> <code>proposed</code>.</li>
+<li><strong>Mandatory artefacts (preliminary / psa):</strong> <code>principles_catalog</code>, <code>principle_derivation</code>, <code>principle_realization</code> (contract request <code>body.mandatory_artefacts</code>).</li>
+<li><strong>Declared outputs:</strong> 18 (contract request <code>body.declared_outputs</code>); closure output <code>closure-review</code>.</li>
+</ul>
+<h2 id="2-evidence-to-assemble">2. Evidence to assemble</h2>
+<p>The 18 register rows of <code>docs/plans/ARCH-PRINCIPLES/artifact-register.md</code> with their live references, the four acceptance scenarios and the receipt, the two approved architecture artefacts, the approved principles catalogue, and the per-clause measurements in <code>docs/plans/ARCH-PRINCIPLES/evidence.md</code>.</p>
+<h2 id="3-evidence-available-today-measured">3. Evidence available today (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Live / committed reference</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Principles catalogue PF-1 v5</td>
+<td><code>architecture_artifact</code> <code>01a29265-dc42-7a32-9421-fda93f18518e</code> (document <code>01a2757c-9199-7578-9358-31365340f499</code>)</td>
+<td>approved 2026-12-20 (catalogue.v5.json)</td>
+</tr>
+<tr>
+<td>Snapshot and projection</td>
+<td><code>docs/architecture/principles/catalogue.v5.json</code>; <code>docs/SPEC_V2.md</code> §3</td>
+<td>agree; <code>check-principles.py</code> passes (ARCHPRINCIPLES.1)</td>
+</tr>
+<tr>
+<td>Principle derivation diagram</td>
+<td><code>architecture_artifact</code> <code>01a2ab50-41e3-7fe5-a97d-e6d6b4cdfa86</code></td>
+<td>approved 2026-12-25</td>
+</tr>
+<tr>
+<td>Principle realization diagram</td>
+<td><code>architecture_artifact</code> <code>01a2ab50-8e67-7ca7-8439-1eedcecf84ec</code></td>
+<td>approved 2026-12-25</td>
+</tr>
+<tr>
+<td>Acceptance proof</td>
+<td><code>acceptance/programme/ARCH-PRINCIPLES.toml</code>; <code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code></td>
+<td>4/4 scenarios passed at source sha <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code></td>
+</tr>
+<tr>
+<td>Delivery contract</td>
+<td>none</td>
+<td>not recorded</td>
+</tr>
+<tr>
+<td>Scope baseline</td>
+<td>none</td>
+<td>not recorded</td>
+</tr>
+<tr>
+<td>Phase-G review</td>
+<td>none (<code>architecture.reviews_list</code> <code>[]</code>)</td>
+<td>not recorded</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-level-determination">4. Level determination</h2>
+<p><strong>No level is recorded.</strong> The closed set is <code>irrelevant</code>, <code>consistent</code>, <code>compliant</code>, <code>conformant</code>, <code>fully_conformant</code>, <code>non_conformant</code>; a level may be recorded only through <code>architecture.reviews_record</code> against a live delivery contract, by a distinct approver. This prepared review records none.</p>
+<p>What the evidence already supports, and what it does not:</p>
+<ul>
+<li>The principles catalogue and the two mandatory diagrams exist and are approved; the snapshot, SPEC §3 and the artefact agree; every AP-01…AP-33 entry has a derivation edge and an existing realization path; dual control on the artefact gate and the trace-link behaviour are proved.</li>
+<li>The delivery-record closure is absent: no approved delivery contract, no approved scope baseline, no Phase-G review, WBS not accepted, no closure gate.</li>
+</ul>
+<h2 id="5-what-this-document-does-not-decide">5. What this document does not decide</h2>
+<ul>
+<li>No waiver (none requested, none accepted).</li>
+<li>No owner, Board, SRO signature or verdict is manufactured.</li>
+<li>No closure: the closure review (<code>closure-review.md</code>) holds the project open.</li>
+</ul>
+<h2 id="6-sign-off">6. Sign-off</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Act</th>
+<th>Decision</th>
+<th>Live reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>programme-architect (preparer)</td>
+<td>prepared the evidence set; does not approve</td>
+<td>prepared</td>
+<td>this document; <code>docs/plans/ARCH-PRINCIPLES/evidence.md</code></td>
+</tr>
+<tr>
+<td>Architecture Board (reviewer)</td>
+<td>review not recorded</td>
+<td>—</td>
+<td><code>architecture.reviews_list</code> <code>[]</code></td>
+</tr>
+<tr>
+<td>distinct approver</td>
+<td>not recorded</td>
+<td>—</td>
+<td>draft contract request <code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code> (<code>approval_id: null</code>)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="7-links">7. Links</h2>
+<ul>
+<li>Register: <code>docs/plans/ARCH-PRINCIPLES/artifact-register.md</code></li>
+<li>Contract: <code>docs/plans/ARCH-PRINCIPLES/delivery-contract.md</code>; draft request <code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code></li>
+<li>Evidence: <code>docs/plans/ARCH-PRINCIPLES/evidence.md</code></li>
+<li>Closure review: <code>docs/plans/ARCH-PRINCIPLES/closure-review.md</code></li>
+<li>Open anchors: #3873, #3874, #3875</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRINCIPLES/compliance-review.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

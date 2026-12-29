@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S08 Phase-G compliance review — delegation re-authoring repair (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S08/review-repair.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s08-phase-g-compliance-review--delegation-re-authoring-repair-2026-12-16">S08 Phase-G compliance review — delegation re-authoring repair (2026-12-16)</h1>
+<p>Unit #2870 (audit acceptance, batch B, P1). This repairs the live Phase-G compliance review's delegation reference for <code>S08</code>.</p>
+<h2 id="measured-gap">Measured gap</h2>
+<p>The live delivery contract <code>01a23cfc-8ef4-78b0-a063-6e56451c0703</code> (version 2, requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>) carried Phase-G review <code>01a2420e-2d71-7b28-8482-88493970de49</code> (level <code>compliant</code>, reviewed 2026-12-04T17:15:54.922151Z). Its <code>evidence.delegation_ref</code> named <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>, the standing-delegation document superseded and unpublished in the 2026-12 re-authoring. <code>verify-project.py</code> <code>S08-review</code> failed because <code>check_review</code> requires the cited delegation to be a published output. The contract body named <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>.</p>
+<h2 id="published-delegation-verified-live">Published delegation verified live</h2>
+<p>The project's live governed reopen decision (<code>meta.reopen_decision_ref</code>, read fresh with <code>projects.get</code>; <code>reissue-projects-get.json</code>) cites <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>. Live <code>documents.get</code> (<code>reissue-delegation.json</code>) confirms it is "Standing delegation extension — the U5 programme rework (2026-11-21)": category <code>decision</code>, status <code>active</code>, publishable <code>True</code>, published at <code>2026-12-14T17:04:11.630730Z</code>, owned by P0 project <code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code>, and its <code>meta.reauthor_of.document_id</code> is <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>. Both re-authored standing delegations are published, active P0 decisions: <code>01a2757d-b30b-7256-990c-b6bed029befa</code> re-authors <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code> and <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> re-authors <code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code>; this project cites the one named in its live reopen decision (<code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>).</p>
+<h2 id="governed-repair--delivery-contract-re-issued-under-the-published-delegation">Governed repair — delivery contract re-issued under the published delegation</h2>
+<p>The store holds one review per <code>(tenant, project, contract)</code> and exposes no review-update action, so <code>architecture.reviews_record</code> cannot rewrite a review in place (409, measured on the same-contract attempt in S00 and, where attempted, recorded in this project's <code>2026-12-16-review-delegation.md</code>). Following the S00 precedent, the delivery contract was re-issued and the unchanged Phase-G verdict recorded on the new live contract. Every write used <code>scripts/programme-record.py</code> with its evidence file and read-back.</p>
+<table>
+<thead>
+<tr>
+<th>Act</th>
+<th>Action</th>
+<th>Actor</th>
+<th>Input / output</th>
+<th>Result / read-back</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Re-issue contract</td>
+<td><code>architecture.contracts_request</code> (supersedes <code>01a23cfc-8ef4-78b0-a063-6e56451c0703</code>, body preserved with <code>delegation_ref</code> updated, <code>revision_note</code>, <code>enacting_actions: [architecture.reviews_record]</code>)</td>
+<td>requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code></td>
+<td><code>reissue-contract-request-input.json</code> / <code>reissue-contract-request.json</code></td>
+<td>contract <code>01a27fff-5bf2-7ce6-b28e-536645aac19a</code> created draft v1; read back</td>
+</tr>
+<tr>
+<td>Board decision</td>
+<td><code>architecture.board_decide</code> (approved, subject contract <code>01a27fff-5bf2-7ce6-b28e-536645aac19a</code>, board <code>01a1f2c0-b22a-7e27-a6cc-1a8e48db327e</code>)</td>
+<td><code>conveyor-approver</code> <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code></td>
+<td><code>reissue-board-decide-input.json</code> / <code>reissue-board-decide.json</code></td>
+<td>approval <code>01a27fff-6add-7970-bfb1-63af758b261b</code>; board read back</td>
+</tr>
+<tr>
+<td>Approve contract</td>
+<td><code>architecture.contracts_approve</code> (If-Match 1, approval <code>01a27fff-6add-7970-bfb1-63af758b261b</code>, delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>)</td>
+<td><code>conveyor-approver</code> (distinct from requester)</td>
+<td><code>reissue-contract-approve-input.json</code> / <code>reissue-contract-approve.json</code></td>
+<td>contract <code>01a27fff-5bf2-7ce6-b28e-536645aac19a</code> live v2, read back</td>
+</tr>
+<tr>
+<td>Phase-G review</td>
+<td><code>architecture.reviews_record</code> on live contract <code>01a27fff-5bf2-7ce6-b28e-536645aac19a</code>, level <code>compliant</code>, findings and evidence preserved + <code>repoint</code>, <code>delegation_ref</code> <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></td>
+<td><code>conveyor-approver</code></td>
+<td><code>reissue-review-record-input.json</code> / <code>reissue-review-record.json</code></td>
+<td>review <code>01a27fff-96f0-75f1-bc50-cb6de547745e</code>, read back by <code>architecture.reviews_get</code> (<code>reissue-verify-review.json</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The superseded contract <code>01a23cfc-8ef4-78b0-a063-6e56451c0703</code> reads <code>superseded</code> with <code>superseded_by_id = 01a27fff-5bf2-7ce6-b28e-536645aac19a</code> (<code>reissue-verify-superseded.json</code>); its historical review <code>01a2420e-2d71-7b28-8482-88493970de49</code> remains on the superseded row. The new live contract reads <code>live</code> v2 approved by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> under approval <code>01a27fff-6add-7970-bfb1-63af758b261b</code>; its review reads level <code>compliant</code> citing the published delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code> (<code>reissue-verify-contract.json</code>, <code>reissue-verify-review.json</code>).</p>
+<h2 id="verification">Verification</h2>
+<p>A fresh read-only live snapshot was taken after the writes through the deployed pod binary (<code>conveyor-worker</code>, <code>conveyor snapshot ... --database-url "$DATABASE_URL"</code>); its manifest is <code>reissue-snapshot-manifest.json</code> (git_sha <code>5a1b6912f2bfc93a5f91ec694481e0dadc8b1a64</code>, generated_at <code>2026-12-16T17:09:45.863929+00:00</code>) and it contains the new contract and review above. The installed snapshot (<code>docs/design/data</code>, generated_at 2026-12-16T14:38:59Z) predates the live writes and still carries the old contract/review; the fresh data snapshot was used for the receipt. Because this repair published no documents, the outputs index beside the fresh data is the installed pack's <code>docs/outputs.js</code>.</p>
+<p><code>python3 scripts/verify-project.py --project S08 --snapshot &lt;fresh data&gt; --evidence-dir docs/evidence/rework</code> wrote <code>docs/evidence/rework/S08.json</code> and reported: S08: red — 19 checks, 3 failures, 0 warnings</p>
+<ul>
+<li><code>PASS  S08-contract  contract 01a27fff-5bf2-7ce6-b28e-536645aac19a approved by board decision 01a27fff-6add-7970-bfb1-63af758b261b about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc</code></li>
+<li><code>PASS  S08-review  review 01a27fff-96f0-75f1-bc50-cb6de547745e (compliant) of the live contract cites the published delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b</code></li>
+</ul>
+<p>Remaining failures on the fresh snapshot:</p>
+<ul>
+<li>FAIL S08-artefact-standard 4 mandatory artefact package(s) open: std-safe-epic-s08:S08, std-pmp-closure-review-s08:S08, std-pmp-project-brief-s08:S08, std-togaf-architecture-artifact-s08:S08</li>
+<li>FAIL S08-rework 2 unresolved P0/P1 package(s): std-safe-epic-s08:S08 (P1), seed_live_drift:S08 (P1)</li>
+<li>FAIL gate the gate check 'S08-artefact-standard' did not pass; the gate check 'S08-rework' did not pass</li>
+</ul>
+<p>These are shared open standards packages (<code>std-*</code>, <code>seed_live_drift</code>) present on the live record and outside this repair; no register, claim, shared script or other project's file was touched. The verification output is <code>reissue-verify-fresh-snapshot.txt</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/S08/review-repair.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

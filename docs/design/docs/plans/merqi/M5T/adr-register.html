@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>M5T — architecture decision register · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/merqi/M5T/adr-register.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="m5t--architecture-decision-register">M5T — architecture decision register</h1>
+<h2 id="register">Register</h2>
+<p>Each row is an architecture decision of record for M5T. D10 is the governing M5T decision and lives in the M0 decision set; the M5T ADRs record the estate's technical choices. A row names its reference, title, date and governing project; the decision text follows under Decisions.</p>
+<table>
+<thead>
+<tr>
+<th>Reference</th>
+<th>Title</th>
+<th>Date</th>
+<th>Governing project</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>D10</td>
+<td>M5T content tool estate: delivery project, video and website in v1, per-tenant service credentials</td>
+<td>2026-12-06</td>
+<td>M0 (governs M5T)</td>
+<td>decided</td>
+</tr>
+<tr>
+<td>M5T-ADR-001</td>
+<td>Crate layout A: no new crate; compose in <code>crates/produce</code>, external declarations in <code>crates/actions/src/integrations</code></td>
+<td>2026-12-06</td>
+<td>M5T</td>
+<td>decided</td>
+</tr>
+<tr>
+<td>M5T-ADR-002</td>
+<td>Platform URLs and conveyor-tenant licences</td>
+<td>2026-12-06</td>
+<td>M5T</td>
+<td>decided</td>
+</tr>
+<tr>
+<td>M5T-ADR-003</td>
+<td>Video via external providers; no local video service</td>
+<td>2026-12-06</td>
+<td>M5T</td>
+<td>decided; supersedes D7's video exclusion in part (replacement: D10 §2)</td>
+</tr>
+<tr>
+<td>D7</td>
+<td>Content capability scope: video/render out of v1</td>
+<td>2026-12-04</td>
+<td>M0 (governs M5A–M5C)</td>
+<td>superseded in part by D10 (2026-12-06)</td>
+</tr>
+<tr>
+<td>D6</td>
+<td>Design-first delivery: no implementation before M2</td>
+<td>2026-12-04</td>
+<td>M0</td>
+<td>superseded in part for M5T by D10 (2026-12-06); M5A–M5C remain gated</td>
+</tr>
+</tbody>
+</table>
+<h2 id="status-and-supersession">Status and supersession</h2>
+<ul>
+<li><code>decided</code> requires an owner answer and a date.</li>
+<li><code>superseded</code> and <code>superseded in part</code> name the replacement reference; the superseded text stays readable in its own record.</li>
+<li>D10 supersedes D7's video exclusion in part — replacement: D10 §2, recorded as M5T-ADR-003 — and D6's implementation gate in part for M5T only — replacement: D10 §5. D7's remaining scope and D6's gate for M5A–M5C stand.</li>
+<li>No M5T ADR is superseded as at 2026-12-06. M5T-ADR-001 confirms the existing ADR 0007: model servers stay remote HTTP hosts and conveyor owns the client and compose code.</li>
+</ul>
+<h2 id="decisions">Decisions</h2>
+<h3 id="d10--m5t-content-tool-estate">D10 — M5T content tool estate</h3>
+<p>Date 2026-12-06. Governing project M0; applies to M5T. M5T is the content tool estate, delivered before M5A–M5C, which keep their D8 outcomes and consume it. Video/render is in v1 and the website review/redesign tools are in the first delivery. Per-tenant service credentials resolve tenant row → deployment environment → <code>unconfigured</code>, with w2v as reference only and no runtime dependency. The owner's 2026-12-06 direction authorises #1725 as a full SAFe project and supersedes D6's implementation gate for M5T only. Record: <code>../../M0/decisions/D10-m5t-content-tool-estate.md</code>.</p>
+<h3 id="m5t-adr-001--crate-layout-a-no-new-crate">M5T-ADR-001 — Crate layout A: no new crate</h3>
+<p>Date 2026-12-06. Governing project M5T. External service declarations live in <code>crates/actions/src/integrations/</code> (<code>video.rs</code> is the one new named transport); model-backed compose logic is a pure module in <code>crates/produce</code> (the <code>script.rs</code> pattern); the executor stays <code>apps/media</code>; dependencies stay within the existing reqwest/serde set. No vendor SDK, no Python service, no external repository.</p>
+<h3 id="m5t-adr-002--platform-urls-and-conveyor-tenant-licences">M5T-ADR-002 — Platform URLs and conveyor-tenant licences</h3>
+<p>Date 2026-12-06. Governing project M5T. Tenants use <code>https://api.nonagentic.ai/&lt;service&gt;</code>. The platform exposure adds the <code>/tts/</code> and <code>/asr/</code> forward routes and widens their licence tuples to the <code>conveyor</code> app; licences are registered for the conveyor tenant with a short-expiry metered token; conveyor creates no second mint or secret store.</p>
+<h3 id="m5t-adr-003--video-via-external-providers">M5T-ADR-003 — Video via external providers</h3>
+<p>Date 2026-12-06. Governing project M5T. <code>video_gen</code> is tenant-registrable (URL plus sealed token) and real tenants use external providers (Kling/Runway/Veo/Seedance/Sora). <code>media.generate_video</code> is the one new named transport (submit → poll → result). No local video service exists or is deployed; the contract test uses a stub and the live leg is recorded blocked until a provider or service is designated. Supersedes D7's video exclusion in part.</p>
+<h2 id="links">Links</h2>
+<ul>
+<li><code>../../M0/decisions/D10-m5t-content-tool-estate.md</code></li>
+<li><code>../../M0/decisions/D6-design-first-delivery.md</code></li>
+<li><code>../../M0/decisions/D7-content-capability-scope.md</code></li>
+<li><code>../../M0/decisions/D8-three-content-projects.md</code></li>
+<li><code>../../M0/decisions/DECISION-REGISTER.md</code></li>
+<li><code>tool-estate-spec.md</code> (the M5T architecture design, delivered later on this lane)</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/merqi/M5T/adr-register.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

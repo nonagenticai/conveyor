@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>R05 — Integration and artefacts · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/blog/R05-integration.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="r05--integration-and-artefacts">R05 — Integration and artefacts</h1>
+<p>Unit: #1941. Programme rollup: #1940. Baseline: <code>main@6a5199d1b4fea99af0d1515156b5977184a55908</code>, measured 2026-12-09. Depends on R01, R02, R03 and B07.</p>
+<h2 id="context">Context</h2>
+<p>R05 proves the seam end to end. It does not add a capability; it wires the seam's steps — commission, research, dossier, authoring, review, render, figures, publish — into one deterministic fixture run over a recorded workflow trace (<code>recorded_flow</code>), updates the blog programme's architecture register and studio artefact for the phase-2 seam, and records the design's phase-2 acceptance R6.1–R6.3 against that run.</p>
+<h2 id="current-state">Current state</h2>
+<ul>
+<li>No end-to-end fixture run exists for the seam. Each area is tested in isolation, if at all.</li>
+<li><code>docs/architecture/blog-programme/</code> carries the phase-1 artefacts only.</li>
+<li>A recorded-flow replay substrate exists: <code>crates/workflow/src/recorded_flow.rs</code> (re-exported at <code>crates/actions/src/workflow/trace.rs:21-23</code> as <code>read_snapshot</code> and <code>project_execution</code>); <code>crates/workflow/tests/foreach_outputs.rs</code> already replays it.</li>
+<li>The seam's actions — R01 <code>blog.render</code>, R02 figures, R03 typed references, B07 publish — are built in their own plans; R05 consumes them.</li>
+</ul>
+<h2 id="target-design">Target design</h2>
+<ul>
+<li><strong>Deterministic fixture.</strong> One fixture drives the whole seam against a recorded <code>recorded_flow</code> snapshot: no network, no model call, no clock. Replaying the same snapshot produces byte-identical output.</li>
+<li><strong>End-to-end run.</strong> The run goes commission → research → dossier → authoring → review → render (with figures) → publish file plan, asserting each step's typed output is present and the final file plan carries the rendered article, the figures and the dossier.</li>
+<li><strong>Artefacts.</strong> Update the blog programme architecture register (<code>docs/architecture/blog-programme/</code>) and the studio artefact with the phase-2 seam: the new actions, the workflow node after <code>synthesise</code>, and the figure and ingestion seams.</li>
+<li><strong>Acceptance.</strong> The design's phase-2 end-to-end acceptance, R6.1–R6.3 as named by the unit and the approved design, pass against the recorded run.</li>
+</ul>
+<h2 id="critical-assessment">Critical assessment</h2>
+<ul>
+<li>A deterministic run over a recorded trace is the only honest end-to-end proof here: it exercises the real node graph without a model or a network, so a failure is the seam's, not the model's.</li>
+<li>The fixture cannot prove output quality; it proves the steps connect, the documents are typed, and replay is stable. Quality remains B06's review.</li>
+<li>Updating the register is part of the delivery, not documentation polish: the register is the programme's record that the seam exists.</li>
+<li>R6.1–R6.3 are the design's acceptance ids; R05 records their result against this run and does not restate or rename them.</li>
+</ul>
+<h2 id="tools-and-engine-changes">Tools and engine changes</h2>
+<table>
+<thead>
+<tr>
+<th>Artefact</th>
+<th>Kind</th>
+<th>Input → output</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>end-to-end fixture</td>
+<td>test fixture (to create)</td>
+<td>a <code>recorded_flow</code> snapshot → a deterministic seam run</td>
+</tr>
+<tr>
+<td><code>crates/actions/tests/blog_seam.rs</code></td>
+<td>test (to create)</td>
+<td>the two run scenarios</td>
+</tr>
+<tr>
+<td>architecture register update</td>
+<td>docs (<code>docs/architecture/blog-programme/</code>)</td>
+<td>phase-2 seam models and bindings</td>
+</tr>
+<tr>
+<td>studio artefact</td>
+<td>artefact update</td>
+<td>the phase-2 seam</td>
+</tr>
+<tr>
+<td>acceptance record</td>
+<td>evidence</td>
+<td>R6.1–R6.3 results against the recorded run</td>
+</tr>
+</tbody>
+</table>
+<p>No new action; R05 composes the actions the other plans build.</p>
+<h2 id="acceptance-criteria">Acceptance criteria</h2>
+<pre class="gherkin"><code>Feature: The blog production seam runs end to end deterministically
+
+  @verify=R05.1
+  Scenario: The seam runs end to end on a recorded snapshot
+    Given a recorded_flow snapshot of a commissioned project
+    When the seam fixture runs over it
+    Then each step produces its typed output through to a publish file plan carrying the article, the figures and the dossier
+    And no network call and no model call is made
+    Verify: crates/actions/tests/blog_seam.rs::seam_runs_end_to_end asserts each typed output and the final file plan, with no network or model call.
+
+  @verify=R05.2
+  Scenario: Replaying the snapshot is byte-identical
+    Given the same recorded_flow snapshot
+    When the seam fixture runs twice
+    Then both runs produce byte-identical output
+    Verify: crates/actions/tests/blog_seam.rs::replay_is_byte_identical asserts equal output bytes across two runs.
+
+  @verify=R05.3
+  Scenario: The architecture register and studio artefact carry the phase-2 seam
+    Given the seam is built
+    When the register and studio artefact are updated
+    Then they name the render, figure and ingestion actions and the workflow node after synthesise
+    Verify: docs/architecture/blog-programme/ review asserts the phase-2 actions and the post-synthesise node are present.
+
+  @verify=R05.4
+  Scenario: The register and the plan corpus pass their offline checks
+    Given the extended register and the five phase-2 plans
+    When the plan checker and the register check run
+    Then both exit 0, and the live studio publish is recorded as a post-merge release step
+    Verify: crates/actions/tests/blog_register.rs::register_and_plans_pass_their_offline_checks</code></pre>
+<p>Verify R05.1: <code>crates/actions/tests/blog_seam.rs::seam_runs_end_to_end</code> (to create) Verify R05.2: <code>crates/actions/tests/blog_seam.rs::replay_is_byte_identical</code> (to create) Verify R05.3: <code>crates/actions/tests/blog_register.rs::model_carries_the_render_and_dist_steps</code> (to create) Verify R05.4: <code>crates/actions/tests/blog_register.rs::register_and_plans_pass_their_offline_checks</code> (to create)</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Edge</th>
+<th>Type</th>
+<th>What R05 needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R01</td>
+<td>hard</td>
+<td><code>blog.render</code> producing the stored article document</td>
+</tr>
+<tr>
+<td>R02</td>
+<td>hard</td>
+<td>the figure plan and splice</td>
+</tr>
+<tr>
+<td>R03</td>
+<td>hard</td>
+<td>the typed research reference on <code>blog.dossier_merge</code></td>
+</tr>
+<tr>
+<td>B07</td>
+<td>hard</td>
+<td>the publish file plan and <code>blog.publish check_plan</code></td>
+</tr>
+<tr>
+<td>recorded_flow</td>
+<td>hard</td>
+<td><code>crates/workflow/src/recorded_flow.rs</code> snapshot and replay</td>
+</tr>
+<tr>
+<td>#1941</td>
+<td>unit</td>
+<td>this plan is a slice of the phase-2 delivery unit</td>
+</tr>
+</tbody>
+</table>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>New capability in any area plan (R01–R03, B07).</li>
+<li>Model-quality or prose-quality judgement (B06 review).</li>
+<li>A live model run or a live publish; R05 is a recorded, deterministic run.</li>
+<li>Renaming or restating the design's R6.1–R6.3.</li>
+</ul>
+<h2 id="open-questions">Open questions</h2>
+<ol type="1">
+<li><strong>Snapshot source.</strong> Which phase-1 run supplies the <code>recorded_flow</code> snapshot the seam fixture replays?</li>
+<li><strong>Register binding.</strong> Does the studio artefact update use the same model-to-artefact binding the phase-1 register already uses?</li>
+<li><strong>R6.1–R6.3 text.</strong> The exact R6.1–R6.3 statements live in the approved design; R05 records their results but does not copy them into the plan.</li>
+</ol>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/blog/R05-integration.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

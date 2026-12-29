@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>A4 re-baseline recording — live apply evidence (2026-12-27) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/architecture/a4-apply-evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="a4-re-baseline-recording--live-apply-evidence-2026-12-27">A4 re-baseline recording — live apply evidence (2026-12-27)</h1>
+<p>Owner direction (2026-12-27, this session): <strong>"ensure all of the program is fully restructured"</strong>. The direction accepts the 2026-12-26 re-baseline (A1–A3) under change control CR-A4-01 and directs it recorded through the governed action surface.</p>
+<h2 id="decision-document">Decision document</h2>
+<ul>
+<li>Title: <em>Programme re-baseline decision — 2026-12-26 re-baseline accepted (CR-A4-01)</em></li>
+<li>Id: <code>01a2b624-a0d3-70da-9ec6-4f81a72ea9bc</code> (category <code>decision</code>, status active, published 2026-12-27T06:18:36Z, version 2)</li>
+<li>Compose: <code>documents.compose</code>; publish gate <code>01a2b626-69c3-713e-bca7-53b98e9dac67</code> (<code>documents.publish</code>, approved by the sanctioned approver account <code>conveyor-approver</code>); published by <code>documents.publish</code> with <code>meta.gate</code> = that gate.</li>
+<li>The decision records the owner's direction and the acceptance of the 2026-12-26 re-baseline under CR-A4-01. It does <strong>not</strong> decide the 27 pending owner decisions; they remain <code>pending-owner</code> and only acts that do not depend on them are recorded.</li>
+</ul>
+<h2 id="preflight">Preflight</h2>
+<p><code>python3 -I scripts/programme-rebaseline-record.py --plan docs/plans/architecture/a3-remediation-plan.json --preflight --decision-ref 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc</code></p>
+<ul>
+<li>exit 0; <code>missing</code> = []; <code>decision_status</code> = published</li>
+<li>programme baseline read: <code>01a1fba9-d095-757c-91ed-afd21ecfa960</code> (boundary, approved 2026-11-21 by the distinct approver)</li>
+<li>pending before the gate: <code>tranche-reopen-gate</code>, <code>tranche-authorise-0</code> (tranche 0 is <code>planned</code>; planned-genesis surface gap)</li>
+</ul>
+<h2 id="gates-requested-by---request-gates-decided-by-the-distinct-approver">Gates (requested by <code>--request-gates</code>, decided by the distinct approver)</h2>
+<ul>
+<li><code>tranche.reopen</code> for tranche 0 (<code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code>), to_state <code>authorised</code>: <code>01a2b62d-de0a-72fe-b3d8-fae571cd5179</code>, approved by <code>conveyor-approver</code> (human, sanctioned path) 2026-12-27T06:26:39Z. The U2 reset's gate <code>01a2b46e-062a-7890-a59a-5fd7c64a65b3</code> (approved 2026-12-26 for reopen-to-planned under the 2026-12-25 decision) is not counted: a gate counts only when opened at or after the acceptance decision was published.</li>
+<li>17 <code>benefits.unlink</code> gates, one per planned unlink, target <code>benefit/&lt;link id&gt;/unlink</code> (computed by the engine from <code>input.id</code>), each carrying the explicit <code>evidence_waiver_reason</code> naming the acceptance decision and the A3 finding (destructive gate needs evidence). All 17 approved by <code>conveyor-approver</code> (human, sanctioned path) 2026-12-27T09:0xZ.</li>
+</ul>
+<h2 id="apply">Apply</h2>
+<p><code>python3 -I scripts/programme-rebaseline-record.py --plan docs/plans/architecture/a3-remediation-plan.json --apply --decision-ref 01a2b624-a0d3-70da-9ec6-4f81a72ea9bc --evidence docs/evidence/architecture/a4-apply-evidence.md --json &lt;out&gt;</code></p>
+<p>Resumable; the live apply took six invocations — four live engine refusals found and fixed in the recorder (see the <code>fix/a4-rebaseline-gate-freshness</code> branch) and one transient <code>pm.get</code> kill (exit 137, the pod was healthy on the next read). The final run exited 0 with 498 acts: 8 applied, 402 skipped (already recorded), 88 blocked.</p>
+<p>Applied across the runs (read back by the recorder and the verification pass):</p>
+<table>
+<thead>
+<tr>
+<th>Act</th>
+<th>Recorded</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>benefits.update</code></td>
+<td>2 — B-LOOP <code>project_id</code> = T12; live GEMBA profile relabelled <code>B8-LIVE-GEMBA</code></td>
+</tr>
+<tr>
+<td><code>projects.programme_meta</code></td>
+<td>80 — <code>tranche</code>, <code>adm_phase</code>, typed <code>depends_on</code> (<code>{"kind": "needs", "to": &lt;key&gt;}</code>), <code>output_class</code> where the plan names it</td>
+</tr>
+<tr>
+<td><code>project_dependencies</code></td>
+<td>203 — recorded as the <code>blocks</code> edges <code>projects.programme_meta</code> maintains from <code>meta.depends_on</code> (the form the start gate reads); the plan's <code>needs</code> edges are their inverse and a parallel <code>needs</code> row is refused as a cycle (gap <code>surface-needs-blocks-inverse</code>)</td>
+</tr>
+<tr>
+<td><code>tranches.update</code></td>
+<td>14 — tranches 0–13 name, entry/exit criteria (no <code>baseline_ref</code>: <code>--change-ref</code> not supplied)</td>
+</tr>
+<tr>
+<td><code>tranches.retire</code></td>
+<td>4 — tranches 14–17 retired as superseded history</td>
+</tr>
+<tr>
+<td><code>architecture.contracts_request</code></td>
+<td>80 — one per project (kind by ADM phase, mandatory artefacts, compliance gate)</td>
+</tr>
+<tr>
+<td><code>benefits.unlink</code></td>
+<td>17 — the legacy prose links and the mis-filed B7 link (approved gates named in <code>approval_id</code>)</td>
+</tr>
+<tr>
+<td><code>benefits.link</code></td>
+<td>10 — the 8 schedule links plus B1's two WBS-node links</td>
+</tr>
+</tbody>
+</table>
+<p>Blocked (reported with no doomed write):</p>
+<table>
+<thead>
+<tr>
+<th>Act</th>
+<th style="text-align: right;">Blocked</th>
+<th>On</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>projects.baseline</code> (scope)</td>
+<td style="text-align: right;">80</td>
+<td>28 projects have no approved <code>charter</code> gate; 52 have an approved charter but no <code>card_id</code> on every work_package (294 nodes carry none)</td>
+</tr>
+<tr>
+<td><code>benefits.link</code></td>
+<td style="text-align: right;">4</td>
+<td>B9, B10, B11, B12 name A3 WBS deliverable nodes that are not recorded: the skeleton lands only through <code>projects.baseline</code></td>
+</tr>
+<tr>
+<td><code>projects.archive</code></td>
+<td style="text-align: right;">3</td>
+<td><code>projects.archive</code> accepts only <code>closed</code>; the 3 active untranched rows have no closure gate</td>
+</tr>
+<tr>
+<td><code>tranches.reopen</code></td>
+<td style="text-align: right;">1</td>
+<td>tranche 0 is <code>planned</code>; <code>reopen_tranche_tx</code> accepts only <code>closed</code>/<code>authorised</code> (planned-genesis surface gap)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="recorder-fixes-found-live-branch-fixa4-rebaseline-gate-freshness">Recorder fixes found live (branch <code>fix/a4-rebaseline-gate-freshness</code>)</h2>
+<ol type="1">
+<li><code>tranche.reopen</code> gate freshness — a gate approved before the acceptance was published (the U2 reset's gate) was counted as this authorisation's gate.</li>
+<li>Typed <code>meta.depends_on</code> and the inverse <code>blocks</code> edge — <code>projects.programme_meta</code> maintains the <code>blocks</code> edges; a <code>needs</code> row over the inverse <code>blocks</code> edge is refused as a cycle.</li>
+<li><code>tranches.retire</code> read-back — <code>tranches.list</code> hides retired rows by default; <code>include_retired: true</code> is required for the read-back.</li>
+<li><code>benefits.unlink</code> gate — the destructive action needs an approved <code>benefits.unlink</code> gate for <code>benefit/&lt;link id&gt;/unlink</code> named in <code>approval_id</code>, and a destructive gate needs evidence (the request carries an explicit <code>evidence_waiver_reason</code>).</li>
+<li><code>benefits.link</code> unrecorded WBS node — reported blocked instead of refusing the run.</li>
+</ol>
+<h2 id="live-record-after-the-apply-verification-pass">Live record after the apply (verification pass)</h2>
+<ul>
+<li>tranches: 14 <code>planned</code> (0–13), 4 <code>retired</code> (14–17)</li>
+<li>80 projects carry <code>tranche</code>, <code>adm_phase</code>, typed <code>depends_on</code></li>
+<li>203 dependency edges (kind <code>blocks</code>, source <code>meta.depends_on</code>; the inverse of the plan's 203 <code>needs</code> edges)</li>
+<li>80 architecture contracts requested (tenant total 330 → 410)</li>
+<li>benefit links: 19 → 12 (17 unlinked, 10 created); 4 blocked on the WBS skeleton</li>
+<li>0 scope baselines recorded (80 blocked on charter gates / work_package cards)</li>
+<li>tranche 0: <code>planned</code> (authorisation blocked on the planned-genesis surface gap)</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/architecture/a4-apply-evidence.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

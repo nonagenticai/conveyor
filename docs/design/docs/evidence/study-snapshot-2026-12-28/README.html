@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Study snapshot — 2026-12-28 (design-pack-data bundle ecc8e60520) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/study-snapshot-2026-12-28/README.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="study-snapshot--2026-12-28-design-pack-data-bundle-ecc8e60520">Study snapshot — 2026-12-28 (design-pack-data bundle ecc8e60520)</h1>
+<p><code>figures.json</code> is the evidence behind every live figure in <code>docs/design/Program_Architecture_and_Benefits_Realization.md</code> §5 and the §7 realization sentence. It carries the measured values, the exact command, the transport, the bundle's manifest stamp and the sha256 of the four projection files (<code>programme.json</code>, <code>msp.json</code>, <code>architecture.json</code>, <code>artefacts.json</code>), each serialized as canonical JSON (sorted keys, compact separators, UTF-8, no trailing newline) before hashing.</p>
+<p>The raw snapshot is <strong>not</strong> committed: it is the whole tenant projection, far larger than the evidence it carries. The four hashes bind the installed projections; the figures are read from the installed <code>docs/design/data/snapshot.js</code>, whose four sections equal the projection files apart from each file's top-level <code>schema</code> and <code>generated_at</code> fields.</p>
+<p>This directory is the re-measure on the <strong>2026-12-27</strong> live record installed as design-pack-data bundle <strong>ecc8e60520</strong> (<code>generated_at</code> <strong>2026-12-27T08:55:44.640130+00:00</strong>, <code>git_sha</code> <strong>0233ef455da561b144e34d4ec137709d4d5d0cf8</strong>; bundle manifest <code>generated_at</code> 2026-12-27T08:55:44.640130+00:00 / <code>git_sha</code> 0233ef455da561b144e34d4ec137709d4d5d0cf8, migration <strong>331</strong> <code>tranche reopen</code>, tenant <code>nonagentic</code>). The bundle was built read-only from the live primary by <code>docs/design/scripts/publish-data.sh --data-only</code> on <code>main@0233ef455d</code> and its figures equal the served live record's (0 gaps). No database URL, host name or secret is recorded here, and there were no supplementary live reads (<code>supplementary_live_reads: null</code>).</p>
+<p>Re-measured 2026-12-28 on the same bundle after the build's ADR carry (see <code>docs/design/scripts/publish-standards.sh</code>): the branch adds <code>docs/decisions/0044-hierarchical-branch-merge-ci.md</code> and adopts ADR 0043, so the installed <code>artefacts.json</code> / <code>snapshot.js</code> carry the ADR 0044 governed-asset row and the refreshed ADR 0043 row (318 → 319 governed assets; the <code>artefacts.json</code> source hash is the post-carry projection).</p>
+<p>The record now carries:</p>
+<ul>
+<li><strong>2,261 documents</strong> (all published: 2,261 of 2,261); <strong>319 governed assets</strong> (318 from the bundle plus the carried ADR 0044 row).</li>
+<li><strong>18 live tranches (numbers 0–17): 14 planned, 4 retired</strong> (tranches 14–17 retired by the 2026-12-27 record reset; no tranche is authorised), with <strong>18 reviews (15 continue, 1 pause, 1 stop, 1 close)</strong>.</li>
+<li><strong>84 projects</strong> (0 closed / 79 active / 2 paused / 2 draft / 1 archived), against <strong>75 projects in the committed seed</strong>.</li>
+<li><strong>406 architecture contracts: 155 live, 170 superseded</strong> (170 delivery contracts, 129 statement-of-architecture-work, 101 statement-of-intent, 6 request-for-architecture), with <strong>174</strong> compliance reviews (104 live contracts without a compliance review).</li>
+<li><strong>13 benefit profiles</strong> (4 active, 5 realized, 4 draft), 12 benefits-map links, 35 measurements, 13 transitions; realization 5 <code>baselined</code> and 8 <code>realised</code>.</li>
+<li><strong>165 architecture iterations with 1,760 focus cells</strong>, <strong>4 benefit dependencies</strong>, <strong>9 plan bindings</strong>, <strong>8 approved strategy assets</strong>, the six approved plan kinds, and one published document in each of the four guide-paired plan categories.</li>
+<li>P0's definition set: all <strong>36</strong> declared outputs published, plus the <code>evidence</code> and <code>closure-review</code> closure outputs. <strong>5 streams, 90 cells, 18 tranches and 23 unassigned projects</strong>.</li>
+<li>ADM phase: a 12, b 1, c 1, g 58, preliminary 8, unset 4; programme stage: capability 25, definition 8, delivery 42, unset 9.</li>
+</ul>
+<p>Compared with the prior measure (<code>docs/evidence/study-snapshot-2026-12-26</code> on bundle d0281e071a0f, the 2026-12-25 record):</p>
+<ul>
+<li><code>artefacts.documents</code>: 2227 → 2261</li>
+<li><code>artefacts.documents_published</code>: 2227 → 2261</li>
+<li><code>artefacts.governed_assets</code>: 317 → 319 (318 from the bundle plus the carried ADR 0044 row)</li>
+<li><code>benefits.links</code>: 19 → 12</li>
+<li><code>contracts.kinds.delivery_contract</code>: 168 → 170</li>
+<li><code>contracts.kinds.statement_of_architecture_work</code>: 106 → 129</li>
+<li><code>contracts.kinds.statement_of_intent</code>: 41 → 101</li>
+<li><code>contracts.live</code>: 153 → 155</li>
+<li><code>contracts.live_without_compliance_review</code>: 101 → 104</li>
+<li><code>contracts.projects_without_live_contract</code>: 29 → 30 (adds <code>OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2</code>)</li>
+<li><code>contracts.superseded</code>: 167 → 170</li>
+<li><code>contracts.total</code>: 321 → 406</li>
+<li><code>projects.adm_phase</code>: A 12 / B 1 / C 1 / G 55 / Preliminary 8 / unset 6 → a 12 / b 1 / c 1 / g 58 / preliminary 8 / unset 4 (the keys are lowercased)</li>
+<li><code>projects.programme_stage.unset</code>: 8 → 9</li>
+<li><code>projects.status</code>: 10 closed / 68 active → 0 closed / 79 active (the 2026-12-27 record reset reopened the closed projects)</li>
+<li><code>projects.total</code>: 83 → 84</li>
+<li><code>streams.unassigned</code>: 22 → 23</li>
+<li><code>tranches.states</code>: 16 closed / 2 authorised → 14 planned / 4 retired</li>
+</ul>
+<h2 id="derivation">Derivation</h2>
+<p>The three re-measured sections are read from the snapshot's <code>architecture.iterations</code> (165 iterations / 1,760 focus cells), <code>msp.benefit_dependencies</code> (4) and <code>msp.plan_bindings</code> (9).</p>
+<p>Every figure is a count over the installed snapshot files; no count is typed from memory. <code>scripts/ci/check-study-freshness.py</code> implements exactly this table; its output against this evidence is the freshness verdict.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/study-snapshot-2026-12-28/README.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

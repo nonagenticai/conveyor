@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>T20 — Stakeholder map · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/t20/gov/artifact-stakeholder_map.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="t20--stakeholder-map">T20 — Stakeholder map</h1>
+<p>Action <code>architecture.artifacts_create</code> for project T20, type <code>stakeholder_map</code> (a/psa, matrix). Entries from docs/plans/T20/architecture-design.md; the act is delegated by the published standing delegation 01a1fb9f-ac2d-732d-b274-1079be3dd2b3.</p>
+<pre><code>== write: architecture.artifacts_create ==
+{
+  &quot;artifact_kind&quot;: &quot;matrix&quot;,
+  &quot;artifact_type_id&quot;: &quot;01a1f2c1-13ea-7764-afc8-4f6322e0ad3e&quot;,
+  &quot;artifact_version&quot;: 1,
+  &quot;author_id&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;change_initiative&quot;: &quot;&quot;,
+  &quot;contract_id&quot;: null,
+  &quot;document_id&quot;: null,
+  &quot;entries&quot;: [
+    {
+      &quot;artifact_id&quot;: &quot;01a25031-00d1-7a2b-8ad4-4703fd7156c5&quot;,
+      &quot;axis_a&quot;: &quot;Owner / sponsoring group&quot;,
+      &quot;axis_b&quot;: &quot;the command structure is auditable; a benefit names an accountable seat&quot;,
+      &quot;id&quot;: &quot;01a25031-011f-78b2-9168-11858b84b9e7&quot;,
+      &quot;position&quot;: 0,
+      &quot;value&quot;: {
+        &quot;engagement&quot;: &quot;approves the tranche; owner of D70\u2013D76&quot;,
+        &quot;influence&quot;: &quot;high&quot;,
+        &quot;interest&quot;: &quot;high&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25031-00d1-7a2b-8ad4-4703fd7156c5&quot;,
+      &quot;axis_a&quot;: &quot;Programme manager&quot;,
+      &quot;axis_b&quot;: &quot;every programme and project renders its chart from the one graph&quot;,
+      &quot;id&quot;: &quot;01a25031-013f-7179-8fb6-d8ae63db68fa&quot;,
+      &quot;position&quot;: 1,
+      &quot;value&quot;: {
+        &quot;engagement&quot;: &quot;reads positions.chart; assigns RACI letters&quot;,
+        &quot;influence&quot;: &quot;high&quot;,
+        &quot;interest&quot;: &quot;high&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25031-00d1-7a2b-8ad4-4703fd7156c5&quot;,
+      &quot;axis_a&quot;: &quot;Department / line seat holder&quot;,
+      &quot;axis_b&quot;: &quot;standing authority survives every project&quot;,
+      &quot;id&quot;: &quot;01a25031-015f-748b-b984-02c816b2073f&quot;,
+      &quot;position&quot;: 2,
+      &quot;value&quot;: {
+        &quot;engagement&quot;: &quot;holds line seats; grants and withholds&quot;,
+        &quot;influence&quot;: &quot;high&quot;,
+        &quot;interest&quot;: &quot;high&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25031-00d1-7a2b-8ad4-4703fd7156c5&quot;,
+      &quot;axis_a&quot;: &quot;Delivery seat / job binding&quot;,
+      &quot;axis_b&quot;: &quot;queue truth; escalation is bounded and computed&quot;,
+      &quot;id&quot;: &quot;01a25031-017e-7b01-8f17-aa193240409d&quot;,
+      &quot;position&quot;: 3,
+      &quot;value&quot;: {
+        &quot;engagement&quot;: &quot;reads the three queues; escalates up the chain&quot;,
+        &quot;influence&quot;: &quot;high&quot;,
+        &quot;interest&quot;: &quot;high&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25031-00d1-7a2b-8ad4-4703fd7156c5&quot;,
+      &quot;axis_a&quot;: &quot;Verification / security seat&quot;,
+      &quot;axis_b&quot;: &quot;R \u2260 A; the implementer cannot accept their own work&quot;,
+      &quot;id&quot;: &quot;01a25031-01ba-76be-a505-d8dc46a2ae23&quot;,
+      &quot;position&quot;: 4,
+      &quot;value&quot;: {
+        &quot;engagement&quot;: &quot;holds A or R as the subject requires&quot;,
+        &quot;influence&quot;: &quot;high&quot;,
+        &quot;interest&quot;: &quot;medium&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25031-00d1-7a2b-8ad4-4703fd7156c5&quot;,
+      &quot;axis_a&quot;: &quot;Benefit owner / BCM&quot;,
+      &quot;axis_b&quot;: &quot;the benefit resolves to an accountable seat, not a name&quot;,
+      &quot;id&quot;: &quot;01a25031-0202-7eaa-aa1a-a61e4a03f069&quot;,
+      &quot;position&quot;: 5,
+      &quot;value&quot;: {
+        &quot;engagement&quot;: &quot;reads benefits.accountable_seat&quot;,
+        &quot;influence&quot;: &quot;medium&quot;,
+        &quot;interest&quot;: &quot;high&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25031-00d1-7a2b-8ad4-4703fd7156c5&quot;,
+      &quot;axis_a&quot;: &quot;Implementer&quot;,
+      &quot;axis_b&quot;: &quot;excluded from the accepting A when the tenant has two or more humans&quot;,
+      &quot;id&quot;: &quot;01a25031-0264-72f4-a2df-8a7cde0a3504&quot;,
+      &quot;position&quot;: 6,
+      &quot;value&quot;: {
+        &quot;engagement&quot;: &quot;subject of the refusal; sole-holder exception&quot;,
+        &quot;influence&quot;: &quot;high&quot;,
+        &quot;interest&quot;: &quot;medium&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25031-00d1-7a2b-8ad4-4703fd7156c5&quot;,
+      &quot;axis_a&quot;: &quot;Console and walk user&quot;,
+      &quot;axis_b&quot;: &quot;honest empty, denied and refusal states&quot;,
+      &quot;id&quot;: &quot;01a25031-0309-73a1-a52a-caa134ce849f&quot;,
+      &quot;position&quot;: 7,
+      &quot;value&quot;: {
+        &quot;engagement&quot;: &quot;apps/web and walk destinations&quot;,
+        &quot;influence&quot;: &quot;medium&quot;,
+        &quot;interest&quot;: &quot;medium&quot;
+      },
+      &quot;version&quot;: 1
+    },
+    {
+      &quot;artifact_id&quot;: &quot;01a25031-00d1-7a2b-8ad4-4703fd7156c5&quot;,
+      &quot;axis_a&quot;: &quot;Architecture Board&quot;,
+      &quot;axis_b&quot;: &quot;the set is reviewed; approval is not claimed here&quot;,
+      &quot;id&quot;: &quot;01a25031-0329-720c-b579-97bebb4ec579&quot;,
+      &quot;position&quot;: 8,
+      &quot;value&quot;: {
+        &quot;engagement&quot;: &quot;reviews this document&quot;,
+        &quot;influence&quot;: &quot;high&quot;,
+        &quot;interest&quot;: &quot;low&quot;
+      },
+      &quot;version&quot;: 1
+    }
+  ],
+  &quot;id&quot;: &quot;01a25031-00d1-7a2b-8ad4-4703fd7156c5&quot;,
+  &quot;meta&quot;: {},
+  &quot;phase_code&quot;: &quot;a&quot;,
+  &quot;plateau&quot;: &quot;psa&quot;,
+  &quot;project_id&quot;: &quot;01a249bc-6380-7de8-bf09-8367397aa880&quot;,
+  &quot;purpose&quot;: &quot;Who holds an interest in the command structure and how they are engaged.&quot;,
+  &quot;reviewed_at&quot;: null,
+  &quot;reviewer_id&quot;: null,
+  &quot;scope&quot;: &quot;\u00a7A3 of the T20 architecture design.&quot;,
+  &quot;stakeholders&quot;: [],
+  &quot;status&quot;: &quot;draft&quot;,
+  &quot;superseded_by_id&quot;: null,
+  &quot;supersedes_id&quot;: null,
+  &quot;title&quot;: &quot;T20 \u2014 Stakeholder map&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: architecture.artifacts_get ==
+{
+  &quot;artifact_kind&quot;: &quot;matrix&quot;,
+  &quot;artifact_type_id&quot;: &quot;01a1f2c1-13ea-7764-afc8-4f6322e0ad3e&quot;,
+  &quot;artifact_version&quot;: 1,
+  &quot;author_id&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;change_initiative&quot;: &quot;&quot;,
+  &quot;contract_id&quot;: null,
+  &quot;document_id&quot;: null,
+  &quot;id&quot;: &quot;01a25031-00d1-7a2b-8ad4-4703fd7156c5&quot;,
+  &quot;meta&quot;: {},
+  &quot;phase_code&quot;: &quot;a&quot;,
+  &quot;plateau&quot;: &quot;psa&quot;,
+  &quot;project_id&quot;: &quot;01a249bc-6380-7de8-bf09-8367397aa880&quot;,
+  &quot;purpose&quot;: &quot;Who holds an interest in the command structure and how they are engaged.&quot;,
+  &quot;reviewed_at&quot;: null,
+  &quot;reviewer_id&quot;: null,
+  &quot;scope&quot;: &quot;\u00a7A3 of the T20 architecture design.&quot;,
+  &quot;stakeholders&quot;: [],
+  &quot;status&quot;: &quot;draft&quot;,
+  &quot;superseded_by_id&quot;: null,
+  &quot;supersedes_id&quot;: null,
+  &quot;title&quot;: &quot;T20 \u2014 Stakeholder map&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/t20/gov/artifact-stakeholder_map.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

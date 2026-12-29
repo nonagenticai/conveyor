@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-MODEL — Definition of Ready · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-MODEL/definition-of-ready.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-model--definition-of-ready">ARCH-MODEL — Definition of Ready</h1>
+<p>INVEST per work package (the three A3 re-baseline anchors #3868, #3869, #3870), each with evidence read from <code>docs/plans/architecture/a3-remediation-plan.json</code>, the anchor issue bodies (read 2026-12-28) and <code>acceptance/programme/ARCH-MODEL.toml</code>.</p>
+<h2 id="project-level-readiness">Project-level readiness</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>Capability-level delivery of C-18; owns no application-service, component, interface or data subject (contract body <code>boundary</code>).</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>The outcome is the six acceptance scenarios; internal implementation is settled at delivery.</td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>Delivers C-18 Strategy and motivation modelling under RQ-04 and RQ-12 (<code>a2-trace-matrix.json</code>).</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>A3 plan names 3 work packages with outputs, requirements and scenario ids; harnesses exist for all six scenarios.</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>Three work packages: #3868 (contract and scope baseline), #3869 (RQ-04 trace links), #3870 (RQ-12 strategy claim evidence).</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>Six <code>@verify</code> scenarios ARCHMODEL.1–6 bound to <code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code>; receipt at HEAD.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="per-work-package">Per work package</h2>
+<table>
+<thead>
+<tr>
+<th>Criterion</th>
+<th>#3868 (d0cac381)</th>
+<th>#3869 (37224e68)</th>
+<th>#3870 (14c49271)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Independent</td>
+<td>no <code>needs</code> prerequisite in the A3 plan</td>
+<td>no <code>needs</code> prerequisite</td>
+<td>no <code>needs</code> prerequisite</td>
+</tr>
+<tr>
+<td>Negotiable</td>
+<td>outcome: contract and scope baseline; output <code>ARCH-MODEL:architecture-design</code></td>
+<td>outcome: Requirements Catalog types and trace links; output <code>ARCH-MODEL:project-brief</code></td>
+<td>outcome: Strategy claim evidence and person approval (M8); output <code>ARCH-MODEL:inception-analysis</code></td>
+</tr>
+<tr>
+<td>Valuable</td>
+<td>requirement RQ-04; capability C-18</td>
+<td>requirement RQ-04</td>
+<td>requirement RQ-12</td>
+</tr>
+<tr>
+<td>Estimable</td>
+<td>scenarios and outputs recorded in the A3 plan</td>
+<td>same</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Small</td>
+<td>one work package = one PR (branch <code>wp/ARCH-MODEL-d0cac381-architecture-contract-and-scope-baseline</code>)</td>
+<td>one PR (branch <code>wp/ARCH-MODEL-37224e68-requirements-catalog-types-and-trace-links-rq-04</code>)</td>
+<td>one PR (branch <code>wp/ARCH-MODEL-14c49271-strategy-claim-evidence-and-person-approval-m8-r</code>)</td>
+</tr>
+<tr>
+<td>Testable</td>
+<td>the four delivery artefacts live on the PR body; <code>@verify</code> tags bind to tagged tests at the PR head</td>
+<td>same</td>
+<td>same</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-is-not-ready">What is not ready</h2>
+<ul>
+<li>The anchor issues are <strong>OPEN</strong> and carry no acceptance receipt of their own; the A3 status of each work package is <code>open</code>.</li>
+<li>No approved scope baseline exists (<code>baselines.list</code> → <code>items: []</code>); the anchor bodies state a PR is admitted only when the project is in the authorised active tranche with an accepted scope baseline and every <code>needs</code> prerequisite is accepted.</li>
+<li>The live WBS nodes (P4.M1.1 … P4.M3.3, all <code>open</code>) are not accepted; their milestone acceptance criteria read <code>met: false</code>.</li>
+</ul>
+<h2 id="links">Links</h2>
+<ul>
+<li>Manifest: <code>acceptance/programme/ARCH-MODEL.toml</code></li>
+<li>A3 plan: <code>docs/plans/architecture/a3-remediation-plan.json</code></li>
+<li>Stories: <code>docs/plans/ARCH-MODEL/user-stories.md</code></li>
+<li>Criteria: <code>docs/plans/ARCH-MODEL/acceptance-criteria.md</code></li>
+<li>Done: <code>docs/plans/ARCH-MODEL/definition-of-done.md</code></li>
+<li>Anchors: #3868, #3869, #3870</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-MODEL/definition-of-ready.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>BLOG-PROGRAMME — the conveyor-native blog programme — Closure review · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/BLOG-PROGRAMME/closure-review.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="blog-programme--the-conveyor-native-blog-programme--closure-review">BLOG-PROGRAMME — the conveyor-native blog programme — Closure review</h1>
+<p>Completed from the live record snapshot read on 2026-12-28 (<code>docs/design/data/manifest.json</code> git_sha <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>) and the committed acceptance receipt. No gate, approval or verdict is asserted that the record does not carry.</p>
+<h2 id="project-state">Project state</h2>
+<table>
+<thead>
+<tr>
+<th>Fact</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Live project record</td>
+<td><code>development_projects</code> <code>01a24d28-ff17-713e-9270-5e00b83ee86a</code> — key <code>BLOG-PROGRAMME</code>, status <code>draft</code>, version 6, ADM phase g, tranche 0, <code>measured_status</code> proposed</td>
+</tr>
+<tr>
+<td>Plan</td>
+<td><code>docs/plans/blog/00-INDEX.md</code> (<code>plan_status</code> active); re-baseline <code>docs/plans/architecture/a3-remediation-plan.json</code></td>
+</tr>
+<tr>
+<td>Architecture contract</td>
+<td>draft <code>statement_of_intent</code> <code>01a2b65a-f579-7d31-a18e-c11e47c4026d</code>, phase g, v1, unapproved</td>
+</tr>
+<tr>
+<td>Typed artefacts</td>
+<td>29 diagram rows (14 approved, 15 superseded) across phases a, b, c, e</td>
+</tr>
+<tr>
+<td>Compliance reviews</td>
+<td>0 (<code>architecture.reviews_list</code>)</td>
+</tr>
+<tr>
+<td>Baselines</td>
+<td>0 (<code>baselines.list</code>; <code>pm.get</code> <code>baselines: []</code>)</td>
+</tr>
+<tr>
+<td>WBS</td>
+<td>11 live nodes (9 phase, 2 milestone), all open</td>
+</tr>
+<tr>
+<td>Gate</td>
+<td><code>python3 scripts/verify-project.py --project BLOG-PROGRAMME</code>: 13 checks, 6 failures, 0 paperwork findings</td>
+</tr>
+</tbody>
+</table>
+<h2 id="gates-met-and-not-met">Gates met and not met</h2>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Acceptance manifest</td>
+<td><strong>met</strong></td>
+<td><code>acceptance/programme/BLOG-PROGRAMME.toml</code> (13 checks, 7 scenarios, 22 scope rows)</td>
+</tr>
+<tr>
+<td>Acceptance scenarios</td>
+<td><strong>met (receipt)</strong></td>
+<td>7/7 passed, exit 0, <code>docs/evidence/rework/BLOG-PROGRAMME/scenario-runs.json</code>; proof harness 7/7 ok at HEAD</td>
+</tr>
+<tr>
+<td>Capability gate</td>
+<td><strong>met</strong></td>
+<td><code>BLOG-PROGRAMME-capability-gate</code> PASS (<code>scripts/check-blog-programme-gate.py --self-test</code>)</td>
+</tr>
+<tr>
+<td>Closure package</td>
+<td><strong>met (draft)</strong></td>
+<td><code>docs/plans/BLOG-PROGRAMME/</code> 16 documents covering the 18 declared outputs</td>
+</tr>
+<tr>
+<td>Waivers, PI cadence, product findings</td>
+<td><strong>met</strong></td>
+<td><code>BLOG-PROGRAMME-waivers</code>, <code>BLOG-PROGRAMME-pi-cadence</code>, <code>BLOG-PROGRAMME-product</code> PASS</td>
+</tr>
+<tr>
+<td>Artefact standard, rework</td>
+<td><strong>met</strong></td>
+<td><code>BLOG-PROGRAMME-artefact-standard</code>, <code>BLOG-PROGRAMME-rework</code> PASS</td>
+</tr>
+<tr>
+<td>Approved scope baseline</td>
+<td><strong>NOT met</strong></td>
+<td><code>BLOG-PROGRAMME-baseline</code> FAIL — no project baseline</td>
+</tr>
+<tr>
+<td>Approved delivery contract</td>
+<td><strong>NOT met</strong></td>
+<td><code>BLOG-PROGRAMME-contract</code> FAIL — only the draft <code>statement_of_intent</code> exists</td>
+</tr>
+<tr>
+<td>Phase-G compliance review</td>
+<td><strong>NOT met</strong></td>
+<td><code>BLOG-PROGRAMME-review</code> FAIL — 0 reviews</td>
+</tr>
+<tr>
+<td>WBS accepted</td>
+<td><strong>NOT met</strong></td>
+<td>11 live nodes open; the A3 work packages are the T0 anchors below</td>
+</tr>
+<tr>
+<td>WSJF inputs</td>
+<td><strong>NOT met</strong></td>
+<td><code>BLOG-PROGRAMME-wsjf</code> FAIL — 11 nodes with zero value inputs</td>
+</tr>
+<tr>
+<td>Demo credit</td>
+<td><strong>NOT met</strong></td>
+<td><code>BLOG-PROGRAMME-demo-credits</code> FAIL — no accepted deliverable</td>
+</tr>
+<tr>
+<td>Scope coverage</td>
+<td><strong>NOT met</strong></td>
+<td><code>BLOG-PROGRAMME-scope-coverage</code> FAIL — no approved frozen scope baseline on the live record</td>
+</tr>
+<tr>
+<td>Output commit provenance (P2)</td>
+<td><strong>NOT met</strong></td>
+<td><code>p2-provenance-gap.json</code> state OPEN, owned by #2918</td>
+</tr>
+</tbody>
+</table>
+<h2 id="open-items">Open items</h2>
+<ul>
+<li><strong>#3879</strong> — WP0 architecture contract and scope baseline (<code>wp:14dd8deb-0164-57fe-9386-81ba4cd792a3</code>), OPEN.</li>
+<li><strong>#3880</strong> — WP1 Video/render deferred (CON-01) (<code>wp:e2bf70f1-0b45-55ea-8d0b-d5a8a4d5dd3f</code>), OPEN.</li>
+<li><strong>#3881</strong> — WP2 Every model call ledgered and budgeted (RQ-08) (<code>wp:f1c8094c-a9c8-5220-86ba-12cfd4d057eb</code>), OPEN.</li>
+<li><strong>#3882</strong> — WP3 Campaign is a regular MSP programme with SAFe projects (RQ-13) (<code>wp:15a7ec2d-ac73-5925-bc0b-34ef82b96281</code>), OPEN.</li>
+<li>Live WBS nodes all open: 9 phases and the Wave B / Wave D milestones.</li>
+<li>P2 output commit provenance OPEN, owned by #2918.</li>
+</ul>
+<h2 id="recommendation">Recommendation</h2>
+<p><strong>Do not close.</strong> The live project row stays <code>draft</code>. The first acts are #3879 (approve the scope baseline and the architecture contract), then the Phase-G compliance review, the WSJF inputs and a fresh scenario-run receipt at the merge SHA.</p>
+<h2 id="sign-off">Sign-off</h2>
+<p>Roles only; no signature is manufactured here.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Decision</th>
+<th>Date</th>
+<th>Reference</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>programme-manager (preparer)</td>
+<td>prepared this review; does not approve</td>
+<td>2026-12-28</td>
+<td>this document</td>
+</tr>
+<tr>
+<td>Architecture Board (reviewer)</td>
+<td>not recorded</td>
+<td>—</td>
+<td>board <code>BLOG-PROGRAMME</code></td>
+</tr>
+<tr>
+<td>SRO</td>
+<td>not recorded</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h2 id="links">Links</h2>
+<ul>
+<li>Artefact register: <code>docs/plans/BLOG-PROGRAMME/artifact-register.md</code></li>
+<li>Evidence: <code>docs/plans/BLOG-PROGRAMME/evidence.md</code>; receipt <code>docs/evidence/rework/BLOG-PROGRAMME/scenario-runs.json</code></li>
+<li>Acceptance manifest: <code>acceptance/programme/BLOG-PROGRAMME.toml</code></li>
+<li>Plan: <code>docs/plans/architecture/a3-remediation-plan.json</code></li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/BLOG-PROGRAMME/closure-review.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

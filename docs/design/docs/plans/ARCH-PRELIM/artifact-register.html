@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-PRELIM — artefact register · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-PRELIM/artifact-register.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-prelim--artefact-register">ARCH-PRELIM — artefact register</h1>
+<p>The catalogue of the ARCH-PRELIM project set. Live facts read back 2026-12-28 via <code>conveyor-ctl</code> against project <code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code> (key <code>ARCH-PRELIM</code>, <code>active</code>, version 4, tranche 0, ADM phase <code>preliminary</code>). No approval, review or baseline is asserted where the live record returns none.</p>
+<h2 id="1-the-18-declared-outputs-a3-plan-declared_outputs">1. The 18 declared outputs (A3 plan; <code>declared_outputs</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Output</th>
+<th>Pack document</th>
+<th>Live record</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>project-brief</td>
+<td><code>docs/plans/ARCH-PRELIM/project-brief.md</code></td>
+<td>pack draft; no separate live row read</td>
+</tr>
+<tr>
+<td>2</td>
+<td>inception-analysis</td>
+<td><code>docs/plans/ARCH-PRELIM/inception-analysis.md</code></td>
+<td>pack draft</td>
+</tr>
+<tr>
+<td>3</td>
+<td>architecture-analysis</td>
+<td><code>docs/plans/ARCH-PRELIM/architecture-analysis.md</code></td>
+<td>pack draft</td>
+</tr>
+<tr>
+<td>4</td>
+<td>architecture-design</td>
+<td><code>docs/plans/ARCH-PRELIM/architecture-design.md</code></td>
+<td>pack draft</td>
+</tr>
+<tr>
+<td>5</td>
+<td>architecture-artifact</td>
+<td><code>docs/plans/ARCH-PRELIM/artifact-register.md</code> §2</td>
+<td>20 live approved <code>architecture_artifact</code> rows</td>
+</tr>
+<tr>
+<td>6</td>
+<td>statement-of-architecture-work</td>
+<td><code>docs/plans/ARCH-PRELIM/statement-of-architecture-work.md</code></td>
+<td>live contract <code>01a2ab51-01d4-7076-9b2f-655f40470ccb</code>; draft <code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td>delivery-contract</td>
+<td><code>docs/plans/ARCH-PRELIM/delivery-contract.md</code></td>
+<td>live contract <code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>compliance-review</td>
+<td><code>docs/plans/ARCH-PRELIM/compliance-review.md</code></td>
+<td>none recorded: <code>architecture.reviews_list</code> <code>items: []</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td>project-wbs</td>
+<td><code>docs/plans/ARCH-PRELIM/project-wbs-baseline-registers.md</code> §1</td>
+<td>17 live WBS nodes, all <code>open</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td>project-baseline</td>
+<td><code>docs/plans/ARCH-PRELIM/project-wbs-baseline-registers.md</code> §2</td>
+<td>none approved: <code>baselines.list</code> <code>items: []</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td>project-registers</td>
+<td><code>docs/plans/ARCH-PRELIM/project-wbs-baseline-registers.md</code> §3</td>
+<td>pack draft</td>
+</tr>
+<tr>
+<td>12</td>
+<td>change-control</td>
+<td><code>docs/plans/ARCH-PRELIM/change-control.md</code></td>
+<td>pack draft; no change row read back</td>
+</tr>
+<tr>
+<td>13</td>
+<td>user-stories</td>
+<td><code>docs/plans/ARCH-PRELIM/user-stories.md</code></td>
+<td>pack draft</td>
+</tr>
+<tr>
+<td>14</td>
+<td>acceptance-criteria</td>
+<td><code>docs/plans/ARCH-PRELIM/acceptance-criteria.md</code></td>
+<td>manifest <code>acceptance/programme/ARCH-PRELIM.toml</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td>definition-of-ready</td>
+<td><code>docs/plans/ARCH-PRELIM/definition-of-ready.md</code></td>
+<td>pack draft</td>
+</tr>
+<tr>
+<td>16</td>
+<td>definition-of-done</td>
+<td><code>docs/plans/ARCH-PRELIM/definition-of-done.md</code></td>
+<td>receipt <code>docs/evidence/rework/ARCH-PRELIM/scenario-runs.json</code></td>
+</tr>
+<tr>
+<td>17</td>
+<td>evidence</td>
+<td><code>docs/plans/ARCH-PRELIM/evidence.md</code></td>
+<td>receipt <code>docs/evidence/rework/ARCH-PRELIM/scenario-runs.json</code></td>
+</tr>
+<tr>
+<td>18</td>
+<td>closure-review</td>
+<td><code>docs/plans/ARCH-PRELIM/closure-review.md</code></td>
+<td>pack draft</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-approved-architecture-artefacts-20-rows-architectureartifacts_list">2. Approved architecture artefacts (20 rows, <code>architecture.artifacts_list</code>)</h2>
+<p>All rows: <code>status: approved</code>, <code>model_binding: unbacked</code>, <code>contract_id: null</code>, author <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>, reviewer <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, reviewed 2026-12-25.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Kind</th>
+<th>Phase / plateau</th>
+<th>Title</th>
+<th>Document</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a2ab4f-dcd9-712e-bf96-f5c8081c557e</code></td>
+<td>catalog</td>
+<td>preliminary / psa</td>
+<td>Architecture Capability Project Plan</td>
+<td><code>01a2ab4f-bf2f-7333-8ca3-c01eaedd2438</code></td>
+</tr>
+<tr>
+<td><code>01a2ab4f-77c6-7737-83b5-e69d32ca3fdf</code></td>
+<td>catalog</td>
+<td>preliminary / psa</td>
+<td>Terminology Register</td>
+<td><code>01a2ab4f-5a65-70ab-83f3-c6f7c8e7b6bc</code></td>
+</tr>
+<tr>
+<td><code>01a2ab48-722a-78f9-9601-96cd797ca678</code></td>
+<td>matrix</td>
+<td>a / psa</td>
+<td>Stakeholder Map</td>
+<td><code>01a2ab48-5598-7566-ad1a-577c1adc8059</code></td>
+</tr>
+<tr>
+<td><code>01a2ab49-0051-72ed-a6dd-17a48a29f940</code></td>
+<td>catalog</td>
+<td>a / psa</td>
+<td>Driver/Goal/Objective Catalog</td>
+<td><code>01a2ab48-e7c1-77de-aba3-3da3721f74e8</code></td>
+</tr>
+<tr>
+<td><code>01a2ab49-6a00-7f74-b287-49bf46027cc4</code></td>
+<td>catalog</td>
+<td>a / psa</td>
+<td>Requirements Catalog</td>
+<td><code>01a2ab49-4ace-74f5-86f7-70d338aa66d2</code></td>
+</tr>
+<tr>
+<td><code>01a2ab49-dfb9-78f1-9b20-342d237d8dfe</code></td>
+<td>diagram</td>
+<td>a / psa</td>
+<td>Solution Concept Diagram</td>
+<td><code>01a2ab49-c37d-705f-8781-626dee1146dc</code></td>
+</tr>
+<tr>
+<td><code>01a2ab4b-d1d0-79d7-8b71-2a400a492a33</code></td>
+<td>matrix</td>
+<td>d / hld</td>
+<td>Application/Technology Matrix</td>
+<td><code>01a2ab4b-c107-716d-b099-5617aac9d2a6</code></td>
+</tr>
+<tr>
+<td><code>01a2ab4c-131f-746f-923f-83bc679c5327</code></td>
+<td>matrix</td>
+<td>d / hld</td>
+<td>System/Technology Matrix</td>
+<td><code>01a2ab4c-022d-75bd-b636-e9d5ca4bfb91</code></td>
+</tr>
+<tr>
+<td><code>01a2ab4c-58d5-77a9-870c-d1754e422362</code></td>
+<td>catalog</td>
+<td>d / hld</td>
+<td>Technology Portfolio Catalog</td>
+<td><code>01a2ab4c-4764-76a4-b72b-6a17a22eacbb</code></td>
+</tr>
+<tr>
+<td><code>01a2ab4c-9ce5-7501-9dc7-897e0bf13680</code></td>
+<td>catalog</td>
+<td>d / hld</td>
+<td>Technology Standards Catalog</td>
+<td><code>01a2ab4c-8bf7-76ea-a875-bf21f99fd563</code></td>
+</tr>
+<tr>
+<td><code>01a2ac6c-0ee0-78f0-a178-58a43f4d13cd</code></td>
+<td>diagram</td>
+<td>d / hld</td>
+<td>Phase D environments and locations</td>
+<td><code>01a2ac6b-fcd9-743c-8de4-ee325a958c3f</code></td>
+</tr>
+<tr>
+<td><code>01a2ac6c-5217-7870-8f5d-ec2eeae7a64b</code></td>
+<td>diagram</td>
+<td>d / hld</td>
+<td>Phase D platform decomposition (technology baseline)</td>
+<td><code>01a2ac6c-40b7-76cb-8979-198bbd058442</code></td>
+</tr>
+<tr>
+<td><code>01a2ac6c-9272-714d-8e8b-49b97dd226cc</code></td>
+<td>diagram</td>
+<td>d / hld</td>
+<td>Phase D processing (technology functions and processes)</td>
+<td><code>01a2ac6c-8185-7077-aed3-acac46fc8261</code></td>
+</tr>
+<tr>
+<td><code>01a2ab4c-f046-7276-a7c7-9e0350c18c68</code></td>
+<td>diagram</td>
+<td>e / hld</td>
+<td>Benefits Diagram</td>
+<td><code>01a2ab4c-d949-7592-aed8-a41ffdd29fbd</code></td>
+</tr>
+<tr>
+<td><code>01a2ab4d-41ce-7ada-9824-ba3718df6bda</code></td>
+<td>catalog</td>
+<td>e / hld</td>
+<td>Candidate Solutions Catalog</td>
+<td><code>01a2ab4d-294d-75fb-a342-6ed4f04960e7</code></td>
+</tr>
+<tr>
+<td><code>01a2ab4d-8e52-7836-8c18-77ab782fcaf2</code></td>
+<td>matrix</td>
+<td>e / hld</td>
+<td>Gap Analysis Matrix</td>
+<td><code>01a2ab4d-7ca0-7302-8d13-f365bc3aed2c</code></td>
+</tr>
+<tr>
+<td><code>01a2ab4d-d865-7944-8574-45eb78f6a1df</code></td>
+<td>diagram</td>
+<td>e / hld</td>
+<td>Project Context Diagram</td>
+<td><code>01a2ab4d-c690-7605-a23a-69c4be89dbb5</code></td>
+</tr>
+<tr>
+<td><code>01a2ab4e-773b-7c68-970f-885fc0b80070</code></td>
+<td>catalog</td>
+<td>g / hld</td>
+<td>Phase-G Compliance Review</td>
+<td><code>01a2ab4e-6579-75f7-aafa-95b1e410d821</code></td>
+</tr>
+<tr>
+<td><code>01a2ab4e-ca55-7c3d-88f3-2045807704bb</code></td>
+<td>catalog</td>
+<td>h / hld</td>
+<td>Architecture Change Request CHG-01: compliance-review coverage</td>
+<td><code>01a2ab4e-b132-70cc-a16e-b16e8fca1054</code></td>
+</tr>
+<tr>
+<td><code>01a2ab4f-142f-70b8-a3db-afed675fe503</code></td>
+<td>catalog</td>
+<td>h / hld</td>
+<td>Architecture Requirements for CHG-01</td>
+<td><code>01a2ab4f-0204-7350-9245-1b9f048f2095</code></td>
+</tr>
+</tbody>
+</table>
+<p>Companion model manifest: <code>docs/architecture/arch-prelim/manifest.json</code> (<code>model-artefacts/v1</code>, order 61; 3 models, 6 artefacts).</p>
+<h2 id="3-architecture-contracts-5-rows-architecturecontracts_list">3. Architecture contracts (5 rows, <code>architecture.contracts_list</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Kind</th>
+<th>Status</th>
+<th>Phase</th>
+<th>Version</th>
+<th>Approval</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>01a2ab51-01d4-7076-9b2f-655f40470ccb</code></td>
+<td>statement_of_architecture_work</td>
+<td>live</td>
+<td>a</td>
+<td>2</td>
+<td><code>01a2ab51-1bfd-7066-8479-e257f7747be4</code></td>
+</tr>
+<tr>
+<td><code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code></td>
+<td>delivery_contract</td>
+<td>live</td>
+<td>f</td>
+<td>2</td>
+<td><code>01a2b151-ce88-7987-b7f9-120a99927ae0</code></td>
+</tr>
+<tr>
+<td><code>01a2b151-f44d-7651-89b1-40d4f87680e6</code></td>
+<td>statement_of_intent</td>
+<td>live</td>
+<td>g</td>
+<td>2</td>
+<td><code>01a2b152-01f1-70e6-8c53-2c4032023e14</code></td>
+</tr>
+<tr>
+<td><code>01a2ab51-3d24-73b6-9fc9-53b2367a08f4</code></td>
+<td>request_for_architecture</td>
+<td>live</td>
+<td>h</td>
+<td>2</td>
+<td><code>01a2ab51-54af-74a8-b352-8452e144104f</code></td>
+</tr>
+<tr>
+<td><code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code></td>
+<td>statement_of_architecture_work</td>
+<td>draft</td>
+<td>preliminary</td>
+<td>1</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p>All five are requested by <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>; the four live rows are approved by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>, distinct from the requester.</p>
+<h2 id="4-not-recorded">4. Not recorded</h2>
+<p>No <code>architecture_compliance_review</code> row (<code>architecture.reviews_list</code> <code>items: []</code>); no baseline (<code>baselines.list</code> <code>items: []</code>); no charter asset or gate (<code>pm.get</code>). The <code>compliance_gate</code> in the draft contract <code>01a2b65a-…</code> body reads <code>status: pending-baseline (A4)</code>.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-PRELIM/artifact-register.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

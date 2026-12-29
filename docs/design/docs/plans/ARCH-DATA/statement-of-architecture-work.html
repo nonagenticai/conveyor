@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>ARCH-DATA — Statement of Architecture Work · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/ARCH-DATA/statement-of-architecture-work.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="arch-data--statement-of-architecture-work">ARCH-DATA — Statement of Architecture Work</h1>
+<blockquote>
+<p><strong>Prepared, not approved.</strong> The live <code>architecture_contract</code> row <code>01a2b65a-92f6-77ab-ab49-c9a7f39eaacb</code> (<code>kind: statement_of_architecture_work</code>, version 1, <code>status: draft</code>, <code>approval_id: null</code>, <code>phase_code: c</code>, <code>review_date: 2027-01-15</code>) exists for this project. The Board decision and distinct-approver approval are <strong>to record</strong>; this document claims none.</p>
+</blockquote>
+<h2 id="assignment">Assignment</h2>
+<p>The Architecture Board assigns ARCH-DATA — "Capability catalogue, data truth &amp; portfolio" — to deliver the <strong>C-22 Data architecture and ownership</strong> capability at ADM phase c / plateau hld for requirements <strong>CON-05, CON-07, RQ-10, RQ-14</strong> (live project row <code>01a29282-637c-76e6-8ce2-c2f8c39a71f4</code>, status <code>active</code>, version 4, tranche 0, <code>measured_status: proposed</code>). The assignment authorises the architecture work of the A3 re-baselined plan (<code>docs/plans/architecture/a3-remediation-plan.json</code>, disposition <code>re-baselined</code>) and the plan of record <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code>.</p>
+<p>The live contract's <code>purpose</code> reads: "ARCH-DATA — Capability catalogue, data truth &amp; portfolio — delivers the Data architecture and ownership capability (C-22); gate: not recorded in seed". Its <code>scope</code> is "capability-level delivery of C-22 (Data architecture and ownership); owns no application-service, component, interface or data subject".</p>
+<h2 id="scope">Scope</h2>
+<p><strong>In:</strong> the full-scope data architecture review and roadmap; the capability catalogue and 9→7 domain vocabulary; the database-is-the-truth refactor; strategy/campaign join anchors and strict <code>campaign.create</code>; retirement of <code>business_capability</code>; tenant provisioning (tenant, first user, one-time licence token); governance rows and coverage read model; structural tenant isolation; the mandatory Phase-C <code>data_entity_catalog</code>.</p>
+<p><strong>Out, deliberately:</strong> application-service, component, interface and data-subject ownership; a second store; replacement of the record database; private infrastructure changes.</p>
+<h2 id="mandatory-artefacts">Mandatory artefacts</h2>
+<p>The A3 contract profile records <code>mandatory_artefacts: ["data_entity_catalog"]</code> at c/hld and <code>compliance_gate: {artefact: compliance_review, gate: null, phase: g, status: "pending-baseline (A4)"}</code>. The live approved catalog row is <code>01a2ab4b-8eed-7063-910e-c3a939ed7148</code>; the three approved diagrams are <code>01a2ab4b-27c4-7afa-960a-12ba0952b854</code>, <code>01a2ab4a-be73-7b34-a93d-b22f40e467ea</code> and <code>01a2ab4a-5699-7fa4-8dfc-f8917ac20810</code>.</p>
+<h2 id="responsibilities">Responsibilities</h2>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Architecture Board</td>
+<td>reviews this statement; approves the contract through a distinct approver; records the Phase-G compliance level — <strong>to record</strong></td>
+</tr>
+<tr>
+<td>programme-architect</td>
+<td>owns the architecture set, the register and the contract; never signs its own contract</td>
+</tr>
+<tr>
+<td>programme-manager</td>
+<td>owns the WBS, baseline, registers, issue queue and closure review</td>
+</tr>
+<tr>
+<td>PMO lead</td>
+<td>owns change control and the project registers</td>
+</tr>
+<tr>
+<td>business-analyst</td>
+<td>owns the brief, inception and the BDD set</td>
+</tr>
+<tr>
+<td>data owners and stewards</td>
+<td>own the catalogue, classification and retention rows</td>
+</tr>
+</tbody>
+</table>
+<p>Separation of duties holds: the role that builds a gate's subject never certifies it.</p>
+<h2 id="architecture-orientation">Architecture orientation</h2>
+<p>Phase C / HLD: the data entity/data component catalogue, the conceptual, logical and dissemination data views, the governance rows, and the structural tenancy boundary. The Phase-G compliance review reads the delivery contract once it is live; no review exists today (<code>architecture.reviews_list</code> returns <code>items: []</code>).</p>
+<h2 id="open-acts">Open acts</h2>
+<ul>
+<li>Board approval of contract <code>01a2b65a-92f6-77ab-ab49-c9a7f39eaacb</code> (currently <code>draft</code>, <code>approval_id: null</code>).</li>
+<li>A live delivery contract (none exists).</li>
+<li>The approved scope baseline (<code>baselines: []</code>; <code>charter_asset_id: null</code>; <code>gates: []</code>).</li>
+<li>Acceptance of the five work packages tracked as #3863–#3867.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/ARCH-DATA/statement-of-architecture-work.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

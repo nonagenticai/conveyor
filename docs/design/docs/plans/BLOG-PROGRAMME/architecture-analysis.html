@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>BLOG-PROGRAMME — the conveyor-native blog programme — Architecture analysis · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/BLOG-PROGRAMME/architecture-analysis.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="blog-programme--the-conveyor-native-blog-programme--architecture-analysis">BLOG-PROGRAMME — the conveyor-native blog programme — Architecture analysis</h1>
+<h2 id="capability-and-boundary">Capability and boundary</h2>
+<p>The project delivers <strong>C-10 Marketing</strong> and owns the application service <strong>AS-32 Blog</strong> (<code>docs/plans/architecture/services/AS-32-blog.md</code>), layer application, business service BS-10, providers <code>apps/server</code> (R-A01) and <code>crates/actions</code> (R-A05). The A3 plan records the boundary as "owns AS-32", canonical component <code>AS-32</code>, canonical interfaces none.</p>
+<h2 id="architecture-contract-a3-plan">Architecture contract (A3 plan)</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ADM phase / plateau</td>
+<td>g / hld (proposed default; delivery project governed at ADM Phase G)</td>
+</tr>
+<tr>
+<td>Mandatory artefacts</td>
+<td><code>compliance_review</code></td>
+</tr>
+<tr>
+<td>Compliance gate</td>
+<td>phase g, artefact <code>compliance_review</code>, status <code>pending-baseline (A4)</code></td>
+</tr>
+<tr>
+<td>Requirements</td>
+<td>CON-01, RQ-08, RQ-13</td>
+</tr>
+<tr>
+<td>Deliverable</td>
+<td><code>a84b6841-10c7-5f67-81c2-cefe3840fe26</code> carrying 18 declared outputs</td>
+</tr>
+</tbody>
+</table>
+<h2 id="components-and-data">Components and data</h2>
+<ul>
+<li><strong>Actions:</strong> the 38-action <code>blog.*</code> family — commissioning (<code>blog.commission_check</code>, <code>blog.start</code>, <code>blog.claim_map</code>, <code>blog.claims_query</code>, <code>blog.rq</code>), research/dossier (<code>blog.research_plan</code>, <code>blog.research_compose</code>, <code>blog.dossier_slice</code>, <code>blog.dossier_merge</code>, <code>blog.dossier_export</code>, <code>blog.dossier_validate</code>), authoring/contract (<code>blog.beat_slices</code>, <code>blog.framings_plan</code>, <code>blog.cores_compose</code>, <code>blog.contract_build</code>, <code>blog.contract_check</code>, <code>blog.check_shape</code>, <code>blog.check</code>, <code>blog.index_check</code>, <code>blog.split_refuse</code>), vocabulary and metrics (<code>blog.vocabulary_load</code>, <code>blog.vocabulary_fetch</code>, <code>blog.spec_bundle</code>, <code>blog.manifest_parse</code>, <code>blog.metrics</code>), render (<code>blog.render</code>, <code>blog.og_render</code>), review (<code>blog.review_plan</code>, <code>blog.review_target</code>, <code>blog.review_converge</code>, <code>blog.review_fix</code>, <code>blog.review_certify</code>, <code>blog.review_recheck</code>, <code>blog.check_merge_plan</code>) and publication (<code>blog.publish</code>, <code>blog.pr_status</code>, <code>blog.verify_start</code>, <code>blog.verify_retrieval</code>).</li>
+<li><strong>Data:</strong> five typed evidence tables in <code>migrations/0167_blog_evidence.sql</code>; the blog evidence rows are authoritative at the gate.</li>
+<li><strong>Workflows:</strong> <code>blog.research</code>, <code>blog.divergent_authoring</code>, <code>blog.review</code> (<code>seed/processes/workflows/catalogue.yaml</code>).</li>
+<li><strong>Model-backed register:</strong> <code>docs/architecture/blog-programme/manifest.json</code> binds 8 models to 11 artefact files and 5 process artefacts; the live record holds 29 typed artefact rows (14 approved, 15 superseded; phases a 1, b 17, c 9, e 2), all diagram kind.</li>
+</ul>
+<h2 id="integration">Integration</h2>
+<p>The publish step targets the estate website repository through one pull request and never merges; post-publication retrieval is verified at the merge SHA. The programme relates to T6 (verification ladder and separation of duties), T13 (tool and credential governance) and W1 (publish → dist → deploy → retrieval acceptance shape). The programme row's <code>depends_on</code> is empty; those edges are relations, not construction blockers.</p>
+<h2 id="constraints">Constraints</h2>
+<ul>
+<li>One article is one project; every step is a registered action, a named workflow or a typed evidence row; no CMS and no runtime dependency on the owner's private development fleet.</li>
+<li>Local Rust compilation is withheld; CI's checks-shard executes the pinned seam tests.</li>
+</ul>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/BLOG-PROGRAMME/architecture-analysis.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

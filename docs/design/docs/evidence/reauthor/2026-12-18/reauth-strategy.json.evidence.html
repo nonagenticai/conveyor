@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Re-author governance outputs — the governed batch · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/reauthor/2026-12-18/reauth-strategy.json.evidence.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="re-author-governance-outputs--the-governed-batch">Re-author governance outputs — the governed batch</h1>
+<p>Every write this run made through <code>scripts/programme-record.py</code> (the deployed engine's operator path: ssh + <code>conveyor admin action invoke</code>, as the tenant's service actor) and the row each write read back.</p>
+<pre><code>== write: documents.compose ==
+{
+  &quot;body&quot;: &quot;# Conveyor strategy and brand set (v1)\n\nSubject: conveyor\n\n## Positioning\n\n{\n  \&quot;category\&quot;: \&quot;delivery governance\&quot;,\n  \&quot;differentiators\&quot;: [\n    \&quot;one capability definition across governance, domains and execution\&quot;,\n    \&quot;every unit is claimed by an issue, one branch and one PR with a declared gate\&quot;,\n    \&quot;governed autonomy: stored ceiling, derived mode, halt and approvals\&quot;,\n    \&quot;multi-tenant isolation with RLS verified from both sides\&quot;\n  ],\n  \&quot;statement\&quot;: \&quot;Conveyor is the governed delivery platform for AI-assisted software work: one capability definition, one console, multi-tenant from the start, and every unit delivered as a claimed issue, one branch, one PR, a declared gate and a recorded Definition of Done \u2014 so delivery is evidenced rather than asserted.\&quot;\n}\n\n## ICP\n\n{\n  \&quot;exclusions\&quot;: [\n    \&quot;sales pipeline, proposals, pricing and contracts are deferred for V1 (ruling 26)\&quot;,\n    \&quot;bought lists and bulk spam are excluded from the pull marketing motion\&quot;\n  ],\n  \&quot;segment\&quot;: \&quot;owner-led product and service companies shipping software with AI agents\&quot;,\n  \&quot;traits\&quot;: [\n    \&quot;multi-tenant SaaS product\&quot;,\n    \&quot;audit and governance requirements\&quot;,\n    \&quot;small senior teams using coding agents\&quot;\n  ]\n}\n\n## Personas\n\n- {\n  \&quot;goal\&quot;: \&quot;ship governed work with evidence and control autonomy and spend\&quot;,\n  \&quot;name\&quot;: \&quot;Founder / CTO\&quot;,\n  \&quot;pains\&quot;: [\n    \&quot;unverifiable delivery claims\&quot;,\n    \&quot;uncontrolled agent actions\&quot;\n  ]\n}\n- {\n  \&quot;goal\&quot;: \&quot;take one issue through one branch, one PR, the declared gate and a recorded Definition of Done\&quot;,\n  \&quot;name\&quot;: \&quot;Delivery lead\&quot;\n}\n- {\n  \&quot;goal\&quot;: \&quot;steer the roadmap, WBS milestones and validation from one studio record\&quot;,\n  \&quot;name\&quot;: \&quot;Programme manager\&quot;\n}\n- {\n  \&quot;goal\&quot;: \&quot;invoke governed actions under capability domains with approvals and audit\&quot;,\n  \&quot;name\&quot;: \&quot;Agent operator\&quot;\n}\n\n## Messaging\n\n{\n  \&quot;headline\&quot;: \&quot;Governed delivery \u2014 evidence, not assertions.\&quot;,\n  \&quot;proof_points\&quot;: [\n    \&quot;Every unit is an issue, a branch, one PR and a declared gate with a recorded Definition of Done\&quot;,\n    \&quot;Every strategy claim cites an approved source and a person approves every claim and brand identity\&quot;,\n    \&quot;Three tenants on one deployment with row-level security verified from both sides\&quot;\n  ],\n  \&quot;subheadline\&quot;: \&quot;One capability definition, one console, multi-tenant from the start.\&quot;\n}\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: null,
+  &quot;content_hash&quot;: &quot;485577246056d80be5e21cb03d0155d69b9344a404e1b1a2125b1c3e0f9c69bb&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-18T17:09:24.609869Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a28a21-4056-719d-b6bc-165f02dd2e65&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;uncategorised&quot;,
+      &quot;claim_id&quot;: &quot;output:01a27f49-db3b-7574-a8a8-4c7085b77ff3&quot;,
+      &quot;document_id&quot;: &quot;01a27f49-db3b-7574-a8a8-4c7085b77ff3&quot;,
+      &quot;sha256&quot;: &quot;485577246056d80be5e21cb03d0155d69b9344a404e1b1a2125b1c3e0f9c69bb&quot;
+    },
+    &quot;sha256&quot;: &quot;485577246056d80be5e21cb03d0155d69b9344a404e1b1a2125b1c3e0f9c69bb&quot;,
+    &quot;size_bytes&quot;: 2278
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: null,
+  &quot;publish_requested_at&quot;: null,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 2278,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;Conveyor strategy and brand set (v1)&quot;,
+  &quot;unit&quot;: null,
+  &quot;updated_at&quot;: &quot;2026-12-18T17:09:24.609869Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: documents.get ==
+{
+  &quot;body&quot;: &quot;# Conveyor strategy and brand set (v1)\n\nSubject: conveyor\n\n## Positioning\n\n{\n  \&quot;category\&quot;: \&quot;delivery governance\&quot;,\n  \&quot;differentiators\&quot;: [\n    \&quot;one capability definition across governance, domains and execution\&quot;,\n    \&quot;every unit is claimed by an issue, one branch and one PR with a declared gate\&quot;,\n    \&quot;governed autonomy: stored ceiling, derived mode, halt and approvals\&quot;,\n    \&quot;multi-tenant isolation with RLS verified from both sides\&quot;\n  ],\n  \&quot;statement\&quot;: \&quot;Conveyor is the governed delivery platform for AI-assisted software work: one capability definition, one console, multi-tenant from the start, and every unit delivered as a claimed issue, one branch, one PR, a declared gate and a recorded Definition of Done \u2014 so delivery is evidenced rather than asserted.\&quot;\n}\n\n## ICP\n\n{\n  \&quot;exclusions\&quot;: [\n    \&quot;sales pipeline, proposals, pricing and contracts are deferred for V1 (ruling 26)\&quot;,\n    \&quot;bought lists and bulk spam are excluded from the pull marketing motion\&quot;\n  ],\n  \&quot;segment\&quot;: \&quot;owner-led product and service companies shipping software with AI agents\&quot;,\n  \&quot;traits\&quot;: [\n    \&quot;multi-tenant SaaS product\&quot;,\n    \&quot;audit and governance requirements\&quot;,\n    \&quot;small senior teams using coding agents\&quot;\n  ]\n}\n\n## Personas\n\n- {\n  \&quot;goal\&quot;: \&quot;ship governed work with evidence and control autonomy and spend\&quot;,\n  \&quot;name\&quot;: \&quot;Founder / CTO\&quot;,\n  \&quot;pains\&quot;: [\n    \&quot;unverifiable delivery claims\&quot;,\n    \&quot;uncontrolled agent actions\&quot;\n  ]\n}\n- {\n  \&quot;goal\&quot;: \&quot;take one issue through one branch, one PR, the declared gate and a recorded Definition of Done\&quot;,\n  \&quot;name\&quot;: \&quot;Delivery lead\&quot;\n}\n- {\n  \&quot;goal\&quot;: \&quot;steer the roadmap, WBS milestones and validation from one studio record\&quot;,\n  \&quot;name\&quot;: \&quot;Programme manager\&quot;\n}\n- {\n  \&quot;goal\&quot;: \&quot;invoke governed actions under capability domains with approvals and audit\&quot;,\n  \&quot;name\&quot;: \&quot;Agent operator\&quot;\n}\n\n## Messaging\n\n{\n  \&quot;headline\&quot;: \&quot;Governed delivery \u2014 evidence, not assertions.\&quot;,\n  \&quot;proof_points\&quot;: [\n    \&quot;Every unit is an issue, a branch, one PR and a declared gate with a recorded Definition of Done\&quot;,\n    \&quot;Every strategy claim cites an approved source and a person approves every claim and brand identity\&quot;,\n    \&quot;Three tenants on one deployment with row-level security verified from both sides\&quot;\n  ],\n  \&quot;subheadline\&quot;: \&quot;One capability definition, one console, multi-tenant from the start.\&quot;\n}\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: null,
+  &quot;content_hash&quot;: &quot;485577246056d80be5e21cb03d0155d69b9344a404e1b1a2125b1c3e0f9c69bb&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-18T17:09:24.609869Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a28a21-4056-719d-b6bc-165f02dd2e65&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;uncategorised&quot;,
+      &quot;claim_id&quot;: &quot;output:01a27f49-db3b-7574-a8a8-4c7085b77ff3&quot;,
+      &quot;document_id&quot;: &quot;01a27f49-db3b-7574-a8a8-4c7085b77ff3&quot;,
+      &quot;sha256&quot;: &quot;485577246056d80be5e21cb03d0155d69b9344a404e1b1a2125b1c3e0f9c69bb&quot;
+    },
+    &quot;sha256&quot;: &quot;485577246056d80be5e21cb03d0155d69b9344a404e1b1a2125b1c3e0f9c69bb&quot;,
+    &quot;size_bytes&quot;: 2278
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: null,
+  &quot;publish_requested_at&quot;: null,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 2278,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;Conveyor strategy and brand set (v1)&quot;,
+  &quot;unit&quot;: null,
+  &quot;updated_at&quot;: &quot;2026-12-18T17:09:24.609869Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<pre><code>== write: documents.request_publish ==
+{
+  &quot;body&quot;: &quot;# Conveyor strategy and brand set (v1)\n\nSubject: conveyor\n\n## Positioning\n\n{\n  \&quot;category\&quot;: \&quot;delivery governance\&quot;,\n  \&quot;differentiators\&quot;: [\n    \&quot;one capability definition across governance, domains and execution\&quot;,\n    \&quot;every unit is claimed by an issue, one branch and one PR with a declared gate\&quot;,\n    \&quot;governed autonomy: stored ceiling, derived mode, halt and approvals\&quot;,\n    \&quot;multi-tenant isolation with RLS verified from both sides\&quot;\n  ],\n  \&quot;statement\&quot;: \&quot;Conveyor is the governed delivery platform for AI-assisted software work: one capability definition, one console, multi-tenant from the start, and every unit delivered as a claimed issue, one branch, one PR, a declared gate and a recorded Definition of Done \u2014 so delivery is evidenced rather than asserted.\&quot;\n}\n\n## ICP\n\n{\n  \&quot;exclusions\&quot;: [\n    \&quot;sales pipeline, proposals, pricing and contracts are deferred for V1 (ruling 26)\&quot;,\n    \&quot;bought lists and bulk spam are excluded from the pull marketing motion\&quot;\n  ],\n  \&quot;segment\&quot;: \&quot;owner-led product and service companies shipping software with AI agents\&quot;,\n  \&quot;traits\&quot;: [\n    \&quot;multi-tenant SaaS product\&quot;,\n    \&quot;audit and governance requirements\&quot;,\n    \&quot;small senior teams using coding agents\&quot;\n  ]\n}\n\n## Personas\n\n- {\n  \&quot;goal\&quot;: \&quot;ship governed work with evidence and control autonomy and spend\&quot;,\n  \&quot;name\&quot;: \&quot;Founder / CTO\&quot;,\n  \&quot;pains\&quot;: [\n    \&quot;unverifiable delivery claims\&quot;,\n    \&quot;uncontrolled agent actions\&quot;\n  ]\n}\n- {\n  \&quot;goal\&quot;: \&quot;take one issue through one branch, one PR, the declared gate and a recorded Definition of Done\&quot;,\n  \&quot;name\&quot;: \&quot;Delivery lead\&quot;\n}\n- {\n  \&quot;goal\&quot;: \&quot;steer the roadmap, WBS milestones and validation from one studio record\&quot;,\n  \&quot;name\&quot;: \&quot;Programme manager\&quot;\n}\n- {\n  \&quot;goal\&quot;: \&quot;invoke governed actions under capability domains with approvals and audit\&quot;,\n  \&quot;name\&quot;: \&quot;Agent operator\&quot;\n}\n\n## Messaging\n\n{\n  \&quot;headline\&quot;: \&quot;Governed delivery \u2014 evidence, not assertions.\&quot;,\n  \&quot;proof_points\&quot;: [\n    \&quot;Every unit is an issue, a branch, one PR and a declared gate with a recorded Definition of Done\&quot;,\n    \&quot;Every strategy claim cites an approved source and a person approves every claim and brand identity\&quot;,\n    \&quot;Three tenants on one deployment with row-level security verified from both sides\&quot;\n  ],\n  \&quot;subheadline\&quot;: \&quot;One capability definition, one console, multi-tenant from the start.\&quot;\n}\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: null,
+  &quot;content_hash&quot;: &quot;485577246056d80be5e21cb03d0155d69b9344a404e1b1a2125b1c3e0f9c69bb&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-18T17:09:24.609869Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a28a21-4056-719d-b6bc-165f02dd2e65&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;uncategorised&quot;,
+      &quot;claim_id&quot;: &quot;output:01a27f49-db3b-7574-a8a8-4c7085b77ff3&quot;,
+      &quot;document_id&quot;: &quot;01a27f49-db3b-7574-a8a8-4c7085b77ff3&quot;,
+      &quot;sha256&quot;: &quot;485577246056d80be5e21cb03d0155d69b9344a404e1b1a2125b1c3e0f9c69bb&quot;
+    },
+    &quot;sha256&quot;: &quot;485577246056d80be5e21cb03d0155d69b9344a404e1b1a2125b1c3e0f9c69bb&quot;,
+    &quot;size_bytes&quot;: 2278
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: null,
+  &quot;publish_requested_at&quot;: &quot;2026-12-18T17:09:28.235948Z&quot;,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 2278,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;Conveyor strategy and brand set (v1)&quot;,
+  &quot;unit&quot;: null,
+  &quot;updated_at&quot;: &quot;2026-12-18T17:09:28.235948Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;updated_by_name&quot;: &quot;FR Test&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: documents.get ==
+{
+  &quot;body&quot;: &quot;# Conveyor strategy and brand set (v1)\n\nSubject: conveyor\n\n## Positioning\n\n{\n  \&quot;category\&quot;: \&quot;delivery governance\&quot;,\n  \&quot;differentiators\&quot;: [\n    \&quot;one capability definition across governance, domains and execution\&quot;,\n    \&quot;every unit is claimed by an issue, one branch and one PR with a declared gate\&quot;,\n    \&quot;governed autonomy: stored ceiling, derived mode, halt and approvals\&quot;,\n    \&quot;multi-tenant isolation with RLS verified from both sides\&quot;\n  ],\n  \&quot;statement\&quot;: \&quot;Conveyor is the governed delivery platform for AI-assisted software work: one capability definition, one console, multi-tenant from the start, and every unit delivered as a claimed issue, one branch, one PR, a declared gate and a recorded Definition of Done \u2014 so delivery is evidenced rather than asserted.\&quot;\n}\n\n## ICP\n\n{\n  \&quot;exclusions\&quot;: [\n    \&quot;sales pipeline, proposals, pricing and contracts are deferred for V1 (ruling 26)\&quot;,\n    \&quot;bought lists and bulk spam are excluded from the pull marketing motion\&quot;\n  ],\n  \&quot;segment\&quot;: \&quot;owner-led product and service companies shipping software with AI agents\&quot;,\n  \&quot;traits\&quot;: [\n    \&quot;multi-tenant SaaS product\&quot;,\n    \&quot;audit and governance requirements\&quot;,\n    \&quot;small senior teams using coding agents\&quot;\n  ]\n}\n\n## Personas\n\n- {\n  \&quot;goal\&quot;: \&quot;ship governed work with evidence and control autonomy and spend\&quot;,\n  \&quot;name\&quot;: \&quot;Founder / CTO\&quot;,\n  \&quot;pains\&quot;: [\n    \&quot;unverifiable delivery claims\&quot;,\n    \&quot;uncontrolled agent actions\&quot;\n  ]\n}\n- {\n  \&quot;goal\&quot;: \&quot;take one issue through one branch, one PR, the declared gate and a recorded Definition of Done\&quot;,\n  \&quot;name\&quot;: \&quot;Delivery lead\&quot;\n}\n- {\n  \&quot;goal\&quot;: \&quot;steer the roadmap, WBS milestones and validation from one studio record\&quot;,\n  \&quot;name\&quot;: \&quot;Programme manager\&quot;\n}\n- {\n  \&quot;goal\&quot;: \&quot;invoke governed actions under capability domains with approvals and audit\&quot;,\n  \&quot;name\&quot;: \&quot;Agent operator\&quot;\n}\n\n## Messaging\n\n{\n  \&quot;headline\&quot;: \&quot;Governed delivery \u2014 evidence, not assertions.\&quot;,\n  \&quot;proof_points\&quot;: [\n    \&quot;Every unit is an issue, a branch, one PR and a declared gate with a recorded Definition of Done\&quot;,\n    \&quot;Every strategy claim cites an approved source and a person approves every claim and brand identity\&quot;,\n    \&quot;Three tenants on one deployment with row-level security verified from both sides\&quot;\n  ],\n  \&quot;subheadline\&quot;: \&quot;One capability definition, one console, multi-tenant from the start.\&quot;\n}\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: null,
+  &quot;content_hash&quot;: &quot;485577246056d80be5e21cb03d0155d69b9344a404e1b1a2125b1c3e0f9c69bb&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-18T17:09:24.609869Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a28a21-4056-719d-b6bc-165f02dd2e65&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;uncategorised&quot;,
+      &quot;claim_id&quot;: &quot;output:01a27f49-db3b-7574-a8a8-4c7085b77ff3&quot;,
+      &quot;document_id&quot;: &quot;01a27f49-db3b-7574-a8a8-4c7085b77ff3&quot;,
+      &quot;sha256&quot;: &quot;485577246056d80be5e21cb03d0155d69b9344a404e1b1a2125b1c3e0f9c69bb&quot;
+    },
+    &quot;sha256&quot;: &quot;485577246056d80be5e21cb03d0155d69b9344a404e1b1a2125b1c3e0f9c69bb&quot;,
+    &quot;size_bytes&quot;: 2278
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: null,
+  &quot;publish_requested_at&quot;: &quot;2026-12-18T17:09:28.235948Z&quot;,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 2278,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;Conveyor strategy and brand set (v1)&quot;,
+  &quot;unit&quot;: null,
+  &quot;updated_at&quot;: &quot;2026-12-18T17:09:28.235948Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;updated_by_name&quot;: &quot;FR Test&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<pre><code>== write: approvals.request ==
+{
+  &quot;approvals&quot;: 0,
+  &quot;card_id&quot;: null,
+  &quot;created_at&quot;: &quot;2026-12-18T17:09:32.101700Z&quot;,
+  &quot;decisions&quot;: [],
+  &quot;description&quot;: &quot;Re-author the uncategorised output 01a27f49-db3b-7574-a8a8-4c7085b77ff3 as a new version with the same body (sha256 485577246056), then publish 01a28a21-4056-719d-b6bc-165f02dd2e65 under this gate.&quot;,
+  &quot;expires_at&quot;: null,
+  &quot;gate&quot;: &quot;documents.publish&quot;,
+  &quot;id&quot;: &quot;01a28a21-5e4e-7a3e-9dc9-db90989e1839&quot;,
+  &quot;kind&quot;: &quot;gate&quot;,
+  &quot;project_id&quot;: null,
+  &quot;proposed_input&quot;: {
+    &quot;id&quot;: &quot;01a28a21-4056-719d-b6bc-165f02dd2e65&quot;,
+    &quot;publish&quot;: true
+  },
+  &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;requested_by_label&quot;: &quot;FR Test&quot;,
+  &quot;required_decisions&quot;: 1,
+  &quot;requires_answer&quot;: false,
+  &quot;run_id&quot;: null,
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;target&quot;: &quot;document/01a28a21-4056-719d-b6bc-165f02dd2e65&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: approvals.list ==
+{
+  &quot;approvals&quot;: 0,
+  &quot;card_id&quot;: null,
+  &quot;created_at&quot;: &quot;2026-12-18T17:09:32.101700Z&quot;,
+  &quot;decisions&quot;: [],
+  &quot;description&quot;: &quot;Re-author the uncategorised output 01a27f49-db3b-7574-a8a8-4c7085b77ff3 as a new version with the same body (sha256 485577246056), then publish 01a28a21-4056-719d-b6bc-165f02dd2e65 under this gate.&quot;,
+  &quot;expires_at&quot;: null,
+  &quot;gate&quot;: &quot;documents.publish&quot;,
+  &quot;id&quot;: &quot;01a28a21-5e4e-7a3e-9dc9-db90989e1839&quot;,
+  &quot;kind&quot;: &quot;gate&quot;,
+  &quot;project_id&quot;: null,
+  &quot;proposed_input&quot;: {
+    &quot;id&quot;: &quot;01a28a21-4056-719d-b6bc-165f02dd2e65&quot;,
+    &quot;publish&quot;: true
+  },
+  &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;requested_by_label&quot;: &quot;FR Test&quot;,
+  &quot;required_decisions&quot;: 1,
+  &quot;requires_answer&quot;: false,
+  &quot;run_id&quot;: null,
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;target&quot;: &quot;document/01a28a21-4056-719d-b6bc-165f02dd2e65&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<pre><code>== write: documents.compose ==
+{
+  &quot;body&quot;: &quot;# Brand identity \u2014 Conveyor strategy and brand set (v1)\n\nName: Conveyor\n\n## Narrative\n\nConveyor governs the work, not the toil: one capability definition, one console, multi-tenant from the start, and every unit delivered as an issue, a branch, one PR, a declared gate and a recorded Definition of Done.\n\n## Voice\n\n{\n  \&quot;avoid\&quot;: [\n    \&quot;hype\&quot;,\n    \&quot;unsupported claims\&quot;,\n    \&quot;completion prose without code or evidence\&quot;\n  ],\n  \&quot;principles\&quot;: [\n    \&quot;cite the measured result, the exact command and the SHA\&quot;,\n    \&quot;name the gate and the evidence before claiming done\&quot;\n  ],\n  \&quot;tone\&quot;: \&quot;direct, evidence-first, precise\&quot;\n}\n\n## Visuals\n\n{\n  \&quot;mark\&quot;: \&quot;conveyor-mark\&quot;,\n  \&quot;palette\&quot;: [\n    \&quot;#0b3d2e\&quot;,\n    \&quot;#f4f1e8\&quot;\n  ],\n  \&quot;typography\&quot;: [\n    \&quot;Inter\&quot;\n  ]\n}\n\n## Perceived value index\n\n{\n  \&quot;candidate\&quot;: true,\n  \&quot;dimensions\&quot;: [\n    \&quot;governed autonomy\&quot;,\n    \&quot;evidence-first delivery\&quot;,\n    \&quot;multi-tenant isolation\&quot;\n  ],\n  \&quot;note\&quot;: \&quot;candidate identity; measurement pending the C1 diagnostics wave\&quot;\n}\n\n## Brand facts\n\n{\n  \&quot;palette\&quot;: [\n    \&quot;#0b3d2e\&quot;,\n    \&quot;#f4f1e8\&quot;\n  ],\n  \&quot;typography\&quot;: [\n    \&quot;Inter\&quot;\n  ],\n  \&quot;voice\&quot;: {\n    \&quot;forbidden_terms\&quot;: [\n      \&quot;hype\&quot;,\n      \&quot;revolutionary\&quot;\n    ],\n    \&quot;required_terms\&quot;: [\n      \&quot;evidence\&quot;,\n      \&quot;governed\&quot;\n    ]\n  }\n}\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: null,
+  &quot;content_hash&quot;: &quot;d2b9d2b899bc256ee197090cef6b8c73006d980f0a8e4bc00b25fc3c76099c96&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-18T17:09:37.532439Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a28a21-72d7-7696-aee6-23ee94aaad24&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;uncategorised&quot;,
+      &quot;claim_id&quot;: &quot;output:01a27f4a-06c9-70b7-a3f0-101ca41d0e92&quot;,
+      &quot;document_id&quot;: &quot;01a27f4a-06c9-70b7-a3f0-101ca41d0e92&quot;,
+      &quot;sha256&quot;: &quot;d2b9d2b899bc256ee197090cef6b8c73006d980f0a8e4bc00b25fc3c76099c96&quot;
+    },
+    &quot;sha256&quot;: &quot;d2b9d2b899bc256ee197090cef6b8c73006d980f0a8e4bc00b25fc3c76099c96&quot;,
+    &quot;size_bytes&quot;: 1231
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: null,
+  &quot;publish_requested_at&quot;: null,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 1231,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;Brand identity \u2014 Conveyor strategy and brand set (v1)&quot;,
+  &quot;unit&quot;: null,
+  &quot;updated_at&quot;: &quot;2026-12-18T17:09:37.532439Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: documents.get ==
+{
+  &quot;body&quot;: &quot;# Brand identity \u2014 Conveyor strategy and brand set (v1)\n\nName: Conveyor\n\n## Narrative\n\nConveyor governs the work, not the toil: one capability definition, one console, multi-tenant from the start, and every unit delivered as an issue, a branch, one PR, a declared gate and a recorded Definition of Done.\n\n## Voice\n\n{\n  \&quot;avoid\&quot;: [\n    \&quot;hype\&quot;,\n    \&quot;unsupported claims\&quot;,\n    \&quot;completion prose without code or evidence\&quot;\n  ],\n  \&quot;principles\&quot;: [\n    \&quot;cite the measured result, the exact command and the SHA\&quot;,\n    \&quot;name the gate and the evidence before claiming done\&quot;\n  ],\n  \&quot;tone\&quot;: \&quot;direct, evidence-first, precise\&quot;\n}\n\n## Visuals\n\n{\n  \&quot;mark\&quot;: \&quot;conveyor-mark\&quot;,\n  \&quot;palette\&quot;: [\n    \&quot;#0b3d2e\&quot;,\n    \&quot;#f4f1e8\&quot;\n  ],\n  \&quot;typography\&quot;: [\n    \&quot;Inter\&quot;\n  ]\n}\n\n## Perceived value index\n\n{\n  \&quot;candidate\&quot;: true,\n  \&quot;dimensions\&quot;: [\n    \&quot;governed autonomy\&quot;,\n    \&quot;evidence-first delivery\&quot;,\n    \&quot;multi-tenant isolation\&quot;\n  ],\n  \&quot;note\&quot;: \&quot;candidate identity; measurement pending the C1 diagnostics wave\&quot;\n}\n\n## Brand facts\n\n{\n  \&quot;palette\&quot;: [\n    \&quot;#0b3d2e\&quot;,\n    \&quot;#f4f1e8\&quot;\n  ],\n  \&quot;typography\&quot;: [\n    \&quot;Inter\&quot;\n  ],\n  \&quot;voice\&quot;: {\n    \&quot;forbidden_terms\&quot;: [\n      \&quot;hype\&quot;,\n      \&quot;revolutionary\&quot;\n    ],\n    \&quot;required_terms\&quot;: [\n      \&quot;evidence\&quot;,\n      \&quot;governed\&quot;\n    ]\n  }\n}\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: null,
+  &quot;content_hash&quot;: &quot;d2b9d2b899bc256ee197090cef6b8c73006d980f0a8e4bc00b25fc3c76099c96&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-18T17:09:37.532439Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a28a21-72d7-7696-aee6-23ee94aaad24&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;uncategorised&quot;,
+      &quot;claim_id&quot;: &quot;output:01a27f4a-06c9-70b7-a3f0-101ca41d0e92&quot;,
+      &quot;document_id&quot;: &quot;01a27f4a-06c9-70b7-a3f0-101ca41d0e92&quot;,
+      &quot;sha256&quot;: &quot;d2b9d2b899bc256ee197090cef6b8c73006d980f0a8e4bc00b25fc3c76099c96&quot;
+    },
+    &quot;sha256&quot;: &quot;d2b9d2b899bc256ee197090cef6b8c73006d980f0a8e4bc00b25fc3c76099c96&quot;,
+    &quot;size_bytes&quot;: 1231
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: null,
+  &quot;publish_requested_at&quot;: null,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 1231,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;Brand identity \u2014 Conveyor strategy and brand set (v1)&quot;,
+  &quot;unit&quot;: null,
+  &quot;updated_at&quot;: &quot;2026-12-18T17:09:37.532439Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;updated_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<pre><code>== write: documents.request_publish ==
+{
+  &quot;body&quot;: &quot;# Brand identity \u2014 Conveyor strategy and brand set (v1)\n\nName: Conveyor\n\n## Narrative\n\nConveyor governs the work, not the toil: one capability definition, one console, multi-tenant from the start, and every unit delivered as an issue, a branch, one PR, a declared gate and a recorded Definition of Done.\n\n## Voice\n\n{\n  \&quot;avoid\&quot;: [\n    \&quot;hype\&quot;,\n    \&quot;unsupported claims\&quot;,\n    \&quot;completion prose without code or evidence\&quot;\n  ],\n  \&quot;principles\&quot;: [\n    \&quot;cite the measured result, the exact command and the SHA\&quot;,\n    \&quot;name the gate and the evidence before claiming done\&quot;\n  ],\n  \&quot;tone\&quot;: \&quot;direct, evidence-first, precise\&quot;\n}\n\n## Visuals\n\n{\n  \&quot;mark\&quot;: \&quot;conveyor-mark\&quot;,\n  \&quot;palette\&quot;: [\n    \&quot;#0b3d2e\&quot;,\n    \&quot;#f4f1e8\&quot;\n  ],\n  \&quot;typography\&quot;: [\n    \&quot;Inter\&quot;\n  ]\n}\n\n## Perceived value index\n\n{\n  \&quot;candidate\&quot;: true,\n  \&quot;dimensions\&quot;: [\n    \&quot;governed autonomy\&quot;,\n    \&quot;evidence-first delivery\&quot;,\n    \&quot;multi-tenant isolation\&quot;\n  ],\n  \&quot;note\&quot;: \&quot;candidate identity; measurement pending the C1 diagnostics wave\&quot;\n}\n\n## Brand facts\n\n{\n  \&quot;palette\&quot;: [\n    \&quot;#0b3d2e\&quot;,\n    \&quot;#f4f1e8\&quot;\n  ],\n  \&quot;typography\&quot;: [\n    \&quot;Inter\&quot;\n  ],\n  \&quot;voice\&quot;: {\n    \&quot;forbidden_terms\&quot;: [\n      \&quot;hype\&quot;,\n      \&quot;revolutionary\&quot;\n    ],\n    \&quot;required_terms\&quot;: [\n      \&quot;evidence\&quot;,\n      \&quot;governed\&quot;\n    ]\n  }\n}\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: null,
+  &quot;content_hash&quot;: &quot;d2b9d2b899bc256ee197090cef6b8c73006d980f0a8e4bc00b25fc3c76099c96&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-18T17:09:37.532439Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a28a21-72d7-7696-aee6-23ee94aaad24&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;uncategorised&quot;,
+      &quot;claim_id&quot;: &quot;output:01a27f4a-06c9-70b7-a3f0-101ca41d0e92&quot;,
+      &quot;document_id&quot;: &quot;01a27f4a-06c9-70b7-a3f0-101ca41d0e92&quot;,
+      &quot;sha256&quot;: &quot;d2b9d2b899bc256ee197090cef6b8c73006d980f0a8e4bc00b25fc3c76099c96&quot;
+    },
+    &quot;sha256&quot;: &quot;d2b9d2b899bc256ee197090cef6b8c73006d980f0a8e4bc00b25fc3c76099c96&quot;,
+    &quot;size_bytes&quot;: 1231
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: null,
+  &quot;publish_requested_at&quot;: &quot;2026-12-18T17:09:41.325643Z&quot;,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 1231,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;Brand identity \u2014 Conveyor strategy and brand set (v1)&quot;,
+  &quot;unit&quot;: null,
+  &quot;updated_at&quot;: &quot;2026-12-18T17:09:41.325643Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;updated_by_name&quot;: &quot;FR Test&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: documents.get ==
+{
+  &quot;body&quot;: &quot;# Brand identity \u2014 Conveyor strategy and brand set (v1)\n\nName: Conveyor\n\n## Narrative\n\nConveyor governs the work, not the toil: one capability definition, one console, multi-tenant from the start, and every unit delivered as an issue, a branch, one PR, a declared gate and a recorded Definition of Done.\n\n## Voice\n\n{\n  \&quot;avoid\&quot;: [\n    \&quot;hype\&quot;,\n    \&quot;unsupported claims\&quot;,\n    \&quot;completion prose without code or evidence\&quot;\n  ],\n  \&quot;principles\&quot;: [\n    \&quot;cite the measured result, the exact command and the SHA\&quot;,\n    \&quot;name the gate and the evidence before claiming done\&quot;\n  ],\n  \&quot;tone\&quot;: \&quot;direct, evidence-first, precise\&quot;\n}\n\n## Visuals\n\n{\n  \&quot;mark\&quot;: \&quot;conveyor-mark\&quot;,\n  \&quot;palette\&quot;: [\n    \&quot;#0b3d2e\&quot;,\n    \&quot;#f4f1e8\&quot;\n  ],\n  \&quot;typography\&quot;: [\n    \&quot;Inter\&quot;\n  ]\n}\n\n## Perceived value index\n\n{\n  \&quot;candidate\&quot;: true,\n  \&quot;dimensions\&quot;: [\n    \&quot;governed autonomy\&quot;,\n    \&quot;evidence-first delivery\&quot;,\n    \&quot;multi-tenant isolation\&quot;\n  ],\n  \&quot;note\&quot;: \&quot;candidate identity; measurement pending the C1 diagnostics wave\&quot;\n}\n\n## Brand facts\n\n{\n  \&quot;palette\&quot;: [\n    \&quot;#0b3d2e\&quot;,\n    \&quot;#f4f1e8\&quot;\n  ],\n  \&quot;typography\&quot;: [\n    \&quot;Inter\&quot;\n  ],\n  \&quot;voice\&quot;: {\n    \&quot;forbidden_terms\&quot;: [\n      \&quot;hype\&quot;,\n      \&quot;revolutionary\&quot;\n    ],\n    \&quot;required_terms\&quot;: [\n      \&quot;evidence\&quot;,\n      \&quot;governed\&quot;\n    ]\n  }\n}\n&quot;,
+  &quot;card_id&quot;: null,
+  &quot;category&quot;: null,
+  &quot;content_hash&quot;: &quot;d2b9d2b899bc256ee197090cef6b8c73006d980f0a8e4bc00b25fc3c76099c96&quot;,
+  &quot;content_type&quot;: &quot;text/markdown&quot;,
+  &quot;created_at&quot;: &quot;2026-12-18T17:09:37.532439Z&quot;,
+  &quot;created_by&quot;: &quot;01a1efd4-c3e5-7b74-b32b-1b15683a8c4e&quot;,
+  &quot;created_by_name&quot;: &quot;georgiedekker&quot;,
+  &quot;external_ref&quot;: null,
+  &quot;id&quot;: &quot;01a28a21-72d7-7696-aee6-23ee94aaad24&quot;,
+  &quot;kind&quot;: &quot;document&quot;,
+  &quot;meta&quot;: {
+    &quot;content_type&quot;: &quot;text/markdown&quot;,
+    &quot;reauthor_of&quot;: {
+      &quot;category&quot;: &quot;uncategorised&quot;,
+      &quot;claim_id&quot;: &quot;output:01a27f4a-06c9-70b7-a3f0-101ca41d0e92&quot;,
+      &quot;document_id&quot;: &quot;01a27f4a-06c9-70b7-a3f0-101ca41d0e92&quot;,
+      &quot;sha256&quot;: &quot;d2b9d2b899bc256ee197090cef6b8c73006d980f0a8e4bc00b25fc3c76099c96&quot;
+    },
+    &quot;sha256&quot;: &quot;d2b9d2b899bc256ee197090cef6b8c73006d980f0a8e4bc00b25fc3c76099c96&quot;,
+    &quot;size_bytes&quot;: 1231
+  },
+  &quot;parent_document_id&quot;: null,
+  &quot;project_id&quot;: null,
+  &quot;publish_requested_at&quot;: &quot;2026-12-18T17:09:41.325643Z&quot;,
+  &quot;publishable&quot;: false,
+  &quot;published_at&quot;: null,
+  &quot;published_by&quot;: null,
+  &quot;published_by_name&quot;: null,
+  &quot;size_bytes&quot;: 1231,
+  &quot;status&quot;: &quot;active&quot;,
+  &quot;title&quot;: &quot;Brand identity \u2014 Conveyor strategy and brand set (v1)&quot;,
+  &quot;unit&quot;: null,
+  &quot;updated_at&quot;: &quot;2026-12-18T17:09:41.325643Z&quot;,
+  &quot;updated_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;updated_by_name&quot;: &quot;FR Test&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+<pre><code>== write: approvals.request ==
+{
+  &quot;approvals&quot;: 0,
+  &quot;card_id&quot;: null,
+  &quot;created_at&quot;: &quot;2026-12-18T17:09:45.290067Z&quot;,
+  &quot;decisions&quot;: [],
+  &quot;description&quot;: &quot;Re-author the uncategorised output 01a27f4a-06c9-70b7-a3f0-101ca41d0e92 as a new version with the same body (sha256 d2b9d2b899bc), then publish 01a28a21-72d7-7696-aee6-23ee94aaad24 under this gate.&quot;,
+  &quot;expires_at&quot;: null,
+  &quot;gate&quot;: &quot;documents.publish&quot;,
+  &quot;id&quot;: &quot;01a28a21-91b4-7bf9-9f14-1c9ae594cd05&quot;,
+  &quot;kind&quot;: &quot;gate&quot;,
+  &quot;project_id&quot;: null,
+  &quot;proposed_input&quot;: {
+    &quot;id&quot;: &quot;01a28a21-72d7-7696-aee6-23ee94aaad24&quot;,
+    &quot;publish&quot;: true
+  },
+  &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;requested_by_label&quot;: &quot;FR Test&quot;,
+  &quot;required_decisions&quot;: 1,
+  &quot;requires_answer&quot;: false,
+  &quot;run_id&quot;: null,
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;target&quot;: &quot;document/01a28a21-72d7-7696-aee6-23ee94aaad24&quot;,
+  &quot;version&quot;: 1
+}
+== read-back: approvals.list ==
+{
+  &quot;approvals&quot;: 0,
+  &quot;card_id&quot;: null,
+  &quot;created_at&quot;: &quot;2026-12-18T17:09:45.290067Z&quot;,
+  &quot;decisions&quot;: [],
+  &quot;description&quot;: &quot;Re-author the uncategorised output 01a27f4a-06c9-70b7-a3f0-101ca41d0e92 as a new version with the same body (sha256 d2b9d2b899bc), then publish 01a28a21-72d7-7696-aee6-23ee94aaad24 under this gate.&quot;,
+  &quot;expires_at&quot;: null,
+  &quot;gate&quot;: &quot;documents.publish&quot;,
+  &quot;id&quot;: &quot;01a28a21-91b4-7bf9-9f14-1c9ae594cd05&quot;,
+  &quot;kind&quot;: &quot;gate&quot;,
+  &quot;project_id&quot;: null,
+  &quot;proposed_input&quot;: {
+    &quot;id&quot;: &quot;01a28a21-72d7-7696-aee6-23ee94aaad24&quot;,
+    &quot;publish&quot;: true
+  },
+  &quot;requested_by&quot;: &quot;01a1cf1e-09dd-7580-99cc-de395f3e86cc&quot;,
+  &quot;requested_by_label&quot;: &quot;FR Test&quot;,
+  &quot;required_decisions&quot;: 1,
+  &quot;requires_answer&quot;: false,
+  &quot;run_id&quot;: null,
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;target&quot;: &quot;document/01a28a21-72d7-7696-aee6-23ee94aaad24&quot;,
+  &quot;version&quot;: 1
+}</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/reauthor/2026-12-18/reauth-strategy.json.evidence.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>U4 — Timecoded annotations on run stages · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/plans/w2v-gap/issues/U4-timecoded-annotations.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="u4--timecoded-annotations-on-run-stages">U4 — Timecoded annotations on run stages</h1>
+<h2 id="goal">Goal</h2>
+<p>A reviewer can leave an annotation pinned to a moment of a video run stage and drive it from open to applied or dismissed, so that review feedback is attached to the exact frame instead of an unstructured comment.</p>
+<h2 id="plan--audit-source">Plan / audit source</h2>
+<ul>
+<li>Gap register <code>docs/plans/08-W2V-GAP-REGISTER.md</code> § U4 — <strong>to create</strong> (this artifact set), row sourced from <code>/tmp/w2v-gap-input.md</code> § "GAPS" item 6 and § "Unowned units" U4.</li>
+<li>Absorption context <code>docs/plans/05-W2V-ABSORPTION.md</code> — w2v <code>annotations</code> route and open→applied/dismissed lifecycle.</li>
+<li>Unit contract <code>docs/plans/03-DELIVERY.md</code> § "Issue content contract".</li>
+</ul>
+<h2 id="programme">Programme</h2>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tranche</td>
+<td>15</td>
+</tr>
+<tr>
+<td>Brief</td>
+<td>pending #1725</td>
+</tr>
+<tr>
+<td>ADM phase/plateau</td>
+<td>— (no architecture change)</td>
+</tr>
+<tr>
+<td>Benefits</td>
+<td>enabling — no direct benefit; it removes the measured annotations gap (gap register U4) that blocks review-product parity</td>
+</tr>
+</tbody>
+</table>
+<h2 id="references">References</h2>
+<table>
+<thead>
+<tr>
+<th>Kind</th>
+<th>Reference</th>
+<th>Resolves at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Register</td>
+<td><code>docs/plans/08-W2V-GAP-REGISTER.md</code> § U4</td>
+<td><strong>to create</strong></td>
+</tr>
+<tr>
+<td>Absorption</td>
+<td><code>docs/plans/05-W2V-ABSORPTION.md</code> § annotations</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/actions/src/ops/writes.rs</code> — the only existing <code>annotation</code> symbols are ops-incident notes, not run annotations</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/runner/src/session.rs</code> — runner event annotations are log events, not reviewable stage annotations</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/actions/src/media.rs</code> — playable video stage surface the timecode validates against</td>
+<td>lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>Code</td>
+<td><code>crates/actions/src/annotations.rs</code> — CRUD + lifecycle actions</td>
+<td><strong>to create</strong></td>
+</tr>
+<tr>
+<td>Migration</td>
+<td><code>migrations/</code> — new <code>run_annotation</code> table and state column</td>
+<td><strong>to create</strong> (next free number)</td>
+</tr>
+<tr>
+<td>Data</td>
+<td><code>docs/design/data/actions.json</code> — regenerated for the new actions</td>
+<td>regenerated at delivery</td>
+</tr>
+<tr>
+<td>Spec</td>
+<td><code>served-spec.lock.json</code> — refreshed by <code>--print-openapi --check-lock</code></td>
+<td>regenerated at delivery</td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/annotations.rs::create_list_tenant_scoped</code></td>
+<td><strong>to create</strong></td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/annotations.rs::timecode_validation</code></td>
+<td><strong>to create</strong></td>
+</tr>
+<tr>
+<td>Test</td>
+<td><code>crates/actions/tests/annotations.rs::lifecycle_transitions</code></td>
+<td><strong>to create</strong></td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#1749</td>
+<td>open</td>
+</tr>
+<tr>
+<td>Issue</td>
+<td>#1802</td>
+<td>open</td>
+</tr>
+</tbody>
+</table>
+<h2 id="baseline">Baseline</h2>
+<ul>
+<li>Code baseline: <code>origin/main@e76813ff05</code>, measured 2026-12-07; the lane-measured files are cited as <code>lane/studio-tools@62dd11e2915572eda48955234b52cdb76341f503</code>.</li>
+<li>Code: <code>lane/studio-tools@62dd11e2915572eda48955234b52cdb76341f503</code> (worktree <code>lane/studio-tools</code>, the merge base this artifact set was measured on) · measured 2026-12-07.</li>
+<li>Docs: <code>docs/plans/05-W2V-ABSORPTION.md</code> and <code>docs/plans/03-DELIVERY.md</code> read at the same ref (worktree shas differ per blob; re-verify with <code>git rev-parse 62dd11e2:&lt;path&gt;</code> at claim).</li>
+<li>Live measurements at the baseline: no annotation table, no annotation action, no open→applied/dismissed state. <code>grep -rn "annotation" crates/actions/src</code> returns only <code>ops/writes.rs</code> incident-note code; the w2v <code>annotations</code> route has no conveyor counterpart.</li>
+</ul>
+<h2 id="current-state-measured">Current state (measured)</h2>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1 — annotation store, create/list/update, tenant-scoped</td>
+<td>ABSENT</td>
+<td><code>grep -rn "annotation" crates/actions/src</code> → only ops-incident notes; no <code>run_annotation</code> migration at <code>migrations/</code>@lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>P2 — timecode on video stages</td>
+<td>ABSENT</td>
+<td>no timecode field or media-duration validation in <code>crates/actions/src/media.rs</code>@lane/studio-tools@62dd11e2</td>
+</tr>
+<tr>
+<td>P3 — open→applied/dismissed lifecycle</td>
+<td>ABSENT</td>
+<td>no state column or apply/dismiss action in the tree at 62dd11e2</td>
+</tr>
+</tbody>
+</table>
+<h2 id="user-story">User story</h2>
+<p>As a video producer reviewing a generated run, I want to leave timecoded annotations on run stages and move each one from open to applied or dismissed, so that review feedback is attached to the exact moment of the video instead of an unstructured comment.</p>
+<h2 id="parts-and-acceptance-criteria">Parts and acceptance criteria</h2>
+<h3 id="p1--annotation-store-and-crud-actions">P1 — Annotation store and CRUD actions</h3>
+<p>Register § U4 · w2v <code>annotations</code> route.</p>
+<p>Requirement: create, list and update an annotation on a run stage, tenant-scoped, with the author and body recorded.</p>
+<pre class="gherkin"><code>Feature: timecoded annotations on run stages
+
+  @verify=P1.1
+  Scenario: an annotation is created and listed against its stage
+    Given a run with a completed video stage
+    When the reviewer creates an annotation on that stage with a body
+    Then the annotation is returned with its id, author, stage and open state
+    And listing the stage&#39;s annotations returns it
+
+  @verify=P1.2
+  Scenario: another tenant cannot read the annotation
+    Given an annotation owned by tenant A
+    When a session authenticated for tenant B lists that stage&#39;s annotations
+    Then the list is empty and a direct read is refused
+
+  @verify=P1.3
+  Scenario: an annotation body is updated by its author
+    Given an open annotation authored by the reviewer
+    When the reviewer updates its body
+    Then the read returns the new body and the original created timestamp</code></pre>
+<p>Verify: <code>crates/actions/tests/annotations.rs::create_list_tenant_scoped</code> (to create at that path) — P1.1, P1.2 Verify: <code>crates/actions/tests/annotations.rs::update_body</code> (to create at that path) — P1.3</p>
+<h3 id="p2--timecode-on-video-stages-only">P2 — Timecode on video stages only</h3>
+<p>Register § U4 · w2v annotation timecode.</p>
+<p>Requirement: an annotation on a video stage carries a timecode that must fall inside the stage's duration; non-video stages reject a timecode.</p>
+<pre class="gherkin"><code>Feature: a timecode is valid only inside a video stage
+
+  @verify=P2.1
+  Scenario: an in-range timecode is stored and returned
+    Given a video stage whose produced duration is 90 seconds
+    When an annotation is created at 42.5 seconds
+    Then the annotation returns timecode 42.5
+
+  @verify=P2.2
+  Scenario: an out-of-range or non-video timecode is refused
+    Given a video stage of 90 seconds and a text stage
+    When an annotation is created at 120 seconds, and another with a timecode on the text stage
+    Then both requests are refused with a validation error naming the stage constraint</code></pre>
+<p>Verify: <code>crates/actions/tests/annotations.rs::timecode_validation</code> (to create at that path) — P2.1, P2.2</p>
+<h3 id="p3--open-applied-and-dismissed-lifecycle">P3 — Open, applied and dismissed lifecycle</h3>
+<p>Register § U4 · w2v open→applied/dismissed.</p>
+<p>Requirement: apply and dismiss are the only terminal transitions; an applied annotation records the resolution reference, a dismissed one records a reason, and a terminal annotation cannot be re-opened.</p>
+<pre class="gherkin"><code>Feature: annotation lifecycle
+
+  @verify=P3.1
+  Scenario: an open annotation is applied
+    Given an open annotation on a run stage
+    When the reviewer applies it with a resolution reference
+    Then its state is applied and the reference is returned
+    And applying it again is refused
+
+  @verify=P3.2
+  Scenario: a dismissal requires a reason and is terminal
+    Given an open annotation
+    When the reviewer dismisses it with a reason
+    Then its state is dismissed and the reason is returned
+    And a later apply is refused</code></pre>
+<p>Verify: <code>crates/actions/tests/annotations.rs::lifecycle_transitions</code> (to create at that path) — P3.1, P3.2</p>
+<h2 id="dependencies">Dependencies</h2>
+<table>
+<thead>
+<tr>
+<th>Relation</th>
+<th>Issue</th>
+<th>Why (source)</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>related</td>
+<td>#1749</td>
+<td>a timecode is a pointer the M5V timeline will eventually consume; U4 stores the pointer and does not implement the editor</td>
+<td>open</td>
+</tr>
+<tr>
+<td>related</td>
+<td>#1802</td>
+<td>recorded video stages from the authenticated-recording unit are another timecode source; no ordering</td>
+<td>open</td>
+</tr>
+</tbody>
+</table>
+<p>Every <code>#N</code> above resolves; no <code>blocked-by</code>, so no <code>Blocker:</code> line.</p>
+<h2 id="definition-of-ready">Definition of ready</h2>
+<ul class="task-list">
+<li><p><label><input type="checkbox" checked="" /><strong>Independent</strong> — new files <code>crates/actions/src/annotations.rs</code>, one migration and one test file; it adds no <code>blocked-by</code> and touches neither the editor nor the recording executor.</label></p></li>
+<li><p><label><input type="checkbox" checked="" /><strong>Negotiable</strong> — the outcome (timecoded review annotations with a terminal lifecycle) is fixed; action names, table columns and the resolution-reference shape are settled in the delivery PR.</label></p></li>
+<li><p><label><input type="checkbox" checked="" /><strong>Valuable</strong> — closes measured gap 6 and unowned unit U4 in the w2v gap input; annotation state is the input the review inbox (U3) reads.</label></p></li>
+<li><p><label><input type="checkbox" checked="" /><strong>Estimable</strong> — baseline <code>lane/studio-tools@62dd11e2</code> measured 2026-12-07, five actions, one table, one test file; the only unknowns are naming, not discovery.</label></p></li>
+<li><p><label><input type="checkbox" checked="" /><strong>Small</strong> — one migration, one action module, one test file, one PR; it excludes the timeline (#1749) and recording (#1802).</label></p></li>
+<li><p><label><input type="checkbox" checked="" /><strong>Testable</strong> — seven scenarios <code>P1.1</code>–<code>P3.2</code>, each with a <code>crates/actions/tests/annotations.rs</code> test at the path named on its <code>Verify:</code> line.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />Baseline named and the register/absorption refs recorded.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />Every path resolves at its ref or is marked <code>to create</code>; every <code>#N</code> resolves.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />Dependencies complete, typed and cited; no <code>status:blocked</code>, so no <code>Blocker:</code> line.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />One-PR scope, file-disjoint: the action module, migration and test file are new; <code>actions.json</code> and <code>served-spec.lock.json</code> are regenerated, not hand-edited.</label></p></li>
+<li><p><label><input type="checkbox" checked="" />Scope corrections applied — no old-system parity work, no ledger import.</label></p></li>
+</ul>
+<h2 id="definition-of-done">Definition of done</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Evidence at completion</th>
+<th>Verify:</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@verify=P1.1</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/annotations.rs::create_list_tenant_scoped</code></td>
+</tr>
+<tr>
+<td><code>@verify=P1.2</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/annotations.rs::create_list_tenant_scoped</code></td>
+</tr>
+<tr>
+<td><code>@verify=P1.3</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/annotations.rs::update_body</code></td>
+</tr>
+<tr>
+<td><code>@verify=P2.1</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/annotations.rs::timecode_validation</code></td>
+</tr>
+<tr>
+<td><code>@verify=P2.2</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/annotations.rs::timecode_validation</code></td>
+</tr>
+<tr>
+<td><code>@verify=P3.1</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/annotations.rs::lifecycle_transitions</code></td>
+</tr>
+<tr>
+<td><code>@verify=P3.2</code></td>
+<td>to fill</td>
+<td><code>crates/actions/tests/annotations.rs::lifecycle_transitions</code></td>
+</tr>
+</tbody>
+</table>
+<ul class="task-list">
+<li><label><input type="checkbox" />Every scenario passes at the PR head; the table has one row per scenario.</label></li>
+<li><label><input type="checkbox" />Repo gate green at the exact head (<code>preflight.yml</code> compile/lint verdict; the PR's <code>ci-public</code> as the final gate).</label></li>
+<li><label><input type="checkbox" />Tests added for all three parts; none skipped.</label></li>
+<li><label><input type="checkbox" />Docs updated: register row U4, <code>docs/design/data/actions.json</code>.</label></li>
+<li><label><input type="checkbox" />Migration and ledger handled; <code>--print-openapi --check-lock</code> refreshes <code>served-spec.lock.json</code>.</label></li>
+<li><label><input type="checkbox" />Because this adds actions: <code>registry</code>, <code>parity_http_mcp</code>, <code>actions.json</code> and the design-pack index run locally before the PR.</label></li>
+<li><label><input type="checkbox" />Live verification recorded where deployment is a prerequisite.</label></li>
+<li><label><input type="checkbox" />One PR <code>Closes #N</code> MERGED; issue closed; branch deleted.</label></li>
+</ul>
+<h2 id="out-of-scope">Out of scope</h2>
+<ul>
+<li>The M5V multi-track timeline editor (<strong>owned by #1749</strong>): U4 stores a timecode and a resolution reference; it does not trim, split, ripple or undo.</li>
+<li>Authenticated browser recording (<strong>#1802</strong>); annotations attach to stages that already exist.</li>
+<li>The review inbox queue and its 24 h reminder (U3), and captions (U1); U4 emits the state those units read.</li>
+<li>Storyboard-level notes/annotations on #1804's board — U4 annotates run stages only, never the board.</li>
+<li>#1725's <code>produce.*</code> estate: U4 reads the stage/run surface and changes no produce action or blueprint.</li>
+</ul>
+<h2 id="deployment-prerequisite">Deployment prerequisite</h2>
+<p>Yes for the live scenario only: creating and reading annotations on a deployed run waits on the repository's deployment gate. Construction and all seven local scenarios do not.</p>
+<h2 id="open-questions">Open questions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Question</th>
+<th>Owner</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Timecode precision — frame number or milliseconds?</td>
+<td>delivery session</td>
+<td>milliseconds, rounded to the stage's produced frame rate at read</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Do annotations survive a stage regenerate or bind to the stage instance?</td>
+<td>delivery session</td>
+<td>bind to the stage instance; a regenerate starts a new instance with an empty set</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Is the resolution reference a free string or a typed pointer into the applied edit?</td>
+<td>delivery session</td>
+<td>free string for U4; typed when #1749 defines the editor model</td>
+</tr>
+</tbody>
+</table>
+<h2 id="evidence-at-completion">Evidence at completion</h2>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Command / test</th>
+<th>Result</th>
+<th>SHA</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@verify=P1.1</code></td>
+<td><code>crates/actions/tests/annotations.rs::create_list_tenant_scoped</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P1.2</code></td>
+<td><code>crates/actions/tests/annotations.rs::create_list_tenant_scoped</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P1.3</code></td>
+<td><code>crates/actions/tests/annotations.rs::update_body</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P2.1</code></td>
+<td><code>crates/actions/tests/annotations.rs::timecode_validation</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P2.2</code></td>
+<td><code>crates/actions/tests/annotations.rs::timecode_validation</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P3.1</code></td>
+<td><code>crates/actions/tests/annotations.rs::lifecycle_transitions</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+<tr>
+<td><code>@verify=P3.2</code></td>
+<td><code>crates/actions/tests/annotations.rs::lifecycle_transitions</code></td>
+<td>to fill</td>
+<td>to fill</td>
+</tr>
+</tbody>
+</table>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/plans/w2v-gap/issues/U4-timecoded-annotations.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

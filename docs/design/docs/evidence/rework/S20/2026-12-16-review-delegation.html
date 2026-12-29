@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>S20 — Phase-G review delegation reference (2026-12-16) · conveyor documents</title>
+    <link rel="icon" href="../../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/rework/S20/2026-12-16-review-delegation.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="s20--phase-g-review-delegation-reference-2026-12-16">S20 — Phase-G review delegation reference (2026-12-16)</h1>
+<p>Unit #2885. The live delivery contract <code>01a23d04-62da-79ed-ab8a-92413f2bb1cd</code> carries Phase-G review <code>01a2420e-5204-7777-ab23-473f72f85ccb</code> (level <code>compliant</code>), whose <code>evidence.delegation_ref</code> is <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code> — a standing-delegation document unpublished after the 2026-12 re-authoring (<code>documents.get</code> shows <code>status: active</code>, <code>published_at: null</code>). <code>verify-project.py</code> <code>S20-review</code> therefore fails because <code>check_review</code> requires the cited delegation to be a published output.</p>
+<p>The published re-authored replacement is <code>01a2757d-b30b-7256-990c-b6bed029befa</code> ("Standing delegation — retrospective MSP/TOGAF rework", decision, active, published 2026-12-14), whose <code>meta.reauthor_of.document_id</code> is <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>. (Correction 2026-12-16: this note initially named <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>; the cited ref is re-authored by <code>01a2757d-b30b-7256-990c-b6bed029befa</code>.)</p>
+<h2 id="attempted-governed-repair--architecturereviews_record">Attempted governed repair — <code>architecture.reviews_record</code></h2>
+<p>Invoked through <code>scripts/programme-record.py</code> as the distinct approver <code>conveyor-approver</code> (<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>), never the contract requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>, on the live contract <code>01a23d04-62da-79ed-ab8a-92413f2bb1cd</code> with the existing review's project, level, findings and evidence object and the published delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>.</p>
+<h2 id="result--blocked-409-one-review-per-contract">Result — BLOCKED (409, one review per contract)</h2>
+<pre><code>error: architecture.reviews_record refused (409): the compliance review: this delivery
+contract already records its one level</code></pre>
+<p><code>store::architecture::record_review_tx</code> inserts with <code>ON CONFLICT (tenant_id, project_id, contract_id) DO NOTHING RETURNING …</code> and refuses a second review on the same contract (<code>migrations/0054_architecture.sql</code>, <code>architecture_compliance_review_one UNIQUE (tenant_id, project_id, contract_id)</code>); there is no review-update action in the registry. The write changed nothing: the read-back of <code>architecture.reviews_get</code> for review <code>01a2420e-5204-7777-ab23-473f72f85ccb</code> (2026-12-16, exit 0, stored at <code>docs/evidence/rework/S20/2026-12-16-review-get.json</code>) still carries <code>evidence.delegation_ref</code> <code>01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>, and <code>verify-project.py</code> still reds <code>S20-review</code>.</p>
+<p>Repair route (not taken here, outside this unit's scope): a governed action that can amend a review's evidence, or superseding the live delivery contract and recording a fresh contract and review; neither is authorised by issue #2885.</p>
+<h2 id="repaired--governed-contract-re-issue-under-the-published-delegation-2026-12-16">Repaired — governed contract re-issue under the published delegation (2026-12-16)</h2>
+<p>The in-place repair remained blocked by the one-review-per-contract rule, so the repair route named above was taken: the delivery contract was re-issued under the matching published delegation <code>01a2757d-b30b-7256-990c-b6bed029befa</code> (<code>meta.reauthor_of.document_id = 01a1fb9f-ac2d-732d-b274-1079be3dd2b3</code>), approved by the Architecture Board under that delegation, and the unchanged <code>compliant</code> Phase-G review was recorded on the new live contract. All four governed steps through <code>scripts/programme-record.py</code> exited 0.</p>
+<ul>
+<li>Contract: <code>01a23d04-62da-79ed-ab8a-92413f2bb1cd</code> (<code>superseded</code>) -&gt; <code>01a28011-9601-72bb-a5eb-8a400c90c56d</code> (<code>live</code> v2)</li>
+<li>Board approval: <code>01a28011-a5e1-747d-92dc-7b1b3795ebe5</code> (requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>, approver <code>conveyor-approver</code> <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>)</li>
+<li>Review: <code>01a2420e-5204-7777-ab23-473f72f85ccb</code> -&gt; <code>01a28011-c7b3-7a9e-871a-2f82ce76d320</code> (level <code>compliant</code>; <code>evidence.delegation_ref = 01a2757d-b30b-7256-990c-b6bed029befa</code>)</li>
+<li>Published delegation: <code>01a2757d-b30b-7256-990c-b6bed029befa</code> ("Standing delegation — retrospective MSP/TOGAF rework", active, published 2026-12-14T17:04:04.458937Z)</li>
+<li>Evidence: <code>review-repair.md</code>, <code>reissue-*.json</code>, <code>reissue-verify-fresh-snapshot.txt</code>; receipt <code>docs/evidence/rework/S20.json</code> refreshed from the fresh live snapshot (<code>S20-review</code> PASS).</li>
+</ul>
+<p>The note above recorded the gap as measured before the repair; the contract has since been re-issued and the gap is closed on the live record.</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/rework/S20/2026-12-16-review-delegation.md</code> at build time.</span>
+      <a href="../../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

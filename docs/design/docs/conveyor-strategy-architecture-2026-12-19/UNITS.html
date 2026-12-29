@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Canonical delivery units (14) — scope, aliases, dependencies, waves, migrations, contract gaps · conveyor documents</title>
+    <link rel="icon" href="../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/conveyor-strategy-architecture-2026-12-19/UNITS.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="canonical-delivery-units-14--scope-aliases-dependencies-waves-migrations-contract-gaps">Canonical delivery units (14) — scope, aliases, dependencies, waves, migrations, contract gaps</h1>
+<p><strong>Package:</strong> <code>docs/conveyor-strategy-architecture-2026-12-19/</code> · <strong>Issue:</strong> #3100 · <strong>Status:</strong> unit proposals; owner decisions signed 2026-12-19 (see <code>DECISION-REGISTER.md</code> §1a/§2a/§2b); the follow-up unit issues approved by the owner are opened on #3100.</p>
+<p><strong>Canonical set.</strong> The canonical unit set is <strong><code>00-decisions/06</code> §1 as amended by <code>00-decisions/04</code> §9 MF-4 (which adds <code>C-U9</code>)</strong> and listed in <code>INDEX.md</code>. <code>00-decisions/06</code> was reconciled to this set by the 2026-12-19 enhancement pass (14 units with C-U9, gap table 149 instances, dependencies and waves aligned, migration mapping corrected); the original review text is retained under its REVIEW RECORD banner and the corrections are logged in <code>00-decisions/04</code> §10. Where a historical sentence in <code>06</code> still conflicts, <code>00-decisions</code> (02 §6, 03 §7, 04 §9 MF-1/MF-4) is authoritative.</p>
+<p><strong>Business architecture follow-up (DECIDED 2026-12-19, not a canonical unit).</strong> <code>BUSINESS-ARCHITECTURE.md</code> (Phase B, owner-decided) is not a new canonical unit; the owner decided <code>P-BA-01</code> (extend C-U9/C-U6 with the Business layer) and <code>P-BA-08</code> (separate Phase B draft; 3 <code>artifact_type</code> rows via DB/migration; bind the other views; no live publish until C-U9/C-U6), recorded in <code>DECISION-REGISTER.md</code> §2a. The follow-up unit issue is opened on #3100; no unit count changes here.</p>
+<p><strong>Migrations (corrected in <code>00-decisions</code>, including <code>06 §6</code>, and logged in <code>04 §10</code>).</strong> <code>0226</code> = <strong>C-U4</strong> (<code>0226_strategy_architecture_join.sql</code>, absorbs DU1); <code>0227</code> = <strong>C-U1</strong> (<code>0227_capability_domain_vocabulary.sql</code>, absorbs DU2); <code>0228</code> = <strong>DU4</strong> (<code>0228_drop_business_capability.sql</code>). Proposed ids were renumbered from proposed <code>0217</code>/<code>0218</code>/<code>0219</code>; <code>0217</code>–<code>0222</code> are held by memory lane <code>issue/3044-memory-defects</code>, main ends <code>0225_autonomy_ceiling.sql</code> — re-check <code>migrations/README.md</code> and renumber at pickup (<code>03 §4</code>; <code>04 §9 MF-1</code>).</p>
+<p><strong>How to read.</strong> A skeleton in <code>00-decisions</code> is a <strong>unit proposal, not an issue body</strong> (<code>06 §2</code>): every story must carry the literal <code>so that</code>, Gherkin <code>@verify</code> scenarios with routed <code>Verify:</code>, INVEST evidence and a per-<code>@verify</code> DoD row before <code>python3 scripts/ci/board.py --contract-body &lt;body&gt;</code> / <code>--dor</code> passes (<code>06 §2</code>, <code>§3</code>). <code>CU#</code> is a prior-report alias with a <strong>different</strong> meaning from <code>C-U#</code> (not identity); the "Absorbs / aliases" column is the crosswalk.</p>
+<p><strong>Scope boundary (expected, not a gap).</strong> The 14 units build conveyor's ADM and governance for the enterprise's own architecture records; they do not govern the TOGAF standard's own evolution (The Open Group Architecture Forum, how TOGAF's own artefacts change). The artefacts are there; the framework's governance is missing.</p>
+<h2 id="1-the-14-canonical-units">1. The 14 canonical units</h2>
+<table>
+<thead>
+<tr>
+<th>Unit</th>
+<th>Scope (one line)</th>
+<th>Absorbs / aliases (prior CU#, DU1–6, merged units)</th>
+<th>Depends on</th>
+<th>Wave</th>
+<th>Migration</th>
+<th>Source §</th>
+<th>Remaining contract gaps (<code>06 §2</code> codes where known)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>P-U1</strong></td>
+<td>Publish PF-1 v5 (<code>AP-01…AP-20</code>), snapshot <code>docs/architecture/principles/catalogue.v5.json</code>, SPEC §3 projection, re-issue receipt</td>
+<td>P-U1; absorbs R CU0(a) — principle half of prior CU0</td>
+<td>owner sign-off (signed 2026-12-19)</td>
+<td>1</td>
+<td>— (live artefact + data PR)</td>
+<td><code>01 §5</code> P-U1; <code>06 §1</code></td>
+<td>G1, G2, G3, G4, G5, G6, G7, G8, G9, G11, G12 (G10 n/a)</td>
+</tr>
+<tr>
+<td><strong>C-U1</strong></td>
+<td><code>0227</code> domain vocabulary 9→7 defaults + create-only seed import of 21 active capabilities <code>C-01…C-10</code>, <code>C-12…C-22</code> + <code>capabilities.portfolio</code></td>
+<td>C-U1; absorbs DU2, DU3</td>
+<td>sign-off (O-1…O-4, O-9, O-11, O-12, D-3, D-4)</td>
+<td>1</td>
+<td><code>0227_capability_domain_vocabulary.sql</code> (DU2)</td>
+<td><code>02 §6</code> C-U1; <code>03 §7</code> DU2, DU3</td>
+<td>G1, G2, G3, G4, G5, G6, G7, G8, G9, G10, G11, G12</td>
+</tr>
+<tr>
+<td><strong>C-U2</strong></td>
+<td>Trace bridge <code>trace_link</code> <code>END_TYPES</code> 10→18 (code-only)</td>
+<td>C-U2 = R CU1 (prior CU1)</td>
+<td>—</td>
+<td>1</td>
+<td>— (code-only)</td>
+<td><code>02 §6</code> C-U2</td>
+<td>G1, G2, G3, G4, G6, G8, G9, G10, G11, G12</td>
+</tr>
+<tr>
+<td><strong>C-U3</strong></td>
+<td>Model-backed ADM artefacts + staleness gate + Board <code>subject_kind='model'</code></td>
+<td>C-U3 = R CU2 (prior CU2)</td>
+<td>—</td>
+<td>1</td>
+<td>— (code-only)</td>
+<td><code>02 §6</code> C-U3</td>
+<td>G1, G2, G3, G4, G6, G8, G9, G10, G11, G12</td>
+</tr>
+<tr>
+<td><strong>C-U0</strong></td>
+<td>Capability reconciliation docs, SPEC §8.2/D79, map re-point (<code>framework_targets.rs</code>, <code>seed/output-standard.json</code>, <code>safe_work_items.rs</code>, <code>check-data-architecture.py</code>)</td>
+<td>C-U0; absorbs R CU0(b) — capability half of prior CU0</td>
+<td>P-U1</td>
+<td>1b/2</td>
+<td>— (docs/governance)</td>
+<td><code>02 §6</code> C-U0; <code>06 §1</code></td>
+<td>G1, G2, G3, G4, G5, G6, G7, G8, G9, G11, G12</td>
+</tr>
+<tr>
+<td><strong>P-U2</strong></td>
+<td><code>AP-##</code> namespace/ID migration + <code>check-principles.py</code> lint</td>
+<td>P-U2</td>
+<td>P-U1, C-U0</td>
+<td>2</td>
+<td>— (docs/model/code)</td>
+<td><code>01 §5</code> P-U2</td>
+<td>G1, G2, G3, G4, G5, G6, G7, G8, G9, G11, G12</td>
+</tr>
+<tr>
+<td><strong>C-U9</strong></td>
+<td>Publish programme Motivation/Strategy model core (<code>COA-01…COA-07</code>, <code>VS-01…VS-03</code> + <code>ST-01…ST-14</code>, 21 active capability elements, Motivation spine, <code>AP-01…AP-20</code>; no campaign/benefit bindings)</td>
+<td><strong>NEW</strong> in <code>04 §9 MF-4</code>; no prior alias (<code>06</code> predates it)</td>
+<td>C-U1, C-U2, C-U3, P-U1</td>
+<td>2</td>
+<td>— (model artefact + live; no new schema)</td>
+<td><code>02 §6</code> C-U9; <code>04 §9 MF-4</code>; <code>03 §5</code>, <code>§6</code> Wave 2</td>
+<td>Row <code>C-U9</code> in <code>06 §2</code>: G1–G6, G7, G8, G9, G11, G12 (G10 n/a — no new action/schema surface)</td>
+</tr>
+<tr>
+<td><strong>C-U4</strong></td>
+<td><code>0226</code> join anchors (tenant-composite FKs) + strategy/campaign fields + strict <code>campaign.create</code> (needs C-U9) + <code>campaign.get|list</code>; update <code>campaign_lead.rs</code> callers</td>
+<td>C-U4 = R CU3 (prior CU3); absorbs DU1</td>
+<td>C-U2, C-U1, C-U9 (file-sequenced with C-U1 on <code>migrate.rs</code>/data catalogue); O-7</td>
+<td>2</td>
+<td><code>0226_strategy_architecture_join.sql</code> (DU1)</td>
+<td><code>02 §6</code> C-U4; <code>03 §7</code> DU1</td>
+<td>G1, G2, G3, G4, G5, G6, G8, G9, G10, G11, G12</td>
+</tr>
+<tr>
+<td><strong>C-U5</strong></td>
+<td><code>benefits.trace</code> read incl. <code>benefit_link</code> text-ref resolution</td>
+<td>C-U5 = R CU4 (prior CU4); merges R CU8 (prior CU8)</td>
+<td>C-U2, C-U4</td>
+<td>3</td>
+<td>— (code)</td>
+<td><code>02 §6</code> C-U5; <code>03 §3.3</code></td>
+<td>G1, G2, G3, G4, G5, G6 (partial — CU8 rows), G8, G9, G10, G11, G12</td>
+</tr>
+<tr>
+<td><strong>C-U7</strong></td>
+<td><code>strategy-architect</code> skill + viewpoints + allowlist tests</td>
+<td>C-U7 = R CU6 (prior CU6)</td>
+<td>C-U2, C-U4, C-U5</td>
+<td>3</td>
+<td>— (skill/docs)</td>
+<td><code>02 §6</code> C-U7</td>
+<td>G1, G2, G3, G4, G5, G6, G8, G9, G11, G12</td>
+</tr>
+<tr>
+<td><strong>C-U8</strong></td>
+<td>Console "Motivation &amp; Strategy" tab + benefit rail + Playwright</td>
+<td>R CU5 (prior CU5; "orphan alias" in <code>06 §1</code>)</td>
+<td>C-U3, C-U4, C-U5</td>
+<td>3</td>
+<td>— (UI)</td>
+<td><strong>acceptance sources:</strong> <code>01-prior/01 §8</code> CU5 row; <code>01-prior/03 §5</code> CU5 (<code>@verify=ARCH-CU5.1…ARCH-CU5.4</code>, Playwright <code>apps/web/e2e/motivation-strategy.spec.ts</code>); <code>02 §6</code> closing note "Not re-sketched: CU5…"; <code>06 §1</code> row R CU5</td>
+<td>G1, G2, G3, G4, G6, G8, G9, G11, G12</td>
+</tr>
+<tr>
+<td><strong>P-U3</strong></td>
+<td>Derivation/realization refresh (20 entries, B1–B6), phase-gate refusal, evidence truth (retired <code>build-programme-seed.py</code>, <code>coverage.json</code> build product)</td>
+<td>P-U3; absorbs DU5</td>
+<td>P-U2</td>
+<td>3</td>
+<td>— (code/docs)</td>
+<td><code>01 §5</code> P-U3; <code>03 §7</code> DU5</td>
+<td>G1, G2, G3, G4, G5, G6, G7, G8, G9, G11, G12</td>
+</tr>
+<tr>
+<td><strong>C-U6</strong></td>
+<td>Bind published model to campaigns/benefits/strategy sets + live authoring + committed mirror + binding-completeness check</td>
+<td>C-U6 = R CU7 extended (prior CU7); absorbs DU6</td>
+<td>C-U9, C-U5, C-U7, C-U4, C-U2, C-U3, C-U1, P-U1</td>
+<td>4 (after C-U7)</td>
+<td>— (model bindings + data PR mirror)</td>
+<td><code>02 §6</code> C-U6; <code>03 §7</code> DU6</td>
+<td>G1, G2, G3, G4, G5, G6, G8, G9, G11, G12</td>
+</tr>
+<tr>
+<td><strong>DU4</strong></td>
+<td>Contract migration <code>0228</code> drop <code>business_capability</code> (after one release; re-point tests/scripts listed in <code>03 §7</code> DU4)</td>
+<td>DU4 (same meaning in <code>03</code> and canonical; migration renumbered <code>0219</code>→<code>0228</code>)</td>
+<td>C-U0; C-U1/C-U4 shipped in a release</td>
+<td>4 (later release)</td>
+<td><code>0228_drop_business_capability.sql</code></td>
+<td><code>03 §7</code> DU4; <code>03 §4.3</code></td>
+<td>G1, G2, G3, G4, G5, G6, G7, G8, G9, G11, G12</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Unit set (14):</strong> P-U1, P-U2, P-U3, C-U0, C-U1, C-U2, C-U3, C-U4, C-U5, C-U6, C-U7, C-U8, C-U9, DU4. <code>DU1</code>, <code>DU2</code>, <code>DU3</code>, <code>DU5</code>, <code>DU6</code> are <strong>not</strong> standalone canonical units (merged into C-U4, C-U1, C-U1, P-U3, C-U6); <code>03 §7</code> still shows them as skeletons.</p>
+<h2 id="2-acceptance-sources-for-c-u8-and-c-u9-explicit">2. Acceptance sources for C-U8 and C-U9 (explicit)</h2>
+<ul>
+<li><strong>C-U8</strong> has no story or <code>@verify</code> text in <code>00-decisions/02</code> (<code>02 §6</code> closes with "Not re-sketched: CU5 … CU8 remain as specified in the prior report"). Its acceptance sources are: <code>01-prior/01 §8</code> CU5 row (story and scope) and <code>01-prior/03 §5</code> CU5 (BDD skeleton <code>@verify=ARCH-CU5.1</code>, <code>ARCH-CU5.2</code>, <code>ARCH-CU5.3</code>, <code>ARCH-CU5.4</code>; Playwright spec <code>apps/web/e2e/motivation-strategy.spec.ts</code>; no new surface, derived counts only, explicit "unlinked" state). It is <strong>not</strong> defined in <code>02 §6</code>; <code>06 §1</code> keeps it as canonical <strong>C-U8</strong>. Its dependency on C-U4 is recorded in <code>INDEX.md</code> and <code>06 §1</code> (prior CU5 omitted CU3/C-U4).</li>
+<li><strong>C-U9</strong> is defined in <code>00-decisions/02 §6</code> C-U9 with <code>@verify=arch-model-core-1</code> (model validates, publishes with <code>content_hash</code>, contains COA-01…07, VS-01…03 + ST-01…14 with <code>meta.key='st-xx'</code>, 21 active capability elements <code>c-01</code>…<code>c-10</code>, <code>c-12</code>…<code>c-22</code>, Motivation spine, <code>ap-01</code>…<code>ap-20</code>), <code>arch-model-core-2</code> (COA element published, kind <code>course_of_action</code>, tenant-attributable; no campaign/benefit bindings), <code>arch-model-core-3</code> (unique <code>meta.key</code> per model; unbound items reported not invented). Added by <code>04 §9 MF-4</code> (Wave 2); also <code>03 §5</code> (programme model core, live governance acts + data PR mirror) and <code>03 §6</code> Wave 2. It is in <code>06 §1</code> (canonical row) and <code>06 §2</code> (gap row) after the 2026-12-19 reconciliation.</li>
+</ul>
+<h2 id="3-waves-ordering-and-parallel-rules-from-06-1-5-indexmd-03-6">3. Waves, ordering and parallel rules (from <code>06 §1</code>, <code>§5</code>; <code>INDEX.md</code>; <code>03 §6</code>)</h2>
+<table>
+<thead>
+<tr>
+<th>Wave</th>
+<th>Can run in parallel</th>
+<th>Sequential precondition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>P-U1 · C-U1 · C-U2 · C-U3</td>
+<td>none (owner sign-off signed 2026-12-19 in <code>DECISION-REGISTER.md</code>)</td>
+</tr>
+<tr>
+<td>2 (<code>1b/2</code>)</td>
+<td>C-U0 (after P-U1) · P-U2 (after C-U0) · C-U9 (after C-U1, C-U2, C-U3, P-U1) · C-U4 (after C-U2, C-U1, C-U9)</td>
+<td>C-U1→C-U4 share <code>crates/store/src/migrate.rs</code>, <code>data-entities.json</code>, <code>data-architecture.md</code> → cannot be parallel PRs; C-U9 is the precondition for C-U4's strict <code>campaign.create</code> (<code>04 §9 MF-4</code>)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>C-U5 (after C-U4) · C-U7 (after C-U5) · C-U8 (after C-U3, C-U4, C-U5) · P-U3 (after P-U2)</td>
+<td>C-U5 after C-U4; P-U2 after C-U0</td>
+</tr>
+<tr>
+<td>4</td>
+<td>C-U6 (after C-U7) · DU4 (later release)</td>
+<td>C-U6 last of the code chain; DU4 after C-U1/C-U4 shipped and one release</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Critical paths (<code>06 §1</code>, reconciled):</strong> (a) P-U1 → C-U0 → P-U2 → P-U3; (b) C-U2 → C-U9 → C-U4 → C-U5 → C-U7 → C-U6; (c) C-U1 → C-U9 → C-U4. <strong>Parallel programme tracks (not delivery units; governed programme work):</strong> <strong>PT-1</strong> — benefit baselines <code>BL-01…BL-05</code>; <strong>PT-2</strong> — 100 live contracts without a compliance review (<code>06 §1</code>; <code>03 §6</code>; <code>01-prior/01 §8</code>).</p>
+<h2 id="4-contract-gap-code-legend-06-2-and-reconciliation-notes">4. Contract-gap code legend (<code>06 §2</code>) and reconciliation notes</h2>
+<p><strong>Gap codes</strong> (<code>06 §2</code>, 12 classes; <code>06</code> counts <strong>149</strong> unit×class instances across the 14 canonical units — 138 across the original 13 before C-U9): <strong>G1</strong> Goal + Plan/audit source · <strong>G2</strong> Programme table values (Tranche/Brief/ADM phase/plateau/Benefits) · <strong>G3</strong> References table + Baseline <code>main@sha</code>/date/blob shas · <strong>G4</strong> Current state (measured) table · <strong>G5</strong> story lacks literal <code>so that</code> · <strong>G6</strong> no <code>### P&lt;n&gt;</code> Gherkin <code>Feature:</code>/<code>Scenario:</code> with routed <code>Verify:</code> per scenario · <strong>G7</strong> no INVEST six rows with own evidence · <strong>G8</strong> no per-scenario DoD table · <strong>G9</strong> no typed Dependencies table (<code>blocked-by</code>/<code>blocks</code>/<code>related</code>, issue #, source) · <strong>G10</strong> no action/schema acceptance (registry, <code>parity_http_mcp</code>, <code>served-spec.lock.json</code>, <code>actions.json</code>, design-pack index) · <strong>G11</strong> no Out of scope / Deployment prerequisite / Open questions / Evidence at completion / labels / rollup sub-issue link / live gate · <strong>G12</strong> <code>board.py --contract-body</code>/<code>--dor</code> not run; split justification not recorded.</p>
+<p><strong>Corrections applied to <code>06</code> on 2026-12-19</strong> (logged in <code>04 §10</code>): canonical set 13→14 with <code>C-U9</code> (table, deps, waves, critical paths, gap table); <code>0226</code>=C-U4, <code>0227</code>=C-U1, <code>0228</code>=DU4 (was swapped); decks present in <code>04-originals/</code>; 16 source files; stale line refs removed. Findings that remain open and are recorded, not fixed here: <code>06 §4</code> repeats the unresolved <code>OUT-04 → GO-01</code> vs <code>GO-04</code> conflict and the AP-05/AP-07/AP-12 uncited note (see <code>TRACEABILITY.md</code>); all 17 P/C/D story lines (incl. C-U9) use <code>so</code> or omit the clause and must be rewritten with the literal <code>so that</code> when split into issue contracts (prior CU1–CU7 stories in <code>01-prior/03 §5</code> already carry valid stories). Test targets <code>trace_link_ends</code>, <code>strategy_join</code>, <code>campaign_join</code>, <code>benefits_trace</code>, <code>architecture_destination</code> exist only as "to create"; <code>togaf_architecture_phases</code> exists at <code>crates/api/tests/togaf_architecture_phases.rs</code> (<code>06 §2</code>).</p>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code> at build time.</span>
+      <a href="../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

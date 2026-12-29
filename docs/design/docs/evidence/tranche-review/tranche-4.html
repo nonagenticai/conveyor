@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="pandoc + docs/design/scripts/build-docs.py" />
+    <meta name="description" content="A conveyor source document rendered from Markdown at build time." />
+    <title>Tranche 4 — the exit and the review that authorises tranche 5 (#854) · conveyor documents</title>
+    <link rel="icon" href="../../../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../../../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../../../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../../../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../../../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../../../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://github.com/nonagenticai/conveyor/blob/main/docs/evidence/tranche-review/tranche-4.md" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><h1 id="tranche-4--the-exit-and-the-review-that-authorises-tranche-5-854">Tranche 4 — the exit and the review that authorises tranche 5 (#854)</h1>
+<p>Recorded live on 2026-11-28. The lane is <code>issue/854-tranche-4</code>; the deployed binary at the time of the execution was <code>CONVEYOR_GIT_SHA a4d049ee7</code> (image <code>sha256:dbe4d391…</code>); the read snapshots were taken through a copy of the v4-capable binary <code>9ef678e0f</code> on strato against the primary.</p>
+<h2 id="the-record-after-the-run">The record, after the run</h2>
+<table>
+<thead>
+<tr>
+<th>Tranche</th>
+<th>State</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4</td>
+<td><strong>closed</strong></td>
+<td>review_at <code>2026-11-28T21:46:39Z</code>; authorised by the tranche-3 review <code>01a22231-474d-7ce9-bc57-8bb7c99c2dbb</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>authorised</strong></td>
+<td><code>authorisation_review_id 01a2241f-e3dd-7079-b4c6-40cbed252f8b</code></td>
+</tr>
+</tbody>
+</table>
+<p>The review gate: approval <code>01a2241f-dd95-7e5b-b896-53c7003915a2</code> (<code>tranches.review</code>, approve, requester <code>01a1efd4…</code> ≠ approver <code>01a1e8a7…</code>), decided as a <strong>rule</strong> decision under the standing delegation <code>01a2021d-cca2-757c-bfc2-21bd4e4b6d85</code>. The published review document is <code>01a2241f-e9b1-772c-bc39-170d913f5497</code> (<code>tranche-review</code>, project P0, unit <code>tranche-4</code>).</p>
+<h2 id="the-ten-members">The ten members</h2>
+<table>
+<thead>
+<tr>
+<th>Member</th>
+<th>Live state</th>
+<th>Receipt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S05</td>
+<td>active (v8)</td>
+<td>green — 16 checks</td>
+</tr>
+<tr>
+<td>S07</td>
+<td>closed (v10)</td>
+<td>green — 18 checks</td>
+</tr>
+<tr>
+<td>S09</td>
+<td>closed (v13)</td>
+<td>green — 18 checks</td>
+</tr>
+<tr>
+<td>T4</td>
+<td>closed (v14)</td>
+<td>green — 19 checks</td>
+</tr>
+<tr>
+<td>T9</td>
+<td>closed (v16)</td>
+<td>green — 18 checks</td>
+</tr>
+<tr>
+<td>T10</td>
+<td>closed (v15)</td>
+<td>green — 18 checks</td>
+</tr>
+<tr>
+<td>T14</td>
+<td>closed (v17)</td>
+<td>green — 16 checks</td>
+</tr>
+<tr>
+<td>T16</td>
+<td>closed (v12)</td>
+<td>green — 18 checks</td>
+</tr>
+<tr>
+<td>T18</td>
+<td>active (v3)</td>
+<td>green — 16 checks</td>
+</tr>
+<tr>
+<td>T19</td>
+<td>closed (v5)</td>
+<td>green — 18 checks</td>
+</tr>
+</tbody>
+</table>
+<p>S05 and T18 stay active by their instruments' own status; the other eight close. Every receipt is rendered at the lane head <code>74d892596</code> from <code>/tmp/t14-live/live-post/data</code> (<code>git_sha 74d892596…</code>), and <code>check-tranche-exit.py --tranche 4</code> exits 0: <em>every member is green and fresh</em>.</p>
+<h2 id="the-audit">The audit</h2>
+<p>The live audit fixpoint (<code>audit → generate-standards.py → audit</code>, all with <code>--out /tmp/…</code>) leaves <strong>zero own-scope packages for the ten members</strong>; programme-wide 433 open. The two T16 CODE findings (<code>v1-p56-1</code>, <code>v1-p56-2</code>) are resolved by the T16 slice's ledger entries. The committed <code>standards-findings.json</code> is re-pinned by the tranche publish (<code>publish-data.sh</code> + <code>publish-standards.sh</code>); until that publish, the zero is reproducible from the regenerated findings at the live snapshot, not from the checked-in ledger.</p>
+<h2 id="what-the-execution-fixed-all-committed-on-the-lane">What the execution fixed (all committed on the lane)</h2>
+<ul>
+<li>the tranche-4 refinement cadence carried <strong>no</strong> WSJF inputs; it is seeded with the ten members' four integers, and the PI plan's body is still empty (a separate standards gap);</li>
+<li><strong>T18 declared no <code>project_type</code></strong>, so its board refused the rework card's move; it is <code>it</code>;</li>
+<li>a <strong>keep-active project kept a stale <code>closure_outputs</code></strong> declaration, keeping its mandatory closure-review package open — the factory now clears it;</li>
+<li>the compliance-review template now composes for a <strong>zero-waiver</strong> project (a typed fallback absence, never a waiver);</li>
+<li><code>verify-project.py</code> reads a <strong><code>delivery_contract</code></strong> rather than the first live contract (T14's SoAW was passing as its contract);</li>
+<li><code>rework-batch.py</code> falls back to the lane head when a snapshot has no <code>git_sha</code>, instead of inheriting <code>"unknown"</code> and making the whole roster read as stale.</li>
+</ul>
+<h2 id="reproduce">Reproduce</h2>
+<pre><code>python3 scripts/check-tranche-exit.py --tranche 4 --snapshot &lt;snap&gt;/data --evidence-dir docs/evidence/rework
+python3 scripts/verify-project.py --project &lt;KEY&gt; --snapshot &lt;snap&gt;/data     # each of the ten
+python3 scripts/audit-programme-conformance.py --snapshot &lt;snap&gt;/data --outputs &lt;snap&gt;/docs/outputs.js \
+  --findings docs/evidence/v1-conformance-findings.json --findings &lt;regenerated&gt;/standards-findings.json \
+  --rework-out /tmp/rework.json --out /tmp/audit</code></pre>
+</main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>docs/evidence/tranche-review/tranche-4.md</code> at build time.</span>
+      <a href="../../../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
