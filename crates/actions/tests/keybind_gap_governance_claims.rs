@@ -19,7 +19,7 @@ const S18_KATAS: &str = "docs/evidence/2026-12-10-s18-katas-iteration.md";
 const S18_REVIEW: &str = "docs/evidence/standards-authoring/closure-review/S18.md";
 const S18_SCREEN: &str = "docs/evidence/2026-12-12-s18-improvement-screen.png";
 
-const S18_SNAPSHOT_CHECKS: [&str; 14] = [
+const S18_SNAPSHOT_CHECKS: [&str; 15] = [
     "S18-project",
     "S18-baseline",
     "S18-contract",
@@ -34,6 +34,7 @@ const S18_SNAPSHOT_CHECKS: [&str; 14] = [
     "S18-product",
     "S18-artefact-standard",
     "S18-rework",
+    "S18-scope-coverage",
 ];
 
 /// The two snapshot checks that read the rework register's open-package set. After the
@@ -48,6 +49,12 @@ const S18_POST_RESET_TRANCHE_GAP: &str = "project_in_unauthorised_tranche:S18";
 /// re-baselined WBS skeleton carries its value inputs. No other S18 check may fail.
 const S18_WSJF_CHECK: &str = "S18-wsjf";
 const S18_WSJF_FAILURE: &str = "WBS nodes without WSJF inputs";
+/// The 2026-12-29 B2 manifest backfill (conveyor#4493) added the S18-scope-coverage check: the
+/// manifest declares its three scenarios and its scope map, and no scenario-run receipt
+/// (docs/evidence/rework/S18/scenario-runs.json) exists until close plan B7 regenerates the
+/// receipts, so the check fails naming that receipt. It passes once the receipt is recorded.
+const S18_SCOPE_COVERAGE_CHECK: &str = "S18-scope-coverage";
+const S18_SCOPE_COVERAGE_FAILURE: &str = "scenario-run receipt for S18";
 
 fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -582,7 +589,9 @@ fn rup_gov_4_closure_review_no_open_item_and_verifier() {
                     line.contains(S18_POST_RESET_TRANCHE_GAP) && line.contains("tranche planned")
                 })
                 || (id == S18_WSJF_CHECK
-                    && line.is_some_and(|line| line.contains(S18_WSJF_FAILURE)));
+                    && line.is_some_and(|line| line.contains(S18_WSJF_FAILURE)))
+                || (id == S18_SCOPE_COVERAGE_CHECK
+                    && line.is_some_and(|line| line.contains(S18_SCOPE_COVERAGE_FAILURE)));
             assert!(
                 tolerated,
                 "verify-project snapshot check {id} did not pass:\n{stdout}"
@@ -596,7 +605,9 @@ fn rup_gov_4_closure_review_no_open_item_and_verifier() {
                 && line.contains(S18_POST_RESET_TRANCHE_GAP)
                 && line.contains("tranche planned")
                 || (line.starts_with(&format!("FAIL  {S18_WSJF_CHECK}  "))
-                    && line.contains(S18_WSJF_FAILURE));
+                    && line.contains(S18_WSJF_FAILURE))
+                || (line.starts_with(&format!("FAIL  {S18_SCOPE_COVERAGE_CHECK}  "))
+                    && line.contains(S18_SCOPE_COVERAGE_FAILURE));
             assert!(tolerated, "a snapshot check failed:\n{stdout}");
         }
         assert_eq!(
