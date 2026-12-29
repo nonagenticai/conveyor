@@ -35341,8 +35341,21 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-BIZ \u2014 ARCH-BIZ \u2014 Phase B business layer, strategy artefacts & live ADM gate: declared outputs and accepted evidence"
+   "status": "accepted",
+   "title": "ARCH-BIZ \u2014 ARCH-BIZ \u2014 Phase B business layer, strategy artefacts & live ADM gate: declared outputs and accepted evidence",
+   "acceptance": [
+    "the deliverable 01a2c09b-2c72-7256-8787-7b512dfe6311 is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)"
+   ],
+   "evidence": {
+    "source": "docs/evidence/architecture-buildout/arch-closure-2026-12-29/SUMMARY.json",
+    "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "deliverable_id": "01a2c09b-2c72-7256-8787-7b512dfe6311",
+    "change_id": "01a2c08d-f27c-7871-ac5f-66c5811291cf",
+    "closure_gate": "01a2c0b0-15e6-7b8d-b8fa-241c895d5405",
+    "close_approval": "01a2c0b0-454c-7395-9221-2226e241f4b0",
+    "project_status": "closed"
+   }
   },
   {
    "id": "93be593b-cb6c-51d4-adf9-88abd4933e99",
@@ -35752,8 +35765,21 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-DATA \u2014 ARCH-DATA \u2014 Capability catalogue, data truth & portfolio: declared outputs and accepted evidence"
+   "status": "accepted",
+   "title": "ARCH-DATA \u2014 ARCH-DATA \u2014 Capability catalogue, data truth & portfolio: declared outputs and accepted evidence",
+   "acceptance": [
+    "the deliverable 01a2c09b-7ef4-761c-8ab0-9acbc552bcac is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)"
+   ],
+   "evidence": {
+    "source": "docs/evidence/architecture-buildout/arch-closure-2026-12-29/SUMMARY.json",
+    "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "deliverable_id": "01a2c09b-7ef4-761c-8ab0-9acbc552bcac",
+    "change_id": "01a2c08e-1233-7900-8dc6-98b7ef2357e7",
+    "closure_gate": "01a2c0b1-295a-7095-9a3c-0c5317da3f9d",
+    "close_approval": "01a2c0b1-5fe6-77c5-8109-3f5cb41b0c00",
+    "project_status": "closed"
+   }
   },
   {
    "id": "d900aeca-a176-5b57-b154-70248c9d98ce",
@@ -36036,8 +36062,21 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-MODEL \u2014 ARCH-MODEL \u2014 Motivation & Strategy model core and trace: declared outputs and accepted evidence"
+   "status": "accepted",
+   "title": "ARCH-MODEL \u2014 ARCH-MODEL \u2014 Motivation & Strategy model core and trace: declared outputs and accepted evidence",
+   "acceptance": [
+    "the deliverable 01a2c09d-82b3-74f6-8797-ed1927d6a7a9 is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)"
+   ],
+   "evidence": {
+    "source": "docs/evidence/architecture-buildout/arch-closure-2026-12-29/SUMMARY.json",
+    "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "deliverable_id": "01a2c09d-82b3-74f6-8797-ed1927d6a7a9",
+    "change_id": "01a2c08e-31a9-7075-a799-256d3264855f",
+    "closure_gate": "01a2c0b1-a6c2-7c99-8ef1-8235e9d8c9e9",
+    "close_approval": "01a2c0b1-cc84-7281-9407-5b2371e83142",
+    "project_status": "closed"
+   }
   },
   {
    "id": "3c71a6bf-5827-5337-b90f-9e5f691b5ac4",
@@ -36250,8 +36289,21 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-PRELIM \u2014 ARCH-PRELIM \u2014 Preliminary foundations, governance & harness: declared outputs and accepted evidence"
+   "status": "accepted",
+   "title": "ARCH-PRELIM \u2014 ARCH-PRELIM \u2014 Preliminary foundations, governance & harness: declared outputs and accepted evidence",
+   "acceptance": [
+    "the deliverable 01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9 is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)"
+   ],
+   "evidence": {
+    "source": "docs/evidence/architecture-buildout/arch-closure-2026-12-29/SUMMARY.json",
+    "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "deliverable_id": "01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9",
+    "change_id": "01a2c08e-5055-7fdd-8f73-eb5eb350ed6a",
+    "closure_gate": "01a2c0b2-0a47-725c-8c38-21c14ad281fe",
+    "close_approval": "01a2c0b2-2eab-70d7-b53a-7236cce8060b",
+    "project_status": "closed"
+   }
   },
   {
    "id": "04b4bf49-9433-5c91-bc3f-3ad9f1d437ee",
@@ -36528,8 +36580,21 @@
     "ARCH-CU7.3",
     "ARCH-CU7.4"
    ],
-   "status": "open",
-   "title": "ARCH-PRINCIPLES \u2014 ARCH-PRINCIPLES \u2014 PF-1 v5 principles & citation truth: declared outputs and accepted evidence"
+   "status": "accepted",
+   "title": "ARCH-PRINCIPLES \u2014 ARCH-PRINCIPLES \u2014 PF-1 v5 principles & citation truth: declared outputs and accepted evidence",
+   "acceptance": [
+    "the deliverable 01a2c09e-3016-7a6e-9997-5e5af66c1107 is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)"
+   ],
+   "evidence": {
+    "source": "docs/evidence/architecture-buildout/arch-closure-2026-12-29/SUMMARY.json",
+    "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+    "deliverable_id": "01a2c09e-3016-7a6e-9997-5e5af66c1107",
+    "change_id": "01a2c08e-6d9c-7a3e-9573-46358f567a4f",
+    "closure_gate": "01a2c0b2-6fb8-710d-a1dc-4f24ad4965c6",
+    "close_approval": "01a2c0b2-96f3-749a-af9c-d8909a53a505",
+    "project_status": "closed"
+   }
   },
   {
    "id": "5aeb72b2-a26f-5b74-b108-6ab07a5168ac",
@@ -36709,8 +36774,25 @@
     "svc-32.3",
     "svc-32.4"
    ],
-   "status": "open",
-   "title": "BLOG-PROGRAMME \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "BLOG-PROGRAMME \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output BLOG-PROGRAMME:architecture-design is delivered in docs/plans/BLOG-PROGRAMME/ and the project's behavioural scenarios BLOG-PROGRAMME.1, BLOG-PROGRAMME.2, BLOG-PROGRAMME.3, svc-32.1, svc-32.2, svc-32.3, svc-32.4 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one BLOG-PROGRAMME work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "scenarios": [
+     "BLOG-PROGRAMME.1",
+     "BLOG-PROGRAMME.2",
+     "BLOG-PROGRAMME.3",
+     "svc-32.1",
+     "svc-32.2",
+     "svc-32.3",
+     "svc-32.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "e2bf70f1-0b45-55ea-8d0b-d5a8a4d5dd3f",
@@ -36734,8 +36816,25 @@
     "svc-32.3",
     "svc-32.4"
    ],
-   "status": "open",
-   "title": "BLOG-PROGRAMME \u2014 Video/render deferred (CON-01)"
+   "status": "accepted",
+   "title": "BLOG-PROGRAMME \u2014 Video/render deferred (CON-01)",
+   "acceptance": [
+    "the declared output BLOG-PROGRAMME:project-brief is delivered in docs/plans/BLOG-PROGRAMME/ and the project's behavioural scenarios BLOG-PROGRAMME.1, BLOG-PROGRAMME.2, BLOG-PROGRAMME.3, svc-32.1, svc-32.2, svc-32.3, svc-32.4 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one BLOG-PROGRAMME work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "scenarios": [
+     "BLOG-PROGRAMME.1",
+     "BLOG-PROGRAMME.2",
+     "BLOG-PROGRAMME.3",
+     "svc-32.1",
+     "svc-32.2",
+     "svc-32.3",
+     "svc-32.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "f1c8094c-a9c8-5220-86ba-12cfd4d057eb",
@@ -36759,8 +36858,25 @@
     "svc-32.3",
     "svc-32.4"
    ],
-   "status": "open",
-   "title": "BLOG-PROGRAMME \u2014 Every model call ledgered and budgeted (RQ-08)"
+   "status": "accepted",
+   "title": "BLOG-PROGRAMME \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "acceptance": [
+    "the declared output BLOG-PROGRAMME:evidence is delivered in docs/plans/BLOG-PROGRAMME/ and the project's behavioural scenarios BLOG-PROGRAMME.1, BLOG-PROGRAMME.2, BLOG-PROGRAMME.3, svc-32.1, svc-32.2, svc-32.3, svc-32.4 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one BLOG-PROGRAMME work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "scenarios": [
+     "BLOG-PROGRAMME.1",
+     "BLOG-PROGRAMME.2",
+     "BLOG-PROGRAMME.3",
+     "svc-32.1",
+     "svc-32.2",
+     "svc-32.3",
+     "svc-32.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "15a7ec2d-ac73-5925-bc0b-34ef82b96281",
@@ -36784,8 +36900,25 @@
     "svc-32.3",
     "svc-32.4"
    ],
-   "status": "open",
-   "title": "BLOG-PROGRAMME \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)"
+   "status": "accepted",
+   "title": "BLOG-PROGRAMME \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "acceptance": [
+    "the declared output BLOG-PROGRAMME:inception-analysis is delivered in docs/plans/BLOG-PROGRAMME/ and the project's behavioural scenarios BLOG-PROGRAMME.1, BLOG-PROGRAMME.2, BLOG-PROGRAMME.3, svc-32.1, svc-32.2, svc-32.3, svc-32.4 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one BLOG-PROGRAMME work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "scenarios": [
+     "BLOG-PROGRAMME.1",
+     "BLOG-PROGRAMME.2",
+     "BLOG-PROGRAMME.3",
+     "svc-32.1",
+     "svc-32.2",
+     "svc-32.3",
+     "svc-32.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": false,
@@ -37550,8 +37683,31 @@
     "CONTENT.8",
     "CONTENT.9"
    ],
-   "status": "open",
-   "title": "CONTENT \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "CONTENT \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output CONTENT:architecture-design is delivered in docs/plans/CONTENT/ and the project's behavioural scenarios CONTENT.1, CONTENT.2, CONTENT.3, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.12, CONTENT.13 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one CONTENT work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "scenarios": [
+     "CONTENT.1",
+     "CONTENT.2",
+     "CONTENT.3",
+     "CONTENT.4",
+     "CONTENT.5",
+     "CONTENT.6",
+     "CONTENT.7",
+     "CONTENT.8",
+     "CONTENT.9",
+     "CONTENT.10",
+     "CONTENT.11",
+     "CONTENT.12",
+     "CONTENT.13"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "ca41a0f6-a36f-5175-b795-5b0462f8a493",
@@ -37581,8 +37737,31 @@
     "CONTENT.8",
     "CONTENT.9"
    ],
-   "status": "open",
-   "title": "CONTENT \u2014 Video/render deferred (CON-01)"
+   "status": "accepted",
+   "title": "CONTENT \u2014 Video/render deferred (CON-01)",
+   "acceptance": [
+    "the declared output CONTENT:project-brief is delivered in docs/plans/CONTENT/ and the project's behavioural scenarios CONTENT.1, CONTENT.2, CONTENT.3, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.12, CONTENT.13 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one CONTENT work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "scenarios": [
+     "CONTENT.1",
+     "CONTENT.2",
+     "CONTENT.3",
+     "CONTENT.4",
+     "CONTENT.5",
+     "CONTENT.6",
+     "CONTENT.7",
+     "CONTENT.8",
+     "CONTENT.9",
+     "CONTENT.10",
+     "CONTENT.11",
+     "CONTENT.12",
+     "CONTENT.13"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "0fffd312-8f43-57a7-803b-d28da9d4a8e7",
@@ -37612,8 +37791,31 @@
     "CONTENT.8",
     "CONTENT.9"
    ],
-   "status": "open",
-   "title": "CONTENT \u2014 Every model call ledgered and budgeted (RQ-08)"
+   "status": "accepted",
+   "title": "CONTENT \u2014 Every model call ledgered and budgeted (RQ-08)",
+   "acceptance": [
+    "the declared output CONTENT:inception-analysis is delivered in docs/plans/CONTENT/ and the project's behavioural scenarios CONTENT.1, CONTENT.2, CONTENT.3, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.12, CONTENT.13 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one CONTENT work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
+    "scenarios": [
+     "CONTENT.1",
+     "CONTENT.2",
+     "CONTENT.3",
+     "CONTENT.4",
+     "CONTENT.5",
+     "CONTENT.6",
+     "CONTENT.7",
+     "CONTENT.8",
+     "CONTENT.9",
+     "CONTENT.10",
+     "CONTENT.11",
+     "CONTENT.12",
+     "CONTENT.13"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": false,
@@ -43936,19 +44138,6 @@
     "RQ-01"
    ],
    "scenarios": [
-    "T0-CLAIM.1",
-    "T0-CLAIM.2",
-    "T0-GATE.1",
-    "T0-GATE.2",
-    "T0-GATE.3",
-    "T0-LIVE.1",
-    "T0-REC.1",
-    "T0-REC.2",
-    "T0-REC.3",
-    "T0-REC.4",
-    "T0.1",
-    "T0.2",
-    "T0.3",
     "svc-10.1",
     "svc-10.2",
     "svc-10.3",
@@ -43962,8 +44151,30 @@
     "svc-12.3",
     "svc-12.4"
    ],
-   "status": "open",
-   "title": "T0 \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "T0 \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output T0:architecture-design is evidenced in acceptance/programme/T0.toml and the project's behavioural scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4 pass (scripts/ci/tests/t0_model_contracts_proof.sh); accepted on merge of the one T0 work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
+    "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh",
+    "scenarios": [
+     "svc-10.1",
+     "svc-10.2",
+     "svc-10.3",
+     "svc-10.4",
+     "svc-11.1",
+     "svc-11.2",
+     "svc-11.3",
+     "svc-11.4",
+     "svc-12.1",
+     "svc-12.2",
+     "svc-12.3",
+     "svc-12.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
@@ -43979,19 +44190,6 @@
     "RQ-01"
    ],
    "scenarios": [
-    "T0-CLAIM.1",
-    "T0-CLAIM.2",
-    "T0-GATE.1",
-    "T0-GATE.2",
-    "T0-GATE.3",
-    "T0-LIVE.1",
-    "T0-REC.1",
-    "T0-REC.2",
-    "T0-REC.3",
-    "T0-REC.4",
-    "T0.1",
-    "T0.2",
-    "T0.3",
     "svc-10.1",
     "svc-10.2",
     "svc-10.3",
@@ -44005,8 +44203,30 @@
     "svc-12.3",
     "svc-12.4"
    ],
-   "status": "open",
-   "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)"
+   "status": "accepted",
+   "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "acceptance": [
+    "the declared output T0:project-brief is evidenced in acceptance/programme/T0.toml and the project's behavioural scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4 pass (scripts/ci/tests/t0_model_contracts_proof.sh); accepted on merge of the one T0 work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
+    "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh",
+    "scenarios": [
+     "svc-10.1",
+     "svc-10.2",
+     "svc-10.3",
+     "svc-10.4",
+     "svc-11.1",
+     "svc-11.2",
+     "svc-11.3",
+     "svc-11.4",
+     "svc-12.1",
+     "svc-12.2",
+     "svc-12.3",
+     "svc-12.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
@@ -44022,19 +44242,6 @@
     "RQ-05"
    ],
    "scenarios": [
-    "T0-CLAIM.1",
-    "T0-CLAIM.2",
-    "T0-GATE.1",
-    "T0-GATE.2",
-    "T0-GATE.3",
-    "T0-LIVE.1",
-    "T0-REC.1",
-    "T0-REC.2",
-    "T0-REC.3",
-    "T0-REC.4",
-    "T0.1",
-    "T0.2",
-    "T0.3",
     "svc-10.1",
     "svc-10.2",
     "svc-10.3",
@@ -44048,8 +44255,30 @@
     "svc-12.3",
     "svc-12.4"
    ],
-   "status": "open",
-   "title": "T0 \u2014 Decision ladder enforcement (RQ-05)"
+   "status": "accepted",
+   "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+   "acceptance": [
+    "the declared output T0:evidence is evidenced in acceptance/programme/T0.toml and the project's behavioural scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4 pass (scripts/ci/tests/t0_model_contracts_proof.sh); accepted on merge of the one T0 work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
+    "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh",
+    "scenarios": [
+     "svc-10.1",
+     "svc-10.2",
+     "svc-10.3",
+     "svc-10.4",
+     "svc-11.1",
+     "svc-11.2",
+     "svc-11.3",
+     "svc-11.4",
+     "svc-12.1",
+     "svc-12.2",
+     "svc-12.3",
+     "svc-12.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
@@ -44065,19 +44294,6 @@
     "RQ-11"
    ],
    "scenarios": [
-    "T0-CLAIM.1",
-    "T0-CLAIM.2",
-    "T0-GATE.1",
-    "T0-GATE.2",
-    "T0-GATE.3",
-    "T0-LIVE.1",
-    "T0-REC.1",
-    "T0-REC.2",
-    "T0-REC.3",
-    "T0-REC.4",
-    "T0.1",
-    "T0.2",
-    "T0.3",
     "svc-10.1",
     "svc-10.2",
     "svc-10.3",
@@ -44091,8 +44307,30 @@
     "svc-12.3",
     "svc-12.4"
    ],
-   "status": "open",
-   "title": "T0 \u2014 Three interaction surfaces only (RQ-11)"
+   "status": "accepted",
+   "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+   "acceptance": [
+    "the declared output T0:inception-analysis is evidenced in acceptance/programme/T0.toml and the project's behavioural scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4 pass (scripts/ci/tests/t0_model_contracts_proof.sh); accepted on merge of the one T0 work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
+    "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh",
+    "scenarios": [
+     "svc-10.1",
+     "svc-10.2",
+     "svc-10.3",
+     "svc-10.4",
+     "svc-11.1",
+     "svc-11.2",
+     "svc-11.3",
+     "svc-11.4",
+     "svc-12.1",
+     "svc-12.2",
+     "svc-12.3",
+     "svc-12.4"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefit_project": true,
@@ -48891,8 +49129,19 @@
    "scenarios": [
     "BLOG-B-023.1"
    ],
-   "status": "open",
-   "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 architecture contract and scope baseline"
+   "status": "accepted",
+   "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 architecture contract and scope baseline",
+   "acceptance": [
+    "the declared output BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:architecture-design is evidenced in acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml and the project's behavioural scenario BLOG-B-023.1 passes (scripts/ci/tests/blog_b023_acceptance_proof.sh); accepted on merge of the one BLOG-B-023 work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_b023_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_b023_acceptance_proof.sh",
+    "scenarios": [
+     "BLOG-B-023.1"
+    ],
+    "result": "pass"
+   }
   },
   {
    "id": "c8eaedea-24f5-550c-8472-0c5c80dd3270",
@@ -48910,8 +49159,19 @@
    "scenarios": [
     "BLOG-B-023.1"
    ],
-   "status": "open",
-   "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)"
+   "status": "accepted",
+   "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "acceptance": [
+    "the declared output BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:inception-analysis is evidenced in acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml and the project's behavioural scenario BLOG-B-023.1 passes (scripts/ci/tests/blog_b023_acceptance_proof.sh); accepted on merge of the one BLOG-B-023 work-package delivery PR"
+   ],
+   "evidence": {
+    "source": "scripts/ci/tests/blog_b023_acceptance_proof.sh",
+    "command": "bash scripts/ci/tests/blog_b023_acceptance_proof.sh",
+    "scenarios": [
+     "BLOG-B-023.1"
+    ],
+    "result": "pass"
+   }
   },
   {
    "benefits": [],

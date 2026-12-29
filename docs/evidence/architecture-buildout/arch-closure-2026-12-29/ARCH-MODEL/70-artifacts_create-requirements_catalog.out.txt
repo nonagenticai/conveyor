@@ -1,0 +1,82 @@
+{
+ "artifact_kind": "catalog",
+ "artifact_type_id": "01a1f2c1-1421-7aa2-9f15-39948d9a84ab",
+ "artifact_version": 1,
+ "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": "01a2bdce-d5a1-78f8-9833-0d2bd545c344",
+ "document_id": null,
+ "entries": [
+  {
+   "artifact_id": "01a2c0ab-1af8-7401-8401-30856ca82092",
+   "axis_a": "RQ-04",
+   "axis_b": "",
+   "id": "01a2c0ab-1b31-70b3-8724-e5255bfa70e8",
+   "position": 0,
+   "value": {
+    "capabilities": [
+     "C-18",
+     "C-19"
+    ],
+    "name": "Requirements Catalog types and trace links",
+    "objectives": [
+     "GO-01",
+     "GO-09"
+    ],
+    "project": "ARCH-MODEL",
+    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0ab-1af8-7401-8401-30856ca82092",
+   "axis_a": "RQ-12",
+   "axis_b": "",
+   "id": "01a2c0ab-1b4b-77a8-9de9-d87c565a834c",
+   "position": 1,
+   "value": {
+    "capabilities": [
+     "C-18"
+    ],
+    "name": "Strategy claim evidence and person approval (M8)",
+    "objectives": [
+     "GO-01",
+     "GO-09"
+    ],
+    "project": "ARCH-MODEL",
+    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3"
+   },
+   "version": 1
+  }
+ ],
+ "id": "01a2c0ab-1af8-7401-8401-30856ca82092",
+ "meta": {},
+ "model_binding": "unbacked",
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "purpose": "The requirements the ARCH-MODEL project traces, from the A2 trace matrix.",
+ "reviewed_at": null,
+ "reviewer_id": null,
+ "scope": "ARCH-MODEL: RQ-04, RQ-12",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "status": "draft",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "ARCH-MODEL \u2014 Requirements Catalog (traced requirements)",
+ "version": 1
+}
+---ERR---

@@ -274,9 +274,9 @@ async fn latest_outbox_row(
     pg: &support::Pg,
     tenant: TenantId,
     service: &str,
-) -> (String, Option<String>) {
-    sqlx::query_as::<_, (String, Option<String>)>(
-        "SELECT status, last_error FROM slot_sync_outbox
+) -> (String, Option<String>, Option<String>) {
+    sqlx::query_as::<_, (String, Option<String>, Option<String>)>(
+        "SELECT status, last_error, skip_reason FROM slot_sync_outbox
           WHERE tenant_id = $1 AND service = $2
           ORDER BY created_at DESC, id DESC
           LIMIT 1",
@@ -353,16 +353,21 @@ async fn platform_internal_destination_is_skipped_not_pushed() {
     );
     assert!(stub.puts().is_empty(), "no PUT body was fabricated");
     assert!(pending_services(&pg, alice.tenant).await.is_empty());
-    let (status, last_error) = latest_outbox_row(&pg, alice.tenant, "llm_medium").await;
+    let (status, last_error, skip_reason) =
+        latest_outbox_row(&pg, alice.tenant, "llm_medium").await;
     assert_eq!(
         status, "succeeded",
         "the outbox row completes as succeeded: {last_error:?}"
     );
     assert!(
-        last_error
+        last_error.is_none(),
+        "a skipped success must not store its reason as a failure: {last_error:?}"
+    );
+    assert!(
+        skip_reason
             .as_deref()
             .is_some_and(|reason| reason.contains("platform_internal")),
-        "the outbox row records the skip reason: {last_error:?}"
+        "the outbox row records the skip reason: {skip_reason:?}"
     );
     assert_eq!(state_rows(&pg, alice.tenant, "llm_medium").await, 0);
 
@@ -422,13 +427,14 @@ async fn non_public_destination_is_skipped_public_syncs() {
         "{skipped:?}"
     );
     assert_eq!(stub.hits(), 0, "the non-public row never calls strata");
-    let (status, last_error) = latest_outbox_row(&pg, alice.tenant, "embedding").await;
+    let (status, last_error, skip_reason) = latest_outbox_row(&pg, alice.tenant, "embedding").await;
     assert_eq!(status, "succeeded");
+    assert!(last_error.is_none(), "{last_error:?}");
     assert!(
-        last_error
+        skip_reason
             .as_deref()
             .is_some_and(|reason| reason.contains("non_public")),
-        "{last_error:?}"
+        "{skip_reason:?}"
     );
 
     let synced = slot_sync::drain_pending(&pg.runtime, bob.tenant, None)
@@ -532,13 +538,15 @@ async fn unsupported_chat_format_is_skipped_not_pushed() {
             "{format} must leave the owner's other slots untouched"
         );
         assert!(pending_services(&pg, alice.tenant).await.is_empty());
-        let (status, last_error) = latest_outbox_row(&pg, alice.tenant, "llm_medium").await;
+        let (status, last_error, skip_reason) =
+            latest_outbox_row(&pg, alice.tenant, "llm_medium").await;
         assert_eq!(status, "succeeded");
+        assert!(last_error.is_none(), "{last_error:?}");
         assert!(
-            last_error
+            skip_reason
                 .as_deref()
                 .is_some_and(|reason| reason.contains("unsupported_chat_format")),
-            "{last_error:?}"
+            "{skip_reason:?}"
         );
     }
 
@@ -629,13 +637,14 @@ async fn resolved_private_destination_is_skipped() {
     );
     assert!(stub.puts().is_empty());
     assert!(pending_services(&pg, alice.tenant).await.is_empty());
-    let (status, last_error) = latest_outbox_row(&pg, alice.tenant, "vlm").await;
+    let (status, last_error, skip_reason) = latest_outbox_row(&pg, alice.tenant, "vlm").await;
     assert_eq!(status, "succeeded");
+    assert!(last_error.is_none(), "{last_error:?}");
     assert!(
-        last_error
+        skip_reason
             .as_deref()
             .is_some_and(|reason| reason.contains("non_public_resolved_address")),
-        "{last_error:?}"
+        "{skip_reason:?}"
     );
     assert_eq!(state_rows(&pg, alice.tenant, "vlm").await, 0);
 

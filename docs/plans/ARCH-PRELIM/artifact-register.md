@@ -14,10 +14,9 @@ plateau: psa + hld
 
 # ARCH-PRELIM — artefact register
 
-The catalogue of the ARCH-PRELIM project set. Live facts read back 2026-12-28 via `conveyor-ctl`
-against project `01a29281-ea0a-765f-8ef6-2b5f0d015b7e` (key `ARCH-PRELIM`, `active`, version 4,
-tranche 0, ADM phase `preliminary`). No approval, review or baseline is asserted where the live
-record returns none.
+The catalogue of the ARCH-PRELIM project set. Live facts read back 2026-12-29 via `conveyor-ctl`
+against project `01a29281-ea0a-765f-8ef6-2b5f0d015b7e` (key `ARCH-PRELIM`, `closed`, version 6,
+tranche 0, ADM phase `preliminary`, `measured_status: built`).
 
 ## 1. The 18 declared outputs (A3 plan; `declared_outputs`)
 
@@ -30,17 +29,17 @@ record returns none.
 | 5 | architecture-artifact | `docs/plans/ARCH-PRELIM/artifact-register.md` §2 | 20 live approved `architecture_artifact` rows |
 | 6 | statement-of-architecture-work | `docs/plans/ARCH-PRELIM/statement-of-architecture-work.md` | live contract `01a2ab51-01d4-7076-9b2f-655f40470ccb`; draft `01a2b65a-bcfe-75d6-95a9-64e409ee9872` |
 | 7 | delivery-contract | `docs/plans/ARCH-PRELIM/delivery-contract.md` | live contract `01a2b151-c138-75b7-8c96-fa0fee57ac8e` |
-| 8 | compliance-review | `docs/plans/ARCH-PRELIM/compliance-review.md` | none recorded: `architecture.reviews_list` `items: []` |
-| 9 | project-wbs | `docs/plans/ARCH-PRELIM/project-wbs-baseline-registers.md` §1 | 17 live WBS nodes, all `open` |
-| 10 | project-baseline | `docs/plans/ARCH-PRELIM/project-wbs-baseline-registers.md` §2 | none approved: `baselines.list` `items: []` |
-| 11 | project-registers | `docs/plans/ARCH-PRELIM/project-wbs-baseline-registers.md` §3 | pack draft |
-| 12 | change-control | `docs/plans/ARCH-PRELIM/change-control.md` | pack draft; no change row read back |
+| 8 | compliance-review | `docs/plans/ARCH-PRELIM/compliance-review.md` | review `01a2bbb7-8237-7d5c-8594-82248cb1e536` (level consistent) |
+| 9 | project-wbs | `docs/plans/ARCH-PRELIM/project-wbs-baseline-registers.md` §1 | published `01a2c0a9-c9ef-760c-9bc1-07454692f3a0`; 17 WBS nodes, 6 work packages accepted |
+| 10 | project-baseline | `docs/plans/ARCH-PRELIM/project-wbs-baseline-registers.md` §2 | baseline `01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd` approved, snapshot frozen |
+| 11 | project-registers | `docs/plans/ARCH-PRELIM/project-wbs-baseline-registers.md` §3 | published `01a2c0a9-de76-7357-a037-621922d168d5` |
+| 12 | change-control | `docs/plans/ARCH-PRELIM/change-control.md` | closure change `01a2c08e-5055-7fdd-8f73-eb5eb350ed6a` approved |
 | 13 | user-stories | `docs/plans/ARCH-PRELIM/user-stories.md` | pack draft |
 | 14 | acceptance-criteria | `docs/plans/ARCH-PRELIM/acceptance-criteria.md` | manifest `acceptance/programme/ARCH-PRELIM.toml` |
 | 15 | definition-of-ready | `docs/plans/ARCH-PRELIM/definition-of-ready.md` | pack draft |
 | 16 | definition-of-done | `docs/plans/ARCH-PRELIM/definition-of-done.md` | receipt `docs/evidence/rework/ARCH-PRELIM/scenario-runs.json` |
 | 17 | evidence | `docs/plans/ARCH-PRELIM/evidence.md` | receipt `docs/evidence/rework/ARCH-PRELIM/scenario-runs.json` |
-| 18 | closure-review | `docs/plans/ARCH-PRELIM/closure-review.md` | pack draft |
+| 18 | closure-review | `docs/plans/ARCH-PRELIM/closure-review.md` | published `01a2c0a9-f3ba-70f7-9130-4fce7a505ce2` (2026-12-29) |
 
 ## 2. Approved architecture artefacts (20 rows, `architecture.artifacts_list`)
 
@@ -87,8 +86,14 @@ order 61; 3 models, 6 artefacts).
 All five are requested by `01a1cf1e-09dd-7580-99cc-de395f3e86cc`; the four live rows are
 approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`, distinct from the requester.
 
-## 4. Not recorded
+## 4. Closed state
 
-No `architecture_compliance_review` row (`architecture.reviews_list` `items: []`); no baseline
-(`baselines.list` `items: []`); no charter asset or gate (`pm.get`). The `compliance_gate` in the
-draft contract `01a2b65a-…` body reads `status: pending-baseline (A4)`.
+The live record carries the Phase-G compliance review `01a2bbb7-8237-7d5c-8594-82248cb1e536`
+(level consistent), the approved scope baseline `01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd` (snapshot
+frozen), the charter asset `01a2bbb6-8bf9-78ee-9164-062582658c78`, the closure gate
+`01a2c0b2-0a47-725c-8c38-21c14ad281fe` approved and the executed `projects.close` approval
+`01a2c0b2-2eab-70d7-b53a-7236cce8060b`; the project closed on 2026-12-29 (version 6,
+`measured_status: built`). The `compliance_gate` in the draft contract `01a2b65a-…` body reads
+`status: pending-baseline (A4)`; the draft preliminary SoAW remains a draft row. The re-probed
+receipt remains red on the programme-wide standards-audit packages (product, artefact-standard
+24, rework 9, gate, closed-on-red).

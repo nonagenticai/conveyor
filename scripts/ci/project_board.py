@@ -353,7 +353,13 @@ def _owner(
 def _acceptance(
     node: dict[str, Any], item: dict[str, Any]
 ) -> tuple[str | None, dict[str, Any]]:
-    """Acceptance from the record WBS node and the PR scenario evidence; never invented."""
+    """Acceptance from the record WBS node and the PR scenario evidence; never invented.
+
+    When the WBS node declares a scenario list, the count is taken over that list only: the
+    total is its length and the evidence is the number of its ids the delivery PR evidences
+    (a PR carrying extra scenarios from another unit does not inflate either number). When the
+    node declares no scenarios, the delivery PR's own scenario ids and total are used.
+    """
     statement = node.get("acceptance")
     if isinstance(statement, list):
         statement_text = "; ".join(str(part).strip() for part in statement if str(part).strip())
@@ -363,11 +369,25 @@ def _acceptance(
         statement_text = ""
     node_scenarios = [str(s).strip() for s in node.get("scenarios") or [] if str(s).strip()]
     pr_scenarios = item.get("scenarios") if isinstance(item.get("scenarios"), dict) else {}
+    pr_ids = [str(s).strip() for s in pr_scenarios.get("ids") or [] if str(s).strip()]
     evidenced = _int_value(pr_scenarios.get("evidenced")) or 0
-    total = len(node_scenarios) or _int_value(pr_scenarios.get("total")) or 0
-    scenario_ids = node_scenarios or [
-        str(s) for s in pr_scenarios.get("ids") or [] if str(s).strip()
+    evidenced_ids = [
+        str(s).strip() for s in pr_scenarios.get("evidenced_ids") or [] if str(s).strip()
     ]
+    if node_scenarios:
+        total = len(node_scenarios)
+        scenario_ids = node_scenarios
+        if evidenced_ids or pr_ids:
+            # Count only the node's declared scenario ids as evidenced.
+            evidenced_set = set(evidenced_ids)
+            evidenced = sum(1 for scenario in node_scenarios if scenario in evidenced_set)
+        else:
+            # An item without per-id evidence (an older producer) cannot name which ids were
+            # evidenced; bound its count by the node's declared total.
+            evidenced = min(evidenced, total)
+    else:
+        total = _int_value(pr_scenarios.get("total")) or 0
+        scenario_ids = pr_ids
     parts: list[str] = []
     sources: list[str] = []
     if statement_text:

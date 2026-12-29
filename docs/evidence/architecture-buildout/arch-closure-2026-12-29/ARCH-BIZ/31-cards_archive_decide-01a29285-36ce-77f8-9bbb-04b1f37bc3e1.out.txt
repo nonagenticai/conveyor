@@ -1,0 +1,30 @@
+{
+ "approvals": 1,
+ "card_id": null,
+ "created_at": "2026-12-29T07:11:43.765930Z",
+ "decisions": [],
+ "description": "Archive the open architecture_task card 'P5.M2.1 \u2014 apply the ADM phase gate and Preliminary approval on the programme's architecture-governed projects (#3137)' (01a29285-36ce-77f8-9bbb-04b1f37bc3e1) on ARCH-BIZ: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a",
+   "kind": "baseline"
+  }
+ ],
+ "expires_at": null,
+ "gate": "cards.archive",
+ "id": "01a2c0a4-0474-74fc-bc4b-c991a6f6b041",
+ "kind": "action",
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "proposed_input": {
+  "id": "01a29285-36ce-77f8-9bbb-04b1f37bc3e1"
+ },
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "approved",
+ "target": "card/01a29285-36ce-77f8-9bbb-04b1f37bc3e1/archive",
+ "version": 2
+}
+---ERR---

@@ -1,0 +1,11 @@
+{
+ "body": "ARCH-PRINCIPLES is a tranche-0 project; its closure gate needs tranche 0 authorised by the programme's tranche.reopen act under the standing delegation.",
+ "code": "ARCH-PRINCIPLES-D1",
+ "kind": "dependency",
+ "meta": {
+  "owner": "programme-manager"
+ },
+ "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+ "status": "open",
+ "title": "ARCH-PRINCIPLES delivery dependency: the programme tranche 0 authorisation (U2 reset)"
+}

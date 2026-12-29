@@ -196,9 +196,10 @@ spec_surface_of() {
 # Map matched test files to the cargo test targets that own them, instead of `affected.sh`'s
 # reverse-dependency closure: a changed constant in `crates/store` selected every dependent
 # package's tests (33 packages, ~3.5 h on 2026-12-20). Each output line is
-# `package<TAB>kind<TAB>target` where kind is `lib`, `test`, `bin`, or `*` (all the package's
-# tests). `*` is the safe fallback when a file cannot be tied to one target. Exits non-zero when
-# a file belongs to no workspace package, so the caller can fall back to the closure.
+# `package<TAB>kind<TAB>target` where kind is `lib`, `test`, `bin`, `module` (a matched
+# `tests/<module>.rs` included by a test target rather than a target's own src), or `*` (all the
+# package's tests). `*` is the safe fallback when a file cannot be tied to one target. Exits
+# non-zero when a file belongs to no workspace package, so the caller can fall back to the closure.
 const_test_specs() {
   [ "$#" -gt 0 ] || return 0
   local root meta
@@ -268,6 +269,15 @@ for f in files:
         lib = next((t for t in targets if "lib" in (t.get("kind") or []) and t.get("name")), None)
         if lib is not None:
             emit(pname, "lib", lib["name"])
+            continue
+    # A matched tests/<module>.rs included by a test target (e.g. tests/all.rs carries `mod
+    # timeout_budget;`), not the target src_path itself: name the module so the gate can filter
+    # nextest to its `<module>::*` test names instead of running the whole package.
+    tests_dir = os.path.realpath(os.path.join(os.path.dirname(p.get("manifest_path") or ""), "tests"))
+    if f.startswith(tests_dir + os.sep) and f.endswith(".rs"):
+        rel = os.path.relpath(f, tests_dir)
+        if os.sep not in rel:
+            emit(pname, "module", rel[:-3])
             continue
     emit(pname, "*", "*")
 for line in specs:
@@ -1608,6 +1618,41 @@ run_package_tests() {
     # instead of `affected.sh`'s reverse-dependency closure (2026-12-20: an array-literal edit
     # selected 33 packages / ~3.5 h). Two calls in parallel never share a harness process: each
     # target still runs under --test-threads=1.
+    if [ "${GATE_LOCAL_NEXTEST:-0}" = "1" ] && [ -n "${NEXTEST_BIN:-}" ] && [ -x "${NEXTEST_BIN}" ]; then
+      # #1744: plain `cargo test` runs a whole test binary in ONE process, so process-global
+      # state (the YouTube provider Once, env writes, the prover stub URL) leaks between tests
+      # that CI runs isolated per process through nextest. On a host that opts into nextest the
+      # narrowed route takes the same per-test isolation as check 2b; a `module` spec narrows
+      # the run to that module's `<module>::*` test names instead of the whole package.
+      rc=0
+      while IFS=$'\t' read -r p kind t; do
+        [ -n "$p" ] || continue
+        args=(-p "$p")
+        case "$kind" in
+          lib) args+=(--lib) ;;
+          test) args+=(--test "$t") ;;
+          bin) args+=(--bin "$t") ;;
+          module) args+=(-E "test(/^${t}::/)") ;;
+          *) ;;
+        esac
+        echo "route: nextest run ${args[*]} --no-tests=fail --color never --locked"
+        split_helper="${ROOT:-}/scripts/ci/gate-nextest-split.sh"
+        if [ -f "$split_helper" ]; then
+          split_rc=0
+          bash "$split_helper" --nextest "$NEXTEST_BIN" \
+            --partitions "${GATE_2B_PARTITIONS:-4}" --jobs "${GATE_2B_JOBS:-2}" \
+            --timeout "${GATE_2B_TIMEOUT:-2400}" -- \
+            "${args[@]}" --no-tests=fail --color never --locked || split_rc=$?
+          if [ "$split_rc" -eq 124 ]; then
+            echo "gate-affected: check 2 TIMEOUT (not a test verdict) after ${GATE_2B_TIMEOUT:-2400}s — rerun or raise GATE_2B_TIMEOUT"
+          fi
+          [ "$split_rc" -ne 0 ] && rc=1
+        else
+          if ! run_guarded nextest run "${args[@]}" --no-tests=fail --color never --locked; then rc=1; fi
+        fi
+      done <<< "$specs"
+      return "$rc"
+    fi
     rc=0
     while IFS=$'\t' read -r p kind t; do
       [ -n "$p" ] || continue

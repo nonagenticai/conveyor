@@ -54,23 +54,25 @@ places `data_entity_catalog` at c/hld, mandatory, owned by `enterprise_architect
 `PR-ARCH-03`; a mandatory key blocks `architecture.phases_advance` and is approved by a distinct
 approver through `architecture.artifacts_approve`.
 
-## Live record read-back (2026-12-28)
+## Live record read-back (closed 2026-12-29)
 
-- **Project**: `01a29282-637c-76e6-8ce2-c2f8c39a71f4`, `ARCH-DATA`, status `active`, version 4,
-  tranche 0, `measured_status: proposed`.
-- **Contract**: one `architecture_contract` row `01a2b65a-92f6-77ab-ab49-c9a7f39eaacb`,
-  `kind: statement_of_architecture_work`, `status: draft`, `approval_id: null`, `phase_code: c`,
-  version 1, `review_date: 2027-01-15`, `requested_by: 01a1cf1e-09dd-7580-99cc-de395f3e86cc`.
-  No delivery contract exists yet.
+- **Project**: `01a29282-637c-76e6-8ce2-c2f8c39a71f4`, `ARCH-DATA`, status `closed`, version 6,
+  tranche 0, `measured_status: built`.
+- **Contract**: the approved delivery contract `01a2bdce-8687-7886-86ef-08d6220d688d`, approved by
+  board decision `01a2bdce-948c-74ac-b72a-ee6975a8f48f`. The `statement_of_architecture_work`
+  `01a2b65a-92f6-77ab-ab49-c9a7f39eaacb` remains a draft row.
 - **Approved architecture artefacts (4)**:
   - `01a2ab4b-8eed-7063-910e-c3a939ed7148` — Data Entity/Data Component Catalog (catalog, c/hld);
   - `01a2ab4b-27c4-7afa-960a-12ba0952b854` — Logical Data Diagram (diagram, c/hld);
   - `01a2ab4a-be73-7b34-a93d-b22f40e467ea` — Data Dissemination Diagram (diagram, c/hld);
   - `01a2ab4a-5699-7fa4-8dfc-f8917ac20810` — Conceptual Data Diagram (diagram, c/hld).
   All four are `approved`, `artifact_version: 1`, `model_binding: unbacked`, `contract_id: null`,
-  reviewed 2026-12-25 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`.
-- **Reviews**: `architecture.reviews_list` returns `items: []` (no Phase-G compliance review).
-- **Baselines**: `pm.get` returns `baselines: []`, `gates: []`, `charter_asset_id: null`.
+  reviewed 2026-12-25 by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`; 5 profile artefacts were approved
+  in the closure chain.
+- **Reviews**: `01a2bdce-bfbb-7091-8a3b-33a792a6b840` (level consistent).
+- **Baselines**: scope `01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2`, schedule
+  `01a2bbb5-24e4-764a-a875-81902e24433f`, cost `01a2bbb5-388a-7802-b4f5-0a801d5c84bd` — approved,
+  snapshot frozen; closure gate `01a2c0b1-295a-7095-9a3c-0c5317da3f9d` approved.
 
 ## Analysis findings
 
@@ -86,5 +88,6 @@ approver through `architecture.artifacts_approve`.
 5. A new tenant table carries `ENABLE`+`FORCE ROW LEVEL SECURITY` and a `tenant_isolation` policy
    (`C1BL.1`, migration `0250_improvement_baseline.sql`).
 
-The remaining gap is governance closure: no approved contract, no approved baseline, no Phase-G
-review, and the WBS nodes are open.
+Governance closure is recorded (contract, baseline, Phase-G review, accepted WBS and closure
+gate, 2026-12-29). The remaining red checks are the programme-wide standards-audit packages
+(product, artefact-standard, rework, gate, closed-on-red), which remain open audit packages.

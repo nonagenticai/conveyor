@@ -30,7 +30,8 @@ The evaluator COMPOSES the existing checkers and never duplicates their rules:
                                              live version with a complete green live run)
   G8  order                                 sequencing.py + issue_contract.active_tranche +
                                              check-tranche-exit.py
-  G9  benefit measurement                   verify-project.py `benefit_baseline` (when declared)
+  G9  benefit measurement                   verify-project.py `benefit_measurement` (else
+                                             `benefit_baseline`) when declared
 
 A gate whose checker is missing or fail-open is UNKNOWN, never PASS: no unique authorised active
 tranche (G3/G8), no per-project benefit measurement checker (G9), no ci-evidence-pin check in the
@@ -1251,19 +1252,23 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                                     detail=f"check-tranche-exit exit {te_result['exit']}: {_tail(te_result['stderr'] or te_result['stdout'], 200)}")
 
         # ── G9 benefit measurement ───────────────────────────────────────────────────
-        benefit_rows = _rows(receipt, checks=frozenset({"benefit_baseline"}))
+        # #4290 added the per-project `benefit_measurement` gate (the recorded transition);
+        # `benefit_baseline` is the older global baseline check some manifests still declare.
+        benefit_rows = _rows(receipt, checks=frozenset({"benefit_measurement"}))
+        if not benefit_rows:
+            benefit_rows = _rows(receipt, checks=frozenset({"benefit_baseline"}))
         components = [
             _comp("verify-project.py", vp_result["exit"], receipt_display, _row_label(row))
             for row in benefit_rows
         ]
         if receipt is None:
-            gates["G9"] = _gate(UNKNOWN, "verify-project.py benefit_baseline",
+            gates["G9"] = _gate(UNKNOWN, "verify-project.py benefit_measurement",
                                 exit_code=vp_result["exit"], sha=sha,
                                 detail=f"no receipt: {receipt_problem or 'none written'}", components=components)
         elif not benefit_rows:
-            gates["G9"] = _gate(UNKNOWN, "verify-project.py benefit_baseline",
+            gates["G9"] = _gate(UNKNOWN, "verify-project.py benefit_measurement",
                                 exit_code=vp_result["exit"], receipt=receipt_display, sha=sha,
-                                detail="no per-project benefit measurement checker: manifest declares no benefit_baseline check (B6a #4290 / benefits.measure)",
+                                detail="no per-project benefit measurement checker: manifest declares no benefit_measurement or benefit_baseline check (B6a #4290 / benefits.measure)",
                                 components=components)
         elif _failing(benefit_rows):
             gates["G9"] = _gate(FAIL, "verify-project.py", exit_code=vp_result["exit"], receipt=receipt_display,

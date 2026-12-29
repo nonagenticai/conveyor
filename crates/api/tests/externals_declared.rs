@@ -168,8 +168,12 @@ fn no_handler_calls_a_service_directly() {
     //     poll, stored-answer decode, cancel on deadline, with the sync-route fallback when the
     //     destination has no job surface. The caller supplies the guarded client, the credential
     //     headers and the budget; this file owns the poll loop. Added 2026-12-24.
+    //   * `attribution.rs` — #3769's model-attribution host gate and the operator-configured
+    //     internal inference-router client (`CONVEYOR_INTERNAL_INFERENCE_ROUTER_URL`): operator
+    //     config, not tenant input, so no destination policy applies; redirects are refused and
+    //     ambient proxies ignored, and no credential is read or sent. Added 2026-12-27.
     // A new name here is a decision, not an accident: the list is compared exactly.
-    const ALLOWED: [&str; 27] = [
+    const ALLOWED: [&str; 28] = [
         "invoke.rs",
         "jobs.rs",
         "webhooks.rs",
@@ -197,6 +201,7 @@ fn no_handler_calls_a_service_directly() {
         "environment.rs",
         "page_spec.rs",
         "artifact_store.rs",
+        "attribution.rs",
     ];
 
     let mut offenders = Vec::new();

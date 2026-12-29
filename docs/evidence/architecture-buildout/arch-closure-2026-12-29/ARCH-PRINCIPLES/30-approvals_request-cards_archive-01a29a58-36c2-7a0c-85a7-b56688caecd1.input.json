@@ -1,0 +1,19 @@
+{
+ "action": "cards.archive",
+ "description": "Archive the open coach card 'Coach: Project start request analysis' (01a29a58-36c2-7a0c-85a7-b56688caecd1) on ARCH-PRINCIPLES: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb7-fc26-7930-a601-bf5c3e547851",
+   "kind": "baseline"
+  }
+ ],
+ "gate": "cards.archive",
+ "input": {
+  "id": "01a29a58-36c2-7a0c-85a7-b56688caecd1"
+ },
+ "kind": "action",
+ "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+ "proposed_input": {
+  "id": "01a29a58-36c2-7a0c-85a7-b56688caecd1"
+ }
+}

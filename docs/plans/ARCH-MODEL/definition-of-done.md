@@ -15,9 +15,9 @@ review_date: 2027-01-15
 
 One row per scenario in `acceptance/programme/ARCH-MODEL.toml`, with the command and the result
 recorded in `docs/evidence/rework/ARCH-MODEL/scenario-runs.json` (schema `scenario-runs/v1`,
-project ARCH-MODEL, recorded_at `2026-12-28T07:19:18Z`, source_sha
-`843619a91a910b3b93a50eab876e2c3a9826dd12`, snapshot git_sha
-`0233ef455da561b144e34d4ec137709d4d5d0cf8`).
+project ARCH-MODEL, recorded_at `2026-12-29T07:29:21Z`, source_sha
+`1fe01dd21f3ef3e9c4af53e76908e5ffe1694d11`, snapshot git_sha
+`5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5`).
 
 ## Scenario DoD
 
@@ -35,33 +35,38 @@ The receipt binds the manifest `acceptance/programme/ARCH-MODEL.toml` (sha256
 (sha256 `e3b82b06…84b0`) at HEAD; `bash scripts/ci/tests/arch_projects_closure_package.sh ARCP.2`
 exits 0 at HEAD.
 
-## Gate-check DoD (12 checks declared in the manifest)
+## Gate-check DoD (re-probed at snapshot `5271e6eaa0…`, 14 checks)
 
-| Check | Severity | State at 2026-12-28 |
+| Check | Severity | State at 2026-12-29 |
 |---|---|---|
-| project | P0 | project row recorded: `01a29282-86e1-788b-8aaf-0b0dae1aa37d`, active, version 4 |
-| project_baseline (require_approved) | P0 | **not met** — `baselines.list` → `items: []` |
-| contract | P0 | **not met** — only a draft SoAW `01a2b65a-a979-74f9-9901-3c96b2186b61`, approval null; no delivery contract |
-| review | P0 | **not met** — `architecture.reviews_list` → `items: []` |
-| waivers | P0 | no active waiver recorded (`architecture.waivers_list` → `items: []`) |
-| pi_cadence | P0 | not measured in this session |
-| wsjf | P0 | not measured in this session |
-| demo_credits | P0 | not measured in this session |
-| product_findings | P0 | not measured in this session |
-| artefact_standard | P1 | **not met** — `architecture.artifacts_list` → `items: []`; 0 approved rows for the 4 mandatory artefact types |
-| rework_resolution | P0 | not measured in this session |
-| scope_coverage | P0 | scenarios and scope map declared; scenario receipt binds the manifest and harness at HEAD |
+| project | P0 | PASS — project row `01a29282-86e1-788b-8aaf-0b0dae1aa37d` closed, version 6 |
+| project_baseline (require_approved) | P0 | PASS — baseline `01a2bbb5-e770-776e-acc0-33ba7eff8c23`, snapshot frozen |
+| contract | P0 | PASS — contract `01a2bdce-d5a1-78f8-9833-0d2bd545c344` approved by board decision `01a2bdce-e4ac-77cd-b6d3-e533754150fb` |
+| review | P0 | PASS — review `01a2bdcf-0dff-7726-a3ec-945f831d1cb5` (consistent) |
+| waivers | P0 | PASS — 0 active waivers |
+| pi_cadence | P0 | PASS — PI cadence and refinement recorded |
+| wsjf | P0 | PASS — every WBS node carries the four WSJF inputs |
+| demo_credits | P0 | PASS — 1 accepted deliverable, with a demo credit |
+| product_findings | P0 | FAIL — 1 open P0 package `wbs_accepted_without_verified_dod:ARCH-MODEL` |
+| artefact_standard | P1 | FAIL — 8 mandatory artefact packages open |
+| rework_resolution | P0 | FAIL — 10 unresolved P0/P1 packages |
+| scope_coverage | P0 | PASS — 19 baseline items map to 6 scenarios, 6 passing keyed runs |
+| gate | P0 | FAIL — product, artefact-standard and rework checks did not pass |
+| closed-on-red | P0 | FAIL — the project is closed on a red manifest |
 
 ## What a work package's DoD needs
 
 Per the work-package anchor bodies (#3868, #3869, #3870): the merged work-package PR, its merge
 SHA and a passing receipt for every `@verify` scenario at that SHA (`work_package_acceptance/v1`).
-None of the three anchors is delivered: all are OPEN, and the live WBS nodes are all `open` with
-their acceptance criteria `met: false`.
+All three anchors were discharged on 2026-12-29; the live WBS work packages were accepted and the
+deliverable `01a2c09d-82b3-74f6-8797-ed1927d6a7a9` accepted with demo credit
+`01a2c09e-99b3-7b1e-ae6a-4350aa182f4e`.
 
-## Not claimed
+## Residual open audit packages
 
-Passing scenarios are not project closure. The closure gate is not met; see
+The project closed on 2026-12-29 (version 6, `measured_status: built`). The re-probed receipt
+remains red on the programme-wide standards-audit packages (product, artefact-standard 8, rework
+10, gate, closed-on-red), which stay open as audit packages; see
 `docs/plans/ARCH-MODEL/closure-review.md`.
 
 ## Links
