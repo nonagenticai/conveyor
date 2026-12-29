@@ -813,8 +813,7 @@ def test_live_proof() -> None:
     def refusal(answer: bool, pulls: list | None = None, **overrides) -> str | None:
         subject = ii.normalise_issue(issue(9, **{**delivered, **overrides}))
         loaded = [ii.normalise_pull(pull) for pull in pulls or []]
-        result = ii.classify_closure(subject, loaded)
-        return ii.live_proof_refusal("o/r", subject, result, loaded, prove(answer))
+        return ii.live_proof_refusal("o/r", subject, loaded, prove=prove(answer))
 
     check(refusal(True) is None and asked == [merge], "a merge that is proven live is done")
     text = refusal(False)
@@ -822,7 +821,7 @@ def test_live_proof() -> None:
           f"an unproven merge is refused with the PR and the reason: {text}")
     unread = ii.normalise_issue(issue(9, **{
         **delivered, "closedByPullRequestsReferences": [{**ref, "mergeCommit": None}]}))
-    check(ii.live_proof_refusal("o/r", unread, {"valid": True, "class": "merged_pr"}, []) is not None,
+    check(ii.live_proof_refusal("o/r", unread, []) is not None,
           "an unknown merge commit is not proven")
     asked.clear()
     by_body = [{"number": 201, "body": "Closes #9", "state": "MERGED", "mergedAt": "2026-12-29T00:00:00Z",
@@ -832,6 +831,17 @@ def test_live_proof() -> None:
     check(refusal(False, closedAt="2026-12-21T00:00:00Z") is None, "a closure before the owner's decision is exempt")
     check(refusal(False, stateReason="NOT_PLANNED", title="duplicate of #3") is None,
           "a closure that delivers no merge has nothing to prove")
+
+    # A work package's anchor carries `work-package`, not `unit` (#4043): it needs the same proof.
+    check(refusal(False, labels=[{"name": "work-package"}]) is not None
+          and refusal(True, labels=[{"name": "work-package"}]) is None,
+          "a work-package anchor is done only when its merge is proven live")
+    check("no merged closing PR" in (refusal(True, labels=[{"name": "work-package"}],
+                                             closedByPullRequestsReferences=[]) or ""),
+          "a work-package anchor closed without any evidence is not done")
+    check(refusal(False, labels=[{"name": "documentation"}]) is None
+          and refusal(False, labels=[{"name": "work-package"}, {"name": "rollup"}]) is None,
+          "an issue that delivers nothing, and a rollup, have nothing to prove")
 
     with tempfile.TemporaryDirectory() as tmp_name:
         tmp = Path(tmp_name)

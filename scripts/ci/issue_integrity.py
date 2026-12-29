@@ -10,8 +10,8 @@ outside the programme hierarchy (tranche -> project -> work package).
 THE RULES
 ---------
 A. Closure (`classify_closure`, the `closed` event and `--reopen-premature`)
-   - Only `unit` issues are touched; rollups, programme issues and every other issue are left
-     alone (`class not_unit`).
+   - Only `unit` issues are commented or reopened; rollups, programme issues and every other
+     issue are left alone (`class not_unit`). The live proof below also covers `work-package`.
    - `state_reason=COMPLETED` is valid with a merged closing PR (`Closes`/`Fixes`/`Resolves #N`
      in a merged PR body, a merged `closedByPullRequestsReferences` entry, or an adoption entry
      in `scripts/proof/adopted.json`) OR with a recorded completion evidence class from the
@@ -22,8 +22,8 @@ A. Closure (`classify_closure`, the `closed` event and `--reopen-premature`)
      `board.readiness_verdict`), a completed unit created on/after `PROGRAMME_SINCE` whose
      `issue_contract.contract_gaps(...)` are non-empty is premature (`class contract_incomplete`)
      even when a merged PR exists. Early pre-contract issues are exempt.
-   - Live proof (`live_proof_refusal`, owner decision 2026-12-28): a unit completed by a merged PR
-     on/after `LIVE_PROOF_SINCE` is not done until its merge commit is contained in a live version
+   - Live proof (`live_proof_refusal`, owner decision 2026-12-28): a `unit` or `work-package`
+     issue completed by a merged PR on/after `LIVE_PROOF_SINCE` is not done until its merge commit is contained in a live version
      on which the complete live corpus passed (`walk_live.py proof`). `Closes #N` closes the issue
      at the merge, before the deploy, so this never reopens or comments: the check answers
      `NOT DONE` with the reason, and a dry run exits 1.
@@ -107,6 +107,8 @@ def _gh_json(args: list[str]) -> Any:
 CLOSURE_SINCE = dt.date(2026, 12, 22)
 HIERARCHY_SINCE = dt.date(2026, 12, 22)
 LIVE_PROOF_SINCE = dt.date(2026, 12, 28)
+# What delivers something: a legacy unit, and a work package's anchor (ADR 0043).
+DELIVERY_LABELS = {"unit", "work-package"}
 
 CLOSURE_MARKER = "<!-- issue-integrity:closure -->"
 HIERARCHY_MARKER = "<!-- issue-integrity:hierarchy -->"
@@ -1530,15 +1532,30 @@ def closing_merge_commits(issue: dict, pulls: list[dict]) -> dict[int, str]:
 def live_proof_refusal(
     repo: str,
     issue: dict,
-    result: dict,
     pulls: list[dict],
+    adopted: Any = None,
+    superseded: Any = None,
     prove: Callable[[str, str], tuple[bool, str]] = walk_live.live_proof,
 ) -> str | None:
-    """Why a validly closed unit is not done yet, or None. Unknown is not proven."""
-    if not result["valid"] or result["class"] != "merged_pr":
+    """Why a closed `unit` or `work-package` issue is not done yet, or None. Unknown is not proven.
+
+    The closure gate leaves a `work-package` anchor alone (`not_unit`), so its evidence is read
+    here, by the same rule as a unit's and without the content contract, which says nothing about
+    what is live.
+    """
+    labels = set(issue["labels"])
+    if not labels & DELIVERY_LABELS or "rollup" in labels:
         return None
     closed = parse_date(issue["closed_at"])
     if closed is not None and closed < LIVE_PROOF_SINCE:
+        return None
+    result = classify_closure(
+        {**issue, "labels": [*labels, "unit"]}, pulls, None, adopted, {"contract_check": False},
+        superseded=superseded,
+    )
+    if not result["valid"]:
+        return f"not proven live: {result['reasons'][0]}"
+    if result["class"] != "merged_pr":
         return None
     commits = closing_merge_commits(issue, pulls)
     if not commits:
@@ -2001,7 +2018,7 @@ def main(argv: list[str] | None = None) -> int:
                 if not result["valid"]
                 else {"commented": False, "reopened": False}
             )
-            not_live = live_proof_refusal(args.repo, issue, result, pulls)
+            not_live = live_proof_refusal(args.repo, issue, pulls, adopted, superseded)
             report.update({"verdict": result, "action": action, "not_proven_live": not_live})
             _write_if(args.json_out, json.dumps(report, indent=2) + "\n")
             _write_if(
