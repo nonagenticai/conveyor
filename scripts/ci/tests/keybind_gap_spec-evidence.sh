@@ -9,7 +9,7 @@
 # @verify=KBR.SPECEVIDENCE.2235 #2235 RCPT.1..RCPT.5 — the seven project receipts and their honesty contract
 # @verify=KBR.SPECEVIDENCE.2240 #2240 RWG2.1..RWG2.3 — the eighteen artefact-instance packages, B1 baseline, four receipts
 # @verify=KBR.SPECEVIDENCE.2241 #2241 S13.PLAN.1, S13.SPEC.1 — the S13 plan and spec state the measured engine
-# @verify=KBR.SPECEVIDENCE.2244 #2244 T12E.1..T12E.3 — T12 evidence correction and build-docs index pin
+# @verify=KBR.SPECEVIDENCE.2244 #2244 T12E.1..T12E.2 — T12 evidence correction (T12E.3, the build-docs index pin, is removed with the archived docs/design/scripts/build-docs.py, #4366)
 # @verify=KBR.SPECEVIDENCE.2565 #2565 seed-def-* — a definition project may defer its ADM phase; the embedded seed parses
 #
 # The dedicated Rust integration tests in crates/actions/tests/keybind_gap_spec_evidence.rs carry
@@ -45,7 +45,7 @@ for key in \
   RCPT.1 RCPT.2 RCPT.3 RCPT.4 RCPT.5 \
   RWG2.1 RWG2.2 RWG2.3 \
   S13.PLAN.1 S13.SPEC.1 \
-  T12E.1 T12E.2 T12E.3 \
+  T12E.1 T12E.2 \
   seed-def-adm-phase-optional seed-def-adm-phase-present seed-def-embedded-parses
 do
   if ! grep -Fq "@verify=${key}" "$tests"; then

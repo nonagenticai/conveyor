@@ -7,7 +7,7 @@
 #   RUP-C2.5 C2 registration and seed/count gates        -> seed, plan, labels
 #   RUP-C2.6 served data surface                         -> data_app_surface.sh + registry check
 #
-# Usage: bash scripts/ci/tests/c2_data_rollup.sh [RUP-C2.1|...|RUP-C2.6]
+# Usage: bash scripts/ci/tests/c2_data_rollup.sh [RUP-C2.3|...|RUP-C2.6]
 # Reads committed files and runs the offline sub-harnesses; no network, database or clock.
 set -uo pipefail
 
