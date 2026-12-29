@@ -313,7 +313,7 @@
     "gate (P0): the gate check 'T2-wsjf' did not pass; the gate check 'T2-artefact-standard' did not pass; the gate check 'T2-rework' did not pass"
   ],
   "gate": "a rule, a laya decision and a human decision produce the same audit shape; a tenant refinement changes a threshold without a code change; every decision pins the refinement and laya config versions; a generated draft cannot transition a card",
-  "generated_at": "2026-12-29T15:34:08.066344+00:00",
+  "generated_at": "2026-12-29T18:57:24.070816+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T2.toml",
   "name": "Decision ladder",

@@ -218,7 +218,7 @@
     },
     "tenant": "nonagentic"
   },
-  "measured_at": "2026-12-29T15:58:37Z",
+  "measured_at": "2026-12-29T18:51:41Z",
   "schema": "study-snapshot/v1",
   "source_files": {
     "architecture.json": "34f6b8b35ae9a0f45dae754856f0349ba28a809b09fab2f052e5ea5083a7ba02",
