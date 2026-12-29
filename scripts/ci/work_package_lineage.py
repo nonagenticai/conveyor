@@ -1115,8 +1115,19 @@ def project_key_of_wp(wp_id: Any, record: Any) -> str | None:
     return None
 
 
+def _is_tranche_label(name: str) -> bool:
+    """Whether a label looks like a tranche label `T<n>` (also a possible project key)."""
+    return bool(re.fullmatch(r"T\d+", name, re.IGNORECASE))
+
+
 def project_keys_of_labels(labels: Any, record: Any = None) -> list[str]:
-    """Project keys a label list names (`project:<KEY>` or a bare key of the record)."""
+    """Project keys a label list names (`project:<KEY>` or a bare key of the record).
+
+    A work-package anchor carries its project-key label (`<KEY>`, possibly `T0`); a unit issue
+    may carry a tranche label `T<n>` that is also the name of a project key, so a bare `T<n>`
+    counts as a project key only on an anchor or when the same label set carries no other
+    project label (`T0` on a unit issue is the tranche-0 label, never the project key).
+    """
     names = [name for name in (labels or []) if isinstance(name, str)]
     known: list[str] = []
     if isinstance(record, dict):
@@ -1125,6 +1136,7 @@ def project_keys_of_labels(labels: Any, record: Any = None) -> list[str]:
                 key = _string(project.get("key") or project.get("id"))
                 if key and key not in known:
                     known.append(key)
+    anchor = "work-package" in names
     keys: list[str] = []
     for name in names:
         if name.startswith(PROJECT_LABEL_PREFIX):
@@ -1132,6 +1144,8 @@ def project_keys_of_labels(labels: Any, record: Any = None) -> list[str]:
             if value and value not in keys:
                 keys.append(value)
         elif name in known and name not in keys:
+            if not anchor and _is_tranche_label(name):
+                continue  # T<n> on a unit issue is the tranche label, not the project key
             keys.append(name)
     return keys
 

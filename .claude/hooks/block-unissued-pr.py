@@ -650,21 +650,38 @@ def _row_labels(row: dict) -> set[str]:
     return names
 
 
+def _is_tranche_label(name: str) -> bool:
+    """Whether a label looks like a tranche label `T<n>` (also a possible project key)."""
+    return bool(re.fullmatch(r"T\d+", name, re.IGNORECASE))
+
+
 def _row_matches_project(row: dict, key: str) -> bool:
-    """Whether an open PR row belongs to project `key` (head shape, labels or anchor issue)."""
+    """Whether an open PR row belongs to project `key` (head shape, labels or anchor issue).
+
+    A bare `T<n>` label is the tranche label on a unit issue (not a project key); it matches a
+    project key only on a work-package anchor (`work-package` + `wp:` labels) or explicit
+    `project:<KEY>` label.
+    """
     other_head = str(row.get("head_ref") or row.get("headRefName") or row.get("head") or "")
     other_key = _head_project_key(other_head)
     if other_key is not None:
         return other_key.lower() == key.lower()
     names = _row_labels(row)
-    if key.lower() in names or f"project:{key}".lower() in names:
+    if f"project:{key}".lower() in names:
+        return True
+    if key.lower() in names and not (_is_tranche_label(key) and "work-package" not in names):
         return True
     legacy = re.match(r"^issue/([0-9]+)-", other_head)
     if legacy is not None:
         info = _issue_labels(int(legacy.group(1)))
         if info is not None:
             issue_names = {name.lower() for name in info["labels"]}
-            return key.lower() in issue_names or f"project:{key}".lower() in issue_names
+            if f"project:{key}".lower() in issue_names:
+                return True
+            if key.lower() in issue_names:
+                if _is_tranche_label(key) and not _is_anchor_labels(issue_names):
+                    return False
+                return True
     return False
 
 
@@ -698,7 +715,7 @@ def _shared_project_labels(own: set[str], other: set[str]) -> list[str]:
         if key and key not in keys:
             keys.append(key)
     for name in sorted(own & other):
-        if ":" in name or name in GENERIC_ISSUE_LABELS:
+        if ":" in name or name in GENERIC_ISSUE_LABELS or _is_tranche_label(name):
             continue
         if name not in keys:
             keys.append(name)
@@ -749,10 +766,12 @@ def _project_multiplicity_denial(head: str) -> str | None:
     for row in rows:
         other_head = str(row.get("head_ref") or row.get("headRefName") or row.get("head") or "")
         other_key = _head_project_key(other_head)
-        if other_key and (
-            other_key.lower() in names or f"project:{other_key}".lower() in names
-        ):
-            return _duplicate_project_denial(head, other_key, row, other_head)
+        if other_key:
+            match = other_key.lower() in names or f"project:{other_key}".lower() in names
+            if match and _is_tranche_label(other_key) and not own_anchor:
+                match = False  # T<n> on a non-anchor issue is the tranche label
+            if match:
+                return _duplicate_project_denial(head, other_key, row, other_head)
         other_legacy = re.match(r"^issue/([0-9]+)-", other_head)
         if other_legacy is not None:
             other_info = _issue_labels(int(other_legacy.group(1)))

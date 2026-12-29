@@ -647,6 +647,68 @@ def main() -> int:
             "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 84, "head_ref": "wp/T1-22222222-dep"}]),
         },
     )
+    # T0 is both a project key and the tranche-0 label: on a unit issue the bare T0 label is
+    # the tranche label, not the project key, and does not collide with project T0.
+    add(
+        "pr-unit-tranche-t0-shared-allow",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        True,
+        {
+            "CONVEYOR_PR_ISSUES_JSON": json.dumps(
+                {
+                    "39": {"labels": ["unit", "T0", "REMED"], "state": "OPEN"},
+                    "41": {"labels": ["unit", "T0", "GEMBA-WALK"], "state": "OPEN"},
+                }
+            ),
+            "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 85, "head_ref": "issue/41-other"}]),
+        },
+    )
+    add(
+        "pr-unit-tranche-t0-vs-project-t0-allow",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        True,
+        {
+            "CONVEYOR_PR_ISSUES_JSON": json.dumps(
+                {"39": {"labels": ["unit", "T0"], "state": "OPEN"}}
+            ),
+            "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 86, "head_ref": "project/T0"}]),
+        },
+    )
+    add(
+        "pr-anchor-t0-vs-project-t0-deny",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        False,
+        {
+            "CONVEYOR_PR_ISSUES_JSON": json.dumps(
+                {
+                    "39": {
+                        "labels": ["work-package", "T0", "wp:11111111-0000-0000-0000-000000000000"],
+                        "state": "OPEN",
+                    }
+                }
+            ),
+            "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 87, "head_ref": "project/T0"}]),
+        },
+    )
+    add(
+        "pr-project-t0-vs-unit-tranche-allow",
+        pr_guard,
+        "gh pr create --head project/T0 --base tranche/0-tranche-0 --body 'Rolls-up: project T0'",
+        SHARED_ROOT,
+        True,
+        {
+            "CONVEYOR_PR_ISSUES_JSON": json.dumps(
+                {"39": {"labels": ["unit", "T0"], "state": "OPEN"}}
+            ),
+            "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 88, "head_ref": "issue/39-x"}]),
+        },
+    )
 
     # ---- PR-flag guard (draft create, squash/delete-branch merge) -----------------------
     # @verify=claude-flow.hooks.2 draft create and squash/delete-branch merge are denied;

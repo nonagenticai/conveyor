@@ -1505,7 +1505,24 @@ if wants WPL.5; then
     wpl5=0
     bad "WPL.5 a transitional anchor sibling was refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5anchors")"
   fi
-  [ "$wpl5" -eq 1 ] && ok "WPL.5 a second open PR for the same work package or the same project is refused duplicate_work_package_pr; a lone project PR, another project's PR and two transitional anchor lanes are accepted"
+  # T0 is both a project key and the tranche-0 label: a bare T<n> label is the tranche label
+  # on a unit issue and must not key a project.
+  if ! python3 -I - <<'PY'
+import sys
+sys.path.insert(0, "scripts/ci")
+import work_package_lineage as lineage
+
+record = {"projects": [{"id": "p0", "key": "T0"}, {"id": "pr", "key": "REMED"}], "wbs_nodes": []}
+assert lineage.project_keys_of_labels(["unit", "T0", "REMED"], record) == ["REMED"]
+assert lineage.project_keys_of_labels(["work-package", "T0", "wp:x"], record) == ["T0"]
+assert lineage.project_keys_of_labels(["unit", "T0"], record) == []
+assert lineage.project_keys_of_labels(["project:T0"], record) == ["T0"]
+PY
+  then
+    wpl5=0
+    bad "WPL.5 a tranche label T<n> on a unit issue keyed a project"
+  fi
+  [ "$wpl5" -eq 1 ] && ok "WPL.5 a second open PR for the same work package or the same project is refused duplicate_work_package_pr; a lone project PR, another project's PR and two transitional anchor lanes are accepted; a tranche label T<n> is not keyed as a project"
 fi
 
 # ---------------------------------------------------------------- WPL.6
