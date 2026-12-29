@@ -132,6 +132,11 @@ pub enum ApprovalStoreError {
     /// its work (SPEC_V2 §5.4, §9.3; T6). The gate stays pending for a different principal.
     #[error("the implementer cannot decide the gate that judges its own work")]
     ImplementerCannotDecide,
+    /// The person who started a run tried to decide a delivery gate opened on that run (the
+    /// review or merge gate the delivery executor parked the run on). The gate judges the work
+    /// of the run they started; it stays pending for a different principal.
+    #[error("the run's starter cannot decide the delivery gate opened on the run they started")]
+    GateDeciderIsStarter,
     /// A gate marked `requires_answer` was decided with no note: an empty answer is no answer.
     #[error("this gate requires an answer; a decision with no note answers nothing")]
     AnswerMissing,
@@ -1833,6 +1838,28 @@ pub async fn record_decision_tx(
                 ApprovalError::RequesterCannotDecide,
             ));
         }
+    }
+    // The delivery gates (ADR 0043 / status overview 2026-12-27 C1) are run-scoped development
+    // gates opened by the delivery executor, whose `requested_by` is its own agent actor. The
+    // requester exclusion above therefore never names the person who started the run, so the
+    // run's starter is excluded here on the run's own record (`run.started_by`, written by
+    // `runs.create` / `cards.assign`). A refusal before the insert leaves no decision row and
+    // keeps the gate pending for a different principal; it runs after the implementer/requester
+    // rules so their refusal reasons keep precedence.
+    let run_starter: Option<Uuid> = match row.run_id {
+        Some(run_id) if row.kind == "development" => {
+            let stored: Option<Option<Uuid>> =
+                sqlx::query_scalar("SELECT started_by FROM run WHERE tenant_id = $1 AND id = $2")
+                    .bind(tenant.as_uuid())
+                    .bind(run_id)
+                    .fetch_optional(&mut *conn)
+                    .await?;
+            stored.flatten()
+        }
+        _ => None,
+    };
+    if run_starter == Some(decision.approver_id) {
+        return Err(ApprovalStoreError::GateDeciderIsStarter);
     }
     // A free-text question must be answered. `approvals.request` marks one with
     // `meta.requires_answer`; a decision that records no note answers nothing. This is the one

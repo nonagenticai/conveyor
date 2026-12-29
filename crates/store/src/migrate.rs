@@ -1303,6 +1303,10 @@ mod tests {
                 // 1,500 s tool ceiling to 1,560 s
                 // (0337_capability_agent_timeout_bound_1560.sql).
                 (337, "capability agent timeout bound 1560".to_owned()),
+                // ADR 0043 / status overview 2026-12-27 C1 (conveyor#4371 Batch B finding 3):
+                // `run.started_by` records the run's starter so a run-scoped delivery gate
+                // refuses that person's decision (0338_run_started_by.sql).
+                (338, "run started by".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
