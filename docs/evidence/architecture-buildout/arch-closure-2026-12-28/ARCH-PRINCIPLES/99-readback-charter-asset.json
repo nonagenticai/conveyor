@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "acceptance": [],
+      "body": "# Charter — ARCH-PRINCIPLES PF-1 v5 principles & citation truth (2026-12-28)\n\n- **Project:** ARCH-PRINCIPLES \"ARCH-PRINCIPLES — PF-1 v5 principles & citation truth\", track architecture, ADM phase preliminary, tranche 0, plan `docs/conveyor-strategy-architecture-2026-12-19/UNITS.md`; live project row `01a29282-42d1-725f-b781-b520b50b6b6b`.\n- **Sponsor:** the programme's sponsoring group, through the published standing delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b`.\n- **Objective:** PF-1 v5 is the single governed principles catalogue; every citation, derivation and compliance review resolves to the AP-## vocabulary and evidence truth is enforced on the phase gate.\n- **Scope:** capability-level delivery of C-19 (Architecture governance and compliance); owns no application-service, component, interface or data subject. Requirements RQ-04, RQ-06; mandatory artefacts principle_derivation, principle_realization, principles_catalog; the declared outputs of the draft statement_of_architecture_work `01a2b65a-cf52-71c9-8c50-31e84489f43a` (ARCH-PRINCIPLES:project-brief … ARCH-PRINCIPLES:closure-review). Out of scope: the application-service, component, interface and data subject layers the capability boundary excludes.\n- **Governance:** the charter and the scope baseline are recorded through the governed actions under the standing delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b`; the Phase-G compliance review is recorded against the project's live delivery contract when one exists; the project stays active and closure follows the closure gate.\n- **Acceptance:** measured by the acceptance manifest `acceptance/programme/ARCH-PRINCIPLES.toml` and its receipt `docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json` (ARCHPRINCIPLES.1–ARCHPRINCIPLES.4 passed at snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8`); the declared gate sentence is proved by the named executable scenarios and the recorded runs.\n",
+      "created_at": "2026-12-28T08:15:11.642135Z",
+      "id": "01a2bbb7-c28a-7424-8506-02f34b1adbff",
+      "key": "ARCH-PRINCIPLES-CHARTER",
+      "kind": "charter",
+      "lens": {},
+      "links": {},
+      "meta": {},
+      "owner_user_id": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+      "phase_code": null,
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "status": "approved",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Charter — ARCH-PRINCIPLES — PF-1 v5 principles & citation truth",
+      "updated_at": "2026-12-28T08:15:23.015286Z",
+      "version": 3
+    }
+  ]
+}

@@ -1207,6 +1207,12 @@ pub fn config(pg: &Pg) -> Config {
 /// [`config`] with the GitHub sources pointed at a stub (#1480). The close path refuses without a
 /// token, so the stub config supplies a fake one; the base is the stub's URL.
 pub fn config_with_github(pg: &Pg, github_base: &str) -> Config {
+    config_with_github_credential(pg, github_base, "test-github-read-token")
+}
+
+/// [`config_with_github`] with a chosen `GITHUB_READ_TOKEN` value.
+pub fn config_with_github_credential(pg: &Pg, github_base: &str, credential: &str) -> Config {
+    let credential = credential.to_owned();
     let runtime_url = pg.runtime_url.clone();
     let owner_url = pg.owner_url.clone();
     let base = github_base.to_owned();
@@ -1216,7 +1222,7 @@ pub fn config_with_github(pg: &Pg, github_base: &str) -> Config {
         "CONVEYOR_DEV_AUTH" => Some("1".into()),
         "BIND_ADDR" => Some("127.0.0.1:0".into()),
         "APP_KEY" => Some("conveyor".into()),
-        "GITHUB_READ_TOKEN" => Some("test-github-read-token".into()),
+        "GITHUB_READ_TOKEN" => Some(credential.clone()),
         "CONVEYOR_GITHUB_API_BASE" => Some(base.clone()),
         _ => None,
     })
@@ -1751,6 +1757,8 @@ pub struct GitHubStub {
     /// Every `/pulls/{number}` the stub was asked for, in call order (#3369): a test can pin
     /// that the lookup used the recorded PR number rather than any default.
     requested_pulls: Arc<std::sync::Mutex<Vec<u64>>>,
+    /// The path and `Authorization` value of every request, in call order (#4335).
+    authorizations: Arc<std::sync::Mutex<Vec<(String, String)>>>,
     task: tokio::task::JoinHandle<()>,
 }
 
@@ -1846,7 +1854,30 @@ impl GitHubStub {
                         async move { axum::Json(json!({"status": compare})) }
                     }
                 }),
+            )
+            .route(
+                "/app/installations/{id}/access_tokens",
+                post(|| async { axum::Json(json!({"token": "ghs_installation_token"})) }),
             );
+        let authorizations: Arc<std::sync::Mutex<Vec<(String, String)>>> = Arc::default();
+        let app = app.layer(axum::middleware::from_fn({
+            let authorizations = authorizations.clone();
+            move |request: axum::extract::Request, next: axum::middleware::Next| {
+                let authorizations = authorizations.clone();
+                async move {
+                    let value = request
+                        .headers()
+                        .get("authorization")
+                        .map(|value| String::from_utf8_lossy(value.as_bytes()).into_owned())
+                        .unwrap_or_default();
+                    authorizations
+                        .lock()
+                        .expect("github authorizations")
+                        .push((request.uri().path().to_owned(), value));
+                    next.run(request).await
+                }
+            }
+        }));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind github stub");
@@ -1859,8 +1890,17 @@ impl GitHubStub {
             runs,
             pulls,
             requested_pulls,
+            authorizations,
             task,
         }
+    }
+
+    /// The path and `Authorization` value of every request, in call order (#4335).
+    pub fn authorizations(&self) -> Vec<(String, String)> {
+        self.authorizations
+            .lock()
+            .expect("github authorizations")
+            .clone()
     }
 
     /// Register a run id with its conclusion (`success | failure | …`) and head sha.

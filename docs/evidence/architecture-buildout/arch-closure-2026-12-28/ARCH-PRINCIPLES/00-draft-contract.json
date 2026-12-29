@@ -1,0 +1,66 @@
+{
+  "approval_id": null,
+  "approved_at": null,
+  "approved_by": null,
+  "body": {
+    "adm_phase": "preliminary",
+    "adm_phase_source": "seed/snapshot meta.adm_phase",
+    "benefits": [],
+    "boundary": "capability-level delivery of C-19 (Architecture governance and compliance); owns no application-service, component, interface or data subject",
+    "canonical_components": [],
+    "canonical_interfaces": [],
+    "capability": "C-19",
+    "compliance_gate": {
+      "artefact": "compliance_review",
+      "gate": null,
+      "phase": "g",
+      "status": "pending-baseline (A4)"
+    },
+    "declared_outputs": [
+      "ARCH-PRINCIPLES:project-brief",
+      "ARCH-PRINCIPLES:inception-analysis",
+      "ARCH-PRINCIPLES:architecture-analysis",
+      "ARCH-PRINCIPLES:architecture-design",
+      "ARCH-PRINCIPLES:architecture-artifact",
+      "ARCH-PRINCIPLES:statement-of-architecture-work",
+      "ARCH-PRINCIPLES:delivery-contract",
+      "ARCH-PRINCIPLES:compliance-review",
+      "ARCH-PRINCIPLES:project-wbs",
+      "ARCH-PRINCIPLES:project-baseline",
+      "ARCH-PRINCIPLES:project-registers",
+      "ARCH-PRINCIPLES:change-control",
+      "ARCH-PRINCIPLES:user-stories",
+      "ARCH-PRINCIPLES:acceptance-criteria",
+      "ARCH-PRINCIPLES:definition-of-ready",
+      "ARCH-PRINCIPLES:definition-of-done",
+      "ARCH-PRINCIPLES:evidence",
+      "ARCH-PRINCIPLES:closure-review"
+    ],
+    "mandatory_artefacts": [
+      "principle_derivation",
+      "principle_realization",
+      "principles_catalog"
+    ],
+    "plateau": "psa",
+    "requirements": [
+      "RQ-04",
+      "RQ-06"
+    ],
+    "source": "A3 remediation plan (conveyor-remediation-plan/v1)"
+  },
+  "enacting_actions": [],
+  "id": "01a2b65a-cf52-71c9-8c50-31e84489f43a",
+  "kind": "statement_of_architecture_work",
+  "phase_code": "preliminary",
+  "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+  "purpose": "ARCH-PRINCIPLES — PF-1 v5 principles & citation truth — delivers the Architecture governance and compliance capability (C-19); gate: not recorded in seed",
+  "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "requester_unknown": false,
+  "review_date": "2027-01-15",
+  "scope": "capability-level delivery of C-19 (Architecture governance and compliance); owns no application-service, component, interface or data subject",
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": null,
+  "title": "Architecture contract — ARCH-PRINCIPLES ARCH-PRINCIPLES — PF-1 v5 principles & citation truth",
+  "version": 1
+}

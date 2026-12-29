@@ -1279,6 +1279,9 @@ mod tests {
                 // main's 0329_turn_client_key at the 2026-12-26 origin/main merge
                 // (0331_tranche_reopen.sql).
                 (331, "tranche reopen".to_owned()),
+                // conveyor#3835 (ADR 0043 / A4 gap `surface-wbs-dependency`): typed WBS-to-WBS
+                // `needs` dependency edges (0332_wbs_dependency.sql).
+                (332, "wbs dependency".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

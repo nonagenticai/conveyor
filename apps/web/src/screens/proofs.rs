@@ -38,10 +38,10 @@ fn cert_text(row: &Value, key: &str) -> String {
 /// The first non-empty string field among `keys`, or `—`.
 fn first_text(row: &Value, keys: &[&str]) -> String {
     for key in keys {
-        if let Some(value) = row.get(*key).and_then(Value::as_str) {
-            if !value.trim().is_empty() {
-                return value.to_owned();
-            }
+        if let Some(value) = row.get(*key).and_then(Value::as_str)
+            && !value.trim().is_empty()
+        {
+            return value.to_owned();
         }
     }
     "—".to_owned()
@@ -51,10 +51,10 @@ fn first_text(row: &Value, keys: &[&str]) -> String {
 /// future gap field is still shown verbatim rather than silently dropped.
 fn gap_detail(row: &Value) -> String {
     for key in ["reason", "detail", "message", "summary"] {
-        if let Some(value) = row.get(key).and_then(Value::as_str) {
-            if !value.trim().is_empty() {
-                return value.to_owned();
-            }
+        if let Some(value) = row.get(key).and_then(Value::as_str)
+            && !value.trim().is_empty()
+        {
+            return value.to_owned();
         }
     }
     row.to_string()

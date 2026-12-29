@@ -1,0 +1,47 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "GEMBA-WALK",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "GEMBA-WALK.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_audit_gemba_walk.py GembaWalkAcceptance.test_declared_gate_is_discharged_by_an_executable_capability_check",
+      "scenario_keys": [
+        "GEMBA-WALK.1"
+      ]
+    },
+    {
+      "id": "GEMBA-WALK.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_audit_gemba_walk.py GembaWalkAcceptance.test_every_closure_output_names_its_recorded_gate_and_commit",
+      "scenario_keys": [
+        "GEMBA-WALK.2"
+      ]
+    },
+    {
+      "id": "GEMBA-WALK.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "python3 -I scripts/ci/tests/test_audit_gemba_walk.py GembaWalkAcceptance.test_live_status_is_closed_only_when_p1_and_p2_pass",
+      "scenario_keys": [
+        "GEMBA-WALK.3"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-28T21:01:10Z",
+  "source_sha": "61439ef3cebe280ffe5705ee3f1abdf53ecfdfe0",
+  "scenario_files": {
+    "acceptance/programme/GEMBA-WALK.toml": "sha256:e3b86fd7ef82ae9b8a600efc2e95bc58d67d9b7737cce2ae483208878d843b14",
+    "scripts/ci/tests/walk_coverage.sh": "sha256:bb67bfb7479704022a6490dba839bb7bbd9a72f5c53ea14cbf275d0cc1c63286",
+    "scripts/ci/tests/walk_grounding.sh": "sha256:93bdf53d09453efac883634d76ef6b22578bb29ef83eb22284c025eac7fbc006",
+    "scripts/ci/tests/walk_gate_decision.sh": "sha256:ed08a1f2050317d285c084afe6ad3ff0517fbbe318f6b843ea42b1e7587e14db",
+    "scripts/ci/tests/gemba_walk_motivation.sh": "sha256:6e108115afac7303357d147f7916b2e31d9ac3330cbd1be0a638a2b851585f16",
+    "scripts/check-gemba-walk-gate.py": "sha256:204e822c2df36ca96422d70d8be0ff7f724c007787f070f4d53f7a6e7a69e113",
+    "scripts/ci/tests/test_audit_gemba_walk.py": "sha256:f802ba1abd3167c8b6ab91640776b1608b6257a49bae43ea96417c2ec3251850"
+  }
+}

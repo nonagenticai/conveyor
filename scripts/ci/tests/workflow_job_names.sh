@@ -58,7 +58,7 @@ if want JOBNAME.1; then
         "design-pack-publish	design-pack-publish.yml" \
         "publish-record	publish-record.yml" \
         "release-publish	release.yml" \
-        "publish	walk.yml"; do
+        "publish	walk-live.yml"; do
         if ! printf '%s\n' "$listed" | grep -Fxq -- "$pair"; then
           why="missing job listing: $pair"
           break

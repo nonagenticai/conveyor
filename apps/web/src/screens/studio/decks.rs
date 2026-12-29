@@ -11,6 +11,7 @@ use serde_json::json;
 
 use crate::api::{ApiError, InvokeOptions};
 use crate::components::Planned;
+use crate::components::error_text;
 use crate::decks_client::{download_input, over_inline_cap, render_file_name, render_input};
 use crate::state::AppCtx;
 
@@ -51,20 +52,6 @@ fn example_json() -> String {
         ]
     });
     serde_json::to_string_pretty(&deck).unwrap_or_default()
-}
-
-/// A refusal's text; a 422's field errors are carried verbatim, not flattened to one line.
-fn error_text(error: &ApiError) -> String {
-    match error {
-        ApiError::Invalid { detail, errors } if !errors.is_empty() => {
-            let fields: Vec<String> = errors
-                .iter()
-                .map(|e| format!("{}: {} [{}]", e.field, e.detail, e.code))
-                .collect();
-            format!("{detail} · {}", fields.join(" · "))
-        }
-        other => other.to_string(),
-    }
 }
 
 #[component]

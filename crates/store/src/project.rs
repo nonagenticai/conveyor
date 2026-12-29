@@ -827,6 +827,83 @@ pub async fn transition_project_status_tx(
     Ok(row.map(Into::into))
 }
 
+/// Whether a project has never started — the record's "unstarted" predicate.
+///
+/// A project is unstarted when none of the start seam's evidence exists: the start seam has not
+/// recorded a start (`meta.start_state` is not `started`), no run belongs to the project, no
+/// card sits on its boards other than the start card the create path made (`meta.start_card_id`),
+/// and it carries no WBS node. Any of those means work has been recorded against the row, and
+/// the row is started.
+///
+/// `false` also answers an absent project: the caller reads the row first and answers 404.
+pub async fn project_is_unstarted_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let unstarted: Option<bool> = sqlx::query_scalar(
+        "SELECT coalesce(meta->>'start_state', '') <> 'started'
+            AND NOT EXISTS (
+                SELECT 1 FROM run r
+                 WHERE r.tenant_id = project.tenant_id AND r.project_id = project.id)
+            AND NOT EXISTS (
+                SELECT 1 FROM card c
+                  JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
+                 WHERE c.tenant_id = project.tenant_id AND b.project_id = project.id
+                   AND c.id::text IS DISTINCT FROM project.meta->>'start_card_id')
+            AND NOT EXISTS (
+                SELECT 1 FROM wbs_node w
+                 WHERE w.tenant_id = project.tenant_id AND w.project_id = project.id)
+           FROM project
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(unstarted.unwrap_or(false))
+}
+
+/// Archive a project: a `closed` project archives unchanged, and an `active`, non-programme
+/// project archives only when it is unstarted ([`project_is_unstarted_tx`]).
+///
+/// The status guard and the unstarted predicate are one statement, so a start recorded between
+/// a caller's read and this write cannot be archived behind its back. `None` means the project is
+/// absent or meets neither condition.
+pub async fn archive_project_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<Project>, sqlx::Error> {
+    let row: Option<ProjectRow> = sqlx::query_as(
+        "UPDATE project
+            SET status = 'archived', version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+            AND (status = 'closed'
+                 OR (status = 'active'
+                     AND programme_id IS NULL
+                     AND coalesce(meta->>'start_state', '') <> 'started'
+                     AND NOT EXISTS (
+                         SELECT 1 FROM run r
+                          WHERE r.tenant_id = project.tenant_id AND r.project_id = project.id)
+                     AND NOT EXISTS (
+                         SELECT 1 FROM card c
+                           JOIN board b ON b.tenant_id = c.tenant_id AND b.id = c.board_id
+                          WHERE c.tenant_id = project.tenant_id AND b.project_id = project.id
+                            AND c.id::text IS DISTINCT FROM project.meta->>'start_card_id')
+                     AND NOT EXISTS (
+                         SELECT 1 FROM wbs_node w
+                          WHERE w.tenant_id = project.tenant_id AND w.project_id = project.id)))
+          RETURNING id, key, name, description, status, programme_id, portfolio_id,
+                    project_type_code, phase_code, owner_user_id, repo_url, meta, version, parent_project_id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row.map(Into::into))
+}
+
 /// Reopen a closed project — the retrospective rework's one backward transition.
 ///
 /// Status-guarded exactly like [`close_project_tx`]: `None` means the project is absent or not

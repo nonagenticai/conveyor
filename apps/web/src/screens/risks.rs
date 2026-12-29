@@ -262,6 +262,7 @@ async fn load_scope_options(ctx: AppCtx) -> Result<ScopeOptions, ApiError> {
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn create_mitigation_work_package(
     ctx: AppCtx,
     project_id: &str,
@@ -1046,7 +1047,7 @@ pub fn RisksScreen() -> impl IntoView {
                             if !create_open.get() {
                                 return view! { <span hidden=true></span> }.into_any();
                             }
-                            let submit = submit_create.clone();
+                            let submit = submit_create;
                             let close = create_open;
                             let min_review_date = min_review_date.clone();
                             view! {
@@ -1155,7 +1156,7 @@ pub fn RisksScreen() -> impl IntoView {
                                         <button
                                             class="btn primary"
                                             data-testid="risk-create-submit"
-                                            disabled=move || create_disabled()
+                                            disabled=create_disabled
                                             on:click=move |_| submit.run(())
                                         >
                                             "Create risk"
@@ -1354,9 +1355,9 @@ pub fn RisksScreen() -> impl IntoView {
                                     let edit_row = row.clone();
                                     let mit_row = row.clone();
                                     let link_row = row.clone();
-                                    let edit_cb = open_edit.clone();
-                                    let mit_cb = open_mitigate.clone();
-                                    let link_cb = open_link.clone();
+                                    let edit_cb = open_edit;
+                                    let mit_cb = open_mitigate;
+                                    let link_cb = open_link;
                                     let mitigate_note = mitigate_reason.clone();
                                     view! {
                                         <tr
@@ -1465,8 +1466,8 @@ pub fn RisksScreen() -> impl IntoView {
 
             {move || match (panel_risk.get(), panel_kind.get()) {
                 (Some(row), kind) if kind == "edit" => {
-                    let close = close_panel.clone();
-                    let save = submit_edit.clone();
+                    let close = close_panel;
+                    let save = submit_edit;
                     let current_status = status_options(&edit_status.get());
                     let current_category = response_category_options(&edit_response_category.get());
                     view! {
@@ -1609,8 +1610,8 @@ pub fn RisksScreen() -> impl IntoView {
                     }.into_any()
                 }
                 (Some(row), kind) if kind == "mitigate" => {
-                    let close = close_panel.clone();
-                    let submit = submit_mitigation.clone();
+                    let close = close_panel;
+                    let submit = submit_mitigation;
                     let selected_project = if mode.get_untracked() == "project" {
                         project_id.get_untracked()
                     } else {
@@ -1687,8 +1688,8 @@ pub fn RisksScreen() -> impl IntoView {
                     }.into_any()
                 }
                 (Some(row), kind) if kind == "link" => {
-                    let close = close_panel.clone();
-                    let submit = submit_link.clone();
+                    let close = close_panel;
+                    let submit = submit_link;
                     view! {
                         <section class="panel" data-testid="risk-link-panel">
                             <div class="panel-head">

@@ -401,7 +401,7 @@ fn CoverageProgramme(coverage: Option<Value>) -> impl IntoView {
     };
     let summary = coverage.get("summary").cloned().unwrap_or(Value::Null);
     let project_summary = summary.get("projects").cloned().unwrap_or(Value::Null);
-    let screen_summary = summary.get("screens").cloned().unwrap_or(Value::Null);
+    let _screen_summary = summary.get("screens").cloned().unwrap_or(Value::Null);
     let project_total = nested_int(&summary, &["projects", "total"]);
     let built = nested_int(&summary, &["projects", "by_status", "built"]);
     let partial = nested_int(&summary, &["projects", "by_status", "partial"]);

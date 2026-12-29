@@ -1,0 +1,351 @@
+{
+  "items": [
+    {
+      "approval_id": null,
+      "approved_at": null,
+      "approved_by": null,
+      "body": {
+        "adm_phase": "preliminary",
+        "adm_phase_source": "seed/snapshot meta.adm_phase",
+        "benefits": [],
+        "boundary": "capability-level delivery of C-02 (Enterprise architecture design (ADM)); owns no application-service, component, interface or data subject",
+        "canonical_components": [],
+        "canonical_interfaces": [],
+        "capability": "C-02",
+        "compliance_gate": {
+          "artefact": "compliance_review",
+          "gate": null,
+          "phase": "g",
+          "status": "pending-baseline (A4)"
+        },
+        "declared_outputs": [
+          "ARCH-PRELIM:project-brief",
+          "ARCH-PRELIM:inception-analysis",
+          "ARCH-PRELIM:architecture-analysis",
+          "ARCH-PRELIM:architecture-design",
+          "ARCH-PRELIM:architecture-artifact",
+          "ARCH-PRELIM:statement-of-architecture-work",
+          "ARCH-PRELIM:delivery-contract",
+          "ARCH-PRELIM:compliance-review",
+          "ARCH-PRELIM:project-wbs",
+          "ARCH-PRELIM:project-baseline",
+          "ARCH-PRELIM:project-registers",
+          "ARCH-PRELIM:change-control",
+          "ARCH-PRELIM:user-stories",
+          "ARCH-PRELIM:acceptance-criteria",
+          "ARCH-PRELIM:definition-of-ready",
+          "ARCH-PRELIM:definition-of-done",
+          "ARCH-PRELIM:evidence",
+          "ARCH-PRELIM:closure-review"
+        ],
+        "mandatory_artefacts": [
+          "principle_derivation",
+          "principle_realization",
+          "principles_catalog"
+        ],
+        "plateau": "psa",
+        "requirements": [
+          "RQ-02"
+        ],
+        "source": "A3 remediation plan (conveyor-remediation-plan/v1)"
+      },
+      "enacting_actions": [],
+      "id": "01a2b65a-bcfe-75d6-95a9-64e409ee9872",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "preliminary",
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "purpose": "ARCH-PRELIM — Preliminary foundations, governance & harness — delivers the Enterprise architecture design (ADM) capability (C-02); gate: not recorded in seed",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "review_date": "2027-01-15",
+      "scope": "capability-level delivery of C-02 (Enterprise architecture design (ADM)); owns no application-service, component, interface or data subject",
+      "status": "draft",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Architecture contract — ARCH-PRELIM ARCH-PRELIM — Preliminary foundations, governance & harness",
+      "version": 1
+    },
+    {
+      "approval_id": "01a2b152-01f1-70e6-8c53-2c4032023e14",
+      "approved_at": "2026-12-26T07:47:55.597440Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "contract_chain": {
+          "binding": "approve_contract_tx writes a trace_link derives edge between architecture_contract ends; the approved body is immutable (governance-baseline.md §5).",
+          "order": "request_for_architecture -> statement_of_architecture_work -> delivery_contract -> statement_of_intent",
+          "predecessor": "delivery_contract (phase f)"
+        },
+        "enacting_actions": [
+          "architecture.reviews_record",
+          "architecture.phases_advance"
+        ],
+        "evidence": [
+          "docs/plans/architecture/preliminary/governance-baseline.md §3–§5",
+          "docs/SPEC_V2.md §8.1",
+          "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §3.4, §7",
+          "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §1, §2, §10",
+          "docs/conveyor-strategy-architecture-2026-12-19/05-model/KPI-HEATMAP-VIEW.md §1",
+          "docs/evidence/governance-baseline/soi-gate-live-proof-prepared.md"
+        ],
+        "intended_use": [
+          "Implementation governance of the architecture capability: the architecture-described estate is used through the governed contracts, typed artefacts and procedures, each measured by a compliance review (governance-baseline.md §3; SPEC_V2 §8.1)."
+        ],
+        "measures_of_effectiveness": [
+          "Benefit profiles measured against frozen baselines (GO-04) (ADM-PHASES.md §3.4).",
+          "21 active capabilities (22 defined; C-11 DEFERRED) (ARCHITECTURE-VISION.md §1).",
+          "benefits.trace returns the full path or states unlinked; no storage on read (ARCHITECTURE-VISION.md §10).",
+          "Measured configuration change (CMMI-5 loop, GO-06) (ADM-PHASES.md §3.4).",
+          "Architecture KPI set KPI-01…KPI-07: measurement frequency, method and target are GAP — no target invented (KPI-HEATMAP-VIEW.md §1)."
+        ],
+        "ownership": [
+          "Asset owner: programme owner / sponsoring group / SRO (SH-01) — accountable for coherent capability and benefits; authorises mandate, brief and tranches (ARCHITECTURE-VISION.md §2).",
+          "Architecture governance: Architecture Board (SH-03) — approves principles catalogue, contracts, compliance and waivers under its charter and decision limits, is a position set and not named persons (governance-baseline.md §1; ARCHITECTURE-VISION.md §2)."
+        ],
+        "phase_g_gate": "assert_phase_g_tx requires a live delivery_contract, its one compliance review, an active unexpired waiver when the level is non_conformant or irrelevant, and a live statement_of_intent (otherwise 409 architecture_soi_missing) (governance-baseline.md §5; crates/store/src/architecture.rs).",
+        "subject": "Statement of Intent / business usage agreement for the conveyor architecture capability buildout at Phase G (Implementation Governance)."
+      },
+      "enacting_actions": [
+        "architecture.reviews_record",
+        "architecture.phases_advance"
+      ],
+      "id": "01a2b151-f44d-7651-89b1-40d4f87680e6",
+      "kind": "statement_of_intent",
+      "phase_code": "g",
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "purpose": "Usage agreement with the asset owner for the conveyor architecture capability buildout at Phase G (Implementation Governance): intended use, ownership and the measures of effectiveness of the delivered architecture capability (SPEC_V2 §8.1; governance-baseline §5).",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "review_date": "2027-01-15",
+      "scope": "The conveyor architecture capability buildout at Phase G: intended use of the architecture capability, ownership by the programme governance positions (never named persons), and the measures of effectiveness grounded in the committed package — benefit profiles measured against frozen baselines (GO-04), 21 active capabilities, benefits.trace full path or unlinked, and the architecture KPI set KPI-01…KPI-07 with targets GAP (ADM-PHASES.md §3.4; KPI-HEATMAP-VIEW.md §1).",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Statement of Intent — conveyor architecture capability buildout (Phase G)",
+      "version": 2
+    },
+    {
+      "approval_id": "01a2b151-ce88-7987-b7f9-120a99927ae0",
+      "approved_at": "2026-12-26T07:47:42.396715Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "approval_route": "A delivery_contract is approved only against an approved Architecture Board decision about this contract (architecture.board_decide, subject_kind contract); architecture.contracts_approve refuses the requester (409 requester_is_approver) and requires the board approval_id and delegation_ref (crates/actions/src/architecture.rs).",
+        "artefacts": [
+          "implementation_migration_plan — catalog, phase f, plateau hld, mandatory; 26 prepared entries IMP-00…IMP-04, WAVE-1…WAVE-4, MIG-01…MIG-08, PL-01…PL-09 (crates/store/src/architecture.rs seed_standard_tx; ADM-PHASE-ARTEFACTS.json phase_f.artefact)",
+          "business_capability_map — the other Phase-F artefact named by 00-decisions/02 §4B (ADM-PHASES.md §6)"
+        ],
+        "compliance_method": {
+          "deviation": "A deviation is rejected, mitigated or waived for a defined period through architecture_waiver naming the accepting owner, reason, cost impact, risk impact and reassessment_at; a high or unknown risk needs an approved Architecture Board decision (governance-baseline.md §4).",
+          "pdca_calendar": "architecture_review_calendar stores the PDCA stages plan -> do -> check -> act driven by architecture.reviews_waive, architecture.waivers_renew and architecture.waivers_close (governance-baseline.md §4; migrations/0280_waiver_review_calendar.sql).",
+          "phase_g_gate": "assert_phase_g_tx requires a live delivery_contract, its one compliance review, an active unexpired waiver when the level is non_conformant or irrelevant, and a live statement_of_intent (409 architecture_soi_missing otherwise) (governance-baseline.md §5).",
+          "review": "architecture.reviews_record records exactly one of the six compliance levels (irrelevant, consistent, compliant, conformant, fully_conformant, non_conformant) by a reviewer distinct from the contract requester (409 requester_is_reviewer) under a standing delegation_ref (governance-baseline.md §3).",
+          "subject": "The live delivery_contract is the compliance-review subject (governance-baseline.md §3, §5)."
+        },
+        "contract_chain": {
+          "binding": "approve_contract_tx writes a trace_link derives edge between architecture_contract ends; the approved body is immutable (governance-baseline.md §5; migrations/0054_architecture.sql)",
+          "order": "request_for_architecture -> statement_of_architecture_work -> delivery_contract -> statement_of_intent",
+          "predecessor": "statement_of_architecture_work (phase a)",
+          "successor": "statement_of_intent (phase g)"
+        },
+        "delivery_commitments": [
+          "Deliver the 14 canonical delivery units in waves 1–4: Wave 1 P-U1, C-U1, C-U2, C-U3; Wave 2 C-U0, P-U2, C-U9, C-U4; Wave 3 C-U5, C-U7, C-U8, P-U3; Wave 4 C-U6, DU4 (ARCHITECTURE-VISION.md §9; UNITS.md).",
+          "Execute the implementation and migration plan's evolution phases 0–4 (IMP-00…IMP-04): authority and reconciliation; graph bridge and join schema; catalogue, model core and strategy join; conveyor's own model bindings and mirror; contract (ADM-PHASES.md §6; ADM-PHASE-ARTEFACTS.json phase_f).",
+          "Run parallel programme tracks PT-1 (benefit baselines BL-01…BL-05) and PT-2 (compliance-review coverage, G-07) as governed programme work (ARCHITECTURE-VISION.md §9; UNITS.md §3).",
+          "Track delivery through the plateau schedule: 7 programme plateaus (P-programme-2026, P-programme-D1-spine…D5-product, P-programme-TARGET) and 17 tranche plateaus (P-tranche-00…P-tranche-16) (plateau-plan.md §2–§3)."
+        ],
+        "enacting_actions": [
+          "architecture.artifacts_create",
+          "architecture.artifacts_approve",
+          "architecture.reviews_record"
+        ],
+        "evidence": [
+          "docs/plans/architecture/preliminary/governance-baseline.md §3–§5",
+          "docs/SPEC_V2.md §8.1",
+          "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §6",
+          "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASE-ARTEFACTS.json phase_f",
+          "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §8–§9",
+          "docs/plans/architecture/plateau-plan.md §2–§3"
+        ],
+        "subject": "Delivery Contract for the conveyor architecture capability buildout after Phase F (Migration Planning)."
+      },
+      "enacting_actions": [
+        "architecture.artifacts_create",
+        "architecture.artifacts_approve",
+        "architecture.reviews_record"
+      ],
+      "id": "01a2b151-c138-75b7-8c96-fa0fee57ac8e",
+      "kind": "delivery_contract",
+      "phase_code": "f",
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "purpose": "Delivery commitments and the method for assessing compliance for the conveyor architecture capability buildout after Phase F (Migration Planning): the compliance-review subject and the contract that opens the design gate (SPEC_V2 §8.1; governance-baseline §5).",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "review_date": "2027-01-15",
+      "scope": "The conveyor architecture capability buildout after Phase F: the implementation and migration plan (evolution phases 0–4, delivery waves 1–4, measured migration files and the programme/tranche/project plateau roadmap; ADM-PHASES §6) and the compliance method of governance-baseline §3–§5 (six compliance levels, waiver and PDCA review calendar, Phase-G design gate).",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Delivery Contract — conveyor architecture capability buildout (Phase F)",
+      "version": 2
+    },
+    {
+      "approval_id": "01a2ab51-54af-74a8-b352-8452e144104f",
+      "approved_at": "2026-12-25T03:49:26.604455Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "business_request": "Request for Architecture Work for the recorded gap: 100 of 151 live architecture_contract rows carry no recorded compliance review (measured 2026-12-16); the request opens further architecture work when the current architecture no longer meets its purpose.",
+        "chain": "request_for_architecture -> statement_of_architecture_work -> delivery_contract -> statement_of_intent (approved contract trace chain; governance-baseline §5; T9 §4.3)",
+        "driver": "G-07 (01-prior/02 §5); PT-2 (UNITS.md §3)",
+        "enacting_actions": [
+          "architecture.reviews_record"
+        ],
+        "evidence": [
+          "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §5 G-07",
+          "docs/plans/architecture/preliminary/governance-baseline.md §3, §7",
+          "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §3"
+        ],
+        "lean_canvas": "authored 2026-12-22 (ADM-H-GAP-03 closed): the nine-block Lean Canvas is in phase_h.lean_canvas and ADM-PHASES.md §3.4 — problem, customer_segments, unique_value_proposition, solution, channels, key_metrics and unfair_advantage sourced; revenue_streams and cost_structure stay explicit GAP (no source states them).",
+        "reviewer": "Design Board — prepared, live-pending (governance-baseline §2; docs/plans/architecture/preliminary/design-board-charter.md)",
+        "scope": "The 100 live architecture_contract rows without a compliance review; review via architecture.reviews_record with one compliance level per contract (governance-baseline §3).",
+        "subject": "Further architecture work to close the recorded compliance-review coverage gap (G-07)"
+      },
+      "enacting_actions": [
+        "architecture.reviews_record"
+      ],
+      "id": "01a2ab51-3d24-73b6-9fc9-53b2367a08f4",
+      "kind": "request_for_architecture",
+      "phase_code": "h",
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "purpose": "Request for Architecture Work to close the recorded compliance-review coverage gap (G-07): 100 of 151 live architecture_contract rows carry no recorded compliance review (measured 2026-12-16).",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "review_date": "2027-01-15",
+      "scope": "The 100 live architecture_contract rows without a compliance review; review via architecture.reviews_record with one compliance level per contract (governance-baseline §3). Review date 2027-01-15.",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Request for Architecture Work — compliance-review coverage gap (G-07)",
+      "version": 2
+    },
+    {
+      "approval_id": "01a2ab51-1bfd-7066-8479-e257f7747be4",
+      "approved_at": "2026-12-25T03:49:11.880562Z",
+      "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+      "body": {
+        "acceptance_criteria": [
+          {
+            "criterion": "One principle catalogue; SPEC_V2 §3 projection matches the snapshot",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10"
+          },
+          {
+            "criterion": "21 active capability rows, 22 defined, 7 default domains; C-11 excluded",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10"
+          },
+          {
+            "criterion": "Published model core: COA-01…COA-07, VS-01…VS-03 with ST-01…ST-14, 21 active capability elements, Motivation spine; models.validate 0 errors; content_hash returned",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10"
+          },
+          {
+            "criterion": "All 21 active capability rows and 3 SAFe value-stream rows bound; zero unbound reported; mirror hash equals the published revision",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10"
+          },
+          {
+            "criterion": "Stale or unpublished model binding refused at artefact create and phase advance",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10"
+          },
+          {
+            "criterion": "Strict campaign.create refuses a missing, foreign or unpublished COA; campaign.get|list derived counts",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10"
+          },
+          {
+            "criterion": "benefits.trace returns the full path or states unlinked; no storage on read",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §10"
+          },
+          {
+            "criterion": "Each mandatory phase artefact and contract resolves per the seeded artifact_type standard and adm_profile; a phase advances only on approved artefacts and a live contract",
+            "source": "docs/SPEC_V2.md §8.1; docs/plans/T9-architecture-capability.md §4.3"
+          }
+        ],
+        "assignment": "Phase-A assignment for the conveyor programme's own architecture capability: the #3100 decision package (owner-signed 2026-12-19) and the 14 canonical delivery units; the Statement of Architecture Work records the assignment, scope, responsibilities and acceptance criteria.",
+        "deliverables": [
+          "The #3100 decision package: ARCHITECTURE-VISION.md, DECISION-REGISTER.md, UNITS.md, TRACEABILITY.md, GLOSSARY.md, 00-decisions/01–03 and 05-model (ARCHITECTURE-VISION.md §1, §13)",
+          "PF-1 v5 snapshot docs/architecture/principles/catalogue.v5.json; capability rows and domains; published model core (C-U9); bindings and mirror (C-U6); ADM phase content 05-model/ADM-PHASES.md (ARCHITECTURE-VISION.md §4, §7, §9; 05-model/README.md)"
+        ],
+        "enacting_actions": [
+          "architecture.artifacts_create",
+          "architecture.artifacts_approve",
+          "architecture.reviews_record"
+        ],
+        "responsibilities": [
+          {
+            "responsibility": "accountable for coherent capability and benefits; authorises mandate, brief and tranches; signs the decision record and adoption date",
+            "role": "Programme owner / sponsoring group / SRO (SH-01)",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/01-principles-authoritative.md §3; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1"
+          },
+          {
+            "responsibility": "approves the principles catalogue, contracts, compliance and waivers; reviews the Statement of Architecture Work in the architecture forum; cannot approve a gate it requested",
+            "role": "Architecture Board (SH-03)",
+            "source": "docs/plans/architecture/preliminary/governance-baseline.md §1; docs/conveyor-strategy-architecture-2026-12-19/03-sources/01-deck-togaf-adm-non-agentic.md Slide 16"
+          },
+          {
+            "responsibility": "prepares the architecture artefacts and the contract; never signs its own contract; contracts_approve is performed by a distinct approver",
+            "role": "programme architect (SH-04)",
+            "source": "docs/plans/T9-architecture-capability.md §4.3; docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §4B"
+          },
+          {
+            "responsibility": "owns the benefit profile, measurement and realisation transition",
+            "role": "BCM (SH-02)",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1"
+          },
+          {
+            "responsibility": "planning and reporting unit and traceability",
+            "role": "Programme governance seats — PMO lead, programme manager/architect, quality manager (SH-04)",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1"
+          },
+          {
+            "responsibility": "implementers bound via job_binding; claim units as issues/lanes",
+            "role": "Delivery teams and agent sessions (SH-05)",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2"
+          },
+          {
+            "responsibility": "incident, runbook, postmortem and andon; release gate",
+            "role": "Operations / on-call (SH-07)",
+            "source": "docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §3.1; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §2"
+          }
+        ],
+        "scope": {
+          "in": [
+            "Principle catalogue PF-1 v5 in one fresh namespace (re-keyed by #3146), carried by architecture_artifact(type='principles_catalog') with SPEC_V2 §3 as a checked projection (ARCHITECTURE-VISION.md §1, §5)",
+            "Capability catalogue C-01…C-22 (22 defined, 21 active; C-11 DEFERRED), value streams VS-01…VS-03 with stages ST-01…ST-14, courses of action COA-01…COA-07 (ARCHITECTURE-VISION.md §1, §6)",
+            "Data architecture: one models.* Motivation/Strategy graph; typed rows authoritative and bound by trace_link (END_TYPES 19 incl. architecture_contract; trace meta column added by owner decision R-17 via migration 0233_trace_link_meta.sql); architecture_artifact as ADM deliverable layer; landed on the lane: C-U1 migration 0288_capability_domain_vocabulary.sql and C-U2 migration 0233_trace_link_meta.sql; C-U4 join anchors proposed, renumbered at pickup (not landed); DU4 drop business_capability not landed; no new tables (ARCHITECTURE-VISION.md §1, §7; DECISION-REGISTER.md R-17)",
+            "14 canonical delivery units in waves 1–4; parallel programme tracks PT-1 and PT-2 (UNITS.md; ARCHITECTURE-VISION.md §9)"
+          ],
+          "out": [
+            "No new per-kind Motivation/Strategy tables; no second capability or value-stream store; no architecture_artifact_entry trace end (D-8; the trace meta column is added by owner decision R-17 via 0233_trace_link_meta.sql); no FK rewrite of benefit_link text columns; no new tables at all (ARCHITECTURE-VISION.md §1; DECISION-REGISTER.md R-17)",
+            "Profile expansion per owner decisions Table B #7 (plateau and transition elements; #3115 added plateau and implementation_event) and 2026-12-22 (all 61 element kinds and the ArchiMate 3.2 registry relationship matrix, 11,443 allowed triples, ruleset version 2); profile-scoped legality only, no full ArchiMate 3.2 certification or full TOGAF conformance claim (ARCHITECTURE-VISION.md §1, §4)",
+            "C-11 Sales is DEFERRED and not seeded active until M3 opens (ARCHITECTURE-VISION.md §1)",
+            "TOGAF's own standard evolution is out of scope — expected scope, not a gap (ARCHITECTURE-VISION.md §1)"
+          ]
+        }
+      },
+      "enacting_actions": [
+        "architecture.artifacts_create",
+        "architecture.artifacts_approve",
+        "architecture.reviews_record"
+      ],
+      "id": "01a2ab51-01d4-7076-9b2f-655f40470ccb",
+      "kind": "statement_of_architecture_work",
+      "phase_code": "a",
+      "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+      "purpose": "Phase-A Statement of Architecture Work for the conveyor programme's architecture capability buildout: assignment, scope, responsibilities and acceptance criteria from the #3100 decision package and the 14 canonical delivery units.",
+      "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+      "requester_unknown": false,
+      "review_date": "2027-01-15",
+      "scope": "Conveyor architecture capability buildout Phase A (PSA): principles catalogue, capability catalogue, data architecture, models, ADM artefacts, contracts and governance as recorded in body.scope.in/out; review date 2027-01-15.",
+      "status": "live",
+      "superseded_by_id": null,
+      "supersedes_id": null,
+      "title": "Statement of Architecture Work — conveyor architecture capability buildout (Phase A)",
+      "version": 2
+    }
+  ]
+}

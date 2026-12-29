@@ -1,0 +1,19 @@
+{
+  "approvals": 1,
+  "card_id": null,
+  "created_at": "2026-12-28T08:15:26.178786Z",
+  "decisions": [],
+  "description": "Approve the scope baseline",
+  "expires_at": null,
+  "gate": "baseline",
+  "id": "01a2bbb7-fcf7-7793-8d66-324c704f03f8",
+  "kind": "pm",
+  "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+  "requested_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "requested_by_label": "georgiedekker",
+  "required_decisions": 1,
+  "requires_answer": false,
+  "run_id": null,
+  "status": "approved",
+  "version": 2
+}

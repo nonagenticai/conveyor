@@ -155,7 +155,7 @@ async fn load_projects(client: Client, cursor: Option<String>) -> Result<Project
     };
     let value = client.get(&path).await?;
     let page: Page<ProjectView> = serde_json::from_value(value)
-        .map_err(|error| ApiError::Network(format!("projects: {error}")))?;
+        .map_err(|error| ApiError::schema("projects", error.to_string()))?;
     Ok(ProjectPage {
         views: page.items,
         next_cursor: page.next_cursor,
@@ -177,7 +177,7 @@ async fn load_project_types(client: Client) -> Result<Vec<CatalogueEntry>, ApiEr
         )
         .await?;
     let page: Page<CatalogueEntry> = serde_json::from_value(invocation.output)
-        .map_err(|error| ApiError::Network(format!("catalogues: {error}")))?;
+        .map_err(|error| ApiError::schema("catalogues", error.to_string()))?;
     Ok(page.items)
 }
 
@@ -191,7 +191,7 @@ async fn load_cards(
         None => format!("/api/boards/{board_id}/cards?limit=200"),
     };
     let value = client.get(&path).await?;
-    serde_json::from_value(value).map_err(|error| ApiError::Network(format!("cards: {error}")))
+    serde_json::from_value(value).map_err(|error| ApiError::schema("cards", error.to_string()))
 }
 
 fn field_briefs(fields: &[Value]) -> Vec<FieldBrief> {
@@ -297,12 +297,11 @@ pub fn BoardIndex() -> impl IntoView {
         async move { load_project_types(ctx.client()).await }
     });
     Effect::new(move |_| {
-        if let Some(Ok(types)) = project_types.get() {
-            if project_type.get_untracked().is_empty() {
-                if let Some(first) = types.first() {
-                    project_type.set(first.code.clone());
-                }
-            }
+        if let Some(Ok(types)) = project_types.get()
+            && project_type.get_untracked().is_empty()
+            && let Some(first) = types.first()
+        {
+            project_type.set(first.code.clone());
         }
     });
 
@@ -517,7 +516,7 @@ pub fn BoardScreen() -> impl IntoView {
         let client = ctx.client();
         let value = client.get(&format!("/api/boards/{id}")).await?;
         let board: BoardView = serde_json::from_value(value)
-            .map_err(|error| ApiError::Network(format!("board: {error}")))?;
+            .map_err(|error| ApiError::schema("board", error.to_string()))?;
         let cards = load_cards(&client, &id, None).await?;
         Ok::<BoardData, ApiError>(BoardData {
             board,
@@ -763,7 +762,7 @@ fn BoardBody(data: BoardData, shared: BoardShared) -> impl IntoView {
             let view: CardView = match serde_json::from_value(value) {
                 Ok(view) => view,
                 Err(error) => {
-                    ctx.report(&ApiError::Network(format!("card: {error}")));
+                    ctx.report(&ApiError::schema("card", error.to_string()));
                     return;
                 }
             };

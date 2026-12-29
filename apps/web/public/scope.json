@@ -20,7 +20,8 @@
         "P0",
         "T1",
         "T10",
-        "T11"
+        "T11",
+        "RESEARCH"
       ]
     },
     {
@@ -30,7 +31,12 @@
       "projects": [
         "T9",
         "T16",
-        "T20"
+        "T20",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-BIZ"
       ]
     },
     {
@@ -58,7 +64,12 @@
         "T12",
         "T13",
         "T14",
-        "T15"
+        "T15",
+        "REMED",
+        "PROMPT-PARTS",
+        "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+        "PROCESS-FLOW-PROBE-2026-12-24",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING"
       ]
     }
   ],
@@ -131,7 +142,12 @@
         "T12",
         "T19",
         "T19F",
-        "T20"
+        "T20",
+        "ARCH-PRELIM",
+        "ARCH-PRINCIPLES",
+        "ARCH-DATA",
+        "ARCH-MODEL",
+        "ARCH-BIZ"
       ]
     },
     {
@@ -170,7 +186,11 @@
         "S13",
         "S14",
         "S15",
-        "S16"
+        "S16",
+        "REMED",
+        "PROMPT-PARTS",
+        "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+        "PROCESS-FLOW-PROBE-2026-12-24"
       ]
     },
     {
@@ -198,7 +218,8 @@
         "BLOG-PROGRAMME",
         "ASSET",
         "CONTENT",
-        "WEBSITE-PROSPECTS"
+        "WEBSITE-PROSPECTS",
+        "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING"
       ]
     },
     {
@@ -211,7 +232,8 @@
         "S20",
         "S21",
         "C1",
-        "C2"
+        "C2",
+        "RESEARCH"
       ]
     }
   ],
@@ -251,7 +273,7 @@
     ],
     [
       "Capability model",
-      "Capabilities C-01…C-22 (21 active; C-11 deferred), their resources and the layered service map",
+      "Capabilities C-01…C-24 (24 active; C-11 Sales, C-23 Research, C-24 HR staffing), their resources and the layered service map",
       "docs/plans/architecture/capability-model.html"
     ],
     [

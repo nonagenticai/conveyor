@@ -41,6 +41,12 @@ commit). For work claimed on/after 2026-12-27T00:00:00Z:
   own branch or PR — refused `task_pr_forbidden`.
 - **One PR per work package.** A second PR naming the same `wp:<uuid>` is refused
   `duplicate_work_package_pr`.
+- **Claim check and hooks (hook-gate-wiring lane, issue #4166).** The claim check is
+  `python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <branch>` (exit 0
+  ready); `block-unready-claim.py` runs it on a `wp/` branch creation, `block-over-cap-lane.py`
+  counts the branch as a lane, `board.yml` runs `board.py --branch-claim` on the create event and
+  `block-unissued-pr.py` accepts the `wp/...` head when the body closes its anchor (refusing a
+  task-owned PR).
 - **Project = GitHub Project.** One Projects v2 board per conveyor project, projected from the
   record + GitHub facts (`scripts/ci/work_package_lineage.py:project_board`); the board is
   observable and derived, never closure or status authority.
@@ -56,9 +62,10 @@ commit). For work claimed on/after 2026-12-27T00:00:00Z:
 **Legacy exemption (forward-only).** Lanes in flight before 2026-12-27T00:00:00Z — an existing
 `issue/<n>-<slug>` branch or PR, a batch head — keep the legacy protocol described in § The unit
 below (one issue = one branch = exactly one PR) and are never reopened, re-branched or re-PR'd
-for the new model. Enforcement of `wp/**` in the hooks, the `preflight.yml` trigger, the PR
-contract and the `work-package`/`task` labels is wired by the gate-wiring lane; until it lands,
-a new anchor lane may open its one PR as `issue/<anchor>-<slug>` (the transitional form above).
+for the new model. The hooks (`block-unissued-pr.py`, `block-unready-claim.py`,
+`block-over-cap-lane.py`), `board.yml` and `board.py --branch-claim` accept `wp/` branches and
+PRs (the hook-gate-wiring lane, issue #4166); the `wp/**` `preflight.yml` trigger is the
+CI-budget lane (#3832/#3837) and the PR-contract lineage wiring is #3834/#3847.
 
 **One issue = one deliverable = one branch = exactly one PR.** *(Legacy protocol — in-flight
 lanes created before 2026-12-27T00:00:00Z only; new work uses the work-package PR lineage above,
@@ -489,11 +496,14 @@ and therefore `checks`, failing the whole PR (measured on conveyor#2022).
 claim is made on the work-package anchor issue (`work-package` + `wp:<uuid>`): check
 `git ls-remote --heads origin "wp/*-<wp8>-*"` and `gh pr list --state all --search "wp:<uuid>"`
 as well as the anchor's four checks; any hit is the same work package — resume it. Create the
-branch `wp/<project-key>-<wp8>-<slug>` from the anchor, push its claim marker before the work,
-and record the branch in the anchor's `## Claim` block. Tasks are commits on that branch or
-nested `task` issues (native sub-issues); they never create a branch or PR. Until the
-gate-wiring lane lands `wp/**` in the hooks and `preflight.yml`, an anchor lane opens its one PR
-from the transitional `issue/<anchor>-<slug>` form.
+branch `wp/<project-key>-<wp8>-<slug>` from the anchor, run
+`python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <branch>` (exit 0
+ready), push its claim marker before the work, and record the branch in the anchor's `## Claim`
+block. Tasks are commits on that branch or nested `task` issues (native sub-issues); they never
+create a branch or PR. The `wp/**` hooks accept the `wp/` branch and PR; the `wp/**`
+`preflight.yml` trigger lands with the CI-budget lane (#3832/#3837) — until then push the branch
+and `gh workflow run preflight.yml --ref <branch>` for the compile loop. The legacy
+`issue/N-<slug>` claim below applies to in-flight work only.
 
 Write the `## Claim` block in the same operation — it is the machine-readable half of the claim:
 
@@ -700,9 +710,9 @@ The two PR-side refusals are forward-only from their recorded dates (`DOR_GATE_S
 The readiness queue leads with the cheapest repair: `board.py --not-ready` orders by gap count, and
 `board.py --dor-metrics` reports the gap histogram the DoR is improved against.
 
-Repo-level `PreToolUse` hooks (registered in `.claude/settings.json`; ten — the original eight
-plus `block-pr-flags.py` and `block-unmerged-close.py`) and the checked-in `.githooks` chain
-enforce the protocol:
+Repo-level `PreToolUse` hooks (registered in `.claude/settings.json`; eleven — the original eight
+plus `block-pr-flags.py`, `block-unmerged-close.py` and `block-docs-only-pr.py`) and the
+checked-in `.githooks` chain enforce the protocol:
 
 - `.claude/hooks/block-shared-root-commit.py` denies `git commit` in the shared root checkout and
   names the exact worktree command. Commits in `.worktrees/issue-<n>` are allowed.
@@ -734,6 +744,14 @@ enforce the protocol:
   MERGED PR (`CLOSE_OVERRIDE="<reason>"` admits and is logged to `~/.claude/close-overrides.log`;
   a non-unit issue, another repo and unreadable input are allowed). Measured failure it
   prevents: #3458/#3106/#3122 were closed before PR #3542 merged (#3548).
+- `.claude/hooks/block-docs-only-pr.py` (owner directive 2026-12-28) denies a docs-only
+  `gh pr create` in conveyor: a non-empty branch diff against `origin/main` whose every changed
+  path is documentation-only (`docs/**`, `*.md`, `*.txt`, `README`; no code path under
+  `crates/`, `apps/`, `scripts/`, `.github/`, `.claude/`, `seed/`, `migrations/`, `Cargo.*`,
+  `Dockerfile`). A batch branch (`batch` in the name), a `project/`/`tranche/` roll-up and a
+  diff touching a code path are exempt; unreadable input fails open. The docs fold into the PR
+  of the project's code change or an open batch PR; `pr_contract.py` refuses the same shape
+  `docs_only_pr` in CI.
 - `.githooks/commit-msg`, `.githooks/pre-commit` (runs `scripts/ci/early-gate.sh`, offline static
   gate that takes several seconds; the wall time varies with machine load) and `.githooks/pre-push`
   (chains the shared `<git-common-dir>/hooks/pre-push`) are installed by
@@ -746,10 +764,11 @@ hooks, workflow triggers and contracts above still enforce the legacy `issue/<n>
 `board.py` (`LANE_REF_RE`), `issue_contract.py`, `pr_contract.py`, `queue_alarm.py`,
 `queue_heal.py`, `served-spec-lock.py`, `wip.py` and `control_snapshot.py`.
 `scripts/ci/work_package_lineage.py` holds the target rules (`lineage_verdict`, `parse_branch`,
-`duplicate_work_package_pr`, `task_pr_forbidden`); accepting `wp/**` and the
-`work-package`/`task` labels in those files and the PR contract is the gate-wiring lane's work
-(#3834 and the CI-budget lane #3832). No gate-wiring edit is made here; the full conflict report
-is `docs/evidence/work-package-lineage/2026-12-27-hook-gate-conflicts.md`.
+`duplicate_work_package_pr`, `task_pr_forbidden`). The repo hooks, `board.yml` and
+`board.py --branch-claim` now accept `wp/` branches and PRs (`scripts/ci/work_package_claim.py`,
+issue #4166); the remaining `wp/**` wiring — the `preflight.yml` trigger (#3832/#3837), the PR
+contract (#3834/#3847) and the other listed files — is the gate-wiring/CI-budget lanes' work.
+The full conflict report is `docs/evidence/work-package-lineage/2026-12-27-hook-gate-conflicts.md`.
 
 All the hooks **fail open** on an unparseable command: a parse gap must never block every
 session. The protocol text is authoritative; the hooks are the seatbelt. Their cases live in
@@ -761,8 +780,8 @@ session. The protocol text is authoritative; the hooks are the seatbelt. Their c
 issue. The work-package PR body carries `Closes #<anchor>` and one `Closes #<task>` per task
 issue, the four delivery artefacts and the evidence; a second PR for the same `wp:<uuid>`
 (`duplicate_work_package_pr`) or a task-owned PR (`task_pr_forbidden`) is refused. The branch is
-`wp/<project-key>-<wp8>-<slug>` (transitional `issue/<anchor>-<slug>` until the gate-wiring lane
-accepts `wp/**`).
+`wp/<project-key>-<wp8>-<slug>` (transitional `issue/<anchor>-<slug>` accepted until the anchor
+migrates).
 
 ```bash
 gh pr create --base main --head wp/<project-key>-<wp8>-<slug> \
@@ -833,7 +852,7 @@ gh pr create --base main --head issue/N-<slug> \
   `lean-model` runs on `lean_needed`. `image` and `service-image` skip at job level on `merge_group`
   by design, accepted by the `merge_proven.py` proof since #2844/#2846 (#2844 closed); the #2803
   service-image PR path gate is live (landed, U3). No local Rust compilation: `preflight.yml`
-  (automatic on a push to `issue/**`, `lane/**`, `slice/**`, or `gh workflow run preflight.yml
+  (automatic on a push to `issue/**`, `lane/**`, `slice/**`, `wp/**`, or `gh workflow run preflight.yml
   --ref <branch>`) is the compile/lint verdict only (fmt + clippy, no test step, no service
   images), writes no required status, and docs/scripts-only diffs skip. The diff-scoped tests
   run locally through `scripts/ci/gate-affected.sh`; the PR test verdict is ci-public.
@@ -853,10 +872,12 @@ gh pr create --base main --head issue/N-<slug> \
   `cancel-in-progress: false`) runs `scripts/ci/queue_sweep.py --apply`. Before selecting or
   cancelling it reads live ruleset 27178695 and refuses unless the ruleset gate proves the #2917
   target tuple `grouping_strategy: HEADGREEN` with `max_entries_to_build: 1`; an unreadable or
-  malformed ruleset fails closed (no cancel, exit 2). Under the current live ALLGREEN/build 3
-  rollback the ruleset gate keeps the restored sweep gated inert (accepted risk: the live
-  HEADGREEN PUT, before/after ruleset JSON, measurement and rollback stay deferred to #2917 P3),
-  so no `merge_group` run can be cancelled under ALLGREEN. The sweep cancels an older active
+  malformed ruleset fails closed (no cancel, exit 2). The live ruleset 27178695 was moved to
+  HEADGREEN / `max_entries_to_build: 1` on 2026-12-27 (owner decision ADR-0043-5; before/after
+  ruleset JSON and rollback recorded on #2917), so the ruleset gate opens the restored sweep;
+  rolling back to ALLGREEN/build 3 (`grouping_strategy: ALLGREEN`, `max_entries_to_build: 3`)
+  gates it inert again, so no `merge_group` run can be cancelled under ALLGREEN. The sweep
+  cancels an older active
   `merge_group` generation only when GitHub `compare(H_old...H_new)` proves H_old is contained in
   the newest head (`merge_base_commit.sha == H_old` or status `ahead`/`identical`), the newest
   generation's runs are all active or successful (a failed, cancelled or terminal non-success
@@ -869,9 +890,10 @@ gh pr create --base main --head issue/N-<slug> \
   `web` stage compiles third-party Rust dependencies in a cacheable layer before `COPY . .`.
 - **2 full pipeline runs per work package (legacy: per issue)**: one `ci-public` `pull_request`
   run and one `merge_group` run, plus at most one fix run after a red (owner direction 2026-12-27,
-  ADR 0043: the budget is per work-package PR — one branch, many task commits pushed before the
-  PR opens; task commits pay only the free `preflight.yml` loop); preflight dispatches are the
-  compile loop and are not counted. Every run is a verdict, never a probe.
+  ADR 0043: the budget is per work-package PR — one branch `wp/<project-key>-<wp8>-<slug>`, many
+  task commits pushed before the PR opens; task commits pay only the free `preflight.yml` loop);
+  preflight dispatches are the compile loop and are not counted. Every run is a verdict, never a
+  probe.
 - **Affected shard plans (#2805) fail closed.** `classify` selects with
   `scripts/ci/affected.py --fail-closed`: an empty or unreadable diff, any global/CI path, any
   unowned path, or a failed workspace read selects every package (`full`, four shards). An owned
@@ -886,6 +908,20 @@ gh pr create --base main --head issue/N-<slug> \
   is docs-only; it then waives the shards and `checks-doc` while the required contexts still
   report. Shard weights use measured nextest runtimes (run 50806429469); the full four-shard
   assignment weights are 3237/3237/3294/3236 (max/min 1.02).
+- **Work-package PR CI budget (ADR 0043): 1 `ci-public` `pull_request` run + 1 `merge_group`
+  validation per work-package PR, plus at most one fix run after a red.** The work-package branch
+  convention is `wp/<project-key>-<wp8>-<slug>`; task commits are pushed to the work-package
+  branch before the PR opens and run only the free `preflight.yml` compile/lint loop (`wp/**`
+  alongside `issue/**`, `lane/**`, `slice/**`), never `ci-public`. A newer push to the same PR/
+  branch supersedes the in-progress `pull_request` run through the workflow concurrency group
+  (per PR ref, `cancel-in-progress: true`); `push` to `main` and `merge_group` runs keep per-run
+  groups with `cancel-in-progress: false` and are never cancelled. A `pull_request` `edited`
+  body-edit run keeps its own per-run group (never cancels the code suite) and skips its
+  `pr-contract` steps when an in-flight non-edited code run for the same PR head has not started
+  its `pr-contract` job, because that run reads the live PR body. A superseded `web` pull_request
+  run skips the Playwright suite through the head-freshness guard. Preflight dispatches are the
+  compile loop and are not counted. Every run is a verdict, never a probe. The merge-queue
+  ruleset (live ALLGREEN/build 3; target HEADGREEN/build 1) is unchanged by this budget text.
 - **One validation per merged tree (#2684).** On a push to `main`, `classify` runs
   `scripts/ci/merge_proven.py` for that exact SHA (fail-closed: only a successful `merge_group`
   `ci` run at the SHA with `checks`/`checks-merge`/shards, `policy`, `secret-scan`,
@@ -913,15 +949,15 @@ gh pr create --base main --head issue/N-<slug> \
   `checks-pr-<n>` key; forks never save and the main/merge-group `checks` key is never written
   by a PR.
 - **The merge queue validates one group head.** Ruleset 27178695 (`main`, live-verified
-  2026-12-22) carries only the `merge_queue` rule: merge method `SQUASH`, grouping strategy
-  **ALLGREEN**, `max_entries_to_build: 3`, `min_entries_to_merge: 3`,
+  2026-12-27) carries only the `merge_queue` rule: merge method `SQUASH`, grouping strategy
+  **HEADGREEN**, `max_entries_to_build: 1`, `min_entries_to_merge: 3`,
   `min_entries_to_merge_wait_minutes: 10`, `max_entries_to_merge: 5`,
   `check_response_timeout_minutes: 300`; the live required contexts come from classic branch
-  protection. The #2917 target is grouping strategy **HEADGREEN** with
-  `max_entries_to_build: 1`, so a group of N entries completes **one validation** at the group
-  head instead of N cumulative full suites; ALLGREEN with `max_entries_to_build: 3` is the
-  recorded rollback (live ruleset 27178695 was reverted to it by #2964, and the live HEADGREEN
-  change is deferred while the queue is non-empty). Under ALLGREEN/build 3 GitHub dispatches one
+  protection. The ruleset was moved from ALLGREEN / `max_entries_to_build: 3` to HEADGREEN /
+  `max_entries_to_build: 1` on 2026-12-27 (owner decision ADR-0043-5), so a group of N entries
+  completes **one validation** at the group head instead of N cumulative full suites. ALLGREEN
+  with `max_entries_to_build: 3` is the recorded rollback (the value #2964 reverted the ruleset
+  to on 2026-12-16). Under ALLGREEN/build 3 GitHub dispatches one
   `merge_group` build per queued entry and chains each entry's synthetic commit on the previous
   entry's (measured 2026-12-15: a 5-entry queue produced four cumulative builds); the merge
   limits batch the landings, not the builds. Each cumulative generation validates the whole

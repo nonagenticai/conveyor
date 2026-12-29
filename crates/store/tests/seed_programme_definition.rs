@@ -1,6 +1,6 @@
 //! `seed_programme_definition`: the buildout's own MSP definition seeds as rows.
 //!
-//! A fresh tenant gets the twelve benefit profiles and their map (sixteen edges), the seventeen
+//! A fresh tenant gets the fourteen benefit profiles and their map (eighteen edges), the fourteen
 //! tranches, and each project's ADM phase/plateau in `meta`. A second run inserts nothing and
 //! never overwrites a published row.
 //!
@@ -20,9 +20,9 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
         .await
         .expect("first run");
     let counts = first[0].1;
-    assert_eq!(counts.benefits, 12, "the twelve benefit profiles");
-    assert_eq!(counts.links, 16, "the benefits map");
-    assert_eq!(counts.tranches, 17, "seventeen tranches");
+    assert_eq!(counts.benefits, 14, "the fourteen benefit profiles");
+    assert_eq!(counts.links, 18, "the benefits map");
+    assert_eq!(counts.tranches, 14, "fourteen tranches");
 
     let benefits: Vec<(String, String)> = sqlx::query_as(
         "SELECT reference, status FROM benefit_profile
@@ -32,19 +32,34 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
     .fetch_all(&db.super_pool)
     .await
     .expect("benefits");
-    assert_eq!(benefits.len(), 12);
-    let references: Vec<&str> = benefits
+    assert_eq!(benefits.len(), 14);
+    // Compare as a set: the database's `ORDER BY reference` collation differs by host
+    // (a reference carrying punctuation such as `B-LOOP` sorts before or after `B1`).
+    let mut references: Vec<&str> = benefits
         .iter()
         .map(|(reference, _)| reference.as_str())
         .collect();
+    references.sort_unstable();
     assert_eq!(
         references,
         vec![
-            "B1", "B10", "B11", "B12", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9"
+            "B-LOOP",
+            "B1",
+            "B10",
+            "B11",
+            "B12",
+            "B2",
+            "B3",
+            "B4",
+            "B5",
+            "B6",
+            "B7",
+            "B8",
+            "B8-LIVE-GEMBA",
+            "B9"
         ],
         "the exact seeded benefit set"
     );
-    assert_eq!(benefits[0].0, "B1");
     assert!(
         benefits.iter().all(|(_, status)| status == "draft"),
         "the seeded profiles are drafts: {benefits:?}"
@@ -67,7 +82,7 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
         .fetch_one(&db.super_pool)
         .await
         .expect("links");
-    assert_eq!(links, 16);
+    assert_eq!(links, 18);
     let mapped: Vec<(String, String)> = sqlx::query_as(
         "SELECT l.output_ref, b.reference
            FROM benefit_link l
@@ -82,6 +97,7 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
     .expect("link map");
     let expected_links: Vec<(&str, &str)> = vec![
         ("A1 agent layer capability record", "B12"),
+        ("GEMBA-WALK the walk client", "B8-LIVE-GEMBA"),
         ("C1 measurement and improvement", "B11"),
         ("DESIGN-PUBLISH public site", "B4"),
         ("M3 sales capability", "B8"),
@@ -89,6 +105,7 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
         ("M5A content creation", "B10"),
         ("P0 + T1 plan spine", "B6"),
         ("T0 model and contracts", "B5"),
+        ("T12 one organisation loop", "B-LOOP"),
         ("T13 tool platform", "B2"),
         ("T18 real V2 UI", "B1"),
         ("T19 decision forums", "B7"),
@@ -115,13 +132,13 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
     .fetch_all(&db.super_pool)
     .await
     .expect("tranches");
-    assert_eq!(tranches.len(), 17);
+    assert_eq!(tranches.len(), 14);
     assert_eq!(
         tranches
             .iter()
             .map(|(number, _)| *number)
             .collect::<Vec<_>>(),
-        (0..17).collect::<Vec<_>>(),
+        (0..14).collect::<Vec<_>>(),
         "the exact seeded tranche numbers"
     );
     // The seed never authorises a tranche on its own: every row starts `planned`, and a
@@ -135,7 +152,7 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
     );
     assert!(
         tranches[2..].iter().all(|(_, state)| state == "planned"),
-        "tranches 2–16 are planned: {tranches:?}"
+        "tranches 2–13 are planned: {tranches:?}"
     );
     let reviewed: Option<String> = sqlx::query_scalar(
         "SELECT review_at::text FROM programme_tranche
@@ -145,7 +162,10 @@ async fn a_fresh_tenant_seeds_its_msp_definition() {
     .fetch_one(&db.super_pool)
     .await
     .expect("review date");
-    assert!(reviewed.is_some(), "tranche 0 carries its review date");
+    assert!(
+        reviewed.is_none(),
+        "the re-baselined tranche 0 carries no review date"
+    );
 
     for (key, phase, programme_stage) in [
         ("T11", "G", "capability"),
@@ -178,7 +198,7 @@ async fn a_repeated_seed_is_a_no_op_and_never_overwrites_a_published_row() {
     let first = seed_programme(&db.super_pool, Some("msp-repeat"))
         .await
         .expect("first run");
-    assert_eq!(first[0].1.benefits, 12);
+    assert_eq!(first[0].1.benefits, 14);
 
     // A profile moved out of draft is not the seed's to rewrite.
     sqlx::query(
@@ -212,14 +232,14 @@ async fn a_repeated_seed_is_a_no_op_and_never_overwrites_a_published_row() {
             .fetch_one(&db.super_pool)
             .await
             .expect("benefit count");
-    assert_eq!(benefits, 12);
+    assert_eq!(benefits, 14);
     let tranches: i64 =
         sqlx::query_scalar("SELECT count(*) FROM programme_tranche WHERE tenant_id = $1")
             .bind(seeded.tenant)
             .fetch_one(&db.super_pool)
             .await
             .expect("tranche count");
-    assert_eq!(tranches, 17);
+    assert_eq!(tranches, 14);
 }
 
 /// P1.2 — the seed's authorised tranche 1 is what the start gate reads: a seeded tranche-1
@@ -317,8 +337,8 @@ async fn every_seeded_benefit_resolves_both_job_owners() {
     .expect("every benefit joins both owner jobs");
     assert_eq!(
         owners.len(),
-        12,
-        "all twelve benefits have both owners: {owners:?}"
+        14,
+        "all fourteen benefits have both owners: {owners:?}"
     );
     for (reference, owner, benefit_owner, same) in owners {
         assert_eq!(owner, "bcm", "{reference} owner is the BCM job");

@@ -1,0 +1,314 @@
+# ARCH-PRELIM — acceptance manifest (close plan P1.3 / B2 backfill, 2026-12-28).
+#
+# ARCH-PRELIM — Preliminary foundations, governance & harness — delivers the C-02 capability; requirements RQ-02.
+#
+# Before this file the project had no manifest: verify-project.py and the nine-gate
+# evaluator reported G1/G2/G7 "manifest unavailable: no manifest at acceptance/programme/ARCH-PRELIM.toml".
+#
+# Scenarios: the A3 plan's scenario inventory records 31 prior ids for this project
+# (ARCH-CU, ARCH-CU1.1 … ARCH-CU7.4) from the 2026-12-19 prior input
+# docs/conveyor-strategy-architecture-2026-12-19/01-prior/03-app-capability-analysis.md.
+# That document is marked PRIOR INPUT — its ids are prior ids, not the issue contract,
+# and no test in the repository binds them. The canonical scenarios re-authored from it
+# (CU1.x…CU9.x, PU1.x/PU3.x, ADMP*, PGST*, BA1*, ADMC*, DATA-*, RUP-TENANT.4, C1BL.1)
+# are proved by the committed offline harnesses. By the same recorded decision as the T0
+# meta ids (conveyor#4299, P2.1) the 31 prior ARCH-CU ids are dropped from this manifest:
+# ARCH-CU, ARCH-CU1.1, ARCH-CU1.2, ARCH-CU1.3, ARCH-CU1.4, ARCH-CU1.5, ARCH-CU2.1, ARCH-CU2.2, ARCH-CU2.3, ARCH-CU2.4, ARCH-CU2.5, ARCH-CU3.1, ARCH-CU3.2, ARCH-CU3.3, ARCH-CU3.4, ARCH-CU3.5, ARCH-CU4.1, ARCH-CU4.2, ARCH-CU4.3, ARCH-CU4.4, ARCH-CU5.1, ARCH-CU5.2, ARCH-CU5.3, ARCH-CU5.4, ARCH-CU6.1, ARCH-CU6.2, ARCH-CU6.3, ARCH-CU7.1, ARCH-CU7.2, ARCH-CU7.3, ARCH-CU7.4.
+# The scenarios below are the behavioural proofs that discharge this project's gate; each
+# command runs scripts/ci/tests/arch_projects_acceptance_proof.sh <id>, which runs the
+# canonical harness (or asserts the named Rust test is defined and not #[ignore]d).
+
+[project]
+key = "ARCH-PRELIM"
+name = "ARCH-PRELIM — Preliminary foundations, governance & harness"
+evidence_class = "behavioural"
+gate = "typed ADM artefacts are model-backed, the ADM phase gate requires the mandatory approved artefacts before a phase advances, a stale model-bound artefact is reported not-evidenced, and the governance baseline (charter, procedures, waiver calendar) is prepared"
+gate_checks = ["ARCH-PRELIM-project", "ARCH-PRELIM-baseline", "ARCH-PRELIM-contract", "ARCH-PRELIM-review", "ARCH-PRELIM-waivers", "ARCH-PRELIM-pi-cadence", "ARCH-PRELIM-wsjf", "ARCH-PRELIM-demo-credits", "ARCH-PRELIM-product", "ARCH-PRELIM-artefact-standard", "ARCH-PRELIM-rework", "ARCH-PRELIM-scope-coverage"]
+
+[[check]]
+id = "ARCH-PRELIM-project"
+check = "project"
+severity = "P0"
+description = "the project's live row is recorded; it is closed only when the measured acceptance is green"
+
+[[check]]
+id = "ARCH-PRELIM-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "ARCH-PRELIM-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "ARCH-PRELIM-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "ARCH-PRELIM-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "ARCH-PRELIM-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "ARCH-PRELIM-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "ARCH-PRELIM-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "ARCH-PRELIM-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "ARCH-PRELIM-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "ARCH-PRELIM-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "ARCH-PRELIM-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[scenario]]
+id = "ARCHPRELIM.1"
+surface = "code"
+description = "typed ADM artefacts are model-backed and verified from committed source and tests"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.1"
+
+[[scenario]]
+id = "ARCHPRELIM.2"
+surface = "code"
+description = "the ADM phase gate requires the mandatory approved artefacts before a phase advances"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.2"
+
+[[scenario]]
+id = "ARCHPRELIM.3"
+surface = "code"
+description = "a model-bound stale mandatory artefact is reported not-evidenced in phase progress"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.3"
+
+[[scenario]]
+id = "ARCHPRELIM.4"
+surface = "code"
+description = "the governance baseline: Design Board charter, PR-ARCH procedures and the waiver review calendar"
+command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.4"
+
+# ── the scope map: the project's requirements, declared outputs and deliverable ──
+
+[[scope]]
+kind = "requirement"
+id = "RQ-02"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "c3c6071f-3f90-567e-9303-8a8883898d5c"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:project-brief"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:inception-analysis"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:architecture-analysis"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:architecture-design"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:architecture-artifact"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:statement-of-architecture-work"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:delivery-contract"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:compliance-review"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:project-wbs"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:project-baseline"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:project-registers"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:change-control"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:user-stories"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:acceptance-criteria"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:definition-of-ready"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:definition-of-done"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:evidence"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "ARCH-PRELIM:closure-review"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+# ── the approved scope baseline's WBS nodes (the frozen baseline snapshot) ──
+# scope_coverage reads every requirement, output and benefit the approved frozen baseline
+# carries: its `wbs` nodes are outputs and must map to the declared scenarios.
+
+[[scope]]
+kind = "output"
+id = "01a2b631-28b9-740b-b687-d12bc7e30ae5"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29283-ca0b-77f4-bee7-ef687407ebb1"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-63db-7537-923e-1a3f220f19c7"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-8f6b-718a-ba93-fc8d3fb874a7"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-28d2-7cd7-88cf-a19b090b50ba"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29284-08ce-772c-b69a-9d024a4f4f1b"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-7014-71e5-989b-67a38bea59b3"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-990e-7914-82a4-ec9b28887f7d"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-29d1-71b8-9aae-2433a595d8ed"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-7ba5-7230-9190-10280b0161d1"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-29ea-795a-8ae7-817e440a25a2"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a29285-859b-7762-948c-750832b070b1"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-2a03-7844-8508-0792265f5e88"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-2a1c-7ffe-95bf-a967f9d76b0d"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-2a36-7b77-908c-5a6a616086ae"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-2a50-750d-83a3-ec522eb6b853"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2b631-2a69-7b3d-88fa-c741f3c853b1"
+scenarios = ["ARCHPRELIM.1", "ARCHPRELIM.2", "ARCHPRELIM.3", "ARCHPRELIM.4"]

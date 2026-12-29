@@ -7,6 +7,8 @@
 #
 # NOT a second CI and NOT the "never push to see what CI says" rule: this fires on the branch a
 # session must push anyway, writes no required status, and is not the required PR suite.
+# ADR 0043: work-package branches wp/<project-key>-<wp8>-<slug> run the same free compile/lint
+# loop as issue/**, lane/** and slice/**; task commits on a work-package branch pay only this.
 # `ci-public.yml` remains the verdict, and the merge queue never waits on this.
 #
 # The reusable workflow is the PUBLIC archetype, pinned by SHA. `cache_shared_key: checks` is
@@ -25,7 +27,7 @@ name: preflight
 on:
   workflow_dispatch:
   push:
-    branches: ['issue/**', 'lane/**', 'slice/**']
+    branches: ['issue/**', 'lane/**', 'slice/**', 'wp/**']
 
 concurrency:
   group: 'preflight-${{ github.ref }}'

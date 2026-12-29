@@ -1,0 +1,493 @@
+{
+  "items": [
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:12.292607Z",
+      "evidence": [],
+      "id": "01a2b631-49f6-7851-80f3-52dc5c21b38b",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "preliminary"
+      },
+      "parent_id": null,
+      "position": 0.0,
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase preliminary",
+      "updated_at": "2026-12-27T06:30:12.292607Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Work package P2.M1.1 (#3146) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        },
+        {
+          "criterion": "Work package P2.M1.2 (#3120) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        }
+      ],
+      "body": "PF-1 v5 is re-authored and published as one fresh governed architecture-principles catalogue (AP-01…AP-33, 20 core + 13 data principles in one sequence), mirrored in a hash-bound snapshot, checked against SPEC §3, with a re-issue receipt superseding v4, a repo-wide citation re-key and check-principles lint (P-U1 absorbs P-U2 #3158 per owner decision 2026-12-20), and live compliance reviews citing old P# IDs refactored from written reports into GitHub issues. Delivers #3146 (absorbs #3158) and #3120.",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-20T08:14:22.975264Z",
+      "evidence": [],
+      "id": "01a29284-23ea-73f0-97d5-99ac2b445fc8",
+      "job_size": 1,
+      "kind": "milestone",
+      "meta": {
+        "issues": [
+          "#3146",
+          "#3120"
+        ],
+        "milestone": "M1",
+        "project_key": "ARCH-PRINCIPLES"
+      },
+      "parent_id": null,
+      "position": 1.0,
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "M1 — PF-1 v5 published and citations re-keyed",
+      "updated_at": "2026-12-20T08:14:22.975264Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "PF-1 v5 is re-authored as one fresh architecture-principles catalogue `AP-01…AP-33` (20 core + 13 data principles in one new sequence; the old `AP-01…AP-20`, SPEC `P1…P11`, PF-1 v4 `P1…P10` and `DP-1…DP-13` are retired and crosswalked), published as the governed `architecture_artifact(type='principles_catalog')`, mirrored in a hash-bound snapshot with `docs/SPEC_V2.md` §3 as a checked projection, a re-issue receipt superseding v4, and the legacy principle citations re-keyed across the repository with a citation lint.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3146 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (PU1.1, PU1.2, PU1.3, PU1.4, PU1.5) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        },
+        {
+          "criterion": "Absorbed issue(s) #3158 are delivered by this unit (owner decision 2026-12-20)",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3146, #3158.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3146\nGoal: PF-1 v5 is re-authored as one fresh architecture-principles catalogue `AP-01…AP-33` (20 core + 13 data principles in one new sequence; the old `AP-01…AP-20`, SPEC `P1…P11`, PF-1 v4 `P1…P10` and `DP-1…DP-13` are retired and crosswalked), published as the governed `architecture_artifact(type='principles_catalog')`, mirrored in a hash-bound snapshot with `docs/SPEC_V2.md` §3 as a checked projection, a re-issue receipt superseding v4, and the legacy principle citations re-keyed across the repository with a citation lint.\nUnit: P-U1 · Wave: 1 · Project: ARCH-PRINCIPLES · Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=PU1.1 — bash scripts/ci/tests/arch_pf1_v5.sh PU1.1\n- @verify=PU1.2 — bash scripts/ci/tests/arch_pf1_v5.sh PU1.2\n- @verify=PU1.3 — bash scripts/ci/tests/arch_pf1_v5.sh PU1.3\n- @verify=PU1.4 — bash scripts/ci/tests/arch_pf1_v5.sh PU1.4\n- @verify=PU1.5 — bash scripts/ci/tests/arch_pf1_v5.sh PU1.5\nAbsorbed: #3158 (owner decision 2026-12-20; covered by this unit's re-key and lint scenarios).\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3117: records R-15/R-16; the R-02 `DP-1…DP-13` fold and the R-12/R-14 seed rejection move to #3146/#3147 per the owner decision 2026-12-20\n- related #3158: P-U2 re-key and citation lint absorbed by this unit per the owner decision 2026-12-20; recorded for re-scope",
+      "business_value": 0,
+      "card_id": "01a29284-2cc6-7472-b4c4-5850250afeae",
+      "created_at": "2026-12-20T08:16:00.966105Z",
+      "evidence": [],
+      "id": "01a29285-a3a2-75b5-9ef4-319f28a55b44",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3117",
+            "relation": "related",
+            "why": "records R-15/R-16; the R-02 `DP-1…DP-13` fold and the R-12/R-14 seed rejection move to #3146/#3147 per the owner decision 2026-12-20"
+          },
+          {
+            "issue": "#3158",
+            "relation": "related",
+            "why": "P-U2 re-key and citation lint absorbed by this unit per the owner decision 2026-12-20; recorded for re-scope"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3146",
+        "issues": [
+          "#3146",
+          "#3158"
+        ],
+        "milestone": "M1",
+        "primary_issue": "#3146",
+        "project_key": "ARCH-PRINCIPLES",
+        "unit": "P-U1",
+        "verify_scenarios": [
+          "PU1.1",
+          "PU1.2",
+          "PU1.3",
+          "PU1.4",
+          "PU1.5"
+        ],
+        "wave": 1,
+        "wp_code": "P2.M1.1"
+      },
+      "parent_id": "01a29284-23ea-73f0-97d5-99ac2b445fc8",
+      "position": 1.0,
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P2.M1.1 — P-U1 re-author PF-1 v5 principles catalogue (AP-01…AP-33) with repo re-key (#3146, absorbs #3158)",
+      "updated_at": "2026-12-20T08:16:00.966105Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Every `AP-01…AP-20` entry carries at least one benefit or goal derivation edge (B1–B6) and at least one realization path that exists at HEAD, `architecture.phases_advance` refuses a `principles_catalog` whose keys, count or snapshot hash mismatch, and retired programme-seed evidence is re-pointed to real generators with `coverage.json` stated as a build product.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3161 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (PU3.1, PU3.2, PU3.3, PU3.4, PU3.5, PU3.6, PU3.7) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3161.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3161\nGoal: Every `AP-01…AP-20` entry carries at least one benefit or goal derivation edge (B1–B6) and at least one realization path that exists at HEAD, `architecture.phases_advance` refuses a `principles_catalog` whose keys, count or snapshot hash mismatch, and retired programme-seed evidence is re-pointed to real generators with `coverage.json` stated as a build product.\nUnit: P-U3 · Wave: 3 · Project: ARCH-PRINCIPLES · Milestone: M2\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=PU3.1 — bash scripts/ci/tests/arch_principles_derivation.sh PU3.1\n- @verify=PU3.2 — bash scripts/ci/tests/arch_principles_derivation.sh PU3.2\n- @verify=PU3.3 — bash scripts/ci/tests/arch_principles_derivation.sh PU3.3\n- @verify=PU3.4 — bash scripts/ci/tests/arch_principles_derivation.sh PU3.4\n- @verify=PU3.5 — bash scripts/ci/tests/arch_principles_derivation.sh PU3.5\n- @verify=PU3.6 — bash scripts/ci/tests/arch_principles_derivation.sh PU3.6\n- @verify=PU3.7 — bash scripts/ci/tests/arch_principles_derivation.sh PU3.7\nDependencies (from issue contract):\n- blocked-by #3158: P-U2 — the `AP-##` namespace migration, P0 model/views re-key and `check-principles.py` must land before the derivation/realization refresh and gate hardening build on them (`01 §5` dependency order; `UNITS.md` §3 wave 3)\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3146: P-U1 — publishes the PF-1 v5 catalogue whose 20 entries this unit derives and realizes (R-01)\n- related #3117: carries R-02 (`DP-1…DP-13` fold), R-16 (archive retired script) and the trace meta column; no ordering\n- related #3120: R-03 — live compliance reviews still citing old `P#` are refactored from written reports into GitHub issues, not waived",
+      "business_value": 0,
+      "card_id": "01a29284-484b-7baa-b074-d83481e7cca7",
+      "created_at": "2026-12-20T08:16:06.835560Z",
+      "evidence": [],
+      "id": "01a29285-ba79-71f6-bf67-2b16f1f39799",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3158",
+            "relation": "blocked-by",
+            "why": "P-U2 — the `AP-##` namespace migration, P0 model/views re-key and `check-principles.py` must land before the derivation/realization refresh and gate hardening build on them (`01 §5` dependency order; `UNITS.md` §3 wave 3)"
+          },
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3146",
+            "relation": "related",
+            "why": "P-U1 — publishes the PF-1 v5 catalogue whose 20 entries this unit derives and realizes (R-01)"
+          },
+          {
+            "issue": "#3117",
+            "relation": "related",
+            "why": "carries R-02 (`DP-1…DP-13` fold), R-16 (archive retired script) and the trace meta column; no ordering"
+          },
+          {
+            "issue": "#3120",
+            "relation": "related",
+            "why": "R-03 — live compliance reviews still citing old `P#` are refactored from written reports into GitHub issues, not waived"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3161",
+        "issues": [
+          "#3161"
+        ],
+        "milestone": "M2",
+        "primary_issue": "#3161",
+        "project_key": "ARCH-PRINCIPLES",
+        "unit": "P-U3",
+        "verify_scenarios": [
+          "PU3.1",
+          "PU3.2",
+          "PU3.3",
+          "PU3.4",
+          "PU3.5",
+          "PU3.6",
+          "PU3.7"
+        ],
+        "wave": 3,
+        "wp_code": "P2.M2.1"
+      },
+      "parent_id": "01a29284-3f91-7ee5-8902-30498a255185",
+      "position": 1.0,
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P2.M2.1 — P-U3 derivation/realization refresh, phase-gate refusal and evidence truth (#3161)",
+      "updated_at": "2026-12-20T08:16:06.835560Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:12.292607Z",
+      "evidence": [],
+      "id": "01a2b631-4a10-7a5c-9b23-d438cc386f54",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "a"
+      },
+      "parent_id": null,
+      "position": 1.0,
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase a",
+      "updated_at": "2026-12-27T06:30:12.292607Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Work package P2.M2.1 (#3161) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        }
+      ],
+      "body": "Every AP entry carries at least one benefit/goal derivation edge (B1–B6) and at least one realization path existing at HEAD; architecture.phases_advance refuses a mismatched principles_catalog; and retired programme-seed evidence is re-pointed to real generators with coverage.json stated as a build product. Delivers #3161.",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-20T08:14:30.048454Z",
+      "evidence": [],
+      "id": "01a29284-3f91-7ee5-8902-30498a255185",
+      "job_size": 1,
+      "kind": "milestone",
+      "meta": {
+        "issues": [
+          "#3161"
+        ],
+        "milestone": "M2",
+        "project_key": "ARCH-PRINCIPLES"
+      },
+      "parent_id": null,
+      "position": 2.0,
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "M2 — Derivation, realization and evidence truth",
+      "updated_at": "2026-12-20T08:14:30.048454Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Live compliance reviews still citing old P# IDs are refactored on the basis of written reports, and each report becomes a GitHub issue rather than a waiver.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3120 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (REF.1, REF.2) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3120.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3120\nGoal: Live compliance reviews still citing old P# IDs are refactored on the basis of written reports, and each report becomes a GitHub issue rather than a waiver.\nUnit: R-03 · Wave: 1 · Project: ARCH-PRINCIPLES · Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=REF.1 — bash scripts/ci/tests/p_series_refactor_reports.sh REF.1\n- @verify=REF.2 — bash scripts/ci/tests/p_series_refactor_reports.sh REF.2\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19",
+      "business_value": 0,
+      "card_id": "01a29284-3750-7074-9abb-025199f6a9e5",
+      "created_at": "2026-12-20T08:16:03.868091Z",
+      "evidence": [],
+      "id": "01a29285-aed5-7357-bf53-3bd7321e4864",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3120",
+        "issues": [
+          "#3120"
+        ],
+        "milestone": "M1",
+        "primary_issue": "#3120",
+        "project_key": "ARCH-PRINCIPLES",
+        "unit": "R-03",
+        "verify_scenarios": [
+          "REF.1",
+          "REF.2"
+        ],
+        "wave": 1,
+        "wp_code": "P2.M1.2"
+      },
+      "parent_id": "01a29284-23ea-73f0-97d5-99ac2b445fc8",
+      "position": 2.0,
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P2.M1.2 — refactor compliance reviews that cite old P# IDs from written reports into GitHub issues (R-03) (#3120)",
+      "updated_at": "2026-12-20T08:16:03.868091Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:12.292607Z",
+      "evidence": [],
+      "id": "01a2b631-4a2c-7375-942b-e64780138524",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "b"
+      },
+      "parent_id": null,
+      "position": 2.0,
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase b",
+      "updated_at": "2026-12-27T06:30:12.292607Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:12.292607Z",
+      "evidence": [],
+      "id": "01a2b631-4b2b-7346-9c2e-4156e5a2bf31",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "c"
+      },
+      "parent_id": null,
+      "position": 3.0,
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase c",
+      "updated_at": "2026-12-27T06:30:12.292607Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:12.292607Z",
+      "evidence": [],
+      "id": "01a2b631-4b44-744e-8efe-73fc0068a855",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "d"
+      },
+      "parent_id": null,
+      "position": 4.0,
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase d",
+      "updated_at": "2026-12-27T06:30:12.292607Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:12.292607Z",
+      "evidence": [],
+      "id": "01a2b631-4b5d-757b-81f6-22e83fb1c85d",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "e"
+      },
+      "parent_id": null,
+      "position": 5.0,
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase e",
+      "updated_at": "2026-12-27T06:30:12.292607Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:12.292607Z",
+      "evidence": [],
+      "id": "01a2b631-4b76-7650-971a-3bada08f41f9",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "f"
+      },
+      "parent_id": null,
+      "position": 6.0,
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase f",
+      "updated_at": "2026-12-27T06:30:12.292607Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:12.292607Z",
+      "evidence": [],
+      "id": "01a2b631-4b8f-7fff-b3f2-07e578885551",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "g"
+      },
+      "parent_id": null,
+      "position": 7.0,
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase g",
+      "updated_at": "2026-12-27T06:30:12.292607Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:30:12.292607Z",
+      "evidence": [],
+      "id": "01a2b631-4ba9-7017-a1aa-f5083e6adabb",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "h"
+      },
+      "parent_id": null,
+      "position": 8.0,
+      "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase h",
+      "updated_at": "2026-12-27T06:30:12.292607Z",
+      "version": 1,
+      "wsjf": 0.0
+    }
+  ]
+}

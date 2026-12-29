@@ -68,6 +68,11 @@
       "reason": "Runs on issues events and workflow_dispatch to check issue content contracts; no PR trigger and no required context.",
       "required_contexts": []
     },
+    "issue-integrity.yml": {
+      "class": "non-pr-event",
+      "reason": "Runs on issues events (opened/edited/reopened/closed) and workflow_dispatch to enforce closure evidence and hierarchy binding; no PR trigger and no required context.",
+      "required_contexts": []
+    },
     "issue-registry.yml": {
       "class": "non-pr-event",
       "reason": "Runs on main push, issues events, schedule and workflow_dispatch to refresh the issue registry; no PR trigger and no required context.",
@@ -95,7 +100,12 @@
     },
     "preflight.yml": {
       "class": "pr-path-non-required",
-      "reason": "Push to issue/**, lane/** and slice/** branches plus workflow_dispatch compile/lint loop; not a required status context.",
+      "reason": "Push to issue/**, lane/**, slice/** and wp/** (ADR 0043 work-package branches) plus workflow_dispatch compile/lint loop; not a required status context.",
+      "required_contexts": []
+    },
+    "project-board.yml": {
+      "class": "pr-path-non-required",
+      "reason": "Runs on a path-filtered pull_request (offline fixtures job only) plus daily schedule and workflow_dispatch; the sync job is PR-guarded and produces no required status context.",
       "required_contexts": []
     },
     "proof.yml": {
@@ -121,6 +131,11 @@
     "release.yml": {
       "class": "non-pr-event",
       "reason": "Tag push v* and workflow_dispatch release pipeline; no PR trigger and no required context.",
+      "required_contexts": []
+    },
+    "walk-live.yml": {
+      "class": "non-pr-event",
+      "reason": "Main push and workflow_dispatch only: the executed walk corpus on the deployed application, after the deploy; no PR trigger and no required context.",
       "required_contexts": []
     },
     "walk.yml": {

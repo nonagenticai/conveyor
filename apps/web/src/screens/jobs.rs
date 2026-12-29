@@ -244,12 +244,12 @@ pub fn JobsScreen() -> impl IntoView {
         if selected.get_untracked().is_some() {
             return;
         }
-        if let Some(Ok(data)) = data.get() {
-            if let Some(first) = data.jobs.first() {
-                let id = text(first, "id");
-                if id != "—" {
-                    selected.set(Some(id));
-                }
+        if let Some(Ok(data)) = data.get()
+            && let Some(first) = data.jobs.first()
+        {
+            let id = text(first, "id");
+            if id != "—" {
+                selected.set(Some(id));
             }
         }
     });

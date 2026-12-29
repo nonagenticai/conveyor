@@ -380,8 +380,9 @@ walk_gaps() {
   if ! grep -qF 'run: bash scripts/ci/walk-gate-decision.sh' <<<"$gate"; then
     out+="walk-gate does not run the gate decision script; "
   fi
-  if ! grep -qF 'needs: [walk-gate]' "$wf"; then
-    out+="publish does not need the folded walk-gate job; "
+  # The live corpus must not come back as something the gate waits for (owner decision 2026-12-28).
+  if grep -qE '^    needs:' <<<"$gate"; then
+    out+="walk-gate depends on another job; "
   fi
   printf '%s' "$out"
 }

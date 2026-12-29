@@ -103,7 +103,12 @@ class CapabilityManifestTests(unittest.TestCase):
         project = manifest.get("project", {})
         self.assertEqual(project.get("key"), KEY)
         self.assertTrue(str(project.get("gate") or "").strip())
-        self.assertEqual(project.get("gate_checks"), ["BLOG-PROGRAMME-capability-gate"])
+        # T0 delivery (#4339): the manifest declares evidence_class behavioural and the full
+        # gate-check set (including scope coverage); the capability gate is one of its checks.
+        gate_checks = project.get("gate_checks") or []
+        self.assertIn("BLOG-PROGRAMME-capability-gate", gate_checks)
+        self.assertIn("BLOG-PROGRAMME-scope-coverage", gate_checks)
+        self.assertEqual(project.get("evidence_class"), "behavioural")
         check = next(r for r in manifest["check"] if r.get("id") == "BLOG-PROGRAMME-capability-gate")
         self.assertEqual(check.get("kind"), "command")
         self.assertIn("scripts/check-", check.get("command", ""))
@@ -131,10 +136,20 @@ class CapabilityManifestTests(unittest.TestCase):
         required, detail = verifier.gate_problem(manifest, {"status": "active"}, [])
         self.assertTrue(required)
         self.assertIn("did not run", detail)
+        # The capability-gate receipt alone discharges the capability-gate check; the extended
+        # manifest gate also requires the snapshot checks (scope coverage among them), which
+        # this receipt does not carry.
+        capability_only = {
+            "project": {**project, "gate_checks": ["BLOG-PROGRAMME-capability-gate"]},
+            "check": manifest["check"],
+        }
         self.assertEqual(
-            verifier.gate_problem(manifest, {"status": "active"}, receipt.get("checks", [])),
+            verifier.gate_problem(capability_only, {"status": "active"}, receipt.get("checks", [])),
             (True, None),
         )
+        required, detail = verifier.gate_problem(manifest, {"status": "active"}, receipt.get("checks", []))
+        self.assertTrue(required)
+        self.assertIn("BLOG-PROGRAMME-scope-coverage", detail)
 
 
 class ProvenanceGapTests(unittest.TestCase):

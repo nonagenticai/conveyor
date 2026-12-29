@@ -3301,6 +3301,14 @@ pub async fn open_board_sitting_tx(
             why: "the body is not active; approve it before it can sit",
         });
     }
+    // v1-p81-4: an active row that is still a stub (empty charter, commissioning authority,
+    // members or decision limits) is a placeholder, not a commissioned board, and cannot sit.
+    if !governance_body_stub_fields(&body).is_empty() {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "governance body",
+            why: "the body is a stub; a charter, commissioning authority, members and decision limits must be non-empty before it can sit",
+        });
+    }
     let table = board_subject_table(subject_kind).ok_or(ArchitectureStoreError::Conflict {
         what: "board decision",
         why: "the subject kind must be contract, artifact, adm_profile, compliance_review, waiver or model",
@@ -3438,6 +3446,17 @@ pub async fn decide_board_sitting_tx(
                 why: "the sitting was not convened by this body",
             });
         }
+    }
+    // v1-p81-4: a sitting decides only for an active, commissioned board; a retired or stub
+    // body cannot close its sitting's items.
+    let body = get_body_tx(&mut *conn, tenant, body_id)
+        .await?
+        .ok_or(ArchitectureStoreError::NotFound("governance body"))?;
+    if body.status != "active" || !governance_body_stub_fields(&body).is_empty() {
+        return Err(ArchitectureStoreError::Conflict {
+            what: "governance body",
+            why: "a sitting decision needs an active, commissioned board (non-empty charter, commissioning authority, members and decision limits)",
+        });
     }
     Ok(
         crate::meetings::close_item_tx(&mut *conn, tenant, meeting_id, agenda_item_id, None)

@@ -15,7 +15,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use leptos::prelude::*;
 use serde::Deserialize;
-use serde_json::{Map, Value, json};
+use serde_json::{Value, json};
 use wasm_bindgen::JsCast;
 
 use crate::api::{ApiError, FieldError, InvokeOptions};
@@ -137,6 +137,7 @@ fn focus_into_sheet(dialog: &web_sys::Element) {
 #[derive(Clone, Debug, Deserialize)]
 struct ApprovalPolicy {
     #[serde(default)]
+    #[allow(dead_code)]
     action: String,
     #[serde(default)]
     approval: String,
@@ -145,6 +146,7 @@ struct ApprovalPolicy {
     #[serde(default)]
     approver_kind: String,
     #[serde(default)]
+    #[allow(dead_code)]
     required_decisions: u16,
 }
 
@@ -560,11 +562,12 @@ pub fn ActionSheet(
                         .collect()
                 })
                 .unwrap_or_default();
-            let properties: serde_json::Map<String, Value> = property_map(&spec_value.input)
-                .into_iter()
-                .filter(|(key, _)| !bound_names.contains(key))
-                .collect();
-            let required = required_keys(&spec_value.input);
+            let properties: serde_json::Map<String, Value> =
+                property_map(&spec_value.input, &spec_value.input)
+                    .into_iter()
+                    .filter(|(key, _)| !bound_names.contains(key))
+                    .collect();
+            let required = required_keys(&spec_value.input, &spec_value.input);
             let destructive = spec_value.effect == "destructive";
             let confirm = spec_value.confirm.clone();
             let fields = properties
@@ -572,7 +575,7 @@ pub fn ActionSheet(
                 .map(|(key, prop)| {
                     let key = key.clone();
                     let key_error = key.clone();
-                    let kind = field_kind(prop);
+                    let kind = field_kind(&spec_value.input, prop);
                     let label = label_of(&key, prop);
                     let is_required = required.contains(&key);
                     let field_error = move || {

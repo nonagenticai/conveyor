@@ -1,6 +1,7 @@
 // Offline HTML interaction and responsive checks. Requires playwright-core and Chrome.
 const { chromium } = require("playwright-core");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
 const { pathToFileURL } = require("node:url");
@@ -111,6 +112,67 @@ let browser;
     (await page.locator("#site-status").innerText()).includes("Design sandbox"),
     "the footer states the design sandbox",
   );
+  // STUDIOPLAN.3: the studio loads the A3 plan projection before v2.js and carries the
+  // programme-plan fields the programme view renders (summary, tranches, work packages with
+  // their Ready/Blocked state and anchor titles, owner decisions and the Projects board link).
+  {
+    const studioHtml = fs.readFileSync(path.resolve(__dirname, "../studio.html"), "utf8");
+    ok(
+      studioHtml.includes('src="programme-plan.js"') &&
+        studioHtml.indexOf('src="programme-plan.js"') < studioHtml.indexOf('src="v2.js"'),
+      "STUDIOPLAN.3 studio.html loads programme-plan.js before v2.js",
+    );
+    const plan = await page.evaluate(() => window.CONVEYOR_PROGRAMME_PLAN || null);
+    ok(
+      plan && plan.schema === "programme-plan/v1",
+      "STUDIOPLAN.3 the studio carries the programme-plan/v1 projection",
+    );
+    ok(
+      plan.summary &&
+        typeof plan.summary.work_packages === "number" &&
+        typeof plan.summary.ready === "number" &&
+        typeof plan.summary.blocked === "number" &&
+        plan.summary.ready + plan.summary.blocked <= plan.summary.work_packages &&
+        plan.summary.projects > 0 &&
+        plan.summary.tranches > 0,
+      "STUDIOPLAN.3 the plan summary counts projects, tranches and Ready/Blocked work packages",
+    );
+    const trancheNumbers = (plan.tranches || []).map((t) => t.number);
+    const retired = (plan.tranches || []).filter((t) => t.state === "retired").map((t) => t.number);
+    ok(
+      plan.tranches &&
+        plan.tranches.length === plan.summary.tranches + plan.summary.retired_tranches &&
+        trancheNumbers.includes(0) &&
+        trancheNumbers.includes(13) &&
+        [14, 15, 16, 17].every((n) => retired.includes(n)),
+      "STUDIOPLAN.3 the plan carries tranches 0-13 and the retired tranches 14-17",
+    );
+    ok(
+      Array.isArray(plan.work_packages) &&
+        plan.work_packages.length === plan.summary.work_packages &&
+        plan.work_packages.every(
+          (wp) =>
+            typeof wp.id === "string" &&
+            (wp.state === "Ready" || wp.state === "Blocked" || wp.state === "Accepted" || wp.state === "Cancelled") &&
+            typeof wp.anchor_title === "string" &&
+            wp.anchor_title.endsWith(wp.wp8) &&
+            typeof wp.anchor_label === "string" &&
+            wp.anchor_label.startsWith("wp:"),
+        ),
+      "STUDIOPLAN.3 every work package carries its state, readable anchor title and wp:<uuid> anchor",
+    );
+    ok(
+      Array.isArray(plan.owner_decisions) &&
+        plan.owner_decisions.length === plan.summary.owner_decisions &&
+        plan.owner_decisions.length === 27 &&
+        plan.owner_decisions.every((d) => typeof d.id === "string" && typeof d.status === "string"),
+      "STUDIOPLAN.3 the plan carries the 27 owner decisions",
+    );
+    ok(
+      plan.board && plan.board.url === "https://github.com/orgs/nonagenticai/projects/2",
+      "STUDIOPLAN.3 the plan links the conveyor programme Projects board",
+    );
+  }
   await old("about");
   const aboutText = await page.locator("#dialog").innerText();
   ok(

@@ -240,7 +240,9 @@ async fn qa_page_runner_viewport_matrix() {
         "{payload}"
     );
     assert!(
-        limits["memory_bytes"].as_i64().is_some_and(|v| v > 0),
+        limits["memory_bytes"]
+            .as_i64()
+            .is_some_and(|v| v >= 2 * 1024 * 1024 * 1024),
         "{payload}"
     );
     assert!(

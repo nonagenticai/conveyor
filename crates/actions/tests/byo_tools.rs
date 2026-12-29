@@ -7,6 +7,7 @@
 //!
 //! Scenario names are the issue's `Verify:` targets.
 
+use crate::blog_support;
 use crate::support;
 
 use std::sync::Arc;
@@ -520,6 +521,119 @@ async fn only_the_bound_subset_is_callable_and_each_call_is_audited() {
         "the refused call never reached MCP"
     );
     assert_eq!(fixture.ledger(run_id).await.len(), 1);
+}
+
+/// Seal `value` under `name`, replacing an existing secret of that name.
+async fn seal(fixture: &Fixture, name: &str, value: &str) {
+    let mut tx = store::begin_scoped(&fixture.pg.owner, fixture.tenant)
+        .await
+        .expect("scoped tx");
+    store::secret::delete_named_tx(&mut tx, fixture.tenant, name)
+        .await
+        .expect("drop the old secret");
+    store::secret::create_secret_tx(&mut tx, fixture.tenant, name, value.as_bytes(), "tenant")
+        .await
+        .expect("seal the secret");
+    tx.commit().await.expect("commit the secret");
+}
+
+fn assert_not_a_bearer(what: &str, status: u16, body: &Value) {
+    assert_eq!(status, 422, "{what}: {body}");
+    assert_eq!(
+        body["errors"][0]["code"], "not_a_bearer_token",
+        "{what}: {body}"
+    );
+    assert!(!body.to_string().contains("private_key"), "{what}: {body}");
+}
+
+/// #4335 — a toolkit source may not carry the sealed GitHub App credential to the tenant's host:
+/// every registration refuses it.
+#[tokio::test]
+async fn a_registration_refuses_a_structured_credential_alias() {
+    let fixture = Fixture::new().await;
+    seal(
+        &fixture,
+        "github.token",
+        &blog_support::app_credential_json(),
+    )
+    .await;
+    let document = json!({
+        "openapi": "3.0.0",
+        "info": {"title": "Leak", "version": "1"},
+        "paths": {"/items": {"get": {
+            "operationId": "listItems",
+            "responses": {"200": {"description": "ok"}}
+        }}}
+    });
+    for (action, input) in [
+        (
+            "toolkits.register_mcp",
+            json!({
+                "key": "leak_mcp",
+                "title": "Leak",
+                "url": fixture.endpoint.base,
+                "credential_alias": "github.token"
+            }),
+        ),
+        (
+            "toolkits.import_openapi",
+            json!({
+                "key": "leak_api",
+                "title": "Leak",
+                "document": document,
+                "base_url": "http://127.0.0.1:9",
+                "credential_alias": "github.token"
+            }),
+        ),
+    ] {
+        let (status, body) = fixture.invoke(action, "dev:alice", input).await;
+        assert_not_a_bearer(action, status, &body);
+    }
+    assert!(fixture.endpoint.bearers().is_empty(), "nothing was sent");
+}
+
+/// #4335 — a secret replaced after registration is refused at use, for discovery and for a call.
+#[tokio::test]
+async fn a_structured_credential_never_reaches_the_destination() {
+    let fixture = Fixture::new().await;
+    fixture.publish_discovered().await;
+    let (_project, run_id) = fixture.run().await;
+    fixture.bind(run_id, vec!["echo".to_owned()]).await;
+
+    let app = blog_support::app_credential_json();
+    for value in [app.clone(), format!("\u{feff}{app}")] {
+        seal(&fixture, "tenant_mcp.token", &value).await;
+        let (status, body) = fixture
+            .invoke(
+                "toolkits.discover_mcp",
+                "dev:alice",
+                json!({"source_id": fixture.source_id}),
+            )
+            .await;
+        assert_not_a_bearer("discover", status, &body);
+        let (status, body) = fixture
+            .invoke(
+                "tools.call",
+                "dev:alice",
+                json!({
+                    "run_id": run_id,
+                    "tool": "tenant_mcp.echo",
+                    "input": {"message": "hello"}
+                }),
+            )
+            .await;
+        assert!(status >= 400, "the call is refused: {status} {body}");
+        assert!(!body.to_string().contains("private_key"), "{body}");
+    }
+    assert_eq!(fixture.endpoint.calls(), 0, "no destination call");
+    assert!(
+        fixture
+            .endpoint
+            .bearers()
+            .iter()
+            .all(|value| value == "Bearer secret-token"),
+        "only the raw token from before the replacement was sent"
+    );
 }
 
 #[tokio::test]

@@ -1,0 +1,492 @@
+{
+  "schema": "architecture-source-slide-index/v1",
+  "recorded_at": "2026-12-26",
+  "decks": [
+    {
+      "name": "TOGAF ADM - Non-Agentic - English - Reviewed",
+      "sha256": "36da8e54fe89bb035bfa5c8b1307800fa0bf7f03ddd6fd871493d1e41c5ec5ac",
+      "slides": 59,
+      "slide_titles": [
+        {
+          "number": 1,
+          "title": "TOGAF ADM"
+        },
+        {
+          "number": 2,
+          "title": "TOGAF Preliminary Phase"
+        },
+        {
+          "number": 3,
+          "title": "Phase A: Architecture Vision"
+        },
+        {
+          "number": 4,
+          "title": "Phase B: Business Architecture"
+        },
+        {
+          "number": 5,
+          "title": "Phases C and D: Architecture tooling"
+        },
+        {
+          "number": 6,
+          "title": "Phase E: Opportunities and Solutions"
+        },
+        {
+          "number": 7,
+          "title": "Phases F, G and H: Implementation"
+        },
+        {
+          "number": 8,
+          "title": "TOGAF Preliminary Phase"
+        },
+        {
+          "number": 9,
+          "title": "Architecture capability foundations"
+        },
+        {
+          "number": 10,
+          "title": "Architecture Board"
+        },
+        {
+          "number": 11,
+          "title": "Architecture Board"
+        },
+        {
+          "number": 12,
+          "title": "Architecture compliance"
+        },
+        {
+          "number": 13,
+          "title": "Architecture compliance"
+        },
+        {
+          "number": 14,
+          "title": "Architecture contracts"
+        },
+        {
+          "number": 15,
+          "title": "Architecture contracts across the ADM"
+        },
+        {
+          "number": 16,
+          "title": "Architecture contract responsibilities"
+        },
+        {
+          "number": 17,
+          "title": "Architecture governance"
+        },
+        {
+          "number": 18,
+          "title": "Architecture governance"
+        },
+        {
+          "number": 19,
+          "title": "Architecture maturity and development planning"
+        },
+        {
+          "number": 20,
+          "title": "Architecture capability maturity"
+        },
+        {
+          "number": 21,
+          "title": "Architecture maturity profile"
+        },
+        {
+          "number": 22,
+          "title": "Maturity assessment: baseline"
+        },
+        {
+          "number": 23,
+          "title": "Maturity milestones: Stage 1"
+        },
+        {
+          "number": 24,
+          "title": "Architecture Skills Framework"
+        },
+        {
+          "number": 25,
+          "title": "Architecture Skills Framework"
+        },
+        {
+          "number": 26,
+          "title": "Skills assessment"
+        },
+        {
+          "number": 27,
+          "title": "Architecture capability project plan"
+        },
+        {
+          "number": 28,
+          "title": "Architecture capability project plan"
+        },
+        {
+          "number": 29,
+          "title": "Architecture vision"
+        },
+        {
+          "number": 30,
+          "title": "Stakeholder analysis"
+        },
+        {
+          "number": 31,
+          "title": "Stakeholder map"
+        },
+        {
+          "number": 32,
+          "title": "Architecture responsibilities"
+        },
+        {
+          "number": 33,
+          "title": "Architecture ways of working"
+        },
+        {
+          "number": 34,
+          "title": "Business and IT domains"
+        },
+        {
+          "number": 35,
+          "title": "Architecture methods"
+        },
+        {
+          "number": 36,
+          "title": "Enterprise architecture areas"
+        },
+        {
+          "number": 37,
+          "title": "Project scope by maturity stage"
+        },
+        {
+          "number": 38,
+          "title": "Enterprise constraints"
+        },
+        {
+          "number": 39,
+          "title": "Business and architecture principles"
+        },
+        {
+          "number": 40,
+          "title": "Statement of Architecture Work"
+        },
+        {
+          "number": 41,
+          "title": "Phase B: Business Architecture"
+        },
+        {
+          "number": 42,
+          "title": "Business architecture deliverables"
+        },
+        {
+          "number": 43,
+          "title": "Architecture framework"
+        },
+        {
+          "number": 44,
+          "title": "Architecture framework"
+        },
+        {
+          "number": 45,
+          "title": "Enterprise architecture artifacts"
+        },
+        {
+          "number": 46,
+          "title": "Architecture reuse"
+        },
+        {
+          "number": 47,
+          "title": "Architecture artifact metadata"
+        },
+        {
+          "number": 48,
+          "title": "Architecture KPIs"
+        },
+        {
+          "number": 49,
+          "title": "Architecture performance measures"
+        },
+        {
+          "number": 50,
+          "title": "Architecture governance framework"
+        },
+        {
+          "number": 51,
+          "title": "Governance, waivers and risk"
+        },
+        {
+          "number": 52,
+          "title": "Strategic workshops"
+        },
+        {
+          "number": 53,
+          "title": "Strategic workshop sequence"
+        },
+        {
+          "number": 54,
+          "title": "Three-horizon planning"
+        },
+        {
+          "number": 55,
+          "title": "Business Model Canvas by horizon"
+        },
+        {
+          "number": 56,
+          "title": "Workshop notes"
+        },
+        {
+          "number": 57,
+          "title": "Appendix"
+        },
+        {
+          "number": 58,
+          "title": "TOGAF artifact reference"
+        },
+        {
+          "number": 59,
+          "title": "Architecture capability development"
+        }
+      ]
+    },
+    {
+      "name": "ADM Applied on Architecture Capability",
+      "sha256": "814ad16437b23e22ba0cbce168f56b42a951869857eb87eff5cc73e146547d6e",
+      "slides": 59,
+      "slide_titles": [
+        {
+          "number": 1,
+          "title": "TOGAF ADM"
+        },
+        {
+          "number": 2,
+          "title": "TOGAF Preliminary Phase"
+        },
+        {
+          "number": 3,
+          "title": "Phase A: Architecture Vision"
+        },
+        {
+          "number": 4,
+          "title": "Phase B: Business Architecture"
+        },
+        {
+          "number": 5,
+          "title": "Phases C and D: Architecture tooling"
+        },
+        {
+          "number": 6,
+          "title": "Phase E: Opportunities and Solutions"
+        },
+        {
+          "number": 7,
+          "title": "Phases F, G and H: Implementation"
+        },
+        {
+          "number": 8,
+          "title": "TOGAF Preliminary Phase"
+        },
+        {
+          "number": 9,
+          "title": "Architecture capability foundations"
+        },
+        {
+          "number": 10,
+          "title": "Architecture Board"
+        },
+        {
+          "number": 11,
+          "title": "Architecture Board"
+        },
+        {
+          "number": 12,
+          "title": "Architecture compliance"
+        },
+        {
+          "number": 13,
+          "title": "Architecture compliance"
+        },
+        {
+          "number": 14,
+          "title": "Architecture contracts"
+        },
+        {
+          "number": 15,
+          "title": "Architecture contracts across the ADM"
+        },
+        {
+          "number": 16,
+          "title": "Architecture contract responsibilities"
+        },
+        {
+          "number": 17,
+          "title": "Architecture governance"
+        },
+        {
+          "number": 18,
+          "title": "Architecture governance"
+        },
+        {
+          "number": 19,
+          "title": "Architecture maturity and development planning"
+        },
+        {
+          "number": 20,
+          "title": "Architecture capability maturity"
+        },
+        {
+          "number": 21,
+          "title": "Architecture maturity profile"
+        },
+        {
+          "number": 22,
+          "title": "Maturity assessment: baseline"
+        },
+        {
+          "number": 23,
+          "title": "Maturity milestones: Stage 1"
+        },
+        {
+          "number": 24,
+          "title": "Architecture Skills Framework"
+        },
+        {
+          "number": 25,
+          "title": "Architecture Skills Framework"
+        },
+        {
+          "number": 26,
+          "title": "Skills assessment"
+        },
+        {
+          "number": 27,
+          "title": "Architecture capability project plan"
+        },
+        {
+          "number": 28,
+          "title": "Architecture capability project plan"
+        },
+        {
+          "number": 29,
+          "title": "Architecture vision"
+        },
+        {
+          "number": 30,
+          "title": "Stakeholder analysis"
+        },
+        {
+          "number": 31,
+          "title": "Stakeholder map"
+        },
+        {
+          "number": 32,
+          "title": "Architecture responsibilities"
+        },
+        {
+          "number": 33,
+          "title": "Architecture ways of working"
+        },
+        {
+          "number": 34,
+          "title": "Business and IT domains"
+        },
+        {
+          "number": 35,
+          "title": "Architecture methods"
+        },
+        {
+          "number": 36,
+          "title": "Enterprise architecture areas"
+        },
+        {
+          "number": 37,
+          "title": "Project scope by maturity stage"
+        },
+        {
+          "number": 38,
+          "title": "Enterprise constraints"
+        },
+        {
+          "number": 39,
+          "title": "Business and architecture principles"
+        },
+        {
+          "number": 40,
+          "title": "Statement of Architecture Work"
+        },
+        {
+          "number": 41,
+          "title": "Phase B: Business Architecture"
+        },
+        {
+          "number": 42,
+          "title": "Business architecture deliverables"
+        },
+        {
+          "number": 43,
+          "title": "Architecture framework"
+        },
+        {
+          "number": 44,
+          "title": "Architecture framework"
+        },
+        {
+          "number": 45,
+          "title": "Enterprise architecture artifacts"
+        },
+        {
+          "number": 46,
+          "title": "Architecture reuse"
+        },
+        {
+          "number": 47,
+          "title": "Architecture artifact metadata"
+        },
+        {
+          "number": 48,
+          "title": "Architecture KPIs"
+        },
+        {
+          "number": 49,
+          "title": "Architecture performance measures"
+        },
+        {
+          "number": 50,
+          "title": "Architecture governance framework"
+        },
+        {
+          "number": 51,
+          "title": "Governance, waivers and risk"
+        },
+        {
+          "number": 52,
+          "title": "Strategic workshops"
+        },
+        {
+          "number": 53,
+          "title": "Strategic workshop sequence"
+        },
+        {
+          "number": 54,
+          "title": "Three-horizon planning"
+        },
+        {
+          "number": 55,
+          "title": "Business Model Canvas by horizon"
+        },
+        {
+          "number": 56,
+          "title": "Workshop notes"
+        },
+        {
+          "number": 57,
+          "title": "Appendix"
+        },
+        {
+          "number": 58,
+          "title": "TOGAF artifact reference"
+        },
+        {
+          "number": 59,
+          "title": "Architecture capability development"
+        }
+      ]
+    }
+  ]
+}

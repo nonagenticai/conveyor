@@ -2,7 +2,7 @@
   "schema": "programme-model-mirror/v1",
   "project_key": "PROGRAMME",
   "model": "models/programme_strategy.archimate.json",
-  "model_sha256": "a1d4553b691121b0c2289b57f28c96b0f10edeae054305305d6b063aafceb5ec",
+  "model_sha256": "e7eedc1452c0bd5c6cea9f2e0bef538ebded3319fc4579577284868c9403a445",
   "programme_id": "01a1d039-0d24-7d16-ae52-4841e96ccfac",
   "programme_name": "conveyor buildout",
   "tenant_slug": "nonagentic",
@@ -10,12 +10,10 @@
   "status": "published",
   "content_hash": "2bceed08d38296c53c455c6c8a67d997298763c6a242e79996098fc2e73f4308",
   "published_revision_id": null,
-  "content_hash_note": "C-U6 (conveyor#3164): the committed mirror content_hash equals the published model revision content_hash returned by models.publish at session 30 (2026-12-25), read back from docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-fast-model-programme.json (published version 2). The published_revision_id was not recorded in the session-30 evidence and stays null. scripts/check-programme-model-mirror.py --published-hash <hash> fails named on a mismatch.",
+  "content_hash_note": "C-U6 (conveyor#3164): the committed mirror content_hash equals the published model revision content_hash returned by models.publish at session 30 (2026-12-25), read back from docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-fast-model-programme.json (published version 2). The published_revision_id was not recorded in the session-30 evidence and stays null. scripts/check-programme-model-mirror.py --published-hash <hash> fails named on a mismatch. The published revision v2 is the 21-capability graph; the committed document now carries the 24 active capabilities (c-11, c-23, c-24 added; owner decisions 2026-12-27, #4163) and is ahead of the published revision — re-publish is pending (see model_state).",
   "counts": {
-    "capability_active": 21,
-    "capability_deferred": [
-      "c-11"
-    ],
+    "capability_active": 24,
+    "capability_deferred": [],
     "value_stream": 3,
     "stage": 14,
     "course_of_action": 7,
@@ -61,5 +59,7 @@
   },
   "published_version": 2,
   "model_id": "01a2ab51-cb22-77fb-acf9-c52f017375ac",
-  "board_decision_id": "01a2ac6c-cf2e-7e42-acd8-1e58d63f0100"
+  "board_decision_id": "01a2ac6c-cf2e-7e42-acd8-1e58d63f0100",
+  "model_state": "ahead-of-published",
+  "model_state_note": "The committed model document carries the post-#4163 24-capability catalogue (c-11 opened with M3 per DEC-M3-DEFERRAL, c-23 Research per OD-34, c-24 HR staffing per OD-36; docs/plans/architecture/owner-decisions-2026-12-27.md). The published revision is v2 (content_hash 2bceed08…, session 30, 2026-12-25), the 21-capability graph. Re-publishing the committed document is a live act (models.publish) and is pending; content_hash stays the published revision's hash, not a hash of this document."
 }

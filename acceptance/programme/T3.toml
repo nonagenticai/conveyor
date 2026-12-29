@@ -1,8 +1,9 @@
 [project]
 key = "T3"
 name = "PM job"
+evidence_class = "behavioural"
 gate = "PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request"
-gate_checks = ["T3-project", "T3-baseline", "T3-charter", "T3-closure-outputs", "T3-contract", "T3-review", "T3-closure-gate", "T3-waivers", "T3-pi-cadence", "T3-pi-plan", "T3-pi-objectives", "T3-wsjf", "T3-demo-credits", "T3-lessons", "T3-product", "T3-artefact-standard", "T3-rework", "T3-pm-gate"]
+gate_checks = ["T3-project", "T3-baseline", "T3-charter", "T3-closure-outputs", "T3-contract", "T3-review", "T3-closure-gate", "T3-waivers", "T3-pi-cadence", "T3-pi-plan", "T3-pi-objectives", "T3-wsjf", "T3-demo-credits", "T3-lessons", "T3-product", "T3-artefact-standard", "T3-rework", "T3-scenario-proof", "T3-scope-coverage", "T3-pm-gate", "T3-benefit-baseline"]
 [[check]]
 id = "T3-project"
 check = "project"
@@ -122,3 +123,103 @@ kind = "command"
 severity = "P0"
 description = "the named tests and the snapshot record discharge the declared gate clause by clause: PM runs a request end to end; cannot approve its own gate; a baseline change requires a change request"
 command = "python3 -I scripts/check-t3-pm-gate.py"
+
+
+# ── T3's behavioural scenarios (AS-08, T3.1-T3.3) ─────────────────────────────────────────
+[[scenario]]
+id = "T3.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "bash scripts/ci/tests/t3_pm_job_proof.sh T3.1"
+
+[[scenario]]
+id = "T3.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "bash scripts/ci/tests/t3_pm_job_proof.sh T3.2"
+
+[[scenario]]
+id = "T3.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "bash scripts/ci/tests/t3_pm_job_proof.sh T3.3"
+
+[[scenario]]
+id = "svc-08.1"
+surface = "code"
+description = "a project row and a linked charter artefact"
+command = "bash scripts/ci/tests/t3_pm_job_proof.sh svc-08.1"
+
+[[scenario]]
+id = "svc-08.2"
+surface = "code"
+description = "the PM gate refuses without its proof"
+command = "bash scripts/ci/tests/t3_pm_job_proof.sh svc-08.2"
+
+[[scenario]]
+id = "svc-08.3"
+surface = "code"
+description = "a unit proof needs its certificate; the baseline is unchanged"
+command = "bash scripts/ci/tests/t3_pm_job_proof.sh svc-08.3"
+
+[[scenario]]
+id = "svc-08.4"
+surface = "code"
+description = "closure with an open item is refused 409 closure_open_items_present"
+command = "bash scripts/ci/tests/t3_pm_job_proof.sh svc-08.4"
+
+
+# ── T3's scope map: requirements and the five baseline outputs ───────────────────────────
+[[scope]]
+kind = "requirement"
+id = "RQ-01"
+scenarios = ["T3.1", "T3.2", "T3.3", "svc-08.1", "svc-08.2", "svc-08.3", "svc-08.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-06"
+scenarios = ["T3.1", "T3.2", "T3.3", "svc-08.1", "svc-08.2", "svc-08.3", "svc-08.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2220d-cf3f-7a2e-9fbd-3a3752769b18"
+scenarios = ["T3.1", "T3.2", "T3.3", "svc-08.1", "svc-08.2", "svc-08.3", "svc-08.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2220d-cf46-72b5-832e-73b0366dc122"
+scenarios = ["T3.1", "T3.2", "T3.3", "svc-08.1", "svc-08.2", "svc-08.3", "svc-08.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2220d-cf4b-77d4-99b7-099d9ae40253"
+scenarios = ["T3.1", "T3.2", "T3.3", "svc-08.1", "svc-08.2", "svc-08.3", "svc-08.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2220d-cf50-7770-afb3-0f22270f9732"
+scenarios = ["T3.1", "T3.2", "T3.3", "svc-08.1", "svc-08.2", "svc-08.3", "svc-08.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2220d-cf55-7640-95be-66d2e7494b77"
+scenarios = ["T3.1", "T3.2", "T3.3", "svc-08.1", "svc-08.2", "svc-08.3", "svc-08.4"]
+
+[[check]]
+id = "T3-scenario-proof"
+kind = "command"
+severity = "P0"
+description = "the T3 behavioural scenarios execute at HEAD through the offline proof harness (AS-08 and T3.1-T3.3)"
+command = "bash scripts/ci/tests/t3_pm_job_proof.sh"
+
+[[check]]
+id = "T3-benefit-baseline"
+check = "benefit_baseline"
+severity = "P1"
+description = "the programme's benefit baselines are structured measured values"
+
+[[check]]
+id = "T3-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every T3 baseline requirement and deliverable maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"

@@ -1,0 +1,69 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "ARCH-MODEL",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "ARCHMODEL.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.1",
+      "scenario_keys": [
+        "ARCHMODEL.1"
+      ]
+    },
+    {
+      "id": "ARCHMODEL.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.2",
+      "scenario_keys": [
+        "ARCHMODEL.2"
+      ]
+    },
+    {
+      "id": "ARCHMODEL.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.3",
+      "scenario_keys": [
+        "ARCHMODEL.3"
+      ]
+    },
+    {
+      "id": "ARCHMODEL.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.4",
+      "scenario_keys": [
+        "ARCHMODEL.4"
+      ]
+    },
+    {
+      "id": "ARCHMODEL.5",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.5",
+      "scenario_keys": [
+        "ARCHMODEL.5"
+      ]
+    },
+    {
+      "id": "ARCHMODEL.6",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.6",
+      "scenario_keys": [
+        "ARCHMODEL.6"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-28T21:03:23Z",
+  "source_sha": "a0abe2bb5ae518e5949d1616b1f5c7465346f720",
+  "scenario_files": {
+    "acceptance/programme/ARCH-MODEL.toml": "sha256:976f1695c3ba76bac7fea68c2636dc6644be5f2d889b28773d361a885512a44d",
+    "scripts/ci/tests/arch_projects_acceptance_proof.sh": "sha256:e3b82b06a0826d5f29ada54785961fb8f626ed0b496c31737e08e1a0758184b0"
+  }
+}

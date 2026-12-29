@@ -1,8 +1,9 @@
 [project]
 key = "T4"
 name = "Kanban coach"
+evidence_class = "behavioural"
 gate = "an injected failure yields exactly one coach card and one remedy; a repeat signature escalates; no coach card about a coach card; a systemic class opens a kata"
-gate_checks = ["T4-project", "T4-baseline", "T4-charter", "T4-closure-outputs", "T4-contract", "T4-review", "T4-closure-gate", "T4-waivers", "T4-pi-cadence", "T4-pi-plan", "T4-pi-objectives", "T4-wsjf", "T4-demo-credits", "T4-lessons", "T4-product", "T4-artefact-standard", "T4-rework", "T4-coach-gate"]
+gate_checks = ["T4-project", "T4-baseline", "T4-charter", "T4-closure-outputs", "T4-contract", "T4-review", "T4-closure-gate", "T4-waivers", "T4-pi-cadence", "T4-pi-plan", "T4-pi-objectives", "T4-wsjf", "T4-demo-credits", "T4-lessons", "T4-product", "T4-artefact-standard", "T4-rework", "T4-scope-coverage", "T4-scenario-svc-22.1", "T4-scenario-svc-22.2", "T4-scenario-svc-22.3", "T4-scenario-svc-22.4", "T4-coach-gate"]
 [[check]]
 id = "T4-project"
 check = "project"
@@ -117,8 +118,95 @@ severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
 
 [[check]]
+id = "T4-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every T4 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[check]]
 id = "T4-coach-gate"
 kind = "command"
 severity = "P0"
 description = "the named coach tests exercise the gate: an injected failure yields exactly one coach card and one remedy; a repeat signature escalates instead of a second card; no coach card about a coach card; a systemic class opens a kata; a duplicate remedy is refused"
 command = "python3 -I scripts/check-t4-coach-gate.py --check"
+
+# ── T4's behavioural scenarios (AS-22, coach) ────────────────────────────────────────────────
+#
+# Each [[scenario]] command is the offline proof harness for the named Rust test
+# (scripts/ci/tests/t4_svc_proof.sh <scenario-id>): it asserts the test is defined and not
+# #[ignore]d and that AS-22 still carries @verify=<id>; the Rust proof itself runs in
+# preflight.yml / ci-public.
+
+[[scenario]]
+id = "svc-22.1"
+surface = "code"
+description = "an interruption yields one coach card, one triage and one remedy (crates/actions/tests/coach.rs::an_interruption_yields_one_coach_card_one_triage_and_one_remedy)"
+command = "bash scripts/ci/tests/t4_svc_proof.sh svc-22.1"
+
+[[scenario]]
+id = "svc-22.2"
+surface = "code"
+description = "a low-confidence triage routes to ask and opens a human gate (crates/actions/tests/coach.rs::a_low_confidence_triage_routes_to_ask)"
+command = "bash scripts/ci/tests/t4_svc_proof.sh svc-22.2"
+
+[[scenario]]
+id = "svc-22.3"
+surface = "code"
+description = "a repeat signature escalates instead of opening a second card (crates/actions/tests/coach.rs::a_repeat_signature_escalates_instead_of_a_second_card)"
+command = "bash scripts/ci/tests/t4_svc_proof.sh svc-22.3"
+
+[[scenario]]
+id = "svc-22.4"
+surface = "code"
+description = "a systemic class opens one measured kata (crates/actions/tests/coach.rs::a_systemic_class_opens_one_measured_kata)"
+command = "bash scripts/ci/tests/t4_svc_proof.sh svc-22.4"
+
+# ── the scope map: T4's requirements and declared output ───────────────────────────────────
+
+[[scope]]
+kind = "requirement"
+id = "RQ-08"
+scenarios = ["svc-22.1", "svc-22.2", "svc-22.3", "svc-22.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-09"
+scenarios = ["svc-22.1", "svc-22.2", "svc-22.3", "svc-22.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-10"
+scenarios = ["svc-22.1", "svc-22.2", "svc-22.3", "svc-22.4"]
+
+[[scope]]
+kind = "output"
+id = "01a2028d-dec8-7b26-9bde-e4cd578eaa62"
+scenarios = ["svc-22.1", "svc-22.2", "svc-22.3", "svc-22.4"]
+
+[[check]]
+id = "T4-scenario-svc-22.1"
+kind = "command"
+severity = "P0"
+description = "the svc-22.1 scenario harness passes: an interruption yields one coach card, one triage and one remedy (crates/actions/tests/coach.rs::an_interruption_yields_one_coach_card_one_triage_and_one_remedy)"
+command = "bash scripts/ci/tests/t4_svc_proof.sh svc-22.1"
+
+[[check]]
+id = "T4-scenario-svc-22.2"
+kind = "command"
+severity = "P0"
+description = "the svc-22.2 scenario harness passes: a low-confidence triage routes to ask and opens a human gate (crates/actions/tests/coach.rs::a_low_confidence_triage_routes_to_ask)"
+command = "bash scripts/ci/tests/t4_svc_proof.sh svc-22.2"
+
+[[check]]
+id = "T4-scenario-svc-22.3"
+kind = "command"
+severity = "P0"
+description = "the svc-22.3 scenario harness passes: a repeat signature escalates instead of opening a second card (crates/actions/tests/coach.rs::a_repeat_signature_escalates_instead_of_a_second_card)"
+command = "bash scripts/ci/tests/t4_svc_proof.sh svc-22.3"
+
+[[check]]
+id = "T4-scenario-svc-22.4"
+kind = "command"
+severity = "P0"
+description = "the svc-22.4 scenario harness passes: a systemic class opens one measured kata (crates/actions/tests/coach.rs::a_systemic_class_opens_one_measured_kata)"
+command = "bash scripts/ci/tests/t4_svc_proof.sh svc-22.4"

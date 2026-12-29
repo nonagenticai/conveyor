@@ -175,3 +175,7 @@ path = "tests/capability_portfolio.rs"
 [[test]]
 name = "strategy_join"
 path = "tests/strategy_join.rs"
+
+[[test]]
+name = "work_package_pr"
+path = "tests/work_package_pr.rs"

@@ -122,7 +122,7 @@ fi
 if [ -n "$LATEST" ] && [ -f "$figures" ] && [ -f "$PAGE" ]; then
   measured_date="$(jq -r '.measured_at[0:10]' "$figures")"
   projects_total="$(jq -r '.figures.projects.total' "$figures")"
-  closed="$(jq -r '.figures.projects.status.closed' "$figures")"
+  closed="$(jq -r '.figures.projects.status.closed // 0' "$figures")"
   active="$(jq -r '.figures.projects.status.active' "$figures")"
   issue_open="$(jq -r '.figures.registers.issue.open' "$figures")"
   issue_closed="$(jq -r '.figures.registers.issue.closed' "$figures")"

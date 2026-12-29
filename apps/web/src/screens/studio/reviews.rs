@@ -55,7 +55,7 @@ fn items_from_output(output: Value) -> Result<Vec<ReviewItem>, ApiError> {
             .unwrap_or(Value::Array(Vec::new()))
     };
     serde_json::from_value(items)
-        .map_err(|error| ApiError::Network(format!("review inbox: {error}")))
+        .map_err(|error| ApiError::schema("review inbox", error.to_string()))
 }
 
 fn or_dash(value: &str) -> String {

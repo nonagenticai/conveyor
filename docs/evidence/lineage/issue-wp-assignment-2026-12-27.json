@@ -1,0 +1,1948 @@
+{
+ "schema": "issue-wp-assignment/v1",
+ "generated_at": "2026-12-27T06:25:02Z",
+ "repo": "nonagenticai/conveyor",
+ "inputs": {
+  "plan": {
+   "path": "docs/plans/architecture/a3-remediation-plan.json",
+   "sha256": "3186791dd880768e7b1c631b4ced1b6e546a9d3c5b75be5512adb2a3844ae583"
+  },
+  "in_flight_map": {
+   "path": "docs/evidence/lineage/in-flight-map-2026-12-27.json",
+   "sha256": "1cbf01e04de37868e4ab0c609646686efd562686607db0cb4917a53776c9be32",
+   "generated_at": "2026-12-27T06:06:07Z"
+  }
+ },
+ "method": "content review: each in-flight open unit issue (title, goal, parts, references) against the A3 remediation plan's work packages (title, requirement, outputs, project, tranche). confident = the WP requirement covers the issue's core deliverable and no other A3 WP fits equally; ambiguous = weak/indirect match, several plausible WPs, or no WP covers the topic. Only confident issues are applied (wp label + project label if missing + native sub-issue link).",
+ "summary": {
+  "issues_total": 26,
+  "confident": 9,
+  "ambiguous": 17,
+  "assignments": [
+   {
+    "issue": 3736,
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "anchor_issue": 4045
+   },
+   {
+    "issue": 3832,
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "anchor_issue": 4045
+   },
+   {
+    "issue": 3834,
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "anchor_issue": 4045
+   },
+   {
+    "issue": 3835,
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "anchor_issue": 4045
+   },
+   {
+    "issue": 3848,
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "anchor_issue": 4045
+   },
+   {
+    "issue": 3849,
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "anchor_issue": 4045
+   },
+   {
+    "issue": 3850,
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "anchor_issue": 4045
+   },
+   {
+    "issue": 3851,
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "anchor_issue": 4045
+   },
+   {
+    "issue": 3852,
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "anchor_issue": 4045
+   }
+  ]
+ },
+ "issues": [
+  {
+   "issue": 1163,
+   "title": "fix: the acceptance manifest declares the ruleset's design-pack and web-gate contexts",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "confidence": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": null,
+   "reason": "acceptance manifest/workflow (acceptance/native.toml, acceptance.yml, study-freshness, live-acceptance secrets) is a release-acceptance instrument; none of T0's requirement WPs (RQ-01/05/11) covers the acceptance harness."
+  },
+  {
+   "issue": 2997,
+   "title": "claims: the residual non-PROVEN action and screen claims stay owned by an open unit",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T0"
+   ],
+   "milestone": "T0",
+   "confidence": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": null,
+   "reason": "claims ledger ownership (docs/evidence/claims.json non-PROVEN rows owned by an open unit) is programme record ownership; no T0 requirement WP covers the claims ledger."
+  },
+  {
+   "issue": 3067,
+   "title": "closure: T9 board and contracts owns the four P1 findings v1-p81-4, v1-p81-5, v1-w2a-3 and v1-w2a-4",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T17"
+   ],
+   "milestone": "T5",
+   "confidence": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "candidates": [
+    {
+     "wp_id": "2c666bcb-bd64-5a1e-b743-790f04d8684f",
+     "wp8": "2c666bcb",
+     "project": "T9",
+     "title": "T9 \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+     "requirements": [
+      "RQ-02"
+     ],
+     "outputs": [
+      "T9:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "8acf19b7-e9ca-5603-8a5e-bf385e2cf672",
+     "wp8": "8acf19b7",
+     "project": "T9",
+     "title": "T9 \u2014 Dual control on gates (RQ-06)",
+     "requirements": [
+      "RQ-06"
+     ],
+     "outputs": [
+      "T9:adm-profile"
+     ]
+    },
+    {
+     "wp_id": "761bb5ff-c209-5dcf-9eb8-eb28ca935f28",
+     "wp8": "761bb5ff",
+     "project": "T9",
+     "title": "T9 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-05"
+     ],
+     "outputs": [
+      "T9:architecture-design"
+     ]
+    }
+   ],
+   "content_project": "T9",
+   "reason": "content is T9 TOGAF ADM capability (four P1 closure findings: draft Board can govern with an empty charter; untyped/unprojected artefacts and links; profile adoption accepts any UUID as its board decision; contracts_request can retire another project's live contract) \u2014 spans several T9 requirements, and the T17 label/milestone conflicts with the T9 content."
+  },
+  {
+   "issue": 3069,
+   "title": "closure: remaining open closure-review items have one open catch-all owner unit",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:ready",
+    "T0"
+   ],
+   "milestone": "T0",
+   "confidence": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": null,
+   "reason": "closure-review catch-all owner unit (docs/evidence/closure-open-items.json); no requirement WP covers closure-review debt."
+  },
+  {
+   "issue": 3350,
+   "title": "record: publish fresh design-pack-data snapshot (2,209 outputs) and rebuild claims, study and progress",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "confidence": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": null,
+   "reason": "design-pack-data snapshot refresh (2,209 outputs) and claims/study/progress record rebuild \u2014 record refresh; no requirement WP."
+  },
+  {
+   "issue": 3736,
+   "title": "programme: sequencing conformance rules \u2014 closed tranche, authorisation review, prerequisite order, accepted-WBS DoD, work-package DoR and scenario verification (2026-12-25 remediation U3.2)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "status:not-ready",
+    "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+   ],
+   "milestone": "T0",
+   "confidence": "confident",
+   "chosen_wp": {
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+    "requirements": [
+     "RQ-01"
+    ],
+    "outputs": [
+     "T0:project-brief"
+    ]
+   },
+   "anchor_issue": 4045,
+   "candidates": [
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "conformance rules for work-package DoR, accepted-WBS DoD and scenario verification are the delivery-item standard (RQ-01: work package spec = BDD story, Gherkin @verify per scenario, INVEST DoR, derived acceptance DoD); ADR 0043 \u00a73 attaches the same standard to the work-package PR. Caveat: P1\u2013P2 (tranche closure/authorisation) also touch sequencing."
+  },
+  {
+   "issue": 3766,
+   "title": "surface: cap emitted A2UI documents and validate surface action freshness and context",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "confidence": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "candidates": [
+    {
+     "wp_id": "63cd9906-50b2-514f-a8a5-135159be752e",
+     "wp8": "63cd9906",
+     "project": "S10",
+     "title": "S10 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "S10:inception-analysis"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "S10",
+   "reason": "A2UI surface document caps and surface-action freshness/context (crates/api/src/copilot/surface.rs, crates/actions/src/surface) \u2014 content project is S10 Copilot/AG-UI; S10's WPs are constraint WPs (CON-02/04, RQ-11, RQ-14) and RQ-11 'Three interaction surfaces only' is only a thematic surface match; the T0 label conflicts."
+  },
+  {
+   "issue": 3767,
+   "title": "copilot: AG-UI 1.0 conformance with deterministic message ids and terminal RUN_ERROR",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "confidence": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "candidates": [
+    {
+     "wp_id": "63cd9906-50b2-514f-a8a5-135159be752e",
+     "wp8": "63cd9906",
+     "project": "S10",
+     "title": "S10 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "S10:inception-analysis"
+     ]
+    },
+    {
+     "wp_id": "8b3c9cf3-e10e-5c87-8fa4-842c60533a99",
+     "wp8": "8b3c9cf3",
+     "project": "S10",
+     "title": "S10 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-02"
+     ],
+     "outputs": [
+      "S10:architecture-design"
+     ]
+    }
+   ],
+   "content_project": "S10",
+   "reason": "copilot AG-UI 1.0 serializer conformance (crates/api/src/copilot/agui.rs) \u2014 content project S10 Copilot/AG-UI; none of S10's requirement WPs covers AG-UI serialization; the T0 label conflicts."
+  },
+  {
+   "issue": 3769,
+   "title": "process: judge an inspection with the tenant inference-router model with Laya fallback",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "confidence": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "candidates": [
+    {
+     "wp_id": "4280c919-aa09-5259-bea4-183a7b311489",
+     "wp8": "4280c919",
+     "project": "T2",
+     "title": "T2 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T2:evidence"
+     ]
+    },
+    {
+     "wp_id": "0193e563-e6da-5f73-851e-95736936b8f8",
+     "wp8": "0193e563",
+     "project": "S13",
+     "title": "S13 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "S13:evidence"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    }
+   ],
+   "content_project": "T2/S13",
+   "reason": "process inspection judge via tenant inference-router with Laya fallback and judge-is-not-subject guard \u2014 the laya judge is the decision-ladder stage (T2 owns R-T05 laya / IF-laya; S13 is the process engine + judge); two projects and three RQ-05 WPs are equally plausible; the T0 label conflicts."
+  },
+  {
+   "issue": 3770,
+   "title": "portfolio: truthful recommendations \u2014 stale evidence refused, accepted_ref resolved, non-actionable suppressed",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "confidence": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "candidates": [
+    {
+     "wp_id": "6073dd47-b2a7-51ff-b75a-8156e1a1fd7c",
+     "wp8": "6073dd47",
+     "project": "T1",
+     "title": "T1 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T1:inception-analysis"
+     ]
+    },
+    {
+     "wp_id": "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
+     "wp8": "13cf2d1c",
+     "project": "T1",
+     "title": "T1 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T1:evidence"
+     ]
+    },
+    {
+     "wp_id": "f8087cc3-6804-5747-9b09-a1398b250bf6",
+     "wp8": "f8087cc3",
+     "project": "T1",
+     "title": "T1 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-06"
+     ],
+     "outputs": [
+      "T1:architecture-design"
+     ]
+    }
+   ],
+   "content_project": "T1",
+   "reason": "portfolio recommendations truthfulness (portfolio_recommend; AS-01 portfolio and in-flight \u2192 T1 Plan spine); none of T1's requirement WPs covers portfolio recommendations."
+  },
+  {
+   "issue": 3771,
+   "title": "authoring: promote a queued audio/video source to documents.ingest explicitly",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "confidence": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "candidates": [
+    {
+     "wp_id": "5be1e003-e5f3-5740-844c-7aec7dc49b82",
+     "wp8": "5be1e003",
+     "project": "T17",
+     "title": "T17 \u2014 Video/render deferred (CON-01)",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "T17:project-brief"
+     ]
+    },
+    {
+     "wp_id": "d55a67ae-a549-5075-87e8-8a6dcc2bda19",
+     "wp8": "d55a67ae",
+     "project": "S09",
+     "title": "S09 \u2014 Video/render deferred (CON-01)",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "S09:project-brief"
+     ]
+    },
+    {
+     "wp_id": "20896738-b1b0-5b46-8af5-7103ec82a735",
+     "wp8": "20896738",
+     "project": "T17",
+     "title": "T17 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "T17:architecture-design"
+     ]
+    }
+   ],
+   "content_project": "T17/S09",
+   "reason": "authoring.promote_source for a queued audio/video source to documents.ingest (AS-28 authoring \u2192 T17; AS-36 documents \u2192 S09/T17); no WP covers media promotion and CON-01 is about video/render being deferred, not ingest promotion."
+  },
+  {
+   "issue": 3772,
+   "title": "tenant-services: operator replay of failed slot_sync_outbox rows",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "confidence": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "candidates": [
+    {
+     "wp_id": "d34d5c59-c539-53f9-bede-101ad1b1afe1",
+     "wp8": "d34d5c59",
+     "project": "T13",
+     "title": "T13 \u2014 Fail closed on missing configuration (RQ-07)",
+     "requirements": [
+      "RQ-07"
+     ],
+     "outputs": [
+      "T13:inception-analysis"
+     ]
+    },
+    {
+     "wp_id": "af5c6e07-f373-5de9-9731-066a14635dea",
+     "wp8": "af5c6e07",
+     "project": "T15",
+     "title": "T15 \u2014 Fail closed on missing configuration (RQ-07)",
+     "requirements": [
+      "RQ-07"
+     ],
+     "outputs": [
+      "T15:evidence"
+     ]
+    },
+    {
+     "wp_id": "f3bca681-f5f1-5da4-bd01-3cb823a04cc8",
+     "wp8": "f3bca681",
+     "project": "T13",
+     "title": "T13 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-07"
+     ],
+     "outputs": [
+      "T13:architecture-design"
+     ]
+    }
+   ],
+   "content_project": "T13/T15",
+   "reason": "tenant_services.slot_sync_list/replay for slot_sync_outbox (AS-27 credentials-and-endpoints \u2192 T13/T15); no WP covers operator replay and RQ-07 fail-closed is only a loose fit."
+  },
+  {
+   "issue": 3817,
+   "title": "record: refresh the design-pack records for the 2026-12-26 live bundle (2,258 outputs, 326 contracts)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:needs-human",
+    "T0"
+   ],
+   "milestone": "T0",
+   "confidence": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": null,
+   "reason": "record refresh of the design-pack records for the 2026-12-26 live bundle (2,258 outputs) \u2014 record refresh; no requirement WP."
+  },
+  {
+   "issue": 3831,
+   "title": "wave-2: record the behavioural acceptance truth for T1/T2/T10 on the installed 2026-12-26 bundle (T20 honest residual)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "status:not-ready"
+   ],
+   "milestone": "T0",
+   "confidence": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": null,
+   "reason": "wave-2 behavioural acceptance truth records (scenario-runs/v1 receipts, claims ledger PROVEN) \u2014 record/acceptance evidence; no requirement WP."
+  },
+  {
+   "issue": 3832,
+   "title": "ci: work-package PR CI budget \u2014 per-PR supersession, wp/** preflight and duplicate-run guards",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "status:not-ready",
+    "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+   ],
+   "milestone": "T0",
+   "confidence": "confident",
+   "chosen_wp": {
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+    "requirements": [
+     "RQ-01"
+    ],
+    "outputs": [
+     "T0:project-brief"
+    ]
+   },
+   "anchor_issue": 4045,
+   "candidates": [
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "work-package PR CI budget (ADR 0043 \u00a76: one ci-public PR run + merge_group + at most one fix run), wp/** preflight and per-PR supersession \u2014 the CI rule of the work-package delivery-item standard."
+  },
+  {
+   "issue": 3834,
+   "title": "programme: adopt ADR 0043 and enforce work-package PR lineage at the claim gate, PR contract and conformance audit",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "status:not-ready",
+    "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+   ],
+   "milestone": "T0",
+   "confidence": "confident",
+   "chosen_wp": {
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+    "requirements": [
+     "RQ-01"
+    ],
+    "outputs": [
+     "T0:project-brief"
+    ]
+   },
+   "anchor_issue": 4045,
+   "candidates": [
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "adopts ADR 0043 (work-package PR lineage) and enforces it at the claim gate, PR contract and conformance audit; ADR 0043 \u00a73 binds the delivery-item standard (story/Gherkin/DoR/DoD) to the work-package PR; T0 is the Work-package completion project."
+  },
+  {
+   "issue": 3835,
+   "title": "programme: record-side work-package lineage actions \u2014 WBS needs edges, typed acceptance, programme-definition jobs",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "status:not-ready",
+    "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+   ],
+   "milestone": "T0",
+   "confidence": "confident",
+   "chosen_wp": {
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+    "requirements": [
+     "RQ-01"
+    ],
+    "outputs": [
+     "T0:project-brief"
+    ]
+   },
+   "anchor_issue": 4045,
+   "candidates": [
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "record-side work-package lineage: WBS needs edges, work_package_acceptance/v1 receipt binding the merged WP PR + merge SHA + per-scenario receipts (ADR 0043 \u00a74\u2013\u00a75), and programme-definition jobs \u2014 the record side of the work-package delivery-item standard."
+  },
+  {
+   "issue": 3840,
+   "title": "record: land the post-reset U2 ledgers, receipts, snapshot records and seed on main (2026-12-25 remediation U2)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0"
+   ],
+   "milestone": "T0",
+   "confidence": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": null,
+   "reason": "land the post-reset U2 ledgers/receipts/snapshot/seed on main \u2014 record refresh; no requirement WP."
+  },
+  {
+   "issue": 3842,
+   "title": "fix: live issue-registry refresh pagination budget covers the measured 58 pages (issues truncated at 24 calls)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "status:not-ready"
+   ],
+   "milestone": "T0",
+   "confidence": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "candidates": [
+    {
+     "wp_id": "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
+     "wp8": "1d8b9fcb",
+     "project": "T0",
+     "title": "T0 \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    },
+    {
+     "wp_id": "a0d47bc5-79da-55a7-a946-82b2b3162c85",
+     "wp8": "a0d47bc5",
+     "project": "T0",
+     "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
+     "requirements": [
+      "RQ-05"
+     ],
+     "outputs": [
+      "T0:evidence"
+     ]
+    },
+    {
+     "wp_id": "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
+     "wp8": "5f68c2a1",
+     "project": "T0",
+     "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
+     "requirements": [
+      "RQ-11"
+     ],
+     "outputs": [
+      "T0:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": null,
+   "reason": "live issue-registry refresh pagination budget (docs/design/data/issues.json) \u2014 registry refresh tooling; no requirement WP."
+  },
+  {
+   "issue": 3843,
+   "title": "fix: B-023 external citation classifier leaves design, recommendation and analysis prose uncited",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "status:not-ready",
+    "BLOG-PROGRAMME"
+   ],
+   "milestone": "T0",
+   "confidence": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "candidates": [
+    {
+     "wp_id": "14dd8deb-0164-57fe-9386-81ba4cd792a3",
+     "wp8": "14dd8deb",
+     "project": "BLOG-PROGRAMME",
+     "title": "BLOG-PROGRAMME \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "BLOG-PROGRAMME:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "f1c8094c-a9c8-5220-86ba-12cfd4d057eb",
+     "wp8": "f1c8094c",
+     "project": "BLOG-PROGRAMME",
+     "title": "BLOG-PROGRAMME \u2014 Every model call ledgered and budgeted (RQ-08)",
+     "requirements": [
+      "RQ-08"
+     ],
+     "outputs": [
+      "BLOG-PROGRAMME:evidence"
+     ]
+    },
+    {
+     "wp_id": "e2bf70f1-0b45-55ea-8d0b-d5a8a4d5dd3f",
+     "wp8": "e2bf70f1",
+     "project": "BLOG-PROGRAMME",
+     "title": "BLOG-PROGRAMME \u2014 Video/render deferred (CON-01)",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "BLOG-PROGRAMME:project-brief"
+     ]
+    },
+    {
+     "wp_id": "15a7ec2d-ac73-5925-bc0b-34ef82b96281",
+     "wp8": "15a7ec2d",
+     "project": "BLOG-PROGRAMME",
+     "title": "BLOG-PROGRAMME \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+     "requirements": [
+      "RQ-13"
+     ],
+     "outputs": [
+      "BLOG-PROGRAMME:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "BLOG-PROGRAMME",
+   "reason": "B-023 external citation classifier (blog.check / blog.claim_map review pipeline) \u2014 content project BLOG-PROGRAMME; none of its requirement WPs covers the blog review/citation pipeline; milestone T15 disagrees with the A3 tranche 0."
+  },
+  {
+   "issue": 3844,
+   "title": "fix: B-023 review fixer prompt source locator, citation beat routing and word-band guard",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T15",
+    "status:not-ready",
+    "BLOG-PROGRAMME"
+   ],
+   "milestone": "T0",
+   "confidence": "ambiguous",
+   "chosen_wp": null,
+   "anchor_issue": null,
+   "candidates": [
+    {
+     "wp_id": "14dd8deb-0164-57fe-9386-81ba4cd792a3",
+     "wp8": "14dd8deb",
+     "project": "BLOG-PROGRAMME",
+     "title": "BLOG-PROGRAMME \u2014 architecture contract and scope baseline",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "BLOG-PROGRAMME:architecture-design"
+     ]
+    },
+    {
+     "wp_id": "f1c8094c-a9c8-5220-86ba-12cfd4d057eb",
+     "wp8": "f1c8094c",
+     "project": "BLOG-PROGRAMME",
+     "title": "BLOG-PROGRAMME \u2014 Every model call ledgered and budgeted (RQ-08)",
+     "requirements": [
+      "RQ-08"
+     ],
+     "outputs": [
+      "BLOG-PROGRAMME:evidence"
+     ]
+    },
+    {
+     "wp_id": "e2bf70f1-0b45-55ea-8d0b-d5a8a4d5dd3f",
+     "wp8": "e2bf70f1",
+     "project": "BLOG-PROGRAMME",
+     "title": "BLOG-PROGRAMME \u2014 Video/render deferred (CON-01)",
+     "requirements": [
+      "CON-01"
+     ],
+     "outputs": [
+      "BLOG-PROGRAMME:project-brief"
+     ]
+    },
+    {
+     "wp_id": "15a7ec2d-ac73-5925-bc0b-34ef82b96281",
+     "wp8": "15a7ec2d",
+     "project": "BLOG-PROGRAMME",
+     "title": "BLOG-PROGRAMME \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+     "requirements": [
+      "RQ-13"
+     ],
+     "outputs": [
+      "BLOG-PROGRAMME:inception-analysis"
+     ]
+    }
+   ],
+   "content_project": "BLOG-PROGRAMME",
+   "reason": "B-023 review fixer prompt / citation beat routing / word-band guard \u2014 content project BLOG-PROGRAMME; none of its requirement WPs covers the blog review pipeline; plus the project-label conflict (T15 + BLOG-PROGRAMME) and milestone T15 vs A3 tranche 0."
+  },
+  {
+   "issue": 3848,
+   "title": "docs: align session entry contract, skills and delivery plan with the work-package PR lineage (ADR 0043)",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "status:not-ready",
+    "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+   ],
+   "milestone": "T0",
+   "confidence": "confident",
+   "chosen_wp": {
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+    "requirements": [
+     "RQ-01"
+    ],
+    "outputs": [
+     "T0:project-brief"
+    ]
+   },
+   "anchor_issue": 4045,
+   "candidates": [
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "aligns the session entry contract, skills and delivery plan with the work-package PR lineage (ADR 0043) \u2014 documentation of the work-package delivery-item standard."
+  },
+  {
+   "issue": 3849,
+   "title": "programme: rework GitHub issues to the work-package lineage structure \u2014 labels, anchor links, titles and report",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "status:not-ready",
+    "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+   ],
+   "milestone": "T0",
+   "confidence": "confident",
+   "chosen_wp": {
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+    "requirements": [
+     "RQ-01"
+    ],
+    "outputs": [
+     "T0:project-brief"
+    ]
+   },
+   "anchor_issue": 4045,
+   "candidates": [
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "rework GitHub issues to the work-package lineage structure (project label, wp:<uuid>, native sub-issue link, title convention) \u2014 the issue-side implementation of the ADR 0043 work-package lineage."
+  },
+  {
+   "issue": 3850,
+   "title": "programme: A3 work-package anchor issues \u2014 idempotent create script and lineage report",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+   ],
+   "milestone": "T0",
+   "confidence": "confident",
+   "chosen_wp": {
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+    "requirements": [
+     "RQ-01"
+    ],
+    "outputs": [
+     "T0:project-brief"
+    ]
+   },
+   "anchor_issue": 4045,
+   "candidates": [
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "A3 work-package anchor issues (one anchor per active WP: work-package + wp:<uuid> + project key) \u2014 the anchor side of the ADR 0043 work-package lineage."
+  },
+  {
+   "issue": 3851,
+   "title": "programme: rework in-flight open PRs to the work-package PR lineage (ADR 0043) \u2014 disposition, labels and migration comments",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "status:not-ready",
+    "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+   ],
+   "milestone": "T0",
+   "confidence": "confident",
+   "chosen_wp": {
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+    "requirements": [
+     "RQ-01"
+    ],
+    "outputs": [
+     "T0:project-brief"
+    ]
+   },
+   "anchor_issue": 4045,
+   "candidates": [
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "rework in-flight open PRs to the work-package PR lineage (ADR 0043) \u2014 disposition, labels, WP titles and migration comments."
+  },
+  {
+   "issue": 3852,
+   "title": "programme: in-flight work lineage map onto the ADR 0043 work-package structure",
+   "state": "open",
+   "labels": [
+    "unit",
+    "status:claimed",
+    "T0",
+    "status:not-ready",
+    "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d"
+   ],
+   "milestone": "T0",
+   "confidence": "confident",
+   "chosen_wp": {
+    "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+    "wp8": "9c5ba6b7",
+    "project": "T0",
+    "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+    "requirements": [
+     "RQ-01"
+    ],
+    "outputs": [
+     "T0:project-brief"
+    ]
+   },
+   "anchor_issue": 4045,
+   "candidates": [
+    {
+     "wp_id": "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
+     "wp8": "9c5ba6b7",
+     "project": "T0",
+     "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+     "requirements": [
+      "RQ-01"
+     ],
+     "outputs": [
+      "T0:project-brief"
+     ]
+    }
+   ],
+   "content_project": "T0",
+   "reason": "in-flight work lineage map onto the ADR 0043 work-package structure \u2014 the inventory for the work-package lineage."
+  }
+ ],
+ "other_gaps": {
+  "claimed_without_branch": [
+   2997,
+   3067,
+   3069
+  ],
+  "issue_not_ready": [
+   3736,
+   3831,
+   3832,
+   3834,
+   3835,
+   3842,
+   3843,
+   3844,
+   3848,
+   3849,
+   3851,
+   3852
+  ],
+  "legacy_branch_name": [
+   1163,
+   3350,
+   3736,
+   3766,
+   3767,
+   3769,
+   3770,
+   3771,
+   3772,
+   3817,
+   3832,
+   3834,
+   3835,
+   3840,
+   3842,
+   3843,
+   3844,
+   3848,
+   3849,
+   3850,
+   3851,
+   3852
+  ],
+  "milestone_mismatch": [
+   3067,
+   3843,
+   3844
+  ],
+  "missing_milestone": [
+   3766,
+   3767,
+   3769,
+   3770,
+   3771,
+   3772
+  ],
+  "no_wp_label": [
+   1163,
+   2997,
+   3067,
+   3069,
+   3350,
+   3736,
+   3766,
+   3767,
+   3769,
+   3770,
+   3771,
+   3772,
+   3817,
+   3831,
+   3832,
+   3834,
+   3835,
+   3840,
+   3842,
+   3843,
+   3844,
+   3848,
+   3849,
+   3850,
+   3851,
+   3852
+  ],
+  "programme_tranche_mismatch": [
+   3067,
+   3843,
+   3844
+  ],
+  "project_labels_conflict": [
+   3844
+  ],
+  "stale_claim_without_branch": [
+   2997,
+   3067,
+   3069
+  ],
+  "work_package_unassigned": [
+   1163,
+   2997,
+   3067,
+   3069,
+   3350,
+   3736,
+   3766,
+   3767,
+   3769,
+   3770,
+   3771,
+   3772,
+   3817,
+   3831,
+   3832,
+   3834,
+   3835,
+   3840,
+   3842,
+   3843,
+   3844,
+   3848,
+   3849,
+   3850,
+   3851,
+   3852
+  ]
+ },
+ "milestone_fixes": [
+  {
+   "issue": 3067,
+   "to": "T5"
+  },
+  {
+   "issue": 3766,
+   "to": "T0"
+  },
+  {
+   "issue": 3767,
+   "to": "T0"
+  },
+  {
+   "issue": 3769,
+   "to": "T0"
+  },
+  {
+   "issue": 3770,
+   "to": "T0"
+  },
+  {
+   "issue": 3771,
+   "to": "T0"
+  },
+  {
+   "issue": 3772,
+   "to": "T0"
+  },
+  {
+   "issue": 3843,
+   "to": "T0"
+  },
+  {
+   "issue": 3844,
+   "to": "T0"
+  }
+ ],
+ "applied": {
+  "assignments": [
+   {
+    "issue": 3736,
+    "wp": "9c5ba6b7",
+    "anchor": 4045,
+    "actions": [
+     "subissue_already:4045"
+    ]
+   },
+   {
+    "issue": 3832,
+    "wp": "9c5ba6b7",
+    "anchor": 4045,
+    "actions": [
+     "subissue_already:4045"
+    ]
+   },
+   {
+    "issue": 3834,
+    "wp": "9c5ba6b7",
+    "anchor": 4045,
+    "actions": [
+     "subissue_already:4045"
+    ]
+   },
+   {
+    "issue": 3835,
+    "wp": "9c5ba6b7",
+    "anchor": 4045,
+    "actions": [
+     "subissue_already:4045"
+    ]
+   },
+   {
+    "issue": 3848,
+    "wp": "9c5ba6b7",
+    "anchor": 4045,
+    "actions": [
+     "subissue_already:4045"
+    ]
+   },
+   {
+    "issue": 3849,
+    "wp": "9c5ba6b7",
+    "anchor": 4045,
+    "actions": [
+     "subissue_already:4045"
+    ]
+   },
+   {
+    "issue": 3850,
+    "wp": "9c5ba6b7",
+    "anchor": 4045,
+    "actions": [
+     "subissue_already:4045"
+    ]
+   },
+   {
+    "issue": 3851,
+    "wp": "9c5ba6b7",
+    "anchor": 4045,
+    "actions": [
+     "subissue_already:4045"
+    ]
+   },
+   {
+    "issue": 3852,
+    "wp": "9c5ba6b7",
+    "anchor": 4045,
+    "actions": [
+     "subissue_already:4045"
+    ]
+   }
+  ],
+  "milestones": [
+   {
+    "issue": 3067,
+    "from": "T5",
+    "to": "T5",
+    "action": "unchanged"
+   },
+   {
+    "issue": 3766,
+    "from": "T0",
+    "to": "T0",
+    "action": "unchanged"
+   },
+   {
+    "issue": 3767,
+    "from": "T0",
+    "to": "T0",
+    "action": "unchanged"
+   },
+   {
+    "issue": 3769,
+    "from": "T0",
+    "to": "T0",
+    "action": "unchanged"
+   },
+   {
+    "issue": 3770,
+    "from": "T0",
+    "to": "T0",
+    "action": "unchanged"
+   },
+   {
+    "issue": 3771,
+    "from": "T0",
+    "to": "T0",
+    "action": "unchanged"
+   },
+   {
+    "issue": 3772,
+    "from": "T0",
+    "to": "T0",
+    "action": "unchanged"
+   },
+   {
+    "issue": 3843,
+    "from": "T0",
+    "to": "T0",
+    "action": "unchanged"
+   },
+   {
+    "issue": 3844,
+    "from": "T0",
+    "to": "T0",
+    "action": "unchanged"
+   }
+  ]
+ },
+ "verification": {
+  "ok": true,
+  "issues": [
+   {
+    "issue": 3736,
+    "wp_label": true,
+    "project_label": true,
+    "subissue_of": 4045,
+    "linked": true,
+    "ok": true
+   },
+   {
+    "issue": 3832,
+    "wp_label": true,
+    "project_label": true,
+    "subissue_of": 4045,
+    "linked": true,
+    "ok": true
+   },
+   {
+    "issue": 3834,
+    "wp_label": true,
+    "project_label": true,
+    "subissue_of": 4045,
+    "linked": true,
+    "ok": true
+   },
+   {
+    "issue": 3835,
+    "wp_label": true,
+    "project_label": true,
+    "subissue_of": 4045,
+    "linked": true,
+    "ok": true
+   },
+   {
+    "issue": 3848,
+    "wp_label": true,
+    "project_label": true,
+    "subissue_of": 4045,
+    "linked": true,
+    "ok": true
+   },
+   {
+    "issue": 3849,
+    "wp_label": true,
+    "project_label": true,
+    "subissue_of": 4045,
+    "linked": true,
+    "ok": true
+   },
+   {
+    "issue": 3850,
+    "wp_label": true,
+    "project_label": true,
+    "subissue_of": 4045,
+    "linked": true,
+    "ok": true
+   },
+   {
+    "issue": 3851,
+    "wp_label": true,
+    "project_label": true,
+    "subissue_of": 4045,
+    "linked": true,
+    "ok": true
+   },
+   {
+    "issue": 3852,
+    "wp_label": true,
+    "project_label": true,
+    "subissue_of": 4045,
+    "linked": true,
+    "ok": true
+   }
+  ],
+  "milestones": [
+   {
+    "issue": 3067,
+    "milestone": "T5",
+    "expected": "T5",
+    "ok": true
+   },
+   {
+    "issue": 3766,
+    "milestone": "T0",
+    "expected": "T0",
+    "ok": true
+   },
+   {
+    "issue": 3767,
+    "milestone": "T0",
+    "expected": "T0",
+    "ok": true
+   },
+   {
+    "issue": 3769,
+    "milestone": "T0",
+    "expected": "T0",
+    "ok": true
+   },
+   {
+    "issue": 3770,
+    "milestone": "T0",
+    "expected": "T0",
+    "ok": true
+   },
+   {
+    "issue": 3771,
+    "milestone": "T0",
+    "expected": "T0",
+    "ok": true
+   },
+   {
+    "issue": 3772,
+    "milestone": "T0",
+    "expected": "T0",
+    "ok": true
+   },
+   {
+    "issue": 3843,
+    "milestone": "T0",
+    "expected": "T0",
+    "ok": true
+   },
+   {
+    "issue": 3844,
+    "milestone": "T0",
+    "expected": "T0",
+    "ok": true
+   }
+  ]
+ }
+}

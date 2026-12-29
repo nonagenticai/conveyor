@@ -423,6 +423,27 @@ Documents destination and data links resolve. `node
 docs/design/scripts/check-console.cjs` is the console gate: a signed-out pack makes zero API
 requests, a signed-in one sends the actions it renders, and the 401/412 paths are rendered.
 
+## Programme truth ledger (`programme-truth.js`)
+
+`docs/design/programme-truth.js` (`window.CONVEYOR_PROGRAMME_TRUTH`, schema `programme-truth/v1`)
+is a static projection of the 2026-12-25 evidence-audit ledger (`final-ledger.json`, not in this
+repository) over the live design snapshot: `snapshot_git_sha`
+`9881ea20ab0057c52ea82ca6874d13d18b2c3a61`, 83 projects, 54 work packages. The studio's
+"Programme truth — what is done and what is still todo" panel (`v2.js`) renders it and shows
+`audit ledger HISTORICAL — snapshot mismatch` whenever `snapshot_git_sha` differs from the live
+snapshot's `git_sha`. There is no in-repo generator for this file.
+
+To refresh it:
+
+1. Re-run the evidence audit against the current live snapshot (`scripts/snapshot-live.sh` / the
+   deployed `conveyor snapshot`) to produce a new `final-ledger.json`.
+2. Project that ledger to `docs/design/programme-truth.js` with `schema: programme-truth/v1` and
+   `snapshot_git_sha` equal to the live snapshot's `git_sha`.
+3. The design pack itself (the live snapshot the studio reads from `docs/design/data/`) is a
+   build output: `docs/design/scripts/publish-data.sh --data-only` writes the bundle, it is pushed
+   to `refs/heads/design-pack-data`, and `.github/workflows/design-pack-publish.yml` installs it,
+   rebuilds the source-derived half and force-updates `refs/heads/design-pack-live`.
+
 ## Lifecycle words
 
 A unit of work moves through four reader-facing states. The wire values on the record stay

@@ -90,7 +90,7 @@ Feature: Capability register
 
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
-| `svc-05.1` | 21 active catalogue rows created and published through the gate; C-11 absent | `bash scripts/ci/tests/arch_capability_catalogue.sh CU1.8` |
+| `svc-05.1` | 24 active catalogue rows C-01..C-24 created and published through the gate; C-11 active | `bash scripts/ci/tests/arch_capability_catalogue.sh CU1.8` |
 | `svc-05.2` | tenant edit survives; no seed path overwrites the row | `bash scripts/ci/tests/arch_capability_catalogue.sh CU1.9` |
 | `svc-05.3` | seven default domains seeded and listed; count unchanged | `bash scripts/ci/tests/arch_capability_catalogue.sh CU1.1` |
 | `svc-05.4` | aggregation by C-ID; unlinked rows reported | `bash scripts/ci/tests/arch_capability_catalogue.sh CU1.12` |

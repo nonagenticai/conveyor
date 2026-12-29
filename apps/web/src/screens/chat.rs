@@ -243,7 +243,7 @@ pub async fn fetch_surface(
         ))
         .await?;
     let response: SurfaceResponse = serde_json::from_value(value)
-        .map_err(|error| ApiError::Network(format!("surface: {error}")))?;
+        .map_err(|error| ApiError::schema("surface", error.to_string()))?;
     Ok(response.surface)
 }
 
@@ -261,7 +261,7 @@ pub async fn fetch_turns(client: &Client, conversation_id: &str) -> Result<Vec<T
         }
         let value = client.get(&path).await?;
         let page: TurnPage = serde_json::from_value(value)
-            .map_err(|error| ApiError::Network(format!("turns: {error}")))?;
+            .map_err(|error| ApiError::schema("turns", error.to_string()))?;
         all.extend(page.items);
         after_seq = match page.next_seq {
             Some(next) if after_seq.is_none_or(|prev| next > prev) => Some(next),
@@ -741,7 +741,7 @@ pub fn ChatRail() -> impl IntoView {
                 }
                 let value = client.get(&path_q).await?;
                 let page: ConversationsPage = serde_json::from_value(value)
-                    .map_err(|error| ApiError::Network(format!("conversations: {error}")))?;
+                    .map_err(|error| ApiError::schema("conversations", error.to_string()))?;
                 all.extend(page.items);
                 before = page.next_before;
                 if before.is_none() {
@@ -763,7 +763,7 @@ pub fn ChatRail() -> impl IntoView {
         async move {
             let value = client.get("/api/copilot/agents").await?;
             serde_json::from_value::<AgentsPage>(value)
-                .map_err(|error| ApiError::Network(format!("agents: {error}")))
+                .map_err(|error| ApiError::schema("agents", error.to_string()))
         }
     });
 
@@ -1209,9 +1209,7 @@ pub fn ChatRail() -> impl IntoView {
                     _ => None,
                 }
             };
-            if picked.is_empty() {
-                None
-            } else if seat.as_deref() == Some(picked.as_str()) {
+            if picked.is_empty() || seat.as_deref() == Some(picked.as_str()) {
                 None
             } else if seat.is_none() || recipient_touched.get_untracked() {
                 Some(picked)

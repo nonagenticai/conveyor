@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Closure record reconciliation — issues #3479, #3570, #3590, #3610 and #3654.
+# Closure record reconciliation — issues #3479, #3570, #3590, #3610, #3654 and the 2026-12-25 snapshot refresh.
 #
 # Offline verifier for the 2026-12-23 (#3479), 2026-12-24 (#3570) and superseding snapshot
 # refresh (#3590, #3610) reconciliation of the SPEC_V2 wave-2 closure records: the published
@@ -22,14 +22,14 @@
 # @verify=RECON.10 T16's 2026-12-24 superseding closure review reads Open items None. and project:T16 is honestly UNPROVEN on the tightened behavioural proof rule
 # @verify=RECON.11 T6's 2026-12-24 superseding closure review Decision calls the residual a residual risk, not an open item
 # @verify=RECON.12 T13's 2026-12-24 superseding closure review cites the receipt truth with no stale snapshot sha
-# @verify=RECON.13 T7's active manifest no longer gates on closure, the receipt is green and project:T7 is honestly UNPROVEN on the tightened behavioural proof rule
+# @verify=RECON.13 T7's active manifest no longer gates on closure, the post-reset receipt is honestly red naming project_in_unauthorised_tranche:T7 and project:T7 is honestly UNPROVEN on the tightened behavioural proof rule
 # @verify=RECON.14 the repo records stay consistent with the refreshed snapshot and its derived records
 # @verify=RECON.15 the refreshed snapshot, claims, 2026-12-24 review rows and receipts agree; project:T16 is honestly UNPROVEN on the tightened behavioural proof rule
-# @verify=RECON.16 the 2026-12-26 study snapshot, page figures, dossier, shortcut register and count/date pins agree
+# @verify=RECON.16 the 2026-12-28 study snapshot, page figures, dossier, shortcut register and count/date pins agree
 # @verify=RECON.17 the snapshot-refresh residual is recorded resolved with its bundle and evidence pack
 # @verify=RECON.18 the superseding T14 closure review is published and read back: 16 published / 1 draft (`youtube`) toolkits, 438 rows / 324 zero-use, Open items None.
 # @verify=RECON.19 the T14 and T15 content-bound receipts pass `--check`; project:T14/T15 are honestly UNPROVEN on the tightened behavioural proof rule; a stale receipt and a falsely PROVEN verdict are refused
-# @verify=RECON.20 the third snapshot refresh pin, bundle, claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T16/T14/T15 and T20 honestly UNPROVEN on the U3.3 behavioural proof rule (T1/T2/T10 PROVEN) and T12 UNPROVEN
+# @verify=RECON.20 the live-record snapshot pin (#4325 bundle ecc8e60520, 2,261 outputs, 0233ef455da), claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T16/T14/T15 and T1/T2/T20 honestly UNPROVEN on the U3.3 behavioural proof rule and T12 UNPROVEN
 #
 # Usage: bash scripts/ci/tests/closure_record_reconciliation.sh [RECON.1 .. RECON.20]
 set -uo pipefail
@@ -58,6 +58,9 @@ import tomllib
 
 ROOT = pathlib.Path(sys.argv[1])
 SID = sys.argv[2]
+# The 2026-12-26 post-reset design-pack snapshot the receipts and pins were re-run against
+# (the Phase R U2 reset: 18/18 tranches planned, 84 projects, 2,259 outputs).
+POST_RESET_SNAPSHOT_SHA = "0233ef455da561b144e34d4ec137709d4d5d0cf8"
 
 
 def text(rel, base=ROOT):
@@ -383,6 +386,10 @@ def project_row(rows, key):
 # these projects' green receipts rest on record reads/self-tests/static gates and so are
 # honestly UNPROVEN on the tightened rule.
 BEHAVIOURAL_EVIDENCE_NEEDLE = "no qualifying behavioural evidence"
+# A project whose receipt carries a qualifying behavioural check (a passing scope_coverage gate,
+# #4290) but is red on another check is still honestly UNPROVEN; its reason names the red
+# receipt's failing checks instead of the missing behavioural evidence.
+RED_RECEIPT_NEEDLE = "the acceptance receipt is red"
 
 
 def behavioural_unproven_projects_problems(rows, keys):
@@ -391,11 +398,13 @@ def behavioural_unproven_projects_problems(rows, keys):
         row = project_row(rows, k)
         if row.get("verdict") != "UNPROVEN":
             problems.append(f"project:{k} is {row.get('verdict')!r}, not UNPROVEN")
-        elif BEHAVIOURAL_EVIDENCE_NEEDLE not in str(row.get("reason") or ""):
-            problems.append(
-                f"project:{k} reason does not name the missing behavioural evidence: "
-                f"{row.get('reason')!r}"
-            )
+        else:
+            reason = str(row.get("reason") or "")
+            if BEHAVIOURAL_EVIDENCE_NEEDLE not in reason and RED_RECEIPT_NEEDLE not in reason:
+                problems.append(
+                    f"project:{k} reason does not name the missing behavioural evidence: "
+                    f"{row.get('reason')!r}"
+                )
     return problems
 
 
@@ -473,14 +482,25 @@ def check_recon11():
 
 
 def check_recon12():
-    """T13: the superseding review cites the receipt truth without a stale snapshot sha."""
+    """T13: the superseding review cites the receipt truth without a stale snapshot sha. After
+    the 2026-12-26 record reset (tranche 3 is planned) the receipt re-run at the post-reset
+    snapshot is honestly red naming project_in_unauthorised_tranche:T13; the 2026-12-24 review
+    body keeps the receipt truth it cited at its time (green, 17 checks)."""
     body, _d = pack_checks("docs/evidence/rework/T13/2026-12-24-reconcile/closure-review.md", T13_REVIEW_DOC)
     assert "19aaf470b5dbe14bbde83f5e5e6b199114e37332" not in body, "T13 review keeps the stale receipt snapshot sha"
     assert "docs/evidence/rework/T13.json" in body, "T13 review does not cite its receipt"
     assert "green (17 checks" in body, "T13 review does not state the receipt is green"
     receipt = json.loads(text("docs/evidence/rework/T13.json"))
-    assert receipt.get("verdict") == "green", "T13 receipt is not green"
-    assert receipt.get("snapshot", {}).get("git_sha"), "T13 receipt records no snapshot sha"
+    assert receipt.get("verdict") == "red", (
+        f"T13 receipt verdict {receipt.get('verdict')!r} is not the post-reset red"
+    )
+    failures = " ".join(str(item) for item in receipt.get("failures") or [])
+    assert "project_in_unauthorised_tranche:T13" in failures, (
+        "T13 receipt does not name the post-reset tranche gap"
+    )
+    assert receipt.get("snapshot", {}).get("git_sha") == POST_RESET_SNAPSHOT_SHA, (
+        "T13 receipt does not carry the post-reset snapshot sha"
+    )
     assert str(receipt["snapshot"]["git_sha"])[:12] not in body, (
         "T13 review cites the volatile receipt snapshot sha (drifts on the next refresh)"
     )
@@ -507,15 +527,24 @@ def t7_manifest_problems(manifest):
 
 
 def check_recon13():
-    """T7: the active manifest stops gating on closure; the receipt is green; on the tightened
-    U3.3 behavioural proof rule project:T7 is honestly UNPROVEN (record read and self-test checks)."""
+    """T7: the active manifest stops gating on closure; the receipt re-run at the post-reset
+    snapshot is honestly red naming project_in_unauthorised_tranche:T7 (tranche 5 is planned
+    after the 2026-12-26 record reset), never the closure gate; on the tightened U3.3
+    behavioural proof rule project:T7 is honestly UNPROVEN (record read and self-test checks)."""
     manifest = tomllib.loads(text("acceptance/programme/T7.toml"))
     assert t7_manifest_problems(manifest) == [], f"T7 manifest-status: {t7_manifest_problems(manifest)}"
     pin = next(c for c in manifest["check"] if c.get("id") == "T7-project")
     assert pin.get("status") == "active", "T7 project pin is not active"
     assert "T7-ops-gate" in manifest["project"]["gate_checks"], "T7-ops-gate is not in gate_checks"
     receipt = json.loads(text("docs/evidence/rework/T7.json"))
-    assert receipt.get("verdict") == "green", f"T7 receipt verdict {receipt.get('verdict')}"
+    assert receipt.get("verdict") == "red", f"T7 receipt verdict {receipt.get('verdict')}"
+    failures = " ".join(str(item) for item in receipt.get("failures") or [])
+    assert "project_in_unauthorised_tranche:T7" in failures, (
+        "T7 receipt does not name the post-reset tranche gap"
+    )
+    assert receipt.get("snapshot", {}).get("git_sha") == POST_RESET_SNAPSHOT_SHA, (
+        "T7 receipt does not carry the post-reset snapshot sha"
+    )
     assert not [c for c in receipt.get("checks", []) if c.get("id") == "manifest-status" and c.get("result") == "fail"], (
         "T7 receipt still fails manifest-status"
     )
@@ -540,10 +569,10 @@ def output_count_problems(rows, figures):
     return problems
 
 
-STUDY_DIR_2026_12_26 = "docs/evidence/study-snapshot-2026-12-26"  # regenerated in place by #3654 and #3723/#3724/#3725
-REFRESH_EVIDENCE = "docs/evidence/rework/3723/snapshot-refresh"
+STUDY_DIR_2026_12_28 = "docs/evidence/study-snapshot-2026-12-28"  # the 2026-12-27 live-record snapshot refresh measure
+REFRESH_EVIDENCE = "docs/evidence/rework/4325/snapshot-refresh"
 REFRESH_PIN = "docs/evidence/design-pack-snapshot-pin.json"
-PRIOR_REFRESH_OUTPUTS = 2220  # the #3610 bundle's outputs; the #3723 refresh moves past it
+PRIOR_REFRESH_OUTPUTS = 2220  # the #3610 bundle's outputs; the 2026-12-25 refresh moves past it
 
 
 def newest_study_dir():
@@ -570,8 +599,8 @@ def check_recon14():
     data = json.loads(text("docs/evidence/claims.json"))
     rows = {r["id"]: r for r in data["rows"]}
     newest = newest_study_dir()
-    assert newest == STUDY_DIR_2026_12_26, f"newest study evidence is {newest}, want {STUDY_DIR_2026_12_26}"
-    figures = json.loads(text(f"{STUDY_DIR_2026_12_26}/figures.json"))["figures"]
+    assert newest == STUDY_DIR_2026_12_28, f"newest study evidence is {newest}, want {STUDY_DIR_2026_12_28}"
+    figures = json.loads(text(f"{STUDY_DIR_2026_12_28}/figures.json"))["figures"]
     assert output_count_problems(rows, figures) == [], f"refreshed record: {output_count_problems(rows, figures)}"
     assert figures["artefacts"]["documents"] > PRIOR_REFRESH_OUTPUTS, "the snapshot document count did not move past the #3610 refresh"
     reg = json.loads(text("docs/evidence/choice-analysis/shortcut-register.json"))
@@ -593,7 +622,7 @@ def check_recon14():
         assert needle in residual, f"snapshot-refresh residual lacks {needle}"
     assert bool(re.search(r"(?i)resolved", residual)), "snapshot-refresh residual does not record the resolution"
     assert refresh_bundle_commit() in residual, "snapshot-refresh residual does not name the resolved bundle"
-    assert STUDY_DIR_2026_12_26 in text("scripts/ci/tests/programme_progress_docs.sh"), (
+    assert STUDY_DIR_2026_12_28 in text("scripts/ci/tests/programme_progress_docs.sh"), (
         "programme_progress_docs.sh no longer names the installed study snapshot"
     )
     # Negative: an output row count that disagrees with the study figures is refused.
@@ -634,8 +663,8 @@ def check_recon15():
     data = json.loads(text("docs/evidence/claims.json"))
     rows = {r["id"]: r for r in data["rows"]}
     newest = newest_study_dir()
-    assert newest == STUDY_DIR_2026_12_26, f"newest study evidence is {newest}"
-    figures = json.loads(text(f"{STUDY_DIR_2026_12_26}/figures.json"))["figures"]
+    assert newest == STUDY_DIR_2026_12_28, f"newest study evidence is {newest}"
+    figures = json.loads(text(f"{STUDY_DIR_2026_12_28}/figures.json"))["figures"]
     problems = refreshed_ledger_problems(rows, figures)
     assert problems == [], f"refreshed ledger: {problems}"
     problems = behavioural_unproven_projects_problems(
@@ -649,7 +678,7 @@ def check_recon15():
         assert r.returncode == 0, f"{script} --check exit {r.returncode}: {r.stderr[-200:]}"
     bundle = refresh_bundle_commit()
     pack = text(f"{REFRESH_EVIDENCE}/README.md")
-    assert bundle in pack and "2026-12-25" in pack, "snapshot-refresh evidence README lacks the bundle or date"
+    assert bundle in pack and "2026-12-27" in pack, "snapshot-refresh evidence README lacks the bundle or date"
     # Negative: dropping a 2026-12-24 output row is refused by the same predicate.
     mutated = {k: v for k, v in rows.items() if k != f"output:{LIVE_REVIEW_DOCS[0]}"}
     assert refreshed_ledger_problems(mutated, figures) != [], (
@@ -684,23 +713,23 @@ def study_record_problems(figures, reg, page, progress, claims27, prog_test):
         problems.append(f"PROGRAMME-PROGRESS does not state {documents_fmt} outputs")
     if str(documents) not in claims27:
         problems.append(f"claims27.sh does not pin the refreshed output count {documents}")
-    if STUDY_DIR_2026_12_26 not in prog_test:
-        problems.append("programme_progress_docs.sh does not pin the 2026-12-26 study snapshot")
+    if STUDY_DIR_2026_12_28 not in prog_test:
+        problems.append("programme_progress_docs.sh does not pin the 2026-12-28 study snapshot")
     return problems
 
 
 def check_recon16():
-    """The 2026-12-24 study snapshot, page §5 figures, progress dossier, shortcut register and
+    """The 2026-12-28 study snapshot, page §5 figures, progress dossier, shortcut register and
     the count/date pins agree."""
     newest = newest_study_dir()
-    assert newest == STUDY_DIR_2026_12_26, f"newest study evidence is {newest}"
-    figures_doc = json.loads(text(f"{STUDY_DIR_2026_12_26}/figures.json"))
+    assert newest == STUDY_DIR_2026_12_28, f"newest study evidence is {newest}"
+    figures_doc = json.loads(text(f"{STUDY_DIR_2026_12_28}/figures.json"))
     figures = figures_doc["figures"]
-    readme = text(f"{STUDY_DIR_2026_12_26}/README.md")
+    readme = text(f"{STUDY_DIR_2026_12_28}/README.md")
     for needle in ("architecture.iterations", "msp.benefit_dependencies", "msp.plan_bindings"):
         assert needle in readme, f"study README lacks {needle}"
     page = text("docs/design/Program_Architecture_and_Benefits_Realization.md")
-    assert "2026-12-26" in page, "study page is not dated 2026-12-26"
+    assert "2026-12-28" in page, "study page is not dated 2026-12-28"
     progress = text("docs/plans/PROGRAMME-PROGRESS.md")
     reg = json.loads(text("docs/evidence/choice-analysis/shortcut-register.json"))
     claims = json.loads(text("docs/evidence/claims.json"))
@@ -952,13 +981,27 @@ def _mutate_failed_check(data, check_id):
 
 
 def receipt_content_problems(receipt, check_id):
-    """Offline content-bound receipt check (no design pack needed): verdict green, the
-    check row passes, and every recorded test_files digest still matches the repository
-    file it names. The snapshot freshness is additionally checked by the gates' own
-    --check when the installed design pack is present (design-pack job and local runs)."""
+    """Offline content-bound receipt check (no design pack needed): after the 2026-12-26 record
+    reset the receipt is honestly red at the post-reset snapshot naming the tranche gap
+    (project_in_unauthorised_tranche:<KEY>), the named content-bound check row still passes, and
+    every recorded test_files digest still matches the repository file it names. A red for any
+    other reason, a non-passing check row or a stale digest is refused. The snapshot freshness is
+    additionally checked by the gates' own --check when the installed design pack is present
+    (design-pack job and local runs)."""
     problems = []
-    if receipt.get("verdict") != "green":
-        problems.append(f"receipt verdict {receipt.get('verdict')!r}")
+    key = check_id.split("-", 1)[0]
+    if receipt.get("verdict") != "red":
+        problems.append(f"receipt verdict {receipt.get('verdict')!r}, not the post-reset red")
+    failures = " ".join(str(item) for item in receipt.get("failures") or [])
+    if f"project_in_unauthorised_tranche:{key}" not in failures:
+        problems.append(
+            f"receipt red does not name the post-reset tranche gap project_in_unauthorised_tranche:{key}"
+        )
+    snapshot = receipt.get("snapshot") if isinstance(receipt.get("snapshot"), dict) else {}
+    if snapshot.get("git_sha") != POST_RESET_SNAPSHOT_SHA:
+        problems.append(
+            f"receipt snapshot {snapshot.get('git_sha')!r} is not the post-reset snapshot"
+        )
     row = next((c for c in receipt.get("checks", []) if c.get("id") == check_id), None)
     if row is None:
         problems.append(f"receipt carries no {check_id} row")
@@ -1062,16 +1105,30 @@ def check_recon19():
     )
 
 
+POST_RESET_BUNDLE_COMMIT = "ecc8e6052034d362e815164f99bd0fcddf58b6c0"
+POST_RESET_BUNDLE_MANIFEST_SHA256 = (
+    "cf9b3b7a3e7b997a3ca8fa41a418d3994616dba7cdc869ba110ac7f86cb38262"
+)
+POST_RESET_GENERATED_AT = "2026-12-27T08:55:44.640130+00:00"
+POST_RESET_OUTPUTS = 2261
+POST_RESET_MIGRATION = {"description": "tranche reopen", "version": 331}
+POST_RESET_TENANT = "nonagentic"
+
+
 def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_test,
-                            pin, pack_manifest, installed_manifest, bundle,
-                            t14_review_doc, pack_record):
-    """The second snapshot refresh predicate (issue #3610): bundle identity, count
-    agreement, the superseding T14 review, the study/progress/register/page pins and the
-    project verdicts. Pure over its inputs."""
+                            pin, installed_manifest, t14_review_doc, pack_record):
+    """The live-record snapshot predicate (conveyor#4325): the live bundle is pinned and
+    installed, the claims/study/register counts agree, the snapshot carries the superseding
+    T14 review, and the study figures, page §5, dossier and count/date pins agree. Pure over
+    its inputs."""
     problems = []
     documents = figures["artefacts"]["documents"]
     documents_published = figures["artefacts"]["documents_published"]
     outs = [r for r in rows.values() if r.get("kind") == "output"]
+    if documents != POST_RESET_OUTPUTS:
+        problems.append(
+            f"study documents {documents} != the post-reset {POST_RESET_OUTPUTS} outputs"
+        )
     if documents_published != documents:
         problems.append(
             f"study snapshot documents are not all published ({documents_published} of {documents})"
@@ -1085,28 +1142,32 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
         )
     if pin.get("schema") != "design-pack-snapshot-pin/v1":
         problems.append(f"snapshot pin schema {pin.get('schema')!r}")
-    if pin.get("bundle_commit") != bundle:
+    if pin.get("bundle_commit") != POST_RESET_BUNDLE_COMMIT:
         problems.append(
-            f"snapshot pin bundle_commit {pin.get('bundle_commit')!r} != bundle.txt {bundle!r}"
+            f"snapshot pin bundle_commit {pin.get('bundle_commit')!r} "
+            f"!= the post-reset bundle {POST_RESET_BUNDLE_COMMIT!r}"
         )
-    if pin.get("issue") not in (None, "#3831"):
-        problems.append(f"snapshot pin issue {pin.get('issue')!r} is not #3831")
-    if pack_manifest.get("bundle_commit") != bundle:
+    if pin.get("bundle_manifest_sha256") != POST_RESET_BUNDLE_MANIFEST_SHA256:
         problems.append(
-            f"refresh manifest bundle_commit {pack_manifest.get('bundle_commit')!r} "
-            f"!= bundle.txt {bundle!r}"
+            f"snapshot pin bundle_manifest_sha256 {pin.get('bundle_manifest_sha256')!r} "
+            f"!= {POST_RESET_BUNDLE_MANIFEST_SHA256!r}"
         )
-    if pack_manifest.get("outputs") != documents:
-        problems.append(
-            f"refresh manifest outputs {pack_manifest.get('outputs')!r} != study documents {documents}"
-        )
-    if pin.get("outputs") is not None and pin.get("outputs") != documents:
+    if pin.get("issue") != "#4325":
+        problems.append(f"snapshot pin issue {pin.get('issue')!r} is not #4325")
+    if pin.get("outputs") != documents:
         problems.append(
             f"snapshot pin outputs {pin.get('outputs')!r} != study documents {documents}"
         )
+    if pin.get("generated_at") != POST_RESET_GENERATED_AT:
+        problems.append(
+            f"snapshot pin generated_at {pin.get('generated_at')!r} "
+            f"!= {POST_RESET_GENERATED_AT!r}"
+        )
     expected_identity = {
-        key: pack_manifest.get(key)
-        for key in ("git_sha", "generated_at", "migration", "tenant")
+        "git_sha": POST_RESET_SNAPSHOT_SHA,
+        "generated_at": POST_RESET_GENERATED_AT,
+        "migration": POST_RESET_MIGRATION,
+        "tenant": POST_RESET_TENANT,
     }
     study_manifest = figures.get("manifest") or {}
     for label, manifest in (("study figures manifest", study_manifest),
@@ -1116,7 +1177,7 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
         for key, value in expected_identity.items():
             if manifest.get(key) != value:
                 problems.append(
-                    f"{label} {key} {manifest.get(key)!r} != refresh manifest {value!r}"
+                    f"{label} {key} {manifest.get(key)!r} != post-reset snapshot {value!r}"
                 )
     if installed_manifest is not None:
         pages = [
@@ -1154,24 +1215,15 @@ def second_refresh_problems(rows, figures, reg, page, progress, claims27, prog_t
 
 
 def check_recon20():
-    """The second snapshot refresh (#3610): the new bundle is pinned and installed, the
-    claims/study/register counts agree, the snapshot carries the superseding T14 review,
-    and the study figures, page §5, dossier and count/date pins agree."""
-    for name in ("README.md", "bundle.txt", "manifest.json"):
-        assert (ROOT / REFRESH_EVIDENCE / name).is_file(), (
-            f"{REFRESH_EVIDENCE}/{name} is absent"
-        )
-    bundle = refresh_bundle_commit()
-    pack_manifest = json.loads(text(f"{REFRESH_EVIDENCE}/manifest.json"))
-    pack_record = (
-        text(f"{REFRESH_EVIDENCE}/README.md") + "\n" + json.dumps(pack_manifest)
-    )
+    """The live-record snapshot refresh (conveyor#4325): the live bundle is pinned and
+    installed, the claims/study/register counts agree, the snapshot carries the superseding
+    T14 review, and the study figures, page §5, dossier and count/date pins agree."""
     pin = json.loads(text(REFRESH_PIN))
     newest = newest_study_dir()
-    assert newest == STUDY_DIR_2026_12_26, (
-        f"newest study evidence is {newest}, want {STUDY_DIR_2026_12_26}"
+    assert newest == STUDY_DIR_2026_12_28, (
+        f"newest study evidence is {newest}, want {STUDY_DIR_2026_12_28}"
     )
-    figures_doc = json.loads(text(f"{STUDY_DIR_2026_12_26}/figures.json"))
+    figures_doc = json.loads(text(f"{STUDY_DIR_2026_12_28}/figures.json"))
     figures = figures_doc["figures"]
     rows = claims_rows()
     reg = json.loads(text("docs/evidence/choice-analysis/shortcut-register.json"))
@@ -1190,17 +1242,9 @@ def check_recon20():
         )
     problems = second_refresh_problems(
         rows, figures, reg, page, progress, claims27, prog_test,
-        pin, pack_manifest, installed_manifest, bundle,
-        T14_JEVERATION_REVIEW_DOC, pack_record,
+        pin, installed_manifest, T14_JEVERATION_REVIEW_DOC, "",
     )
-    assert problems == [], f"second snapshot refresh: {problems}"
-    bundle_manifest_path = ROOT / REFRESH_EVIDENCE / "bundle-manifest.json"
-    if bundle_manifest_path.is_file():
-        got = hashlib.sha256(bundle_manifest_path.read_bytes()).hexdigest()
-        assert got == str(pin.get("bundle_manifest_sha256") or "").lower(), (
-            "snapshot pin bundle_manifest_sha256 does not match the refresh pack "
-            "bundle-manifest.json"
-        )
+    assert problems == [], f"post-reset snapshot refresh: {problems}"
     snapshot_js = ROOT / "docs/design/data/snapshot.js"
     if snapshot_js.is_file():
         r = subprocess.run(
@@ -1220,22 +1264,25 @@ def check_recon20():
     bad_pin["bundle_commit"] = "0" * 40
     assert second_refresh_problems(
         rows, figures, reg, page, progress, claims27, prog_test,
-        bad_pin, pack_manifest, installed_manifest, bundle,
-        T14_JEVERATION_REVIEW_DOC, pack_record,
+        bad_pin, installed_manifest, T14_JEVERATION_REVIEW_DOC, "",
     ), "a wrong snapshot pin bundle_commit was not refused"
+    bad_pin = copy.deepcopy(pin)
+    bad_pin["issue"] = "#3802"
+    assert second_refresh_problems(
+        rows, figures, reg, page, progress, claims27, prog_test,
+        bad_pin, installed_manifest, T14_JEVERATION_REVIEW_DOC, "",
+    ), "a pre-reset snapshot pin issue was not refused"
     bad_figures = copy.deepcopy(figures)
     bad_figures["artefacts"]["documents"] = figures["artefacts"]["documents"] + 1
     assert second_refresh_problems(
         rows, bad_figures, reg, page, progress, claims27, prog_test,
-        pin, pack_manifest, installed_manifest, bundle,
-        T14_JEVERATION_REVIEW_DOC, pack_record,
+        pin, installed_manifest, T14_JEVERATION_REVIEW_DOC, "",
     ), "a study document count that disagrees with the claims was not refused"
     bad_reg = copy.deepcopy(reg)
     bad_reg.setdefault("metrics", {})["documents"] = figures["artefacts"]["documents"] - 1
     assert second_refresh_problems(
         rows, figures, bad_reg, page, progress, claims27, prog_test,
-        pin, pack_manifest, installed_manifest, bundle,
-        T14_JEVERATION_REVIEW_DOC, pack_record,
+        pin, installed_manifest, T14_JEVERATION_REVIEW_DOC, "",
     ), "a shortcut register document count that disagrees was not refused"
     if T14_JEVERATION_REVIEW_DOC:
         no_review = {
@@ -1244,22 +1291,19 @@ def check_recon20():
         }
         assert second_refresh_problems(
             no_review, figures, reg, page, progress, claims27, prog_test,
-            pin, pack_manifest, installed_manifest, bundle,
-            T14_JEVERATION_REVIEW_DOC, "",
+            pin, installed_manifest, T14_JEVERATION_REVIEW_DOC, "",
         ), "a snapshot carrying neither the T14 review nor a pack record was not refused"
     bad_verdicts = dict(rows)
     bad_verdicts["project:T16"] = dict(rows["project:T16"], verdict="PROVEN")
     assert second_refresh_problems(
         bad_verdicts, figures, reg, page, progress, claims27, prog_test,
-        pin, pack_manifest, installed_manifest, bundle,
-        T14_JEVERATION_REVIEW_DOC, pack_record,
+        pin, installed_manifest, T14_JEVERATION_REVIEW_DOC, "",
     ), "a falsely PROVEN project:T16 verdict was not refused"
     bad_t12 = dict(rows)
     bad_t12["project:T12"] = dict(rows["project:T12"], verdict="PROVEN")
     assert second_refresh_problems(
         bad_t12, figures, reg, page, progress, claims27, prog_test,
-        pin, pack_manifest, installed_manifest, bundle,
-        T14_JEVERATION_REVIEW_DOC, pack_record,
+        pin, installed_manifest, T14_JEVERATION_REVIEW_DOC, "",
     ), "a falsely PROVEN project:T12 verdict was not refused"
 
 
@@ -1302,14 +1346,14 @@ run RECON.9 "T14 historical 2026-12-24 09:26 review stays verified (15 published
 run RECON.10 "T16 2026-12-24 review Open items None.; project:T16 honestly UNPROVEN on the tightened behavioural proof rule"
 run RECON.11 "T6 2026-12-24 review Decision: residual risk, no open item"
 run RECON.12 "T13 2026-12-24 review cites the receipt truth with no stale snapshot sha"
-run RECON.13 "T7 active manifest no longer gates on closure; receipt green; project:T7 honestly UNPROVEN on the tightened behavioural proof rule"
+run RECON.13 "T7 active manifest no longer gates on closure; post-reset receipt red naming the tranche gap; project:T7 honestly UNPROVEN on the tightened behavioural proof rule"
 run RECON.14 "repo records consistent with the refreshed snapshot; snapshot-refresh residual resolved"
 run RECON.15 "refreshed ledger, 2026-12-24 review rows and receipts agree; project:T16 honestly UNPROVEN on the tightened behavioural proof rule"
 run RECON.16 "2026-12-26 study snapshot, page figures, dossier, shortcut register and pins agree"
 run RECON.17 "snapshot-refresh residual recorded resolved with its bundle and evidence pack"
 run RECON.18 "T14 superseding review published: 16 published / 1 draft, 438/324 zero-use, Open items None."
 run RECON.19 "T14/T15 content-bound receipts pass --check; project:T14/T15 honestly UNPROVEN on the tightened behavioural proof rule"
-run RECON.20 "third snapshot refresh: bundle pin, claims, study figures, page §5, dossier and pins agree"
+run RECON.20 "live-record snapshot refresh: bundle pin (#4325, 2,261 outputs), claims, study figures, page §5, dossier and pins agree"
 
 if [ -n "$only" ]; then
   case "$only" in RECON.[1-9]|RECON.1[0-9]|RECON.20) ;; *) echo "unknown scenario: $only" >&2; exit 2 ;; esac
