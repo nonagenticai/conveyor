@@ -388,6 +388,16 @@ pub(crate) async fn create_bound_run_tx(
     .await
     .map_err(|error| run_error(error, action))?;
 
+    // The run records who started it (`run.started_by`): the delivery executor opens its review
+    // and merge gates with the agent actor as `requested_by`, so the run's own starter record is
+    // what lets the decision writer refuse a gate decision by the person who started the run.
+    // A service caller (nil actor) records no starter and keeps the existing rules.
+    if !ctx.actor_id.is_nil() {
+        store::run::set_run_started_by_tx(&mut *tx, ctx.tenant, run.id, ctx.actor_id)
+            .await
+            .map_err(|error| run_error(error, action))?;
+    }
+
     store::run::enqueue_run_execute_tx(&mut *tx, ctx.tenant, run.id)
         .await
         .map_err(|error| store_error(error, action))?;

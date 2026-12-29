@@ -349,6 +349,14 @@ pub fn approval_error(error: store::ApprovalStoreError, action: &str) -> ActionE
                  different principal"
             ),
         ),
+        store::ApprovalStoreError::GateDeciderIsStarter => ActionError::new(
+            403,
+            "gate_decider_is_starter",
+            format!(
+                "{action:?}: the person who started the run cannot decide a delivery gate \
+                 opened on that run; the gate stays pending for a different principal"
+            ),
+        ),
         store::ApprovalStoreError::CardDoneLayaNotAccepted { outcome } => {
             let code = if outcome == "refused" {
                 "card_done_laya_refused"

@@ -649,6 +649,36 @@ pub async fn set_run_plan_tx(
     Ok(())
 }
 
+/// Record who started (created) a run: the `runs.create` / `cards.assign` actor.
+///
+/// The delivery executor opens the review and merge gates on the run with `requested_by` set to
+/// its own agent actor, so the gate's requester exclusion names no person. `approval::
+/// record_decision_tx` reads this column to refuse a decision on a run-scoped development gate
+/// by the run's starter (`gate_decider_is_starter`). Called in the creation transaction, so a
+/// run never exists without its starter when the caller named one.
+pub async fn set_run_started_by_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+    started_by: Uuid,
+) -> Result<(), RunStoreError> {
+    let updated: Option<Uuid> = sqlx::query_scalar(
+        "UPDATE run
+            SET started_by = $3, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+          RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .bind(started_by)
+    .fetch_optional(&mut *conn)
+    .await?;
+    if updated.is_none() {
+        return Err(RunStoreError::NotFound);
+    }
+    Ok(())
+}
+
 /// Record the external job reference a run's dispatched work returned (conveyor#2591 §5.3).
 ///
 /// Updates `run.external_ref` and `updated_at` when the tenant owns the run, without touching

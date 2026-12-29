@@ -77,6 +77,7 @@ migration file, and records the block's files here.
 | Lane branch | Reserved block | Migration files |
 |---|---|---|
 | `issue/3835-work-package-lineage-record` | `0332`–`0332` | `0332_wbs_dependency.sql` (`wbs_dependency`, the typed WBS-to-WBS dependency edge table for the work-package `needs` graph, conveyor#3835) |
+| `lane/c1-delivery-charter-workspace` | `0338`–`0338` | `0338_run_started_by.sql` (`run.started_by`, the run's starter so a run-scoped delivery gate refuses their decision, conveyor#4371 Batch B finding 3; reserved above Batch A's `0333`–`0337`) |
 
-Merged through `0331_tranche_reopen.sql`. The latest migration is `0332_wbs_dependency.sql`;
-the next free number is `0333`.
+Merged through `0331_tranche_reopen.sql`. The latest migration is `0338_run_started_by.sql`;
+the next free number is `0339`.

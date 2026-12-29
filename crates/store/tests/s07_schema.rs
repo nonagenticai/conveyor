@@ -405,12 +405,14 @@ async fn the_migration_ledger_is_gapless_apart_from_the_reserved_gaps() {
 /// green before and after it.
 const RESERVED_GAPS: [i64; 10] = [6, 84, 87, 217, 218, 219, 220, 221, 222, 262];
 
-/// Numbers held by another in-flight lane on this branch alone: none. Main's `0267`–`0272`
+/// Numbers held by another in-flight lane on this branch alone. Main's `0267`–`0272`
 /// (self-development, #3501, #3532 and #3538, plus the 0272 slot sync secret trigger) were kept
 /// and the architecture-buildout lane's block became `0280`–`0289` at the 2026-12-24 third
 /// merge; the lane's `0239`–`0266` and `0280`–`0289` are in the tree, so every number from 1 to
-/// 282 ships except the reserved gaps above.
-const IN_FLIGHT_GAPS: [i64; 0] = [];
+/// 282 ships except the reserved gaps above. `0333`–`0337` are Batch A's block
+/// (`origin/issue/4371-batch-a-fold`, reserved above `0332`); this lane reserved `0338` and the
+/// five Batch A files merge in beside it, so the gap is in-flight, not missing.
+const IN_FLIGHT_GAPS: [i64; 5] = [333, 334, 335, 336, 337];
 
 /// The highest version this test knows when it was written. A migration above it needs no edit
 /// here — but every known version below it must exist, so deleting the highest migration file

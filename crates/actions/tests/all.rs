@@ -52,6 +52,8 @@ mod approval_evidence;
 mod approval_policies;
 #[path = "approval_policy_truth.rs"]
 mod approval_policy_truth;
+#[path = "approval_run_starter.rs"]
+mod approval_run_starter;
 #[path = "approval_standalone.rs"]
 mod approval_standalone;
 #[path = "approval_window_decide.rs"]

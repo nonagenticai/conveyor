@@ -1282,6 +1282,10 @@ mod tests {
                 // conveyor#3835 (ADR 0043 / A4 gap `surface-wbs-dependency`): typed WBS-to-WBS
                 // `needs` dependency edges (0332_wbs_dependency.sql).
                 (332, "wbs dependency".to_owned()),
+                // ADR 0043 / status overview 2026-12-27 C1 (conveyor#4371 Batch B finding 3):
+                // `run.started_by` records the run's starter so a run-scoped delivery gate
+                // refuses that person's decision (0338_run_started_by.sql).
+                (338, "run started by".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
