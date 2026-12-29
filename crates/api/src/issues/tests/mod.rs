@@ -83,6 +83,7 @@ fn the_refresh_timeout_leaves_headroom_over_the_measured_sweep() {
 
 /// The walk's `/issues` page draws nothing until this read answers and has 20 s in all, so a
 /// reader holding a snapshot must get it with most of that budget left.
+// @verify=WISSUES.1 — a reader with an older snapshot is answered within five seconds.
 #[test]
 fn a_warm_reader_is_served_well_inside_the_page_budget() {
     assert!(
