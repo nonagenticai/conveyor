@@ -175,9 +175,15 @@ PY
 fi
 
 # 1. The installed pack's published gap register, when it carries one. The conformance audit
-#    that derived it was cut in conveyor#4369; the published conformance.json stands in.
+#    that derived it from the snapshot was cut in conveyor#4369, so the published register
+#    stands in: fetch-design-pack.sh carries docs/evidence/conformance-gap-register.json from
+#    the pack ref and its rule:subject keys are what generate-standards suppresses covered
+#    findings against. conformance.json is only a fixture fallback (it carries the live gap
+#    summary, not the per-subject register the artefact coverage needs).
 gaps_args=()
-if [ -f "$pack/data/conformance.json" ]; then
+if [ -f "docs/evidence/conformance-gap-register.json" ]; then
+  gaps_args=(--gaps "docs/evidence/conformance-gap-register.json")
+elif [ -f "$pack/data/conformance.json" ]; then
   gaps_args=(--gaps "$pack/data/conformance.json")
 fi
 

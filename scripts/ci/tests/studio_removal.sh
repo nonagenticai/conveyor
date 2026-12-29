@@ -57,12 +57,23 @@ studio1() {
     if [ -e "docs/design/scripts/$p" ]; then fail "deleted studio script still present: docs/design/scripts/$p"; fi
     if [ ! -e "$ARCHIVE_ROOT/docs/design/scripts/$p" ]; then fail "archived studio script absent: $ARCHIVE_ROOT/docs/design/scripts/$p"; fi
   done
-  for p in docs/design/legacy \
-    docs/design/docs/evidence/2026-11-28-p31-yield.html \
+  if [ -e docs/design/legacy ]; then
+    fail "deleted studio asset still present: docs/design/legacy"
+  fi
+  if [ ! -e "$ARCHIVE_ROOT/docs/design/legacy" ]; then
+    fail "archived studio asset absent: $ARCHIVE_ROOT/docs/design/legacy"
+  fi
+  # docs/design/docs is a gitignored build output that the pinned design-pack snapshot
+  # re-materialises (its manifest still lists the pre-cut rendered pages). The four pages were
+  # tracked in the index before the cut, so assert their removal from the tracked tree, not the
+  # filesystem, and that their archive copies exist.
+  for p in docs/design/docs/evidence/2026-11-28-p31-yield.html \
     docs/design/docs/evidence/S18-loop-0096cc0da.html \
     docs/design/docs/evidence/walk-ui0.html \
     docs/design/docs/plans/inception/GEMBA-WALK/13-change-request-004-fui0-transfer-ceilings.html; do
-    if [ -e "$p" ]; then fail "deleted studio asset still present: $p"; fi
+    if git ls-files --error-unmatch "$p" >/dev/null 2>&1; then
+      fail "deleted studio asset is still tracked: $p"
+    fi
     if [ ! -e "$ARCHIVE_ROOT/$p" ]; then fail "archived studio asset absent: $ARCHIVE_ROOT/$p"; fi
   done
   [ -s "$ARCHIVE_ROOT/README.md" ] || fail "archive README is missing: $ARCHIVE_ROOT/README.md"

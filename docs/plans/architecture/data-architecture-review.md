@@ -30,9 +30,11 @@ at the 2026-12-15 baseline; the counts in this section and §2.1 are the merged-
 evidence paths cited by this re-measurement: `docs/design/architecture/data-entities.json`,
 `docs/design/architecture/data-architecture.md`, `docs/design/architecture/data-governance.json`,
 `docs/design/architecture/master-data.json`, `docs/design/architecture/data-lineage-gaps.json`,
-`docs/design/architecture/diagrams/er-canonical.mmd`, `docs/design/architecture.js`,
+`docs/design/architecture/diagrams/er-canonical.mmd`,
 `scripts/check-data-architecture.py`, `scripts/build-coverage.py`,
-`scripts/ci/tests/data_architecture_review.sh`.
+`scripts/ci/tests/data_architecture_review.sh`. The studio bundle measured here as
+docs/design/architecture.js was archived to `archive/ci-theatre/docs/design/architecture.js`
+in #4366.
 `docs/design/data/coverage.json` is a gitignored build output (`.gitignore` ignores
 `/docs/design/data/*` except `actions.json`), regenerated and verified by
 `python3 scripts/build-coverage.py --check`, not a missing committed snapshot.
@@ -305,7 +307,7 @@ In this unit (U0):
 - `docs/plans/architecture/future-state.md` §4: the target data domain adds the governance, lineage, master-data and metadata layers and links this review and the roadmap.
 - `docs/plans/architecture/programme-architecture.md` §6: the data layer states the full-scope ownership, the seven data principles and the data-management capabilities.
 - `docs/design/architecture/data-architecture.md` §8, §11, §12: links to this review and the roadmap; §8 names the bounded ledger joins and the roadmap; §11 names strata, MinIO and the served record; the tenancy paragraph names all thirteen global tables.
-- `docs/design/architecture.js`: four diagrams are registered (this review's full-scope and lineage diagrams, the roadmap's maturity and master/metadata diagrams); its embedded canonical ERD is regenerated from the catalogue.
+- the studio bundle measured here as docs/design/architecture.js was archived to `archive/ci-theatre/docs/design/architecture.js` in #4366; the canonical ERD (`docs/design/architecture/diagrams/er-canonical.mmd`) is regenerated from the catalogue, and the four diagrams remain registered in `docs/design/architecture/`.
 - `docs/plans/00-INDEX.md`: entry for this review and the roadmap.
 - `scripts/ci/tests/data_architecture_review.sh` and its line in `scripts/ci/design-pack.sh`: the static gate for this review, the roadmap, the four diagrams and the corrected documents.
 
