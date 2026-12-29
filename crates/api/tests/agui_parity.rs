@@ -1,3 +1,4 @@
+// @verify=AGUI.3.1 — one_completed_turn_serializes_to_the_golden_frames
 //! S10 §5.6/§7: the AG-UI serializer's golden frames.
 //!
 //! The fixtures are checked in as inline golden JSON — the slice's "golden frames" — so a change to

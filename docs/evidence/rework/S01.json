@@ -137,28 +137,19 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S01 (P1), std-safe-epic-s01:S01 (P1), seed_live_drift:S01 (P1)",
+      "detail": "2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S01 (P1), std-safe-epic-s01:S01 (P1)",
       "id": "S01-rework",
       "kind": "snapshot",
       "result": "fail",
       "severity": "P0"
     },
     {
-      "check": null,
-      "description": "the gate is discharged by behavioural evidence",
-      "detail": "the gate is discharged by no behavioural check (a scenario run keyed by @verify id, a live-probe receipt for a live surface, CI evidence pinned to the merge SHA, or a content-bound test gate); declare evidence_class = \"document\" for a document-only deliverable",
-      "id": "not-behavioural",
-      "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": null,
-      "description": "a behavioural gate carries a scope_coverage check",
-      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-      "id": "scope-coverage-missing",
-      "kind": "manifest",
-      "result": "fail",
+      "check": "scope_coverage",
+      "description": "every S01 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source e3ec03e76dbc9e080670cb551493de7cbca8d807 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for S01.1, S01.2, S01.3",
+      "id": "S01-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -175,13 +166,11 @@
     "S01-decision-record (P0): exit 1: check-s01-decision-record: S01 is 'active', not closed through its one gate",
     "S01-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-6c3c-7fb7-827d-86d669c490fe: every value input is zero, 01a2b634-6c5b-7825-925c-69eb13607a7f: every value input is zero, 01a2b634-6c75-7d4d-9e2a-02f95fa86e66: every value input is zero, 01a2b634-6c8f-7923-a1ee-a478e9a0bcaa: every value input is zero, 01a2b634-6caa-700f-ad51-dd7eda7e9589: every value input is zero, 01a2b634-6cc2-7fcf-9ccd-aeb8997830c6: every value input is zero, 01a2b634-6cdc-738a-bf66-ac9eb2bfd18c: every value input is zero, 01a2b634-6cf4-7cee-aa88-43fd0dbd3d00: every value input is zero, 01a2b634-6d0e-719e-81e6-9feaeded4d89: every value input is zero",
     "S01-artefact-standard (P1): 3 mandatory artefact package(s) open: project_in_unauthorised_tranche:S01, std-safe-epic-s01:S01, std-pmp-project-registers-s01:S01",
-    "S01-rework (P0): 3 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S01 (P1), std-safe-epic-s01:S01 (P1), seed_live_drift:S01 (P1)",
-    "not-behavioural (P0): the gate is discharged by no behavioural check (a scenario run keyed by @verify id, a live-probe receipt for a live surface, CI evidence pinned to the merge SHA, or a content-bound test gate); declare evidence_class = \"document\" for a document-only deliverable",
-    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "S01-rework (P0): 2 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S01 (P1), std-safe-epic-s01:S01 (P1)",
     "gate (P0): the gate check 'S01-decision-record' did not pass; the gate check 'S01-wsjf' did not pass; the gate check 'S01-artefact-standard' did not pass; the gate check 'S01-rework' did not pass"
   ],
   "gate": "The decision record states what is observable and marks the rest not recoverable; the project re-closes through the one gate.",
-  "generated_at": "2026-12-28T06:50:36.550206+00:00",
+  "generated_at": "2026-12-29T02:40:12.825232+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S01.toml",
   "name": "UI spike \u2014 Leptos CSR vs Leptos SSR",

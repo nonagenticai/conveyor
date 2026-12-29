@@ -4,6 +4,10 @@
 
 import { el, clear } from "../dom.js";
 import { ProblemError, problemLine } from "../api/problem.js";
+import { detailUnavailable, notGranted } from "./unavailable.js";
+
+/** The way back from a detail. */
+const BACK = { href: "/portfolio", text: "← All programmes" };
 
 /**
  * @typedef {{id: string, name: string, status: string, owner_user_id: string|null,
@@ -31,14 +35,7 @@ async function detail(ctx, id) {
 
   // #1049: the detail read is gated like its list.
   if (!ctx.hasAction("programmes.get")) {
-    section.append(
-      el("p", { class: "eyebrow" }, el("a", { href: "/portfolio", text: "← All programmes" })),
-      el("div", { class: "panel" },
-        el("h2", { text: "Not yet live" }),
-        el("p", { class: "field-hint", text: "programmes.get is not in this principal's manifest" }),
-      ),
-    );
-    return { element: section, title: "Programme" };
+    return detailUnavailable(section, { back: BACK, title: "Programme", reason: notGranted("programmes.get") });
   }
   section.append(
     el("p", { class: "eyebrow", text: "Portfolio" },
@@ -82,9 +79,7 @@ async function detail(ctx, id) {
     }
     return { element: section, title: programme.name };
   } catch (error) {
-    clear(section);
-    section.append(problem(ctx.shell, error));
-    return { element: section, title: "Portfolio" };
+    return detailUnavailable(section, { back: BACK, title: "Programme", reason: ctx.shell.problemPanel(error) });
   }
 }
 

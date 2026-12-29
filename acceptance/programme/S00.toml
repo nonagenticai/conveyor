@@ -1,8 +1,9 @@
 [project]
 key = "S00"
 name = "Usage inventory → parity/parity.yaml"
+evidence_class = "behavioural"
 gate = "The A–D artefacts, the closure review and the declared outputs exist; the project re-closes through the one gate."
-gate_checks = ["S00-project", "S00-baseline", "S00-charter", "S00-closure-outputs", "S00-contract", "S00-review", "S00-closure-gate", "S00-waivers", "S00-pi-cadence", "S00-wsjf", "S00-demo-credits", "S00-product", "S00-artefact-standard", "S00-rework", "S00-parity-gate"]
+gate_checks = ["S00-project", "S00-baseline", "S00-charter", "S00-closure-outputs", "S00-contract", "S00-review", "S00-closure-gate", "S00-waivers", "S00-pi-cadence", "S00-wsjf", "S00-demo-credits", "S00-product", "S00-artefact-standard", "S00-rework", "S00-scope-coverage", "S00-parity-gate"]
 [[check]]
 id = "S00-project"
 check = "project"
@@ -104,3 +105,145 @@ kind = "command"
 severity = "P0"
 description = "the named checks discharge the declared gate clause by clause: the A–D artefacts, the closure review and the declared outputs exist; the project re-closes through the one gate"
 command = "python3 -I scripts/check-s00-parity-gate.py"
+
+[[check]]
+id = "S00-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every S00 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# ── S00's behavioural scenarios ──────────────────────────────────────────────────────────
+#
+# Each [[scenario]] command is the offline proof harness for the named committed proof
+# (scripts/ci/tests/s00_acceptance_proof.sh <id>): a committed offline check that runs and
+# must exit 0 with its success marker, or a committed audit unittest run by its test method.
+
+[[scenario]]
+id = "S00.1"
+surface = "code"
+description = "the declared gate is discharged by an executable clause-bound check (one positive and twelve refusal fixtures)"
+command = "bash scripts/ci/tests/s00_acceptance_proof.sh S00.1"
+
+[[scenario]]
+id = "S00.2"
+surface = "code"
+description = "every S00 output names its real gate, commit, owner and existing page"
+command = "bash scripts/ci/tests/s00_acceptance_proof.sh S00.2"
+
+[[scenario]]
+id = "S00.3"
+surface = "code"
+description = "the signed parity contract validates over parity/parity.yaml and its native acceptance map"
+command = "bash scripts/ci/tests/s00_acceptance_proof.sh S00.3"
+
+# ── the scope map: S00's requirements and declared outputs ───────────────────────────────
+
+[[scope]]
+kind = "requirement"
+id = "CON-06"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-13"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "01a1ff39-8c90-73f2-b53c-6f51d8a8ebbb"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "87578246-38bc-53a5-a607-b05456c1a636"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:project-brief"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:evidence"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:inception-analysis"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:architecture-analysis"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:architecture-design"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:architecture-artifact"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:statement-of-architecture-work"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:delivery-contract"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:compliance-review"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:project-wbs"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:project-baseline"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:project-registers"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:change-control"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:user-stories"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:acceptance-criteria"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:definition-of-ready"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:definition-of-done"
+scenarios = ["S00.1", "S00.2", "S00.3"]
+
+[[scope]]
+kind = "output"
+id = "S00:closure-review"
+scenarios = ["S00.1", "S00.2", "S00.3"]

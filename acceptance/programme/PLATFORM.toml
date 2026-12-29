@@ -1,8 +1,9 @@
 [project]
 key = "PLATFORM"
 name = "CI, runners and platform"
+evidence_class = "behavioural"
 gate = "The standing platform row carries an approved charter and a baseline; it does not close."
-gate_checks = ["PLATFORM-project", "PLATFORM-baseline", "PLATFORM-charter", "PLATFORM-pi-cadence", "PLATFORM-wsjf", "PLATFORM-demo-credits", "PLATFORM-product", "PLATFORM-artefact-standard", "PLATFORM-rework", "PLATFORM-standing-gate"]
+gate_checks = ["PLATFORM-project", "PLATFORM-baseline", "PLATFORM-charter", "PLATFORM-pi-cadence", "PLATFORM-wsjf", "PLATFORM-demo-credits", "PLATFORM-product", "PLATFORM-artefact-standard", "PLATFORM-rework", "PLATFORM-scope-coverage", "PLATFORM-standing-gate"]
 [[check]]
 id = "PLATFORM-project"
 check = "project"
@@ -69,6 +70,12 @@ check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
 
+[[check]]
+id = "PLATFORM-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every PLATFORM baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
 # PLATFORM-standing-gate — the project's declared gate discharged by executable evidence:
 #   * "The standing platform row carries an approved charter and a baseline" — the snapshot
 #     carries the approved governed charter asset PLATFORM-CHARTER, three approved project
@@ -93,3 +100,185 @@ kind = "command"
 severity = "P0"
 description = "the declared PLATFORM gate is discharged by executed offline CI platform checks (all exit 0), the snapshot's approved charter asset and approved baselines, seven sha256-pinned non-ignored charter/baseline/reopen tests, and the live row held open"
 command = "python3 -I scripts/check-platform-standing-gate.py --self-test"
+
+# ── PLATFORM's behavioural scenarios (close plan B2 / manifest backfill) ───────────────────
+#
+# The three prior ids the A3 plan records for PLATFORM (PLATFORM.1, PLATFORM.2, PLATFORM.3) are
+# the meta/audit checks of scripts/ci/tests/test_audit_platform.py (manifest discharges the gate,
+# closure-output provenance, live-status truth) — properties of the acceptance tooling, not of
+# the standing row's delivered behaviour. By the recorded decision for T0 (#4299, P2.1) and the
+# ARCH-* backfill, a behavioural gate declares only the project's own executable scenarios. The
+# scenarios below are re-authored from the standing gate's named Rust tests (the same tests
+# scripts/check-platform-standing-gate.py binds clause by clause and pins in
+# docs/evidence/rework/PLATFORM/test-pins.json). Each command runs
+# scripts/ci/tests/platform_acceptance_proof.sh <id>, which asserts the named Rust test is
+# defined and not #[ignore]d; the Rust proof itself runs in preflight.yml / ci-public.
+
+[[scenario]]
+id = "PLATFORM.1"
+surface = "code"
+description = "an existing project is chartered, approved by a distinct principal and baselined (crates/actions/tests/rework_path.rs::an_existing_project_is_chartered_then_baselined)"
+command = "bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.1"
+
+[[scenario]]
+id = "PLATFORM.2"
+surface = "code"
+description = "an approved baseline is frozen and does not move when rows change (crates/actions/tests/plan_spine.rs::a_baseline_does_not_move_when_rows_change)"
+command = "bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.2"
+
+[[scenario]]
+id = "PLATFORM.3"
+surface = "code"
+description = "a project baseline change cannot self-approve (crates/actions/tests/plan_spine.rs::a_project_baseline_change_cannot_self_approve)"
+command = "bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.3"
+
+[[scenario]]
+id = "PLATFORM.4"
+surface = "code"
+description = "a rework verdict reopens a closed project exactly once (crates/actions/tests/rework_path.rs::a_rework_verdict_reopens_a_closed_project_exactly_once)"
+command = "bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.4"
+
+[[scenario]]
+id = "PLATFORM.5"
+surface = "code"
+description = "a closed project without the rework verdict is refused (crates/actions/tests/rework_path.rs::a_closed_project_without_the_rework_verdict_is_refused)"
+command = "bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.5"
+
+[[scenario]]
+id = "PLATFORM.6"
+surface = "code"
+description = "an archived project is not reopenable (crates/actions/tests/rework_path.rs::an_archived_project_is_not_reopenable)"
+command = "bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.6"
+
+[[scenario]]
+id = "PLATFORM.7"
+surface = "code"
+description = "reopening a project requires a reason and a decision reference (crates/actions/tests/rework_path.rs::the_reason_and_decision_reference_are_required)"
+command = "bash scripts/ci/tests/platform_acceptance_proof.sh PLATFORM.7"
+
+# ── the scope map: PLATFORM's requirements, declared outputs and scope-baseline outputs ────
+
+[[scope]]
+kind = "requirement"
+id = "CON-07"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "requirement"
+id = "CON-08"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "a77922f9-fd0a-5f5f-b9c7-2b3cff59f6ef"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "01a1fdd8-cdf3-7108-aac5-0cec790e988d"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "01a1fdd8-ce5c-70c8-87be-2dd12bf61cb0"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "01a1fdd8-cedd-74c2-bad5-a22aa9918c87"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "01a1fdd8-cf24-737d-a364-b0bdc88eac00"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:project-brief"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:evidence"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:inception-analysis"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:architecture-analysis"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:architecture-design"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:architecture-artifact"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:statement-of-architecture-work"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:delivery-contract"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:compliance-review"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:project-wbs"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:project-baseline"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:project-registers"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:change-control"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:user-stories"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:acceptance-criteria"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:definition-of-ready"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:definition-of-done"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]
+
+[[scope]]
+kind = "output"
+id = "PLATFORM:closure-review"
+scenarios = ["PLATFORM.1", "PLATFORM.2", "PLATFORM.3", "PLATFORM.4", "PLATFORM.5", "PLATFORM.6", "PLATFORM.7"]

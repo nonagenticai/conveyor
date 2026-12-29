@@ -611,6 +611,7 @@ async fn the_repository_gate_set_round_trips_and_absent_is_explicit() {
 async fn the_implementing_project_cannot_set_or_decide_its_gate_set() {
     let pg = support::Pg::fresh().await;
     let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::seed_board_template(&pg, alice.tenant).await;
     let reviewer = support::reviewer_id(&pg).await;
     let implementer = coder(&pg, alice.tenant).await;
     let binding = service_binding(&pg).await;

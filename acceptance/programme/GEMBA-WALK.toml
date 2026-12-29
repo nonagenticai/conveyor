@@ -134,217 +134,304 @@ severity = "P0"
 description = "every clause of the declared gate maps to named existing walk checks and tests: four-state Playwright specs per destination, reachable and schema-rendered census actions, write flows with Idempotency-Key/If-Match, the parity instrument with no expired exemption, accessibility budgets, and the building map's home room for every census route"
 command = '''python3 -I scripts/check-gemba-walk-gate.py --check'''
 
-# ── GEMBA-WALK's behavioural scenarios (GEMBA-WALK.1–3) ─────────────────────────────────────
+# ── GEMBA-WALK's behavioural scenarios (close plan B2 / manifest backfill) ──────────────────
 #
-# Each scenario runs the one named audit test method in scripts/ci/tests/test_audit_gemba_walk.py
-# at HEAD. The audit test carries the @verify tag, drives the real artefact and exercises a
-# passing and a refusing fixture.
+# The A3 plan records the three acceptance ids GEMBA-WALK.1-GEMBA-WALK.3 (the audit unittest in
+# scripts/ci/tests/test_audit_gemba_walk.py). They are re-authored here under the project's own
+# GEMBAWALK.<n> ids together with the walk's offline proofs: the audit unittests, the walk
+# coverage instrument, the walk-gate decision matrix, the motivation harness, the gate clause
+# instrument, and the named Rust tests of the walk-world and walk-game crates (asserted defined
+# and not #[ignore]d; the Rust proofs run in preflight.yml / ci-public).
+# Each command runs scripts/ci/tests/gemba_walk_acceptance_proof.sh <id>, which executes the
+# named committed offline proof and prints `ok: <id>` only when it passed.
+# Not bound: GEMBA-WALK-walk-grounding (scripts/ci/tests/walk_grounding.sh) fails at HEAD — the
+# frozen census carries actions (development_projects.pr_open, development_projects.pr_merge,
+# wbs.cards_backfill) the served-spec lock does not; the check stays declared and red.
 
 [[scenario]]
-id = "GEMBA-WALK.1"
+id = "GEMBAWALK.1"
 surface = "code"
-description = "the declared gate is discharged by an executable capability check (scripts/ci/tests/test_audit_gemba_walk.py::GembaWalkAcceptance.test_declared_gate_is_discharged_by_an_executable_capability_check)"
-command = "python3 -I scripts/ci/tests/test_audit_gemba_walk.py GembaWalkAcceptance.test_declared_gate_is_discharged_by_an_executable_capability_check"
+description = "the declared gate is discharged by an executable capability check (test_audit_gemba_walk.py GembaWalkAcceptance)"
+command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.1"
 
 [[scenario]]
-id = "GEMBA-WALK.2"
+id = "GEMBAWALK.2"
 surface = "code"
-description = "every closure output names its recorded gate and commit (scripts/ci/tests/test_audit_gemba_walk.py::GembaWalkAcceptance.test_every_closure_output_names_its_recorded_gate_and_commit)"
-command = "python3 -I scripts/ci/tests/test_audit_gemba_walk.py GembaWalkAcceptance.test_every_closure_output_names_its_recorded_gate_and_commit"
+description = "every closure output names its recorded gate and commit (test_audit_gemba_walk.py GembaWalkAcceptance)"
+command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.2"
 
 [[scenario]]
-id = "GEMBA-WALK.3"
+id = "GEMBAWALK.3"
 surface = "code"
-description = "the live status is closed only when P1 and P2 pass (scripts/ci/tests/test_audit_gemba_walk.py::GembaWalkAcceptance.test_live_status_is_closed_only_when_p1_and_p2_pass)"
-command = "python3 -I scripts/ci/tests/test_audit_gemba_walk.py GembaWalkAcceptance.test_live_status_is_closed_only_when_p1_and_p2_pass"
+description = "the live status is closed only when P1 and P2 pass (test_audit_gemba_walk.py GembaWalkAcceptance)"
+command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.3"
 
-# ── the scope map: the project's requirements, benefit, baseline deliverables and outputs ───
+[[scenario]]
+id = "GEMBAWALK.4"
+surface = "code"
+description = "the walk coverage instrument, the frozen census and the claims integrity gate pass (walk_coverage.sh)"
+command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.4"
+
+[[scenario]]
+id = "GEMBAWALK.5"
+surface = "code"
+description = "the walk-gate decision names the census and never vetoes the suite (walk_gate_decision.sh)"
+command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.5"
+
+[[scenario]]
+id = "GEMBAWALK.6"
+surface = "code"
+description = "the motivation skill edges and the recorded operator proof pass (gemba_walk_motivation.sh)"
+command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.6"
+
+[[scenario]]
+id = "GEMBAWALK.7"
+surface = "code"
+description = "the six gate clauses map to 55 named existing checks and tests (the gate script self-test)"
+command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.7"
+
+[[scenario]]
+id = "GEMBAWALK.8"
+surface = "code"
+description = "the content-bound gate evidence covers all 55 named checks and tests (check-gemba-walk-gate.py --check)"
+command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.8"
+
+[[scenario]]
+id = "GEMBAWALK.9"
+surface = "code"
+description = "the nine-floor building is consistent (crates/walk-world/tests/nine_floor.rs::building_is_consistent)"
+command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.9"
+
+[[scenario]]
+id = "GEMBAWALK.10"
+surface = "code"
+description = "stairs connect only adjacent floors (crates/walk-world/tests/nine_floor.rs::stairs_connect_only_adjacent_floors)"
+command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.10"
+
+[[scenario]]
+id = "GEMBAWALK.11"
+surface = "code"
+description = "the walk-world replay is deterministic (crates/walk-world/tests/replay.rs::replay_is_deterministic)"
+command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.11"
+
+[[scenario]]
+id = "GEMBAWALK.12"
+surface = "code"
+description = "fixed ticks follow elapsed time (crates/walk-world/tests/clock.rs::fixed_ticks_follow_elapsed_time)"
+command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.12"
+
+[[scenario]]
+id = "GEMBAWALK.13"
+surface = "code"
+description = "the wasm boundary JSON round trip matches native (crates/walk-world/tests/wasm_boundary.rs::wasm_json_roundtrip_matches_native)"
+command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.13"
+
+[[scenario]]
+id = "GEMBAWALK.14"
+surface = "code"
+description = "the game stairs follow canonical links and swept landings (crates/walk-game/tests/fixed_traversal.rs::game_stairs_follow_canonical_links_and_swept_landings)"
+command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.14"
+
+[[scenario]]
+id = "GEMBAWALK.15"
+surface = "code"
+description = "every look asset matches its committed hash (crates/walk-game/tests/look_assets.rs::every_output_matches_its_committed_hash)"
+command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.15"
+
+[[scenario]]
+id = "GEMBAWALK.16"
+surface = "code"
+description = "a destructive command requires approval (crates/walk-world/tests/command.rs::destructive_requires_approval)"
+command = "bash scripts/ci/tests/gemba_walk_acceptance_proof.sh GEMBAWALK.16"
+
+# ── the scope map: GEMBA-WALK's requirements, declared outputs, benefit and baseline nodes ──
 
 [[scope]]
 kind = "requirement"
 id = "RQ-01"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "requirement"
 id = "RQ-05"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "requirement"
 id = "RQ-11"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "requirement"
 id = "RQ-16"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "benefit"
 id = "B8-LIVE-GEMBA"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
-
-# the 14 WBS deliverables in the approved, frozen scope baseline
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "01a21bf7-39d4-7ba7-b937-a160b74c1308"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "01a21bf7-4fd0-7a63-93cf-1e51974faa95"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "01a21bf7-56b1-70f2-9a07-882790325225"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "01a21bf7-5de0-7f01-a6b4-20c3321851cc"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "01a21bf7-64ef-78aa-b20a-a74ba8636f9f"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "01a21bf7-6be7-7d54-bb8b-65d43cfeb117"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "01a21bf7-7314-7160-883f-0d234d0749f2"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "01a21bf7-7a28-72a7-a42e-8d63e1d6c1bb"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "01a21bf7-8178-7a3b-9c39-2fe7b43b2de6"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "01a21bf7-88ea-73b4-884c-b5990740879f"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "01a21bf7-8fdb-7240-aa6d-38057e030a41"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "01a21bf7-973b-710c-a6d1-9118ad8137eb"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "01a21bf7-9e42-7215-87f6-4ca01c681c84"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "01a21bf7-a565-7651-9e56-a7e97f517338"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
-# the 18 declared outputs of the plan (a3-remediation-plan.json GEMBA-WALK declared_outputs)
+[[scope]]
+kind = "output"
+id = "1b02d77e-6cd5-5d5d-928d-f231cb228fc9"
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:project-brief"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:evidence"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:inception-analysis"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:architecture-analysis"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:architecture-design"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:architecture-artifact"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:statement-of-architecture-work"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:delivery-contract"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:compliance-review"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:project-wbs"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:project-baseline"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:project-registers"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:change-control"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:user-stories"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:acceptance-criteria"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:definition-of-ready"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:definition-of-done"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]
 
 [[scope]]
 kind = "output"
 id = "GEMBA-WALK:closure-review"
-scenarios = ["GEMBA-WALK.1", "GEMBA-WALK.2", "GEMBA-WALK.3"]
+scenarios = ["GEMBAWALK.1", "GEMBAWALK.2", "GEMBAWALK.3", "GEMBAWALK.4", "GEMBAWALK.5", "GEMBAWALK.6", "GEMBAWALK.7", "GEMBAWALK.8", "GEMBAWALK.9", "GEMBAWALK.10", "GEMBAWALK.11", "GEMBAWALK.12", "GEMBAWALK.13", "GEMBAWALK.14", "GEMBAWALK.15", "GEMBAWALK.16"]

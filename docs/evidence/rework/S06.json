@@ -167,8 +167,8 @@
         },
         "source_files": {},
         "test_files": {
-          "apps/server/tests/delivery_retry.rs": "sha256:1a28ad744892754a76ef869dd4cf33b9d2b26dc14eab2f383f6b541ece25ef61",
-          "apps/server/tests/run_retry.rs": "sha256:d23a297ff50f9b5708c32eac461ba9e066b8104a3e0ead83fe9d6ad690810081",
+          "apps/server/tests/delivery_retry.rs": "sha256:0314c488a8390bdf616b285afee27f5c5d04f6172af575625a0dda586e6b41f3",
+          "apps/server/tests/run_retry.rs": "sha256:2224a64725484c6db1ebe65593c42befd79cc9b1c9b97a838fe4a91fe121786d",
           "crates/actions/tests/board_satellites.rs": "sha256:a7070c0e9eb26d72c81c30abd909e72c100c496e2936ef74521d7acffc87f344",
           "crates/api/tests/approval_dual.rs": "sha256:5d6f3f540ac737882b43653c9f1799077cbaf3fd1553de1b5d3666bbd524527d",
           "crates/api/tests/channel_inbound.rs": "sha256:4fba3bc7209d7f6eab181e43ffe10eaeca9a6c61c418a65006c2bf123e197616",
@@ -226,7 +226,7 @@
     "gate (P0): the gate check 'S06-wsjf' did not pass; the gate check 'S06-artefact-standard' did not pass; the gate check 'S06-rework' did not pass"
   ],
   "gate": "S06's gate is the golden card-type\u00d7list path, dual-control approval and retry.",
-  "generated_at": "2026-12-28T06:50:52.604290+00:00",
+  "generated_at": "2026-12-28T18:52:58.615838+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S06.toml",
   "name": "Control plane \u2014 claims, runs, approvals, andon, comms and notifications",
