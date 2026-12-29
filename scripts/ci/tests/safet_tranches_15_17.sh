@@ -108,10 +108,11 @@ FORBIDDEN_GAP_RULES = {
     "backlog_refinement_missing",
     "retro_lesson_missing",
 }
-# The accepted P0 set at the 2026-12-27 re-baseline snapshot (bundle ecc8e6052034): the 31
-# conformance-baseline P0 entries (tranche_exit_unmet and tranche_review_without_authorisation)
-# plus the 39 std-pmp-* P0 findings the re-baseline puts in scope through tranche 8
-# (change-control and project-baseline evidence for the projects reassigned into tranches 0-8).
+# The accepted P0 set at the 2026-12-27 re-baseline snapshot (bundle ecc8e6052034): the 39
+# std-pmp-* P0 findings the re-baseline puts in scope through tranche 8 (change-control and
+# project-baseline evidence for the projects reassigned into tranches 0-8). The former 31
+# conformance-baseline P0 entries (16 tranche_exit_unmet + 15 tranche_review_without_authorisation)
+# are cleared by the R4-voided / retired-successor review exemption in the audit (#4524).
 P0_ALLOWED = {
     "std-pmp-change-control-a1:A1",
     "std-pmp-change-control-asset:ASSET",
@@ -152,37 +153,6 @@ P0_ALLOWED = {
     "std-pmp-project-baseline-m7:M7",
     "std-pmp-project-baseline-m8:M8",
     "std-pmp-project-baseline-w1:W1",
-    "tranche_exit_unmet:tranche-0",
-    "tranche_exit_unmet:tranche-1",
-    "tranche_exit_unmet:tranche-10",
-    "tranche_exit_unmet:tranche-11",
-    "tranche_exit_unmet:tranche-12",
-    "tranche_exit_unmet:tranche-13",
-    "tranche_exit_unmet:tranche-14",
-    "tranche_exit_unmet:tranche-16",
-    "tranche_exit_unmet:tranche-2",
-    "tranche_exit_unmet:tranche-3",
-    "tranche_exit_unmet:tranche-4",
-    "tranche_exit_unmet:tranche-5",
-    "tranche_exit_unmet:tranche-6",
-    "tranche_exit_unmet:tranche-7",
-    "tranche_exit_unmet:tranche-8",
-    "tranche_exit_unmet:tranche-9",
-    "tranche_review_without_authorisation:tranche-0",
-    "tranche_review_without_authorisation:tranche-1",
-    "tranche_review_without_authorisation:tranche-10",
-    "tranche_review_without_authorisation:tranche-11",
-    "tranche_review_without_authorisation:tranche-12",
-    "tranche_review_without_authorisation:tranche-14",
-    "tranche_review_without_authorisation:tranche-16",
-    "tranche_review_without_authorisation:tranche-2",
-    "tranche_review_without_authorisation:tranche-3",
-    "tranche_review_without_authorisation:tranche-4",
-    "tranche_review_without_authorisation:tranche-5",
-    "tranche_review_without_authorisation:tranche-6",
-    "tranche_review_without_authorisation:tranche-7",
-    "tranche_review_without_authorisation:tranche-8",
-    "tranche_review_without_authorisation:tranche-9",
 }
 
 

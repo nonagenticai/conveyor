@@ -40,9 +40,11 @@ try:
     sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
     import issue_contract as issue_contract_rules  # noqa: E402
     import sequencing as sequencing_rules  # noqa: E402
+    import tranche_reviews as tranche_review_rules  # noqa: E402
 except ImportError:  # pragma: no cover — standalone fixture copies
     issue_contract_rules = None  # type: ignore[assignment]
     sequencing_rules = None  # type: ignore[assignment]
+    tranche_review_rules = None  # type: ignore[assignment]
 
 # The ADR register's only source grammar lives in `scripts/seed-adr-register.py`: the SPEC_V2
 # D## tables, the D reference regex and the agent-platform exclusions. The audit imports that
@@ -1921,6 +1923,14 @@ class Audit:
                 continue
             number = tranche.get("number")
             next_tranche = self.data.tranche_by_number.get((number or 0) + 1)
+            # Reviews voided by the 2026-12-25 R4 decision (kept as history) and reviews whose
+            # successor tranche is retired cannot authorise anything; they are not findings.
+            if tranche_review_rules is not None and tranche_review_rules.review_exempt(
+                number,
+                review.get("reviewed_at"),
+                next_tranche.get("state") if isinstance(next_tranche, dict) else None,
+            ):
+                continue
             subject = f"tranche {number} review"
             if next_tranche is None:
                 self.add(
@@ -1986,6 +1996,17 @@ class Audit:
             if tranche is None:
                 continue  # tranche_review_without_authorisation names the unregistered tranche
             number = tranche.get("number")
+            next_tranche = (
+                self.data.tranche_by_number.get(number + 1) if isinstance(number, int) else None
+            )
+            # Same exemption as tranche_authorisation: an R4-voided review or a review whose
+            # successor tranche is retired does not bind the exit gate.
+            if tranche_review_rules is not None and tranche_review_rules.review_exempt(
+                number,
+                review.get("reviewed_at"),
+                next_tranche.get("state") if isinstance(next_tranche, dict) else None,
+            ):
+                continue
             if number is None or number in seen:
                 continue
             seen.add(number)
@@ -4921,6 +4942,41 @@ def self_test() -> None:
 
     expect_absent(terminal_close, "tranche_review_without_authorisation")
     expect_absent(terminal_close, "project_in_unauthorised_tranche")
+
+    # 2026-12-25 remediation R4: the reconstructed reviews recorded 2026-12-21 for tranches 0–13
+    # are void as closure/authorisation evidence and kept as history, and a continue whose
+    # successor tranche is retired cannot authorise it. Neither binds the authorisation rule or
+    # the exit gate; a non-voided continue dated after 2026-12-21 whose successor is planned
+    # still fires both.
+    def voided_r4_continue_review(data: Dataset) -> None:
+        next_tranche = data.tranche_by_number[1]
+        next_tranche["state"] = "planned"
+        next_tranche["authorisation_review_id"] = None
+        data.reviews[0]["reviewed_at"] = "2026-12-21T07:56:54Z"
+        data.evidence_dir = Path(tempfile.mkdtemp(prefix="conformance-voided-r4-"))
+
+    expect_absent(voided_r4_continue_review, "tranche_review_without_authorisation")
+    expect_absent(voided_r4_continue_review, "tranche_exit_unmet")
+
+    def retired_successor_continue_review(data: Dataset) -> None:
+        next_tranche = data.tranche_by_number[1]
+        next_tranche["state"] = "retired"
+        next_tranche["authorisation_review_id"] = None
+        data.reviews[0]["reviewed_at"] = "2026-12-15T10:53:46Z"
+        data.evidence_dir = Path(tempfile.mkdtemp(prefix="conformance-retired-successor-"))
+
+    expect_absent(retired_successor_continue_review, "tranche_review_without_authorisation")
+    expect_absent(retired_successor_continue_review, "tranche_exit_unmet")
+
+    def planned_successor_continue_review(data: Dataset) -> None:
+        next_tranche = data.tranche_by_number[1]
+        next_tranche["state"] = "planned"
+        next_tranche["authorisation_review_id"] = None
+        data.reviews[0]["reviewed_at"] = "2026-12-22T00:00:00Z"
+        data.evidence_dir = Path(tempfile.mkdtemp(prefix="conformance-planned-successor-"))
+
+    expect(planned_successor_continue_review, "tranche_review_without_authorisation", "P0")
+    expect(planned_successor_continue_review, "tranche_exit_unmet", "P0")
 
     # 2026-12-25 remediation U3.2: sequencing conformance rules (SEQCONF.1–SEQCONF.11).
     for rule, severity in (

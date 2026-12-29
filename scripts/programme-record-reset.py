@@ -50,6 +50,9 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+import tranche_reviews  # noqa: E402  (one R4 void predicate: shared with the conformance audit)
+
 HARNESS = ROOT / "scripts" / "programme-record.py"
 DEFAULT_PROGRAMME = "01a1d039-0d24-7d16-ae52-4841e96ccfac"
 REOPEN_ACTION = "tranches.reopen"
@@ -415,13 +418,14 @@ def build_plan(snap: dict[str, Any], keep_keys: tuple[str, ...]) -> dict[str, An
     probe_rows = [row for row in non_programme if row["probe"]]
 
     # the reconstructed reviews (R4): tranches 0–13 recorded 2026-12-21, kept as history
+    # (the predicate is shared with the conformance audit through scripts/ci/tranche_reviews.py)
     reviews_void = []
     for review in msp.get("tranche_reviews") or []:
         if not isinstance(review, dict):
             continue
         number = tranche_number.get(review.get("tranche_id"))
         recorded = str(review.get("reviewed_at") or "")
-        if isinstance(number, int) and number <= 13 and recorded.startswith("2026-12-21"):
+        if tranche_reviews.voided_by_reset_r4(number, recorded):
             reviews_void.append(
                 {
                     "id": review.get("id"),
