@@ -1399,33 +1399,44 @@ mod tests {
     /// a redacted deep copy, including the payload hash, while carrying no private text.
     #[test]
     fn the_wrapper_equals_a_redacted_copy() {
+        // The shared private-refs fixture carries the private-looking text, so this source file
+        // keeps no literal reference of its own.
+        let fixtures: Vec<Value> =
+            serde_json::from_str(include_str!("../../../scripts/fixtures/private-refs.json"))
+                .expect("the shared private-refs fixture is valid JSON");
+        let private: Vec<String> = fixtures
+            .iter()
+            .map(|case| case["input"].as_str().expect("input").to_owned())
+            .collect();
+        let email = "alice@example.com".to_owned();
+        let token = format!("ghp_{}", "C".repeat(30));
+
         let mut data = empty_data();
         data.programme = json!({
             "projects": [{
                 "key": "DEMO",
-                "name": "Contact alice@example.com",
-                "note": "token ghp_abcdefghijklmnopqrstuvwxyz0123456789 at 10.20.30.40",
-                "path": "/Users/georgedev/secret/project",
-                "host": "api.internal",
+                "name": format!("Contact {email}"),
+                "note": format!("token {token}"),
+                "cases": private,
             }],
             "issue_registry": {
                 "schema": "issue-registry/v1",
                 "provenance": {"tenant": "tenant", "source": "github:nonagenticai/conveyor", "sha256": "abc"},
                 "issues": [
-                    {"number": 1, "title": "fix strato-server deploy on hp2", "state": "OPEN", "labels": [], "url": "https://example.test/issues/1"},
-                    {"number": 2, "title": "email bob@example.com about ts.net", "state": "CLOSED", "labels": [{"name": "feedback"}], "url": "https://example.test/issues/2"}
+                    {"number": 1, "title": "fix the deploy", "state": "OPEN", "labels": [], "url": "https://example.test/issues/1"},
+                    {"number": 2, "title": format!("email {email}"), "state": "CLOSED", "labels": [{"name": "feedback"}], "url": "https://example.test/issues/2"}
                 ]
             }
         });
         data.work = json!({
-            "cards": [{"name": "Bearer abcdefghijklmnopqrstuvwxyz0123456789", "body": "see https://api.internal/path"}]
+            "cards": [{"name": format!("Bearer {token}"), "body": format!("see {email}")}]
         });
         data.artefacts = json!({
-            "documents": [{"title": "Use sk-abcdefghijklmnopqrstuvwxyz0123456789", "updated_at": "2026-12-29T00:00:00Z"}]
+            "documents": [{"title": format!("Use {token}"), "updated_at": "2026-12-29T00:00:00Z"}]
         });
-        let rework = json!({"schema": "conveyor-rework/v1", "note": "owner mini1 said so"});
+        let rework = json!({"schema": "conveyor-rework/v1", "note": format!("owner said {token}")});
         let register =
-            json!({"schema": "output-register/v1", "gaps": [{"title": "ping admin@example.com"}]});
+            json!({"schema": "output-register/v1", "gaps": [{"title": format!("ping {email}")}]});
         let header = SnapshotHeader {
             tenant: "tenant",
             feedback_url: "https://example.test/feedback",
@@ -1484,21 +1495,15 @@ mod tests {
             Some(expected_hash.as_str()),
             "the payload hash is the redacted payload's hash"
         );
-        for private in [
-            "alice@example.com",
-            "bob@example.com",
-            "admin@example.com",
-            "ghp_abcdefghijklmnopqrstuvwxyz0123456789",
-            "sk-abcdefghijklmnopqrstuvwxyz0123456789",
-            "10.20.30.40",
-            "/Users/georgedev",
-            "api.internal",
-            "strato-server",
-            "ts.net",
-            "hp2",
-            "mini1",
-        ] {
-            assert!(!js.contains(private), "the wrapper leaks {private}");
+        assert!(!js.contains(&email), "the wrapper leaks the email");
+        assert!(!js.contains(&token), "the wrapper leaks the token");
+        for case in &private {
+            assert!(!js.contains(case), "the wrapper leaks {case}");
         }
+        assert!(js.contains("***@redacted"), "the email is visibly masked");
+        assert!(
+            js.contains("[redacted-token]"),
+            "the token is visibly masked"
+        );
     }
 }
