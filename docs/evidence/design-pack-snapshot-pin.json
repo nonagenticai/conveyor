@@ -1,7 +1,7 @@
 {
   "schema": "design-pack-snapshot-pin/v1",
-  "bundle_commit": "54c833bcda1990ed66fd509c574f65453d78bbae",
-  "bundle_manifest_sha256": "00052fbee4646334a55160655ffac714d9c1085418e885967516066d52a77ea1",
+  "bundle_commit": "e579cd625571f065556ba61bdef36b21d3b45721",
+  "bundle_manifest_sha256": "c93a1051079a932a1a2d0535dc95abe31021e967a2a8ceb0f765ef89b40334d5",
   "bundle_ref": "refs/heads/design-pack-data",
   "generated_at": "2026-12-29T07:24:36.496369+00:00",
   "outputs": 2281,

@@ -142,7 +142,7 @@
     {
       "check": "scope_coverage",
       "description": "every T8 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "2 baseline item(s) map to 12 @verify scenario(s); 12 passing keyed scenario run(s) at source e722ae01b1beb48f261fdef890ae911988cb5b09 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for svc-24.1, svc-24.2, svc-24.3, svc-24.4, svc-41.1, svc-41.2, svc-41.3, svc-41.4, svc-42.1, svc-42.2, svc-42.3, svc-42.4",
+      "detail": "2 baseline item(s) map to 12 @verify scenario(s); 12 passing keyed scenario run(s) at source 9b11c795519efebab3eabc8a7d29b53411a9dff8 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for svc-24.1, svc-24.2, svc-24.3, svc-24.4, svc-41.1, svc-41.2, svc-41.3, svc-41.4, svc-42.1, svc-42.2, svc-42.3, svc-42.4",
       "id": "T8-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -372,7 +372,7 @@
     "gate (P0): the gate check 'T8-wsjf' did not pass; the gate check 'T8-artefact-standard' did not pass; the gate check 'T8-rework' did not pass"
   ],
   "gate": "a lesson with one evidence ref is refused; two independent refs + review promotes a source draft; a bad run never becomes doctrine",
-  "generated_at": "2026-12-29T08:12:02.791287+00:00",
+  "generated_at": "2026-12-29T10:17:37.263937+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T8.toml",
   "name": "Organisational memory",

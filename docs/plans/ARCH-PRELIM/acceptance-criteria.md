@@ -80,5 +80,9 @@ outputs (project-brief … closure-review) all map to scenarios ARCHPRELIM.1–4
   exit 0 (committed receipt).
 - Receipt: `docs/evidence/rework/ARCH-PRELIM/scenario-runs.json` — 4/4 `passed`, `exit: 0`
   (its `recorded_at`, `source_sha` and `snapshot.git_sha` are the receipt's own fields).
-- `python3 scripts/verify-project.py --project ARCH-PRELIM --snapshot <snap>/data` — not run in
-  this session; the twelve gate checks above are not recorded in the scenario receipt.
+- `python3 scripts/verify-project.py --project ARCH-PRELIM --snapshot <snap>/data` — the re-probed
+  receipt `docs/evidence/rework/ARCH-PRELIM.json` at snapshot `5271e6eaa0…` records 14 checks:
+  9 pass (project, baseline, contract, review, waivers, pi-cadence, wsjf, demo-credits,
+  scope-coverage) and 5 fail on the programme-wide standards-audit packages (product,
+  artefact-standard 24, rework 9, gate, closed-on-red). The project is closed (2026-12-29,
+  version 6, `measured_status: built`).

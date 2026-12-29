@@ -102,7 +102,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "19 baseline item(s) map to 6 @verify scenario(s); 6 passing keyed scenario run(s) at source e722ae01b1beb48f261fdef890ae911988cb5b09 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5, ARCHMODEL.6",
+      "detail": "19 baseline item(s) map to 6 @verify scenario(s); 6 passing keyed scenario run(s) at source 9b11c795519efebab3eabc8a7d29b53411a9dff8 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5, ARCHMODEL.6",
       "id": "ARCH-MODEL-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -135,7 +135,7 @@
     "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "the programme Motivation/Strategy model core validates structurally, its published mirror binds by content hash, strategy sets and campaigns join the programme by tenant-composite keys, and benefits.trace reads the motivation-to-benefit path",
-  "generated_at": "2026-12-29T08:07:07.757533+00:00",
+  "generated_at": "2026-12-29T10:13:02.470993+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-MODEL.toml",
   "name": "ARCH-MODEL \u2014 Motivation & Strategy model core and trace",

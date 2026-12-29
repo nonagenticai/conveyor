@@ -1,0 +1,30 @@
+{
+ "acceptance": [
+  {
+   "id": "ARCHPRINCIPLES.1",
+   "text": "scenario ARCHPRINCIPLES.1 passes at the merge commit"
+  },
+  {
+   "id": "ARCHPRINCIPLES.2",
+   "text": "scenario ARCHPRINCIPLES.2 passes at the merge commit"
+  },
+  {
+   "id": "ARCHPRINCIPLES.3",
+   "text": "scenario ARCHPRINCIPLES.3 passes at the merge commit"
+  },
+  {
+   "id": "ARCHPRINCIPLES.4",
+   "text": "scenario ARCHPRINCIPLES.4 passes at the merge commit"
+  }
+ ],
+ "body": "The ARCH-PRINCIPLES T0 delivery: the behavioural acceptance scenarios ARCHPRINCIPLES.1, ARCHPRINCIPLES.2, ARCHPRINCIPLES.3, ARCHPRINCIPLES.4 pass through acceptance/programme/ARCH-PRINCIPLES.toml, the 18 declared outputs are committed under docs/plans/ARCH-PRINCIPLES/, and the work packages are accepted at the merge commit of PR #4338.",
+ "business_value": 8,
+ "change_id": "01a2c08e-6d9c-7a3e-9573-46358f567a4f",
+ "job_size": 5,
+ "kind": "deliverable",
+ "parent_id": "01a29284-23ea-73f0-97d5-99ac2b445fc8",
+ "project_id": "01a29282-42d1-725f-b781-b520b50b6b6b",
+ "risk_reduction": 5,
+ "time_criticality": 6,
+ "title": "ARCH-PRINCIPLES T0 delivery \u2014 the T0 work packages delivered and validated (PR #4338)"
+}

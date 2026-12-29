@@ -123,8 +123,8 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-29T07:58:21Z",
-  "source_sha": "e722ae01b1beb48f261fdef890ae911988cb5b09",
+  "recorded_at": "2026-12-29T10:12:29Z",
+  "source_sha": "9b11c795519efebab3eabc8a7d29b53411a9dff8",
   "scenario_files": {
     "acceptance/programme/CONTENT.toml": "sha256:5e699f26ee10609ad765400bbb25042b7fdf7912709a9c6588444c7f3ba66102",
     "scripts/ci/check-content-plan.py": "sha256:6535ff561c2c8df21e4d7a1894d4ae713933f9ba986690c845d420d3331186eb",

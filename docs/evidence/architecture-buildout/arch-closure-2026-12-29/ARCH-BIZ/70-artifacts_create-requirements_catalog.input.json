@@ -1,0 +1,29 @@
+{
+ "artifact_kind": "catalog",
+ "artifact_type_id": "01a1f2c1-1421-7aa2-9f15-39948d9a84ab",
+ "entries": [
+  {
+   "axis_a": "RQ-02",
+   "axis_b": "",
+   "position": 0,
+   "value": {
+    "capabilities": [
+     "C-02"
+    ],
+    "name": "Typed ADM artefacts and phase gates (D63)",
+    "objectives": [
+     "GO-01",
+     "GO-09"
+    ],
+    "project": "ARCH-BIZ",
+    "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md \u00a74.3"
+   }
+  }
+ ],
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "purpose": "The requirements the ARCH-BIZ project traces, from the A2 trace matrix.",
+ "scope": "ARCH-BIZ: RQ-02",
+ "title": "ARCH-BIZ \u2014 Requirements Catalog (traced requirements)"
+}

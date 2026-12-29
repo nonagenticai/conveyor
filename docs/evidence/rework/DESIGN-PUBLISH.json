@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): work_package_missing:DESIGN-PUBLISH (P1)",
+      "detail": "3 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c136-8ecd-7acc-a916-30c7611f0976:DESIGN-PUBLISH (P1), std-delivery-work-package-spec-01a2c136-a0d2-7125-b5c7-9f278ad36ecc:DESIGN-PUBLISH (P1), work_package_dor_unmet:DESIGN-PUBLISH (P1)",
       "id": "DESIGN-PUBLISH-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -201,13 +201,13 @@
   "failures": [
     "manifest-status (P0): the manifest declares an active project but gates on DESIGN-PUBLISH-closure-outputs, DESIGN-PUBLISH-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks",
     "DESIGN-PUBLISH-wsjf (P0): WBS nodes without WSJF inputs: 01a2b632-32f2-743c-8ae7-c6ea95ef6240: every value input is zero, 01a2b632-3310-7ad5-8861-38b22cb39b98: every value input is zero, 01a2b632-332e-7b47-81d3-e7c143533ab0: every value input is zero, 01a2b632-334c-7f7a-bdb1-97e2a4f76cb5: every value input is zero, 01a2b632-3366-702c-b462-c6142472382c: every value input is zero, 01a2b632-337f-74a0-a367-b03332f70184: every value input is zero, 01a2b632-3398-7b59-bccf-fecb787bd709: every value input is zero, 01a2b632-33b2-7383-8905-379b295082cd: every value input is zero, 01a2b632-33cb-7ab6-bd68-40cd56d3ef57: every value input is zero",
-    "DESIGN-PUBLISH-rework (P0): 1 unresolved P0/P1 package(s): work_package_missing:DESIGN-PUBLISH (P1)",
+    "DESIGN-PUBLISH-rework (P0): 3 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c136-8ecd-7acc-a916-30c7611f0976:DESIGN-PUBLISH (P1), std-delivery-work-package-spec-01a2c136-a0d2-7125-b5c7-9f278ad36ecc:DESIGN-PUBLISH (P1), work_package_dor_unmet:DESIGN-PUBLISH (P1)",
     "DESIGN-PUBLISH-capability-gate (P0): exit 1: check-design-publish-gate: docs/design/scripts/check-data.cjs failed: check-data: 2 failure(s)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'DESIGN-PUBLISH-wsjf' did not pass; the gate check 'DESIGN-PUBLISH-rework' did not pass; the gate check 'DESIGN-PUBLISH-capability-gate' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-29T08:07:45.078112+00:00",
+  "generated_at": "2026-12-29T10:13:27.111833+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/DESIGN-PUBLISH.toml",
   "name": "Publish the SPEC_V2 studio design pack, live",

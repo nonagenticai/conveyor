@@ -1,0 +1,156 @@
+{
+ "change_id": "01a2c08e-5055-7fdd-8f73-eb5eb350ed6a",
+ "evidence": {
+  "evidence": {
+   "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+   "pr_number": 4338,
+   "scenarios": {
+    "ARCHBIZ.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.6": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "WALK-BROWSER.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    }
+   }
+  },
+  "schema": "work_package_acceptance/v1",
+  "status": "accepted",
+  "work_package_id": "01a29285-63db-7537-923e-1a3f220f19c7"
+ },
+ "id": "01a29285-63db-7537-923e-1a3f220f19c7",
+ "status": "accepted"
+}

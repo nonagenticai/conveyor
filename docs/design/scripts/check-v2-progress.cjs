@@ -473,7 +473,7 @@ const OUTPUT_LINK = /^docs\/output-[A-Za-z0-9_-]+\.html$/;
     );
     check(
       progressTruth.mismatch === String(!truthLedgerMatches) &&
-        progressTruth.text.includes("0 of 54 work packages proven") &&
+        progressTruth.text.includes("0 of 66 work packages proven") &&
         (truthLedgerMatches || progressTruth.text.includes("HISTORICAL")),
       "Progress discloses the ledger/snapshot match state at runtime: " +
         JSON.stringify({

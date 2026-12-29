@@ -1,0 +1,222 @@
+{
+ "acceptance": [
+  {
+   "criterion": "One `benefits.trace` read returns the outcome\u2192goal\u2192driver\u2192principle\u2192capability\u2192value-stream\u2192campaign path for a benefit profile, resolves `benefit_link` text references to capability and model rows or reports them `unlinked`, and reports derived campaign lead counts without storing anything.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3160 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU5.1, CU5.2, CU5.3, CU5.4, CU5.5) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3160.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3160\nGoal: One `benefits.trace` read returns the outcome\u2192goal\u2192driver\u2192principle\u2192capability\u2192value-stream\u2192campaign path for a benefit profile, resolves `benefit_link` text references to capability and model rows or reports them `unlinked`, and reports derived campaign lead counts without storing anything.\nUnit: C-U5 \u00b7 Wave: 3 \u00b7 Project: ARCH-MODEL \u00b7 Milestone: M2\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CU5.1 \u2014 bash scripts/ci/tests/arch_benefits_trace.sh CU5.1\n- @verify=CU5.2 \u2014 bash scripts/ci/tests/arch_benefits_trace.sh CU5.2\n- @verify=CU5.3 \u2014 bash scripts/ci/tests/arch_benefits_trace.sh CU5.3\n- @verify=CU5.4 \u2014 bash scripts/ci/tests/arch_benefits_trace.sh CU5.4\n- @verify=CU5.5 \u2014 bash scripts/ci/tests/arch_benefits_trace.sh CU5.5\nDependencies (from issue contract):\n- blocked-by #3148: C-U2 \u2014 `trace_link` must admit the `model_element`, `benefit_profile`, `capability`, `value_stream`, `campaign` and `strategy_set` ends for the path to be writable (`02 \u00a76` C-U5 depends C-U2; `03 \u00a74.4`)\n- blocked-by #3159: C-U4 \u2014 the `0226` campaign/strategy_set anchors and the campaign joins supply the campaign/strategy-set path and lead counts (`02 \u00a76` C-U5 depends C-U4; `UNITS.md` \u00a71)\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3117: carries R-12 (AP-04 frozen fixture instrument) and the database-is-the-truth refactor; no ordering",
+ "business_value": 8,
+ "card_id": "01a29284-c16e-7067-aac3-dcd3969dcf2f",
+ "created_at": "2026-12-20T08:16:29.007060Z",
+ "evidence": {
+  "evidence": {
+   "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+   "pr_number": 4338,
+   "scenarios": {
+    "ARCHBIZ.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.6": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "WALK-BROWSER.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    }
+   }
+  },
+  "schema": "work_package_acceptance/v1",
+  "status": "accepted",
+  "work_package_id": "01a29286-111d-79d1-ac9c-b85a11a7746c"
+ },
+ "id": "01a29286-111d-79d1-ac9c-b85a11a7746c",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3148",
+    "relation": "blocked-by",
+    "why": "C-U2 \u2014 `trace_link` must admit the `model_element`, `benefit_profile`, `capability`, `value_stream`, `campaign` and `strategy_set` ends for the path to be writable (`02 \u00a76` C-U5 depends C-U2; `03 \u00a74.4`)"
+   },
+   {
+    "issue": "#3159",
+    "relation": "blocked-by",
+    "why": "C-U4 \u2014 the `0226` campaign/strategy_set anchors and the campaign joins supply the campaign/strategy-set path and lead counts (`02 \u00a76` C-U5 depends C-U4; `UNITS.md` \u00a71)"
+   },
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   },
+   {
+    "issue": "#3117",
+    "relation": "related",
+    "why": "carries R-12 (AP-04 frozen fixture instrument) and the database-is-the-truth refactor; no ordering"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3160",
+  "issues": [
+   "#3160"
+  ],
+  "milestone": "M2",
+  "primary_issue": "#3160",
+  "project_key": "ARCH-MODEL",
+  "unit": "C-U5",
+  "verify_scenarios": [
+   "CU5.1",
+   "CU5.2",
+   "CU5.3",
+   "CU5.4",
+   "CU5.5"
+  ],
+  "wave": 3,
+  "wp_code": "P4.M2.2"
+ },
+ "parent_id": "01a29284-aefa-78ec-bf45-0937b4422a88",
+ "position": 2.0,
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "risk_reduction": 5,
+ "status": "accepted",
+ "time_criticality": 6,
+ "title": "P4.M2.2 \u2014 C-U5 benefits.trace read and benefit_link text-ref resolution (#3160)",
+ "updated_at": "2026-12-29T07:04:29.015016Z",
+ "version": 3,
+ "wsjf": 3.8
+}
+---ERR---

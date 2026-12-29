@@ -29,7 +29,7 @@
 # @verify=RECON.17 the snapshot-refresh residual is recorded resolved with its bundle and evidence pack
 # @verify=RECON.18 the superseding T14 closure review is published and read back: 16 published / 1 draft (`youtube`) toolkits, 438 rows / 324 zero-use, Open items None.
 # @verify=RECON.19 the T14 and T15 content-bound receipts pass `--check`; project:T14/T15 are honestly UNPROVEN on the tightened behavioural proof rule; a stale receipt and a falsely PROVEN verdict are refused
-# @verify=RECON.20 the live-record snapshot pin (#4400 bundle 54c833bcda, 2,281 outputs, 5271e6eaa0), claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T16/T14/T15 and T1/T2/T20 honestly UNPROVEN on the U3.3 behavioural proof rule and T12 UNPROVEN
+# @verify=RECON.20 the live-record snapshot pin (#4400 bundle e579cd6255, 2,281 outputs, 5271e6eaa0), claims, study figures, page §5, progress dossier, shortcut register and count/date pins agree; T16/T14/T15 and T1/T2/T20 honestly UNPROVEN on the U3.3 behavioural proof rule and T12 UNPROVEN
 #
 # Usage: bash scripts/ci/tests/closure_record_reconciliation.sh [RECON.1 .. RECON.20]
 set -uo pipefail
@@ -1105,9 +1105,9 @@ def check_recon19():
     )
 
 
-POST_RESET_BUNDLE_COMMIT = "54c833bcda1990ed66fd509c574f65453d78bbae"
+POST_RESET_BUNDLE_COMMIT = "e579cd625571f065556ba61bdef36b21d3b45721"
 POST_RESET_BUNDLE_MANIFEST_SHA256 = (
-    "00052fbee4646334a55160655ffac714d9c1085418e885967516066d52a77ea1"
+    "c93a1051079a932a1a2d0535dc95abe31021e967a2a8ceb0f765ef89b40334d5"
 )
 POST_RESET_GENERATED_AT = "2026-12-29T07:24:36.496369+00:00"
 POST_RESET_OUTPUTS = 2281

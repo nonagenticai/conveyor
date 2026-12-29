@@ -172,7 +172,7 @@ silent fork.
 ## 5. The buildout under its own capability — measured 2026-12-29
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from the installed design-pack-data bundle **54c833bcda** (`docs/design/data/snapshot.js`) of the
+from the installed design-pack-data bundle **e579cd6255** (`docs/design/data/snapshot.js`) of the
 live programme at **2026-12-29** (the snapshot generated stamp is 2026-12-29T07:24:36.496369+00:00 and its git
 sha is `5271e6eaa0`; the bundle manifest carries generated_at 2026-12-29T07:24:36.496369+00:00 /
 git_sha `5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5`, migration **332** `wbs dependency`, tenant
@@ -266,7 +266,7 @@ unset 8→**9**); projects without a live contract 29→**30** (the live-only
 tranches 16 closed / 2 authorised → **14 planned / 4 retired**; benefit profiles, measurements,
 registers, iterations, dependencies and plan bindings unchanged, committed in
 `docs/evidence/study-snapshot-2026-12-28/figures.json`.
-**On 2026-12-29 the bundle 54c833bcda** re-measured the live record after the T0 architecture
+**On 2026-12-29 the bundle e579cd6255** re-measured the live record after the T0 architecture
 work packages (#4338), the ADR register seed (`adr-0043` approved, `adr-0044` draft, migration
 332 `wbs dependency`), the Tranche 0 authorisation (2026-12-29T06:45Z) and the closure of the five
 `ARCH-*` projects (2026-12-29T07:24Z): documents 2,261→**2,281** (the five `ARCH-*` closure packs
@@ -278,7 +278,7 @@ without one 104→**102**); projects 0 closed / 79 active → **5 closed / 74 ac
 `ARCH-DATA`, `ARCH-MODEL`, `ARCH-PRELIM`, `ARCH-PRINCIPLES` closed); projects with a live contract
 54→**58**, without one 30→**26** (drops the same four); register rows: risks 156→**161** (146
 open), issues 137→**142** (101 open), assumptions 118→**123** (57 open), dependencies 112→**117**
-(79 open), changes 69→**74** (61 approved), benefits 129 unchanged; tranches 14 planned / 4
+(79 open), changes 69→**75** (62 approved), benefits 129 unchanged; tranches 14 planned / 4
 retired → **1 authorised / 13 planned / 4 retired**; benefit profiles, measurements, streams,
 iterations, dependencies and plan bindings unchanged, committed in
 `docs/evidence/study-snapshot-2026-12-29/figures.json`.
@@ -315,7 +315,7 @@ iterations, dependencies and plan bindings unchanged, committed in
   181 compliance reviews cover 57 of the 159 live contracts, so **102 live contracts carry no compliance review** — the Phase-G gap the #526 rework lane tracks.
 - **The six-kind register is live**: 161 risks (146 open, 10 archived, 3 mitigated, 2 accepted), 142 issues
   (101 open, 21 accepted, 19 closed, 1 cancelled), 129 benefits, 123 assumptions, 117 dependencies
-  and 74 changes.
+  and 75 changes.
 - **Six plan kinds are live and approved** — the realization plan
   (`benefits_realization_plan_programme_definition`) and the five guide-paired plans
   (`information_plan_programme_definition`, `communications_plan_programme_definition`,
@@ -482,7 +482,7 @@ a benefits discipline is supposed to make visible.
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
 - `docs/evidence/study-snapshot-2026-12-29/` — the measured figures behind §5 on the 2026-12-29
-  record, bundle 54c833bcda (2,281 documents, 329 governed assets, 1 authorised / 13 planned / 4
+  record, bundle e579cd6255 (2,281 documents, 329 governed assets, 1 authorised / 13 planned / 4
   retired tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 75 seed / 84 live
   projects, 5 closed / 74 active), the command, the transport and the sha256 of the source
   projections.

@@ -101,6 +101,10 @@ bash scripts/ci/tests/t0_project_completion.sh || fail=1
 bash scripts/ci/tests/arch_manifest_coverage.sh || fail=1
 # the five ARCH-* closure packages (declared outputs + closure review + scenario-run receipts).
 bash scripts/ci/tests/arch_projects_closure_package.sh || fail=1
+# conveyor#4403: the five ARCH-* closure follow-up — the committed closure acts evidence, the
+# re-probed receipts, the refreshed claims, the re-recorded scenario-run receipts and the
+# closed closure packages.
+bash scripts/ci/tests/arch_closure_followup.sh || fail=1
 
 # conveyor#4328: the T9 closure batch — the T9/P0/T3/T1/T2 behavioural manifests, their
 # proof harnesses, the scenario-run receipts and the rebuilt claims ledger.

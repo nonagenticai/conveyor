@@ -44,8 +44,8 @@ subject (`boundary` in the draft contract body, `01a2b65a-bcfe-75d6-95a9-64e409e
 
 ## Governance
 
-- Live row: `01a29281-ea0a-765f-8ef6-2b5f0d015b7e`, key `ARCH-PRELIM`, status `active`, version 4,
-  tranche 0, track `architecture`, `measured_status: proposed` (`projects.get`, 2026-12-28).
+- Live row: `01a29281-ea0a-765f-8ef6-2b5f0d015b7e`, key `ARCH-PRELIM`, status `closed`, version 6,
+  tranche 0, track `architecture`, `measured_status: built` (`projects.get`, 2026-12-29).
 - Programme `01a1d039-0d24-7d16-ae52-4841e96ccfac`; portfolio `01a2377d-6a8b-7035-a6e1-2ffd1524c337`;
   owner `01a1cf1e-09dd-7580-99cc-de395f3e86cc`; repo `https://github.com/nonagenticai/conveyor`.
 - Plan of record: `docs/conveyor-strategy-architecture-2026-12-19/UNITS.md` (`meta.plan`); A3 plan
@@ -68,11 +68,11 @@ contract bodies.
 - Migrations are forward-only on Postgres 19; API routes are unversioned.
 - The plan's mandatory artefact set for preliminary / psa is the taxonomy's three rows named
   above (A3 plan; draft contract `01a2b65a-bcfe-75d6-95a9-64e409ee9872` body).
-- The live project row carries `meta.tranche: 0`; `measured_status` stays `proposed` until the A4
-  acceptance is recorded (`docs/plans/architecture/a4-owner-decision-request-2026-12-26.md`
-  front-matter: acceptance unsigned).
-- No approved baseline is recorded (`pm.get.baselines: []`; `baselines.list`: `items: []`) and no
-  architecture compliance review is recorded (`architecture.reviews_list`: `items: []`).
+- The live project row carries `meta.tranche: 0`; `measured_status` is `built` and the project
+  closed on 2026-12-29 (version 6).
+- The scope baseline is approved (`01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd`, snapshot frozen) and
+  the Phase-G compliance review `01a2bbb7-8237-7d5c-8594-82248cb1e536` (level consistent) is
+  recorded.
 
 ## Acceptance
 
@@ -81,24 +81,29 @@ scenarios ARCHPRELIM.1–4 and twelve gate checks (`ARCH-PRELIM-project`, `-base
 `-review`, `-waivers`, `-pi-cadence`, `-wsjf`, `-demo-credits`, `-product`, `-artefact-standard`,
 `-rework`, `-scope-coverage`). The receipt `docs/evidence/rework/ARCH-PRELIM/scenario-runs.json`
 records all four scenarios passed (exit 0) at snapshot
-`0233ef455da561b144e34d4ec137709d4d5d0cf8`, `source_sha`
-`843619a91a910b3b93a50eab876e2c3a9826dd12`.
+`5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5`, `source_sha`
+`1fe01dd21f3ef3e9c4af53e76908e5ffe1694d11`.
 
 ## Risks
 
 | Risk | Posture |
 |---|---|
-| No approved scope baseline | `baselines.list` and `pm.get.baselines` are empty; the `-baseline` check is unmet |
-| No Phase-G compliance review recorded | `architecture.reviews_list` is empty; the `-review` check is unmet |
-| WBS not accepted | all 17 live WBS nodes are `open`, WSJF inputs 0.0 |
-| Draft SoAW unapproved | `01a2b65a-bcfe-75d6-95a9-64e409ee9872` is `draft`, version 1 |
+| Scope baseline | closed 2026-12-29 — `01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd` approved, snapshot frozen |
+| Phase-G compliance review | closed 2026-12-29 — `01a2bbb7-8237-7d5c-8594-82248cb1e536` (consistent) |
+| WBS | closed 2026-12-29 — 6 work packages accepted; deliverable `01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9` accepted |
+| Draft SoAW | `01a2b65a-bcfe-75d6-95a9-64e409ee9872` remains a draft row; the four live contracts are the approved chain |
 | Governance charter live-pending | `docs/plans/architecture/preliminary/design-board-charter.md` is `prepared` (live-pending) |
+| Programme-wide standards-audit packages | open audit packages — product (1 open P0), artefact-standard (24), rework (9), gate, closed-on-red |
 
-## Not claimed and gaps
+## Closed state
 
-No baseline, review, charter asset, closure gate or acceptance of any work package is claimed.
-The 18 declared outputs are carried by this pack as drafts; live ids are cited only where the
-live record returned them. Open work-package anchors: #3871, #3872.
+The project closed on 2026-12-29 through the closure gate
+`01a2c0b2-0a47-725c-8c38-21c14ad281fe` (approved by the human approver) and `projects.close`
+approval `01a2c0b2-2eab-70d7-b53a-7236cce8060b`; status `closed`, version 6,
+`measured_status: built`. Work-package anchors #3871 and #3872 were discharged; 4 mandatory
+documents were published (project-brief `01a2c0a9-b427-7702-8082-368893b28867`, project-wbs
+`01a2c0a9-c9ef-760c-9bc1-07454692f3a0`, project-registers `01a2c0a9-de76-7357-a037-621922d168d5`,
+closure-review `01a2c0a9-f3ba-70f7-9130-4fce7a505ce2`).
 
 ## Links
 

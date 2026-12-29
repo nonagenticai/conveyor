@@ -102,7 +102,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "17 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source e722ae01b1beb48f261fdef890ae911988cb5b09 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for ARCHPRELIM.1, ARCHPRELIM.2, ARCHPRELIM.3, ARCHPRELIM.4",
+      "detail": "17 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 9b11c795519efebab3eabc8a7d29b53411a9dff8 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for ARCHPRELIM.1, ARCHPRELIM.2, ARCHPRELIM.3, ARCHPRELIM.4",
       "id": "ARCH-PRELIM-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -135,7 +135,7 @@
     "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "typed ADM artefacts are model-backed, the ADM phase gate requires the mandatory approved artefacts before a phase advances, a stale model-bound artefact is reported not-evidenced, and the governance baseline (charter, procedures, waiver calendar) is prepared",
-  "generated_at": "2026-12-29T08:07:08.394846+00:00",
+  "generated_at": "2026-12-29T10:13:02.640154+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-PRELIM.toml",
   "name": "ARCH-PRELIM \u2014 Preliminary foundations, governance & harness",

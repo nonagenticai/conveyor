@@ -14,20 +14,22 @@ plateau: definition
 # ARCH-BIZ — WBS, scope baseline, registers and change control
 
 This document satisfies the `project-wbs`, `project-baseline` and `project-registers` outputs of
-the A3 plan. It records the live WBS read back from the record on 2026-12-28 and asserts no
-approved baseline.
+the A3 plan. It records the live WBS and the closed state read back from the record on
+2026-12-29.
 
 ## 1. Status and authority
 
-- Live project: `development_projects` `01a29282-a9f9-7212-8798-0311e8be4fc7`, active, version 4,
-  tranche 0, ADM phase b, `measured_status` proposed.
+- Live project: `development_projects` `01a29282-a9f9-7212-8798-0311e8be4fc7`, closed, version 6,
+  tranche 0, ADM phase b, `measured_status` built.
 - Plan: `docs/conveyor-strategy-architecture-2026-12-19/UNITS.md`; re-baseline:
   `docs/plans/architecture/a3-remediation-plan.json` (`disposition: re-baselined`, tranche 17 → 0).
-- `pm.get` returns `baselines: []`, `charter_asset_id: null`, `gates: []`.
+- `pm.get` returns the approved baselines (scope `01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a`), the
+  charter asset `01a2bbb2-a707-7947-bf35-5502973ef2c1`, and the closure gate
+  `01a2c0b0-15e6-7b8d-b8fa-241c895d5405`.
 
 ## 2. WBS
 
-### 2.1 Live WBS (`wbs.list` — 18 nodes: 9 phase, 7 work_package, 2 milestone, all open)
+### 2.1 Live WBS (`wbs.list` — 18 nodes: 9 phase, 7 work_package, 2 milestone; 7 work packages accepted)
 
 | Node | Kind | Title | Issue / scenarios |
 |---|---|---|---|
@@ -45,8 +47,8 @@ Phases (9): `01a2b630-bd71-7b5b-bbfd-4d4195d1cd7d` preliminary; `01a2b630-bd8d-7
 `01a2b630-bda7-77d6-87b9-d88629ee72d9` b; `01a2b630-bdc1-7ba8-9fcc-ecc0589fae16` c;
 `01a2b630-bdda-7d15-8953-66ff3aa6aa46` d; `01a2b630-bdf3-7e23-bd30-e027729697f9` e;
 `01a2b630-be0d-7bf7-9ba8-31b5a36fa848` f; `01a2b630-be29-78a9-ae8b-4ffd567b05fb` g;
-`01a2b630-be42-7be3-a7ab-a383e349e59e` h. Every node's `status` is `open`; every acceptance
-criterion has `met: false`.
+`01a2b630-be42-7be3-a7ab-a383e349e59e` h. All 7 work packages were accepted on 2026-12-29 and
+the deliverable `01a2c09b-2c72-7256-8787-7b512dfe6311` is accepted.
 
 ### 2.2 A3 re-baseline WBS skeleton
 
@@ -59,20 +61,24 @@ criterion has `met: false`.
 
 ## 3. Baseline
 
-No baseline is approved on the live record: `baselines.list` returns 0 rows and `pm.get`
-`baselines` is []. The scope baseline draft: capability C-02, requirement RQ-02, mandatory
-artefact `business_capability_map`, 18 declared outputs, tranche 0. Approval table: WBS, scope,
-schedule and cost baselines all **not recorded** (no id, no approver, no date).
+The scope baseline is approved on the live record: `01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a`
+(schedule `01a2bbb3-2216-7086-b11d-a9407d33d2a3`, cost `01a2bbb3-4567-7de8-aecd-10f9d61191f4`,
+snapshot frozen), approved by `01a1e8a7-8b23-76a9-9114-aafb95f7a545`. The baseline: capability
+C-02, requirement RQ-02, mandatory artefact `business_capability_map`, 18 declared outputs,
+tranche 0. The closure change is `01a2c08d-f27c-7871-ac5f-66c5811291cf` (approved 2026-12-29).
 
 ## 4. Registers
 
-| ID | Risk | Owner | Mitigation |
+The closure chain created the four live registers (risk, issue, assumption, dependency) on
+2026-12-29; the risks below are resolved or recorded as audit packages.
+
+| ID | Risk | Owner | Status |
 |---|---|---|---|
-| R-ARCH-BIZ-1 | WSJF value inputs are zero on 9 WBS nodes (`ARCH-BIZ-wsjf` FAIL) | programme-manager | type the four WSJF inputs through the governed action |
-| R-ARCH-BIZ-2 | 8 mandatory artefact packages open (`ARCH-BIZ-artefact-standard` FAIL) | programme-architect | evidence the mandatory set through #3861/#3862 |
-| R-ARCH-BIZ-3 | 8 unresolved P0/P1 rework packages (`ARCH-BIZ-rework` FAIL) | programme-manager | resolve the seven `std-delivery-work-package-spec` packages and `mandatory_artefacts` |
-| R-ARCH-BIZ-4 | Scenario receipt stale against snapshot `3d38a377cf71` | programme-manager | refresh `scripts/ci/scenario_runs.py --project ARCH-BIZ` at the merge SHA |
-| R-ARCH-BIZ-5 | No approved scope baseline, contract or Phase-G review | programme-architect | #3861 then #3862 |
+| R-ARCH-BIZ-1 | WSJF value inputs zero on the WBS nodes | programme-manager | resolved — WSJF inputs typed on the WBS (18 updates); `ARCH-BIZ-wsjf` PASS |
+| R-ARCH-BIZ-2 | Mandatory artefact packages open (`ARCH-BIZ-artefact-standard` FAIL) | programme-architect | open audit package — 13 mandatory artefact packages open |
+| R-ARCH-BIZ-3 | Unresolved P0/P1 rework packages (`ARCH-BIZ-rework` FAIL) | programme-manager | open audit package — 10 unresolved P0/P1 packages |
+| R-ARCH-BIZ-4 | Scenario receipt stale against the snapshot | programme-manager | resolved — re-recorded at snapshot `5271e6eaa0…`, 4/4 passed |
+| R-ARCH-BIZ-5 | No approved scope baseline, contract or Phase-G review | programme-architect | resolved — baseline, contract and review approved |
 
 | ID | Assumption | If false |
 |---|---|---|

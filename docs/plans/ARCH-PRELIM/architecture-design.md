@@ -74,11 +74,16 @@ unbacked`, `contract_id: null`, and carry a published `document_id`. The ids and
   verdict is `preflight.yml`/CI.
 - Offline acceptance harnesses read committed source only; no network, no clock, no database.
 
-## Not claimed
+## Closed state (2026-12-29)
 
-No compliance review verdict, no approved baseline, no accepted WBS and no closure gate is
-claimed. The draft preliminary SoAW `01a2b65a-bcfe-75d6-95a9-64e409ee9872` (version 1, `draft`)
-is not approved. Open work-package anchors: #3871, #3872.
+The project closed on 2026-12-29: the Phase-G compliance review
+`01a2bbb7-8237-7d5c-8594-82248cb1e536` (level consistent) is recorded, the scope baseline
+`01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd` is approved (snapshot frozen), 6 work packages are
+accepted and the closure gate `01a2c0b2-0a47-725c-8c38-21c14ad281fe` is approved; status
+`closed`, version 6, `measured_status: built`. Work-package anchors #3871 and #3872 were
+discharged. The draft preliminary SoAW `01a2b65a-bcfe-75d6-95a9-64e409ee9872` (version 1,
+`draft`) remains a draft row. The re-probed receipt remains red on the programme-wide
+standards-audit packages (product, artefact-standard 24, rework 9, gate, closed-on-red).
 
 ## Links
 

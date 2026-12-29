@@ -1,0 +1,77 @@
+{
+ "artifact_kind": "catalog",
+ "artifact_type_id": "01a1f2c1-1406-747c-a7e8-b30353a58eaf",
+ "artifact_version": 1,
+ "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": "01a2bdce-d5a1-78f8-9833-0d2bd545c344",
+ "document_id": null,
+ "entries": [
+  {
+   "artifact_id": "01a2c0ab-2b56-7613-9510-545e17056ec1",
+   "axis_a": "GO-01",
+   "axis_b": "",
+   "id": "01a2c0ab-2b8b-7010-8ecb-d6c7fa0178f6",
+   "position": 0,
+   "value": {
+    "requirement_names": [
+     "Requirements Catalog types and trace links",
+     "Strategy claim evidence and person approval (M8)"
+    ],
+    "serves": [
+     "RQ-04",
+     "RQ-12"
+    ]
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0ab-2b56-7613-9510-545e17056ec1",
+   "axis_a": "GO-09",
+   "axis_b": "",
+   "id": "01a2c0ab-2ba4-7062-bb56-097d00e2b44d",
+   "position": 1,
+   "value": {
+    "requirement_names": [
+     "Requirements Catalog types and trace links",
+     "Strategy claim evidence and person approval (M8)"
+    ],
+    "serves": [
+     "RQ-04",
+     "RQ-12"
+    ]
+   },
+   "version": 1
+  }
+ ],
+ "id": "01a2c0ab-2b56-7613-9510-545e17056ec1",
+ "meta": {},
+ "model_binding": "unbacked",
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "purpose": "The objectives the ARCH-MODEL requirements serve, from the A2 trace matrix.",
+ "reviewed_at": null,
+ "reviewer_id": null,
+ "scope": "ARCH-MODEL: GO-01, GO-09",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "status": "draft",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "ARCH-MODEL \u2014 Drivers, Goals and Objectives",
+ "version": 1
+}
+---ERR---

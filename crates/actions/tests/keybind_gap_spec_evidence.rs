@@ -460,7 +460,7 @@ fn rwg_1_t0_t1_t2_t11_receipts_and_duplicates_retired() {
     // snapshot is honestly red: T1, T2 and T11 sit in planned tranches and their
     // artefact-standard and rework checks name project_in_unauthorised_tranche:<KEY>; T0's
     // tranche 0 was authorised on 2026-12-29, so its artefact-standard names the open
-    // std-pmp-project-registers-t0:T0 package and its rework names work_package_missing:T0.
+    // std-pmp-project-registers-t0:T0 package and its rework names work_package_dor_unmet:T0.
     // The gate aggregates them. T2's manifest also pins closed against the reopened active row.
     const POST_RESET_SHA: &str = "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5";
     for key in ["T0", "T1", "T2", "T11"] {
@@ -480,7 +480,7 @@ fn rwg_1_t0_t1_t2_t11_receipts_and_duplicates_retired() {
         let (artefact_gap, rework_gap) = if key == "T0" {
             (
                 "std-pmp-project-registers-t0:T0".to_string(),
-                "work_package_missing:T0".to_string(),
+                "work_package_dor_unmet:T0".to_string(),
             )
         } else {
             let gap = format!("project_in_unauthorised_tranche:{key}");

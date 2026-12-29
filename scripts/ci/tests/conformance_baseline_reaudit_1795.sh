@@ -40,7 +40,7 @@ ok = (
     b.get("version") == 1
     and b.get("standard") == "governance/conformance.json"
     and isinstance(entries, list)
-    and len(entries) == 451
+    and len(entries) == 459
     and accepted_ok
     and b.get("approver") == "the programme owner"
     and bool(b.get("accepted_by"))
@@ -66,7 +66,7 @@ for row in entries:
 sys.exit(0 if ok else 1)
 PY
   then
-    ok "R1795.P1 the accepted-gap baseline carries no closed T20 rows and 451 accepted live entries, with its acceptance metadata intact"
+    ok "R1795.P1 the accepted-gap baseline carries no closed T20 rows and 459 accepted live entries, with its acceptance metadata intact"
   else
     bad "R1795.P1 the accepted-gap baseline is missing metadata or carries a closed T20 row"
   fi

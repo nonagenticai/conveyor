@@ -1,0 +1,74 @@
+{
+ "acceptance": [
+  {
+   "criterion": "The Preliminary foundations have their Claude Code harness skills and consistent runtime agent-layer wiring: repo skills exist for maturity/Skills Framework assessment, RCDA, architecture Board operation, taxonomy/metadata and principles authoring, seeded grants name the Preliminary actions, and the role text and grants agree with a runtime escalation target.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3156 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (PREAG.1, PREAG.2) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3156.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3156\nGoal: The Preliminary foundations have their Claude Code harness skills and consistent runtime agent-layer wiring: repo skills exist for maturity/Skills Framework assessment, RCDA, architecture Board operation, taxonomy/metadata and principles authoring, seeded grants name the Preliminary actions, and the role text and grants agree with a runtime escalation target.\nUnit: PRELIM-HARNESS \u00b7 Wave: 1 \u00b7 Project: ARCH-PRELIM \u00b7 Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=PREAG.1 \u2014 bash scripts/ci/tests/preliminary_agent_roles.sh PREAG.1\n- @verify=PREAG.2 \u2014 bash scripts/ci/tests/preliminary_agent_roles.sh PREAG.2\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3112: delivered `rcda-practice.md` (PR #3128, head `062c9e1b78`) defines the RCDA practice the skill covers; no ordering\n- related #3113: delivered `preliminary-phase-assessment.md` \u00a72 and `architecture-skills-framework.md` \u00a75 (PR #3144, head `60baced132`) record these gaps; no ordering\n- related #3114: delivered `artifact-taxonomy-and-metadata.md` (PR #3129, head `3c3635066d`) defines the taxonomy/metadata skill scope; no ordering\n- related #3118: delivered `governance-baseline.md` (PR #3135, head `d5a2a66fa6`) defines the Board operation the skill covers; no ordering",
+ "business_value": 8,
+ "card_id": "01a29283-fd30-77fd-94bc-2d4234fdeab1",
+ "created_at": "2026-12-20T08:15:53.310755Z",
+ "evidence": [],
+ "id": "01a29285-859b-7762-948c-750832b070b1",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   },
+   {
+    "issue": "#3112",
+    "relation": "related",
+    "why": "delivered `rcda-practice.md` (PR #3128, head `062c9e1b78`) defines the RCDA practice the skill covers; no ordering"
+   },
+   {
+    "issue": "#3113",
+    "relation": "related",
+    "why": "delivered `preliminary-phase-assessment.md` \u00a72 and `architecture-skills-framework.md` \u00a75 (PR #3144, head `60baced132`) record these gaps; no ordering"
+   },
+   {
+    "issue": "#3114",
+    "relation": "related",
+    "why": "delivered `artifact-taxonomy-and-metadata.md` (PR #3129, head `3c3635066d`) defines the taxonomy/metadata skill scope; no ordering"
+   },
+   {
+    "issue": "#3118",
+    "relation": "related",
+    "why": "delivered `governance-baseline.md` (PR #3135, head `d5a2a66fa6`) defines the Board operation the skill covers; no ordering"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3156",
+  "issues": [
+   "#3156"
+  ],
+  "milestone": "M1",
+  "primary_issue": "#3156",
+  "project_key": "ARCH-PRELIM",
+  "unit": "PRELIM-HARNESS",
+  "verify_scenarios": [
+   "PREAG.1",
+   "PREAG.2"
+  ],
+  "wave": 1,
+  "wp_code": "P1.M1.4"
+ },
+ "parent_id": "01a29283-ca0b-77f4-bee7-ef687407ebb1",
+ "position": 4.0,
+ "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+ "risk_reduction": 5,
+ "status": "open",
+ "time_criticality": 6,
+ "title": "P1.M1.4 \u2014 give the Preliminary foundations their Claude Code harness skills and runtime agent-layer wiring (#3156)",
+ "updated_at": "2026-12-29T06:50:37.970913Z",
+ "version": 2,
+ "wsjf": 3.8
+}
+---ERR---

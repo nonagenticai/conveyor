@@ -102,7 +102,7 @@
     {
       "check": "scope_coverage",
       "description": "every GEMBA-WALK baseline deliverable and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "14 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source e722ae01b1beb48f261fdef890ae911988cb5b09 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for GEMBA-WALK.1, GEMBA-WALK.2, GEMBA-WALK.3",
+      "detail": "14 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 9b11c795519efebab3eabc8a7d29b53411a9dff8 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for GEMBA-WALK.1, GEMBA-WALK.2, GEMBA-WALK.3",
       "id": "GEMBA-WALK-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -455,7 +455,7 @@
     "gate (P0): the gate check 'GEMBA-WALK-review' did not pass; the gate check 'GEMBA-WALK-wsjf' did not pass; the gate check 'GEMBA-WALK-rework' did not pass"
   ],
   "gate": "every \u00a710.5 destination and every retained V1 route has a walk route and a Playwright spec asserting empty, error, happy and one refusal or write; every action in the frozen census is reachable and schema-rendered; the named write flows round-trip with the correct headers; the parity instrument is green with no expired exemption; accessibility budgets are met; the building map assigns every census route a home room",
-  "generated_at": "2026-12-29T08:08:00.930205+00:00",
+  "generated_at": "2026-12-29T10:13:38.929752+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/GEMBA-WALK.toml",
   "name": "The Gemba Walk \u2014 a separate game-style client",

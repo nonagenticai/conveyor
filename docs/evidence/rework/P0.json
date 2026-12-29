@@ -142,7 +142,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): work_package_missing:P0 (P1)",
+      "detail": "4 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c137-72cc-7f42-b537-a0aff3b670d2:P0 (P1), std-delivery-work-package-spec-01a2c137-851b-7c70-8f27-5c7e2cdf1ea7:P0 (P1), std-delivery-work-package-spec-01a2c137-9737-713a-bda0-feb6ac0e4250:P0 (P1), work_package_dor_unmet:P0 (P1)",
       "id": "P0-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -226,7 +226,7 @@
     {
       "check": "scope_coverage",
       "description": "every P0 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source e722ae01b1beb48f261fdef890ae911988cb5b09 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for P0.1, P0.2, P0.3",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 9b11c795519efebab3eabc8a7d29b53411a9dff8 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for P0.1, P0.2, P0.3",
       "id": "P0-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -245,11 +245,11 @@
   "failures": [
     "P0-wsjf (P0): WBS nodes without WSJF inputs: 01a2b634-1293-7987-a586-eca21a9ac925: every value input is zero, 01a2b634-12ad-7ad6-b8d7-f4ee0ae44436: every value input is zero, 01a2b634-12c7-799d-b6ca-c7d194c195a9: every value input is zero, 01a2b634-12e1-7058-9966-37c1944168bb: every value input is zero, 01a2b634-12fc-7a81-be4a-5c884609854e: every value input is zero, 01a2b634-1317-7606-b013-b3e99810e06b: every value input is zero, 01a2b634-1339-7b66-869d-8611e920cc1d: every value input is zero, 01a2b634-1356-79bf-96ba-2c8a8fb787f6: every value input is zero, 01a2b634-1370-750b-bc9a-8a611fad780f: every value input is zero",
     "P0-demo-credits (P0): no accepted deliverable to demo",
-    "P0-rework (P0): 1 unresolved P0/P1 package(s): work_package_missing:P0 (P1)",
+    "P0-rework (P0): 4 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c137-72cc-7f42-b537-a0aff3b670d2:P0 (P1), std-delivery-work-package-spec-01a2c137-851b-7c70-8f27-5c7e2cdf1ea7:P0 (P1), std-delivery-work-package-spec-01a2c137-9737-713a-bda0-feb6ac0e4250:P0 (P1), work_package_dor_unmet:P0 (P1)",
     "gate (P0): the gate check 'P0-wsjf' did not pass; the gate check 'P0-demo-credits' did not pass; the gate check 'P0-rework' did not pass"
   ],
   "gate": "The definition set is published; the charter and scope baseline are approved; the closure review and close gate are recorded.",
-  "generated_at": "2026-12-29T08:08:19.953420+00:00",
+  "generated_at": "2026-12-29T10:13:53.066459+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/P0.toml",
   "name": "Programme definition \u2014 vision, blueprint, plan and project briefs",

@@ -54,7 +54,7 @@
 #                   rule (T1/T2 naming the missing behavioural evidence, T10 its red receipt; 0 PROVEN
 #                   projects) and project:T20 UNPROVEN on the U3.3 missing scenario run;
 #                   verify-claims --check exits 0
-# @verify=W2BEH.3 — the post-reset snapshot pin 54c833bcda19 (2,281 outputs), study figures, page §5, PROGRAMME-PROGRESS, shortcut register,
+# @verify=W2BEH.3 — the post-reset snapshot pin e579cd625571 (2,281 outputs), study figures, page §5, PROGRAMME-PROGRESS, shortcut register,
 #                   claims27 and the accepted conformance baseline agree with the installed manifest;
 #                   closure-open-items --check exits 0
 # @verify=W2BEH.4 — verify-project resolves the repository evidence root past the design-pack pages and
@@ -97,7 +97,7 @@ Scenarios (no argument runs all ten):
                  claims27 records agree with the installed manifest, falsely PROVEN claim refused
   W2BEH.1       T1/T2/T10 receipts honestly red at the post-reset snapshot; T2/T13/T16/T20 keyed scenario-runs receipts bind snapshot/source_sha/scenario_files
   W2BEH.2       claims ledger: project:T1/T2/T10 UNPROVEN (T1/T2 missing behavioural evidence, T10 red receipt), project:T20 UNPROVEN on the missing scenario run; verify-claims --check
-  W2BEH.3       snapshot pin 54c833bcda19/2,281 outputs, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check
+  W2BEH.3       snapshot pin e579cd625571/2,281 outputs, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check
   W2BEH.4       verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)
   --self-test    run only the pure negative fixtures on synthetic inputs
 EOF
@@ -1739,9 +1739,9 @@ BEH_REASON_NEEDLES = {
     "T2": "the acceptance receipt is red",
     "T10": "the acceptance receipt is red",
 }
-BEH_POST_RESET_BUNDLE = "54c833bcda1990ed66fd509c574f65453d78bbae"
+BEH_POST_RESET_BUNDLE = "e579cd625571f065556ba61bdef36b21d3b45721"
 BEH_POST_RESET_MANIFEST_SHA256 = (
-    "00052fbee4646334a55160655ffac714d9c1085418e885967516066d52a77ea1"
+    "c93a1051079a932a1a2d0535dc95abe31021e967a2a8ceb0f765ef89b40334d5"
 )
 BEH_POST_RESET_GENERATED_AT = "2026-12-29T07:24:36.496369+00:00"
 BEH_POST_RESET_OUTPUTS = 2281
@@ -2020,7 +2020,7 @@ def check_beh3() -> str:
             f"closure-open-items --check exit {result.returncode}: {(result.stdout + result.stderr)[-300:]}"
         )
     return (
-        "W2BEH.3 pin 54c833bcda19/2,281 outputs/5271e6eaa0, study figures, page §5, "
+        "W2BEH.3 pin e579cd625571/2,281 outputs/5271e6eaa0, study figures, page §5, "
         "PROGRAMME-PROGRESS, shortcut register, claims27 and conformance baseline agree; "
         "closure-open-items --check exit 0"
     )
@@ -2401,7 +2401,7 @@ run W2CLOSE.T20.2 "T20 receipt green at the post-reset snapshot (approved scope 
 run W2BEH.1 "T1/T2/T10 receipts honestly red at the post-reset snapshot; T2/T13/T16/T20 keyed scenario-runs receipts bind snapshot/source_sha/scenario_files"
 # @verify=W2BEH.2 — claims ledger records project:T1/T2/T10 UNPROVEN (T1/T2 missing behavioural evidence, T10 red receipt) and project:T20 UNPROVEN on the missing scenario run; verify-claims --check
 run W2BEH.2 "claims ledger records project:T1/T2/T10 UNPROVEN (T1/T2 missing behavioural evidence, T10 red receipt) and project:T20 UNPROVEN on the missing scenario run; verify-claims --check"
-# @verify=W2BEH.3 — snapshot pin 54c833bcda19/2,281 outputs/5271e6eaa0, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check
+# @verify=W2BEH.3 — snapshot pin e579cd625571/2,281 outputs/5271e6eaa0, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check
 run W2BEH.3 "snapshot pin, study figures, page §5, PROGRAMME-PROGRESS, shortcut register, claims27 and baseline agree; closure-open-items --check"
 # @verify=W2BEH.4 — verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)
 run W2BEH.4 "verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)"

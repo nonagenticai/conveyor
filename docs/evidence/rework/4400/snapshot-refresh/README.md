@@ -1,10 +1,10 @@
 # Snapshot refresh evidence — 2026-12-29 (issue #4400)
 
-The design-pack-data bundle `54c833bcda1990ed66fd509c574f65453d78bbae` was built read-only from
+The design-pack-data bundle `e579cd625571f065556ba61bdef36b21d3b45721` was built read-only from
 the live primary on `main@5271e6eaa0` by `docs/design/scripts/publish-data.sh --data-only`
 (`generated_at` 2026-12-29T07:24:36.496369+00:00, manifest git_sha
 `5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5`, migration 332 `wbs dependency`, tenant `nonagentic`,
-manifest sha256 `00052fbee4646334a55160655ffac714d9c1085418e885967516066d52a77ea1`, 20 data files,
+manifest sha256 `c93a1051079a932a1a2d0535dc95abe31021e967a2a8ceb0f765ef89b40334d5`, 20 data files,
 2,282 docs pages, 2,281 outputs) and pinned in `docs/evidence/design-pack-snapshot-pin.json`
 (issue `#4400`). Its figures equal the served live record's (0 gaps): the record generated at
 2026-12-29T07:24:36Z, git_sha `5271e6eaa0`.
@@ -32,11 +32,11 @@ itself and the build's ADR carry adds none.
 - `docs/design/Program_Architecture_and_Benefits_Realization.md` §5/§7/§8, the study evidence
   README, `docs/plans/PROGRAMME-PROGRESS.md`, `docs/evidence/choice-analysis/shortcut-register.*`
   and `docs/evidence/conformance-baseline.json` follow the new snapshot.
-- The conformance baseline was re-accepted over the 2026-12-29 record (451 P0/P1 entries: 59 P0 /
-  392 P1; the prior baseline carried 152). The growth is the new live-record state after the T0
-  architecture delivery (#4338), the Tranche 0 authorisation (2026-12-29T06:45Z) and the ARCH
-  closures: `work_package_missing` (71), `unsequenced_pr` (91), `work_package_dor_unmet` (46),
-  `project_started_before_prerequisite_done` (62), `scenario_unverified` (16),
+- The conformance baseline was re-accepted over the 2026-12-29 record (459 P0/P1 entries: 59 P0 /
+  400 P1; the prior baseline carried 152). The growth is the new live-record state after the T0
+  architecture delivery (#4338), the Tranche 0 authorisation (2026-12-29T06:45Z), the ARCH
+  closures and #4424: `work_package_missing` (67), `unsequenced_pr` (91), `work_package_dor_unmet`
+  (58), `project_started_before_prerequisite_done` (62), `scenario_unverified` (16),
   `wbs_accepted_without_verified_dod` (28 P0, the five ARCH work packages accepted without a
   verified DoD) and `closure_outputs_undeclared` (5).
 - Pins: `scripts/ci/tests/snapshot_refresh_2026_12_29.sh` (new, RREFRESH2.P1–P4),
@@ -48,4 +48,4 @@ itself and the build's ADR carry adds none.
 
 `manifest.json` in this directory is the refresh summary (bundle commit, manifest sha256, source
 hashes, counts); `bundle-manifest.json` is the bundle's own `manifest.json` (sha256
-`00052fbee4646334a55160655ffac714d9c1085418e885967516066d52a77ea1`, matching the pin).
+`c93a1051079a932a1a2d0535dc95abe31021e967a2a8ceb0f765ef89b40334d5`, matching the pin).

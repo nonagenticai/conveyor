@@ -1,0 +1,41 @@
+{
+ "artifact_kind": "diagram",
+ "artifact_type_id": "01a1f2c1-1456-7505-bb5b-5b8656aa8a1b",
+ "artifact_version": 1,
+ "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": null,
+ "document_id": "01a2c0a9-0b39-7775-8949-8bcec7fa3510",
+ "id": "01a2c0aa-fec8-7a48-9392-e3d1662561b8",
+ "meta": {
+  "viewpoint": "business-capability-map"
+ },
+ "model_binding": "unbacked",
+ "phase_code": "b",
+ "plateau": "hld",
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "purpose": "The capabilities ARCH-DATA contributes to (C-22, C-07, C-17, C-09, C-08).",
+ "reviewed_at": "2026-12-29T07:19:23.486918Z",
+ "reviewer_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "scope": "ARCH-DATA capability contribution",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "status": "approved",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "ARCH-DATA \u2014 Business Capability Map (data architecture)",
+ "version": 2
+}
+---ERR---

@@ -1,4 +1,4 @@
-# Study snapshot — 2026-12-29 (design-pack-data bundle 54c833bcda)
+# Study snapshot — 2026-12-29 (design-pack-data bundle e579cd6255)
 
 `figures.json` is the evidence behind every live figure in
 `docs/design/Program_Architecture_and_Benefits_Realization.md` §5 and the §7 realization sentence.
@@ -13,7 +13,7 @@ installed `docs/design/data/snapshot.js`, whose four sections equal the projecti
 each file's top-level `schema` and `generated_at` fields.
 
 This directory is the re-measure on the **2026-12-29T07:24Z** live record installed as
-design-pack-data bundle **54c833bcda1990ed66fd509c574f65453d78bbae** (`generated_at`
+design-pack-data bundle **e579cd625571f065556ba61bdef36b21d3b45721** (`generated_at`
 **2026-12-29T07:24:36.496369+00:00**, `git_sha` **5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5**;
 bundle manifest `generated_at` 2026-12-29T07:24:36.496369+00:00 / `git_sha`
 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5, migration **332** `wbs dependency`, tenant
@@ -71,7 +71,7 @@ the 2026-12-27 record):
 - `contracts.total`: 406 → 411
 - `projects.status`: 0 closed / 79 active → 5 closed / 74 active
 - `registers.assumption.open`: 52 → 57
-- `registers.change.approved`: 56 → 61
+- `registers.change.approved`: 56 → 62
 - `registers.dependency.open`: 74 → 79
 - `registers.issue.open`: 96 → 101
 - `registers.risk.open`: 141 → 146

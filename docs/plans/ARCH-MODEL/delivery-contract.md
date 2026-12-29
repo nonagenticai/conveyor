@@ -13,23 +13,25 @@ review_date: 2027-01-15
 
 # ARCH-MODEL — Delivery contract
 
-> Draft version 1. No live `delivery_contract` row exists: `architecture.contracts_list` for
-> `01a29282-86e1-788b-8aaf-0b0dae1aa37d` returns only the draft `statement_of_architecture_work`
-> `01a2b65a-a979-74f9-9901-3c96b2186b61` (approval null). This markdown asserts no live contract,
-> Board decision, verdict or approval.
+> Approved (2026-12-29). The live contract is the delivery contract
+> `01a2bdce-d5a1-78f8-9833-0d2bd545c344` (v2, declaring `architecture.*` enacting actions),
+> approved by the Architecture Board decision `01a2bdce-e4ac-77cd-b6d3-e533754150fb` and
+> reviewed in the Phase-G compliance review `01a2bdcf-0dff-7726-a3ec-945f831d1cb5` (level
+> consistent). The draft `statement_of_architecture_work`
+> `01a2b65a-a979-74f9-9901-3c96b2186b61` remains a draft row.
 
 ## 1. Record and assignment
 
-**Live project.** `01a29282-86e1-788b-8aaf-0b0dae1aa37d` — ARCH-MODEL, active, version 4,
-tranche 0, ADM phase `a`, plateau `psa`, `measured_status: proposed`, owner
+**Live project.** `01a29282-86e1-788b-8aaf-0b0dae1aa37d` — ARCH-MODEL, closed, version 6,
+tranche 0, ADM phase `a`, plateau `psa`, `measured_status: built`, owner
 `01a1cf1e-09dd-7580-99cc-de395f3e86cc`, programme `01a1d039-0d24-7d16-ae52-4841e96ccfac`,
 portfolio `01a2377d-6a8b-7035-a6e1-2ffd1524c337`. Plan:
 `docs/conveyor-strategy-architecture-2026-12-19/UNITS.md`.
 
 **Assignment.** The contract derives from the Statement of Architecture Work
-(`docs/plans/ARCH-MODEL/statement-of-architecture-work.md`; live draft
-`01a2b65a-a979-74f9-9901-3c96b2186b61`) and commits the delivery to capability C-18 under
-requirements RQ-04 and RQ-12. It authorises no work outside the contract body's boundary.
+(`docs/plans/ARCH-MODEL/statement-of-architecture-work.md`) and commits the delivery to capability
+C-18 under requirements RQ-04 and RQ-12. It authorises no work outside the contract body's
+boundary.
 
 ## 2. Delivery commitments
 
@@ -55,7 +57,7 @@ Six scenarios carry it, each bound to a harness command:
 ### 2.2 The work packages
 
 The A3 re-baseline (`docs/plans/architecture/a3-remediation-plan.json`, measured 2026-12-27) names
-three work packages, each with a GitHub anchor issue (state OPEN, read 2026-12-28):
+three work packages, each with a GitHub anchor issue (discharged on 2026-12-29):
 
 | Anchor | Work package | wp uuid | Branch | Output | Requirement |
 |---|---|---|---|---|---|
@@ -72,8 +74,8 @@ sit under "ARCH-MODEL — Delivery and closure" (`e5304885-9720-5ffa-818e-6d7fe6
 The evidence is `docs/plans/ARCH-MODEL/evidence.md` (ARCH-MODEL-A1): the live read-back table,
 the scenario receipt and the gate-check state. The receipt
 `docs/evidence/rework/ARCH-MODEL/scenario-runs.json` records six runs passed (exit 0), snapshot
-`0233ef455da561b144e34d4ec137709d4d5d0cf8`, source_sha
-`843619a91a910b3b93a50eab876e2c3a9826dd12`, and the manifest and proof-harness digests at HEAD.
+`5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5`, source_sha
+`1fe01dd21f3ef3e9c4af53e76908e5ffe1694d11`, and the manifest and proof-harness digests at HEAD.
 
 ## 3. Delivery method
 
@@ -88,13 +90,15 @@ the scenario receipt and the gate-check state. The receipt
 
 ## 4. Compliance method
 
-1. The Phase-G review reads a **live, approved delivery contract** — none exists yet.
+1. The Phase-G review reads the **live, approved delivery contract**
+   `01a2bdce-d5a1-78f8-9833-0d2bd545c344`.
 2. Exactly one level per review from the closed set (`irrelevant`, `consistent`, `compliant`,
    `conformant`, `fully_conformant`, `non_conformant`).
 3. Each commitment is measured against cited evidence; a clause without evidence is a finding.
 4. A deviation is a waiver with an owner and a reassessment date; none is recorded
-   (`architecture.waivers_list` → `items: []`).
-5. The live review row and verdict are not recorded (`architecture.reviews_list` → `items: []`).
+   (`architecture.waivers_list` → `items: []`; `ARCH-MODEL-waivers` PASS).
+5. The live review row and verdict are recorded: `01a2bdcf-0dff-7726-a3ec-945f831d1cb5` (level
+   consistent).
 
 ## 5. Definition of done
 
@@ -107,11 +111,19 @@ not done; a passing scenario is not project closure.
 A scope change is a change request plus a new contract version; an approved body is superseded,
 never edited in place. See `docs/plans/ARCH-MODEL/change-control.md`.
 
-## 7. Not claimed
+## 7. Closed state
 
-- No live delivery contract, Board decision, approval, baseline, Phase-G verdict or closure gate.
-- No approved architecture artefact: `architecture.artifacts_list` returns `items: []`.
-- No benefit is recorded (`benefits: []`).
+- Delivery contract `01a2bdce-d5a1-78f8-9833-0d2bd545c344` approved by Board decision
+  `01a2bdce-e4ac-77cd-b6d3-e533754150fb`; Phase-G compliance review
+  `01a2bdcf-0dff-7726-a3ec-945f831d1cb5` recorded (consistent).
+- Scope baseline `01a2bbb5-e770-776e-acc0-33ba7eff8c23` approved, snapshot frozen; 4 profile
+  artefacts approved in the closure chain.
+- Project closed on 2026-12-29 (version 6, `measured_status: built`) through closure gate
+  `01a2c0b1-a6c2-7c99-8ef1-8235e9d8c9e9` and `projects.close` approval
+  `01a2c0b1-cc84-7281-9407-5b2371e83142`.
+- No benefit is recorded (`benefits: []`). The re-probed receipt remains red on the
+  programme-wide standards-audit packages (product, artefact-standard 8, rework 10, gate,
+  closed-on-red).
 
 ## Links
 

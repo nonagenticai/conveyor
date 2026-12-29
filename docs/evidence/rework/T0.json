@@ -106,7 +106,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): work_package_missing:T0 (P1)",
+      "detail": "5 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c138-05d0-7e1c-85db-503410e7cb0f:T0 (P1), std-delivery-work-package-spec-01a2c138-182e-74dd-b007-c6487f804c97:T0 (P1), std-delivery-work-package-spec-01a2c138-2ab3-7c42-96d3-8cad5622d4d9:T0 (P1), std-delivery-work-package-spec-01a2c138-3e6f-7afd-b574-bf9cd4c626b5:T0 (P1), work_package_dor_unmet:T0 (P1)",
       "id": "T0-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -124,7 +124,7 @@
     {
       "check": "scope_coverage",
       "description": "every T0 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 12 @verify scenario(s); 12 passing keyed scenario run(s) at source e722ae01b1beb48f261fdef890ae911988cb5b09 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4",
+      "detail": "1 baseline item(s) map to 12 @verify scenario(s); 12 passing keyed scenario run(s) at source 9b11c795519efebab3eabc8a7d29b53411a9dff8 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4",
       "id": "T0-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -211,11 +211,11 @@
   "failures": [
     "T0-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-cc2f-768b-afca-5598205cf348: every value input is zero, 01a2b637-cc48-7a86-813f-407e5ab6c0ff: every value input is zero, 01a2b637-cc61-7b15-a2d5-da22aef2b2b1: every value input is zero, 01a2b637-cc7b-7085-83af-643f20778ab6: every value input is zero, 01a2b637-cc93-7d63-a44e-39f3db167069: every value input is zero, 01a2b637-ccac-7c68-9bf8-1e453b7e7f8b: every value input is zero, 01a2b637-ccc6-70c9-915a-548b34c332b2: every value input is zero, 01a2b637-cce0-7c25-9b16-448f87943014: every value input is zero, 01a2b637-cd04-794e-8bd8-8705a5005362: every value input is zero",
     "T0-artefact-standard (P1): 4 mandatory artefact package(s) open: std-pmp-project-registers-t0:T0, std-togaf-architecture-artifact-instance-01a2b157-2b7f-7a0c-9854-8e48bff3e94d:T0, std-togaf-architecture-artifact-instance-01a2bc57-38c0-7a9c-826e-43124e45ba79:T0, std-togaf-architecture-artifact-instance-01a2bc57-76f1-753d-90a5-712675d120a2:T0",
-    "T0-rework (P0): 1 unresolved P0/P1 package(s): work_package_missing:T0 (P1)",
+    "T0-rework (P0): 5 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c138-05d0-7e1c-85db-503410e7cb0f:T0 (P1), std-delivery-work-package-spec-01a2c138-182e-74dd-b007-c6487f804c97:T0 (P1), std-delivery-work-package-spec-01a2c138-2ab3-7c42-96d3-8cad5622d4d9:T0 (P1), std-delivery-work-package-spec-01a2c138-3e6f-7afd-b574-bf9cd4c626b5:T0 (P1), work_package_dor_unmet:T0 (P1)",
     "gate (P0): the gate check 'T0-wsjf' did not pass; the gate check 'T0-artefact-standard' did not pass; the gate check 'T0-rework' did not pass"
   ],
   "gate": "a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses `409 job_binding_stale`; no concept has two stores; a test-only third executor kind registers without editing the run path",
-  "generated_at": "2026-12-29T08:09:29.951513+00:00",
+  "generated_at": "2026-12-29T10:14:57.415671+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T0.toml",
   "name": "Model and contracts",

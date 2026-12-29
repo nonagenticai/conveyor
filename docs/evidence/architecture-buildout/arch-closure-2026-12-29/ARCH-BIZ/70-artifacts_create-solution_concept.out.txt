@@ -1,0 +1,66 @@
+{
+ "artifact_kind": "diagram",
+ "artifact_type_id": "01a1f2c1-143c-73a5-8820-83771e8602ca",
+ "artifact_version": 1,
+ "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": null,
+ "document_id": "01a2c0a8-b571-71fc-bd81-507b87bd83ef",
+ "entries": [
+  {
+   "artifact_id": "01a2c0aa-98c5-7b47-a43b-ab7baff40082",
+   "axis_a": "ARCH-BIZ-outcome",
+   "axis_b": "solution-concept",
+   "id": "01a2c0aa-9902-769d-8072-ce13cabd9dae",
+   "position": 0,
+   "value": {
+    "statement": "ARCH-BIZ \u2014 Phase B business layer, strategy artefacts & live ADM gate \u2014 delivers the Enterprise architecture design (ADM) capability (C-02); gate: not recorded in seed"
+   },
+   "version": 1
+  },
+  {
+   "artifact_id": "01a2c0aa-98c5-7b47-a43b-ab7baff40082",
+   "axis_a": "C-02",
+   "axis_b": "capability",
+   "id": "01a2c0aa-9924-7b05-a88f-e97ab2ae4991",
+   "position": 1,
+   "value": {
+    "domain": "strategy_architecture",
+    "name": "Enterprise architecture design (ADM)"
+   },
+   "version": 1
+  }
+ ],
+ "id": "01a2c0aa-98c5-7b47-a43b-ab7baff40082",
+ "meta": {
+  "viewpoint": "solution-concept"
+ },
+ "model_binding": "unbacked",
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "purpose": "The solution elements and capabilities of ARCH-BIZ.",
+ "reviewed_at": null,
+ "reviewer_id": null,
+ "scope": "ARCH-BIZ \u2014 Phase B business layer, strategy artefacts & live ADM gate \u2014 delivers the Enterprise architecture design (ADM) capability (C-02); gate: not recorded in seed",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "status": "draft",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "ARCH-BIZ \u2014 Solution Concept",
+ "version": 1
+}
+---ERR---

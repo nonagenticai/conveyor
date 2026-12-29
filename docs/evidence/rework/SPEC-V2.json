@@ -133,7 +133,7 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "1 unresolved P0/P1 package(s): work_package_missing:SPEC-V2 (P1)",
+      "detail": "4 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c137-bc11-776a-b82b-ff952d1cf74c:SPEC-V2 (P1), std-delivery-work-package-spec-01a2c137-ce92-7d1b-ad4f-1c59f2336ca6:SPEC-V2 (P1), std-delivery-work-package-spec-01a2c137-e027-7bab-a283-e0973ebfefdf:SPEC-V2 (P1), work_package_dor_unmet:SPEC-V2 (P1)",
       "id": "SPEC-V2-rework",
       "kind": "snapshot",
       "result": "fail",
@@ -222,12 +222,12 @@
     "manifest-status (P0): the manifest declares an active project but gates on SPEC-V2-closure-outputs, SPEC-V2-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks",
     "SPEC-V2-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-acb5-70a6-be75-42a857f387dd: every value input is zero, 01a2b637-acd3-7516-a15d-43bdfea5e3a6: every value input is zero, 01a2b637-acf0-7169-89ee-f2a6be636574: every value input is zero, 01a2b637-ad0a-725e-b2f8-be46a69e4f4e: every value input is zero, 01a2b637-ad23-765e-b7b9-5dc44a80d083: every value input is zero, 01a2b637-ad3c-767e-85c4-c8e212bd3f80: every value input is zero, 01a2b637-ad57-71d0-8942-b4b80653e8c3: every value input is zero, 01a2b637-ad70-780f-978f-346dc1bb3191: every value input is zero, 01a2b637-ad8a-7287-983c-47a80142428a: every value input is zero",
     "SPEC-V2-artefact-standard (P1): 4 mandatory artefact package(s) open: std-togaf-architecture-artifact-instance-01a2b156-57d7-7266-8f53-237a60758422:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b156-b6e2-751f-b143-653787829d6c:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b161-860b-7103-91a4-bcf88a4a1dca:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b161-db2a-7f5f-9246-0c2c12feb39d:SPEC-V2",
-    "SPEC-V2-rework (P0): 1 unresolved P0/P1 package(s): work_package_missing:SPEC-V2 (P1)",
+    "SPEC-V2-rework (P0): 4 unresolved P0/P1 package(s): std-delivery-work-package-spec-01a2c137-bc11-776a-b82b-ff952d1cf74c:SPEC-V2 (P1), std-delivery-work-package-spec-01a2c137-ce92-7d1b-ad4f-1c59f2336ca6:SPEC-V2 (P1), std-delivery-work-package-spec-01a2c137-e027-7bab-a283-e0973ebfefdf:SPEC-V2 (P1), work_package_dor_unmet:SPEC-V2 (P1)",
     "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'SPEC-V2-wsjf' did not pass; the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-29T08:09:27.717063+00:00",
+  "generated_at": "2026-12-29T10:14:54.925711+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/SPEC-V2.toml",
   "name": "SPEC V2 \u2014 the organisational operating model",

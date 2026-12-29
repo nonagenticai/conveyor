@@ -37,15 +37,15 @@ def ensure_design_pack() -> None:
 
     The scenario-attest job checks out only the head commit; docs/design/data and
     docs/design/docs are build outputs and absent there. Install the published
-    design-pack-data bundle so the assertions read the real index and pages instead
+    pinned design-pack bundle (docs/evidence/design-pack-snapshot-pin.json) so the assertions read the real index and pages instead
     of failing on a missing build artefact.
     """
     pack = ROOT / "docs" / "design"
     if (pack / "docs" / "outputs.js").is_file() and (pack / "data" / "manifest.json").is_file():
         return
-    installer = ROOT / "scripts" / "ci" / "install-design-pack-data.sh"
+    installer = ROOT / "scripts" / "ci" / "install-design-pack-pin.sh"
     completed = subprocess.run(
-        ["bash", str(installer), "refs/heads/design-pack-data"],
+        ["bash", str(installer)],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -402,11 +402,12 @@ class DeclaredGateTests(unittest.TestCase):
             any("P0-definition-set-gate" in failure for failure in receipt.get("failures") or []),
             receipt.get("failures"),
         )
-        # At the 2026-12-28 record (snapshot 5271e6eaa0) the receipt is honestly red: tranche 0
+        # At the 2026-12-29 record (snapshot 5271e6eaa0) the receipt is honestly red: tranche 0
         # was authorised on 2026-12-29 so project_in_unauthorised_tranche:P0 is gone, while the
         # fresh design data leaves P0's WBS nodes without WSJF inputs, has no accepted
-        # deliverable to demo, and records work_package_missing:P0 (rework). The Phase-G
-        # review and the capability check itself stay green.
+        # deliverable to demo, and records work_package_dor_unmet:P0 and the delivery
+        # work-package-spec packages (rework). The Phase-G review and the capability check
+        # itself stay green.
         self.assertEqual(by_id["P0-review"]["result"], "pass")
         self.assertEqual(receipt.get("verdict"), "red")
         failures = " ".join(receipt.get("failures") or [])
@@ -415,7 +416,7 @@ class DeclaredGateTests(unittest.TestCase):
             any("P0-review" in failure for failure in receipt["failures"]),
             receipt["failures"],
         )
-        self.assertIn("work_package_missing:P0", failures)
+        self.assertIn("work_package_dor_unmet:P0", failures)
         self.assertIn("P0-wsjf", failures)
         self.assertTrue(
             receipt["snapshot"]["path"].startswith("docs/design/data"),
@@ -641,7 +642,7 @@ class StatusTruthTests(unittest.TestCase):
         # work_package_missing:P0 gap and the WSJF gap stay recorded.
         self.assertEqual(receipt.get("verdict"), "red")
         failures = " ".join(receipt.get("failures") or [])
-        self.assertIn("work_package_missing:P0", failures)
+        self.assertIn("work_package_dor_unmet:P0", failures)
         self.assertIn("P0-wsjf", failures)
 
         # ADR 0043 acceptance: a work_package_acceptance/v1 record for each P0 work package is

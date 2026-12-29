@@ -1,0 +1,39 @@
+{
+ "acceptance": [
+  {
+   "criterion": "Work package P5.M2.1 (#3137) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  },
+  {
+   "criterion": "Work package P5.M2.2 (#3067) is accepted with its issue Definition of Done evidenced",
+   "met": false
+  }
+ ],
+ "body": "The programme's architecture-governed projects walk the ADM phase gate and Preliminary approval on the live record by the same rule advance_phase_tx and adopt_profile_tx enforce, and the four T9 board and contracts P1 findings (v1-p81-4, v1-p81-5, v1-w2a-3, v1-w2a-4) are delivered and owned by one open T9 unit. Delivers #3137 and #3067.",
+ "business_value": 6,
+ "card_id": null,
+ "created_at": "2026-12-20T08:15:29.667656Z",
+ "evidence": [],
+ "id": "01a29285-2880-72a0-a252-d6ef135d87a8",
+ "job_size": 5,
+ "kind": "milestone",
+ "meta": {
+  "issues": [
+   "#3137",
+   "#3067"
+  ],
+  "milestone": "M2",
+  "project_key": "ARCH-BIZ"
+ },
+ "parent_id": null,
+ "position": 2.0,
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "risk_reduction": 3,
+ "status": "open",
+ "time_criticality": 4,
+ "title": "M2 \u2014 Live ADM gate enforced and T9 closure findings delivered",
+ "updated_at": "2026-12-29T06:48:30.460981Z",
+ "version": 2,
+ "wsjf": 2.6
+}
+---ERR---

@@ -3262,6 +3262,24 @@
     },
     {
       "rule": "work_package_dor_unmet",
+      "subject": "DESIGN-PUBLISH:DESIGN-PUBLISH \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "work_package_dor_unmet",
+      "subject": "DESIGN-PUBLISH:DESIGN-PUBLISH \u2014 architecture contract and scope baseline",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "work_package_dor_unmet",
       "subject": "GEMBA-WALK:W0 \u2014 census and the serverless parity instrument",
       "severity": "P1",
       "disposition": "rework",
@@ -3335,6 +3353,33 @@
     {
       "rule": "work_package_dor_unmet",
       "subject": "GEMBA-WALK:W2c \u2014 tests and CI: the walk workflow, the deployed OIDC spec, the Dockerfile/wasm",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "work_package_dor_unmet",
+      "subject": "P0:P0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "work_package_dor_unmet",
+      "subject": "P0:P0 \u2014 SAFe Large Solution excluded (CON-06)",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "work_package_dor_unmet",
+      "subject": "P0:P0 \u2014 architecture contract and scope baseline",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",
@@ -3423,6 +3468,69 @@
       "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
     },
     {
+      "rule": "work_package_dor_unmet",
+      "subject": "SPEC-V2:SPEC-V2 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "work_package_dor_unmet",
+      "subject": "SPEC-V2:SPEC-V2 \u2014 SAFe Large Solution excluded (CON-06)",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "work_package_dor_unmet",
+      "subject": "SPEC-V2:SPEC-V2 \u2014 architecture contract and scope baseline",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "work_package_dor_unmet",
+      "subject": "T0:T0 \u2014 Decision ladder enforcement (RQ-05)",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "work_package_dor_unmet",
+      "subject": "T0:T0 \u2014 Delivery-item standard (D69) (RQ-01)",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "work_package_dor_unmet",
+      "subject": "T0:T0 \u2014 Three interaction surfaces only (RQ-11)",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
+      "rule": "work_package_dor_unmet",
+      "subject": "T0:T0 \u2014 architecture contract and scope baseline",
+      "severity": "P1",
+      "disposition": "rework",
+      "owner": "programme owner",
+      "expires": "2027-02-18",
+      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
+    },
+    {
       "rule": "work_package_missing",
       "subject": "A1",
       "severity": "P1",
@@ -3479,15 +3587,6 @@
     {
       "rule": "work_package_missing",
       "subject": "CONTENT",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
-    },
-    {
-      "rule": "work_package_missing",
-      "subject": "DESIGN-PUBLISH",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",
@@ -3614,15 +3713,6 @@
     {
       "rule": "work_package_missing",
       "subject": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
-    },
-    {
-      "rule": "work_package_missing",
-      "subject": "P0",
       "severity": "P1",
       "disposition": "rework",
       "owner": "programme owner",
@@ -3856,24 +3946,6 @@
     },
     {
       "rule": "work_package_missing",
-      "subject": "SPEC-V2",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
-    },
-    {
-      "rule": "work_package_missing",
-      "subject": "T0",
-      "severity": "P1",
-      "disposition": "rework",
-      "owner": "programme owner",
-      "expires": "2027-02-18",
-      "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
-    },
-    {
-      "rule": "work_package_missing",
       "subject": "T1",
       "severity": "P1",
       "disposition": "rework",
@@ -4062,7 +4134,7 @@
       "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
     }
   ],
-  "accepted_at": "2026-12-29T07:58:22.416219+00:00",
+  "accepted_at": "2026-12-29T10:07:46.687368+00:00",
   "accepted_by": "the owner's proxy session (Claude Code, conveyor#4400 live-record snapshot refresh lane)",
   "approver": "the programme owner",
   "acceptance_ref": "owner direction 2026-12-25 (conformance baseline acceptance; see docs/evidence/conformance-baseline.json)",
@@ -4070,7 +4142,7 @@
   "snapshot": {
     "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
     "generated_at": "2026-12-29T07:24:36.496369+00:00",
-    "manifest_sha256": "00052fbee4646334a55160655ffac714d9c1085418e885967516066d52a77ea1",
+    "manifest_sha256": "c93a1051079a932a1a2d0535dc95abe31021e967a2a8ceb0f765ef89b40334d5",
     "outputs": 2281
   }
 }

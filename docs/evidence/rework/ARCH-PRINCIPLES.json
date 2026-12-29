@@ -102,7 +102,7 @@
     {
       "check": "scope_coverage",
       "description": "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "14 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source e722ae01b1beb48f261fdef890ae911988cb5b09 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for ARCHPRINCIPLES.1, ARCHPRINCIPLES.2, ARCHPRINCIPLES.3, ARCHPRINCIPLES.4",
+      "detail": "14 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 9b11c795519efebab3eabc8a7d29b53411a9dff8 for data snapshot 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 for ARCHPRINCIPLES.1, ARCHPRINCIPLES.2, ARCHPRINCIPLES.3, ARCHPRINCIPLES.4",
       "id": "ARCH-PRINCIPLES-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -135,7 +135,7 @@
     "closed-on-red (P0): the project is closed on a red manifest"
   ],
   "gate": "PF-1 v5 is the adopted principles catalogue (AP-01\u2026AP-33) with a derivation and a realization for every principle, and a gate cannot be decided by the principal that requested it",
-  "generated_at": "2026-12-29T08:07:09.096436+00:00",
+  "generated_at": "2026-12-29T10:13:02.810940+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/ARCH-PRINCIPLES.toml",
   "name": "ARCH-PRINCIPLES \u2014 PF-1 v5 principles & citation truth",
