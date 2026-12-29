@@ -557,6 +557,79 @@ def main() -> int:
         {"CONVEYOR_PR_ISSUES_JSON": "not-json"},
     )
 
+    # ---- owner direction 2026-12-28: one project = one PR ------------------------------
+    # The open-PR list is pinned via CONVEYOR_PR_OPEN_PRS_JSON (offline, no gh).
+    add(
+        "pr-project-duplicate-deny",
+        pr_guard,
+        "gh pr create --head project/T1 --base tranche/2-tranche-2 --body 'Rolls-up: project T1'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 77, "head_ref": "project/T1"}])},
+    )
+    add(
+        "pr-project-other-project-allow",
+        pr_guard,
+        "gh pr create --head project/T1 --base tranche/2-tranche-2 --body 'Rolls-up: project T1'",
+        SHARED_ROOT,
+        True,
+        {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 78, "head_ref": "project/T0"}])},
+    )
+    add(
+        "pr-wp-after-project-pr-deny",
+        pr_guard,
+        f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 79, "head_ref": "project/T1"}])},
+    )
+    add(
+        "pr-wp-second-in-project-deny",
+        pr_guard,
+        f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 80, "head_ref": "wp/T1-22222222-other"}])},
+    )
+    add(
+        "pr-issue-anchor-project-open-deny",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        False,
+        {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 81, "head_ref": "project/T1"}])},
+    )
+    add(
+        "pr-wp-other-project-open-allow",
+        pr_guard,
+        f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        True,
+        {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 82, "head_ref": "project/T0"}])},
+    )
+    add(
+        "pr-issue-anchor-sibling-open-deny",
+        pr_guard,
+        f"gh pr create --head issue/39-x --body '{COMPLETE_BODY}'",
+        SHARED_ROOT,
+        False,
+        {
+            "CONVEYOR_PR_ISSUES_JSON": json.dumps(
+                {
+                    "39": {
+                        "labels": ["work-package", "T1", "wp:11111111-0000-0000-0000-000000000000"],
+                        "state": "OPEN",
+                    },
+                    "41": {
+                        "labels": ["work-package", "T1", "wp:22222222-0000-0000-0000-000000000000"],
+                        "state": "OPEN",
+                    },
+                }
+            ),
+            "CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 83, "head_ref": "issue/41-other"}]),
+        },
+    )
+
     # ---- PR-flag guard (draft create, squash/delete-branch merge) -----------------------
     # @verify=claude-flow.hooks.2 draft create and squash/delete-branch merge are denied;
     #   gh pr merge <n> --auto is allowed
