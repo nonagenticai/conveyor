@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # #3332 — offline wiring checks for the CI cost changes:
-#   * the design pack is built once in design-pack-build and consumed by design-data /
-#     design-surfaces through the `design-pack` artifact + DESIGN_PACK_PREBUILT=1;
+#   * the design pack is built once in design-pack-build and consumed by design-data through
+#     the `design-pack` artifact + DESIGN_PACK_PREBUILT=1;
 #   * the pinned cargo-nextest tarball is downloaded once by checks-build and downloaded by
 #     each shard as the `nextest-bin` artifact, with checksum verification kept on both sides;
 #   * proof.yml carries the pinned rust-cache before its first cargo step.
@@ -62,7 +62,6 @@ def check(condition: bool, message: str) -> None:
 
 build = job_block("design-pack-build")
 data = job_block("design-data")
-surfaces = job_block("design-surfaces")
 checks_build = job_block("checks-build")
 shard = job_block("checks-shard")
 
@@ -77,7 +76,7 @@ check(
     "needs.classify.outputs.design_needed" in build and "needs.classify.outputs.merge_proven" in build,
     "design-pack-build lost the design_needed/merge_proven skip gate",
 )
-for name, block in (("design-data", data), ("design-surfaces", surfaces)):
+for name, block in (("design-data", data),):
     check("needs: [classify, design-pack-build]" in block,
           f"{name} does not depend on design-pack-build")
     check("actions/download-artifact@" in active(block) and "name: design-pack" in active(block),

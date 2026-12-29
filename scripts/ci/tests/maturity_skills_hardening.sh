@@ -344,9 +344,6 @@ elif tag == "MSH.2":
                 relations = {(r.get("to"), r.get("kind")) for r in entry.get("relationships", [])}
                 if ("job_catalogue", "foreign_key") not in relations:
                     errors.append("data-entities architecture_skill_assessment lacks the job_catalogue relationship")
-        code, out = run([sys.executable, "scripts/check-data-architecture.py", "--check"])
-        if code != 0:
-            errors.append(f"check-data-architecture.py --check exited {code}: {out.strip()[:300]}")
 
     if 'pub const ASSESSMENT_OWNER_ROLE: &str = "architect"' not in STORE:
         errors.append("store lacks ASSESSMENT_OWNER_ROLE = \"architect\"")

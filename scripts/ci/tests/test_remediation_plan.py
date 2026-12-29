@@ -213,9 +213,21 @@ def scenario_4() -> list[str]:
     by_project_wp = collections.Counter(n.get("project_key") for n in wps)
     for key in A2_TRACED:
         ok(by_project_wp.get(key, 0) >= 1, f"{key}: no work_package", gaps)
+    unproven = {
+        p.get("key")
+        for p in PLAN.get("projects") or []
+        if p.get("scenario_status") == "no behavioural scenario yet"
+    }
+    declared_gaps = (PLAN.get("dispositions") or {}).get("behavioural_scenario_gaps") or {}
+    ok(declared_gaps.get("count") == len(unproven),
+       f"behavioural_scenario_gaps.count {declared_gaps.get('count')!r} != {len(unproven)} unproven projects", gaps)
     for node in wps:
         ok(len(node.get("requirements") or []) >= 1, f"{node.get('id')}: no requirement trace", gaps)
-        ok(len(node.get("scenarios") or []) >= 1, f"{node.get('id')}: no scenario trace", gaps)
+        if node.get("project_key") in unproven:
+            ok(not (node.get("scenarios") or []),
+               f"{node.get('id')}: project without a behavioural scenario carries a scenario trace", gaps)
+        else:
+            ok(len(node.get("scenarios") or []) >= 1, f"{node.get('id')}: no scenario trace", gaps)
     for key in EXPECTED_BENEFIT_PROJECTS:
         ok(any(d.get("project_key") == key for d in deliverables),
            f"benefit project {key} has no deliverable", gaps)

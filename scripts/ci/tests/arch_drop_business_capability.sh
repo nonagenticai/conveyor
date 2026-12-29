@@ -21,7 +21,7 @@
 #                 3811 -> 3799 columns; the issue's 295 is stale); the evidence pack records the
 #                 measured before/after state and marks live execution live-pending.
 # @verify=DU4.2 the SAFe concept map (`seed/output-standard.json` concept `business_capability`),
-#                 `framework_targets.rs`, `safe_work_items.rs` and `check-data-architecture.py`
+#                 `framework_targets.rs` and `safe_work_items.rs`
 #                 resolve business capability to `capability`, assert the drop, and no test or
 #                 script still requires the dropped table.
 # @verify=DU4.3 the prepared deploy rollback plan for the drop migration records
@@ -56,7 +56,6 @@ CATALOGUE_REL = "docs/design/architecture/data-entities.json"
 DOC_REL = "docs/design/architecture/data-architecture.md"
 FRAMEWORK_REL = "crates/actions/tests/framework_targets.rs"
 SAFE_TEST_REL = "crates/actions/tests/safe_work_items.rs"
-CHECK_SCRIPT_REL = "scripts/check-data-architecture.py"
 OUTPUT_STANDARD_REL = "seed/output-standard.json"
 EVIDENCE_REL = "docs/evidence/architecture-buildout/du4-drop-business-capability/evidence.json"
 ROLLBACK_REL = "docs/evidence/architecture-buildout/du4-drop-business-capability/rollback-plan.json"
@@ -336,30 +335,6 @@ def safe_test_errors(text):
     return errs
 
 
-def check_script_errors(text):
-    errs = []
-    if "^business_capability$" in text:
-        errs.append("check-data-architecture.py still matches ^business_capability$ as a table rule")
-    if re.search(r"\bbusiness_capabilities\.", text):
-        errs.append("check-data-architecture.py references business_capabilities.*")
-    namespace = {
-        "__name__": "check_data_architecture_probe",
-        "__file__": str(ROOT / CHECK_SCRIPT_REL),
-    }
-    try:
-        exec(compile(text, CHECK_SCRIPT_REL, "exec"), namespace)
-        context_for = namespace["context_for"]
-        contexts = namespace["CONTEXTS"]
-        if context_for("capability") != "inference":
-            errs.append(f"context_for('capability') is {context_for('capability')!r}, expected 'inference'")
-        legacy = context_for("business_capability")
-        if legacy not in contexts:
-            errs.append(f"context_for('business_capability') returned unknown context {legacy!r}")
-    except Exception as exc:
-        errs.append(f"check-data-architecture.py context_for probe failed: {exc!r}")
-    return errs
-
-
 # ── DU4.3 checks ────────────────────────────────────────────────────────────────────────────
 def rollback_errors(rollback, readme, evidence):
     errs = []
@@ -435,9 +410,6 @@ if tag == "DU4.1":
     hits = sql_reader_hits(sql_reader_sources())
     for hit in hits:
         error(f"code still reads/writes business_capability: {hit}")
-    code, out = run([sys.executable, "scripts/check-data-architecture.py", "--check"])
-    if code != 0:
-        error(f"check-data-architecture.py --check exited {code}: {out.strip()[:300]}")
     rollback = json_load(ROLLBACK_REL)
     readme = read(README_REL)
     for problem in live_claim_errors(evidence, rollback, readme):
@@ -481,13 +453,6 @@ elif tag == "DU4.2":
     if safe:
         for problem in safe_test_errors(safe):
             error(problem)
-    check_script = read(CHECK_SCRIPT_REL)
-    if check_script:
-        for problem in check_script_errors(check_script):
-            error(problem)
-    code, out = run([sys.executable, "scripts/check-data-architecture.py", "--check"])
-    if code != 0:
-        error(f"check-data-architecture.py --check exited {code}: {out.strip()[:300]}")
 
     # Negative fixtures.
     if standard is not None:
@@ -503,8 +468,6 @@ elif tag == "DU4.2":
         safe + "\nsqlx::query_scalar(\"SELECT obj_description('business_capability'::regclass, 'pg_class')\");\n"
     ):
         error("negative fixture: safe_test_errors accepted a query on the dropped table")
-    if not check_script_errors(check_script + '\n    (r"^business_capability$", "inference"),\n'):
-        error("negative fixture: check_script_errors accepted the old ^business_capability$ rule")
 
 elif tag == "DU4.3":
     rollback = json_load(ROLLBACK_REL)

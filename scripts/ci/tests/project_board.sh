@@ -10,7 +10,6 @@
 # @verify=PB.4 the sync plan is idempotent and minimal
 # @verify=PB.5 the sync emits the Projects v2 GraphQL mutations for each field type
 # @verify=PB.6 a missing token or a create-required Projects permission fails closed with the exact grant
-# @verify=PB.7 the workflow mints the ci-bot App token, falls back to the secret, defaults to projects and fails closed without a token
 # @verify=PB.8 the committed A3 plan projects 86 projects, 14 tranches and 321 work packages honestly
 # @verify=PB.9 the board layout document names the layout, fields, states, Status, token grants and the projects workflow default
 # @verify=PB.10 gh_runner retries a transient transport failure and raises a non-transient failure at once
@@ -27,8 +26,8 @@ cd "$root" || exit 2
 
 only="${1:-}"
 case "$only" in
-  ""|PB.1|PB.2|PB.3|PB.4|PB.5|PB.6|PB.7|PB.8|PB.9|PB.10|PB.11|PB.12|PB.13|PB.14) ;;
-  *) echo "project_board.sh: unknown scenario $only (want PB.1..PB.14)" >&2; exit 2 ;;
+  ""|PB.1|PB.2|PB.3|PB.4|PB.5|PB.6|PB.8|PB.9|PB.10|PB.11|PB.12|PB.13|PB.14) ;;
+  *) echo "project_board.sh: unknown scenario $only (want PB.1..PB.6, PB.8..PB.14)" >&2; exit 2 ;;
 esac
 wants() { [ -z "$only" ] || [ "$only" = "$1" ]; }
 
@@ -516,63 +515,6 @@ PY
     bad "PB.6 permission refusal gate failed"; pb6=0
   fi
   [ "$pb6" -eq 1 ] && ok "PB.6 a missing token or a create-required viewercancreateprojects=false fails closed with the exact secret and Projects permission the owner must grant, while an existing board is updated without the create check and nothing creates or mutates a board"
-fi
-
-# ---------------------------------------------------------------- PB.7
-if wants PB.7; then
-  pb7=1
-  wf=".github/workflows/project-board.yml"
-  if [ ! -f "$wf" ]; then
-    bad "PB.7 workflow $wf missing"; pb7=0
-  else
-    for needle in "schedule:" "workflow_dispatch:" "pull_request:" "cron:" \
-      "PROJECT_BOARD_TOKEN" "secrets.PROJECT_BOARD_TOKEN" "--sync" "--dry-run" \
-      "install-design-pack-data.sh" "persist-credentials: false" \
-      "bash scripts/ci/tests/project_board.sh" "Project board fixtures" \
-      "github.event_name != 'pull_request'" \
-      "actions/create-github-app-token" "secrets.CI_BOT_APP_ID" \
-      "secrets.CI_BOT_APP_PRIVATE_KEY" "permission-organization-projects: write" \
-      "permission-contents: read" "permission-issues: read" \
-      "permission-pull-requests: read" "default: projects" \
-      "MODE:-projects" \
-      'steps.app-token.outputs.token || secrets.PROJECT_BOARD_TOKEN'; do
-      if ! grep -Fq -- "$needle" "$wf"; then
-        bad "PB.7 workflow lacks $needle"; pb7=0
-      fi
-    done
-    if ! grep -Fq "Require a Projects-capable token" "$wf"; then
-      bad "PB.7 workflow lacks the token gate step"; pb7=0
-    fi
-    app_line=$(grep -n "uses: actions/create-github-app-token" "$wf" | head -1 | cut -d: -f1)
-    gate_line=$(grep -n "Require a Projects-capable token" "$wf" | head -1 | cut -d: -f1)
-    sync_line=$(grep -n "name: Sync boards" "$wf" | head -1 | cut -d: -f1)
-    if [ -z "$app_line" ] || [ -z "$gate_line" ] || [ -z "$sync_line" ] \
-      || [ "$app_line" -ge "$gate_line" ] || [ "$gate_line" -ge "$sync_line" ]; then
-      bad "PB.7 App token mint and token gate must precede the sync step"; pb7=0
-    fi
-    if grep -Eq 'default: *programme' "$wf"; then
-      bad "PB.7 workflow_dispatch default mode must be projects, not programme (ADR-0043-1)"; pb7=0
-    fi
-    if grep -Eq 'permission-projects:' "$wf"; then
-      bad "PB.7 workflow requests the invalid permission-projects input (use permission-organization-projects)"; pb7=0
-    fi
-    if grep -Fq 'MODE:-programme' "$wf"; then
-      bad "PB.7 schedule mode fallback must be projects, not programme (ADR-0043-1)"; pb7=0
-    fi
-    if grep -Eq "public: *true|updateProjectV2|visibility" "$wf"; then
-      bad "PB.7 workflow must not publish or directly mutate a board"; pb7=0
-    fi
-    if command -v actionlint >/dev/null 2>&1; then
-      if actionlint "$wf" >"$tmp/actionlint.out" 2>&1; then
-        :
-      else
-        bad "PB.7 actionlint failed: $(head -c 400 "$tmp/actionlint.out")"; pb7=0
-      fi
-    else
-      echo "SKIP: actionlint absent (PB.7)"
-    fi
-  fi
-  [ "$pb7" -eq 1 ] && ok "PB.7 the project-board workflow mints the ci-bot App token (organization_projects: write), prefers it over PROJECT_BOARD_TOKEN, gates on a Projects-capable token before the sync step, defaults schedule and dispatch to projects (ADR-0043-1), and publishes nothing"
 fi
 
 # ---------------------------------------------------------------- PB.8

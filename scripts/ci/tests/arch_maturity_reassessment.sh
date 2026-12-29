@@ -423,7 +423,6 @@ if current:
             "`legacy` 7",
             "`proposed` 5",
             "`unproven` 0",
-            "docs/design/v2.js",
             "scripts/build-coverage.py",
             "docs/design/data/coverage.json",
             V2_COVERAGE_REL,
@@ -432,16 +431,16 @@ if current:
             if needle not in item10:
                 error(f"current-state item 10 lacks {needle!r}")
 
-        # Cross-check the static 34-screen classification from committed v2.js + build-coverage.py.
+        # Cross-check the static 34-screen classification from build-coverage.py's catalogue.
         try:
             spec = importlib.util.spec_from_file_location("coverage_builder", ROOT / "scripts" / "build-coverage.py")
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
-            rows, _ = module.screens(ROOT, proofs={}, apply_proofs=False)
+            rows, _ = module.screens(ROOT, set(), proofs={}, apply_proofs=False)
             counts = Counter(row.get("status") for row in rows)
             expected = Counter({"live": 22, "legacy": 7, "proposed": 5})
             if counts != expected or len(rows) != 34:
-                error(f"committed v2.js screens measure {dict(counts)} over {len(rows)} rows, expected {dict(expected)} over 34")
+                error(f"screen catalogue measures {dict(counts)} over {len(rows)} rows, expected {dict(expected)} over 34")
         except Exception as exc:  # noqa: BLE001 - report the fixture/import failure on the check
             error(f"could not measure committed screen classification: {exc}")
 

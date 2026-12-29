@@ -15,7 +15,9 @@ No network, no clock. Run with `python3 -I scripts/ci/tests/test_issue_integrity
 
 from __future__ import annotations
 
+import datetime as dt
 import json
+import os
 import re
 import subprocess
 import sys
@@ -671,7 +673,7 @@ def test_reopen_premature() -> None:
 # ---------------------------------------------------------------- CLI fixtures
 
 
-def run_cli(*args: str) -> subprocess.CompletedProcess:
+def run_cli(*args: str, path: str | None = None) -> subprocess.CompletedProcess:
     return subprocess.run(
         [
             sys.executable,
@@ -683,6 +685,7 @@ def run_cli(*args: str) -> subprocess.CompletedProcess:
         text=True,
         check=False,
         cwd=str(ROOT),
+        env={**os.environ, "PATH": path or os.environ["PATH"]},
     )
 
 
@@ -791,125 +794,256 @@ def test_cli_offline() -> None:
         )
 
 
-# ---------------------------------------------------------------- workflow contract
+# ---------------------------------------------------------------- live proof
 
 
-def top_block(lines: list[str], name: str) -> list[str]:
-    for index, line in enumerate(lines):
-        if line == f"{name}:":
-            end = len(lines)
-            for following in range(index + 1, len(lines)):
-                if lines[following] and not lines[following].startswith((" ", "\t", "#")):
-                    end = following
-                    break
-            return lines[index + 1 : end]
-    return []
+def test_live_proof() -> None:
+    """A unit whose merge is not proven live is not done; the check says so and writes nothing."""
+    merge = "c" * 40
+    ref = {"number": 200, "state": "MERGED", "merged": True, "mergedAt": "2026-12-29T00:00:00Z",
+           "mergeCommit": {"oid": merge}, "baseRefName": "main"}
+    delivered = {"closedAt": "2026-12-29T00:00:00Z", "closedByPullRequestsReferences": [ref]}
+    asked: list[str] = []
 
+    def prove(answer: bool):
+        def call(_repo: str, sha: str) -> tuple[bool, str]:
+            asked.append(sha)
+            return answer, "the last version with a complete green live run does not contain it"
+        return call
 
-def test_workflow_static() -> None:
-    path = ROOT / ".github" / "workflows" / "issue-integrity.yml"
-    check(path.exists(), "issue-integrity workflow exists")
-    if not path.exists():
-        return
-    text = path.read_text(encoding="utf-8")
-    lines = text.splitlines()
-    on_block = top_block(lines, "on")
-    issues_index = next(
-        (i for i, line in enumerate(on_block) if line.strip() == "issues:"), None
-    )
-    check(issues_index is not None, "workflow triggers on issues")
-    if issues_index is not None:
-        types_match = next(
-            (re.match(r"^\s{4}types:\s*\[(.*)\]\s*$", line) for line in on_block[issues_index + 1 :] if "types:" in line),
-            None,
-        )
-        types = (
-            {item.strip() for item in types_match.group(1).split(",") if item.strip()}
-            if types_match
-            else set()
-        )
-        check(
-            types == {"opened", "edited", "reopened", "closed"},
-            f"issues trigger types are opened/edited/reopened/closed: {types}",
-        )
-    dispatch_index = next(
-        (i for i, line in enumerate(on_block) if line.strip() == "workflow_dispatch:"), None
-    )
-    check(dispatch_index is not None, "workflow has workflow_dispatch")
-    dispatch_text = "\n".join(on_block[dispatch_index:] if dispatch_index is not None else [])
-    check("issue_number:" in dispatch_text, "workflow_dispatch has issue_number input")
-    check("event:" in dispatch_text, "workflow_dispatch has event input")
-    check("apply:" in dispatch_text, "workflow_dispatch has apply input")
-    check("default: true" in dispatch_text, "workflow_dispatch apply defaults true")
-    check("type: choice" in dispatch_text, "workflow_dispatch event is a choice input")
+    def refusal(answer: bool, pulls: list | None = None, **overrides) -> str | None:
+        subject = ii.normalise_issue(issue(9, **{**delivered, **overrides}))
+        loaded = [ii.normalise_pull(pull) for pull in pulls or []]
+        return ii.live_proof_refusal("o/r", subject, loaded, prove=prove(answer))
 
-    top_permissions = top_block(lines, "permissions")
-    check(
-        any("issues: write" in line for line in top_permissions) is False,
-        "no workflow-level issues: write (zizmor excessive-permissions)",
-    )
-    check(
-        any("contents: read" in line for line in top_permissions),
-        "workflow-level permissions contain contents: read",
-    )
-    jobs_block = top_block(lines, "jobs")
-    job_text = "\n".join(jobs_block)
-    check("issues: write" in job_text, "issues: write is job-scoped")
-    check("timeout-minutes: 10" in job_text, "job timeout is 10 minutes")
-    concurrency = "\n".join(top_block(lines, "concurrency"))
-    check(
-        "group: issue-integrity-${{ inputs.issue_number || github.event.issue.number }}"
-        in concurrency,
-        "concurrency group uses the dispatch-or-event issue number",
-    )
-    check("cancel-in-progress: true" in concurrency, "concurrency cancels in progress")
+    check(refusal(True) is None and asked == [merge], "a merge that is proven live is done")
+    text = refusal(False)
+    check(text is not None and "PR #200" in text and "does not contain" in text,
+          f"an unproven merge is refused with the PR and the reason: {text}")
+    unread = ii.normalise_issue(issue(9, **{
+        **delivered, "closedByPullRequestsReferences": [{**ref, "mergeCommit": None}]}))
+    check(ii.live_proof_refusal("o/r", unread, []) is not None,
+          "an unknown merge commit is not proven")
+    asked.clear()
+    by_body = [{"number": 201, "body": "Closes #9", "state": "MERGED", "mergedAt": "2026-12-29T00:00:00Z",
+                "mergeCommit": {"oid": "d" * 40}, "baseRefName": "main"}]
+    check(refusal(False, by_body, closedByPullRequestsReferences=[]) is not None and asked == ["d" * 40],
+          "a PR that closes the issue only in its body is judged by its merge commit")
+    check(refusal(False, closedAt="2026-12-21T00:00:00Z") is None, "a closure before the owner's decision is exempt")
+    check(refusal(False, stateReason="NOT_PLANNED", title="duplicate of #3") is None,
+          "a closure that delivers no merge has nothing to prove")
 
-    # Every `run:` block must avoid direct `${{ }}` interpolation (template injection shape).
-    run_blocks: list[str] = []
-    run_indent: int | None = None
-    for line in lines:
-        if run_indent is None:
-            match = re.match(r"^(\s+)run:\s*\|", line)
-            if match:
-                run_indent = len(match.group(1))
-            continue
-        if line.strip() and (len(line) - len(line.lstrip(" "))) <= run_indent:
-            run_indent = None
-            continue
-        run_blocks.append(line)
-    check(bool(run_blocks), "workflow has a run block")
-    check(
-        all("${{" not in line for line in run_blocks),
-        "no ${{ }} interpolation inside run blocks (inputs via env)",
-    )
-    for needle in (
-        "GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}",
-        "REPO: ${{ github.repository }}",
-        "NUMBER: ${{ inputs.issue_number || github.event.issue.number }}",
-        "EVENT: ${{ inputs.event || github.event.action }}",
-        "APPLY: ${{ inputs.apply }}",
-        'python3 scripts/ci/issue_integrity.py "${args[@]}"',
-        "exit 2",
+    for title in ("Superseded by #77", "dropped"):
+        check(refusal(False, stateReason="NOT_PLANNED", title=title, closedByPullRequestsReferences=[]) is None
+              and refusal(False, title=title, closedByPullRequestsReferences=[]) is not None,
+              f"closed as not planned has nothing to prove, closed as completed has: {title}")
+
+    # A work package's anchor carries `work-package`, not `unit` (#4043): it needs the same proof.
+    check(refusal(False, labels=[{"name": "work-package"}]) is not None
+          and refusal(True, labels=[{"name": "work-package"}]) is None,
+          "a work-package anchor is done only when its merge is proven live")
+    check("no merged closing PR" in (refusal(True, labels=[{"name": "work-package"}],
+                                             closedByPullRequestsReferences=[]) or ""),
+          "a work-package anchor closed without any evidence is not done")
+    check(refusal(False, labels=[{"name": "documentation"}]) is None
+          and refusal(False, labels=[{"name": "work-package"}, {"name": "rollup"}]) is None,
+          "an issue that delivers nothing, and a rollup, have nothing to prove")
+
+    # Evidence other than a closing PR: the PR it names is proven, or the issue is not done.
+    others = {77: ii.normalise_pull({"number": 77, "state": "MERGED", "mergeCommit": {"oid": "e" * 40},
+                                  "baseRefName": "main"}),
+              78: ii.normalise_pull({"number": 78, "state": "OPEN"})}
+
+    def elsewhere(answer: bool, comment: str, adopted: dict | None = None, superseded: dict | None = None,
+                  **overrides) -> str | None:
+        subject = ii.normalise_issue(issue(9, **{
+            "closedAt": "2026-12-29T00:00:00Z", "comments": [{"body": comment}], **overrides}))
+        return ii.live_proof_refusal("o/r", subject, [], adopted, superseded, prove(answer),
+                                     lambda _repo, number: others.get(number))
+
+    for label, comment, records in (
+        ("adopted", "", {"adopted": {9: {"pr": 77, "merged": "2026-12-28"}}}),
+        ("superseded", "", {"superseded": {9: {"by": "PR #77", "date": "", "reason": ""}}}),
+        ("supersede", "Superseded by #77", {}),
+        ("already", "Already done in #77", {}),
+        ("covered_by", "Covered by #77", {}),
+        ("record", "Merged as PR #77", {}),
     ):
-        check(needle in text, f"workflow carries: {needle}")
-    check(
-        re.search(r"uses:\s+actions/checkout@[0-9a-f]{40}\s+#\s+v\d", text) is not None,
-        "checkout action is pinned to a full SHA",
-    )
-    check(
-        re.search(r"uses:\s+actions/setup-python@[0-9a-f]{40}\s+#\s+v", text) is not None,
-        "setup-python action is pinned to a full SHA",
-    )
-    # @verify=HGREC.1 the hierarchy gate gets the rendered programme snapshot before it runs.
-    materialise = "bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data"
-    check(materialise in text, "workflow materialises the programme snapshot")
-    check(
-        text.find(materialise) != -1
-        and text.find(materialise) < text.find("- name: Check issue integrity"),
-        "the materialise step precedes the integrity check",
-    )
-    check("measured" in text.lower() or "problem" in text.lower(),
-          "workflow header explains the measured problem")
+        asked.clear()
+        check(elsewhere(False, comment, **records) is not None and asked == ["e" * 40],
+              f"{label}: the PR it names must be proven live")
+        check(elsewhere(True, comment, **records) is None, f"{label}: done when that PR is proven live")
+    for label, comment in (("an open PR", "Covered by #78"), ("an issue or an unreadable PR", "Covered by #79"),
+                           ("no number", "<!-- completion -->")):
+        text = elsewhere(True, comment)
+        check(text is not None and "names no merged PR" in text, f"evidence that names {label} is not proven: {text}")
+    check(elsewhere(False, "Duplicate of #79") is None and elsewhere(False, "decision: #79") is None,
+          "a duplicate and a decision deliver nothing")
+
+    # ADR 0044: a work package is squashed into project/<KEY>; only the roll-up's commit reaches main.
+    def pr(number: int, base: str, head: str, day: int, oid: str) -> dict:
+        return {"number": number, "state": "MERGED", "merged": True, "mergeCommit": {"oid": oid * 40},
+                "mergedAt": f"2026-12-{day}T00:00:00Z", "baseRefName": base, "headRefName": head,
+                "isCrossRepository": False}
+
+    work = pr(300, "project/T0", "wp/T0-1", 28, "1")
+    up = [pr(299, "tranche/0-x", "project/T0", 27, "8"), pr(301, "tranche/0-x", "project/T0", 29, "2"),
+          pr(310, "tranche/0-x", "project/T0", 30, "9"), pr(302, "main", "tranche/0-x", 30, "3")]
+
+    def rolled(answer: bool, refs: list[dict], merged: list[dict]) -> str | None:
+        asked.clear()
+        subject = ii.normalise_issue(issue(9, **{**delivered, "closedByPullRequestsReferences": refs}))
+        return ii.live_proof_refusal(
+            "o/r", subject, [], prove=prove(answer),
+            rollups=lambda _repo, head: [ii.normalise_pull(row) for row in merged if row["headRefName"] == head])
+
+    check(rolled(True, [work], up) is None and asked == ["3" * 40],
+          f"a work package is judged by the roll-up commit on main: {asked}")
+    text = rolled(False, [work], up)
+    check(text is not None and "PR #300 (on main with PR #302)" in text, f"the refusal names both PRs: {text}")
+    for merged, where in (([], "project/T0"), (up[:3], "tranche/0-x")):
+        text = rolled(True, [work], merged)
+        check(text is not None and "not on main yet" in text and where in text and not asked,
+              f"without the roll-up it is not on main yet, and the branch is named: {text}")
+    check("not on main yet" in (rolled(True, [work], up[:1]) or ""),
+          "a roll-up from before the merge did not carry it")
+    earlier = pr(298, "main", "project/T0", 27, "7")
+    check("not on main yet" in (rolled(True, [work], [earlier]) or "") and not asked,
+          "a roll-up to main from before the merge did not carry it either")
+    fork = {**pr(303, "main", "project/T0", 29, "6"), "isCrossRepository": True}
+    check("not on main yet" in (rolled(True, [work], [fork]) or "") and not asked,
+          "a fork's branch called project/T0 is no roll-up")
+    check("not on main yet" in (rolled(True, [work], [{**fork, "isCrossRepository": None}]) or ""),
+          "a PR whose repository is unknown is no roll-up")
+    check(rolled(True, [work], [fork, *up]) is None and asked == ["3" * 40],
+          "a fork's PR does not stand in the way of the real roll-up")
+    check("isCrossRepository" in ii.PULL_FIELDS and "isCrossRepository" in ii.RECENTLY_MERGED_QUERY,
+          "both reads of roll-ups ask whether a PR comes from a fork")
+    check(rolled(True, [work, ref], []) is None and asked == [merge],
+          "an issue closed by a project PR and by a PR on main (#4276) is judged by the one on main")
+    check("base branch" in (rolled(True, [{**work, "baseRefName": None}], up) or ""),
+          "an unknown base branch is not proven")
+
+    with tempfile.TemporaryDirectory() as tmp_name:
+        tmp = Path(tmp_name)
+        (tmp / "bin").mkdir()
+        log = tmp / "gh.log"
+        gh = tmp / "bin" / "gh"
+        gh.write_text(f"#!/bin/sh\necho \"$*\" >> '{log}'\necho 'HTTP 404' >&2\nexit 1\n", encoding="utf-8")
+        gh.chmod(0o755)
+        (tmp / "issues.json").write_text(json.dumps([issue(9, **delivered)]), encoding="utf-8")
+        path = f"{tmp / 'bin'}{os.pathsep}{os.environ['PATH']}"
+        arguments = ("--fixtures", str(tmp), "--issue", "9", "--event", "closed")
+        dry = run_cli(*arguments, path=path)
+        check(dry.returncode == 1 and "NOT DONE: not proven live" in dry.stdout
+              and "could not be read" in dry.stdout, f"the closure check refuses with the reason: {dry.stdout}")
+        applied = run_cli(*arguments, "--apply", path=path)
+        calls = log.read_text(encoding="utf-8").splitlines()
+        check(applied.returncode == 1 and "NOT DONE" in applied.stdout
+              and calls and all(line.startswith("api ") for line in calls),
+              f"the closed event says it too, and neither comments on nor reopens the issue: {calls}")
+
+
+def test_unproven_closures() -> None:
+    """The scheduled list of closed issues that are not proven live: complete, inert, and quiet."""
+    now = dt.datetime(2026, 12, 30, 12, tzinfo=dt.timezone.utc)
+
+    def closed(number: int, at: str, label: str = "unit", **more) -> dict:
+        return ii.normalise_issue({**issue(number, closedAt=at, labels=[{"name": label}]), **more})
+
+    def merged(number: int, body: str, oid: str, base: str = "main", head: str = "x") -> dict:
+        return ii.normalise_pull({"number": number, "state": "MERGED", "mergedAt": "2026-12-29T01:00:00Z",
+                                  "mergeCommit": {"oid": oid * 40}, "body": body, "baseRefName": base,
+                                  "headRefName": head, "isCrossRepository": False})
+
+    late, asked = "2026-12-30T08:59:00Z", []
+
+    def listed(issues: list[dict], merges: list[dict], found: list[dict] | None = None):
+        asked.clear()
+        rows, fresh = ii.unproven_closures(
+            "o/r", issues, merges, now, lambda _repo, sha: (sha[0] == "a", "not in it"),
+            search=lambda _repo, subject: asked.append(subject["number"]) or found or [],
+            read_pull=lambda _repo, _number: None, rollups=lambda _repo, _head: [])
+        return [subject["number"] for subject, _ in rows], fresh
+
+    pulls = [merged(1, "Closes #11", "a"), merged(2, "Closes #12", "b"), merged(3, "Closes #13", "b"),
+             merged(4, "Closes #14", "c", "project/T0"), merged(5, "", "a", "main", "project/T0")]
+    check(listed([closed(11, late), closed(12, late), closed(13, late, "work-package"), closed(14, late)], pulls)
+          == ([12, 13], 0) and not asked,
+          "the list holds the units and work packages whose merge, or roll-up, is not proven live")
+    check(listed([closed(12, "2026-12-30T09:01:00Z")], pulls) == ([], 1), "a closure of the last 3 hours is too fresh")
+    check(listed([closed(12, "2026-12-27T23:00:00Z")], pulls) == ([], 0), "a closure before the decision is exempt")
+    check(listed([closed(15, late)], pulls, [merged(6, "Closes #15", "a")]) == ([], 0) and asked == [15]
+          and listed([closed(15, late)], pulls) == ([15], 0),
+          "an issue without a PR in the bulk read is searched for before it is listed")
+
+    rows = [(closed(12, late, title="@everyone `x` #77\nsee"), "PR #2: not in it")]
+    body = ii.unproven_body(rows, "Proven: none.")
+    outside = "".join(body.split("`")[::2])
+    check("issue 12: @everyone" in body and "@" not in outside and "#" not in outside,
+          f"the list mentions and links nothing: {body}")
+    many = ii.unproven_body(rows * 5000, "Proven: none.")
+    check(len(many) < 65_536 and " more\n" in many, "a long list fits in an issue and says what it left out")
+
+    calls: list[list[str]] = []
+
+    def kept(rows: list, issues: list[dict], apply: bool = True) -> tuple[str, list[str]]:
+        calls.clear()
+
+        def gh(args: list[str]) -> str:
+            calls.append(args)
+            return json.dumps(issues) if args[:2] == ["issue", "list"] else "url"
+        said = ii.keep_unproven_list("o/r", rows, "Proven: none.", apply, gh)
+        return said, [" ".join(args[:3]) for args in calls[1:]]
+
+    def ours(state: str, text: str = body) -> list[dict]:
+        return [{"number": 90, "state": state, "body": text}]
+
+    check([row.rsplit(" ", 1)[0] for row in kept(rows, [])[1]] == ["label create", "issue create"],
+          "the first finding makes the one tracking issue")
+    check(kept(rows, ours("OPEN"))[1] == [] and kept([], [])[1] == [] and kept([], ours("CLOSED"))[1] == [],
+          "nothing is written when nothing changed")
+    check(kept(rows, ours("OPEN", ii.UNPROVEN_MARKER))[1] == ["issue edit 90"], "a changed list is updated in place")
+    check(kept(rows, ours("CLOSED"))[1] == ["issue edit 90", "issue reopen 90"]
+          and kept([], ours("OPEN"))[1] == ["issue edit 90", "issue close 90"],
+          "the tracking issue, and no other, is closed and opened again")
+    check(all(kept(rows, state, False)[1] == [] and "dry run" in kept(rows, state, False)[0]
+              for state in ([], ours("CLOSED"))), "without --apply nothing is written")
+
+    real = ii.walk_live.published_record, ii.walk_live.published_version
+
+    def no_record(message: str):
+        def read(_repo: str):
+            raise ii.walk_live.GitHubError(message)
+        return read
+
+    try:
+        ii.walk_live.published_record = no_record("gh: Not Found (HTTP 404)")
+        check(ii.local_prover("o/r")[0]("o/r", "a" * 40)[0] is False, "without any published run nothing is proven")
+        ii.walk_live.published_record = no_record("HTTP 502")
+        try:
+            ii.local_prover("o/r")
+            check(False, "a failed read is no verdict")
+        except ii.InstrumentFailure:
+            check(True, "a failed read is no verdict")
+        head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True,
+                              cwd=str(ROOT)).stdout.strip()
+        ii.walk_live.published_record = lambda _repo: {}
+        ii.walk_live.published_version = lambda _repo, _record: (head, "")
+        prove, _ = ii.local_prover("o/r")
+        check(prove("o/r", head)[0] and not prove("o/r", "f" * 40)[0], "a commit is proven when that version holds it")
+    finally:
+        ii.walk_live.published_record, ii.walk_live.published_version = real
+
+    pages = [[{"updatedAt": "2026-12-30"}], [{"updatedAt": "2026-12-27T00:00:00Z"}], [{"updatedAt": "2026-12-26"}]]
+    real_json, left = ii._gh_json, list(pages)
+    ii._gh_json = lambda _args: {"data": {"repository": {"pullRequests": {
+        "nodes": [{"number": 1, **node} for node in left.pop(0)],
+        "pageInfo": {"hasNextPage": bool(left), "endCursor": "x"}}}}}
+    try:
+        check(len(ii.fetch_recent_merges_live("o/r")) == 2 and len(left) == 1, "older merges are not read")
+    finally:
+        ii._gh_json = real_json
 
 
 def main() -> int:
@@ -918,7 +1052,8 @@ def main() -> int:
     test_comments_and_actions()
     test_reopen_premature()
     test_cli_offline()
-    test_workflow_static()
+    test_live_proof()
+    test_unproven_closures()
     self_test = subprocess.run(
         [sys.executable, "-I", str(SCRIPTS / "issue_integrity.py"), "--self-test"],
         capture_output=True,

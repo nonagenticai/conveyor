@@ -52,7 +52,7 @@
 //! refresh. A reader that already has a previous snapshot waits up to [`REFRESH_WAIT`] for the
 //! refresh; a slower sweep is served the previous snapshot marked stale while the refresh
 //! finishes in the background and stores the fresh snapshot for the next reader. A cold reader
-//! (no previous snapshot) with a usable committed registry (rows in `docs/design/data/issues.json`)
+//! (no previous snapshot) with a usable committed issue-registry file (rows present)
 //! is answered immediately from that file (`source: "file"`, `stale: true`, `age_seconds` from
 //! the file mtime) and the GitHub sweep runs in the background; a cold reader with no data at
 //! all waits at most [`COLD_WAIT`] for the first refresh and then answers a clear error while

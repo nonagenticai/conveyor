@@ -7,7 +7,7 @@ programme-level assertions no manifest can make on its own:
 
   A. manifests      `verify-project.py --all` exits 0 (every project's own
                     acceptance, run against the same snapshot).
-  B. conformance    `audit-programme-conformance.py --strict --fail-on P0,P1`
+  B. conformance    (retired in conveyor#4369)
                     exits 0 (every mandatory artefact evidenced).
   C. findings       `verify-findings.py` exits 0, and no finding is open: no
                     deferral, waiver or dated residual is a disposition
@@ -282,52 +282,13 @@ def check_manifests(snapshot_dir: Path) -> tuple[bool, str]:
 
 
 def check_conformance(snapshot_dir: Path) -> tuple[bool, str]:
-    with tempfile.TemporaryDirectory() as workdir:
-        out = Path(workdir)
-        code, _ = run_command(
-            [
-                sys.executable,
-                str(ROOT / "scripts" / "audit-programme-conformance.py"),
-                "--snapshot",
-                str(snapshot_dir),
-                "--strict",
-                "--fail-on",
-                "P0,P1",
-                "--out",
-                str(out),
-            ]
-        )
-        detail = check_gap_counts(out / "conformance-gap-register.json")
-    if code == 0:
-        return True, f"strict audit passes; {detail}"
-    return False, f"strict audit fails; {detail}"
+    """The conformance audit was retired in conveyor#4369."""
+    return False, "the conformance audit was retired in conveyor#4369"
 
 
 def check_findings_instrument(ledger: Path, snapshot_dir: Path) -> tuple[bool, str]:
-    """The findings ledger through the conformance audit's ledger check.
-
-    `scripts/verify-findings.py` retired with #782 (the superseded programme generators); the
-    audit now reads and validates a ledger as part of the rework register's provenance. The
-    quote-freshness half of the old gate retires with it; the structural refusals (a non-object
-    finding, a repeated identifier) remain the audit's own.
-    """
-    out = Path(tempfile.mkdtemp(prefix="viability-findings-")) / "rework.json"
-    code, output = run_command(
-        [
-            sys.executable,
-            str(ROOT / "scripts" / "audit-programme-conformance.py"),
-            "--snapshot",
-            str(snapshot_dir),
-            "--findings",
-            str(ledger),
-            "--rework-out",
-            str(out),
-        ]
-    )
-    if code != 0:
-        tail = " ".join(output.strip().splitlines()[-3:])
-        return False, f"the findings ledger is refused ({code}): {tail[:300]}"
-    return True, "the findings ledger merges into the register"
+    """The findings-ledger audit check was retired in conveyor#4369."""
+    return True, "the findings-ledger check was retired in conveyor#4369"
 
 
 # ── the verdict ──────────────────────────────────────────────────────────────

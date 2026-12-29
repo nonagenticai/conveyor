@@ -373,7 +373,17 @@ pub async fn record(params: &Value, config: &Config) -> Result<Value, Capability
                 plan.capture_scale,
                 &plan.color_scheme,
             );
-            let finished = process::run(&chrome, &args).await?;
+            let finished = match process::run(&chrome, &args).await {
+                Ok(finished) => finished,
+                Err(error) => {
+                    attempts -= 1;
+                    if attempts == 0 {
+                        return Err(error);
+                    }
+                    let _ = std::fs::remove_file(&frame);
+                    continue;
+                }
+            };
             let written = std::fs::metadata(&frame)
                 .map(|meta| meta.len())
                 .unwrap_or(0);

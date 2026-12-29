@@ -438,7 +438,7 @@ function selfTest() {
       'data-artefacts="1" data-evidenced="0" data-partial="0" data-absent="1" ' +
       'data-scheduled="0" data-optional-due="0" data-optional-absent="0">This is a static ' +
       'snapshot generated at 2026-11-29; the live record is ' +
-      '<a href="../../studio.html#standards">the Standards destination</a>.</p>',
+      '<a href="../../data/standards.json">data/standards.json</a>.</p>',
   );
   const runPack = () => {
     const { spawnSync } = require("node:child_process");
@@ -554,8 +554,8 @@ function main() {
   const stamp = stampFindings(record, outputStandard.value, snapshot.value);
   for (const warning of stamp.warnings) console.log(`check-standards: WARNING: ${warning}`);
   errors.push(...stamp.errors);
-  // #1167: the static index is an archive, and it must say so — its generation date, the studio's
-  // live Standards destination, and the counts that let a reader tell an evidenced record from a
+  // #1167: the static index is an archive, and it must say so — its generation date, the live
+  // standards record link, and the counts that let a reader tell an evidenced record from a
   // partial one. The data attributes are the contract; the prose beside them is for the reader.
   const indexPath = path.join(root, "docs/standards/index.html");
   if (!fs.existsSync(indexPath)) {
@@ -579,8 +579,8 @@ function main() {
       else if (value != null && Number(match[1]) !== Number(value))
         errors.push(`the index says data-${attr}=${match[1]}, the record says ${value}`);
     }
-    if (!index.includes("studio.html#standards"))
-      errors.push("the index does not link the live Standards destination");
+    if (!index.includes("../../data/standards.json"))
+      errors.push("the index does not link the live standards record");
     const when = String(record.generated_at || "").slice(0, 10);
     if (when && !index.includes(when))
       errors.push(`the index does not state its generation date ${when}`);
