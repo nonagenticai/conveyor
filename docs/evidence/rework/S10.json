@@ -61,7 +61,7 @@
     {
       "check": "pi_cadence",
       "description": "the project's PI has a cadence row and a backlog-refinement row",
-      "detail": "PI cadence 01a22860-5b20-7a0a-803e-81e56eb7337d and refinement 01a22860-5f1d-78a1-b10d-98981dd1c03a for tranche-6",
+      "detail": "PI cadence 01a210c9-0d47-7473-8339-7ea7648e59e9 and refinement 01a22860-5f1d-78a1-b10d-98981dd1c03a for tranche-6",
       "id": "S10-pi-cadence",
       "kind": "snapshot",
       "result": "pass",
@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b636-126b-7397-a82b-77b3deb82017: every value input is zero, 01a2b636-1284-7785-9c35-8256be93da0b: every value input is zero, 01a2b636-129d-7e6c-9f2e-07c9617cedaa: every value input is zero, 01a2b636-12b7-71c8-9e95-3e5962815f44: every value input is zero, 01a2b636-12d0-7561-81c0-fa38955e68f7: every value input is zero, 01a2b636-12e9-7f14-959a-1964a5186374: every value input is zero, 01a2b636-1303-77fd-89ea-e65cbc5015f8: every value input is zero, 01a2b636-131d-72ce-946e-20e5ce6fb190: every value input is zero, 01a2b636-1336-7fdb-a0aa-360525946d7c: every value input is zero",
       "id": "S10-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,24 +124,73 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S10",
       "id": "S10-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S10 (P1)",
       "id": "S10-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-s10-copilot-gate.py --self-test",
+      "content": {
+        "check_id": "S10-copilot-gate",
+        "exit": 0,
+        "filters": [
+          "crates/api/tests/copilot_session.rs::a_scripted_session_runs_a_read_tool_and_completes",
+          "crates/api/tests/copilot_proposal.rs::a_tool_call_that_must_be_approved_becomes_one_pending_approval",
+          "crates/api/tests/copilot_approve.rs::approval_gates_execution_and_a_second_decision_changes_nothing",
+          "crates/api/tests/copilot_replay.rs::a_reconnect_after_the_cursor_receives_the_turn_exactly_once",
+          "crates/api/tests/copilot_turn.rs::an_unavailable_router_fails_the_turn_and_runs_no_tool",
+          "crates/api/tests/copilot_surface.rs::a_low_scope_principal_omits_the_same_tools_on_both_surfaces",
+          "crates/actions/tests/copilot_coverage.rs::every_mutating_action_is_in_the_owners_copilot_surface",
+          "crates/actions/tests/copilot_coverage.rs::an_unmapped_operation_fails_by_name_and_the_transport_exemption_is_declared",
+          "crates/api/tests/copilot_destructive.rs::an_ops_proposal_opens_at_the_policy_floor",
+          "crates/api/tests/copilot_destructive.rs::a_rejected_proposal_executes_nothing",
+          "crates/api/tests/copilot_crash_replay.rs::a_crashed_execution_replays_on_the_proposal_key_and_runs_nothing_twice"
+        ],
+        "output_digest": "sha256:09c801c1059c1d7ce7226c893e2cc33f232e6adf475170f1ab9157482d209ce8",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-s10-copilot-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/actions/tests/copilot_coverage.rs": "sha256:468cdd1b6284f4709f29de4030bee8a360e56c3c09502caea9b81038e1731674",
+          "crates/api/tests/copilot_approve.rs": "sha256:896b08680e588ae4d0ae7a9797fd242932e2aa3de70d180b23b831a9c48ff8f9",
+          "crates/api/tests/copilot_crash_replay.rs": "sha256:a521310f9a835df67e7526770c57fa2d1710ad27c817189ba77c53516c0fcd6e",
+          "crates/api/tests/copilot_destructive.rs": "sha256:4dc5959cc13c3e90557571168bc1d184a18ce5f2682470a7849e9a38d6f72e9c",
+          "crates/api/tests/copilot_proposal.rs": "sha256:aab8bd3e1f1dac30252c14c21b148b3275b900dfe19474a585d0685bac9b58f5",
+          "crates/api/tests/copilot_replay.rs": "sha256:1050cff0c8e5c946678271ddad1ad8ab72f9669d672e6e14e192365efc9889a4",
+          "crates/api/tests/copilot_session.rs": "sha256:68a1a6c41a3c1c471fb087eb8aa1b57d5ffac526c8bbf79417b1558e552a8516",
+          "crates/api/tests/copilot_surface.rs": "sha256:7e09c28773cfe56182b87b63b7b5c674ea4ac4e01dd267acfcc25f5e73bd8101",
+          "crates/api/tests/copilot_turn.rs": "sha256:4ddb2852eb64e6c4d5f9d67fe78d8f2c96c25094c046f6c3c709de254e3d3d57"
+        },
+        "tests_passed": [
+          "crates/api/tests/copilot_session.rs::a_scripted_session_runs_a_read_tool_and_completes",
+          "crates/api/tests/copilot_proposal.rs::a_tool_call_that_must_be_approved_becomes_one_pending_approval",
+          "crates/api/tests/copilot_approve.rs::approval_gates_execution_and_a_second_decision_changes_nothing",
+          "crates/api/tests/copilot_replay.rs::a_reconnect_after_the_cursor_receives_the_turn_exactly_once",
+          "crates/api/tests/copilot_turn.rs::an_unavailable_router_fails_the_turn_and_runs_no_tool",
+          "crates/api/tests/copilot_surface.rs::a_low_scope_principal_omits_the_same_tools_on_both_surfaces",
+          "crates/actions/tests/copilot_coverage.rs::every_mutating_action_is_in_the_owners_copilot_surface",
+          "crates/actions/tests/copilot_coverage.rs::an_unmapped_operation_fails_by_name_and_the_transport_exemption_is_declared",
+          "crates/api/tests/copilot_destructive.rs::an_ops_proposal_opens_at_the_policy_floor",
+          "crates/api/tests/copilot_destructive.rs::a_rejected_proposal_executes_nothing",
+          "crates/api/tests/copilot_crash_replay.rs::a_crashed_execution_replays_on_the_proposal_key_and_runs_nothing_twice"
+        ]
+      },
       "description": "the named tests exercise the declared gate clause by clause: a scripted agent session passes \u2014 the tool list is the projection of the ActionSpecs the caller's scopes admit, a destructive tool call becomes an S06 approval, and the conversation is two tables plus an SSE stream, not a second action system",
       "detail": "exit 0",
       "exit": 0,
@@ -154,27 +203,42 @@
     },
     {
       "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S10-project, S10-baseline, S10-charter, S10-contract, S10-review, S10-waivers, S10-pi-cadence, S10-pi-plan, S10-pi-objectives, S10-wsjf, S10-demo-credits, S10-lessons, S10-product, S10-artefact-standard, S10-rework, S10-copilot-gate",
+      "detail": "the gate check 'S10-wsjf' did not pass; the gate check 'S10-artefact-standard' did not pass; the gate check 'S10-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S10-wsjf (P0): WBS nodes without WSJF inputs: 01a2b636-126b-7397-a82b-77b3deb82017: every value input is zero, 01a2b636-1284-7785-9c35-8256be93da0b: every value input is zero, 01a2b636-129d-7e6c-9f2e-07c9617cedaa: every value input is zero, 01a2b636-12b7-71c8-9e95-3e5962815f44: every value input is zero, 01a2b636-12d0-7561-81c0-fa38955e68f7: every value input is zero, 01a2b636-12e9-7f14-959a-1964a5186374: every value input is zero, 01a2b636-1303-77fd-89ea-e65cbc5015f8: every value input is zero, 01a2b636-131d-72ce-946e-20e5ce6fb190: every value input is zero, 01a2b636-1336-7fdb-a0aa-360525946d7c: every value input is zero",
+    "S10-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S10",
+    "S10-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S10 (P1)",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'S10-wsjf' did not pass; the gate check 'S10-artefact-standard' did not pass; the gate check 'S10-rework' did not pass"
+  ],
   "gate": "S10 is accepted when a scripted agent session passes \u2014 the tool list is the projection of the ActionSpecs the caller's scopes admit, a destructive tool call becomes an S06 approval, and the conversation is two tables plus an SSE stream, not a second action system.",
-  "generated_at": "2026-12-16T22:31:51.910499+00:00",
+  "generated_at": "2026-12-28T18:53:16.373357+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S10.toml",
   "name": "Copilot / AG-UI \u2014 one action surface, proposals, conversations",
   "project": "S10",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

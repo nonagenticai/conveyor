@@ -628,7 +628,7 @@ def self_test() -> int:
         "allowed_actions: [documents.compose, documents.get, documents.list, "
         "cards.get, cards.comment]"
     )
-    with_tools = plain[:-1] + ", tools.call]"
+    with_tools = plain[:-1] + ", verify.command, tools.call]"
 
     def conversational_grants(doc: dict) -> list[dict]:
         job = next(

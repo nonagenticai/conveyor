@@ -1,7 +1,7 @@
 {
  "a3_tranches": [
   {
-   "name": "Tranche 0",
+   "name": "Foundations and work-package completion",
    "number": 0,
    "projects": [
     "ARCH-BIZ",
@@ -9,6 +9,7 @@
     "ARCH-MODEL",
     "ARCH-PRELIM",
     "ARCH-PRINCIPLES",
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
     "BLOG-PROGRAMME",
     "CODING-DRILL",
     "CONTENT",
@@ -17,6 +18,7 @@
     "M0",
     "P0",
     "PLATFORM",
+    "REMED",
     "S00",
     "S01",
     "SPEC-V2",
@@ -24,10 +26,10 @@
     "WEBSITE-PROSPECTS"
    ],
    "state": "planned",
-   "work_packages": 56
+   "work_packages": 69
   },
   {
-   "name": "Tranche 1",
+   "name": "Portfolio, measurement and capability planning",
    "number": 1,
    "projects": [
     "M1",
@@ -42,7 +44,7 @@
    "work_packages": 29
   },
   {
-   "name": "Tranche 2",
+   "name": "Marketing, sales and content",
    "number": 2,
    "projects": [
     "C1",
@@ -58,7 +60,7 @@
    "work_packages": 25
   },
   {
-   "name": "Tranche 3",
+   "name": "Project delivery and tool governance",
    "number": 3,
    "projects": [
     "M6",
@@ -72,10 +74,11 @@
    "work_packages": 19
   },
   {
-   "name": "Tranche 4",
+   "name": "Enterprise architecture and governance",
    "number": 4,
    "projects": [
     "A1",
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
     "S05",
     "S07",
     "S09",
@@ -88,10 +91,10 @@
     "T9"
    ],
    "state": "planned",
-   "work_packages": 47
+   "work_packages": 51
   },
   {
-   "name": "Tranche 5",
+   "name": "Accountability and data architecture",
    "number": 5,
    "projects": [
     "C2",
@@ -106,7 +109,7 @@
    "work_packages": 28
   },
   {
-   "name": "Tranche 6",
+   "name": "Web presence",
    "number": 6,
    "projects": [
     "ASSET",
@@ -121,40 +124,43 @@
    "work_packages": 27
   },
   {
-   "name": "Tranche 7",
+   "name": "MCP tasks, knowledge and inference",
    "number": 7,
    "projects": [
+    "RESEARCH",
     "S06c",
     "S15",
     "S16"
    ],
    "state": "planned",
-   "work_packages": 11
+   "work_packages": 13
   },
   {
-   "name": "Tranche 8",
+   "name": "Connectors, process engine and evals",
    "number": 8,
    "projects": [
+    "PROCESS-FLOW-PROBE-2026-12-24",
     "S06d",
     "S13",
     "S19"
    ],
    "state": "planned",
-   "work_packages": 13
+   "work_packages": 17
   },
   {
-   "name": "Tranche 9",
+   "name": "Kata and evaluation",
    "number": 9,
    "projects": [
+    "PROMPT-PARTS",
     "S18",
     "S20",
     "S21"
    ],
    "state": "planned",
-   "work_packages": 15
+   "work_packages": 19
   },
   {
-   "name": "Tranche 10",
+   "name": "UI build-out and kata",
    "number": 10,
    "projects": [
     "S12",
@@ -164,7 +170,7 @@
    "work_packages": 8
   },
   {
-   "name": "Tranche 11",
+   "name": "Software delivery and knowledge",
    "number": 11,
    "projects": [
     "S14",
@@ -175,7 +181,7 @@
    "work_packages": 10
   },
   {
-   "name": "Tranche 12",
+   "name": "Tool authoring and BYO",
    "number": 12,
    "projects": [
     "T15"
@@ -184,7 +190,7 @@
    "work_packages": 3
   },
   {
-   "name": "Tranche 13",
+   "name": "One organisation loop",
    "number": 13,
    "projects": [
     "T12"
@@ -280,7 +286,7 @@
     "ARCH-BIZ:project-brief"
    ],
    "project_key": "ARCH-BIZ",
-   "status": "open",
+   "status": "accepted",
    "title": "ARCH-BIZ \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
    "tranche": 0
   },
@@ -295,7 +301,7 @@
     "ARCH-BIZ:architecture-design"
    ],
    "project_key": "ARCH-BIZ",
-   "status": "open",
+   "status": "accepted",
    "title": "ARCH-BIZ \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -310,7 +316,7 @@
     "ARCH-DATA:inception-analysis"
    ],
    "project_key": "ARCH-DATA",
-   "status": "open",
+   "status": "accepted",
    "title": "ARCH-DATA \u2014 One service = one database = one database user (CON-07)",
    "tranche": 0
   },
@@ -325,7 +331,7 @@
     "ARCH-DATA:architecture-design"
    ],
    "project_key": "ARCH-DATA",
-   "status": "open",
+   "status": "accepted",
    "title": "ARCH-DATA \u2014 Tenant isolation structural (RQ-14)",
    "tranche": 0
   },
@@ -340,7 +346,7 @@
     "ARCH-DATA:architecture-analysis"
    ],
    "project_key": "ARCH-DATA",
-   "status": "open",
+   "status": "accepted",
    "title": "ARCH-DATA \u2014 Tenant policy rows over code (RQ-10)",
    "tranche": 0
   },
@@ -355,7 +361,7 @@
     "ARCH-DATA:project-brief"
    ],
    "project_key": "ARCH-DATA",
-   "status": "open",
+   "status": "accepted",
    "title": "ARCH-DATA \u2014 Tenant provisioning outside conveyor (CON-05)",
    "tranche": 0
   },
@@ -370,7 +376,7 @@
     "ARCH-DATA:architecture-design"
    ],
    "project_key": "ARCH-DATA",
-   "status": "open",
+   "status": "accepted",
    "title": "ARCH-DATA \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -385,7 +391,7 @@
     "ARCH-MODEL:project-brief"
    ],
    "project_key": "ARCH-MODEL",
-   "status": "open",
+   "status": "accepted",
    "title": "ARCH-MODEL \u2014 Requirements Catalog types and trace links (RQ-04)",
    "tranche": 0
   },
@@ -400,7 +406,7 @@
     "ARCH-MODEL:inception-analysis"
    ],
    "project_key": "ARCH-MODEL",
-   "status": "open",
+   "status": "accepted",
    "title": "ARCH-MODEL \u2014 Strategy claim evidence and person approval (M8) (RQ-12)",
    "tranche": 0
   },
@@ -415,7 +421,7 @@
     "ARCH-MODEL:architecture-design"
    ],
    "project_key": "ARCH-MODEL",
-   "status": "open",
+   "status": "accepted",
    "title": "ARCH-MODEL \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -430,7 +436,7 @@
     "ARCH-PRELIM:project-brief"
    ],
    "project_key": "ARCH-PRELIM",
-   "status": "open",
+   "status": "accepted",
    "title": "ARCH-PRELIM \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
    "tranche": 0
   },
@@ -445,7 +451,7 @@
     "ARCH-PRELIM:architecture-design"
    ],
    "project_key": "ARCH-PRELIM",
-   "status": "open",
+   "status": "accepted",
    "title": "ARCH-PRELIM \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -460,7 +466,7 @@
     "ARCH-PRINCIPLES:inception-analysis"
    ],
    "project_key": "ARCH-PRINCIPLES",
-   "status": "open",
+   "status": "accepted",
    "title": "ARCH-PRINCIPLES \u2014 Dual control on gates (RQ-06)",
    "tranche": 0
   },
@@ -475,7 +481,7 @@
     "ARCH-PRINCIPLES:project-brief"
    ],
    "project_key": "ARCH-PRINCIPLES",
-   "status": "open",
+   "status": "accepted",
    "title": "ARCH-PRINCIPLES \u2014 Requirements Catalog types and trace links (RQ-04)",
    "tranche": 0
   },
@@ -490,7 +496,7 @@
     "ARCH-PRINCIPLES:architecture-design"
    ],
    "project_key": "ARCH-PRINCIPLES",
-   "status": "open",
+   "status": "accepted",
    "title": "ARCH-PRINCIPLES \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -541,6 +547,36 @@
   },
   {
    "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "c8eaedea-24f5-550c-8472-0c5c80dd3270",
+   "in_flight_items": [],
+   "outputs": [
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:inception-analysis"
+   ],
+   "project_key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+   "status": "accepted",
+   "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "35fcc6f3-294d-5ecb-934b-c0997c730cab",
+   "in_flight_items": [],
+   "outputs": [
+    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:architecture-design"
+   ],
+   "project_key": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
+   "status": "accepted",
+   "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING \u2014 architecture contract and scope baseline",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
    "anchor_issue": 3882,
    "anchor_state": "OPEN",
    "delivery_prs": [],
@@ -550,7 +586,7 @@
     "BLOG-PROGRAMME:inception-analysis"
    ],
    "project_key": "BLOG-PROGRAMME",
-   "status": "open",
+   "status": "accepted",
    "title": "BLOG-PROGRAMME \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
    "tranche": 0
   },
@@ -565,7 +601,7 @@
     "BLOG-PROGRAMME:evidence"
    ],
    "project_key": "BLOG-PROGRAMME",
-   "status": "open",
+   "status": "accepted",
    "title": "BLOG-PROGRAMME \u2014 Every model call ledgered and budgeted (RQ-08)",
    "tranche": 0
   },
@@ -580,7 +616,7 @@
     "BLOG-PROGRAMME:project-brief"
    ],
    "project_key": "BLOG-PROGRAMME",
-   "status": "open",
+   "status": "accepted",
    "title": "BLOG-PROGRAMME \u2014 Video/render deferred (CON-01)",
    "tranche": 0
   },
@@ -595,7 +631,7 @@
     "BLOG-PROGRAMME:architecture-design"
    ],
    "project_key": "BLOG-PROGRAMME",
-   "status": "open",
+   "status": "accepted",
    "title": "BLOG-PROGRAMME \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -814,7 +850,7 @@
     "CONTENT:inception-analysis"
    ],
    "project_key": "CONTENT",
-   "status": "open",
+   "status": "accepted",
    "title": "CONTENT \u2014 Every model call ledgered and budgeted (RQ-08)",
    "tranche": 0
   },
@@ -829,7 +865,7 @@
     "CONTENT:project-brief"
    ],
    "project_key": "CONTENT",
-   "status": "open",
+   "status": "accepted",
    "title": "CONTENT \u2014 Video/render deferred (CON-01)",
    "tranche": 0
   },
@@ -844,7 +880,7 @@
     "CONTENT:architecture-design"
    ],
    "project_key": "CONTENT",
-   "status": "open",
+   "status": "accepted",
    "title": "CONTENT \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -859,7 +895,7 @@
     "DESIGN-PUBLISH:project-brief"
    ],
    "project_key": "DESIGN-PUBLISH",
-   "status": "open",
+   "status": "accepted",
    "title": "DESIGN-PUBLISH \u2014 Typed ADM artefacts and phase gates (D63) (RQ-02)",
    "tranche": 0
   },
@@ -874,7 +910,7 @@
     "DESIGN-PUBLISH:architecture-design"
    ],
    "project_key": "DESIGN-PUBLISH",
-   "status": "open",
+   "status": "accepted",
    "title": "DESIGN-PUBLISH \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -1435,6 +1471,66 @@
   },
   {
    "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "25b87376-57ed-50c1-a338-1439f9a8c904",
+   "in_flight_items": [],
+   "outputs": [
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:architecture-design"
+   ],
+   "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "status": "open",
+   "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 Decision ladder enforcement (RQ-05)",
+   "tranche": 4
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "e2057f8d-c9c7-5d33-838b-1e5e4c040793",
+   "in_flight_items": [],
+   "outputs": [
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:inception-analysis"
+   ],
+   "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "status": "open",
+   "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 Delivery-item standard (D69) (RQ-01)",
+   "tranche": 4
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "bb827093-827f-5f8f-8035-dac76775af53",
+   "in_flight_items": [],
+   "outputs": [
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:user-stories"
+   ],
+   "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "status": "open",
+   "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 Three interaction surfaces only (RQ-11)",
+   "tranche": 4
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "a4ce6467-201b-569f-8cbd-e17047c22f88",
+   "in_flight_items": [],
+   "outputs": [
+    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE:architecture-design"
+   ],
+   "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+   "status": "open",
+   "title": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE \u2014 architecture contract and scope baseline",
+   "tranche": 4
+  },
+  {
+   "anchor_gaps": [],
    "anchor_issue": 3940,
    "anchor_state": "OPEN",
    "delivery_prs": [],
@@ -1444,7 +1540,7 @@
     "P0:blueprint"
    ],
    "project_key": "P0",
-   "status": "open",
+   "status": "accepted",
    "title": "P0 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
    "tranche": 0
   },
@@ -1459,7 +1555,7 @@
     "P0:vision"
    ],
    "project_key": "P0",
-   "status": "open",
+   "status": "accepted",
    "title": "P0 \u2014 SAFe Large Solution excluded (CON-06)",
    "tranche": 0
   },
@@ -1474,7 +1570,7 @@
     "P0:architecture-design"
    ],
    "project_key": "P0",
-   "status": "open",
+   "status": "accepted",
    "title": "P0 \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -1522,6 +1618,299 @@
    "status": "open",
    "title": "PLATFORM \u2014 architecture contract and scope baseline",
    "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "e4069ae1-6434-5999-b305-827a5d74a805",
+   "in_flight_items": [],
+   "outputs": [
+    "PROCESS-FLOW-PROBE-2026-12-24:architecture-design"
+   ],
+   "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "status": "open",
+   "title": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 Decision ladder enforcement (RQ-05)",
+   "tranche": 8
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "12f66bbe-294d-57e9-b85a-05e48e2dfcd0",
+   "in_flight_items": [],
+   "outputs": [
+    "PROCESS-FLOW-PROBE-2026-12-24:inception-analysis"
+   ],
+   "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "status": "open",
+   "title": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 Delivery-item standard (D69) (RQ-01)",
+   "tranche": 8
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "011f183b-6ceb-5283-95e6-c4c1b5dbf304",
+   "in_flight_items": [],
+   "outputs": [
+    "PROCESS-FLOW-PROBE-2026-12-24:user-stories"
+   ],
+   "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "status": "open",
+   "title": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 Three interaction surfaces only (RQ-11)",
+   "tranche": 8
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "80fc50de-b9d6-5e2f-84b2-c87edf70c53b",
+   "in_flight_items": [],
+   "outputs": [
+    "PROCESS-FLOW-PROBE-2026-12-24:architecture-design"
+   ],
+   "project_key": "PROCESS-FLOW-PROBE-2026-12-24",
+   "status": "open",
+   "title": "PROCESS-FLOW-PROBE-2026-12-24 \u2014 architecture contract and scope baseline",
+   "tranche": 8
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "23853636-66f6-56a4-93a6-73933a85211e",
+   "in_flight_items": [],
+   "outputs": [
+    "PROMPT-PARTS:inception-analysis"
+   ],
+   "project_key": "PROMPT-PARTS",
+   "status": "open",
+   "title": "PROMPT-PARTS \u2014 Decision ladder enforcement (RQ-05)",
+   "tranche": 9
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "990f74ee-b93c-5b74-9f4b-0ba5c40372f6",
+   "in_flight_items": [],
+   "outputs": [
+    "PROMPT-PARTS:evidence"
+   ],
+   "project_key": "PROMPT-PARTS",
+   "status": "open",
+   "title": "PROMPT-PARTS \u2014 Delivery-item standard (D69) (RQ-01)",
+   "tranche": 9
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "7386d18a-88db-52b3-848f-fc9b2f94b4d5",
+   "in_flight_items": [],
+   "outputs": [
+    "PROMPT-PARTS:architecture-analysis"
+   ],
+   "project_key": "PROMPT-PARTS",
+   "status": "open",
+   "title": "PROMPT-PARTS \u2014 Three interaction surfaces only (RQ-11)",
+   "tranche": 9
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "54bb221f-8c7e-5a0b-b604-3a6fdeb6bdca",
+   "in_flight_items": [],
+   "outputs": [
+    "PROMPT-PARTS:architecture-design"
+   ],
+   "project_key": "PROMPT-PARTS",
+   "status": "open",
+   "title": "PROMPT-PARTS \u2014 architecture contract and scope baseline",
+   "tranche": 9
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "2cce8537-4a0d-5c0a-9510-be17b88edbeb",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Branch and merge hierarchy (ADR 0044)",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "84139457-47ab-5ce6-9025-16c1afe6ad05",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Claude Code setup",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "57785091-e93e-5ecf-83f0-44f5239f76f3",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Merge-queue ruleset HEADGREEN",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "f4bf0a0d-02e2-5a84-8e11-522344c874ce",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Owner decisions and A4 re-baseline record",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "43873513-5cd2-5bf1-8c80-bf9f6b0dceca",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Programme board and truth surface",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "73b28e9b-9740-5246-971e-34b84a695a86",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Re-audit of claimed and closed units",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "1327bfd7-b9fb-59c3-bd07-19cd7a4df203",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Readable work-package and task titles",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "f7daa35f-156b-5c1a-ae5b-9893143f19d0",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Seed, ledger and issue registry",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "a1fbd666-fe7b-51cc-9408-9f396d47267a",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Studio programme plan",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "c6b5e8f5-05e9-5ebf-a9dc-868ab2668c2e",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Wave-2 acceptance truth",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "0f0df3f4-8283-598f-b18f-edad3e0e2b50",
+   "in_flight_items": [],
+   "outputs": [],
+   "project_key": "REMED",
+   "status": "open",
+   "title": "REMED \u2014 Work-package PR lineage (ADR 0043)",
+   "tranche": 0
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "eba21c6b-e9b8-596a-8205-58ba2f7fb172",
+   "in_flight_items": [],
+   "outputs": [
+    "RESEARCH:evidence"
+   ],
+   "project_key": "RESEARCH",
+   "status": "open",
+   "title": "RESEARCH \u2014 Research capability (RQ-15)",
+   "tranche": 7
+  },
+  {
+   "anchor_gaps": [],
+   "anchor_issue": null,
+   "anchor_state": null,
+   "delivery_prs": [],
+   "id": "25d8d84d-7bae-5275-b248-f6005e819fb5",
+   "in_flight_items": [],
+   "outputs": [
+    "RESEARCH:architecture-design"
+   ],
+   "project_key": "RESEARCH",
+   "status": "open",
+   "title": "RESEARCH \u2014 architecture contract and scope baseline",
+   "tranche": 7
   },
   {
    "anchor_gaps": [],
@@ -3064,7 +3453,7 @@
     "SPEC-V2:project-brief"
    ],
    "project_key": "SPEC-V2",
-   "status": "open",
+   "status": "accepted",
    "title": "SPEC-V2 \u2014 Campaign is a regular MSP programme with SAFe projects (RQ-13)",
    "tranche": 0
   },
@@ -3079,7 +3468,7 @@
     "SPEC-V2:spec"
    ],
    "project_key": "SPEC-V2",
-   "status": "open",
+   "status": "accepted",
    "title": "SPEC-V2 \u2014 SAFe Large Solution excluded (CON-06)",
    "tranche": 0
   },
@@ -3094,7 +3483,7 @@
     "SPEC-V2:architecture-design"
    ],
    "project_key": "SPEC-V2",
-   "status": "open",
+   "status": "accepted",
    "title": "SPEC-V2 \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -3109,7 +3498,7 @@
     "T0:evidence"
    ],
    "project_key": "T0",
-   "status": "open",
+   "status": "accepted",
    "title": "T0 \u2014 Decision ladder enforcement (RQ-05)",
    "tranche": 0
   },
@@ -3124,7 +3513,7 @@
     "T0:project-brief"
    ],
    "project_key": "T0",
-   "status": "open",
+   "status": "accepted",
    "title": "T0 \u2014 Delivery-item standard (D69) (RQ-01)",
    "tranche": 0
   },
@@ -3139,7 +3528,7 @@
     "T0:inception-analysis"
    ],
    "project_key": "T0",
-   "status": "open",
+   "status": "accepted",
    "title": "T0 \u2014 Three interaction surfaces only (RQ-11)",
    "tranche": 0
   },
@@ -3154,7 +3543,7 @@
     "T0:architecture-design"
    ],
    "project_key": "T0",
-   "status": "open",
+   "status": "accepted",
    "title": "T0 \u2014 architecture contract and scope baseline",
    "tranche": 0
   },
@@ -4601,14 +4990,14 @@
  "generated_from": "snapshot only (deterministic; no clock, network or filesystem)",
  "inputs": {
   "plan": {
-   "owner_decisions_pending": 27,
+   "owner_decisions_pending": 0,
    "path": "docs/plans/architecture/a3-remediation-plan.json",
-   "projects": 80,
-   "sha256": "3186791dd880768e7b1c631b4ced1b6e546a9d3c5b75be5512adb2a3844ae583",
+   "projects": 86,
+   "sha256": "dfecb7d496b4f7e3cc3192ad372530f1ab73a691fa81e92cc519e8a99cadd141",
    "tranches": 14,
    "typed_project_needs_edges": 203,
    "typed_wbs_needs_edges": 3155,
-   "work_packages": 294
+   "work_packages": 321
   },
   "snapshot": {
    "collected_at": "2026-12-27T06:06:07Z",
@@ -8945,9 +9334,7 @@
    "age_hours": 282.17,
    "ahead_of_main": null,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-14"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "slice/2711-f1",
    "branch_convention": "other",
    "committed_at": "2026-12-15T11:55:39Z",
@@ -8999,9 +9386,7 @@
    "age_hours": 282.15,
    "ahead_of_main": null,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-14"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "slice/2711-f10",
    "branch_convention": "other",
    "committed_at": "2026-12-15T11:57:05Z",
@@ -9053,9 +9438,7 @@
    "age_hours": 282.48,
    "ahead_of_main": null,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-14"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "slice/2711-f2",
    "branch_convention": "other",
    "committed_at": "2026-12-15T11:37:03Z",
@@ -9107,9 +9490,7 @@
    "age_hours": 282.51,
    "ahead_of_main": null,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-14"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "slice/2711-f3",
    "branch_convention": "other",
    "committed_at": "2026-12-15T11:35:15Z",
@@ -9161,9 +9542,7 @@
    "age_hours": 281.01,
    "ahead_of_main": null,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-14"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "slice/2711-f4",
    "branch_convention": "other",
    "committed_at": "2026-12-15T13:05:29Z",
@@ -9215,9 +9594,7 @@
    "age_hours": 280.83,
    "ahead_of_main": null,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-14"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "slice/2711-f5",
    "branch_convention": "other",
    "committed_at": "2026-12-15T13:16:10Z",
@@ -9269,9 +9646,7 @@
    "age_hours": 282.45,
    "ahead_of_main": null,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-14"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "slice/2711-f6",
    "branch_convention": "other",
    "committed_at": "2026-12-15T11:39:17Z",
@@ -9323,9 +9698,7 @@
    "age_hours": 281.33,
    "ahead_of_main": null,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-14"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "slice/2711-f7",
    "branch_convention": "other",
    "committed_at": "2026-12-15T12:46:11Z",
@@ -9377,9 +9750,7 @@
    "age_hours": 282.39,
    "ahead_of_main": null,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-14"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "slice/2711-f8",
    "branch_convention": "other",
    "committed_at": "2026-12-15T11:42:55Z",
@@ -9431,9 +9802,7 @@
    "age_hours": 281.17,
    "ahead_of_main": null,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-14"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "slice/2711-f9",
    "branch_convention": "other",
    "committed_at": "2026-12-15T12:55:54Z",
@@ -9538,9 +9907,7 @@
    "age_hours": 141.99,
    "ahead_of_main": null,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-33"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "slice/spec-v2-wave2/3134-t10",
    "branch_convention": "other",
    "committed_at": "2026-12-21T08:06:34Z",
@@ -10873,9 +11240,7 @@
    "age_hours": 31.44,
    "ahead_of_main": 6,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-33"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "issue/3654-t10-safet-tranches-15-17",
    "branch_convention": "legacy_issue_branch",
    "committed_at": "2026-12-25T22:39:26Z",
@@ -10998,9 +11363,7 @@
    "age_hours": 24.6,
    "ahead_of_main": 6,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-01"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "issue/3665-bevy-game-architecture",
    "branch_convention": "legacy_issue_branch",
    "committed_at": "2026-12-26T05:30:21Z",
@@ -11059,9 +11422,7 @@
    "age_hours": 24.59,
    "ahead_of_main": 6,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-01"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "issue/3672-bevy-game-programme",
    "branch_convention": "legacy_issue_branch",
    "committed_at": "2026-12-26T05:30:26Z",
@@ -11120,9 +11481,7 @@
    "age_hours": 24.68,
    "ahead_of_main": 5,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-01"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "issue/3675-bevy-game-council",
    "branch_convention": "legacy_issue_branch",
    "committed_at": "2026-12-26T05:25:01Z",
@@ -11181,9 +11540,7 @@
    "age_hours": 24.59,
    "ahead_of_main": 7,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-01"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "issue/3676-bevy-game-kanban",
    "branch_convention": "legacy_issue_branch",
    "committed_at": "2026-12-26T05:30:30Z",
@@ -11242,9 +11599,7 @@
    "age_hours": 24.59,
    "ahead_of_main": 5,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-01"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "issue/3677-bevy-game-project-wall",
    "branch_convention": "legacy_issue_branch",
    "committed_at": "2026-12-26T05:30:36Z",
@@ -11303,9 +11658,7 @@
    "age_hours": 24.59,
    "ahead_of_main": 5,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-01"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "issue/3681-bevy-game-staffing-contract",
    "branch_convention": "legacy_issue_branch",
    "committed_at": "2026-12-26T05:30:35Z",
@@ -11364,9 +11717,7 @@
    "age_hours": 24.59,
    "ahead_of_main": 5,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-01"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "issue/3682-bevy-game-strategy-contract",
    "branch_convention": "legacy_issue_branch",
    "committed_at": "2026-12-26T05:30:42Z",
@@ -11425,9 +11776,7 @@
    "age_hours": 24.59,
    "ahead_of_main": 8,
    "anchor_issue": null,
-   "blocking_owner_decisions": [
-    "OD-01"
-   ],
+   "blocking_owner_decisions": [],
    "branch": "issue/3683-bevy-game-runtime",
    "branch_convention": "legacy_issue_branch",
    "committed_at": "2026-12-26T05:30:53Z",
@@ -13075,7 +13424,7 @@
     "recommended_changes": [
      "assign the work package from the A3 project candidates (or record a new WP) before reterming",
      "rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates",
-     "reterm the PR title to the work-package convention (WP <wp8> <PROJECT> \u2014 <deliverable>)"
+     "reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>)"
     ],
     "title": "LEGACY T0 \u2014 refresh: live design-pack records for bundle 0637672469 (2,258 outputs, 84 projects)",
     "tranche": 0,
@@ -13110,7 +13459,7 @@
     "recommended_changes": [
      "assign the work package from the A3 project candidates (or record a new WP) before reterming",
      "rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates",
-     "reterm the PR title to the work-package convention (WP <wp8> <PROJECT> \u2014 <deliverable>)",
+     "reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>)",
      "keep the work-package PR closing the anchor plus the nested task issues"
     ],
     "title": "wave-2: acceptance truth for T1/T2/T10/T20 with behavioural proof, tranche-exit and claims-proof",
@@ -13134,7 +13483,7 @@
     "recommended_changes": [
      "assign the work package from the A3 project candidates (or record a new WP) before reterming",
      "rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates",
-     "reterm the PR title to the work-package convention (WP <wp8> <PROJECT> \u2014 <deliverable>)"
+     "reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>)"
     ],
     "title": "LEGACY T0 \u2014 ci: work-package PR CI budget \u2014 per-PR supersession, wp/** preflight and duplicate-run guards",
     "tranche": 0,
@@ -13157,7 +13506,7 @@
     "recommended_changes": [
      "assign the work package from the A3 project candidates (or record a new WP) before reterming",
      "rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates",
-     "reterm the PR title to the work-package convention (WP <wp8> <PROJECT> \u2014 <deliverable>)"
+     "reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>)"
     ],
     "title": "LEGACY T0 \u2014 record-side work-package lineage actions: WBS needs edges, typed acceptance, definition jobs",
     "tranche": 0,
@@ -13180,7 +13529,7 @@
     "recommended_changes": [
      "assign the work package from the A3 project candidates (or record a new WP) before reterming",
      "rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates",
-     "reterm the PR title to the work-package convention (WP <wp8> <PROJECT> \u2014 <deliverable>)"
+     "reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>)"
     ],
     "title": "LEGACY T0 \u2014 record: land the post-reset U2 ledgers, receipts, study record and seed",
     "tranche": 0,
@@ -13203,7 +13552,7 @@
     "recommended_changes": [
      "assign the work package from the A3 project candidates (or record a new WP) before reterming",
      "rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates",
-     "reterm the PR title to the work-package convention (WP <wp8> <PROJECT> \u2014 <deliverable>)"
+     "reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>)"
     ],
     "title": "LEGACY T0 \u2014 fix: live issue-registry refresh pagination budget covers the measured 58 pages (issues truncated at 24 calls)",
     "tranche": 0,
@@ -13226,7 +13575,7 @@
     "recommended_changes": [
      "assign the work package from the A3 project candidates (or record a new WP) before reterming",
      "rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates",
-     "reterm the PR title to the work-package convention (WP <wp8> <PROJECT> \u2014 <deliverable>)"
+     "reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>)"
     ],
     "title": "LEGACY T0 \u2014 adopt ADR 0043 and enforce work-package PR lineage at the claim gate, PR contract and conformance audit",
     "tranche": 0,
@@ -16723,7 +17072,7 @@
     "03e5cd8e-7c97-5b37-8761-e9225f77fea0"
    ],
    "id": "OD-01",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks projects GEMBA-WALK in tranche(s) 0",
    "topic": "GEMBA-WALK"
   },
@@ -16760,7 +17109,7 @@
     "e5b0d8d0-e968-5d27-854b-fc3a2ac07bce"
    ],
    "id": "OD-14",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "M2 is a prerequisite of M3, M4, M5A, M5B, M5C, M6, M7, M8, W1; blocks projects M2, M3, M4, M5A, M5B, M5C, M6, M7, M8, W1 in tranche(s) 1, 2, 3, 6",
    "topic": "M2"
   },
@@ -16776,7 +17125,7 @@
     "0a3eb19e-8e5d-5459-abaf-05a6dc6bc7bf"
    ],
    "id": "OD-22",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks projects M6 in tranche(s) 3",
    "topic": "M6"
   },
@@ -16800,7 +17149,7 @@
     "d0cac381-d29d-5c8a-b1d8-5ec11fb91223"
    ],
    "id": "OD-27",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks projects ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES in tranche(s) 0",
    "topic": "ARCH-* placement"
   },
@@ -16816,7 +17165,7 @@
     "ef4fd371-caba-5a53-a0d3-a4d442a87100"
    ],
    "id": "OD-33",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks projects T10 in tranche(s) 4",
    "topic": "SAFe 6.0 conformance"
   },
@@ -16826,7 +17175,7 @@
    "blocks_work_package_count": 0,
    "blocks_work_packages": [],
    "id": "OD-34",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks no programme project in the dependency graph",
    "topic": "research capability"
   },
@@ -16842,7 +17191,7 @@
     "c187ca5b-82b7-5be7-b267-99588868c5ae"
    ],
    "id": "OD-35",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks projects M8 in tranche(s) 3",
    "topic": "Strategy contract"
   },
@@ -16852,7 +17201,7 @@
    "blocks_work_package_count": 0,
    "blocks_work_packages": [],
    "id": "OD-36",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks no programme project in the dependency graph",
    "topic": "HR staffing contract"
   },
@@ -16862,7 +17211,7 @@
    "blocks_work_package_count": 0,
    "blocks_work_packages": [],
    "id": "OD-37",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks no programme project in the dependency graph",
    "topic": "conversation surface"
   },
@@ -16872,7 +17221,7 @@
    "blocks_work_package_count": 0,
    "blocks_work_packages": [],
    "id": "OD-38",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks no programme project in the dependency graph",
    "topic": "prompt-parts loop"
   },
@@ -16882,7 +17231,7 @@
    "blocks_work_package_count": 0,
    "blocks_work_packages": [],
    "id": "OD-39",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks no programme project in the dependency graph",
    "topic": "marketing/GTM core"
   },
@@ -16892,7 +17241,7 @@
    "blocks_work_package_count": 0,
    "blocks_work_packages": [],
    "id": "OD-40",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks no programme project in the dependency graph",
    "topic": "architecture companion items"
   },
@@ -16902,7 +17251,7 @@
    "blocks_work_package_count": 0,
    "blocks_work_packages": [],
    "id": "OD-41",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks no programme project in the dependency graph",
    "topic": "conveyor replaces fr/n8n/kanban/w2v"
   },
@@ -16912,7 +17261,7 @@
    "blocks_work_package_count": 0,
    "blocks_work_packages": [],
    "id": "OD-42",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks no programme project in the dependency graph",
    "topic": "MinIO retirement"
   },
@@ -16928,7 +17277,7 @@
     "6e213ea8-bcdc-565e-a441-400cbc5a42ce"
    ],
    "id": "OD-43",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks projects T11 in tranche(s) 1",
    "topic": "tenant-only licences"
   },
@@ -16944,7 +17293,7 @@
     "7a8724d2-b452-567d-8cd7-39facf777633"
    ],
    "id": "OD-44",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks projects A1 in tranche(s) 4",
    "topic": "MCP grant surface"
   },
@@ -16965,7 +17314,7 @@
     "493b48b9-f411-5415-8745-4d9468d0570f"
    ],
    "id": "DEC-M3-DEFERRAL",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "M3 deferral blocks C-11 and the M6/M7 prerequisites; blocks projects M3, M6, M7 in tranche(s) 2, 3",
    "topic": "M3 deferral"
   },
@@ -16981,7 +17330,7 @@
     "493b48b9-f411-5415-8745-4d9468d0570f"
    ],
    "id": "DEC-M7",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks projects M7 in tranche(s) 3",
    "topic": "M7"
   },
@@ -16997,7 +17346,7 @@
     "e5b0d8d0-e968-5d27-854b-fc3a2ac07bce"
    ],
    "id": "DEC-W1",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks projects W1 in tranche(s) 6",
    "topic": "W1"
   },
@@ -17013,7 +17362,7 @@
     "209e01e2-6ce9-51ae-bb71-74515dd776db"
    ],
    "id": "DEC-ASSET",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks projects ASSET in tranche(s) 6",
    "topic": "ASSET"
   },
@@ -17023,7 +17372,7 @@
    "blocks_work_package_count": 9,
    "blocks_work_packages": [],
    "id": "DEC-ORPHAN-WBS",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks the disposition of the 9 orphan WBS phases under project id 01a261bc-c5c6-7f96-a596-26dae0a56d1c (A3 records cancel-pending-owner; the skeleton carries none of them)",
    "topic": "orphan WBS project"
   },
@@ -17033,7 +17382,7 @@
    "blocks_work_package_count": 0,
    "blocks_work_packages": [],
    "id": "DEC-PROBES",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks the A4 archive disposition of the 3 untranched snapshot rows: BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, OPENPLANNER-V2-DEMO-PACKAGE-ASSE, PROCESS-FLOW-PROBE-2026-12-24",
    "topic": "probes"
   },
@@ -17043,7 +17392,7 @@
    "blocks_work_package_count": 0,
    "blocks_work_packages": [],
    "id": "ADR-0043-1",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 1)",
    "topic": "GitHub Project topology"
   },
@@ -17053,7 +17402,7 @@
    "blocks_work_package_count": 0,
    "blocks_work_packages": [],
    "id": "ADR-0043-2",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 2)",
    "topic": "anchor issue"
   },
@@ -17063,7 +17412,7 @@
    "blocks_work_package_count": 0,
    "blocks_work_packages": [],
    "id": "ADR-0043-3",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 3)",
    "topic": "branch convention"
   },
@@ -17073,7 +17422,7 @@
    "blocks_work_package_count": 0,
    "blocks_work_packages": [],
    "id": "ADR-0043-4",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 4)",
    "topic": "GitHub Projects v2 write route"
   },
@@ -17083,7 +17432,7 @@
    "blocks_work_package_count": 0,
    "blocks_work_packages": [],
    "id": "ADR-0043-5",
-   "status": "pending-owner",
+   "status": "decided",
    "summary": "blocks the delivery-lineage projection and the work-package/task mapping in the Phase B scope baselines (ADR 0043 decision 5)",
    "topic": "merge-queue ruleset and ADR adoption"
   }
@@ -17104,14 +17453,14 @@
    "anchor_issues_compliant": 289,
    "anchor_issues_total": 289,
    "anchor_issues_unlinked": 0,
-   "owner_decisions_pending": 27,
-   "projects": 80,
+   "owner_decisions_pending": 0,
+   "projects": 86,
    "tranches": 14,
    "typed_project_needs_edges": 203,
    "typed_wbs_needs_edges": 3155,
-   "work_packages": 294,
+   "work_packages": 321,
    "work_packages_anchored": 289,
-   "work_packages_without_anchor": 5
+   "work_packages_without_anchor": 32
   },
   "compliance": {
    "compliant": 19,
@@ -17175,19 +17524,15 @@
    "e_unmatched_needs_owner": 49
   },
   "live_record_drift": {
-   "a3_projects": 80,
+   "a3_projects": 86,
    "a3_tranches": 14,
-   "a3_work_packages": 294,
+   "a3_work_packages": 321,
    "live_projects": 83,
    "live_record_snapshot": "docs/design/data/programme.json + docs/design/data/msp.json",
    "live_tranches": 18,
    "live_work_packages": 54,
    "note": "the committed programme record the live hierarchy gate reads still carries the pre-A3 83 projects / 18 tranches / 54 work packages; the A3 re-baseline (80 projects / 14 tranches / 294 work packages) is not yet recorded (A4 owner acceptance unsigned)",
-   "projects_only_in_live": [
-    "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING",
-    "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
-    "PROCESS-FLOW-PROBE-2026-12-24"
-   ],
+   "projects_only_in_live": [],
    "projects_with_tranche_difference": [
     "A1",
     "ARCH-BIZ",

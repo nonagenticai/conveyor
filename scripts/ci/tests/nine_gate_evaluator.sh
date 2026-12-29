@@ -8,18 +8,20 @@
 # @verify=NINEGATE.1 a fixture snapshot with a green receipt, a PROVEN claim, a clean audit, a clean
 #   closure ledger and a valid CI pin prints exactly G1..G9 for FIXTURE with a verdict in
 #   {PASS, FAIL, UNKNOWN}, a checker and evidence (exit code, receipt path, snapshot sha); the
-#   summary counts equal the gate verdicts.
+#   summary counts equal the gate verdicts, and the manifest's benefit_measurement check passes G9.
 # @verify=NINEGATE.2 a failing composed check is FAIL naming its checker: G1 from verify-project.py
 #   exit 1 (no approved baseline), G4 from the claims ledger row project:FIXTURE UNPROVEN, G5 from
 #   the audit gap rule closed_without_closure_review for FIXTURE.
 # @verify=NINEGATE.3 a missing or fail-open checker is UNKNOWN and never PASS: sequencing fail-open
-#   (G3, G8), no behavioural check (G2), no ci-evidence-pin check (G7), no benefit checker (G9) and
-#   the engine close check not composed (G6).
+#   (G3, G8), no behavioural check (G2), no ci-evidence-pin check (G7), no benefit checker (G9);
+#   the composed G6 engine close check FAILs naming its preconditions (no closure review).
 # @verify=NINEGATE.4 the evaluator composes the real checkers over a fixture snapshot (audit report,
 #   verify-project receipt, tranche-exit report written to --out), exits 0 and leaves the
 #   repository tree unchanged.
 # @verify=NINEGATE.5 the fixture harness is named in scripts/ci/tests/ci_wiring.sh (checks-fast) and
-#   NOT in scripts/ci/design-pack.sh's DATA list; its @verify ids are unique and complete.
+#   NOT in scripts/ci/design-pack.sh's DATA list, while the evaluator itself (nine_gate_evaluator.py)
+#   is wired in DATA against the real T0 snapshot (conveyor#4330, close plan B5); its @verify ids
+#   are unique and complete.
 #
 # Offline: builds temporary snapshots, manifests, receipts and a pin; runs the real evaluator,
 # which runs the real checkers. No network, no database, no compile. Each scenario prints one
@@ -99,7 +101,7 @@ key = "FIXTURE"
 name = "Nine-gate fixture"
 gate = "the fixture behaviour is delivered and proved"
 evidence_class = "behavioural"
-gate_checks = ["FIXTURE-baseline", "FIXTURE-scope", "FIXTURE-gate"]
+gate_checks = ["FIXTURE-baseline", "FIXTURE-scope", "FIXTURE-gate", "FIXTURE-benefit"]
 
 [[check]]
 id = "FIXTURE-baseline"
@@ -117,6 +119,12 @@ kind = "command"
 severity = "P0"
 description = "the fixture test is proved by a recorded CI evidence pin"
 command = \'\'\'python3 -I scripts/verify-project.py --ci-evidence-pin FIXTURE --check-id FIXTURE-gate --tree-root {tree} --filter '{FILTER}' || exit 1\'\'\'
+
+[[check]]
+id = "FIXTURE-benefit"
+check = "benefit_measurement"
+severity = "P0"
+description = "the project's own benefit is measured through a recorded transition (#4290 G9)"
 
 [[scenario]]
 verify = "FIX.1"
@@ -143,11 +151,11 @@ scenarios = ["FIX.1"]
 '''
 
 
-def baseline_doc() -> dict:
+def baseline_doc(kind: str = "scope") -> dict:
     return {
-        "id": "baseline-1",
+        "id": f"baseline-{kind}",
         "project_id": "project-1",
-        "kind": "scope",
+        "kind": kind,
         "approved_by": "approver-1",
         "taken_by": "taker-1",
         "snapshot": {
@@ -171,9 +179,14 @@ def build(base: pathlib.Path, mode: str) -> dict:
     data = base / "docs" / "design" / "data"
     data.mkdir(parents=True, exist_ok=True)
     tree = base / "tree"
+    green = mode == "green"
+    project_meta = {"tranche": 0}
+    if green:
+        project_meta["closure_outputs"] = ["closure-review"]
     write_json(
         data / "programme.json",
         {
+            "programme": [{"id": "prog-1", "name": "Nine-gate fixture programme"}],
             "projects": [
                 {
                     "key": KEY,
@@ -181,12 +194,43 @@ def build(base: pathlib.Path, mode: str) -> dict:
                     "name": "Nine-gate fixture",
                     "programme_id": "prog-1",
                     "status": "closed" if mode == "red" else "active",
-                    "meta": {"tranche": 0},
+                    "meta": project_meta,
                 }
             ]
         },
     )
     msp = {
+        "schema": "design-snapshot/v1",
+        "benefit_dependencies": [],
+        "benefit_links": [],
+        "benefit_measurements": [],
+        "benefit_profiles": [],
+        "benefit_realisation": [],
+        "benefit_transitions": [],
+        "business_capabilities": [],
+        "cadences": [],
+        "demo_credits": [],
+        "dependencies": {},
+        "epics": [],
+        "features": [],
+        "lessons": [],
+        "pi_confidence_votes": [],
+        "pi_objectives": [],
+        "pi_risks": [],
+        "plan_bindings": [],
+        "predictability": [],
+        "programme_baselines": [],
+        "project_dependencies": [],
+        "register_items": [],
+        "stakeholder_profiles": [],
+        "strategic_themes": [],
+        "stream_matrix": {},
+        "teams": [],
+        "tranche_reconciliation": [],
+        "tranche_reviews": [],
+        "tranche_teams": [],
+        "value_stream_budgets": [],
+        "value_streams": [],
         "tranches": [
             {
                 "id": "tranche-0",
@@ -200,18 +244,252 @@ def build(base: pathlib.Path, mode: str) -> dict:
         "wbs_dependencies": [],
         "dependencies": {},
     }
-    if mode != "red":
+    if green:
+        msp["project_baselines"] = [baseline_doc("scope"), baseline_doc("schedule"), baseline_doc("cost")]
+        msp["wbs_nodes"] = [
+            {
+                "id": "out-1",
+                "kind": "deliverable",
+                "status": "accepted",
+                "project_id": "project-1",
+                "title": "The delivered behaviour",
+                "job_size": 5,
+                "business_value": 5,
+                "time_criticality": 3,
+                "risk_reduction": 3,
+            },
+            {
+                "id": "wp-fixture",
+                "project_id": "project-1",
+                "kind": "work_package",
+                "title": "Nine-gate fixture work package",
+                "status": "open",
+                "card_id": "card-1",
+            },
+        ]
+        msp["demo_credits"] = [
+            {
+                "id": "credit-1",
+                "deliverable_id": "out-1",
+                "cadence_id": "cadence-1",
+                "credited_at": "2026-12-27T00:00:00Z",
+                "evidence": ["acceptance/programme/FIXTURE.toml"],
+            }
+        ]
+        msp["register_items"] = [
+            {
+                "id": f"reg-{kind}",
+                "kind": kind,
+                "project_id": "project-1",
+                "status": "open" if kind == "issue" else "accepted",
+                "title": f"The {kind} register row",
+            }
+            for kind in ("risk", "issue", "assumption", "dependency")
+        ]
+        msp["benefit_profiles"] = [
+            {
+                "id": "bp-fixture",
+                "project_id": "project-1",
+                "baseline": {
+                    "value": 5,
+                    "unit": "decisions/week",
+                    "measured_at": "2026-12-01",
+                    "method": "action ledger count",
+                    "evidence": "fixture-evidence",
+                },
+            }
+        ]
+        msp["benefit_transitions"] = [
+            {
+                "id": "bt-fixture",
+                "benefit_id": "bp-fixture",
+                "baseline_measured_at": "2026-12-01",
+                "enacted_at": "2026-12-10",
+                "post_measured_at": "2026-12-27",
+                "post_value": 7,
+                "evidence": ["fixture-evidence"],
+            }
+        ]
+    elif mode != "red":
         msp["project_baselines"] = [baseline_doc()]
     else:
         msp["project_baselines"] = []
     write_json(data / "msp.json", msp)
-    write_json(data / "architecture.json", {"contracts": [], "compliance_reviews": [], "waivers": []})
-    write_json(data / "work.json", {"approvals": [], "approval_decisions": []})
-    write_json(data / "artefacts.json", {"documents": []})
+    architecture = {
+        "contracts": [],
+        "compliance_reviews": [],
+        "waivers": [],
+        "artifacts": [],
+        "links": [],
+        "board": [],
+        "board_decisions": [],
+        "board_problems": [],
+        "iterations": [],
+        "maturity": [],
+        "maturity_plan": [],
+        "nonfunctional_requirements": [],
+        "phase_nodes": [],
+        "phase_progress": [],
+        "principles_catalogs_missing_board_decision": [],
+        "profiles": [],
+        "skills": [],
+        "standard": [],
+    }
+    if green:
+        architecture["contracts"] = [
+            {
+                "id": "contract-1",
+                "project_id": "project-1",
+                "kind": "delivery_contract",
+                "status": "live",
+                "approval_id": "gate-board-1",
+                "requested_by": "requester-1",
+                "approved_by": "board-approver-1",
+            }
+        ]
+        architecture["compliance_reviews"] = [
+            {
+                "id": "review-1",
+                "contract_id": "contract-1",
+                "project_id": "project-1",
+                "level": "compliant",
+                "evidence": {"delegation_ref": "delegation-1"},
+            }
+        ]
+    write_json(data / "architecture.json", architecture)
+    work = {
+        "approvals": [],
+        "approval_decisions": [],
+        "boards": [],
+        "lists": [],
+        "cards": [],
+        "runs": [],
+        "card_types": [],
+    }
+    if green:
+        work["approvals"] = [
+            {
+                "id": "gate-charter-1",
+                "gate": "charter",
+                "project_id": "project-1",
+                "status": "approved",
+                "requested_by": "requester-1",
+                "created_at": "2026-12-27T00:00:00Z",
+            },
+            {
+                "id": "gate-closure-1",
+                "gate": "closure",
+                "project_id": "project-1",
+                "status": "approved",
+                "requested_by": "requester-1",
+                "created_at": "2026-12-27T00:00:00Z",
+                "meta": {
+                    "closure_asset_id": "asset-closure-1",
+                    "delegation_ref": "delegation-1",
+                },
+            },
+            {
+                "id": "gate-board-1",
+                "gate": "architecture_board",
+                "project_id": "project-1",
+                "status": "approved",
+                "requested_by": "board-approver-1",
+                "created_at": "2026-12-27T00:00:00Z",
+                "meta": {"subject_kind": "contract", "subject_id": "contract-1"},
+            },
+        ]
+        work["approval_decisions"] = [
+            {
+                "id": "dec-closure-1",
+                "approval_id": "gate-closure-1",
+                "decision": "approve",
+                "decided_by_kind": "human",
+                "approver_id": "approver-human-1",
+                "created_at": "2026-12-27T00:00:00Z",
+            }
+        ]
+        # The work projection carries the work-package card spec and a succeeded scenario run so
+        # the audit's work_packages check (work_package_missing, work_package_dor_unmet,
+        # scenario_unverified) is clean on the green fixture.
+        work["cards"] = [
+            {
+                "id": "card-1",
+                "spec": {
+                    "story": {"persona": "owner", "action": "see the gate", "benefit": "trust"},
+                    "feature": "Feature: nine-gate fixture\n  Scenario: FIX.1\n    @verify=FIX.1 the fixture passes\n",
+                    "scenarios": [{"key": "FIX.1", "verify": "FIX.1"}],
+                    "dor": {
+                        name: {"met": True, "evidence": "fixture evidence"}
+                        for name in ("independent", "negotiable", "valuable",
+                                     "estimable", "small", "testable")
+                    },
+                    "dod": [{"scenario": "FIX.1", "verified": True}],
+                },
+            }
+        ]
+        work["runs"] = [
+            {
+                "id": "run-1",
+                "card_id": "card-1",
+                "status": "succeeded",
+                "scenario_keys": ["FIX.1"],
+            }
+        ]
+    write_json(data / "work.json", work)
+    artefacts = {"documents": [], "governed_assets": []}
+    if green:
+        artefacts["governed_assets"] = [
+            {
+                "id": "asset-closure-1",
+                "status": "approved",
+                "owner_user_id": "requester-1",
+                "kind": "closure",
+                "title": "Closure — FIXTURE",
+            }
+        ]
+    write_json(data / "artefacts.json", artefacts)
+    write_json(data / "config.json", {"capabilities": []})
+    write_json(data / "measure.json", {"inference": {"by_project": []}})
+    write_json(
+        data / "organisation.json", {"bindings": [], "departments": [], "jobs": []}
+    )
     write_json(data / "manifest.json", {"git_sha": SHA, "generated_at": "2026-12-27T00:00:00Z"})
     design_docs = base / "docs" / "design" / "docs"
     design_docs.mkdir(parents=True, exist_ok=True)
-    (design_docs / "outputs.js").write_text('window.CONVEYOR_OUTPUTS = {"outputs": []};\n', encoding="utf-8")
+    outputs = []
+    if green:
+        outputs = [
+            {
+                "id": "out-closure-review",
+                "project_id": "project-1",
+                "project_key": KEY,
+                "category": "closure-review",
+                "title": "Closure review — FIXTURE",
+                "path": "docs/output-fixture-closure-review.html",
+                "published_at": "2026-12-27T00:00:00Z",
+            },
+            {
+                "id": "delegation-1",
+                "project_id": "project-1",
+                "project_key": KEY,
+                "category": "decision",
+                "title": "Standing delegation",
+                "path": "docs/output-fixture-delegation.html",
+                "published_at": "2026-12-27T00:00:00Z",
+            },
+        ]
+    (design_docs / "outputs.js").write_text(
+        "window.CONVEYOR_OUTPUTS = " + json.dumps({"schema": "v1", "outputs": outputs}) + ";\n",
+        encoding="utf-8",
+    )
+    if green:
+        (design_docs / "output-fixture-closure-review.html").write_text(
+            "# Closure review — FIXTURE\n\n## Open items\n\nNone.\n\n## Decision\n\nCompliant.\n",
+            encoding="utf-8",
+        )
+        (design_docs / "output-fixture-delegation.html").write_text(
+            "# Standing delegation\n", encoding="utf-8"
+        )
 
     manifest_path = base / "acceptance" / "programme" / f"{KEY}.toml"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
@@ -366,7 +644,7 @@ def scenario_1() -> None:
                 fail(f"NINEGATE.1 {gate_id} carries no exit code or receipt path")
         expected = {
             "G1": "PASS", "G2": "PASS", "G3": "PASS", "G4": "PASS", "G5": "PASS",
-            "G6": "UNKNOWN", "G7": "PASS", "G8": "PASS", "G9": "UNKNOWN",
+            "G6": "PASS", "G7": "PASS", "G8": "PASS", "G9": "PASS",
         }
         for gate_id, verdict in expected.items():
             if gates[gate_id]["verdict"] != verdict:
@@ -428,11 +706,17 @@ def scenario_3() -> None:
             ("G2", "no behavioural check"),
             ("G7", "no --ci-evidence-pin check"),
             ("G9", "no per-project benefit measurement checker"),
-            ("G6", "assert_project_can_close"),
         ):
             row = gate(doc, gate_id)
             if row.get("verdict") != "UNKNOWN" or needle not in str(row.get("detail")):
                 fail(f"NINEGATE.3 {gate_id} is {row.get('verdict')} / {row.get('detail')!r}, expected UNKNOWN naming {needle!r}")
+        # G6 is now a composed checker: the unknown fixture has no closure truth, so it FAILs
+        # naming the composed engine close preconditions (never PASS, never a silent UNKNOWN).
+        g6 = gate(doc, "G6")
+        if g6.get("verdict") != "FAIL" or "assert_project_can_close" not in str(g6.get("checker")):
+            fail(f"NINEGATE.3 G6 is {g6.get('verdict')} / {g6.get('checker')!r}, expected FAIL from the composed assert_project_can_close")
+        if "closure review" not in str(g6.get("detail")):
+            fail(f"NINEGATE.3 G6 detail does not name the missing closure review: {g6.get('detail')!r}")
         # a PASS is only ever a gate whose composed checker ran and passed
         for gate_id in GATES:
             row = gate(doc, gate_id)
@@ -443,7 +727,7 @@ def scenario_3() -> None:
             fail(f"NINEGATE.3 the composed checks that do exist did not pass: G1={gate(doc,'G1').get('verdict')} G4={gate(doc,'G4').get('verdict')}")
         if FAILURES:
             return
-        ok("NINEGATE.3", "missing/fail-open checkers are UNKNOWN (G2,G3,G6,G7,G8,G9) and never PASS; G1/G4/G5 PASS on their composed checkers")
+        ok("NINEGATE.3", "missing/fail-open checkers are UNKNOWN (G2,G3,G7,G8,G9) and never PASS; the composed G6 engine close check FAILs naming the missing closure truth; G1/G4/G5 PASS on their composed checkers")
 
 
 def scenario_4() -> None:
@@ -488,9 +772,13 @@ def scenario_5() -> None:
     if "nine_gate_evaluator.sh" not in wiring:
         fail("NINEGATE.5 scripts/ci/tests/ci_wiring.sh does not name nine_gate_evaluator.sh")
     design_pack = (ROOT / "scripts" / "ci" / "design-pack.sh").read_text(encoding="utf-8")
-    if "nine_gate_evaluator" in design_pack:
-        fail("NINEGATE.5 scripts/ci/design-pack.sh's DATA list names the nine-gate fixture")
-    script = pathlib.Path(__file__).resolve() if "__file__" in globals() else None
+    # The fixture HARNESS stays out of the DATA list (checks-fast runs it via ci_wiring.sh);
+    # the evaluator SCRIPT itself is wired in DATA against the real T0 snapshot (conveyor#4330).
+    # Match the harness path, not the bare stem: the bare stem also names the evaluator script.
+    if "nine_gate_evaluator.sh" in design_pack:
+        fail("NINEGATE.5 scripts/ci/design-pack.sh's DATA list names the nine-gate fixture harness")
+    if "nine_gate_evaluator.py --project T0" not in design_pack:
+        fail("NINEGATE.5 scripts/ci/design-pack.sh's DATA list does not run nine_gate_evaluator.py against the real T0 snapshot")
     harness = ROOT / "scripts" / "ci" / "tests" / "nine_gate_evaluator.sh"
     text = harness.read_text(encoding="utf-8")
     for number in range(1, 6):
@@ -498,7 +786,7 @@ def scenario_5() -> None:
             fail(f"NINEGATE.5 the harness does not declare @verify=NINEGATE.{number}")
     if FAILURES:
         return
-    ok("NINEGATE.5", "the harness is in ci_wiring.sh (checks-fast), absent from design-pack.sh DATA, and declares NINEGATE.1–5")
+    ok("NINEGATE.5", "the fixture harness is in ci_wiring.sh (checks-fast) and absent from design-pack.sh DATA, the evaluator is wired in DATA for T0, and the harness declares NINEGATE.1–5")
 
 
 SCENARIOS = {

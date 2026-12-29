@@ -21,7 +21,7 @@ This directory is the conveyor-tool source of record for the Phase B business mo
 | File | What it is |
 |---|---|
 | `manifest.json` | `model-artefacts/v1` manifest (model, bindings, sources); no live `project_id` (offline draft) |
-| `models/business_hld.archimate.json` | DRAFT ArchiMate 3.2 Phase B model (`phase_code: b`, `plateau: hld`): 164 elements (21 active capabilities, 3 value streams, 14 stages; 11 business actors; 40 business roles; 14 business functions; 19 business processes; 21 business services; 21 business objects) and 318 relationships; 5 `archimate_view` objects |
+| `models/business_hld.archimate.json` | DRAFT ArchiMate 3.2 Phase B model (`phase_code: b`, `plateau: hld`): 173 elements (24 active capabilities, 3 value streams, 14 stages; 11 business actors; 43 business roles; 14 business functions; 19 business processes; 24 business services; 21 business objects) and 336 relationships; 5 `archimate_view` objects |
 | `artefacts/business_capability_map.json` | Binding: `view-business-capability-map` (`business_capability_map`, viewpoint "Capability Map") |
 | `artefacts/business_footprint.json` | Binding: `view-business-footprint` (`business_footprint`, viewpoint "Business Footprint") |
 | `artefacts/functional_decomposition.json` | Binding: `view-functional-decomposition` (`functional_decomposition`, viewpoint "Functional Decomposition") |
@@ -36,15 +36,16 @@ new tenants by `crates/store/src/architecture.rs` `seed_standard_tx` (P-BA-08, B
 
 **Rules applied.** Profile `conveyor-archimate-3.2-v1` (61 element kinds / 11 relationship kinds;
 Business kinds: `business_actor`, `business_role`, `business_process`, `business_function`,
-`business_service`, `business_object`). `C-11` Sales is DEFERRED and absent; `ST-14` is deferred
-and no active process realizes it. Structural relationships (`composition`, `flow` from the
+`business_service`, `business_object`). `C-11` Sales is active (opened with M3 on 2026-12-27),
+with `C-23` Research and `C-24` HR staffing; `ST-14` is served by `C-11` and no active process
+realizes it yet. Structural relationships (`composition`, `flow` from the
 reference slice) join same-layer elements only. Relationship direction is semantic: realizer →
 realized (`realization`), provider → consumer (`serving`), holder → held (`assignment`), user →
 object (`access`), predecessor → successor (`triggering`). Every relationship carries
 `meta.source`.
 
-**Strategy reference slice.** The model carries the 21 active canonical capability elements
-(`c-01…c-10`, `c-12…c-22`), `vs-01…vs-03` and `st-01…st-14` copied from
+**Strategy reference slice.** The model carries the 24 active canonical capability elements
+(`c-01…c-24`), `vs-01…vs-03` and `st-01…st-14` copied from
 `docs/conveyor-strategy-architecture-2026-12-19/05-model/conveyor-target.archimate.json` with
 `meta.reference_model` so cross-layer business→strategy realization edges are legal. The canonical
 Strategy definitions remain in the programme target model; this is a Phase B slice, not a second

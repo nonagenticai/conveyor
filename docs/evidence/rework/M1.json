@@ -2,20 +2,11 @@
   "checks": [
     {
       "check": "project",
-      "description": "M1's live project row records the measured snapshot status (closed)",
-      "detail": "no published closure review for the project; no approved closure gate for the project",
+      "description": "M1's live project row records the measured snapshot status (active; reopened by the 2026-12-27 record reset)",
+      "detail": "project M1 is active",
       "id": "M1-project",
       "kind": "snapshot",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": "closure_outputs",
-      "description": "the project's declared closure outputs are published",
-      "detail": "declared closure outputs are not published: closure-review",
-      "id": "M1-closure-outputs",
-      "kind": "snapshot",
-      "result": "fail",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -23,15 +14,6 @@
       "description": "the Phase-G review cites a published standing delegation",
       "detail": "no Phase-G compliance review for the project's live contract",
       "id": "M1-review",
-      "kind": "snapshot",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
-      "check": "closure_gate",
-      "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "no approved closure gate for the project",
-      "id": "M1-closure-gate",
       "kind": "snapshot",
       "result": "fail",
       "severity": "P0"
@@ -49,52 +31,70 @@
       "check": null,
       "command": "python3 -c '\nimport pathlib\nbase = pathlib.Path(\"docs/plans/merqi/M1\")\ninventory = base / \"capability-inventory.md\"\nassert inventory.is_file(), \"missing M1 capability inventory\"\ntext = inventory.read_text(encoding=\"utf-8\")\nfor needle in (\"## 1. Scope and measured baseline\", \"## 2. Actions\", \"## 3. Blueprints\", \"## 6. What this unit did not measure\"):\n    assert needle in text, \"capability inventory lacks \" + repr(needle)\nfor name in (\"disposition-register.md\", \"drop-register.md\", \"duplication-map.md\", \"procedure-inventory.md\", \"benefit-baselines.md\"):\n    p = base / name\n    assert p.is_file() and p.stat().st_size > 200, \"missing or empty M1 register: \" + name\nprint(\"M1-inventory: the inventory and its disposition, drop, duplication, procedure and baseline registers are published\")\n'",
       "description": "docs/plans/merqi/M1/capability-inventory.md and its disposition, drop, duplication, procedure and baseline registers are published with rows",
-      "detail": "exit 0",
+      "detail": "file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
       "exit": 0,
       "id": "M1-inventory",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
       "stderr": "",
       "stdout": "M1-inventory: the inventory and its disposition, drop, duplication, procedure and baseline registers are published\n"
     },
     {
       "check": null,
-      "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'M1-project' did not pass; the gate check 'M1-closure-outputs' did not pass; the gate check 'M1-review' did not pass; the gate check 'M1-closure-gate' did not pass",
-      "id": "gate",
+      "description": "no file-shape or file-existence check discharges a behavioural gate",
+      "detail": "gate check(s) M1-inventory are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
+      "id": "paperwork",
       "kind": "manifest",
       "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
-      "description": "a closed project must not carry a red acceptance manifest",
-      "detail": "the project is closed while its manifest is red",
-      "id": "closed-on-red",
-      "kind": "snapshot",
+      "description": "the gate is discharged by behavioural evidence",
+      "detail": "the gate is discharged by no behavioural check (a scenario run keyed by @verify id, a live-probe receipt for a live surface, CI evidence pinned to the merge SHA, or a content-bound test gate); declare evidence_class = \"document\" for a document-only deliverable",
+      "id": "not-behavioural",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
+      "description": "the declared gate is discharged by executable checks",
+      "detail": "the gate check 'M1-review' did not pass; the gate check 'M1-inventory' did not pass",
+      "id": "gate",
+      "kind": "manifest",
       "result": "fail",
       "severity": "P0"
     }
   ],
   "failures": [
-    "M1-project (P0): no published closure review for the project; no approved closure gate for the project",
-    "M1-closure-outputs (P0): declared closure outputs are not published: closure-review",
     "M1-review (P0): no Phase-G compliance review for the project's live contract",
-    "M1-closure-gate (P0): no approved closure gate for the project",
-    "gate (P0): the gate check 'M1-project' did not pass; the gate check 'M1-closure-outputs' did not pass; the gate check 'M1-review' did not pass; the gate check 'M1-closure-gate' did not pass",
-    "closed-on-red (P0): the project is closed on a red manifest"
+    "paperwork (P0): gate check(s) M1-inventory are file-shape/file-existence checks: page existence proves a page, not a behaviour; declare evidence_class = \"document\" for a document-only deliverable or replace them with behavioural evidence",
+    "M1-inventory (P0): file-shape/file-existence check is not behavioural evidence: page existence proves a page, not a behaviour",
+    "not-behavioural (P0): the gate is discharged by no behavioural check (a scenario run keyed by @verify id, a live-probe receipt for a live surface, CI evidence pinned to the merge SHA, or a content-bound test gate); declare evidence_class = \"document\" for a document-only deliverable",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'M1-review' did not pass; the gate check 'M1-inventory' did not pass"
   ],
   "gate": "the inventory, dispositions, drops and baselines are published and adopted at the tranche-14 review. The project's closure is measured on the live snapshot: a closed row needs a published closure review, a distinct-approver closure gate and a clean waiver check.",
-  "generated_at": "2026-12-20T17:33:24.387356+00:00",
+  "generated_at": "2026-12-28T18:52:25.537516+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M1.toml",
   "name": "As-is audit of the merqi applications",
   "project": "M1",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-20T12:31:54.326933+00:00",
-    "git_sha": "e78c8420f0bb5b77ac24e4b775b0c00302233699",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

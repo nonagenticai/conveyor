@@ -131,6 +131,10 @@ pub mod governance;
 // SPEC_V2 §5.8 (D69, conveyor#935): the work-package spec — the card's story, Gherkin feature
 // and INVEST DoR, and the scope predicate that says which cards are work packages.
 pub mod work_package_spec;
+// ADR 0043 (conveyor#3835): the record-side lineage helpers — typed WBS dependency edges (the
+// work-package `needs` graph), the synced GitHub pull-request facts the acceptance binding reads,
+// and the programme-definition governance jobs.
+pub mod work_package_lineage;
 // conveyor#1112: the derived delivery progress (work.progress) — one read model from the card
 // to the portfolio, published in the snapshot for every client.
 pub mod progress;

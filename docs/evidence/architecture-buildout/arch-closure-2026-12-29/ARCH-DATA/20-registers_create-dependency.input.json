@@ -1,0 +1,11 @@
+{
+ "body": "ARCH-DATA is a tranche-0 project; its closure gate needs tranche 0 authorised by the programme's tranche.reopen act under the standing delegation.",
+ "code": "ARCH-DATA-D1",
+ "kind": "dependency",
+ "meta": {
+  "owner": "programme-manager"
+ },
+ "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+ "status": "open",
+ "title": "ARCH-DATA delivery dependency: the programme tranche 0 authorisation (U2 reset)"
+}

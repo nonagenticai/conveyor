@@ -30,8 +30,8 @@ A project claim is `PROVEN` / `built` only when ALL of the following hold:
    resolves to an existing in-repo target and runs real tests (not `true`, shell-masked,
    vacuous-selected, self-test, record-read or static mapping gate), a scenario run keyed by
    `@verify` id with `scenario_keys`, a hashed live-probe receipt carrying its commit and
-   URL/action, or CI at the snapshot `git_sha`; snapshot/file-shape checks alone prove only
-   the record's shape. A receipt is fresh only at the installed snapshot `git_sha`; an older
+   URL/action, a manifest-declared `scope_coverage` snapshot check that passed, or CI at the
+   snapshot `git_sha`; snapshot/file-shape checks alone prove only the record's shape. A receipt is fresh only at the installed snapshot `git_sha`; an older
    receipt is stale, not green. The project tie (manifest `gate_checks` id / command naming
    the project key or a declared scenario) is lexical: semantic relevance of a declared
    harness remains self-reported.
@@ -622,7 +622,15 @@ BEHAVIOURAL_CHECK_KINDS = (
     "probe",
     "ci_evidence_pin",
     "ci",
+    # The acceptance verifier's scope_coverage gate (verify-project.py
+    # BEHAVIOURAL_SNAPSHOT_CHECKS): every baseline item maps to a @verify scenario and every
+    # scenario has a passing keyed run. One classification in both doors (#4290).
+    "scope_coverage",
 )
+# The one explicit scope_coverage exception recorded in verify-project.py
+# (SCOPE_COVERAGE_EXCEPTIONS): T15 is the 2026-12-25 audit's FULLY DONE reference that
+# predates the [[scope]]/[[scenario]] tables; no other key is exempt.
+SCOPE_COVERAGE_EXCEPTIONS = frozenset({"T15"})
 # File-existence / file-shape checks prove a file, never the behaviour a claim asserts.
 FILE_SHAPE_CHECK_KINDS = (
     "file",
@@ -692,7 +700,14 @@ SNAPSHOT_FILES = (
 
 
 def _check_kind(check: dict) -> str:
-    return str(check.get("kind") or check.get("check") or "").strip().lower()
+    kind = str(check.get("kind") or check.get("check") or "").strip().lower()
+    # verify-project.py writes every snapshot check with kind="snapshot" and the check name in
+    # `check`; a scope_coverage check is the behavioural scope-coverage gate, not a file-shape
+    # snapshot, so it is named by its check (aligned with verify-project.py's
+    # BEHAVIOURAL_SNAPSHOT_CHECKS, #4290).
+    if kind == "snapshot" and str(check.get("check") or "").strip().lower() == "scope_coverage":
+        return "scope_coverage"
+    return kind
 
 
 def _check_field(check: dict, name: str) -> object:
@@ -1138,6 +1153,48 @@ def _manifest_check(manifest: object, check: dict) -> tuple[dict | None, str | N
     )
 
 
+def _merge_sha_from_command(command: str) -> str:
+    """The value a manifest check command passes to `--merge-sha`, or '' when it passes none."""
+    try:
+        tokens = shlex.split(str(command or ""), posix=True)
+    except ValueError:
+        tokens = str(command or "").split()
+    for index, token in enumerate(tokens):
+        if token == "--merge-sha" and index + 1 < len(tokens):
+            return tokens[index + 1].strip()
+        if token.startswith("--merge-sha="):
+            return token.split("=", 1)[1].strip()
+    return ""
+
+
+def _ci_check_expected_commit(
+    check: dict, entry: dict | None, root: pathlib.Path | None
+) -> tuple[str, str]:
+    """(commit, label) a CI evidence check must be bound to.
+
+    A check row or its manifest [[check]] declaration that names `merge_sha`, or a manifest
+    command that passes `--merge-sha <sha>`, binds the check to the implementation merge SHA;
+    otherwise the check keeps the design-pack snapshot `git_sha` comparison.
+    """
+    for source in (check, entry if isinstance(entry, dict) else {}):
+        if not isinstance(source, dict):
+            continue
+        for name in ("merge_sha", "merge-sha"):
+            value = source.get(name)
+            if isinstance(value, str) and value.strip():
+                return value.strip(), "merge SHA"
+    command = ""
+    if isinstance(entry, dict):
+        command = str(entry.get("command") or "")
+    if not command and isinstance(check, dict):
+        command = str(check.get("command") or "")
+    named = _merge_sha_from_command(command)
+    if named:
+        return named, "merge SHA"
+    snapshot = snapshot_git_sha(root) if isinstance(root, pathlib.Path) else None
+    return (snapshot or ""), "snapshot git_sha"
+
+
 def _live_probe_receipt_problem(root: pathlib.Path | None, check: dict) -> str | None:
     """Why a live-probe receipt check is not proof, or None when the hashed receipt proves it."""
     identifier = str(check.get("id") or "?")
@@ -1278,10 +1335,11 @@ def behavioural_check_problem(
     Only real behavioural evidence is accepted: a scenario run keyed by `@verify` id carrying
     `scenario_keys`, a hashed live-probe receipt carrying its commit and URL/action, a
     manifest-declared `gate_checks` command receipt whose command resolves to an existing
-    in-repo target and executes behaviour, or CI whose commit is the snapshot `git_sha`.
-    `scope_coverage`, `true`, shell-masked/vacuous commands, self-tests, static mapping gates
-    and record reads are refused by name. A manifest-declared tied harness is lexical evidence:
-    its semantic relevance to the claim is self-reported, not independently proven.
+    in-repo target and executes behaviour, a manifest-declared `scope_coverage` check that
+    passed, or CI whose commit is the snapshot `git_sha`. `true`, shell-masked/vacuous
+    commands, self-tests, static mapping gates and record reads are refused by name. A
+    manifest-declared tied harness is lexical evidence: its semantic relevance to the claim is
+    self-reported, not independently proven.
     """
     if not isinstance(check, dict):
         return "a check is not an object"
@@ -1292,12 +1350,21 @@ def behavioural_check_problem(
             f"check {identifier} is a file-shape/file-existence check; file existence proves "
             "a file, not the behaviour the claim asserts"
         )
-    if kind == "scope_coverage":
-        return f"check {identifier} is a static scope-coverage check, not behavioural evidence"
     if kind not in BEHAVIOURAL_CHECK_KINDS:
         return f"check {identifier} is {kind or 'untyped'}, not a behavioural check"
     if str(check.get("result")) != "pass":
         return f"behavioural check {identifier} did not pass (result {check.get('result')!r})"
+    if kind == "scope_coverage":
+        entry, problem = _manifest_check(manifest, check)
+        if problem:
+            return problem
+        declared = str((entry or {}).get("check") or "").strip().lower()
+        if declared != "scope_coverage":
+            return (
+                f"manifest check {identifier} declares check {declared or None!r}, not "
+                "scope_coverage"
+            )
+        return None
     if kind == "command":
         entry, problem = _manifest_check(manifest, check)
         if problem:
@@ -1371,16 +1438,21 @@ def behavioural_check_problem(
         commit = str(_check_field(check, "head_sha") or _check_field(check, "commit") or "")
         if not HEX40.match(commit):
             return f"CI check {identifier} names no 40-hex merge SHA"
-        snapshot_commit = snapshot_git_sha(root) if isinstance(root, pathlib.Path) else None
-        if not snapshot_commit:
+        expected_commit, label = _ci_check_expected_commit(check, entry, root)
+        if not expected_commit:
             return (
                 f"CI check {identifier} cannot bind its commit: the design-pack snapshot "
                 "git_sha is absent"
             )
-        if commit != snapshot_commit:
+        if commit != expected_commit:
+            if label == "merge SHA":
+                return (
+                    f"CI check {identifier} commit {commit} is not the merge SHA "
+                    f"{expected_commit}; CI proves only at the merge commit"
+                )
             return (
                 f"CI check {identifier} commit {commit} is not the snapshot git_sha "
-                f"{snapshot_commit}; CI proves only at the snapshot/merge commit"
+                f"{expected_commit}; CI proves only at the snapshot/merge commit"
             )
         conclusion = str(
             _check_field(check, "conclusion") or _check_field(check, "verdict") or ""
@@ -1452,7 +1524,7 @@ def receipt_behaviour_problems(
     rejected: list[str] = []
     for check in checks:
         kind = _check_kind(check)
-        if kind not in BEHAVIOURAL_CHECK_KINDS and kind != "scope_coverage":
+        if kind not in BEHAVIOURAL_CHECK_KINDS:
             continue
         if kind in FILE_SHAPE_CHECK_KINDS:
             continue
@@ -1649,6 +1721,71 @@ def project_scenario_run_problems(root: pathlib.Path, key: str) -> list[str]:
     return problems
 
 
+def project_scope_coverage_problems(
+    receipt: object, manifest: object, project_key: str
+) -> list[str]:
+    """Why a behavioural project claim is not proven by scope coverage.
+
+    Mirrors verify-project.py's U3.1 mandate: every behavioural manifest (`evidence_class` not
+    `document`, key not the recorded T15 exception) declares a `scope_coverage` check in its
+    `[[check]]` table and its id in `gate_checks`, and the receipt carries that check passing.
+    A project claim whose manifest the verifier would red on `scope-coverage-missing` is not
+    PROVEN (#4290).
+    """
+    if not isinstance(manifest, dict):
+        return []
+    if str(project_key) in SCOPE_COVERAGE_EXCEPTIONS:
+        return []
+    declared = manifest.get("project") or {}
+    if (
+        isinstance(declared, dict)
+        and str(declared.get("evidence_class") or "").strip().lower() == "document"
+    ):
+        return []
+    manifest_checks = manifest.get("check") or []
+    scope_entries = [
+        check
+        for check in manifest_checks
+        if isinstance(check, dict)
+        and str(check.get("check") or "").strip().lower() == "scope_coverage"
+    ]
+    if not scope_entries:
+        return [
+            f"the acceptance manifest declares no scope_coverage check; every behavioural "
+            f"manifest requires one (verify-project scope-coverage-missing) for {project_key}"
+        ]
+    problems: list[str] = []
+    gate_ids = [str(item) for item in (declared.get("gate_checks") or [])]
+    scope_ids = [str(entry.get("id") or "") for entry in scope_entries]
+    if not any(identifier in gate_ids for identifier in scope_ids if identifier):
+        problems.append(
+            "the scope_coverage check ("
+            + ", ".join(identifier for identifier in scope_ids if identifier)
+            + ") is not listed in the manifest's gate_checks, so the gate is not discharged by "
+            "scope coverage"
+        )
+    checks = (
+        [check for check in (receipt.get("checks") or []) if isinstance(check, dict)]
+        if isinstance(receipt, dict)
+        else []
+    )
+    passing = [
+        check
+        for check in checks
+        if _check_kind(check) == "scope_coverage"
+        and str(check.get("result")) == "pass"
+        and str(check.get("id") or "") in scope_ids
+    ]
+    if not passing:
+        problems.append(
+            "the acceptance receipt carries no passing scope_coverage check for the declared "
+            "scope_coverage check ("
+            + ", ".join(identifier for identifier in scope_ids if identifier)
+            + "); a behavioural project claim requires one"
+        )
+    return problems
+
+
 def project_proof_problems(
     root: pathlib.Path,
     key: str,
@@ -1737,6 +1874,7 @@ def project_proof_problems(
             require_snapshot=False,
         )
     )
+    problems.extend(project_scope_coverage_problems(receipt, manifest, key))
     return problems
 
 

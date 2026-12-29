@@ -292,8 +292,12 @@ def check_plan(plan: dict, snapshot: dict, a2: dict, seed: dict, root: Path) -> 
                     gaps.append(f"{key}: compliance_gate.gate does not match the seed gate")
 
     # ---- untranched snapshot rows ----
-    snap_keys = {p["key"] for p in snapshot.get("projects", [])}
-    untranched_expected = sorted(snap_keys - set(seed_projects) - set(EXPECTED_ARCH))
+    # The untranched snapshot rows are the snapshot projects that carried no tranche in the
+    # 2026-12-25 snapshot (the three probe rows). Owner decision DEC-PROBES registered them as
+    # projects, so the current seed carries them; the disposition still names them.
+    untranched_expected = sorted(
+        p["key"] for p in snapshot.get("projects", []) if p.get("tranche") is None
+    )
     untranched_rows = dispositions.get("untranched_rows") or []
     if sorted(r.get("key") for r in untranched_rows) != untranched_expected:
         gaps.append("untranched_rows disposition does not match the 3 untranched snapshot rows")
@@ -790,13 +794,11 @@ def recompute_before(snapshot: dict, seed: dict, a2: dict) -> dict:
     by_key = {p["key"]: p for p in projects}
     wbs = snapshot.get("wbs_nodes", [])
     deps = snapshot.get("dependencies", [])
-    seed_by_key = {p["key"]: p for p in seed.get("projects", [])}
     # The before state is the 2026-12-25 snapshot: a traced project must exist in that snapshot
-    # (the owner-decision projects added later are not part of the before measurement).
-    traced = (set(a2.get("projects", {}).keys()) & set(by_key)) - (
-        set(by_key) - set(seed_by_key) - set(EXPECTED_ARCH)
-    )
-    untranched = sorted(set(by_key) - traced - set(seed_by_key))
+    # (the owner-decision projects added later are not part of the before measurement). The
+    # snapshot rows with no tranche are the untranched rows registered by DEC-PROBES.
+    untranched = sorted(p["key"] for p in projects if p.get("tranche") is None)
+    traced = (set(a2.get("projects", {}).keys()) & set(by_key)) - set(untranched)
     wp_projects = {w["project_id"] for w in wbs if w.get("kind") == "work_package"}
     dl_projects = {w["project_id"] for w in wbs if w.get("kind") == "deliverable"}
     phase_nodes = [w for w in wbs if w.get("kind") == "phase"]

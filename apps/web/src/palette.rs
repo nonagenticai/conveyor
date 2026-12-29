@@ -10,8 +10,8 @@
 use leptos::prelude::*;
 use leptos_router::components::A;
 use wasm_bindgen::JsCast;
-use wasm_bindgen::closure::Closure;
 
+use crate::components::window_keydown;
 use crate::sheet::ActionSheet;
 use crate::state::AppCtx;
 use crate::status::{NAV, permitted};
@@ -24,23 +24,14 @@ pub fn Palette() -> impl IntoView {
     let selected = RwSignal::new(None::<String>);
     let input_ref = NodeRef::<leptos::html::Input>::new();
 
-    let keydown =
-        Closure::<dyn FnMut(web_sys::KeyboardEvent)>::new(move |event: web_sys::KeyboardEvent| {
-            if (event.meta_key() || event.ctrl_key()) && event.key().eq_ignore_ascii_case("k") {
-                event.prevent_default();
-                ctx.palette_open.update(|open| *open = !*open);
-            } else if event.key() == "Escape" {
-                ctx.palette_open.set(false);
-            }
-        });
-    if let Some(window) = web_sys::window() {
-        let _ =
-            window.add_event_listener_with_callback("keydown", keydown.as_ref().unchecked_ref());
-    }
-    // The palette is mounted once for the app's lifetime; the listener is deliberately
-    // forgotten rather than moved into `on_cleanup` (which requires Send + Sync, and a
-    // `Closure` over a DOM callback is neither).
-    keydown.forget();
+    window_keydown("palette", move |event: web_sys::KeyboardEvent| {
+        if (event.meta_key() || event.ctrl_key()) && event.key().eq_ignore_ascii_case("k") {
+            event.prevent_default();
+            ctx.palette_open.update(|open| *open = !*open);
+        } else if event.key() == "Escape" {
+            ctx.palette_open.set(false);
+        }
+    });
 
     Effect::new(move |_| {
         if ctx.palette_open.get() {

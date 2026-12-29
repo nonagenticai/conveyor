@@ -1,0 +1,227 @@
+{
+ "schema": "session-33-closure-evidence/v1",
+ "generated_at": "2026-12-27T16:06:51Z",
+ "source_head": "99c5413d92aa7f446a1ff92fe079fd43620eb984",
+ "scope": "architecture units (#3182/#3183/#3185/#3298/#3338/#3339/#3340), P-series and the source-deck practice; the record/acceptance-truth files were re-scoped to origin/main and are owned by the #4222/#4228/#4235 batches",
+ "commands": [
+  {
+   "issue": "#3182",
+   "scenario": "PF5PAGE.1",
+   "command": "bash scripts/ci/tests/principles_page_successor.sh PF5PAGE.1",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: PF5PAGE.1 the prepared principles page successor carries all 33 AP-01\u2026AP-33 v5 entries, the v4 page body/id are untouched, and publish is live-pending"
+  },
+  {
+   "issue": "#3182",
+   "scenario": "PF5PAGE.2",
+   "command": "bash scripts/ci/tests/principles_page_successor.sh PF5PAGE.2",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: PF5PAGE.2 verify-claims offline check and documents-action summary are recorded, the stale v4 page/category claims and live re-measure are live-pending, no retired principle-series claim remains in the successor page"
+  },
+  {
+   "issue": "#3182",
+   "scenario": "PF5PAGE.3",
+   "command": "bash scripts/ci/tests/principles_page_successor.sh PF5PAGE.3",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: PF5PAGE.3 the prepared fresh verifier receipt carries the successor fields (document id/hash live-pending) and successor links, and the v5/v4 receipt assertions and PU3.7 still pass"
+  },
+  {
+   "issue": "#3183",
+   "scenario": "D100REG.1",
+   "command": "bash scripts/ci/tests/d100_live_register.sh D100REG.1",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: D100REG.1 SPEC D100 source row + prepared row hash, 112-row seed (43 adr + 69 spec, approved 106 draft 5), prepared --apply act (decisions.*) and idempotent re-run; invented live row, hash mismatch and forged approval refused; live row live-pending"
+  },
+  {
+   "issue": "#3183",
+   "scenario": "D100REG.2",
+   "command": "bash scripts/ci/tests/d100_live_register.sh D100REG.2",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: D100REG.2 executed pack measured 122 adr rows (adr-0041 approved v3 6f46321b\u2026, adr-0042 approved v3 77cc60d0\u2026, spec-d100 approved v3 880035c3\u2026, last spec key spec-d100), check-registers --check exit 0 / 0 findings, seed test exit 0; prepared-baseline evidence claims and all 21 other-shape negative fixtures refused"
+  },
+  {
+   "issue": "#3185",
+   "scenario": "PT2GOV.1",
+   "command": "bash scripts/ci/tests/phase_g_compliance_coverage.sh PT2GOV.1",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: PT2GOV.1 P1 re-measurement: live contracts/reviews/projects counts are backed by recorded read-only queries and results, named uncovered contracts (100) and projects without a live contract (73) match the counts, and 2026-12-16 stays historical; negative fixtures (invented counts, stale claimed current, missing named rows) fail"
+  },
+  {
+   "issue": "#3185",
+   "scenario": "PT2GOV.2",
+   "command": "bash scripts/ci/tests/phase_g_compliance_coverage.sh PT2GOV.2",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: PT2GOV.2 prepared review/disposition plan names the real architecture.reviews_record action, enforces the distinct-actor rule (requester cannot self-review), names waiver (owner + review date) and closed/superseded-with-reason dispositions, covers all 100 uncovered live contracts and claims no live write; negative fixtures fail; live acts remain live-pending"
+  },
+  {
+   "issue": "#3185",
+   "scenario": "PT2GOV.3",
+   "command": "bash scripts/ci/tests/phase_g_compliance_coverage.sh PT2GOV.3",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: PT2GOV.3 prepared project contract-gap plan names architecture.contracts_request and architecture.contracts_approve plus the explicit-reason path, covers all 73 projects without a live contract, and invents no contract or status; negative fixtures fail; live acts remain live-pending"
+  },
+  {
+   "issue": "#3298",
+   "scenario": "CU1.8",
+   "command": "bash scripts/ci/tests/arch_capability_catalogue.sh CU1.8",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: CU1.8 \u2014 arch_capability_catalogue"
+  },
+  {
+   "issue": "#3298",
+   "scenario": "CU0.1",
+   "command": "bash scripts/ci/tests/arch_capability_reconcile.sh CU0.1",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: CU0.1 SPEC \u00a78.2 and D79 state one capability definition with two usages; the legacy business_capability table is named only as awaiting its DU4 #3165 drop"
+  },
+  {
+   "issue": "#3298",
+   "scenario": "CU0.3",
+   "command": "bash scripts/ci/tests/arch_capability_reconcile.sh CU0.3",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: CU0.3 guard over the unchanged decision record: it carries C-01\u2026C-22, the two re-scopes, the five new capabilities, seven tenant-editable default domains and the corrected 9\u21927 mapping"
+  },
+  {
+   "issue": "#3338",
+   "scenario": "PGST.1",
+   "command": "bash scripts/ci/tests/arch_phase_model_stale.sh PGST.1",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: PGST.1 phase model staleness snapshot parity passed"
+  },
+  {
+   "issue": "#3338",
+   "scenario": "PGST.2",
+   "command": "bash scripts/ci/tests/arch_phase_model_stale.sh PGST.2",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: PGST.2 phase model staleness snapshot parity passed"
+  },
+  {
+   "issue": "#3339",
+   "scenario": "WFK.1",
+   "command": "bash scripts/ci/tests/arch_waiver_calendar_fk.sh WFK.1",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: WFK.1 tenant-composite waiver calendar FK passed"
+  },
+  {
+   "issue": "#3339",
+   "scenario": "WFK.2",
+   "command": "bash scripts/ci/tests/arch_waiver_calendar_fk.sh WFK.2",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: WFK.2 tenant-composite waiver calendar FK passed"
+  },
+  {
+   "issue": "#3340",
+   "scenario": "CADR.1",
+   "command": "bash scripts/ci/tests/arch_campaign_anchor_validation.sh CADR.1",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: CADR.1 campaign anchor validation passed"
+  },
+  {
+   "issue": "#3340",
+   "scenario": "CADR.2",
+   "command": "bash scripts/ci/tests/arch_campaign_anchor_validation.sh CADR.2",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: CADR.2 campaign anchor validation passed"
+  },
+  {
+   "issue": "#3340",
+   "scenario": "CADR.3",
+   "command": "bash scripts/ci/tests/arch_campaign_anchor_validation.sh CADR.3",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: CADR.3 campaign anchor validation passed"
+  },
+  {
+   "issue": "#3340",
+   "scenario": "CADR.4",
+   "command": "bash scripts/ci/tests/arch_campaign_anchor_validation.sh CADR.4",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: CADR.4 campaign anchor validation passed"
+  },
+  {
+   "issue": "P-series",
+   "scenario": "REF.1",
+   "command": "bash scripts/ci/tests/p_series_refactor_reports.sh REF.1",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: REF.1 18 written reports cover the derived live compliance-review set; each maps stale retired ids to AP-## via the PF-1 v5 crosswalk with source citations (live DB pending)"
+  },
+  {
+   "issue": "P-series",
+   "scenario": "REF.2",
+   "command": "bash scripts/ci/tests/p_series_refactor_reports.sh REF.2",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: REF.2 18 GitHub issues opened on 2026-12-21 from the prepared bodies (one per written report), no waiver granted, duplicate check recorded"
+  },
+  {
+   "issue": "P-series",
+   "scenario": "REF.3",
+   "command": "bash scripts/ci/tests/p_series_refactor_reports.sh REF.3",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: REF.3 18 prepared offline re-author payloads + index map each review to its opened issue (#3299\u2013#3316) and crosswalk.spec_v2_s3; rewritten drafts carry no retired SPEC \u00a73 P-id citation, use only AP-## entries, stay prepared-live-pending (immutable new version, no level change, no waiver); tampered payloads fail closed"
+  },
+  {
+   "issue": "source-decks",
+   "scenario": "ARCHPRAC",
+   "command": "bash scripts/ci/tests/architecture_capability_practice.sh",
+   "exit": 0,
+   "result": "pass",
+   "last_line": "ok: ARCHPRAC.3 gap register names 12 themes, A1-A10 drafted to the practice document, existing evidence paths and live-pending items"
+  }
+ ],
+ "summary": {
+  "total": 23,
+  "passed": 23,
+  "failed": 0
+ },
+ "live_pending": [
+  {
+   "issue": "#3182",
+   "reason": "PF5PAGE.1-3 pass; the published page successor document id/hash read-back stays live-pending in principles-v5-page-successor.prepared.json"
+  },
+  {
+   "issue": "#3183",
+   "reason": "D100REG.1-2 pass against the executed pack (122 ADR rows); refs/heads/design-pack-live needs the design-pack-publish run after merge"
+  },
+  {
+   "issue": "#3185",
+   "reason": "PT2GOV.1-3 pass (prepared plans, 100 uncovered contracts / 73 projects without a live contract); live compliance reviews/contracts remain distinct-actor/owner acts"
+  },
+  {
+   "issue": "#3186",
+   "reason": "needs-human: B10 baseline refused 409 benefit_change_required; BL-02 unavailable; BL-01/03/05 B8 collision"
+  },
+  {
+   "issue": "P-series",
+   "reason": "12 refactors updated in session 30 and SPEC-V2 (#3311) completed in session 32; #3301, #3308, #3312, #3313, #3315 live-pending (no live write target / no authoritative change_initiative)"
+  },
+  {
+   "issue": "#3340",
+   "reason": "CADR.1-4 static harness pass; Rust campaign_join target gets its compile/test verdict from preflight/CI"
+  },
+  {
+   "issue": "#3339",
+   "reason": "WFK.1-2 pass; migration applied in the 326-migration deployed build (session 32 deploy proof)"
+  }
+ ]
+}

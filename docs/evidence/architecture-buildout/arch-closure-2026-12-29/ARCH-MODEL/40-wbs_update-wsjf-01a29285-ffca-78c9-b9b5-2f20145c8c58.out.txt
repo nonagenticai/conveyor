@@ -1,0 +1,68 @@
+{
+ "acceptance": [
+  {
+   "criterion": "An approved ADM artefact names the published model revision it renders, a draft, stale or foreign model binding is refused at artefact create and phase advance, and the Architecture Board can decide a model subject by its published revision hash.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3149 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU3.1, CU3.2, CU3.3, CU3.4, CU3.5, CU3.6) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3149.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3149\nGoal: An approved ADM artefact names the published model revision it renders, a draft, stale or foreign model binding is refused at artefact create and phase advance, and the Architecture Board can decide a model subject by its published revision hash.\nUnit: C-U3 \u00b7 Wave: 1 \u00b7 Project: ARCH-MODEL \u00b7 Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CU3.1 \u2014 bash scripts/ci/tests/arch_model_artefacts.sh CU3.1\n- @verify=CU3.2 \u2014 bash scripts/ci/tests/arch_model_artefacts.sh CU3.2\n- @verify=CU3.3 \u2014 bash scripts/ci/tests/arch_model_artefacts.sh CU3.3\n- @verify=CU3.4 \u2014 bash scripts/ci/tests/arch_model_artefacts.sh CU3.4\n- @verify=CU3.5 \u2014 bash scripts/ci/tests/arch_model_artefacts.sh CU3.5\n- @verify=CU3.6 \u2014 bash scripts/ci/tests/arch_model_artefacts.sh CU3.6\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3114: TOGAF artifact taxonomy and metadata standard adopted in C-02/C-U3 (Table B #6); no ordering\n- related #3118: Board charter, Design Board and decision limits adopted in C-02/C-U3 (P-BA-06); no ordering",
+ "business_value": 8,
+ "card_id": "01a29284-a5da-7a08-9547-a550932bfece",
+ "created_at": "2026-12-20T08:16:24.576263Z",
+ "evidence": [],
+ "id": "01a29285-ffca-78c9-b9b5-2f20145c8c58",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   },
+   {
+    "issue": "#3114",
+    "relation": "related",
+    "why": "TOGAF artifact taxonomy and metadata standard adopted in C-02/C-U3 (Table B #6); no ordering"
+   },
+   {
+    "issue": "#3118",
+    "relation": "related",
+    "why": "Board charter, Design Board and decision limits adopted in C-02/C-U3 (P-BA-06); no ordering"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3149",
+  "issues": [
+   "#3149"
+  ],
+  "milestone": "M1",
+  "primary_issue": "#3149",
+  "project_key": "ARCH-MODEL",
+  "unit": "C-U3",
+  "verify_scenarios": [
+   "CU3.1",
+   "CU3.2",
+   "CU3.3",
+   "CU3.4",
+   "CU3.5",
+   "CU3.6"
+  ],
+  "wave": 1,
+  "wp_code": "P4.M1.2"
+ },
+ "parent_id": "01a29284-93c6-735c-b5cb-c2459e1dd554",
+ "position": 2.0,
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "risk_reduction": 5,
+ "status": "open",
+ "time_criticality": 6,
+ "title": "P4.M1.2 \u2014 C-U3 model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model (#3149)",
+ "updated_at": "2026-12-29T06:49:48.061328Z",
+ "version": 2,
+ "wsjf": 3.8
+}
+---ERR---

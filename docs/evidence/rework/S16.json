@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b636-e02c-79b6-a26f-ea9dd4d5fa4c: every value input is zero, 01a2b636-e048-721e-902b-43ce45e7fdd9: every value input is zero, 01a2b636-e061-75ab-b347-51bad9d960f6: every value input is zero, 01a2b636-e07a-7515-a692-53926570ce04: every value input is zero, 01a2b636-e095-705f-a7e5-ad4d9a1b88fe: every value input is zero, 01a2b636-e0b0-7f4d-8b02-7f8ad7b5f20d: every value input is zero, 01a2b636-e0ce-7269-a721-d5cccbff842d: every value input is zero, 01a2b636-e0eb-75b5-bdf9-d94026f30b90: every value input is zero, 01a2b636-e105-7c42-8745-b6b61e1d47fb: every value input is zero",
       "id": "S16-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,7 +124,7 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "1 mandatory artefact package(s) open: std-togaf-compliance-review-s16:S16",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S16",
       "id": "S16-artefact-standard",
       "kind": "snapshot",
       "result": "fail",
@@ -133,10 +133,10 @@
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S16 (P1)",
       "id": "S16-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -166,17 +166,17 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-s16-ledger-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-21T20:41:58.858628+00:00",
-          "git_sha": "9f38514dae2516c9ba2775143f66f22aeb95dd2f"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
           "crates/actions/tests/inference.rs": "sha256:2dd2ceb1c1703242acd2ec61b7371b0ccd7706407aa2510078afad41aed10284",
-          "crates/actions/tests/inference_capture.rs": "sha256:c460c0867333b4c2baf98c8c8cad48441f264af7b4c3f37ef9883b8f783a2e02",
+          "crates/actions/tests/inference_capture.rs": "sha256:a5c72b8c79a23e5957c95af5ec4455e18af5ac38a1eee284b5d22b5b8aff4264",
           "crates/actions/tests/prompt_identity.rs": "sha256:8c90c5e6c3ac0d729a95cdab0d2d7f6c7206289ebac4e1279bd011ef07ce5114",
           "crates/api/tests/inference_capture_http.rs": "sha256:3c82a86310350086fbf1f3acae74ab816daf8bbe2c8ead9e599185371c5a4849",
           "crates/domain/src/inference.rs": "sha256:c69686af79e10f3361339a86acb5d3bc255604de6eb0b4d9cfa0d639ddb3dbd5",
-          "crates/store/tests/inference_.rs": "sha256:ba4ad5f321ba9fa9f11af9792c4d7e9f7136b0c870c687278020ae1f2be3613f",
+          "crates/store/tests/inference_.rs": "sha256:7d811b5ea54ed4d25bc0a2fa848e3d89272524e062769e1fd84f5562e4fab2c9",
           "crates/store/tests/s16_schema.rs": "sha256:597c3c7c85c483bb6fe109f4d879bf3a4a14c8437c6937619387c38dc96d1a5e"
         },
         "tests_passed": [
@@ -209,8 +209,17 @@
     },
     {
       "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "the gate check 'S16-artefact-standard' did not pass",
+      "detail": "the gate check 'S16-wsjf' did not pass; the gate check 'S16-artefact-standard' did not pass; the gate check 'S16-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
       "result": "fail",
@@ -218,19 +227,22 @@
     }
   ],
   "failures": [
-    "S16-artefact-standard (P1): 1 mandatory artefact package(s) open: std-togaf-compliance-review-s16:S16",
-    "gate (P0): the gate check 'S16-artefact-standard' did not pass"
+    "S16-wsjf (P0): WBS nodes without WSJF inputs: 01a2b636-e02c-79b6-a26f-ea9dd4d5fa4c: every value input is zero, 01a2b636-e048-721e-902b-43ce45e7fdd9: every value input is zero, 01a2b636-e061-75ab-b347-51bad9d960f6: every value input is zero, 01a2b636-e07a-7515-a692-53926570ce04: every value input is zero, 01a2b636-e095-705f-a7e5-ad4d9a1b88fe: every value input is zero, 01a2b636-e0b0-7f4d-8b02-7f8ad7b5f20d: every value input is zero, 01a2b636-e0ce-7269-a721-d5cccbff842d: every value input is zero, 01a2b636-e0eb-75b5-bdf9-d94026f30b90: every value input is zero, 01a2b636-e105-7c42-8745-b6b61e1d47fb: every value input is zero",
+    "S16-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S16",
+    "S16-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S16 (P1)",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'S16-wsjf' did not pass; the gate check 'S16-artefact-standard' did not pass; the gate check 'S16-rework' did not pass"
   ],
   "gate": "Every model call the conveyor makes becomes a durable, tenant-scoped row carrying the prompt's identity, the token counts and the provider's prompt-cache classes, so \"what did this cost and was it cached\" is a query rather than a guess.",
-  "generated_at": "2026-12-22T21:04:58.071810+00:00",
+  "generated_at": "2026-12-28T18:53:28.493161+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S16.toml",
   "name": "Inference ledger and prompt audit",
   "project": "S16",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-21T20:41:58.858628+00:00",
-    "git_sha": "9f38514dae2516c9ba2775143f66f22aeb95dd2f",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
   "verdict": "red",

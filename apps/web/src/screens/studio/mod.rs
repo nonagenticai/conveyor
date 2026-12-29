@@ -19,6 +19,5 @@ pub mod transcribe;
 pub mod video;
 pub mod voice;
 
-pub use artifact::{Artifact, RunArtifact};
 pub use editor::StudioEditorScreen;
 pub use shell::StudioScreen;

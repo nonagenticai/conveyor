@@ -1,0 +1,643 @@
+{
+  "items": [
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:45.312715Z",
+      "evidence": [],
+      "id": "01a2b630-e0a6-7dd1-b079-6556f482f641",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "preliminary"
+      },
+      "parent_id": null,
+      "position": 0.0,
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase preliminary",
+      "updated_at": "2026-12-27T06:29:45.312715Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Work package P3.M1.1 (#3147) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        },
+        {
+          "criterion": "Work package P3.M1.2 (#3117) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        },
+        {
+          "criterion": "Work package P3.M1.3 (#3150) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        }
+      ],
+      "body": "The seven tenant-editable default capability domains and the DB-truth 21-capability catalogue are live through the capability actions; the database-is-the-truth refactor drops the per-tenant seed import, adds the trace meta column, prepares business_capability retirement, archives the retired seed script and folds DP-1…DP-13; and the capability definition, SPEC §8.2/D79 and framework map are reconciled. Delivers #3147, #3117 and #3150.",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-20T08:14:34.551815Z",
+      "evidence": [],
+      "id": "01a29284-5131-7813-a75e-aaac584b8498",
+      "job_size": 1,
+      "kind": "milestone",
+      "meta": {
+        "issues": [
+          "#3147",
+          "#3117",
+          "#3150"
+        ],
+        "milestone": "M1",
+        "project_key": "ARCH-DATA"
+      },
+      "parent_id": null,
+      "position": 1.0,
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "M1 — Capability catalogue and data truth live",
+      "updated_at": "2026-12-20T08:14:34.551815Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Migration `0232` seeds the seven tenant-editable default capability domains and remaps the nine legacy codes; the database is the truth — the 21 active catalogue capabilities (`C-01…C-10`, `C-12…C-22`; catalogue defines 22, `C-11` DEFERRED) are tenant-scoped `capability` rows created and published through the existing `capabilities.*` actions with no repository seed file or importer — and `capabilities.portfolio` reads the catalogue as the planning and reporting unit.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3147 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU1.1, CU1.2, CU1.3, CU1.4, CU1.5, CU1.6, CU1.7, CU1.8, CU1.9, CU1.10, CU1.11, CU1.12) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3147.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3147\nGoal: Migration `0232` seeds the seven tenant-editable default capability domains and remaps the nine legacy codes; the database is the truth — the 21 active catalogue capabilities (`C-01…C-10`, `C-12…C-22`; catalogue defines 22, `C-11` DEFERRED) are tenant-scoped `capability` rows created and published through the existing `capabilities.*` actions with no repository seed file or importer — and `capabilities.portfolio` reads the catalogue as the planning and reporting unit.\nUnit: C-U1 · Wave: 1 · Project: ARCH-DATA · Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CU1.1 — bash scripts/ci/tests/arch_capability_catalogue.sh CU1.1\n- @verify=CU1.2 — bash scripts/ci/tests/arch_capability_catalogue.sh CU1.2\n- @verify=CU1.3 — bash scripts/ci/tests/arch_capability_catalogue.sh CU1.3\n- @verify=CU1.4 — bash scripts/ci/tests/arch_capability_catalogue.sh CU1.4\n- @verify=CU1.5 — bash scripts/ci/tests/arch_capability_catalogue.sh CU1.5\n- @verify=CU1.6 — bash scripts/ci/tests/arch_capability_catalogue.sh CU1.6\n- @verify=CU1.7 — bash scripts/ci/tests/arch_capability_catalogue.sh CU1.7\n- @verify=CU1.8 — bash scripts/ci/tests/arch_capability_catalogue.sh CU1.8\n- @verify=CU1.9 — bash scripts/ci/tests/arch_capability_catalogue.sh CU1.9\n- @verify=CU1.10 — bash scripts/ci/tests/arch_capability_catalogue.sh CU1.10\n- @verify=CU1.11 — bash scripts/ci/tests/arch_capability_catalogue.sh CU1.11\n- @verify=CU1.12 — bash scripts/ci/tests/arch_capability_catalogue.sh CU1.12\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3117: records the database-is-the-truth deviation (R-12, R-14) and the remaining drop/archive work (R-15, R-16); the seed-import half is settled here by the owner decision 2026-12-20",
+      "business_value": 0,
+      "card_id": "01a29284-5a7d-7fad-a42b-d54f8e3a050e",
+      "created_at": "2026-12-20T08:16:09.217741Z",
+      "evidence": [],
+      "id": "01a29285-c3d5-7bb4-bd5c-80ade6d877a4",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3117",
+            "relation": "related",
+            "why": "records the database-is-the-truth deviation (R-12, R-14) and the remaining drop/archive work (R-15, R-16); the seed-import half is settled here by the owner decision 2026-12-20"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3147",
+        "issues": [
+          "#3147"
+        ],
+        "milestone": "M1",
+        "primary_issue": "#3147",
+        "project_key": "ARCH-DATA",
+        "unit": "C-U1",
+        "verify_scenarios": [
+          "CU1.1",
+          "CU1.2",
+          "CU1.3",
+          "CU1.4",
+          "CU1.5",
+          "CU1.6",
+          "CU1.7",
+          "CU1.8",
+          "CU1.9",
+          "CU1.10",
+          "CU1.11",
+          "CU1.12"
+        ],
+        "wave": 1,
+        "wp_code": "P3.M1.1"
+      },
+      "parent_id": "01a29284-5131-7813-a75e-aaac584b8498",
+      "position": 1.0,
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P3.M1.1 — C-U1 domain vocabulary 9→7 and DB-truth 21-capability catalogue (0232) (#3147)",
+      "updated_at": "2026-12-20T08:16:09.217741Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Migration `0226` gives `model`, `strategy_set` and `campaign` tenant-composite scope anchors, `campaign.create` refuses any campaign not anchored to a tenant strategy set and a published course-of-action element while writing its trace link atomically, and `campaign.get|list` return the joins with derived lead counts.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3159 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU4.1, CU4.2, CU4.3, CU4.4, CU4.5, CU4.6, CU4.7, CU4.8) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3159.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3159\nGoal: Migration `0226` gives `model`, `strategy_set` and `campaign` tenant-composite scope anchors, `campaign.create` refuses any campaign not anchored to a tenant strategy set and a published course-of-action element while writing its trace link atomically, and `campaign.get|list` return the joins with derived lead counts.\nUnit: C-U4 · Wave: 2 · Project: ARCH-DATA · Milestone: M2\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CU4.1 — bash scripts/ci/tests/arch_strategy_join.sh CU4.1\n- @verify=CU4.2 — bash scripts/ci/tests/arch_strategy_join.sh CU4.2\n- @verify=CU4.3 — bash scripts/ci/tests/arch_strategy_join.sh CU4.3\n- @verify=CU4.4 — bash scripts/ci/tests/arch_strategy_join.sh CU4.4\n- @verify=CU4.5 — bash scripts/ci/tests/arch_strategy_join.sh CU4.5\n- @verify=CU4.6 — bash scripts/ci/tests/arch_strategy_join.sh CU4.6\n- @verify=CU4.7 — bash scripts/ci/tests/arch_strategy_join.sh CU4.7\n- @verify=CU4.8 — bash scripts/ci/tests/arch_strategy_join.sh CU4.8\nDependencies (from issue contract):\n- blocked-by #3148: C-U2 — `trace_link` admits the `campaign` and `model_element` ends the atomic campaign → COA link writes through (`02 §6` C-U4 depends C-U2; `03 §4.4`)\n- blocked-by #3147: C-U1 — shares `crates/store/src/migrate.rs`, `data-entities.json` and `data-architecture.md`; file-sequenced (`UNITS.md` §3; `06 §6` shared files)\n- blocked-by #3151: C-U9 — the published programme Motivation/Strategy model core supplies the published COA element strict `campaign.create` validates (`02 §6` C-U4; `04 §9 MF-4`)\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3117: carries R-17 (trace meta column) and the database-is-the-truth refactor; no ordering, this unit writes the `realises` edge without relying on the meta column",
+      "business_value": 0,
+      "card_id": "01a29284-8255-7147-b997-09ab4fea2587",
+      "created_at": "2026-12-20T08:16:16.664097Z",
+      "evidence": [],
+      "id": "01a29285-e0cc-769d-b293-afe50696f170",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3148",
+            "relation": "blocked-by",
+            "why": "C-U2 — `trace_link` admits the `campaign` and `model_element` ends the atomic campaign → COA link writes through (`02 §6` C-U4 depends C-U2; `03 §4.4`)"
+          },
+          {
+            "issue": "#3147",
+            "relation": "blocked-by",
+            "why": "C-U1 — shares `crates/store/src/migrate.rs`, `data-entities.json` and `data-architecture.md`; file-sequenced (`UNITS.md` §3; `06 §6` shared files)"
+          },
+          {
+            "issue": "#3151",
+            "relation": "blocked-by",
+            "why": "C-U9 — the published programme Motivation/Strategy model core supplies the published COA element strict `campaign.create` validates (`02 §6` C-U4; `04 §9 MF-4`)"
+          },
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3117",
+            "relation": "related",
+            "why": "carries R-17 (trace meta column) and the database-is-the-truth refactor; no ordering, this unit writes the `realises` edge without relying on the meta column"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3159",
+        "issues": [
+          "#3159"
+        ],
+        "milestone": "M2",
+        "primary_issue": "#3159",
+        "project_key": "ARCH-DATA",
+        "unit": "C-U4",
+        "verify_scenarios": [
+          "CU4.1",
+          "CU4.2",
+          "CU4.3",
+          "CU4.4",
+          "CU4.5",
+          "CU4.6",
+          "CU4.7",
+          "CU4.8"
+        ],
+        "wave": 2,
+        "wp_code": "P3.M2.1"
+      },
+      "parent_id": "01a29284-78d2-73d6-b727-2a622a92045f",
+      "position": 1.0,
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P3.M2.1 — C-U4 0226 join anchors, strict campaign.create and campaign.get|list (#3159)",
+      "updated_at": "2026-12-20T08:16:16.664097Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:45.312715Z",
+      "evidence": [],
+      "id": "01a2b630-e0c0-7909-9f9c-b355fecf3bd4",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "a"
+      },
+      "parent_id": null,
+      "position": 1.0,
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase a",
+      "updated_at": "2026-12-27T06:29:45.312715Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "Work package P3.M2.1 (#3159) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        },
+        {
+          "criterion": "Work package P3.M2.2 (#3165) is accepted with its issue Definition of Done evidenced",
+          "met": false
+        }
+      ],
+      "body": "Migration 0226 gives model, strategy_set and campaign tenant-composite scope anchors; campaign.create refuses unanchored campaigns and writes its trace link atomically; campaign.get|list return joins and derived lead counts; and after one release 0228 drops business_capability with the data catalogue regenerated at 295 tables. Delivers #3159 and #3165.",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-20T08:14:44.478298Z",
+      "evidence": [],
+      "id": "01a29284-78d2-73d6-b727-2a622a92045f",
+      "job_size": 1,
+      "kind": "milestone",
+      "meta": {
+        "issues": [
+          "#3159",
+          "#3165"
+        ],
+        "milestone": "M2",
+        "project_key": "ARCH-DATA"
+      },
+      "parent_id": null,
+      "position": 2.0,
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "M2 — Strategy anchors and legacy contract convergence",
+      "updated_at": "2026-12-20T08:14:44.478298Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "The architecture lives in the database: the per-tenant catalogue seed import is dropped, business_capability is dropped and refactored, the retired build-programme-seed.py is archived and no scripts run on retired artifacts, the trace meta column is added, DP-1…DP-13 are folded into PF-1 v5 and the full capability catalogue is adopted with a GitHub issue.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3117 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (DBT.1, DBT.2, DBT.3, DBT.4) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3117.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3117\nGoal: The architecture lives in the database: the per-tenant catalogue seed import is dropped, business_capability is dropped and refactored, the retired build-programme-seed.py is archived and no scripts run on retired artifacts, the trace meta column is added, DP-1…DP-13 are folded into PF-1 v5 and the full capability catalogue is adopted with a GitHub issue.\nUnit: DB-TRUTH · Wave: 1 · Project: ARCH-DATA · Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=DBT.1 — bash scripts/ci/tests/db_not_seed_refactor.sh DBT.1\n- @verify=DBT.2 — bash scripts/ci/tests/db_not_seed_refactor.sh DBT.2\n- @verify=DBT.3 — bash scripts/ci/tests/db_not_seed_refactor.sh DBT.3\n- @verify=DBT.4 — bash scripts/ci/tests/db_not_seed_refactor.sh DBT.4\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19",
+      "business_value": 0,
+      "card_id": "01a29284-6584-7acc-aa80-86a64a0e4789",
+      "created_at": "2026-12-20T08:16:11.725790Z",
+      "evidence": [],
+      "id": "01a29285-cd84-7454-a61c-e1862ba04dd7",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3117",
+        "issues": [
+          "#3117"
+        ],
+        "milestone": "M1",
+        "primary_issue": "#3117",
+        "project_key": "ARCH-DATA",
+        "unit": "DB-TRUTH",
+        "verify_scenarios": [
+          "DBT.1",
+          "DBT.2",
+          "DBT.3",
+          "DBT.4"
+        ],
+        "wave": 1,
+        "wp_code": "P3.M1.2"
+      },
+      "parent_id": "01a29284-5131-7813-a75e-aaac584b8498",
+      "position": 2.0,
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P3.M1.2 — database-is-the-truth refactor — drop the capability seed import, add the trace meta column, drop business_capability, archive the retired seed script and fold DP-1…DP-13 (R-02/R-04/R-12/R-14/R-15/R-16/R-17) (#3117)",
+      "updated_at": "2026-12-20T08:16:11.725790Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "After one release in which no code reads `business_capability`, migration `0228_drop_business_capability.sql` drops the retired duplicate table, the SAFe concept map and its checks/tests resolve business capability to `capability`, and the data catalogue is regenerated at 295 tables with a recorded non-additive rollback plan.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3165 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (DU4.1, DU4.2, DU4.3) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3165.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3165\nGoal: After one release in which no code reads `business_capability`, migration `0228_drop_business_capability.sql` drops the retired duplicate table, the SAFe concept map and its checks/tests resolve business capability to `capability`, and the data catalogue is regenerated at 295 tables with a recorded non-additive rollback plan.\nUnit: DU4 · Wave: 4 · Project: ARCH-DATA · Milestone: M2\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=DU4.1 — bash scripts/ci/tests/arch_drop_business_capability.sh DU4.1\n- @verify=DU4.2 — bash scripts/ci/tests/arch_drop_business_capability.sh DU4.2\n- @verify=DU4.3 — bash scripts/ci/tests/arch_drop_business_capability.sh DU4.3\nDependencies (from issue contract):\n- blocked-by #3150: C-U0 — the capability definition reconciliation and re-point list (`framework_targets.rs`, `output-standard.json`, `safe_work_items.rs`, `check-data-architecture.py`) land there (`UNITS.md` §1 DU4; `02 §6` C-U0; `03 §7` DU4)\n- blocked-by #3147: C-U1 — the `0227` domain vocabulary and 21-active catalogue rows must be live in a release before `business_capability` can be dropped (`UNITS.md` §1 DU4; `03 §7` DU4 depends DU3 live in a release)\n- blocked-by #3159: C-U4 — the `0226` join migration must have shipped and the merged capability table live for one release with no reader (`UNITS.md` §3 wave 4 later release; `03 §4.3`; `06 §1` DU4 depends C-U1/C-U4 shipped)\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3117: records R-15 (drop and refactor `business_capability`) and its DBT.2; this unit is the canonical DU4 contract for that drop; no ordering beyond its own `blocked-by` rows",
+      "business_value": 0,
+      "card_id": "01a29284-8ba1-7a8d-a38f-b95a82a91cb2",
+      "created_at": "2026-12-20T08:16:19.083487Z",
+      "evidence": [],
+      "id": "01a29285-ea4c-785b-9895-03addbc3d138",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3150",
+            "relation": "blocked-by",
+            "why": "C-U0 — the capability definition reconciliation and re-point list (`framework_targets.rs`, `output-standard.json`, `safe_work_items.rs`, `check-data-architecture.py`) land there (`UNITS.md` §1 DU4; `02 §6` C-U0; `03 §7` DU4)"
+          },
+          {
+            "issue": "#3147",
+            "relation": "blocked-by",
+            "why": "C-U1 — the `0227` domain vocabulary and 21-active catalogue rows must be live in a release before `business_capability` can be dropped (`UNITS.md` §1 DU4; `03 §7` DU4 depends DU3 live in a release)"
+          },
+          {
+            "issue": "#3159",
+            "relation": "blocked-by",
+            "why": "C-U4 — the `0226` join migration must have shipped and the merged capability table live for one release with no reader (`UNITS.md` §3 wave 4 later release; `03 §4.3`; `06 §1` DU4 depends C-U1/C-U4 shipped)"
+          },
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3117",
+            "relation": "related",
+            "why": "records R-15 (drop and refactor `business_capability`) and its DBT.2; this unit is the canonical DU4 contract for that drop; no ordering beyond its own `blocked-by` rows"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3165",
+        "issues": [
+          "#3165"
+        ],
+        "milestone": "M2",
+        "primary_issue": "#3165",
+        "project_key": "ARCH-DATA",
+        "unit": "DU4",
+        "verify_scenarios": [
+          "DU4.1",
+          "DU4.2",
+          "DU4.3"
+        ],
+        "wave": 4,
+        "wp_code": "P3.M2.2"
+      },
+      "parent_id": "01a29284-78d2-73d6-b727-2a622a92045f",
+      "position": 2.0,
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P3.M2.2 — DU4 contract migration 0228 drop business_capability (#3165)",
+      "updated_at": "2026-12-20T08:16:19.083487Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:45.312715Z",
+      "evidence": [],
+      "id": "01a2b630-e0dc-784a-8166-236a0564a34c",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "b"
+      },
+      "parent_id": null,
+      "position": 2.0,
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase b",
+      "updated_at": "2026-12-27T06:29:45.312715Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [
+        {
+          "criterion": "One capability definition (the 0187 `capability` aggregate) with two usages and one authoritative catalogue (22 defined, 21 active seeded, `C-11` DEFERRED) are recorded in SPEC §8.2/D79, `capability-model.md` and `programme-architecture.md`, and the framework map and its tests/scripts are re-pointed from `business_capability` to `capability`.",
+          "met": false
+        },
+        {
+          "criterion": "Issue #3150 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU0.1, CU0.2, CU0.3, CU0.4, CU0.5) and its per-scenario Definition of Done table evidenced",
+          "met": false
+        }
+      ],
+      "body": "Delivers issue(s): #3150.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3150\nGoal: One capability definition (the 0187 `capability` aggregate) with two usages and one authoritative catalogue (22 defined, 21 active seeded, `C-11` DEFERRED) are recorded in SPEC §8.2/D79, `capability-model.md` and `programme-architecture.md`, and the framework map and its tests/scripts are re-pointed from `business_capability` to `capability`.\nUnit: C-U0 · Wave: 2 · Project: ARCH-DATA · Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CU0.1 — bash scripts/ci/tests/arch_capability_reconcile.sh CU0.1\n- @verify=CU0.2 — bash scripts/ci/tests/arch_capability_reconcile.sh CU0.2\n- @verify=CU0.3 — bash scripts/ci/tests/arch_capability_reconcile.sh CU0.3\n- @verify=CU0.4 — bash scripts/ci/tests/arch_capability_reconcile.sh CU0.4\n- @verify=CU0.5 — bash scripts/ci/tests/arch_capability_reconcile.sh CU0.5\nDependencies (from issue contract):\n- blocked-by #3146: shared SPEC and architecture docs with P-U1; the capability reconciliation lands after PF-1 v5 (`UNITS.md` §1, §3 wave 1b/2; `06 §1`)\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3117: records R-02/R-04 deviations and the database-is-the-truth refactor touching the same SPEC/crosswalk; no ordering",
+      "business_value": 0,
+      "card_id": "01a29284-6f19-7b4d-9fc4-a7f0e0ec851b",
+      "created_at": "2026-12-20T08:16:14.174306Z",
+      "evidence": [],
+      "id": "01a29285-d715-7adf-8335-b14811d6fd6d",
+      "job_size": 1,
+      "kind": "work_package",
+      "meta": {
+        "dependencies": [
+          {
+            "issue": "#3146",
+            "relation": "blocked-by",
+            "why": "shared SPEC and architecture docs with P-U1; the capability reconciliation lands after PF-1 v5 (`UNITS.md` §1, §3 wave 1b/2; `06 §1`)"
+          },
+          {
+            "issue": "#3100",
+            "relation": "related",
+            "why": "the rollup that records the owner decisions 2026-12-19"
+          },
+          {
+            "issue": "#3117",
+            "relation": "related",
+            "why": "records R-02/R-04 deviations and the database-is-the-truth refactor touching the same SPEC/crosswalk; no ordering"
+          }
+        ],
+        "issue_url": "https://github.com/nonagenticai/conveyor/issues/3150",
+        "issues": [
+          "#3150"
+        ],
+        "milestone": "M1",
+        "primary_issue": "#3150",
+        "project_key": "ARCH-DATA",
+        "unit": "C-U0",
+        "verify_scenarios": [
+          "CU0.1",
+          "CU0.2",
+          "CU0.3",
+          "CU0.4",
+          "CU0.5"
+        ],
+        "wave": 2,
+        "wp_code": "P3.M1.3"
+      },
+      "parent_id": "01a29284-5131-7813-a75e-aaac584b8498",
+      "position": 3.0,
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "P3.M1.3 — C-U0 capability definition reconciliation docs, SPEC §8.2/D79 and framework map re-point (#3150)",
+      "updated_at": "2026-12-20T08:16:14.174306Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:45.312715Z",
+      "evidence": [],
+      "id": "01a2b630-e0f7-74d9-87ce-864561d8a900",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "c"
+      },
+      "parent_id": null,
+      "position": 3.0,
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase c",
+      "updated_at": "2026-12-27T06:29:45.312715Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:45.312715Z",
+      "evidence": [],
+      "id": "01a2b630-e111-7398-a9be-92763d604aac",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "d"
+      },
+      "parent_id": null,
+      "position": 4.0,
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase d",
+      "updated_at": "2026-12-27T06:29:45.312715Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:45.312715Z",
+      "evidence": [],
+      "id": "01a2b630-e12b-706e-8747-89e153319b97",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "e"
+      },
+      "parent_id": null,
+      "position": 5.0,
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase e",
+      "updated_at": "2026-12-27T06:29:45.312715Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:45.312715Z",
+      "evidence": [],
+      "id": "01a2b630-e144-793c-8c47-9477d6947b5d",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "f"
+      },
+      "parent_id": null,
+      "position": 6.0,
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase f",
+      "updated_at": "2026-12-27T06:29:45.312715Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:45.312715Z",
+      "evidence": [],
+      "id": "01a2b630-e15d-7e42-b18b-22ba7d879014",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "g"
+      },
+      "parent_id": null,
+      "position": 7.0,
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase g",
+      "updated_at": "2026-12-27T06:29:45.312715Z",
+      "version": 1,
+      "wsjf": 0.0
+    },
+    {
+      "acceptance": [],
+      "body": "",
+      "business_value": 0,
+      "card_id": null,
+      "created_at": "2026-12-27T06:29:45.312715Z",
+      "evidence": [],
+      "id": "01a2b630-e177-7294-bbb7-df0520b1fb17",
+      "job_size": 1,
+      "kind": "phase",
+      "meta": {
+        "phase_code": "h"
+      },
+      "parent_id": null,
+      "position": 8.0,
+      "project_id": "01a29282-637c-76e6-8ce2-c2f8c39a71f4",
+      "risk_reduction": 0,
+      "status": "open",
+      "time_criticality": 0,
+      "title": "Phase h",
+      "updated_at": "2026-12-27T06:29:45.312715Z",
+      "version": 1,
+      "wsjf": 0.0
+    }
+  ]
+}

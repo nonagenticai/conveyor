@@ -1,0 +1,136 @@
+{
+  "tranches": [
+    {
+      "id": "tr0",
+      "number": 0,
+      "state": "planned",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr1",
+      "number": 1,
+      "state": "planned",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr2",
+      "number": 2,
+      "state": "planned",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr3",
+      "number": 3,
+      "state": "planned",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr4",
+      "number": 4,
+      "state": "planned",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr5",
+      "number": 5,
+      "state": "planned",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr6",
+      "number": 6,
+      "state": "planned",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr7",
+      "number": 7,
+      "state": "planned",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr8",
+      "number": 8,
+      "state": "planned",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr9",
+      "number": 9,
+      "state": "planned",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr10",
+      "number": 10,
+      "state": "planned",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr11",
+      "number": 11,
+      "state": "planned",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr12",
+      "number": 12,
+      "state": "planned",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr13",
+      "number": 13,
+      "state": "planned",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr14",
+      "number": 14,
+      "state": "retired",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr15",
+      "number": 15,
+      "state": "retired",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr16",
+      "number": 16,
+      "state": "retired",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    },
+    {
+      "id": "tr17",
+      "number": 17,
+      "state": "retired",
+      "entry_criteria": "x",
+      "exit_criteria": "y"
+    }
+  ],
+  "tranche_reviews": [],
+  "projects": [],
+  "wbs_nodes": [],
+  "project_baselines": [],
+  "wbs_dependencies": [],
+  "dependencies": {}
+}

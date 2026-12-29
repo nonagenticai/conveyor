@@ -3,12 +3,12 @@
   "issue": 3298,
   "parent_issue": 3117,
   "title": "[ARCH] Adopt the full capability catalogue C-01…C-24 (24 defined, 24 active; C-11 opened with M3, C-23 Research, C-24 HR staffing) — R-04",
-  "measured_at": "2026-12-27",
+  "measured_at": "2026-12-28",
   "phase": "measured-committed-source",
   "status": "satisfied-by-committed-source",
   "live_written": false,
   "live_status": "live-pending",
-  "method": "Read-only comparison of committed sources at HEAD (2026-12-27, post-#4163): decision register, capability catalogue decision, TRACEABILITY, capability model, A2 trace matrix, the capability catalogue Rust test and active-key list, the domain constant, migration 0288, and the absence of any catalogue seed/migration rows. No network, no clock, no database, no live row and no approval were touched; no code was changed. Verified offline by scripts/ci/tests/r04_catalogue_adoption.sh R04.1 and R04.2.",
+  "method": "Read-only comparison of committed sources at HEAD (2026-12-28, post-#4163 and post-24-capability code alignment): decision register, capability catalogue decision, TRACEABILITY, capability model, A2 trace matrix, the capability catalogue Rust test and active-key list, the domain constant, migration 0288, and the absence of any catalogue seed/migration rows. No network, no clock, no database, no live row and no approval were touched. Verified offline by scripts/ci/tests/r04_catalogue_adoption.sh R04.1 and R04.2.",
   "references": {
     "prepared_issue": "docs/evidence/architecture-preliminary/prepared-issues/r04-capability-catalogue-adoption.md",
     "decision_register": "docs/conveyor-strategy-architecture-2026-12-19/DECISION-REGISTER.md",
@@ -83,7 +83,7 @@
       "C-24"
     ],
     "deferred_id": null,
-    "deferred_status": "none — C-11 opened with M3 on 2026-12-27 (DEC-M3-DEFERRAL); C-23 Research (OD-34) and C-24 HR staffing (OD-36) added 2026-12-27; the committed code catalogue still carries the pre-C-U1 21-active set until C-U1 #3147 lands",
+    "deferred_status": "none — C-11 opened with M3 on 2026-12-27 (DEC-M3-DEFERRAL); C-23 Research (OD-34) and C-24 HR staffing (OD-36) added 2026-12-27; the committed code catalogue (capability_catalogue.rs CATALOGUE, model/tools.rs ACTIVE_CAPABILITY_KEYS) carries the 24 active entries C-01…C-24",
     "entries": [
       {
         "id": "C-01",
@@ -268,8 +268,8 @@
         "a2-trace-matrix.json carries 24 capabilities C-01…C-24, all state=active, including C-23 Research (measurement_data) and C-24 HR staffing (organisation_governance).",
         "owner-decisions-2026-12-27.md records OD-34 (C-23), OD-36 (C-24) and DEC-M3-DEFERRAL (M3 opens now; C-11 Sales active).",
         "DECISION-REGISTER.md R-04 records 22 defined, 21 active seeded, C-11 DEFERRED; R-11 excludes C-11 until M3 opens with active seed = 21.",
-        "capability_catalogue.rs CATALOGUE carries exactly the 21 active entries (pre-C-U1 #3147) and asserts 21 active rows with C-11 never created active.",
-        "model/tools.rs ACTIVE_CAPABILITY_KEYS carries 21 keys (c-01…c-10, c-12…c-22; c-11 deferred until M3)."
+        "capability_catalogue.rs CATALOGUE carries exactly the 24 active entries (C-01…C-24) and asserts 24 active rows with C-11 created and read active.",
+        "model/tools.rs ACTIVE_CAPABILITY_KEYS carries 24 keys (c-01…c-24; c-11 included)."
       ],
       "citations": [
         {
@@ -360,27 +360,27 @@
         {
           "path": "crates/actions/tests/capability_catalogue.rs",
           "line": 99,
-          "quote_contains": "const CATALOGUE: [CatalogueDefinition; 21]"
+          "quote_contains": "const CATALOGUE: [CatalogueDefinition; 24]"
         },
         {
           "path": "crates/actions/tests/capability_catalogue.rs",
-          "line": 375,
-          "quote_contains": "21 active catalogue capabilities"
+          "line": 402,
+          "quote_contains": "24 active catalogue capabilities"
         },
         {
           "path": "crates/actions/tests/capability_catalogue.rs",
-          "line": 378,
-          "quote_contains": "C-11 is DEFERRED and never created active"
+          "line": 462,
+          "quote_contains": "C-11 is an active row"
         },
         {
           "path": "crates/actions/src/model/tools.rs",
           "line": 32,
-          "quote_contains": "C-11 is deferred until M3"
+          "quote_contains": "C-11 opened with M3 on 2026-12-27"
         },
         {
           "path": "crates/actions/src/model/tools.rs",
           "line": 33,
-          "quote_contains": "const ACTIVE_CAPABILITY_KEYS: [&str; 21]"
+          "quote_contains": "const ACTIVE_CAPABILITY_KEYS: [&str; 24]"
         }
       ]
     },
@@ -452,12 +452,12 @@
         },
         {
           "path": "crates/actions/tests/capability_catalogue.rs",
-          "line": 314,
+          "line": 341,
           "quote_contains": "catalogue_id"
         },
         {
           "path": "crates/actions/tests/capability_catalogue.rs",
-          "line": 315,
+          "line": 342,
           "quote_contains": "2026-12-19"
         },
         {
@@ -469,14 +469,14 @@
     },
     {
       "id": "A3",
-      "text": "C-11 opened with M3 on 2026-12-27 (DEC-M3-DEFERRAL) and is active in the capability model and A2 trace matrix; the committed code catalogue and tests still carry the pre-C-U1 21-active set (C-11 absent) until C-U1 #3147 lands.",
+      "text": "C-11 opened with M3 on 2026-12-27 (DEC-M3-DEFERRAL) and is active in the capability model, the A2 trace matrix and the committed code catalogue (capability_catalogue.rs CATALOGUE and model/tools.rs ACTIVE_CAPABILITY_KEYS carry the 24 active ids C-01…C-24).",
       "status": "satisfied-by-committed-source",
       "checks": [
         "capability-model.md §2 lists C-11 Sales as active (no DEFERRED) and states C-11 opened with M3 on 2026-12-27; a2-trace-matrix.json C-11 state=active.",
         "No catalogue seed file exists (seed/capability-catalogue.json absent); seed/capability.json holds the 20 agent-capability codes, none a C-ID and none carrying catalogue_id.",
         "No migration inserts a C-## capability row: no non-comment C-## token appears in any migrations/*.sql; migration 0288 seeds only the seven domains.",
-        "capability_catalogue.rs creates exactly the 21 active entries (pre-C-U1, no C-11), asserts no C-11 id is created, and asserts capabilities.get C-11 returns 404.",
-        "model/tools.rs ACTIVE_CAPABILITY_KEYS excludes c-11 and documents.rs expects 21 active capability elements (C-11 excluded) until C-U1 #3147 lands.",
+        "capability_catalogue.rs creates exactly the 24 active entries (C-01…C-24, C-11 included), asserts 24 active rows and asserts capabilities.get C-11 returns 200 with code C-11.",
+        "model/tools.rs ACTIVE_CAPABILITY_KEYS carries 24 keys (c-01…c-24, c-11 included) and documents.rs expects 24 active capability elements (C-01..C-24).",
         "The planning read capabilities.portfolio selects only active catalogue rows (c.status='active' AND c.meta->>'catalogue_id'='business')."
       ],
       "citations": [
@@ -492,22 +492,17 @@
         },
         {
           "path": "crates/actions/tests/capability_catalogue.rs",
-          "line": 378,
-          "quote_contains": "C-11 is DEFERRED and never created active"
+          "line": 462,
+          "quote_contains": "C-11 is an active row"
         },
         {
           "path": "crates/actions/tests/capability_catalogue.rs",
-          "line": 439,
-          "quote_contains": "C-11 is absent, not active"
-        },
-        {
-          "path": "crates/actions/tests/capability_catalogue.rs",
-          "line": 538,
+          "line": 562,
           "quote_contains": "no seed/capability-catalogue.json exists"
         },
         {
           "path": "crates/actions/tests/capability_catalogue.rs",
-          "line": 547,
+          "line": 571,
           "quote_contains": "the agent-capability vocabulary is 20 rows"
         },
         {
@@ -518,7 +513,7 @@
         {
           "path": "crates/actions/src/model/documents.rs",
           "line": 686,
-          "quote_contains": "Expected active capability elements (21, C-11 excluded)."
+          "quote_contains": "Expected active capability elements (24, C-01..C-24)."
         },
         {
           "path": "crates/store/src/capability_portfolio.rs",
@@ -533,7 +528,7 @@
         {
           "path": "crates/store/src/capability_portfolio.rs",
           "line": 105,
-          "quote_contains": "C-11` is DEFERRED and absent active"
+          "quote_contains": "C-01`…`C-24"
         },
         {
           "path": "docs/plans/architecture/capability-model.md",
@@ -549,8 +544,8 @@
       "checks": [
         "All 22 ids, labels and domains in the decision §3a table match TRACEABILITY.md (b) and capability-model.md §2; C-11 is the only DEFERRED row in the 2026-12-19 decision and TRACEABILITY.",
         "The post-#4163 capability-model.md §2 carries 24 defined / 24 active capabilities C-01…C-24; all 24 labels and domains match the A2 trace matrix (C-23 Research/measurement_data, C-24 HR staffing/organisation_governance, C-11 Sales/market_content active).",
-        "The 21 active entries in capability_catalogue.rs match the decision §3a labels and the §3/§3d L1→L2 domain map.",
-        "For all 21 active entries, the code CATALOGUE stages, goals and AP principles match TRACEABILITY.md (b) (resolving ST-05–ST-08 and ST-09–ST-13 ranges and taking the direct goals before the OUT-…→GO-… chain notation; C-01/C-03 direct goals GO-09/GO-12 and GO-09/GO-04 match).",
+        "The 24 active entries in capability_catalogue.rs match the capability-model §2 labels and the L1→L2 domain map.",
+        "For all 24 active entries, the code CATALOGUE stages, goals and AP principles match capability-model §2 and TRACEABILITY.md (b) (C-01…C-22 resolve ST-05–ST-08 and ST-09–ST-13 ranges and the direct goals before the OUT-…→GO-… chain notation; C-11 VS-03 ST-13–ST-14, GO-08, AP-03); C-23/C-24 goals match the A2 trace matrix objectives (GO-03, GO-09 and GO-09).",
         "§3d's one definition/two usages agrees with the code markers meta.catalogue_id='business' and catalogue_version='2026-12-19'."
       ],
       "citations": [
@@ -598,7 +593,7 @@
       "TRACEABILITY.md (b) (22 ids)",
       "docs/plans/architecture/capability-model.md §2 (24 ids, post-#4163)",
       "docs/plans/architecture/a2-trace-matrix.json (24 capabilities, post-#4163)",
-      "crates/actions/tests/capability_catalogue.rs CATALOGUE (21 active, pre-C-U1 #3147)"
+      "crates/actions/tests/capability_catalogue.rs CATALOGUE (24 active, post-#4163)"
     ],
     "defined_rows": 24,
     "active_rows_compared": 24,
@@ -606,17 +601,6 @@
     "domain_mismatches": 0,
     "stage_goal_principle_mismatches": 0,
     "result": "agree"
-  },
-  "c11_absence": {
-    "seed_catalogue_file": "absent (seed/capability-catalogue.json does not exist)",
-    "agent_vocabulary_codes": 20,
-    "agent_vocabulary_c_ids": 0,
-    "migration_c_id_rows": 0,
-    "active_catalogue_entries_in_test": 21,
-    "c11_in_active_keys": false,
-    "c11_get_status": "404 in capability_catalogue.rs test",
-    "portfolio_read_filter": "c.status = 'active' AND c.meta->>'catalogue_id' = 'business' (store/src/capability_portfolio.rs:429-430)",
-    "model_state": "C-11 active in capability-model.md §2 and a2-trace-matrix.json (DEC-M3-DEFERRAL, 2026-12-27); the committed code catalogue stays pre-C-U1 (21 active) until C-U1 #3147 lands"
   },
   "local_gaps": [],
   "live_pending": [
@@ -660,7 +644,7 @@
       "line": 21
     },
     {
-      "note": "capability-model.md §2 states the 24-active catalogue lands with C-U1 (#3147); the committed capability_catalogue.rs CATALOGUE and ACTIVE_CAPABILITY_KEYS still carry the pre-C-U1 21 active entries (C-11 absent until #3147), so the model is the post-#4163 target and the code is the current pre-C-U1 state.",
+      "note": "capability-model.md §2 states the 24-active catalogue lands with C-U1 (#3147); the committed capability_catalogue.rs CATALOGUE, ACTIVE_CAPABILITY_KEYS and the programme model now carry the 24 active entries (C-01…C-24), so the model and the code agree.",
       "path": "docs/plans/architecture/capability-model.md",
       "line": 73
     },
@@ -676,15 +660,26 @@
       {
         "id": "R04.1",
         "command": "bash scripts/ci/tests/r04_catalogue_adoption.sh R04.1",
-        "verifies": "post-#4163 capability-model.md §2 and A2 trace matrix carry 24 defined / 24 active (C-11 opened with M3 2026-12-27, C-23 Research, C-24 HR staffing); the 2026-12-19 decision record, TRACEABILITY and code catalogue keep R-04/R-11 (22 defined / 21 active / C-11 DEFERRED); 7 L1 default domains; one definition/two usages; adoption date 2026-12-19",
+        "verifies": "post-#4163 capability-model.md §2, the A2 trace matrix and the code catalogue (capability_catalogue.rs CATALOGUE, model/tools.rs ACTIVE_CAPABILITY_KEYS) carry 24 defined / 24 active (C-11 opened with M3 2026-12-27, C-23 Research, C-24 HR staffing); the 2026-12-19 decision record and TRACEABILITY keep R-04/R-11 (22 defined / 21 active / C-11 DEFERRED); 7 L1 default domains; one definition/two usages; adoption date 2026-12-19",
         "exit_code": 0
       },
       {
         "id": "R04.2",
         "command": "bash scripts/ci/tests/r04_catalogue_adoption.sh R04.2",
-        "verifies": "evidence pack present and valid (24 defined / 24 active, C-11 active) plus fail-closed negative fixtures (C-11 DEFERRED in the model, missing C-23, C-11 active in the decision / TRACEABILITY / code catalogue, tampered adoption date, tampered evidence citations, missing @verify tags)",
+        "verifies": "evidence pack present and valid (24 defined / 24 active, C-11 active) plus fail-closed negative fixtures (C-11 DEFERRED in the model, missing C-23, C-11 active in the decision / TRACEABILITY, C-11 missing from the code catalogue / active keys, tampered adoption date, tampered evidence citations, missing @verify tags)",
         "exit_code": 0
       }
     ]
+  },
+  "c11_status": {
+    "seed_catalogue_file": "absent (seed/capability-catalogue.json does not exist)",
+    "agent_vocabulary_codes": 20,
+    "agent_vocabulary_c_ids": 0,
+    "migration_c_id_rows": 0,
+    "active_catalogue_entries_in_test": 24,
+    "c11_in_active_keys": true,
+    "c11_get_status": "200 with code C-11 in capability_catalogue.rs test (C-11 is an active row)",
+    "portfolio_read_filter": "c.status = 'active' AND c.meta->>'catalogue_id' = 'business' (store/src/capability_portfolio.rs:429-430)",
+    "model_state": "C-11 active in capability-model.md §2, a2-trace-matrix.json and the committed code catalogue (capability_catalogue.rs CATALOGUE, model/tools.rs ACTIVE_CAPABILITY_KEYS) since DEC-M3-DEFERRAL (2026-12-27)"
   }
 }

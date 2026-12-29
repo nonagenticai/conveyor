@@ -34,17 +34,17 @@ window.ArchitecturePack = (function () {
   /* ---------------------------------------------------------------- Mermaid sources */
   const SOURCES = {
     "data-full-scope": `%% Full-scope data landscape - docs/plans/architecture/data-architecture-review.md sections 2-3
-%% v1 = store in the record catalogue (419 tables, 13 contexts, 326 migrations);
+%% v1 = store in the record catalogue (422 tables, 13 contexts, 332 migrations);
 %% ext = external store or surface outside the record catalogue (measured 2026-12-15);
 %% the join between systems is a typed action or a pinned reference, never a cross-database join.
 %% Every node is declared; every edge endpoint is a declared node id.
 flowchart TB
-  subgraph RECORD["Record DB — 419 tables · 13 contexts · 326 migrations (v1)"]
+  subgraph RECORD["Record DB — 422 tables · 13 contexts · 332 migrations (v1)"]
     R_SPINE["spine (46)<br/>tenant · app_user · approval · decision<br/>event · audit_event · action_invocation · schedule"]:::v1
-    R_DELIVERY["delivery (49)<br/>portfolio · programme · tranche · project · wbs<br/>baselines · registers · development_* · record_*"]:::v1
-    R_WORK["work (86) · organisation (21)<br/>board · card · run · process · position · meeting"]:::v1
-    R_ARCH["architecture (39) · knowledge (46)<br/>artefacts · contracts · models · governed_asset<br/>document · procedure · authoring"]:::v1
-    R_INFRA["inference (28) · benefits (6)<br/>prompt · tool · toolkit · tool_call · runner_*<br/>capability · benefit_*"]:::v1
+    R_DELIVERY["delivery (58)<br/>portfolio · programme · tranche · project · wbs<br/>baselines · registers · development_* · record_*"]:::v1
+    R_WORK["work (88) · organisation (21)<br/>board · card · run · process · position · meeting"]:::v1
+    R_ARCH["architecture (39) · knowledge (99)<br/>artefacts · contracts · models · governed_asset<br/>document · procedure · authoring"]:::v1
+    R_INFRA["inference (29) · benefits (6)<br/>prompt · tool · toolkit · tool_call · runner_*<br/>capability · benefit_*"]:::v1
     R_INSTR["eval (12) · benchmark (4) · kata (7)<br/>operations (10) · licensing (3)"]:::v1
   end
 
@@ -139,8 +139,8 @@ flowchart LR
 %% Every node is declared; every edge endpoint is a declared node id.
 flowchart TB
   subgraph META["Metadata layers — today to target"]
-    PHYS["Physical schema<br/>migrations/*.sql · 326 files<br/>tables · foreign keys · RLS · lifecycle columns"]:::v1
-    CAT["Table catalogue<br/>data-entities.json v2 · 419 tables<br/>13 contexts · 13 global allowlist"]:::v1
+    PHYS["Physical schema<br/>migrations/*.sql · 332 files<br/>tables · foreign keys · RLS · lifecycle columns"]:::v1
+    CAT["Table catalogue<br/>data-entities.json v2 · 422 tables<br/>13 contexts · 13 global allowlist"]:::v1
     DICT["Column dictionary (H0, proposed)<br/>column · type · nullable · default<br/>business definition · glossary term"]:::v2
     GLOSS["Business glossary (H0, proposed)<br/>term · definition · owner · steward"]:::v2
     ANNOT["Governance annotations (H1, proposed)<br/>owner · steward · classification<br/>retention class · quality rule"]:::v2
@@ -478,7 +478,7 @@ flowchart LR
     B_OM["BS-01…BS-09<br/>portfolio · architecture · delivery<br/>work package · forums · RACI<br/>improvement · tools · software delivery"]:::v1
     B_CONTENT["BS-12…BS-15<br/>content production · analysis<br/>website review · web presence"]:::v1
     B_KNOW["BS-16/17<br/>knowledge and memory<br/>agent integration"]:::v1
-    B_ABSENT["BS-10 Marketing · BS-11 Sales<br/>families exist (campaign · lead · sales)<br/>M3/M4 measure 0 · C-11 DEFERRED"]:::v2
+    B_ABSENT["BS-10 Marketing · BS-11 Sales<br/>families exist (campaign · lead · sales)<br/>M3/M4 measure 0 · C-11 opened with M3"]:::v2
   end
 
   subgraph APP["Application domain (as-is)"]
@@ -487,7 +487,7 @@ flowchart LR
     A_WALK["apps/walk<br/>Gemba Walk client"]:::v1
     A_MEDIA["apps/media<br/>media tool backend"]:::v1
     A_SVC["apps/billing-shim · apps/host-agent<br/>apps/inference-router · apps/licenses<br/>apps/research · apps/scientific"]:::v1
-    A_ACT["crates/actions<br/>ActionSpec registry<br/>1419 actions / 221 families"]:::v1
+    A_ACT["crates/actions<br/>ActionSpec registry<br/>1548 actions / 224 families"]:::v1
     A_DOM["crates/domain + crates/store<br/>executor contract · organisation"]:::v1
     A_BUS["crates/bus<br/>Redis outbox relay"]:::v1
     A_WF["crates/workflow<br/>V1 DAG engine (retained)"]:::v1
@@ -1014,17 +1014,17 @@ flowchart LR
   classDef v2 fill:#ffffff,stroke:#8aa596,stroke-dasharray:5 3,color:#1f2a24
   classDef ext fill:#f4f1f8,stroke:#b9acce,color:#1f2a24`,
     "capability-resource-map": `%% Capability → resource map — docs/plans/architecture/capability-model.md §2–§4;
-%% catalogue C-01…C-22 and seven L1 default domains from
+%% catalogue C-01…C-24 and seven L1 default domains from
 %% docs/conveyor-strategy-architecture-2026-12-19/00-decisions/02-capability-catalogue-decision.md §3.
 %% Layers are subgraphs; an edge runs capability → enabling resource. Solid = realization/access;
 %% dotted = assignment or serving (human seats, technology nodes, external systems).
 %% Palette matches docs/design/architecture/diagrams/context.mmd:
 %%   v1 = mechanism present in the live framework, v2 = registered / in-flight target, ext = external.
 %% Status is the coverage record, never this diagram (SPEC_V2 §0.2, §0.7).
-%% C-18…C-22 are projected in capability-model.md §2; their resource realisation is not mapped yet
+%% C-18…C-24 are projected in capability-model.md §2; their resource realisation is not mapped yet
 %% (capability-model.md §4 covers the base envelope C-01…C-17).
 flowchart LR
-  subgraph STR["Strategy — capability catalogue C-01…C-22 in seven L1 default domains (tenant-editable)"]
+  subgraph STR["Strategy — capability catalogue C-01…C-24 in seven L1 default domains (tenant-editable)"]
     subgraph D_SA["strategy_architecture"]
       C18["C-18 Strategy and motivation modelling"]:::v2
       C02["C-02 Enterprise architecture design (ADM)"]:::v2
@@ -1038,6 +1038,7 @@ flowchart LR
     subgraph D_OG["organisation_governance"]
       C05["C-05 Decision forums"]:::v2
       C06["C-06 Accountability assignment (RACI)"]:::v2
+      C24["C-24 HR staffing"]:::v2
     end
     subgraph D_DO["delivery_operations"]
       C03["C-03 Project delivery"]:::v2
@@ -1046,7 +1047,7 @@ flowchart LR
     end
     subgraph D_MC["market_content"]
       C10["C-10 Marketing"]:::v2
-      C11["C-11 Sales — DEFERRED"]:::v2
+      C11["C-11 Sales"]:::v2
       C12["C-12 Content production"]:::v2
       C13["C-13 Content analysis"]:::v2
       C14["C-14 Website review and redesign"]:::v2
@@ -1056,6 +1057,7 @@ flowchart LR
       C07["C-07 Measurement and improvement"]:::v2
       C16["C-16 Knowledge and memory"]:::v2
       C22["C-22 Data architecture and ownership"]:::v2
+      C23["C-23 Research"]:::v2
     end
     subgraph D_PT["platform_tools"]
       C08["C-08 Tool governance"]:::v2
@@ -1410,7 +1412,7 @@ flowchart TB
   classDef gap fill:#fdf0ee,stroke:#c98b7f,stroke-dasharray:4 3,color:#1f2a24`,
     "capability-envelope": `%% Capability envelope — surfaces, outcome chain, capability catalogue and programme delivery areas.
 %% Sources: SPEC_V2 §0.1–§0.2, D80–D86; capability-model.md §2; decision 02 §3 (seven L1 domains,
-%% C-01…C-22; C-11 DEFERRED).
+%% C-01…C-24).
 flowchart LR
   subgraph SURF["Three interaction surfaces"]
     WEB["Leptos web UI - apps/web"]:::v2
@@ -1423,13 +1425,13 @@ flowchart LR
     EXE["Operational project execution - charter, WBS, gates"]:::v1
     WP["Work-package completion - story, card, run, proof"]:::v1
   end
-  subgraph DOMAIN["Seven L1 capability domains — seeded per-tenant platform defaults (C-01…C-22)"]
+  subgraph DOMAIN["Seven L1 capability domains — seeded per-tenant platform defaults (C-01…C-24)"]
     D_SA["strategy_architecture<br/>C-18 · C-02 · C-19 · C-20"]:::v2
     D_PB["programme_benefits<br/>C-01 · C-21"]:::v2
-    D_OG["organisation_governance<br/>C-05 · C-06"]:::v2
+    D_OG["organisation_governance<br/>C-05 · C-06 · C-24"]:::v2
     D_DO["delivery_operations<br/>C-03 · C-04 · C-09"]:::v2
-    D_MC["market_content<br/>C-10…C-15 (C-11 DEFERRED)"]:::v2
-    D_MD["measurement_data<br/>C-07 · C-16 · C-22"]:::v2
+    D_MC["market_content<br/>C-10…C-15"]:::v2
+    D_MD["measurement_data<br/>C-07 · C-16 · C-22 · C-23"]:::v2
     D_PT["platform_tools<br/>C-08 · C-17"]:::v2
   end
   subgraph AREA["Five programme delivery areas — SPEC_V2 §0.2 project groupings (not capability domains)"]
@@ -2015,6 +2017,7 @@ erDiagram
     programme ||--o{ project_register_item : "references"
     project ||--o{ project_register_item : "references"
     tenant ||--o{ project_register_item : "references"
+    app_user ||--o{ run : "references"
     card ||--o{ run : "references"
     process ||--o{ run : "references"
     process_step ||--o{ run : "references"
@@ -2126,7 +2129,7 @@ erDiagram
       title: "Full-scope data landscape — record, external stores, objects and served record",
       spec: "data review §2–§3",
       caption:
-        "Every store the conveyor reads or writes: the 419-table record catalogue in 13 contexts (326 migration files; 406 force-RLS tables; 13 globally allowlisted), the four external service stores (24 migration files, 88 tables), strata, MinIO, the served record snapshot/pages and the execution references. The join between systems is a typed action or a pinned reference, never a cross-database join.",
+        "Every store the conveyor reads or writes: the 422-table record catalogue in 13 contexts (333 migration files; 409 force-RLS tables; 13 globally allowlisted), the four external service stores (24 migration files, 88 tables), strata, MinIO, the served record snapshot/pages and the execution references. The join between systems is a typed action or a pinned reference, never a cross-database join.",
     },
     "data-lineage-chain": {
       title: "Data lineage chain — what is recorded today and what is missing",
@@ -2261,7 +2264,7 @@ erDiagram
       title: "Canonical data model",
       spec: "§8.1, Phase C",
       caption:
-        "The record's backbone: tenancy, the delivery hierarchy, work and execution, the architecture record, governance, benefits and the tool ledger. Generated from docs/design/architecture/data-entities.json — the 419-table catalogue in 13 contexts is its source, never a hand-drawn sketch.",
+        "The record's backbone: tenancy, the delivery hierarchy, work and execution, the architecture record, governance, benefits and the tool ledger. Generated from docs/design/architecture/data-entities.json — the 422-table catalogue in 13 contexts is its source, never a hand-drawn sketch.",
       tall: true,
     },
     "knowledge-pipeline": {

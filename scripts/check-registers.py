@@ -57,6 +57,15 @@ ADR_STATES = {
 
 SEVERITY_ORDER = {"P0": 0, "P1": 1, "P2": 2}
 
+# #4325: the owner-accepted conformance baseline (`docs/evidence/conformance-baseline.json`)
+# records the P0/P1 gaps accepted for rework. A P0/P1 finding the baseline names with a live
+# entry (an unexpired `expires`) is accepted, not a gate failure; any other P0/P1 finding still
+# fails `--check`. `check-registers` names the benefits-map gap `benefit_map_incomplete` where
+# the conformance audit records the same gap as `benefit_profile_incomplete` (missing
+# benefits-map edge) — the alias `check-evidence-ratchet.py` and STD.2 carry.
+ACCEPTED_BASELINE = Path("docs") / "evidence" / "conformance-baseline.json"
+REGISTER_RULE_ALIASES = {"benefit_map_incomplete": "benefit_profile_incomplete"}
+
 
 def finding(check: str, severity: str, subject: str, detail: str) -> dict[str, str]:
     return {"check": check, "severity": severity, "subject": subject, "detail": detail}
@@ -83,6 +92,41 @@ def as_date(value: Any) -> date | None:
 
 def load_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def accepted_baseline_subjects(
+    repo_root: Path, today: date, baseline: Path | str | None = None
+) -> set[tuple[str, str]]:
+    """The (rule, subject) pairs the owner-accepted conformance baseline carries while live.
+
+    A missing or unreadable baseline accepts nothing: the gate stays strict. A live entry is one
+    with a non-empty `expires` on or after today; an expired entry accepts nothing.
+    """
+    try:
+        path = Path(baseline) if baseline else repo_root / ACCEPTED_BASELINE
+        document = load_json(path)
+    except (OSError, json.JSONDecodeError):
+        return set()
+    if not isinstance(document, dict):
+        return set()
+    accepted: set[tuple[str, str]] = set()
+    for entry in document.get("entries") or []:
+        if not isinstance(entry, dict):
+            continue
+        expires = str(entry.get("expires") or "")
+        if not expires or expires < today.isoformat():
+            continue
+        accepted.add((str(entry.get("rule") or ""), str(entry.get("subject") or "")))
+    return accepted
+
+
+def finding_is_accepted(item: dict[str, str], accepted: set[tuple[str, str]]) -> bool:
+    check = str(item.get("check") or "")
+    subject = str(item.get("subject") or "")
+    if (check, subject) in accepted:
+        return True
+    alias = REGISTER_RULE_ALIASES.get(check)
+    return alias is not None and (alias, subject) in accepted
 
 
 # ── risk register ───────────────────────────────────────────────────────────────
@@ -631,6 +675,7 @@ def run_checks(
     repo_root: Path,
     today: date | None = None,
     only: set[str] | None = None,
+    accepted_baseline: Path | str | None = None,
 ) -> dict[str, Any]:
     today = today or datetime.now(timezone.utc).date()
     msp = load_json(snapshot / "msp.json")
@@ -660,11 +705,16 @@ def run_checks(
             msp.get("benefit_realisation") or [],
         )
     findings.sort(key=lambda item: (SEVERITY_ORDER[item["severity"]], item["check"], item["subject"]))
+    accepted = accepted_baseline_subjects(repo_root, today, accepted_baseline)
+    p0_p1 = [item for item in findings if item["severity"] in ("P0", "P1")]
+    accepted_count = sum(1 for item in p0_p1 if finding_is_accepted(item, accepted))
     counts = {
         "findings": len(findings),
         "P0": sum(1 for item in findings if item["severity"] == "P0"),
         "P1": sum(1 for item in findings if item["severity"] == "P1"),
         "P2": sum(1 for item in findings if item["severity"] == "P2"),
+        "accepted": accepted_count,
+        "unaccepted": len(p0_p1) - accepted_count,
         "risks": len([row for row in (msp.get("register_items") or []) if row.get("kind") == "risk"]),
         "issues": len(
             [row for row in (msp.get("register_items") or []) if row.get("kind") == "issue"]
@@ -693,9 +743,14 @@ def run_checks(
 
 def human(report: dict[str, Any]) -> str:
     counts = report["summary"]
-    lines = [
+    head = (
         f"check-registers: {counts['findings']} finding(s) — P0 {counts['P0']} / "
-        f"P1 {counts['P1']} / P2 {counts['P2']}",
+        f"P1 {counts['P1']} / P2 {counts['P2']}"
+    )
+    if counts.get("accepted"):
+        head += f" ({counts['accepted']} accepted by the conformance baseline)"
+    lines = [
+        head,
         f"  risks {counts['risks']} · issues {counts['issues']} (open {counts['open_issues']}) · "
         f"adr rows {counts['adr_rows']} · benefits {counts['benefit_profiles']} · "
         f"measurements {counts['benefit_measurements']}",
@@ -984,6 +1039,56 @@ def self_test() -> int:
         )
         expect(dirty_all.returncode == 1, "the full check's CLI exits 1 on a bad risk")
 
+        # #4325: a P0/P1 finding the owner-accepted conformance baseline names with a live entry
+        # is accepted, not a gate failure; an expired entry accepts nothing, and the
+        # benefit_map_incomplete -> benefit_profile_incomplete alias resolves.
+        baseline = root / "docs" / "evidence" / "conformance-baseline.json"
+        baseline.parent.mkdir(parents=True, exist_ok=True)
+        write(risks=[{**good_risk, "owner_job_id": None}], issues=[good_issue])
+        baseline.write_text(json.dumps({"entries": [
+            {"rule": "risk_incomplete", "subject": "R1", "expires": "2099-01-01"}]}),
+            encoding="utf-8")
+        accepted_all = subprocess.run(
+            [sys.executable, script, "--snapshot", str(snapshot), "--repo-root", str(root),
+             "--check"],
+            capture_output=True, text=True, timeout=120,
+        )
+        expect(accepted_all.returncode == 0,
+               "a P1 finding the live accepted baseline names exits 0")
+        baseline.write_text(json.dumps({"entries": [
+            {"rule": "risk_incomplete", "subject": "R1", "expires": "2000-01-01"}]}),
+            encoding="utf-8")
+        expired_all = subprocess.run(
+            [sys.executable, script, "--snapshot", str(snapshot), "--repo-root", str(root),
+             "--check"],
+            capture_output=True, text=True, timeout=120,
+        )
+        expect(expired_all.returncode == 1,
+               "an expired baseline entry does not accept the finding")
+        write(profiles=[good_profile], links=[], measures=[good_measure],
+              realisation=[{"reference": "B1", "state": "on_track"}])
+        baseline.write_text(json.dumps({"entries": [
+            {"rule": "benefit_profile_incomplete", "subject": "B1", "expires": "2099-01-01"}]}),
+            encoding="utf-8")
+        alias_all = subprocess.run(
+            [sys.executable, script, "--snapshot", str(snapshot), "--repo-root", str(root),
+             "--check"],
+            capture_output=True, text=True, timeout=120,
+        )
+        expect(alias_all.returncode == 0,
+               "the benefit_map_incomplete alias accepts the baseline entry")
+        baseline.write_text(json.dumps({"entries": [
+            {"rule": "risk_incomplete", "subject": "R1", "expires": "2099-01-01"}]}),
+            encoding="utf-8")
+        other_all = subprocess.run(
+            [sys.executable, script, "--snapshot", str(snapshot), "--repo-root", str(root),
+             "--check"],
+            capture_output=True, text=True, timeout=120,
+        )
+        expect(other_all.returncode == 1,
+               "a finding the baseline does not name still fails --check")
+        baseline.unlink()
+
     print(f"check-registers: self-test OK ({passed} checks)")
     return 0
 
@@ -993,7 +1098,11 @@ def main() -> int:
     parser.add_argument("--snapshot", default=str(DEFAULT_SNAPSHOT))
     parser.add_argument("--repo-root", default=str(ROOT))
     parser.add_argument("--out")
-    parser.add_argument("--check", action="store_true", help="exit 1 on any P0/P1 finding")
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="exit 1 on any P0/P1 finding not covered by a live accepted conformance-baseline entry",
+    )
     parser.add_argument(
         "--only",
         action="append",
@@ -1001,6 +1110,10 @@ def main() -> int:
         help="check only this register group (repeatable; a diagnostic scope — CI runs the full check)",
     )
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument(
+        "--accepted-baseline",
+        help="path to the owner-accepted conformance baseline (default: %s)" % ACCEPTED_BASELINE,
+    )
     args = parser.parse_args()
     if args.self_test:
         return self_test()
@@ -1009,14 +1122,17 @@ def main() -> int:
         print(f"check-registers: snapshot {snapshot} does not exist", file=sys.stderr)
         return 2
     report = run_checks(
-        snapshot, Path(args.repo_root), only=set(args.only) if args.only else None
+        snapshot,
+        Path(args.repo_root),
+        only=set(args.only) if args.only else None,
+        accepted_baseline=args.accepted_baseline,
     )
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(human(report), file=sys.stderr)
     print(json.dumps(report, indent=2))
-    if args.check and (report["summary"]["P0"] or report["summary"]["P1"]):
+    if args.check and report["summary"].get("unaccepted", report["summary"]["P0"] + report["summary"]["P1"]):
         return 1
     return 0
 

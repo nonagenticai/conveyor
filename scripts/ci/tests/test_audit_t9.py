@@ -40,14 +40,14 @@ def ensure_design_pack() -> None:
 
     The scenario-attest job checks out only the head commit; docs/design/data and
     docs/design/docs are build outputs and absent there. Install the published
-    design-pack-data bundle so the provenance assertions read the real index and
+    pinned design-pack bundle (docs/evidence/design-pack-snapshot-pin.json) so the provenance assertions read the real index and
     pages instead of failing on a missing build artefact.
     """
     if OUTPUTS_JS.is_file() and (PACK / "data" / "manifest.json").is_file():
         return
-    installer = ROOT / "scripts" / "ci" / "install-design-pack-data.sh"
+    installer = ROOT / "scripts" / "ci" / "install-design-pack-pin.sh"
     completed = subprocess.run(
-        ["bash", str(installer), "refs/heads/design-pack-data"],
+        ["bash", str(installer)],
         cwd=ROOT,
         capture_output=True,
         text=True,
@@ -223,7 +223,8 @@ class DeclaredGateTests(unittest.TestCase):
         # Negative fixture for the manifest binding: dropping the check from gate_checks reds it.
         original_manifest = module.MANIFEST
         with tempfile.TemporaryDirectory() as tmp:
-            text = MANIFEST.read_text(encoding="utf-8").replace(', "T9-adm-gate"]', "]")
+            # drop the check from the gate_checks list wherever it sits in the list
+            text = re.sub(r',\s*"T9-adm-gate"', "", MANIFEST.read_text(encoding="utf-8"), count=1)
             path = Path(tmp) / "T9.toml"
             path.write_text(text, encoding="utf-8")
             module.MANIFEST = path

@@ -1,0 +1,21 @@
+{"timestamp":"2026-12-28T06:21:23.846586Z","level":"INFO","fields":{"message":"platform outputs written","outputs":2261,"dir":"/work/docs"},"target":"conveyor_pack::snapshot"}
+{"timestamp":"2026-12-28T06:21:24.153579Z","level":"INFO","fields":{"message":"snapshot written","tenant":"nonagentic","out":"/work/data","files":2281,"generated_at":"2026-12-27T08:55:44.640130+00:00","manifest_sha256":"daf203bb6a9cbe229b602b5ff35b10cb8cf8362e16db22da7c1975a161818431"},"target":"conveyor"}
+{"timestamp":"2026-12-28T06:21:48.165692Z","level":"INFO","fields":{"message":"snapshot written","tenant":"nonagentic","out":"/work/data","files":2282,"generated_at":"2026-12-27T08:55:44.640130+00:00","manifest_sha256":"cf9b3b7a3e7b997a3ca8fa41a418d3994616dba7cdc869ba110ac7f86cb38262"},"target":"conveyor"}
+publish-data: the bundle manifest verifies over 20 data file(s) and 2262 docs page(s)
+publish-data: design-pack bundle (data + docs) written to /tmp/dp-bundle-20261228 (the homepage was not read)
+publish-data: the staging ref below is PUBLISHER INPUT ONLY. PR gates never read it: they install the immutable refs/tags/design-pack-data-at/<main-sha> tag that design-pack-publish.yml writes after a green fence, so this push cannot change another PR's snapshot.
+publish-data: push the bundle to its staging ref (never the live ref; the publisher owns that):
+  git -C "/tmp/dp-main" push origin "ecc8e6052034d362e815164f99bd0fcddf58b6c0:refs/heads/design-pack-data"
+publish-data: a staging ref that already exists needs --force-with-lease=<its sha from git ls-remote origin refs/heads/design-pack-data>
+publish-data: dispatch the one leased writer with the bundle:
+  gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data
+publish-data: commit this snapshot-refresh pin at docs/evidence/design-pack-snapshot-pin.json in the refresh PR (set CONVEYOR_PIN_ISSUE=#<n> to record the issue):
+{
+  "schema": "design-pack-snapshot-pin/v1",
+  "bundle_commit": "ecc8e6052034d362e815164f99bd0fcddf58b6c0",
+  "bundle_manifest_sha256": "cf9b3b7a3e7b997a3ca8fa41a418d3994616dba7cdc869ba110ac7f86cb38262",
+  "bundle_ref": "refs/heads/design-pack-data",
+  "generated_at": "2026-12-27T08:55:44.640130+00:00",
+  "outputs": 2261
+}
+publish-data: refresh flow: build the bundle (this script) -> push staging (above) -> commit the pin file -> merge; the publisher then installs staging and tags the merge sha as design-pack-data-at/<main-sha>

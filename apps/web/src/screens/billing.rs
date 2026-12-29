@@ -25,7 +25,7 @@ fn load(ctx: AppCtx, tenant_id: String) -> LocalResource<Result<TenantBilling, A
         async move {
             let value = client.get(&path).await?;
             serde_json::from_value::<TenantBilling>(value)
-                .map_err(|error| ApiError::Network(format!("billing: {error}")))
+                .map_err(|error| ApiError::schema("billing", error.to_string()))
         }
     })
 }

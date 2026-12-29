@@ -14,6 +14,10 @@
 #       size-weighted partition counts (3/2/1).
 #   (h) measured runtime weights from shard_packages.py drive the heavy partition count and
 #       the greedy light-group balance.
+#   (i) no light binary exists: the merged package heavy binary (conveyor-actions::integration)
+#       is split across all 4 partitions and every other binary still runs exactly once.
+#   (j) a measured heavy binary whose estimated runtime exceeds the 2400 s per-attempt budget
+#       is split to fit the budget even when the relative formula gives it one partition.
 #
 # @verify=GATEFIX.2.1 — heavy nextest binaries are partitioned into bounded parallel shards
 # @verify=GATEFIX.2.2 — a per-attempt timeout is reported as TIMEOUT, not a test failure
@@ -113,7 +117,7 @@ if cmd == "list":
         }
         sys.stdout.write(json.dumps(doc, separators=(",", ":")) + "\n")
         sys.exit(0)
-    if mode in ("weighted", "measured"):
+    if mode in ("weighted", "measured", "heavy-only", "budget"):
         rows = []
         if mode == "weighted":
             rows += [
@@ -123,6 +127,40 @@ if cmd == "list":
             ]
             for i in range(367):
                 rows.append(("fake::light_%03d" % (i + 1), 2 if i == 366 else 3))
+        elif mode == "heavy-only":
+            # No light binary: every binary has >= partitions tests, so all are heavy.
+            # conveyor-actions::integration carries 1000 of the package's 1025 tests, so its
+            # proportional share of the 8365 s package weight is ~8161 s and it must be split.
+            rows += [
+                ("conveyor-actions::integration", 1000),
+                ("conveyor-actions::small_1", 5),
+                ("conveyor-actions::small_2", 5),
+                ("conveyor-actions::small_3", 5),
+                ("conveyor-actions::small_4", 5),
+                ("conveyor-actions::small_5", 5),
+                ("conveyor-actions::lib", 582),
+                ("conveyor-api::integration", 1200),
+                ("conveyor-api::lib", 77),
+                ("conveyor-produce::integration", 300),
+                ("conveyor-server::integration", 700),
+                ("conveyor-server::lib", 69),
+            ]
+        elif mode == "budget":
+            # conveyor-actions::integration is ~3001 s of measured time (1000/2788 of the
+            # 8365 s package) but only ~0.93 of one 4-way share of the 12852 s heavy total, so
+            # the relative formula gives it one partition; the 2400 s timeout floor splits it
+            # in two. No light binary exists, so the relative branch divides by the heavy total.
+            rows += [
+                ("conveyor-actions::integration", 1000),
+                ("conveyor-actions::a", 894),
+                ("conveyor-actions::b", 894),
+                ("conveyor-api::integration", 600),
+                ("conveyor-store::integration", 600),
+                ("conveyor-media::integration", 600),
+                ("conveyor-inference-router::integration", 600),
+                ("conveyor-licenses::integration", 600),
+                ("conveyor-server::integration", 600),
+            ]
         else:
             rows += [
                 ("conveyor-actions::agent_run_resolved", 600),
@@ -347,6 +385,63 @@ grep -F -q "[partition light 1/2] PASS" "$out8" || fail "case8: missing [partiti
 grep -F -q "[partition light 2/2] PASS" "$out8" || fail "case8: missing [partition light 2/2] output"
 grep -F -q "[partition 1/1] PASS" "$out8" || fail "case8: missing [partition 1/1] output"
 echo "ok: measured weights from shard_packages.py drive size-weighted heavy partitions and balanced light groups"
+
+# ── (i) no light binary: the merged heavy binary is split, every binary still runs ───────────
+log9="$tmp/case9.log"; : > "$log9"
+out9="$tmp/case9.out"
+rc=0
+FAKE_NEXTEST_LOG="$log9" FAKE_NEXTEST_MODE=heavy-only \
+  bash "$helper" --nextest "$stub" --partitions 4 --jobs 2 --timeout 30 -- \
+  -p fake --no-tests=fail >"$out9" 2>&1 || rc=$?
+if [ "$rc" -ne 0 ]; then
+  cat "$out9"
+  fail "case9 (heavy-only): expected exit 0, got $rc"
+fi
+for k in 1 2 3 4; do
+  grep -F -q -- "-E binary_id(=conveyor-actions::integration) --partition count:$k/4" "$log9" \
+    || fail "case9: conveyor-actions::integration partition $k/4 was not invoked"
+done
+heavy_runs="$(grep -c '^nextest run .*binary_id(=conveyor-actions::integration)' "$log9" || true)"
+[ "$heavy_runs" -eq 4 ] || fail "case9: integration ran $heavy_runs times, expected 4 (count:1/4..4/4 covers every test)"
+# Every other binary in the list still runs exactly once (each with count:1/1).
+for bid in conveyor-actions::small_1 conveyor-actions::small_2 conveyor-actions::small_3 \
+           conveyor-actions::small_4 conveyor-actions::small_5 conveyor-actions::lib \
+           conveyor-api::integration conveyor-api::lib conveyor-produce::integration \
+           conveyor-server::integration conveyor-server::lib; do
+  n="$(grep -c "^nextest run .*binary_id(=$bid)" "$log9" || true)"
+  [ "$n" -eq 1 ] || fail "case9: $bid ran $n times, expected 1"
+  grep -F -q -- "-E binary_id(=$bid) --partition count:1/1" "$log9" \
+    || fail "case9: $bid should run as count:1/1"
+done
+grep -F -q "12 heavy bin(s), 0 light bin(s) in 0 group(s)" "$out9" \
+  || fail "case9: expected no light groups (12 heavy, 0 light)"
+if grep -F -q "[partition light" "$out9"; then
+  fail "case9: a light group ran despite there being no light binary"
+fi
+echo "ok: with no light binary the merged heavy binary is split 4 ways and every other binary still runs once"
+
+# ── (j) timeout floor: a measured heavy binary over the 2400 s budget is split even when the
+#        relative formula would leave it at one partition ───────────────────────────────────
+log10="$tmp/case10.log"; : > "$log10"
+out10="$tmp/case10.out"
+rc=0
+FAKE_NEXTEST_LOG="$log10" FAKE_NEXTEST_MODE=budget \
+  bash "$helper" --nextest "$stub" --partitions 4 --jobs 1 --timeout 2400 -- \
+  -p fake --no-tests=fail >"$out10" 2>&1 || rc=$?
+if [ "$rc" -ne 0 ]; then
+  cat "$out10"
+  fail "case10 (budget floor): expected exit 0, got $rc"
+fi
+for k in 1 2; do
+  grep -F -q -- "-E binary_id(=conveyor-actions::integration) --partition count:$k/2" "$log10" \
+    || fail "case10: conveyor-actions::integration partition $k/2 missing"
+done
+if grep -F -q -- "-E binary_id(=conveyor-actions::integration) --partition count:1/4" "$log10"; then
+  fail "case10: conveyor-actions::integration was split to the relative maximum instead of the 2-partition floor"
+fi
+grep -F -q -- "-E binary_id(=conveyor-api::integration) --partition count:1/1" "$log10" \
+  || fail "case10: conveyor-api::integration (below the 2400 s budget) should stay count:1/1"
+echo "ok: a measured heavy binary over the 2400 s timeout budget is split enough to fit it"
 
 echo "ok: GATEFIX.2.1 heavy nextest binaries are partitioned into bounded parallel shards; every selected test runs in one shard and the run exits 0"
 fi

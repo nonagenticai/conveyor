@@ -3,7 +3,7 @@ key = "T0"
 name = "Model and contracts"
 evidence_class = "behavioural"
 gate = "a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses `409 job_binding_stale`; no concept has two stores; a test-only third executor kind registers without editing the run path"
-gate_checks = ["T0-project", "T0-baseline", "T0-charter", "T0-contract", "T0-review", "T0-waivers", "T0-pi-cadence", "T0-wsjf", "T0-demo-credits", "T0-product", "T0-artefact-standard", "T0-rework", "T0-scope-coverage", "T0-ad-gate"]
+gate_checks = ["T0-project", "T0-baseline", "T0-charter", "T0-contract", "T0-review", "T0-waivers", "T0-pi-cadence", "T0-wsjf", "T0-demo-credits", "T0-product", "T0-artefact-standard", "T0-rework", "T0-scope-coverage", "T0-ad-gate", "T0-benefit-baseline"]
 [[check]]
 id = "T0-project"
 check = "project"
@@ -89,6 +89,12 @@ id = "T0-rework"
 check = "rework_resolution"
 severity = "P0"
 description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "T0-benefit-baseline"
+check = "benefit_baseline"
+severity = "P1"
+description = "the programme's benefit baselines are structured measured values"
 
 [[check]]
 id = "T0-scope-coverage"

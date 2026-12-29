@@ -97,10 +97,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b635-ad3a-7474-8660-ddda40832a9e: every value input is zero, 01a2b635-ad54-71c2-bc19-9e2a58c98bf1: every value input is zero, 01a2b635-ad6d-755d-ad4a-754ed3a605ce: every value input is zero, 01a2b635-ad87-7c8e-87b9-a050de1f875c: every value input is zero, 01a2b635-ada1-74a0-86e1-23d5f1fd77ea: every value input is zero, 01a2b635-adbf-7d96-8f2c-6189e6de0c55: every value input is zero, 01a2b635-adda-7cb7-860e-3121affc9a8d: every value input is zero, 01a2b635-adf3-7f3f-9ad3-e5e20ae84c37: every value input is zero, 01a2b635-ae0c-7ba0-82ee-58d207523b6a: every value input is zero",
       "id": "S07-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,57 +124,114 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S07",
       "id": "S07-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S07 (P1)",
       "id": "S07-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
       "check": null,
       "command": "python3 -I scripts/check-s07-requirements-gate.py --self-test",
+      "content": {
+        "check_id": "S07-requirements-gate",
+        "exit": 1,
+        "filters": [
+          "crates/api/tests/search_eval.rs::full_text_beats_the_ilike_floor",
+          "crates/store/tests/s07_governance.rs::create_update_transition_write_exactly_three_revisions",
+          "crates/api/tests/s07_assets.rs::update_requires_the_current_version_and_writes_exactly_one_revision",
+          "crates/api/tests/s07_assets.rs::create_update_transition_then_compare_reports_the_status_change",
+          "crates/store/tests/s07_seed.rs::the_catalogue_seed_imports_every_exported_row_and_is_idempotent",
+          "crates/api/tests/s07_requests.rs::a_dry_run_import_writes_nothing_and_a_real_one_imports_once",
+          "crates/store/tests/s07_seed.rs::the_dev_seed_leaves_dev_b_empty_and_is_idempotent",
+          "crates/api/tests/search_index.rs::the_search_indexes_exist",
+          "crates/api/tests/search_index.rs::a_stemmed_query_uses_the_full_text_gin",
+          "crates/api/tests/search_index.rs::a_typo_query_uses_the_trigram_gin",
+          "crates/api/tests/search_index.rs::the_planner_picks_an_index_without_help_at_scale",
+          "crates/api/tests/search_eval.rs::the_eval_data_is_structurally_sound",
+          "crates/api/tests/s07_requests.rs::a_trace_link_is_visible_from_both_ends_and_never_across_tenants",
+          "crates/store/tests/s07_store.rs::trace_links_read_both_directions_and_resolve_both_ends_in_tenant",
+          "crates/store/tests/s07_store.rs::the_trace_view_walks_requirement_to_run_step_artefact_and_evidence",
+          "crates/store/tests/s07_store.rs::quality_evaluations_append_and_similarity_is_read_in_tenant",
+          "crates/api/tests/s07_requests.rs::an_orphan_card_in_a_governed_project_is_refused_and_writes_nothing"
+        ],
+        "output_digest": "sha256:23134871af6cac1b21bd66b99b5c7b0d21f5b81b3601fbeb68595bc82a1c81f1",
+        "schema": "gate-content/v1",
+        "script": "scripts/check-s07-requirements-gate.py",
+        "snapshot": {
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+        },
+        "source_files": {},
+        "test_files": {
+          "crates/api/tests/s07_assets.rs": "sha256:425c83b809d6d8446c1c6bc65827055eaaa96245a5350905260970e99521d3ca",
+          "crates/api/tests/s07_requests.rs": "sha256:3df7d6fdd037b596427be1c253758fe6849218e45b50cda8cca5fcfbdce17ead",
+          "crates/api/tests/search_eval.rs": "sha256:80a085c976981750b29e3101d20fc74172d27d7b7d4161061744f016f50bc117",
+          "crates/api/tests/search_index.rs": "sha256:d72b54d4024a172f6ae599cf10aa9cba28428e7fc96eccf33361cba5978c4d0c",
+          "crates/store/tests/s07_governance.rs": "sha256:b3557ec64afa4ebdcfd3430933af6cbcda0dae86aef7cde5f091841dee99accf",
+          "crates/store/tests/s07_seed.rs": "sha256:5c064b3df8905ba49193730326891ef7bc197e7fac768179e95c8d1f66c56168",
+          "crates/store/tests/s07_store.rs": "sha256:a74c76262a023fa7f7b2c5e366c2f6ebe8f760e156dd65132d64b88f8f3bf38a"
+        },
+        "tests_passed": []
+      },
       "description": "the named tests, actions and structural checks discharge the declared gate clause by clause: the relevance eval set beats the agreed baseline \u2014 3 revisions with a dense sequence, an idempotent seed, both GIN indexes used, relevance targets met, traceability in both directions with 0 cross-tenant rows, quality read-only, and no orphan",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: s07-requirements-gate: crates/api/tests/search_eval.rs::full_text_beats_the_ilike_floor is marked #[ignore] \u2014 an ignored test proves nothing",
+      "exit": 1,
       "id": "S07-requirements-gate",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "s07-requirements-gate: 8 clauses and 21 named tests/actions/checks are mapped and bound\n"
+      "stderr": "s07-requirements-gate: crates/api/tests/search_eval.rs::full_text_beats_the_ilike_floor is marked #[ignore] \u2014 an ignored test proves nothing\n",
+      "stdout": ""
+    },
+    {
+      "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
     },
     {
       "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: S07-project, S07-baseline, S07-charter, S07-contract, S07-review, S07-waivers, S07-pi-cadence, S07-pi-plan, S07-pi-objectives, S07-lessons, S07-wsjf, S07-demo-credits, S07-product, S07-artefact-standard, S07-rework, S07-requirements-gate",
+      "detail": "the gate check 'S07-wsjf' did not pass; the gate check 'S07-artefact-standard' did not pass; the gate check 'S07-rework' did not pass; the gate check 'S07-requirements-gate' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "S07-wsjf (P0): WBS nodes without WSJF inputs: 01a2b635-ad3a-7474-8660-ddda40832a9e: every value input is zero, 01a2b635-ad54-71c2-bc19-9e2a58c98bf1: every value input is zero, 01a2b635-ad6d-755d-ad4a-754ed3a605ce: every value input is zero, 01a2b635-ad87-7c8e-87b9-a050de1f875c: every value input is zero, 01a2b635-ada1-74a0-86e1-23d5f1fd77ea: every value input is zero, 01a2b635-adbf-7d96-8f2c-6189e6de0c55: every value input is zero, 01a2b635-adda-7cb7-860e-3121affc9a8d: every value input is zero, 01a2b635-adf3-7f3f-9ad3-e5e20ae84c37: every value input is zero, 01a2b635-ae0c-7ba0-82ee-58d207523b6a: every value input is zero",
+    "S07-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S07",
+    "S07-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S07 (P1)",
+    "S07-requirements-gate (P0): exit 1: s07-requirements-gate: crates/api/tests/search_eval.rs::full_text_beats_the_ilike_floor is marked #[ignore] \u2014 an ignored test proves nothing",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'S07-wsjf' did not pass; the gate check 'S07-artefact-standard' did not pass; the gate check 'S07-rework' did not pass; the gate check 'S07-requirements-gate' did not pass"
+  ],
   "gate": "the relevance eval set beats the agreed baseline \u2014 3 revisions with a dense sequence, an idempotent seed, both GIN indexes used, relevance targets met, traceability in both directions with 0 cross-tenant rows, quality read-only, and no orphan",
-  "generated_at": "2026-12-16T22:31:46.681616+00:00",
+  "generated_at": "2026-12-28T18:53:09.913856+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/S07.toml",
   "name": "Requirements, catalogues, revisions, quality scoring, search",
   "project": "S07",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-16T22:26:36.728977+00:00",
-    "git_sha": "72c77c5a27489948b2b6206ed51f05f20bb28f02",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

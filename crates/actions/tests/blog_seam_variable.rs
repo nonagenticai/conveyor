@@ -572,6 +572,7 @@ async fn drive_review(pg: &support::Pg, seeded: &support::Seeded) -> ReviewRun {
         "slug": "variable-review",
         "sentences": sentences,
         "slice_claim_ids": slice_claim_ids,
+        "verbatim_claims": "none",
     });
     let check_output = json!({
         "evidence": {"first_40_words": "The bounded queue sets the pace of the whole line."},
@@ -1200,6 +1201,7 @@ async fn drive_seeded_review_variant(
             reason: None,
         }],
         slice_claim_ids: vec!["c000000000001".to_owned()],
+        verbatim_claims: "none".to_owned(),
     };
     let claim_map_value = serde_json::to_value(&claim_map).expect("claim map serialises");
 

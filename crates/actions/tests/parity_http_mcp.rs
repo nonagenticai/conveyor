@@ -3489,6 +3489,18 @@ async fn prepare(sample: &Sample, pg: &support::Pg, ctx: &Ctx) {
             let p = seed_parity_project(pg, ctx).await;
             ctx.push("wbs.list", p);
         }
+        "wbs.dependencies_set" => {
+            let p = seed_parity_project(pg, ctx).await;
+            let from = seed_parity_wbs(pg, ctx, p).await;
+            let to = seed_parity_wbs(pg, ctx, p).await;
+            ctx.push(sample.name, from);
+            ctx.push("wbs.dependencies.set.to", to);
+        }
+        "wbs.dependencies_list" => {
+            let p = seed_parity_project(pg, ctx).await;
+            let node = seed_parity_wbs(pg, ctx, p).await;
+            ctx.push(sample.name, node);
+        }
         "baselines.take" => {
             let p = seed_parity_project(pg, ctx).await;
             ctx.push("baselines.take", p);
@@ -5543,6 +5555,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("development_projects.deploy", json!({}), None),
         plain("development_projects.github_state", json!({}), None),
         plain("development_projects.live_verify", json!({}), None),
+        plain("development_projects.pr_merge", json!({}), None),
+        plain("development_projects.pr_open", json!({}), None),
         plain("development_projects.sync_github", json!({}), None),
         plain("discovery.citations", json!({}), None),
         plain("discovery.get", json!({}), None),
@@ -6017,6 +6031,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("teams.get", json!({}), None),
         plain("teams.list", json!({}), None),
         plain("teams.update", json!({}), None),
+        plain("tenant_services.slot_sync_list", json!({}), None),
+        plain("tenant_services.slot_sync_replay", json!({}), None),
         plain("tranche_teams.add", json!({}), None),
         plain("tranche_teams.list", json!({}), None),
         plain("tranche_teams.remove", json!({}), None),
@@ -6028,8 +6044,11 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("value_streams.get", json!({}), None),
         plain("value_streams.list", json!({}), None),
         plain("value_streams.update", json!({}), None),
+        plain("wbs.cards_backfill", json!({}), None),
         plain("webdesign.redesign", json!({}), None),
         plain("webdesign.refine", json!({}), None),
+        plain("work_package.pr_merge", json!({}), None),
+        plain("work_package.pr_open", json!({}), None),
         plain("youtube.caption", json!({}), None),
         plain("youtube.consent_url", json!({}), None),
         plain("youtube.playlist_add", json!({}), None),
@@ -10750,6 +10769,16 @@ fn authoring_samples() -> Vec<Sample> {
             });
             expecting(sample, 201)
         },
+        // #3771: an unknown artifact is refused 404 on both transports; the promotion branches
+        // live in `authoring_assistant.rs`.
+        expecting(
+            plain(
+                "authoring.promote_source",
+                json!({"artifact_id": Uuid::now_v7()}),
+                None,
+            ),
+            404,
+        ),
     ]
 }
 
@@ -10999,6 +11028,36 @@ fn spine_samples() -> Vec<Sample> {
             sample.input = Box::new(|ctx: &Ctx| json!({"project_id": ctx.pop("wbs.list")}));
             expecting(sample, 200)
         },
+        {
+            let mut sample = plain("wbs.dependencies_set", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| {
+                json!({
+                    "id": ctx.pop("wbs.dependencies_set"),
+                    "edges": [{"to": ctx.pop("wbs.dependencies.set.to"), "kind": "needs"}],
+                })
+            });
+            expecting(sample, 200)
+        },
+        {
+            let mut sample = plain("wbs.dependencies_list", json!({}), None);
+            sample.prepare = true;
+            sample.input = Box::new(|ctx: &Ctx| json!({"id": ctx.pop("wbs.dependencies_list")}));
+            expecting(sample, 200)
+        },
+        expecting(
+            plain(
+                "programme_definition_jobs.set",
+                json!({"jobs": [
+                    {"key": "parity_sro", "title": "Parity SRO", "family": "programme governance"},
+                    {"key": "parity_bcm", "title": "Parity BCM", "family": "programme governance"},
+                    {"key": "parity_sponsoring_group", "title": "Parity Sponsoring Group", "family": "programme governance"},
+                    {"key": "parity_board", "title": "Parity Board", "family": "programme governance"}
+                ]}),
+                None,
+            ),
+            200,
+        ),
         {
             let mut sample = plain("baselines.take", json!({}), None);
             sample.prepare = true;

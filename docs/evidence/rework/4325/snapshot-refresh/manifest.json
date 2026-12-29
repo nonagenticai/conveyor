@@ -1,0 +1,21 @@
+{
+  "bundle_commit": "ecc8e6052034d362e815164f99bd0fcddf58b6c0",
+  "bundle_manifest_sha256": "cf9b3b7a3e7b997a3ca8fa41a418d3994616dba7cdc869ba110ac7f86cb38262",
+  "generated_at": "2026-12-27T08:55:44.640130+00:00",
+  "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+  "measured_at": "2026-12-28T06:30:00Z",
+  "migration": {
+    "description": "tranche reopen",
+    "version": 331
+  },
+  "outputs": 2261,
+  "outputs_published": 2261,
+  "schema": "snapshot-refresh-evidence/v1",
+  "source_files": {
+    "architecture.json": "36c25234f59d06c624e5800c7c0b1bfd5c44c78f07be86fc6aa3fde72bf68901",
+    "artefacts.json": "ee3c86c1bec2bcd6f18dd4dc71a963c1a06cd1c1d8ee98e5a8c27f7b7f81bc90",
+    "msp.json": "4a4a4249a43af517cf5e8ad7d255ed766281ddecd0655bc568d1204a3eb62e4c",
+    "programme.json": "510499d31b6f739e7ccf016e6faf39c9885a43a6788b2771e3182c94e736f5f9"
+  },
+  "tenant": "nonagentic"
+}

@@ -1,8 +1,27 @@
+# BLOG-PROGRAMME — acceptance manifest (T0 delivery #4339, 2026-12-28).
+#
+# BLOG-PROGRAMME — the conveyor-native blog programme — delivers the C-10 Marketing capability;
+# requirements CON-01, RQ-08, RQ-13; gate: the blog production seam publishes a commissioned
+# article end to end.
+#
+# Before this delivery the manifest carried only the BLOG-PROGRAMME-capability-gate command
+# check: no evidence_class, no scope_coverage check, no [[scenario]] rows and no [[scope]] map.
+# The manifest now declares evidence_class = behavioural, the full gate-check set (including
+# BLOG-PROGRAMME-scope-coverage) and the seven scenarios the A3 plan scenario_inventory records
+# for this project (BLOG-PROGRAMME.1–3 from scripts/ci/tests/test_audit_blog_programme.py;
+# svc-32.1–4 from docs/plans/architecture/services/AS-32-blog.md). Each scenario command runs
+# scripts/ci/tests/blog_content_projects_acceptance_proof.sh <id>, which runs the committed
+# offline test/harness or asserts the named Rust test is defined and not #[ignore]d.
+#
+# Prior ids: none dropped — the A3 plan scenario_inventory names exactly these seven ids for
+# BLOG-PROGRAMME and no prior id exists for the project in the plan.
+
 [project]
 key = "BLOG-PROGRAMME"
 name = "BLOG-PROGRAMME — the conveyor-native blog programme"
+evidence_class = "behavioural"
 gate = "the blog production seam publishes a commissioned article end to end"
-gate_checks = ["BLOG-PROGRAMME-capability-gate"]
+gate_checks = ["BLOG-PROGRAMME-project", "BLOG-PROGRAMME-baseline", "BLOG-PROGRAMME-contract", "BLOG-PROGRAMME-review", "BLOG-PROGRAMME-waivers", "BLOG-PROGRAMME-pi-cadence", "BLOG-PROGRAMME-wsjf", "BLOG-PROGRAMME-demo-credits", "BLOG-PROGRAMME-product", "BLOG-PROGRAMME-artefact-standard", "BLOG-PROGRAMME-rework", "BLOG-PROGRAMME-scope-coverage", "BLOG-PROGRAMME-capability-gate"]
 
 # BLOG-PROGRAMME-capability-gate — the project's declared gate (seed/programme.json meta.gate)
 # discharged by executable evidence:
@@ -25,3 +44,230 @@ kind = "command"
 severity = "P0"
 description = "the declared BLOG-PROGRAMME gate is discharged by executed offline checks (check-blog-plans.py and model-artefacts.py --check --project BLOG-PROGRAMME, both exit 0), the ten area plans and register records, and six sha256-pinned non-ignored production-seam tests"
 command = '''python3 -I scripts/check-blog-programme-gate.py --self-test'''
+
+[[check]]
+id = "BLOG-PROGRAMME-project"
+check = "project"
+severity = "P0"
+description = "the project's live row is recorded; it is closed only when the measured acceptance is green"
+
+[[check]]
+id = "BLOG-PROGRAMME-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "BLOG-PROGRAMME-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "BLOG-PROGRAMME-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "BLOG-PROGRAMME-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "BLOG-PROGRAMME-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "BLOG-PROGRAMME-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "BLOG-PROGRAMME-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "BLOG-PROGRAMME-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "BLOG-PROGRAMME-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "BLOG-PROGRAMME-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "BLOG-PROGRAMME-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[scenario]]
+id = "BLOG-PROGRAMME.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.1"
+
+[[scenario]]
+id = "BLOG-PROGRAMME.2"
+surface = "code"
+description = "every closure output names its real gate and commit (OPEN: recorded, not claimed)"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.2"
+
+[[scenario]]
+id = "BLOG-PROGRAMME.3"
+surface = "code"
+description = "the live status is corrected to the measured state (held open, gaps recorded)"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh BLOG-PROGRAMME.3"
+
+[[scenario]]
+id = "svc-32.1"
+surface = "code"
+description = "starting a commissioned row writes one brief and replays idempotently"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.1"
+
+[[scenario]]
+id = "svc-32.2"
+surface = "code"
+description = "a draft renders into the article shape and refuses an unregistered citation"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.2"
+
+[[scenario]]
+id = "svc-32.3"
+surface = "code"
+description = "publication opens one branch, one commit and one pull request, never a merge"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.3"
+
+[[scenario]]
+id = "svc-32.4"
+surface = "code"
+description = "retrieval verification refuses an unmerged pull request"
+command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.4"
+
+# ── the scope map: the project's requirements, declared outputs and deliverable ──
+
+[[scope]]
+kind = "requirement"
+id = "CON-01"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-08"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-13"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "a84b6841-10c7-5f67-81c2-cefe3840fe26"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:project-brief"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:evidence"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:inception-analysis"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:architecture-analysis"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:architecture-design"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:architecture-artifact"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:statement-of-architecture-work"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:delivery-contract"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:compliance-review"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:project-wbs"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:project-baseline"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:project-registers"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:change-control"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:user-stories"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:acceptance-criteria"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:definition-of-ready"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:definition-of-done"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-PROGRAMME:closure-review"
+scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]

@@ -504,6 +504,37 @@ pub async fn defer(
     Ok(rows == 1)
 }
 
+/// Hand a re-claimed job back to an earlier attempt that is still working or holds a result.
+///
+/// A claim after an expired lease counts a new attempt, which also fences the running pod out of
+/// its byte routes. A caller that must not start a second pod undoes that count and defers.
+/// Fenced on the lease like every other finish.
+///
+/// This needs a claim to happen: a job whose lease expires on its LAST allowed attempt is
+/// dead-lettered by [`reap_exhausted`] before any claim, and never reaches this.
+pub async fn resume_attempt(
+    pool: &PgPool,
+    tenant: TenantId,
+    job_id: Uuid,
+    lease_token: Uuid,
+    attempt: i32,
+) -> Result<bool, sqlx::Error> {
+    let mut tx = begin_scoped(pool, tenant).await?;
+    let rows = sqlx::query(
+        "UPDATE job
+            SET attempts = $3, updated_at = now()
+          WHERE id = $1 AND status = 'running' AND lease_token = $2 AND attempts > $3",
+    )
+    .bind(job_id)
+    .bind(lease_token)
+    .bind(attempt)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    tx.commit().await?;
+    Ok(rows == 1)
+}
+
 /// Cancel a live job: `dead`, with the caller's reason recorded.
 ///
 /// Cancellation is deliberately NOT a fifth status. The `job` CHECK has no `cancelled` value, and

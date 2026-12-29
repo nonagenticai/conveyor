@@ -4,6 +4,8 @@ import { expect, test } from "./fixture";
 // holder of `approvals:write` can record the sole-holder waiver. The policy semantics themselves
 // are the server's (proven by #1197); this spec proves the screen's three states.
 
+// The server's `ApprovalOut` always emits `version` and `decisions` (an empty list when no
+// decision is recorded); the web model keeps them required so a rename is a Schema error.
 const GATE = {
   id: "00000000-0000-4000-8000-000000009198",
   gate: "charter",
@@ -16,6 +18,8 @@ const GATE = {
   target: "project-1",
   approvals: 0,
   requires_answer: false,
+  version: 1,
+  decisions: [],
 };
 
 const POLICY = {

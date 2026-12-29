@@ -164,8 +164,14 @@ async fn create_work_package(
     text(output(&body), "id")
 }
 
-/// Mark a work package accepted with evidence, so the dashboard's done class is exercised.
-async fn accept_work_package(running: &support::Running, node: &str) {
+/// Mark a work package accepted on its merged PR and typed `work_package_acceptance/v1`
+/// receipt, so the dashboard's done class is exercised.
+async fn accept_work_package(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+    node: &str,
+) {
     let (status, read) = running
         .invoke("wbs.get", TOKEN, json!({"id": node}), None, None, None)
         .await;
@@ -174,15 +180,56 @@ async fn accept_work_package(running: &support::Running, node: &str) {
         "\"{}\"",
         output(&read)["version"].as_i64().expect("version")
     );
+    let sha = "0123456789abcdef0123456789abcdef01234567";
+    let repository: uuid::Uuid =
+        sqlx::query_scalar("INSERT INTO repository (tenant_id, url) VALUES ($1, $2) RETURNING id")
+            .bind(seeded.tenant_id)
+            .bind(format!(
+                "https://github.com/nonagenticai/conveyor#{}",
+                uuid::Uuid::now_v7().simple()
+            ))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("insert the repository");
+    let pr_number: i64 = 9001;
+    let body = format!(
+        "## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:{node}` |\n\n\
+         ## Acceptance criteria\n\n```gherkin\n@verify=RISK.ACCEPT.1\nScenario: accepted\n  \
+         Given a work package\n  When the PR merges\n  Then the node is accepted\n```\n"
+    );
+    sqlx::query(
+        "INSERT INTO github_pull_request_fact
+            (tenant_id, repository_id, github_id, number, title, body, state, head_ref, head_sha,
+             base_ref, merged, merged_at, merge_commit_sha, html_url)
+         VALUES ($1, $2, $3, $4, 'Work-package PR', $5, 'closed', $6, $7, 'main', true, now(),
+                 $8, 'https://example.invalid/pr')",
+    )
+    .bind(seeded.tenant_id)
+    .bind(repository)
+    .bind(pr_number + 1000)
+    .bind(pr_number)
+    .bind(&body)
+    .bind(format!("wp/T0-{}-acceptance", &node[..8]))
+    .bind(sha)
+    .bind(sha)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the pull request fact");
+    let acceptance = json!({
+        "schema": "work_package_acceptance/v1",
+        "work_package_id": node,
+        "status": "accepted",
+        "evidence": {
+            "pr_number": pr_number,
+            "merge_sha": sha,
+            "scenarios": {"RISK.ACCEPT.1": {"result": "pass", "sha": sha}}
+        }
+    });
     let (status, body) = running
         .invoke(
             "wbs.update",
             TOKEN,
-            json!({
-                "id": node,
-                "status": "accepted",
-                "evidence": [{"manifest": "acceptance/risk/mitigation.toml", "result": "pass"}]
-            }),
+            json!({"id": node, "status": "accepted", "evidence": acceptance}),
             Some(etag.as_str()),
             None,
             None,
@@ -203,7 +250,7 @@ async fn programme_dashboard_rolls_up_scores_overdue_reviews_and_mitigation_work
     let card = create_card(&running, &project).await;
     let work_package =
         create_work_package(&running, &project, &card, "Mitigate vendor delay").await;
-    accept_work_package(&running, &work_package).await;
+    accept_work_package(&pg, &running, &seeded, &work_package).await;
 
     let (status, body) = running
         .invoke(

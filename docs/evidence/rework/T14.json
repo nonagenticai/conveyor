@@ -88,10 +88,10 @@
     {
       "check": "wsjf",
       "description": "every WBS deliverable of the project carries the four typed WSJF inputs",
-      "detail": "1 WBS node(s) carry the four WSJF inputs",
+      "detail": "WBS nodes without WSJF inputs: 01a2b638-9a19-74ad-a357-7285a99c92f2: every value input is zero, 01a2b638-9a33-70d1-8a55-e3c998f4abc1: every value input is zero, 01a2b638-9a4c-7c94-bdfc-f42ddf8c499a: every value input is zero, 01a2b638-9a67-7299-a897-38f40dd119c7: every value input is zero, 01a2b638-9a81-73f7-bc8e-3356cf7a9de8: every value input is zero, 01a2b638-9a9b-703c-9e45-3dd5c91a5069: every value input is zero, 01a2b638-9ab4-78e4-8b44-19dd6ba4c9cf: every value input is zero, 01a2b638-9ace-7b76-acca-281d8dfa3f13: every value input is zero, 01a2b638-9ae8-7958-be42-3998aaa39c67: every value input is zero",
       "id": "T14-wsjf",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -124,19 +124,19 @@
     {
       "check": "artefact_standard",
       "description": "every mandatory standard artefact this project owns is evidenced",
-      "detail": "no open standard artefact package for this project",
+      "detail": "1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T14",
       "id": "T14-artefact-standard",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P1"
     },
     {
       "check": "rework_resolution",
       "description": "no unresolved P0/P1 rework package remains for the project",
-      "detail": "no unresolved P0/P1 package for this project",
+      "detail": "1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T14 (P1)",
       "id": "T14-rework",
       "kind": "snapshot",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     },
     {
@@ -164,8 +164,8 @@
         "schema": "gate-content/v1",
         "script": "scripts/check-t14-toolkit-gate.py",
         "snapshot": {
-          "generated_at": "2026-12-25T18:25:06.822182+00:00",
-          "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f"
+          "generated_at": "2026-12-27T08:55:44.640130+00:00",
+          "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
         },
         "source_files": {},
         "test_files": {
@@ -200,27 +200,42 @@
     },
     {
       "check": null,
+      "description": "a behavioural gate carries a scope_coverage check",
+      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+      "id": "scope-coverage-missing",
+      "kind": "manifest",
+      "result": "fail",
+      "severity": "P0"
+    },
+    {
+      "check": null,
       "description": "the declared gate is discharged by executable checks",
-      "detail": "gate discharged by executable checks: T14-project, T14-baseline, T14-charter, T14-contract, T14-review, T14-waivers, T14-pi-cadence, T14-pi-plan, T14-pi-objectives, T14-wsjf, T14-demo-credits, T14-lessons, T14-product, T14-artefact-standard, T14-rework, T14-toolkit-gate",
+      "detail": "the gate check 'T14-wsjf' did not pass; the gate check 'T14-artefact-standard' did not pass; the gate check 'T14-rework' did not pass",
       "id": "gate",
       "kind": "manifest",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0"
     }
   ],
-  "failures": [],
+  "failures": [
+    "T14-wsjf (P0): WBS nodes without WSJF inputs: 01a2b638-9a19-74ad-a357-7285a99c92f2: every value input is zero, 01a2b638-9a33-70d1-8a55-e3c998f4abc1: every value input is zero, 01a2b638-9a4c-7c94-bdfc-f42ddf8c499a: every value input is zero, 01a2b638-9a67-7299-a897-38f40dd119c7: every value input is zero, 01a2b638-9a81-73f7-bc8e-3356cf7a9de8: every value input is zero, 01a2b638-9a9b-703c-9e45-3dd5c91a5069: every value input is zero, 01a2b638-9ab4-78e4-8b44-19dd6ba4c9cf: every value input is zero, 01a2b638-9ace-7b76-acca-281d8dfa3f13: every value input is zero, 01a2b638-9ae8-7958-be42-3998aaa39c67: every value input is zero",
+    "T14-artefact-standard (P1): 1 mandatory artefact package(s) open: project_in_unauthorised_tranche:T14",
+    "T14-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:T14 (P1)",
+    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
+    "gate (P0): the gate check 'T14-wsjf' did not pass; the gate check 'T14-artefact-standard' did not pass; the gate check 'T14-rework' did not pass"
+  ],
   "gate": "each published toolkit has a probe and one live call; `scientific_processor` is scaled up for its probe and one live call, then scaled back; a zero-use report exists; a backend outage unbinds new runs and in-flight runs finish",
-  "generated_at": "2026-12-26T15:42:37.514630+00:00",
+  "generated_at": "2026-12-28T18:53:59.655939+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T14.toml",
   "name": "Estate toolkits",
   "project": "T14",
   "schema": "project-acceptance/v1",
   "snapshot": {
-    "generated_at": "2026-12-25T18:25:06.822182+00:00",
-    "git_sha": "3d38a377cf71c0afb8c06846e83e67f083e7143f",
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
     "path": "docs/design/data"
   },
-  "verdict": "green",
+  "verdict": "red",
   "warnings": []
 }

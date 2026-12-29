@@ -1,8 +1,9 @@
 [project]
 key = "SPEC-V2"
 name = "SPEC V2 — the organisational operating model"
+evidence_class = "behavioural"
 gate = "The closure review exists and every declared closure output is published; the project re-closes through the one gate."
-gate_checks = ["SPEC-V2-project", "SPEC-V2-baseline", "SPEC-V2-charter", "SPEC-V2-closure-outputs", "SPEC-V2-contract", "SPEC-V2-review", "SPEC-V2-closure-gate", "SPEC-V2-waivers", "SPEC-V2-pi-cadence", "SPEC-V2-wsjf", "SPEC-V2-demo-credits", "SPEC-V2-product", "SPEC-V2-artefact-standard", "SPEC-V2-rework", "SPEC-V2-acceptance-gate"]
+gate_checks = ["SPEC-V2-project", "SPEC-V2-baseline", "SPEC-V2-charter", "SPEC-V2-contract", "SPEC-V2-review", "SPEC-V2-waivers", "SPEC-V2-pi-cadence", "SPEC-V2-wsjf", "SPEC-V2-demo-credits", "SPEC-V2-product", "SPEC-V2-artefact-standard", "SPEC-V2-rework", "SPEC-V2-scenario-proof", "SPEC-V2-scope-coverage", "SPEC-V2-acceptance-gate"]
 [[check]]
 id = "SPEC-V2-project"
 check = "project"
@@ -34,12 +35,6 @@ assert gates.get("charter")=="approved", gates
 '''
 
 [[check]]
-id = "SPEC-V2-closure-outputs"
-check = "closure_outputs"
-severity = "P0"
-description = "the declared closure outputs are declared and published"
-
-[[check]]
 id = "SPEC-V2-contract"
 check = "contract"
 severity = "P0"
@@ -50,12 +45,6 @@ id = "SPEC-V2-review"
 check = "review"
 severity = "P0"
 description = "the Phase-G review cites a published standing delegation"
-
-[[check]]
-id = "SPEC-V2-closure-gate"
-check = "closure_gate"
-severity = "P0"
-description = "the closure gate was decided by an approver other than its requester"
 
 [[check]]
 id = "SPEC-V2-waivers"
@@ -105,3 +94,68 @@ kind = "command"
 severity = "P0"
 description = "the named tests and snapshot record prove the declared gate clause by clause: the closure review exists and every declared closure output is published; the project re-closes through the one gate."
 command = "python3 -I scripts/check-spec-v2-acceptance-gate.py --self-test"
+
+
+# ── SPEC-V2's behavioural scenarios ──────────────────────────────────────────────────────
+[[scenario]]
+id = "SPEC-V2.1"
+surface = "code"
+description = "the declared gate is discharged by an executable capability check"
+command = "bash scripts/ci/tests/spec_v2_proof.sh SPEC-V2.1"
+
+[[scenario]]
+id = "SPEC-V2.2"
+surface = "code"
+description = "every closure output names its real gate and commit"
+command = "bash scripts/ci/tests/spec_v2_proof.sh SPEC-V2.2"
+
+[[scenario]]
+id = "SPEC-V2.3"
+surface = "code"
+description = "the live status is corrected to the measured state"
+command = "bash scripts/ci/tests/spec_v2_proof.sh SPEC-V2.3"
+
+
+# ── SPEC-V2's scope map ──────────────────────────────────────────────────────────────────
+[[scope]]
+kind = "requirement"
+id = "CON-06"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "requirement"
+id = "RQ-13"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "01a1ff42-b98c-754c-9931-882afc2043c3"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:architecture-design"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:spec"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[scope]]
+kind = "output"
+id = "SPEC-V2:project-brief"
+scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
+
+[[check]]
+id = "SPEC-V2-scenario-proof"
+kind = "command"
+severity = "P0"
+description = "the SPEC-V2 behavioural scenarios execute at HEAD through the offline proof harness (SPEC-V2.1-SPEC-V2.3)"
+command = "bash scripts/ci/tests/spec_v2_proof.sh"
+
+[[check]]
+id = "SPEC-V2-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every SPEC-V2 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"

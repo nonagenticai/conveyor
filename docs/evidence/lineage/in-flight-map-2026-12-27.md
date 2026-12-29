@@ -1,6 +1,6 @@
 # In-flight work lineage map — 2026-12-27 (ADR 0043)
 
-Generated from `docs/evidence/lineage/in-flight-snapshot-2026-12-27.json` (collected **2026-12-27T06:06:07Z**, `main@fd5d04e09b22`) and the A3 plan `docs/plans/architecture/a3-remediation-plan.json` (sha256 `3186791dd880…`).
+Generated from `docs/evidence/lineage/in-flight-snapshot-2026-12-27.json` (collected **2026-12-27T06:06:07Z**, `main@fd5d04e09b22`) and the A3 plan `docs/plans/architecture/a3-remediation-plan.json` (sha256 `dfecb7d496b4…`).
 
 Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h; stale threshold 24 h. The map is deterministic from the snapshot (`python3 scripts/ci/in_flight_map.py --check`); it mutates no GitHub object.
 
@@ -8,10 +8,10 @@ Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h
 
 | Measure | Value |
 |---|---:|
-| A3 projects / tranches / work packages | 80 / 14 / 294 |
-| A3 work packages anchored | **289** of 294 (289 anchor issues, 289 compliant, 0 unlinked) |
+| A3 projects / tranches / work packages | 86 / 14 / 321 |
+| A3 work packages anchored | **289** of 321 (289 anchor issues, 289 compliant, 0 unlinked) |
 | A3 typed needs edges (project / WBS) | 203 / 3155 |
-| Pending A3 owner decisions | 27 |
+| Pending A3 owner decisions | 0 |
 | Open PRs | 8 |
 | Open unit issues in scope (claimed: 25, created in window: 21) | 26 of 126 open units |
 | Remote branches (total / in window / branch items) | 121 / 57 / 113 |
@@ -64,14 +64,14 @@ Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h
 
 ## Work-package anchors (ADR 0043)
 
-- Anchor issues in the snapshot: **289**; attached to an A3 work package: **289** of 294; compliant (label `work-package` + one valid `wp:<uuid>` + project key + milestone `T<tranche>`): **289**.
-- Work packages with no anchor issue (5): 78491f8b S06a, 8843dfdd S06a, 1464a8c0 S06a, f55ab18b S06a, d42e5e72 S06a
+- Anchor issues in the snapshot: **289**; attached to an A3 work package: **289** of 321; compliant (label `work-package` + one valid `wp:<uuid>` + project key + milestone `T<tranche>`): **289**.
+- Work packages with no anchor issue (32): c8eaedea BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, 35fcc6f3 BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING, 25b87376 OPENPLANNER-V2-DEMO-PACKAGE-ASSE, e2057f8d OPENPLANNER-V2-DEMO-PACKAGE-ASSE, bb827093 OPENPLANNER-V2-DEMO-PACKAGE-ASSE, a4ce6467 OPENPLANNER-V2-DEMO-PACKAGE-ASSE, e4069ae1 PROCESS-FLOW-PROBE-2026-12-24, 12f66bbe PROCESS-FLOW-PROBE-2026-12-24, 011f183b PROCESS-FLOW-PROBE-2026-12-24, 80fc50de PROCESS-FLOW-PROBE-2026-12-24, 23853636 PROMPT-PARTS, 990f74ee PROMPT-PARTS, 7386d18a PROMPT-PARTS, 54bb221f PROMPT-PARTS, 2cce8537 REMED, 84139457 REMED, 57785091 REMED, f4bf0a0d REMED, 43873513 REMED, 73b28e9b REMED, 1327bfd7 REMED, f7daa35f REMED, a1fbd666 REMED, c6b5e8f5 REMED, 0f0df3f4 REMED, eba21c6b RESEARCH, 25d8d84d RESEARCH, 78491f8b S06a, 8843dfdd S06a, 1464a8c0 S06a, f55ab18b S06a, d42e5e72 S06a
 
 ## Live record drift
 
-- Target: A3 plan — 80 projects, 14 tranches, 294 work packages.
+- Target: A3 plan — 86 projects, 14 tranches, 321 work packages.
 - Committed record (the one the live hierarchy gate reads): 83 projects, 18 tranches, 54 work packages.
-- Projects whose live tranche differs from the A3 tranche: **28**; projects only in the live record: 3.
+- Projects whose live tranche differs from the A3 tranche: **28**; projects only in the live record: 0.
 - the committed programme record the live hierarchy gate reads still carries the pre-A3 83 projects / 18 tranches / 54 work packages; the A3 re-baseline (80 projects / 14 tranches / 294 work packages) is not yet recorded (A4 owner acceptance unsigned).
 
 ## (a) PRs that should be retermed / relabelled as work-package PRs
@@ -86,13 +86,13 @@ Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h
 | #3846 | `issue/3842-live-registry-pagination-budget` | T0 | 0 | — | `in_flight_wp_pr` | 3842 | legacy_branch_name, no_wp_label, work_package_unassigned |
 | #3847 | `issue/3834-work-package-lineage` | T0 | 0 | — | `in_flight_wp_pr` | 3834 | legacy_branch_name, no_wp_label, work_package_unassigned |
 
-- **#3822** — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the work-package convention (WP <wp8> <PROJECT> — <deliverable>).
-- **#3824** — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the work-package convention (WP <wp8> <PROJECT> — <deliverable>); keep the work-package PR closing the anchor plus the nested task issues.
-- **#3837** — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the work-package convention (WP <wp8> <PROJECT> — <deliverable>).
-- **#3841** — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the work-package convention (WP <wp8> <PROJECT> — <deliverable>).
-- **#3845** — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the work-package convention (WP <wp8> <PROJECT> — <deliverable>).
-- **#3846** — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the work-package convention (WP <wp8> <PROJECT> — <deliverable>).
-- **#3847** — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the work-package convention (WP <wp8> <PROJECT> — <deliverable>).
+- **#3822** — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>).
+- **#3824** — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>); keep the work-package PR closing the anchor plus the nested task issues.
+- **#3837** — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>).
+- **#3841** — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>).
+- **#3845** — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>).
+- **#3846** — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>).
+- **#3847** — assign the work package from the A3 project candidates (or record a new WP) before reterming; rename the legacy issue/<n>-slug branch to wp/<project-key>-<wp8>-<slug> once the anchor migrates; reterm the PR title to the readable work-package convention (T<tranche> - <TrancheName> - <KEY> - <ProjectName> - WP<n> - <WPName> - <deliverable> - <wp8>).
 
 ## (b) Issues needing an anchor or rework
 
@@ -364,6 +364,7 @@ Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h
 | ARCH-MODEL | 0 | 3 | 3 | 0 |
 | ARCH-PRELIM | 0 | 2 | 2 | 0 |
 | ARCH-PRINCIPLES | 0 | 3 | 3 | 0 |
+| BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING | 0 | 2 | 0 | 0 |
 | BLOG-PROGRAMME | 0 | 4 | 4 | 0 |
 | CODING-DRILL | 0 | 3 | 3 | 0 |
 | CONTENT | 0 | 3 | 3 | 0 |
@@ -372,6 +373,7 @@ Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h
 | M0 | 0 | 3 | 3 | 0 |
 | P0 | 0 | 3 | 3 | 0 |
 | PLATFORM | 0 | 3 | 3 | 0 |
+| REMED | 0 | 11 | 0 | 0 |
 | S00 | 0 | 3 | 3 | 0 |
 | S01 | 0 | 4 | 4 | 0 |
 | SPEC-V2 | 0 | 3 | 3 | 0 |
@@ -399,6 +401,7 @@ Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h
 | T13 | 3 | 4 | 4 | 0 |
 | T3 | 3 | 3 | 3 | 0 |
 | A1 | 4 | 5 | 5 | 0 |
+| OPENPLANNER-V2-DEMO-PACKAGE-ASSE | 4 | 4 | 0 | 0 |
 | S05 | 4 | 4 | 4 | 0 |
 | S07 | 4 | 2 | 2 | 0 |
 | S09 | 4 | 3 | 3 | 0 |
@@ -423,12 +426,15 @@ Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h
 | S11 | 6 | 3 | 3 | 0 |
 | T19F | 6 | 4 | 4 | 0 |
 | W1 | 6 | 2 | 2 | 0 |
+| RESEARCH | 7 | 2 | 0 | 0 |
 | S06c | 7 | 5 | 5 | 0 |
 | S15 | 7 | 2 | 2 | 0 |
 | S16 | 7 | 4 | 4 | 0 |
+| PROCESS-FLOW-PROBE-2026-12-24 | 8 | 4 | 0 | 0 |
 | S06d | 8 | 5 | 5 | 0 |
 | S13 | 8 | 4 | 4 | 0 |
 | S19 | 8 | 4 | 4 | 0 |
+| PROMPT-PARTS | 9 | 4 | 0 | 0 |
 | S18 | 9 | 4 | 4 | 0 |
 | S20 | 9 | 4 | 4 | 0 |
 | S21 | 9 | 7 | 7 | 0 |
@@ -444,33 +450,33 @@ Effective date of the work-package identity: `2026-12-27T00:00:00Z`; window 48 h
 
 | Decision | Status | Topic | Blocks projects | Blocks WPs |
 |---|---|---|---|---:|
-| OD-01 | pending-owner | GEMBA-WALK | GEMBA-WALK | 2 |
-| OD-14 | pending-owner | M2 | M2, M3, M4, M5A, M5B, M5C, M6, M7, M8, W1 | 20 |
-| OD-22 | pending-owner | M6 | M6 | 2 |
-| OD-27 | pending-owner | ARCH-* placement | ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES | 10 |
-| OD-33 | pending-owner | SAFe 6.0 conformance | T10 | 2 |
-| OD-34 | pending-owner | research capability | — | 0 |
-| OD-35 | pending-owner | Strategy contract | M8 | 2 |
-| OD-36 | pending-owner | HR staffing contract | — | 0 |
-| OD-37 | pending-owner | conversation surface | — | 0 |
-| OD-38 | pending-owner | prompt-parts loop | — | 0 |
-| OD-39 | pending-owner | marketing/GTM core | — | 0 |
-| OD-40 | pending-owner | architecture companion items | — | 0 |
-| OD-41 | pending-owner | conveyor replaces fr/n8n/kanban/w2v | — | 0 |
-| OD-42 | pending-owner | MinIO retirement | — | 0 |
-| OD-43 | pending-owner | tenant-only licences | T11 | 2 |
-| OD-44 | pending-owner | MCP grant surface | A1 | 2 |
-| DEC-M3-DEFERRAL | pending-owner | M3 deferral | M3, M6, M7 | 6 |
-| DEC-M7 | pending-owner | M7 | M7 | 2 |
-| DEC-W1 | pending-owner | W1 | W1 | 2 |
-| DEC-ASSET | pending-owner | ASSET | ASSET | 2 |
-| DEC-ORPHAN-WBS | pending-owner | orphan WBS project | — | 9 |
-| DEC-PROBES | pending-owner | probes | — | 0 |
-| ADR-0043-1 | pending-owner | GitHub Project topology | — | 0 |
-| ADR-0043-2 | pending-owner | anchor issue | — | 0 |
-| ADR-0043-3 | pending-owner | branch convention | — | 0 |
-| ADR-0043-4 | pending-owner | GitHub Projects v2 write route | — | 0 |
-| ADR-0043-5 | pending-owner | merge-queue ruleset and ADR adoption | — | 0 |
+| OD-01 | decided | GEMBA-WALK | GEMBA-WALK | 2 |
+| OD-14 | decided | M2 | M2, M3, M4, M5A, M5B, M5C, M6, M7, M8, W1 | 20 |
+| OD-22 | decided | M6 | M6 | 2 |
+| OD-27 | decided | ARCH-* placement | ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES | 10 |
+| OD-33 | decided | SAFe 6.0 conformance | T10 | 2 |
+| OD-34 | decided | research capability | — | 0 |
+| OD-35 | decided | Strategy contract | M8 | 2 |
+| OD-36 | decided | HR staffing contract | — | 0 |
+| OD-37 | decided | conversation surface | — | 0 |
+| OD-38 | decided | prompt-parts loop | — | 0 |
+| OD-39 | decided | marketing/GTM core | — | 0 |
+| OD-40 | decided | architecture companion items | — | 0 |
+| OD-41 | decided | conveyor replaces fr/n8n/kanban/w2v | — | 0 |
+| OD-42 | decided | MinIO retirement | — | 0 |
+| OD-43 | decided | tenant-only licences | T11 | 2 |
+| OD-44 | decided | MCP grant surface | A1 | 2 |
+| DEC-M3-DEFERRAL | decided | M3 deferral | M3, M6, M7 | 6 |
+| DEC-M7 | decided | M7 | M7 | 2 |
+| DEC-W1 | decided | W1 | W1 | 2 |
+| DEC-ASSET | decided | ASSET | ASSET | 2 |
+| DEC-ORPHAN-WBS | decided | orphan WBS project | — | 9 |
+| DEC-PROBES | decided | probes | — | 0 |
+| ADR-0043-1 | decided | GitHub Project topology | — | 0 |
+| ADR-0043-2 | decided | anchor issue | — | 0 |
+| ADR-0043-3 | decided | branch convention | — | 0 |
+| ADR-0043-4 | decided | GitHub Projects v2 write route | — | 0 |
+| ADR-0043-5 | decided | merge-queue ruleset and ADR adoption | — | 0 |
 
 ## Reproduce
 

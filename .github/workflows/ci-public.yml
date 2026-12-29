@@ -48,6 +48,11 @@ on:
 # its own group via github.run_id; a pull_request keeps one shared group per ref with
 # cancel-in-progress so a newer commit supersedes the older suite. The `image` job carries its own
 # `image-deploy-main` lock so main deploys still serialise without holding the whole run.
+# ADR 0043 CI budget: one ci-public pull_request run per work-package PR (branch wp/** or the
+# legacy issue/**) — a new push to the same PR/branch cancels the superseded in-progress run;
+# one merge_group validation and at most one fix run; push-to-main and merge_group runs are
+# never cancelled. The concurrency group is keyed by github.ref, which for every pull_request
+# event is refs/pull/<n>/merge, so each PR (issue/** or wp/** branch) gets one shared group.
 concurrency:
   # #3561: an `edited` PR run is never cancelled and never cancels the code suite: it gets its
   # own per-run group and cancel-in-progress is false for it. Code PR runs keep the shared `pr`
@@ -660,6 +665,18 @@ jobs:
       - name: sequencing enforcement fixtures
         run: bash scripts/ci/tests/sequencing_enforcement.sh
 
+      # ADR 0044: the hierarchical branch/merge model resolver (BM.1-BM.8) and its wiring into
+      # ci-public, merge-flow, pr_contract, the claim gate and sequencing (hbranch.1-hbranch.5).
+      - name: hierarchical branch/merge model fixtures
+        run: |
+          bash scripts/ci/tests/branch_model.sh
+          bash scripts/ci/tests/branch_model_wiring.sh
+
+      # The work-package claim path (ADR 0043): the wp/ branch claim instrument, the three repo
+      # hooks that accept wp/ branches and PRs, the board create-event condition and the docs.
+      - name: work-package claim fixtures
+        run: bash scripts/ci/tests/work_package_claim.sh
+
       - name: issue-dor dispatchable trigger fixture
         run: bash scripts/ci/tests/issue_dor_dispatch.sh
 
@@ -1085,6 +1102,13 @@ jobs:
           # the local pre-commit/pre-push hooks, which have always used it.
           "$RUNNER_TEMP/betterleaks" filesystem . --redact --exit-code 1 --no-banner \
             --config=.betterleaks.toml --ignore-file .betterleaksignore
+      - name: betterleaks v2 acceptance
+        run: |
+          set -euo pipefail
+          export BETTERLEAKS_BIN="$RUNNER_TEMP/betterleaks"
+          bash scripts/ci/tests/betterleaks_v2.sh blv2.1
+          bash scripts/ci/tests/betterleaks_v2.sh blv2.2
+          bash scripts/ci/tests/betterleaks_v2.sh blv2.3
 
   # ONE POLICY JOB (#2470): `lint`, `dco`, `evidence-ratchet` and `delivery-governance` were
   # four jobs, each paying its own checkout and runner slot. They are now named steps of one job,
@@ -1334,7 +1358,10 @@ jobs:
         run: |
           set -euo pipefail
           python3 scripts/check-registers.py --self-test
-          python3 scripts/check-registers.py --check
+          # A P0/P1 finding the owner-accepted conformance baseline names (live, unexpired) is
+          # accepted, not a red gate: the same baseline check-evidence-ratchet and STD.2 honour.
+          python3 scripts/check-registers.py --check \
+            --accepted-baseline docs/evidence/conformance-baseline.json
 
       # #3002 REM.4: the strict conformance gate runs on every PR, merge_group and push the
       # policy job sees. On pull_request/push the design-pack step above already installed the
@@ -2364,7 +2391,7 @@ jobs:
             --shard "$SHARD" --filterset-out "$RUNNER_TEMP/shard-filter.expr"
           filter_expr="$(cat "$RUNNER_TEMP/shard-filter.expr")"
           rc=0
-          "$RUNNER_TEMP/cargo-nextest" nextest run --profile ci --no-tests=fail --color never \
+          "$RUNNER_TEMP/cargo-nextest" nextest run --profile ci --no-fail-fast --no-tests=fail --color never \
             -E "$filter_expr" \
             --archive-file "$RUNNER_TEMP/nextest-archive.tar.zst" \
             --workspace-remap "$GITHUB_WORKSPACE" \
@@ -2941,6 +2968,63 @@ jobs:
           fi
           echo "merge queue: the archive build, eight shards and doctests passed on the merged diff"
 
+  # THE HIERARCHICAL BRANCH/MERGE CONTRACT (ADR 0044, issue #4197). A work-package PR targets
+  # its project branch (project/<KEY>), a project roll-up targets its tranche branch
+  # (tranche/<n>-<slug>) and a tranche roll-up targets main. This job runs
+  # `scripts/ci/branch_model.py` for every PR that touches the hierarchy — base project/** or
+  # tranche/**, or head wp/**, project/** or tranche/** — and emits the `branch-model` context:
+  # `target` for a work-package (or wrong-target) PR and `rollup` (completeness + the
+  # `Rolls-up:` marker) for a project or tranche roll-up. `classify` and the shard plan are
+  # unchanged; the per-level CI plan is `branch_model.ci_plan` (design §5). The main branch's
+  # nine required contexts are unchanged; the project/** and tranche/** rulesets add this one.
+  branch-model:
+    # #3561: a PR body edit run skips every job except classify, pr-contract and checks.
+    if: ${{ !github.event.repository.private && github.event_name == 'pull_request' && github.event.action != 'edited' && (startsWith(github.event.pull_request.base.ref, 'project/') || startsWith(github.event.pull_request.base.ref, 'tranche/') || startsWith(github.event.pull_request.head.ref, 'wp/') || startsWith(github.event.pull_request.head.ref, 'project/') || startsWith(github.event.pull_request.head.ref, 'tranche/')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Materialise the programme snapshot
+        # The target and roll-up checks read the programme record (tranches, projects, WBS
+        # nodes, baselines, needs edges) from the base-pinned snapshot, the same pin pr-contract
+        # installs (#3463).
+        env:
+          PACK_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/fetch-design-pack.sh
+          bash scripts/ci/install-design-pack-pin.sh
+      - name: branch-model target and roll-up check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/branch-model"
+          mkdir -p "$work"
+          # Read the live PR body (a rerun replays the event payload, #1434): a roll-up PR
+          # carries the `Rolls-up: project <KEY>` / `Rolls-up: tranche <n>` marker.
+          gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body > "$work/pr.md"
+          case "$HEAD_REF" in
+            project/*|tranche/*)
+              # A roll-up PR: target + project/tranche completeness + the Rolls-up: marker.
+              python3 scripts/ci/branch_model.py rollup --record docs/design/data \
+                --head "$HEAD_REF" --base "$BASE_REF" --body "$work/pr.md" ;;
+            *)
+              # A work-package PR (or a wrong-target PR): the target check (wp/ -> project/<KEY>).
+              python3 scripts/ci/branch_model.py target --record docs/design/data \
+                --head "$HEAD_REF" --base "$BASE_REF" ;;
+          esac
+
   # The PR body carries the linked issue's four delivery artefacts (#1233 P2). `issue-dor.yml`
   # proves the brief; this job proves the pull request used it — the story, the Gherkin
   # scenarios, the six INVEST rows and one evidenced DoD row per issue `@verify` id. The body
@@ -2961,13 +3045,56 @@ jobs:
       # A `Recorded run:` citation resolves through the runs API (#1475).
       actions: read
     steps:
+      # ADR 0043 CI budget: avoid the duplicate same-head ci run. A `pull_request` `edited` run
+      # re-proves the body contract on the same head; when a non-edited code run for this PR/head
+      # is still queued or in progress and its pr-contract job has not started, that run will
+      # read the live PR body at execution time (#1434), so this edit run's contract is
+      # redundant. Fail-open: any lookup error leaves redundant=false and the contract runs.
+      - name: skip a body-edit run already covered by an in-flight code run
+        id: in_flight
+        if: ${{ github.event.action == 'edited' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          echo "redundant=false" >> "$GITHUB_OUTPUT"
+          runs=$(gh api --paginate \
+            "repos/${REPO}/actions/workflows/ci-public.yml/runs?event=pull_request&head_sha=${HEAD_SHA}&per_page=100" \
+            --jq '.workflow_runs[] | select(.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "pending" or .status == "requested") | .id' 2>/dev/null || true)
+          for rid in $runs; do
+            [ -n "$rid" ] || continue
+            [ "$rid" = "$RUN_ID" ] && continue
+            jobs=$(gh api "repos/${REPO}/actions/runs/${rid}/jobs?per_page=100" 2>/dev/null || true)
+            [ -n "$jobs" ] || continue
+            # An edited run's code jobs also stay queued until its classify finishes; only trust a
+            # peer whose classify completed successfully as a non-edited code suite, otherwise two
+            # edited runs starting together could both mark each other redundant and neither would
+            # read the live PR body.
+            classify_state=$(printf '%s' "$jobs" | jq -r '[.jobs[] | select(.name == "classify") | "\(.status):\(.conclusion // "")"] | first // ""')
+            [ "$classify_state" = "completed:success" ] || continue
+            # After classify, an edited run's code jobs are skipped; an active code job identifies
+            # the code suite.
+            active_code=$(printf '%s' "$jobs" | jq '[.jobs[] | select(.name == "checks-fast" or .name == "checks-build" or (.name | startswith("checks-shard")) or (.name | startswith("checks-doc"))) | select(.status == "queued" or .status == "in_progress" or .status == "waiting" or .status == "pending")] | length')
+            contract_status=$(printf '%s' "$jobs" | jq -r '[.jobs[] | select(.name == "pr-contract") | .status] | first // ""')
+            if [ "${active_code:-0}" -gt 0 ] && { [ -z "$contract_status" ] || [ "$contract_status" = "queued" ] || [ "$contract_status" = "waiting" ] || [ "$contract_status" = "pending" ]; }; then
+              echo "redundant=true" >> "$GITHUB_OUTPUT"
+              echo "body-edit run: in-flight code run ${rid} at ${HEAD_SHA} has not started pr-contract; it will read the live PR body"
+              break
+            fi
+          done
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: ${{ steps.in_flight.outputs.redundant != 'true' }}
         with:
           # #3463: the pin resolver walks the base commit's first-parent history to its
           # design-pack-data-at/<sha> tag.
           fetch-depth: 0
           persist-credentials: false
       - name: Materialise the programme snapshot
+        if: ${{ steps.in_flight.outputs.redundant != 'true' }}
         # The DoR gate resolves a numeric Programme Tranche against the rendered snapshot's
         # tranche rows (conveyor#3328); a failed install fails the run rather than letting the
         # check read no tranche source. #3463: install the base-pinned snapshot, never the
@@ -2979,10 +3106,15 @@ jobs:
           bash scripts/ci/fetch-design-pack.sh
           bash scripts/ci/install-design-pack-pin.sh
       - name: the PR carries the issue's story, scenarios, INVEST and per-scenario evidence
+        if: ${{ steps.in_flight.outputs.redundant != 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          # ADR 0044: the hierarchy target / roll-up check reads the PR's own head and base refs
+          # through env (never interpolated into the script: untrusted input).
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           set -euo pipefail
           work="$RUNNER_TEMP/pr-contract"
@@ -2997,7 +3129,38 @@ jobs:
           # The contract is the unit issue named by the PR's closing reference. A small fix
           # names none and is not applicable: the template allows that, and the parser says so.
           issue=$(sed -nE 's/.*[Cc]loses[[:space:]]+#([0-9]+).*/\1/p' "$work/pr.md" | head -1 || true)
+          # The files this PR adds or modifies (#2054): a scenario's tagged test must be one of
+          # them unless the body cites a successful recorded run. Without this list the gate
+          # cannot tell this change's evidence from an unrelated tag elsewhere in the tree — it
+          # certified two DoD rows on PR #2050 that way. Fetched before the Closes check so a
+          # docs-only PR naming no issue is still refused `docs_only_pr` (owner directive
+          # 2026-12-28; the local hook `.claude/hooks/block-docs-only-pr.py` refuses it first).
+          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/files" --jq '.[].filename' \
+            > "$work/changed.txt"
           if [ -z "$issue" ]; then
+            set +e
+            out=$(python3 scripts/ci/pr_contract.py \
+              --pr-body "$work/pr.md" \
+              --issue-body "$work/pr.md" \
+              --tree "$GITHUB_WORKSPACE" \
+              --changed-files "$work/changed.txt" \
+              --head-ref "$PR_HEAD_REF" 2>&1)
+            rc=$?
+            set -e
+            printf '%s\n' "$out"
+            if [ "$rc" -ne 0 ]; then
+              {
+                echo "### pr-contract: a docs-only PR is refused (docs_only_pr)"
+                echo ""
+                echo '```'
+                printf '%s\n' "$out"
+                echo '```'
+              } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+              msg=$(printf '%s' "$out" | tr '\n' ' ' | cut -c1-900)
+              msg=${msg//'%'/%25}
+              echo "::error title=pr-contract::${msg}"
+              exit "$rc"
+            fi
             echo "no Closes #N in the PR body: the PR contract covers unit work; not applicable"
             exit 0
           fi
@@ -3009,12 +3172,6 @@ jobs:
           # head-only rule was the largest recurring red (measured 2026-12-07: 3 of 10 open PRs).
           gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" --jq '.[].sha' \
             > "$work/commits.txt"
-          # The files this PR adds or modifies (#2054): a scenario's tagged test must be one of
-          # them unless the body cites a successful recorded run. Without this list the gate
-          # cannot tell this change's evidence from an unrelated tag elsewhere in the tree — it
-          # certified two DoD rows on PR #2050 that way.
-          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/files" --jq '.[].filename' \
-            > "$work/changed.txt"
           # The tree is the PR's checked-out code: every @verify id must bind a test this PR
           # changes, and every DoD row must name the command, a passing result and a SHA this PR
           # carries.
@@ -3031,7 +3188,10 @@ jobs:
             --tree "$GITHUB_WORKSPACE" \
             --changed-files "$work/changed.txt" \
             --head-sha "${{ github.event.pull_request.head.sha }}" \
-            --commit-shas "$work/commits.txt" 2>&1)
+            --commit-shas "$work/commits.txt" \
+            --head-ref "$PR_HEAD_REF" \
+            --base-ref "$PR_BASE_REF" \
+            --record docs/design/data 2>&1)
           rc=$?
           set -e
           printf '%s\n' "$out"

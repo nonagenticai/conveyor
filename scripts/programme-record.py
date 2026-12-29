@@ -21,6 +21,10 @@ Environment (real transport):
   CONVEYOR_NAMESPACE                default conveyor
   CONVEYOR_DEPLOY                   default deploy/conveyor
   TENANT                            default nonagentic
+  CONVEYOR_SSH_ACCEPT_NEW=1         opt in to StrictHostKeyChecking=accept-new for an ephemeral
+                                    CI runner with no known_hosts entry; absent or any other
+                                    value keeps StrictHostKeyChecking=yes (no TOFU on operator
+                                    machines)
 
 `--local-bin PATH` (or PROGRAMME_RECORD_LOCAL_BIN) runs `PATH admin action invoke` in-process
 instead of in the pod, for actions or output categories the deployed image does not serve yet;
@@ -288,7 +292,24 @@ class Transport:
         # first `rework:` line then carries that notice instead of the real refusal — which hid
         # `closure_mandatory_artefacts_missing` from rework-batch's resumable path (2026-11-29).
         container = os.environ.get("CONVEYOR_CONTAINER") or DEFAULT_CONTAINER
-        options = ["-i", key, "-o", "ConnectTimeout=10"]
+        # accept-new trusts the host key on first contact, which is only safe on an ephemeral
+        # CI runner with no known_hosts entry for the tailnet host. It is opt-in here
+        # (CONVEYOR_SSH_ACCEPT_NEW=1, set only on the walk-corpus step); operator machines keep
+        # StrictHostKeyChecking=yes so a fresh host key in known_hosts is never TOFU-accepted.
+        host_key = (
+            "accept-new"
+            if (os.environ.get("CONVEYOR_SSH_ACCEPT_NEW") or "").strip().lower()
+            in ("1", "true", "yes")
+            else "yes"
+        )
+        options = [
+            "-i",
+            key,
+            "-o",
+            "ConnectTimeout=10",
+            "-o",
+            f"StrictHostKeyChecking={host_key}",
+        ]
         if os.environ.get("CONVEYOR_SSH_NO_MUX"):
             # A run that opens many channels concurrently must not saturate one shared
             # ControlMaster connection (sshd MaxSessions 10): each call opens its own
@@ -776,7 +797,7 @@ def self_test():
     cleared = (
         "CONVEYOR_SSH_KEY", "CONVEYOR_HOST", "CONVEYOR_NAMESPACE", "CONVEYOR_DEPLOY",
         "TENANT", "PROGRAMME_RECORD_CMD", "PROGRAMME_RECORD_LOG", "PROGRAMME_RECORD_EMPTY",
-        "PROGRAMME_RECORD_STDOUT_LOG",
+        "PROGRAMME_RECORD_STDOUT_LOG", "CONVEYOR_SSH_ACCEPT_NEW",
     )
     failures = []
     total = 0
@@ -937,6 +958,7 @@ def self_test():
         for needle in (
             "ssh -i /keys/none",
             "-o ConnectTimeout=10",
+            "-o StrictHostKeyChecking=yes",
             "ops@example.invalid",
             "sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml",
             "kubectl -n conveyor exec -i -c conveyor deploy/conveyor --",
@@ -947,6 +969,8 @@ def self_test():
         ):
             if needle not in planned.stdout:
                 problems.append(f"real transport command is missing {needle!r}")
+        if "accept-new" in planned.stdout:
+            problems.append("the default operator transport must not accept a new host key")
         return problems
 
     run_case(
@@ -955,6 +979,24 @@ def self_test():
         fake_env,
         True,
         verify_dry_run,
+    )
+
+    def verify_accept_new(completed):
+        problems = []
+        if "StrictHostKeyChecking=accept-new" not in completed.stdout:
+            problems.append("the CI opt-in did not pass StrictHostKeyChecking=accept-new")
+        if "StrictHostKeyChecking=yes" in completed.stdout:
+            problems.append("the CI opt-in still passed StrictHostKeyChecking=yes")
+        if os.path.exists(log):
+            problems.append("the stub transport was called")
+        return problems
+
+    run_case(
+        "dry-run accepts a new SSH host key only with CONVEYOR_SSH_ACCEPT_NEW=1",
+        write_argv + ["--dry-run"],
+        dict(real_env, CONVEYOR_SSH_ACCEPT_NEW="1"),
+        True,
+        verify_accept_new,
     )
 
     def verify_write(completed):

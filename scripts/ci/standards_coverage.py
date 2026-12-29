@@ -12,16 +12,19 @@ reason and the owning issue — the zero is then reported, never hidden.
 
 Baseline exemptions (embedded below; a --exemptions file REPLACES this table):
 
-    epic -> "the epic population is the absent-epic trigger" (#1950), review 2027-01-08
+    tranche-review -> "due only for a closed tranche; the 2026-12-26 record reset returned all
+    tranches to planned" (#3350), review 2027-02-18
 
 An exemption is live only while its `review_at` date is today or later. An undated or expired
 exemption is not an exemption: its zero is an in-scope zero, the gate exits 1, and the refusal
 names the exemption. The live record supplies `decision` (conveyor#1925, the recorded approvals)
-and `evidence` (conveyor#1928, the terminal runs); `epic` is the one bridge — GEMBA-WALK, the one
-project with a published epic, closed on 2026-12-09 and #1950 instances the absent-epic
-population. `project-dossier` and `tranche-summary` remain `due: false` in the volume standard, but
-they are part of the record's DECLARED_COVERED contract (#1982): a declared category at zero fails
-whether or not its template is scheduled in, unless an active, dated exemption names it.
+and `evidence` (conveyor#1928, the terminal runs). `tranche-review` is the one bridge: its seed
+template is due only for a closed tranche (`due_states: ["closed"]`), and the 2026-12-26 record
+reset (conveyor#3840) returned all 18 tranches to planned, so the zero is the honest post-reset
+record until tranche 0 is re-authorised (A4 re-baseline) and tranches close again. `project-dossier`
+and `tranche-summary` remain `due: false` in the volume standard, but they are part of the
+record's DECLARED_COVERED contract (#1982): a declared category at zero fails whether or not its
+template is scheduled in, unless an active, dated exemption names it.
 
 Output:
   * human (default): the seed/record totals, then `category: reason (owner)` for each exempt zero.
@@ -65,10 +68,21 @@ EXIT_INPUT = 2
 
 # Every declared category is supplied by its own unit's population: decision by #1925's recorded
 # approvals, evidence by #1928's terminal runs, epic by #1950's absent-epic trigger, and
-# project-dossier / tranche-summary by #1982. The embedded baseline therefore names no exemption;
-# a dated exemption exists only while a category is legitimately zero, and both bridges
-# (#1928's epic bridge, #1925's decision bridge) retired when their triggers landed.
+# project-dossier / tranche-summary by #1982. The one bridge is tranche-review: its seed template
+# is due only for a closed tranche (due_states ["closed"]), and the 2026-12-26 programme record
+# reset (conveyor#3840) returned all 18 tranches to planned, so the zero is the honest post-reset
+# record until tranche 0 is re-authorised (A4 re-baseline) and tranches close again. #3350 owns
+# the record refresh; a dated exemption exists only while a category is legitimately zero.
+TRANCHE_REVIEW_REASON = (
+    "tranche-review is due only for a closed tranche (seed due_states [closed]); the 2026-12-26 "
+    "record reset returned all 18 tranches to planned, so the zero is the honest post-reset record"
+)
 DEFAULT_EXEMPTIONS: dict[str, dict[str, str]] = {
+    "tranche-review": {
+        "reason": TRANCHE_REVIEW_REASON,
+        "owner": "#3350",
+        "review_at": "2027-02-18",
+    },
 }
 
 # The five categories this workstream declares as the record's coverage contract (#1982). Each must
@@ -505,13 +519,16 @@ def self_test() -> int:
                   payload.get("schema") == SCHEMA and payload.get("zero") == ["hollow"]
                   and payload.get("ok") is False, json.dumps(payload))
 
-        # The embedded baseline names no exemption: decision is supplied by #1925's recorded
-        # approvals, evidence by #1928's terminal runs, and epic by #1950's absent-epic trigger
-        # (owner #1950, 2026-12-09). A category's zero is carried by a dated exemption only while
-        # it has no population; none remains.
+        # The embedded baseline carries one dated exemption: tranche-review is due only for a
+        # closed tranche (seed due_states ["closed"]) and the 2026-12-26 record reset returned
+        # every tranche to planned, so the zero is the honest post-reset record until tranche 0
+        # is re-authorised and tranches close again (owner #3350, review 2027-02-18).
         baseline = load_exemptions(None)
-        check("the embedded baseline names no exemption",
-              sorted(baseline) == [], json.dumps(baseline))
+        check("the embedded baseline names only the dated tranche-review exemption",
+              sorted(baseline) == ["tranche-review"]
+              and baseline["tranche-review"].get("owner") == "#3350"
+              and exemption_active(baseline["tranche-review"], date(2026, 12, 27)),
+              json.dumps(baseline))
 
         # conveyor#1925 + #1982: the live seed is the truth this self-test must not misstate.
         # Decision is covered by the record's card decisions (#1925) and evidence by the terminal
