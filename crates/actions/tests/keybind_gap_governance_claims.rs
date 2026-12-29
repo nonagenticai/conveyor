@@ -39,10 +39,21 @@ const S18_SNAPSHOT_CHECKS: [&str; 14] = [
 /// The two snapshot checks that read the rework register's open-package set. After the
 /// 2026-12-26 programme record reset every tranche (tranche 9 included) is `planned`, so the
 /// tranche-authorisation rule reports `project_in_unauthorised_tranche:S18` for this closed
-/// project and the tranche-scope package gates S18 as the tranche's acting member. The checks
-/// report it open until tranche 9 is re-authorised (A4 re-baseline).
-const S18_PACKAGE_CHECKS: [&str; 2] = ["S18-artefact-standard", "S18-rework"];
-const S18_POST_RESET_TRANCHE_GAP: &str = "project_in_unauthorised_tranche:S18";
+/// project. The checks report it open until tranche 9 is re-authorised (A4 re-baseline).
+/// The R4 review exemption (#4524) removed the 2026-12-21 reconstructed tranche-9 review
+/// packages (`tranche_exit_unmet` and `tranche_review_without_authorisation`), so neither check
+/// carries a "(N not yet due: tranche planned)" suffix any more: each tolerated failure line is
+/// exactly the one due package below, and any other S18 failure is refused.
+const S18_PACKAGE_FAILURES: [(&str, &str); 2] = [
+    (
+        "S18-artefact-standard",
+        "FAIL  S18-artefact-standard  1 mandatory artefact package(s) open: project_in_unauthorised_tranche:S18",
+    ),
+    (
+        "S18-rework",
+        "FAIL  S18-rework  1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:S18 (P1)",
+    ),
+];
 /// The 2026-12-27 re-baseline bundle (d3242e469f9b) added WBS nodes whose four WSJF inputs are
 /// all zero: the wsjf check fails for every project it touches (S18 included) until the
 /// re-baselined WBS skeleton carries its value inputs. No other S18 check may fail.
@@ -577,10 +588,9 @@ fn rup_gov_4_closure_review_no_open_item_and_verifier() {
             let line = stdout
                 .lines()
                 .find(|line| line.starts_with(failure.as_str()));
-            let tolerated = S18_PACKAGE_CHECKS.contains(&id)
-                && line.is_some_and(|line| {
-                    line.contains(S18_POST_RESET_TRANCHE_GAP) && line.contains("tranche planned")
-                })
+            let tolerated = S18_PACKAGE_FAILURES
+                .iter()
+                .any(|(check, expected)| *check == id && line == Some(*expected))
                 || (id == S18_WSJF_CHECK
                     && line.is_some_and(|line| line.contains(S18_WSJF_FAILURE)));
             assert!(
@@ -590,11 +600,9 @@ fn rup_gov_4_closure_review_no_open_item_and_verifier() {
             post_reset_open += 1;
         }
         for line in stdout.lines().filter(|line| line.starts_with("FAIL  S18-")) {
-            let tolerated = S18_PACKAGE_CHECKS
+            let tolerated = S18_PACKAGE_FAILURES
                 .iter()
-                .any(|id| line.starts_with(&format!("FAIL  {id}  ")))
-                && line.contains(S18_POST_RESET_TRANCHE_GAP)
-                && line.contains("tranche planned")
+                .any(|(_, expected)| line == *expected)
                 || (line.starts_with(&format!("FAIL  {S18_WSJF_CHECK}  "))
                     && line.contains(S18_WSJF_FAILURE));
             assert!(tolerated, "a snapshot check failed:\n{stdout}");
