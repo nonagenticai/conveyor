@@ -1,0 +1,177 @@
+# BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING — acceptance manifest (T0 delivery, 2026-12-29).
+#
+# BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING — Blog article — visual-management-visible-
+# without-asking — delivers the C-10 Marketing capability; requirement RQ-13; registered as a
+# project by the owner decision DEC-PROBES of 2026-12-27 (tranche 0, flagged for A4 confirmation).
+#
+# Before this file the project had no acceptance manifest: verify-project.py and the nine-gate
+# evaluator reported "manifest unavailable: no manifest at
+# acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml".
+#
+# Scenarios: the A3 plan's scenario inventory records exactly one id for this project,
+# BLOG-B-023.1, authored in docs/plans/architecture/owner-decisions-2026-12-27.md:
+# "the BLOG-B-023 snapshot row is registered as a C-10 project". The scenario command runs
+# scripts/ci/tests/blog_b023_acceptance_proof.sh BLOG-B-023.1, which runs the committed
+# offline audit test scripts/ci/tests/test_audit_blog_b023.py (positive and negative fixtures).
+# Prior ids: none dropped — no prior id exists for the project in the plan.
+#
+# The project is a blog article (project_type_code blog_article; the live row carries
+# meta.blog.backlog_row B-023, series origins, slug visual-management-visible-without-asking).
+# Its two work packages on the A3 plan (architecture contract and scope baseline; inception
+# analysis) are accepted with this manifest, the proof harness and the scenario-run receipt
+# as evidence.
+
+[project]
+key = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING"
+name = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING — Blog article — visual-management-visible-without-asking"
+evidence_class = "behavioural"
+gate = "the BLOG-B-023 snapshot row is registered as a traced C-10 project in tranche 0 with its declared outputs and its two work packages accepted on the A3 plan"
+gate_checks = ["BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-project", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-baseline", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-contract", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-review", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-waivers", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-pi-cadence", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-wsjf", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-demo-credits", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-product", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-artefact-standard", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage", "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-registration-gate"]
+
+# BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-registration-gate — the project's declared
+# gate discharged by executed offline evidence: the audit test proves the plan registers the
+# project as a traced C-10 project in tranche 0 (requirement RQ-13, the nine declared outputs,
+# the deliverable and the two work packages) and that a plan missing the project, naming another
+# capability or tranche, or dropping the scenario is refused.
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-registration-gate"
+kind = "command"
+severity = "P0"
+description = "the declared gate is discharged by the executed offline audit test (test_audit_blog_b023.py: registration, scope map, plan acceptance and their negative fixtures)"
+command = '''bash scripts/ci/tests/blog_b023_acceptance_proof.sh BLOG-B-023.1'''
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-project"
+check = "project"
+severity = "P0"
+description = "the project's live row is recorded; it is closed only when the measured acceptance is green"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[scenario]]
+id = "BLOG-B-023.1"
+surface = "code"
+description = "the BLOG-B-023 snapshot row is registered as a C-10 project"
+command = "bash scripts/ci/tests/blog_b023_acceptance_proof.sh BLOG-B-023.1"
+
+# ── the scope map: the project's requirement, declared outputs and deliverable ──
+
+[[scope]]
+kind = "requirement"
+id = "RQ-13"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "dc56155c-0a24-5979-b489-c0b518ce937e"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:project-brief"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:inception-analysis"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:architecture-design"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:user-stories"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:acceptance-criteria"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:definition-of-ready"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:definition-of-done"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:evidence"
+scenarios = ["BLOG-B-023.1"]
+
+[[scope]]
+kind = "output"
+id = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:closure-review"
+scenarios = ["BLOG-B-023.1"]

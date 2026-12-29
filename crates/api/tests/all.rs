@@ -8,6 +8,8 @@ mod action_body;
 mod active_tenant;
 #[path = "agui_parity.rs"]
 mod agui_parity;
+#[path = "agui_v1.rs"]
+mod agui_v1;
 #[path = "approval_dual.rs"]
 mod approval_dual;
 #[path = "approval_eval_gate.rs"]
@@ -76,6 +78,8 @@ mod copilot_proposal;
 mod copilot_quota;
 #[path = "copilot_reap.rs"]
 mod copilot_reap;
+#[path = "copilot_reasoning.rs"]
+mod copilot_reasoning;
 #[path = "copilot_replay.rs"]
 mod copilot_replay;
 #[path = "copilot_retry.rs"]

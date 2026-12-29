@@ -196,7 +196,7 @@
     {
       "check": "scope_coverage",
       "description": "every T11 baseline requirement, declared output and benefit maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
-      "detail": "1 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 19a48592e5cc9694c649dc035a0ab4d2255c2cd3 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-20.1, svc-20.2, svc-20.3, svc-20.4",
+      "detail": "1 baseline item(s) map to 4 @verify scenario(s); 4 passing keyed scenario run(s) at source 7a893ccfabe39d6567b56730bf4ca3350770e9d6 for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for svc-20.1, svc-20.2, svc-20.3, svc-20.4",
       "id": "T11-scope-coverage",
       "kind": "snapshot",
       "result": "pass",
@@ -271,7 +271,7 @@
     "gate (P0): the gate check 'T11-wsjf' did not pass; the gate check 'T11-artefact-standard' did not pass; the gate check 'T11-rework' did not pass"
   ],
   "gate": "every metric and every metering level recomputes from rows; the reconciliation with `billing_service` is exact or opens an incident; a C0\u2013C5 level changes only when the measured evidence crosses its recorded threshold; a gate that never refused is flagged",
-  "generated_at": "2026-12-28T09:40:06.582614+00:00",
+  "generated_at": "2026-12-28T18:53:50.444334+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T11.toml",
   "name": "Metrics, metering and maturity",

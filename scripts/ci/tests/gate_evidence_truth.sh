@@ -66,7 +66,7 @@ esac
 
 # Materialise the design pack once when any selected scenario needs it.
 if [ "$((want_1 + want_2 + want_3 + want_4 + want_5))" -gt 0 ] && [ "$pack_ready" -ne 1 ]; then
-  if run "install design pack" bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data; then
+  if run "install design pack" bash scripts/ci/install-design-pack-pin.sh; then
     pack_ready=1
   fi
 fi

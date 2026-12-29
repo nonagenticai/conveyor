@@ -290,7 +290,10 @@ async fn poll(
             JobFailure::permanent(format!("the stored instruction is unreadable: {error}"))
         })?;
 
-    if run.status == "reported" {
+    // `succeeded` and `failed` are here too: a worker that died between marking the attempt and
+    // writing the job row left a verdict nobody recorded. Reading it again is safe, because
+    // `runner::finish` never moves a terminal row and the job row is only written by the caller.
+    if matches!(run.status.as_str(), "reported" | "succeeded" | "failed") {
         return finish_from_result(pool, tenant, job, run_id, &instruction).await;
     }
 
@@ -413,8 +416,9 @@ fn login_spent(cause: &str) -> JobFailure {
 /// Stop a second dispatch whose one-time input is gone, whatever counted the new attempt.
 ///
 /// [`retry_unless_spent`] covers a failure the poll saw. A claim after an expired lease, or a
-/// database error, counts an attempt without it. If the earlier pod is still working (or has
-/// reported), the job goes back to that attempt; otherwise it ends with the recorded cause.
+/// database error, counts an attempt without it. If the earlier pod is still working, or its
+/// attempt holds a result, the job goes back to that attempt; otherwise it ends with the recorded
+/// cause.
 async fn refuse_spent_login(
     pool: &sqlx::PgPool,
     tenant: conveyor_domain::TenantId,
@@ -438,7 +442,10 @@ async fn refuse_spent_login(
     let earlier = store::runner::latest(pool, tenant, job.id)
         .await
         .map_err(again)?;
-    if let Some(run) = earlier.filter(|run| !run.is_terminal()) {
+    let holds_result = |run: &store::runner::Run| {
+        run.result.is_some() && matches!(run.status.as_str(), "reported" | "succeeded" | "failed")
+    };
+    if let Some(run) = earlier.filter(|run| !run.is_terminal() || holds_result(run)) {
         let in_time = serde_json::from_value::<Instruction>(run.instruction.clone())
             .ok()
             .and_then(|instruction| instruction.deadline())
@@ -446,13 +453,13 @@ async fn refuse_spent_login(
                 Utc::now() <= deadline + ChronoDuration::seconds(DEADLINE_SLACK_SECS)
             });
         if let Some(lease) = job.lease_token
-            && (in_time || run.status == "reported")
+            && (in_time || holds_result(&run))
         {
             store::jobs::resume_attempt(pool, tenant, job.id, lease, run.attempt)
                 .await
                 .map_err(again)?;
             return Err(JobFailure::deferred(
-                format!("attempt {} is still live; polling it", run.attempt),
+                format!("going back to attempt {}", run.attempt),
                 std::time::Duration::from_secs(POLL_AFTER_SECS),
             ));
         }

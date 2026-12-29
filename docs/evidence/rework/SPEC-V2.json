@@ -1,15 +1,6 @@
 {
   "checks": [
     {
-      "check": null,
-      "description": "an active project does not gate on closure",
-      "detail": "the manifest declares an active project but gates on SPEC-V2-closure-outputs, SPEC-V2-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks",
-      "id": "manifest-status",
-      "kind": "manifest",
-      "result": "fail",
-      "severity": "P0"
-    },
-    {
       "check": "project",
       "description": "SPEC-V2's live project row is recorded; it is closed only when the measured acceptance is green",
       "detail": "project SPEC-V2 is active",
@@ -41,15 +32,6 @@
       "stdout": ""
     },
     {
-      "check": "closure_outputs",
-      "description": "the declared closure outputs are declared and published",
-      "detail": "2 closure outputs published",
-      "id": "SPEC-V2-closure-outputs",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
       "check": "contract",
       "description": "a live board-approved delivery contract exists",
       "detail": "contract 01a2800e-332c-75a1-8e14-aa98d1f89e8c approved by board decision 01a2800e-526d-72a2-9069-3f8e3d4f87bd about this contract; approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545 distinct from requester 01a1cf1e-09dd-7580-99cc-de395f3e86cc",
@@ -63,15 +45,6 @@
       "description": "the Phase-G review cites a published standing delegation",
       "detail": "review 01a2800e-a419-704e-9ba9-1425db10df30 (compliant) of the live contract cites the published delegation 01a2757d-b30b-7256-990c-b6bed029befa",
       "id": "SPEC-V2-review",
-      "kind": "snapshot",
-      "result": "pass",
-      "severity": "P0"
-    },
-    {
-      "check": "closure_gate",
-      "description": "the closure gate was decided by an approver other than its requester",
-      "detail": "latest closure gate 01a1ff44-4454-72c4-803f-78cbc73dfbe0 decided by a distinct approver",
-      "id": "SPEC-V2-closure-gate",
       "kind": "snapshot",
       "result": "pass",
       "severity": "P0"
@@ -201,11 +174,24 @@
     },
     {
       "check": null,
-      "description": "a behavioural gate carries a scope_coverage check",
-      "detail": "every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
-      "id": "scope-coverage-missing",
-      "kind": "manifest",
-      "result": "fail",
+      "command": "bash scripts/ci/tests/spec_v2_proof.sh",
+      "description": "the SPEC-V2 behavioural scenarios execute at HEAD through the offline proof harness (SPEC-V2.1-SPEC-V2.3)",
+      "detail": "exit 0",
+      "exit": 0,
+      "id": "SPEC-V2-scenario-proof",
+      "kind": "command",
+      "result": "pass",
+      "severity": "P0",
+      "stderr": "",
+      "stdout": "ok SPEC-V2.1 the declared gate is discharged by an executable capability check \u2014 scripts/ci/tests/test_audit_spec_v2.py DeclaredGateTests passed\nok: SPEC-V2.1\nok SPEC-V2.2 every closure output names its real gate and commit \u2014 scripts/ci/tests/test_audit_spec_v2.py OutputProvenanceTests passed\nok: SPEC-V2.2\nok SPEC-V2.3 the live status is corrected to the measured state \u2014 scripts/ci/tests/test_audit_spec_v2.py StatusTruthTests passed\nok: SPEC-V2.3\nspec_v2_proof: all 3 scenarios ok\n"
+    },
+    {
+      "check": "scope_coverage",
+      "description": "every SPEC-V2 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA",
+      "detail": "1 baseline item(s) map to 3 @verify scenario(s); 3 passing keyed scenario run(s) at source 58c3504e49bac0a2c2c319685af42099c5f0515c for data snapshot 0233ef455da561b144e34d4ec137709d4d5d0cf8 for SPEC-V2.1, SPEC-V2.2, SPEC-V2.3",
+      "id": "SPEC-V2-scope-coverage",
+      "kind": "snapshot",
+      "result": "pass",
       "severity": "P0"
     },
     {
@@ -219,15 +205,13 @@
     }
   ],
   "failures": [
-    "manifest-status (P0): the manifest declares an active project but gates on SPEC-V2-closure-outputs, SPEC-V2-closure-gate; an active project records no closure \u2014 declare status = \"closed\" or drop the closure checks",
     "SPEC-V2-wsjf (P0): WBS nodes without WSJF inputs: 01a2b637-acb5-70a6-be75-42a857f387dd: every value input is zero, 01a2b637-acd3-7516-a15d-43bdfea5e3a6: every value input is zero, 01a2b637-acf0-7169-89ee-f2a6be636574: every value input is zero, 01a2b637-ad0a-725e-b2f8-be46a69e4f4e: every value input is zero, 01a2b637-ad23-765e-b7b9-5dc44a80d083: every value input is zero, 01a2b637-ad3c-767e-85c4-c8e212bd3f80: every value input is zero, 01a2b637-ad57-71d0-8942-b4b80653e8c3: every value input is zero, 01a2b637-ad70-780f-978f-346dc1bb3191: every value input is zero, 01a2b637-ad8a-7287-983c-47a80142428a: every value input is zero",
     "SPEC-V2-artefact-standard (P1): 5 mandatory artefact package(s) open: project_in_unauthorised_tranche:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b156-57d7-7266-8f53-237a60758422:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b156-b6e2-751f-b143-653787829d6c:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b161-860b-7103-91a4-bcf88a4a1dca:SPEC-V2, std-togaf-architecture-artifact-instance-01a2b161-db2a-7f5f-9246-0c2c12feb39d:SPEC-V2",
     "SPEC-V2-rework (P0): 1 unresolved P0/P1 package(s): project_in_unauthorised_tranche:SPEC-V2 (P1)",
-    "scope-coverage-missing (P0): every behavioural gate requires a scope_coverage check in the manifest and in gate_checks: every baseline requirement/output/benefit maps to a @verify scenario and every scenario has a passing keyed run",
     "gate (P0): the gate check 'SPEC-V2-wsjf' did not pass; the gate check 'SPEC-V2-artefact-standard' did not pass; the gate check 'SPEC-V2-rework' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-28T09:39:52.194661+00:00",
+  "generated_at": "2026-12-29T07:49:54.040375+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/SPEC-V2.toml",
   "name": "SPEC V2 \u2014 the organisational operating model",

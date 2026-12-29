@@ -126,6 +126,7 @@ async fn prepared_with_credential(
     let pg = support::Pg::fresh().await;
     let github = support::GitHubStub::start(compare).await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::seed_board_template(&pg, seeded.tenant).await;
     let running = support::Running::start_with_config(support::config_with_github_credential(
         &pg,
         &github.base,

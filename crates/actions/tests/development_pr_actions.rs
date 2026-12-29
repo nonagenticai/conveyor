@@ -238,6 +238,7 @@ impl Fixture {
     }
 
     async fn charter(&self, tag: &str, key: &str, repo: &str, lane: &str) -> String {
+        support::seed_board_template(&self.pg, self.tenant).await;
         let project = ok(
             &self.pg,
             self.tenant,

@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-29",
-    "git_sha": "cfc9e5185f84da4d5de3daac8303b57876773210",
+    "date": "2026-12-28",
+    "git_sha": "3360eb5f20e1d003a39ad8ff3908abd8229c12c7",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,21 +11,21 @@
   },
   "counts": {
     "routes": 96,
-    "actions": 1545,
-    "attrs": 1429,
+    "actions": 1548,
+    "attrs": 1432,
     "manual": 116
   },
   "provenance": {
-    "app_sha256": "2c481c0d13584af687985e7cd337ed366c38cad7262167c35768413cbd67d859",
-    "actions_sha256": "76c638e3591f7ed06b3076bf0c341649fa8c3667e5e242de162973bc7e31d546",
-    "actions_json_sha256": "d14fed7d82715a79b4def2eb41cd70e5795273f1f38d6bb69f7e5faf265f18fe",
+    "app_sha256": "43859db42cbe2676507d52fffa89fe597ab1c9dc38d77147bd7fa8b8e7115223",
+    "actions_sha256": "415b5748bfbaa7a20e195280aec2a652036ac7cfaceaf187e7506ed35d5ebd2e",
+    "actions_json_sha256": "45e0cc12a61ba69ca8f65ed8f72120e7b183b6de5fccd4db6b021c30371d04ec",
     "scope_map_entries": 87
   },
   "routes": [
     {
       "pattern": "/",
       "walk": "/",
-      "view": "HomeRoute",
+      "view": "Today",
       "room": "portfolio",
       "owner": "G0",
       "spec": "e2e/shell/entrance.spec.ts",
@@ -2366,6 +2366,21 @@
       "timeout_ms": 30000,
       "scopes": [
         "organisation:read"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "authoring.promote_source",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": false,
+      "timeout_ms": 120000,
+      "scopes": [
+        "organisation:write"
       ],
       "metadata_complete": true,
       "status": "absent"
@@ -22314,6 +22329,36 @@
       "timeout_ms": 30000,
       "scopes": [
         "portfolio:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "tenant_services.slot_sync_list",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "tenants:write"
+      ],
+      "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "tenant_services.slot_sync_replay",
+      "source": "attr",
+      "kind": "internal",
+      "effect": "write",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": 30000,
+      "scopes": [
+        "tenants:write"
       ],
       "metadata_complete": true,
       "status": "absent"
