@@ -1,0 +1,43 @@
+{
+  "tranches": [
+    {
+      "id": "t2",
+      "number": 2,
+      "name": "Tranche 2",
+      "state": "authorised"
+    }
+  ],
+  "projects": [
+    {
+      "id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+      "key": "T1",
+      "name": "Fixture scenario-count project",
+      "status": "active",
+      "meta": {
+        "tranche": 2
+      }
+    }
+  ],
+  "wbs_nodes": [
+    {
+      "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+      "kind": "work_package",
+      "status": "open",
+      "title": "Declared-scenario work package",
+      "scenarios": [
+        "S1",
+        "S2"
+      ]
+    },
+    {
+      "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      "project_id": "01a1d039-0d32-7734-98da-fb7f1e2386c7",
+      "kind": "work_package",
+      "status": "open",
+      "title": "Undeclared-scenario work package"
+    }
+  ],
+  "project_baselines": [],
+  "wbs_dependencies": []
+}
