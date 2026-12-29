@@ -1,0 +1,36 @@
+{
+  "check_id": "ARCH-PRINCIPLES-ci-evidence-pin",
+  "commit": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+  "exit": 0,
+  "filters": [
+    "scripts/ci/tests/arch_pf1_v5.sh::PU1.1",
+    "scripts/ci/tests/arch_principles_derivation.sh::PU3.1",
+    "crates/actions/tests/architecture_artifact_approval.rs::a_distinct_approver_approves_the_artefact",
+    "scripts/ci/tests/arch_trace_ends.sh::CU2.1"
+  ],
+  "head_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+  "output_digest": "sha256:a06eb93af8c6b5c54cea517e521c0ebc8722679a411b52e832f57d01a9eea83d",
+  "project": "ARCH-PRINCIPLES",
+  "ran_at": "2026-12-29T03:12:14Z",
+  "run_id": "52435051886",
+  "schema": "gate-evidence/v1",
+  "source_files": {
+    "crates/actions/src/architecture.rs": "sha256:dc14877274ebc7aa4130ed65ecd18b2ee878387f4091793e07485d57af8dda51",
+    "docs/architecture/p0/artefacts/principle_derivation.json": "sha256:ecd23cec6df445d0f4d5edc98602754d23c897625e48af087febe49ca4333fda",
+    "docs/architecture/principles/catalogue.v5.json": "sha256:9875ba4413317cd14894272f3aec1a7679e498a8f2500c4ca2b6c9d2c323312f"
+  },
+  "stderr": "",
+  "stdout": "2026-12-29T02:46:29.6440654Z ==> bash scripts/ci/tests/arch_pf1_v5.sh PU1.1\n2026-12-29T02:46:47.0727788Z ok: PU1.1 snapshot and SPEC \u00a73 agree on AP-01\u2026AP-33; artefact id, version and 33 entry uids present\n2026-12-29T02:46:47.0763575Z ==> [18s] bash scripts/ci/tests/arch_pf1_v5.sh PU1.1\n2026-12-29T02:46:44.6084652Z ==> bash scripts/ci/tests/arch_principles_derivation.sh PU3.1\n2026-12-29T02:46:44.6458504Z PASS: PU3.1 every AP-01\u2026AP-33 entry has a B1\u2013B6 derivation edge and an existing realization path across the snapshot, P0 model and successor records; retired generator absent and re-pointed to real generators\n2026-12-29T02:46:44.6503347Z ==> [0s] bash scripts/ci/tests/arch_principles_derivation.sh PU3.1\n2026-12-29T02:56:54.9153144Z         PASS [   6.366s] ( 105/1250) conveyor-actions::integration architecture_artifact_approval::a_distinct_approver_approves_the_artefact\n2026-12-29T02:46:15.3161508Z ==> bash scripts/ci/tests/arch_trace_ends.sh CU2.1\n2026-12-29T02:46:15.3409572Z ok: CU2.1 arch_trace_ends\n2026-12-29T02:46:15.3444011Z ==> [0s] bash scripts/ci/tests/arch_trace_ends.sh CU2.1\n",
+  "test_files": {
+    "crates/actions/tests/architecture_artifact_approval.rs": "sha256:21d8df55d45bbdb5627b9facc956579edb3f98f42d2466b271fe77f03ff14c5f",
+    "scripts/ci/tests/arch_pf1_v5.sh": "sha256:00347a0939b2d42fe6dfdddfd878adfcee7b0aafcdd90a02216160ca03e0324b",
+    "scripts/ci/tests/arch_principles_derivation.sh": "sha256:130a8d6f793803825b2cd1ea0f926bad822dc3359117bfe51ee46dc0ddeb83e5",
+    "scripts/ci/tests/arch_trace_ends.sh": "sha256:9c298911805a597f1acf36992e8dfeb443cb63504c3f289509d879f0dddfd60f"
+  },
+  "tests_passed": [
+    "scripts/ci/tests/arch_pf1_v5.sh::PU1.1",
+    "scripts/ci/tests/arch_principles_derivation.sh::PU3.1",
+    "crates/actions/tests/architecture_artifact_approval.rs::a_distinct_approver_approves_the_artefact",
+    "scripts/ci/tests/arch_trace_ends.sh::CU2.1"
+  ]
+}

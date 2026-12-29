@@ -23,7 +23,7 @@ key = "ARCH-DATA"
 name = "ARCH-DATA — Capability catalogue, data truth & portfolio"
 evidence_class = "behavioural"
 gate = "the data architecture review and governance cover every governed table, tenant provisioning creates the tenant, first user and licence token once, and a new tenant table carries RLS ENABLE+FORCE with a tenant_isolation policy"
-gate_checks = ["ARCH-DATA-project", "ARCH-DATA-baseline", "ARCH-DATA-contract", "ARCH-DATA-review", "ARCH-DATA-waivers", "ARCH-DATA-pi-cadence", "ARCH-DATA-wsjf", "ARCH-DATA-demo-credits", "ARCH-DATA-product", "ARCH-DATA-artefact-standard", "ARCH-DATA-rework", "ARCH-DATA-scope-coverage"]
+gate_checks = ["ARCH-DATA-project", "ARCH-DATA-baseline", "ARCH-DATA-contract", "ARCH-DATA-review", "ARCH-DATA-waivers", "ARCH-DATA-pi-cadence", "ARCH-DATA-wsjf", "ARCH-DATA-demo-credits", "ARCH-DATA-product", "ARCH-DATA-artefact-standard", "ARCH-DATA-rework", "ARCH-DATA-scope-coverage", "ARCH-DATA-ci-evidence-pin"]
 
 [[check]]
 id = "ARCH-DATA-project"
@@ -97,6 +97,16 @@ id = "ARCH-DATA-scope-coverage"
 check = "scope_coverage"
 severity = "P0"
 description = "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# G7 merge-SHA CI (close plan R2): the project's behavioural scenarios ran green in CI at
+# the implementation merge SHA 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 (#4338); the recorded gate-evidence/v1
+# pin binds the test and source digests and verify-project --ci-evidence-pin validates it.
+[[check]]
+id = "ARCH-DATA-ci-evidence-pin"
+kind = "command"
+severity = "P0"
+description = "the ARCH-DATA behavioural scenarios ran green in CI at the implementation merge SHA 5271e6eaa0fe (run 52435051886) and the recorded gate-evidence/v1 pin binds their test and source digests"
+command = "python3 -I scripts/verify-project.py --ci-evidence-pin ARCH-DATA --check-id ARCH-DATA-ci-evidence-pin --filter 'scripts/ci/tests/data_architecture_review.sh::DATA-REV.1' --filter 'scripts/ci/tests/data_governance.sh::DATA-GOV.1' --filter 'scripts/ci/tests/arch_capability_catalogue.sh::CU1.2' --filter 'crates/api/tests/tenant_rollup.rs::rup_tenant_4_approved_request_provisions_tenant_first_user_and_once_token' --filter 'crates/actions/tests/c1.rs::c1_baseline_names_instrument_and_band' --merge-sha 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
 
 [[scenario]]
 id = "ARCHDATA.1"

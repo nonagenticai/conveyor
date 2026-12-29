@@ -23,7 +23,7 @@ key = "ARCH-BIZ"
 name = "ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate"
 evidence_class = "behavioural"
 gate = "the Phase B business layer is catalogued and bound to the Phase B model, the capability catalogue is served from the database, the companion architecture artefacts bind their published models, and the ADM phase coverage carries the Phase D technology baseline, target and standards"
-gate_checks = ["ARCH-BIZ-project", "ARCH-BIZ-baseline", "ARCH-BIZ-contract", "ARCH-BIZ-review", "ARCH-BIZ-waivers", "ARCH-BIZ-pi-cadence", "ARCH-BIZ-wsjf", "ARCH-BIZ-demo-credits", "ARCH-BIZ-product", "ARCH-BIZ-artefact-standard", "ARCH-BIZ-rework", "ARCH-BIZ-scope-coverage"]
+gate_checks = ["ARCH-BIZ-project", "ARCH-BIZ-baseline", "ARCH-BIZ-contract", "ARCH-BIZ-review", "ARCH-BIZ-waivers", "ARCH-BIZ-pi-cadence", "ARCH-BIZ-wsjf", "ARCH-BIZ-demo-credits", "ARCH-BIZ-product", "ARCH-BIZ-artefact-standard", "ARCH-BIZ-rework", "ARCH-BIZ-scope-coverage", "ARCH-BIZ-ci-evidence-pin"]
 
 [[check]]
 id = "ARCH-BIZ-project"
@@ -97,6 +97,16 @@ id = "ARCH-BIZ-scope-coverage"
 check = "scope_coverage"
 severity = "P0"
 description = "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+# G7 merge-SHA CI (close plan R2): the project's behavioural scenarios ran green in CI at
+# the implementation merge SHA 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 (#4338); the recorded gate-evidence/v1
+# pin binds the test and source digests and verify-project --ci-evidence-pin validates it.
+[[check]]
+id = "ARCH-BIZ-ci-evidence-pin"
+kind = "command"
+severity = "P0"
+description = "the ARCH-BIZ behavioural scenarios ran green in CI at the implementation merge SHA 5271e6eaa0fe (run 52435051886) and the recorded gate-evidence/v1 pin binds their test and source digests"
+command = "python3 -I scripts/verify-project.py --ci-evidence-pin ARCH-BIZ --check-id ARCH-BIZ-ci-evidence-pin --filter 'scripts/ci/tests/business_layer_extension.sh::BA1.1' --filter 'scripts/ci/tests/arch_model_artefacts.sh::CU3.2' --filter 'scripts/ci/tests/arch_capability_catalogue.sh::CU1.1' --filter 'scripts/ci/tests/adm_phase_coverage.sh::ADMC.1' --merge-sha 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
 
 [[scenario]]
 id = "ARCHBIZ.1"
