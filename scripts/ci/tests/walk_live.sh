@@ -560,7 +560,7 @@ def wiring_gaps(live, gate):
         gaps.append("a failure is swallowed")
     if re.search(r"\|\| *(true|:|exit 0|echo)|set \+e|; *true *$|^ *exit 0 *$", live, re.M):
         gaps.append("a command's failure is thrown away")
-    if "\n    name:" in rows["walk-corpus"]:
+    if re.search(r"(?m)^    name:", rows["walk-corpus"]):
         gaps.append("the proof looks for a passed job called walk-corpus")
     if "needs: [walk-corpus]" not in rows["publish"] and "\n    needs: walk-corpus\n" not in rows["publish"]:
         gaps.append("the publisher does not wait for the corpus")
