@@ -20,7 +20,8 @@
 //!    `project/<KEY>`. Its head sha must equal the workspace's `base_commit` (tested code =
 //!    merged code); a head that is another commit fails the run `delivery_head_moved` before
 //!    any record, gate or merge. A 422 because an open pull request already exists for the same
-//!    head and base adopts that pull request instead of failing;
+//!    head, base and head sha adopts that pull request instead of failing; a pull request with
+//!    the same head/base names but another head sha (a fork, or a moved lane) is never adopted;
 //! 5. `development_projects.record_step` for `branch`, `pull_request` and `ci`, the last one from
 //!    GitHub's own check runs at the pull request's head sha and nothing else;
 //! 6. the human review gate (`development_projects.review`): the run parks `waiting_approval`;
@@ -80,9 +81,12 @@
 //! job still `queued`/`running`/`pending` returns a `deferred` outcome, so the worker
 //! re-dispatches `run.execute` on the SAME attempt (no attempt spent) after `RETRY_AFTER` 30 s.
 //! GitHub checks still running at the head sha, and a pull request or merge GitHub does not list
-//! yet, return the same deferred outcome. The waiting is bounded by ONE overall deadline measured
-//! from the run's latest activity (start, a step, a gate or a gate decision), so a human gate
-//! restarts the window: past it the run fails typed `delivery_deadline_exceeded`. A job that
+//! yet, return the same deferred outcome. The waiting on one step is bounded by ONE overall
+//! deadline anchored on that step's first `created_at` (set once when the step starts; polling
+//! re-runs the step but never moves it) and the run's latest gate decision, so time parked at a
+//! human gate restarts the window while polling does not: past it the run fails typed
+//! `delivery_deadline_exceeded` instead of deferring again. The deadline is checked only when a
+//! dispatch is about to defer, never on a dispatch that is moving the chain forward. A job that
 //! ended in a failure status fails it
 //! `delivery_implement_failed` or `delivery_test_failed`.
 //!
@@ -177,10 +181,11 @@ pub const REQUIRED_GRANTS: [RequiredGrant; 5] = [
 /// The coding job statuses that mean the job is still moving.
 const NONTERMINAL: [&str; 3] = ["queued", "running", "pending"];
 
-/// The overall deadline of the delivery chain's automated waiting, measured from the run's
-/// latest activity (its start, a step, a gate or a gate decision): a poll that never settles
-/// fails the run `delivery_deadline_exceeded` rather than deferring forever, while time parked
-/// at a human gate restarts the window.
+/// The overall deadline of the delivery chain's automated waiting on one step, anchored on that
+/// step's first `created_at` (polling re-runs the step but never moves `created_at`) and the
+/// run's latest gate decision: a poll that never settles fails the run
+/// `delivery_deadline_exceeded` rather than deferring forever, while time parked at a human gate
+/// restarts the window.
 const DELIVERY_DEADLINE_SECS: i64 = 6 * 3600;
 
 /// The built-in `delivery` executor.
@@ -317,50 +322,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
         .map_err(db)?
         .map(|record| record.name)
         .unwrap_or_default();
-    // The latest activity of the run: its steps and its gates (an approval row or a decision on
-    // one). The deadline window restarts from this anchor, so time parked at a human gate is not
-    // counted against the automated waiting.
-    let latest_activity: Option<chrono::DateTime<Utc>> = sqlx::query_scalar(
-        "SELECT GREATEST(
-             (SELECT max(GREATEST(created_at, updated_at)) FROM run_step
-               WHERE tenant_id = $1 AND run_id = $2),
-             (SELECT max(GREATEST(created_at, updated_at)) FROM approval
-               WHERE tenant_id = $1 AND run_id = $2),
-             (SELECT max(d.created_at) FROM approval_decision d
-                JOIN approval a ON a.id = d.approval_id AND a.tenant_id = d.tenant_id
-               WHERE d.tenant_id = $1 AND a.run_id = $2)
-         )",
-    )
-    .bind(tenant.as_uuid())
-    .bind(run_id)
-    .fetch_one(&mut *tx)
-    .await
-    .map_err(db)?;
     tx.commit().await.map_err(db)?;
-
-    // ONE overall deadline for the automated chain, measured from the run's latest activity (its
-    // start, a step, a gate or a gate decision): a poll that never settles fails the run typed
-    // instead of deferring forever, while a run parked at a human gate for days is not failed.
-    let started = run_record.run.started_at.unwrap_or(run_record.created_at);
-    let anchor = latest_activity.map_or(started, |latest| latest.max(started));
-    if Utc::now() - anchor > chrono::Duration::seconds(DELIVERY_DEADLINE_SECS) {
-        let detail = format!(
-            "the delivery run has had no activity since {} and exceeded its overall deadline of \
-             {} hours",
-            anchor.to_rfc3339(),
-            DELIVERY_DEADLINE_SECS / 3600
-        );
-        return Err(refuse_run(
-            pool,
-            tenant,
-            app_key,
-            run_id,
-            None,
-            "delivery_deadline_exceeded",
-            &detail,
-        )
-        .await);
-    }
 
     let Some(spec) = spec else {
         return Err(refuse_run(
@@ -820,9 +782,12 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
         if NONTERMINAL.contains(&status) {
             // Still moving: the queue re-dispatches `run.execute` on the SAME attempt (no
             // attempt spent); the step stays `running` so the next dispatch polls the same job.
-            return Err(Stop::Retry(ExecutorFailure::deferred(format!(
-                "coding job {implement_job_id} (implement) is still {status}"
-            ))));
+            return Err(defer_step(
+                &ctx,
+                STEP_IMPLEMENT_POLL,
+                format!("coding job {implement_job_id} (implement) is still {status}"),
+            )
+            .await);
         }
         if status != "succeeded" {
             return Err(refuse_run(
@@ -911,9 +876,12 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
             .await);
         };
         if NONTERMINAL.contains(&status) {
-            return Err(Stop::Retry(ExecutorFailure::deferred(format!(
-                "coding job {test_job_id} (test) is still {status}"
-            ))));
+            return Err(defer_step(
+                &ctx,
+                STEP_TEST_POLL,
+                format!("coding job {test_job_id} (test) is still {status}"),
+            )
+            .await);
         }
         if status != "succeeded" {
             return Err(refuse_run(
@@ -1009,10 +977,11 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                     ))));
                 }
                 Err(error) if error.status == 422 => {
-                    // A pull request may already be open for the same head and base (a previous
-                    // attempt opened it before its outcome was recorded). Adopt that open pull
-                    // request instead of failing; refuse only when none matches.
-                    match adopt_open_pull(&ctx).await? {
+                    // A pull request may already be open for the same head and base AT THE
+                    // WORKSPACE COMMIT (a previous attempt opened it before its outcome was
+                    // recorded). Adopt that open pull request instead of failing; refuse only
+                    // when none matches the head, base and head sha.
+                    match adopt_open_pull(&ctx, &workspace_commit).await? {
                         Some(adopted) => adopted,
                         None => {
                             let detail =
@@ -1110,9 +1079,12 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
         .await?;
         synced = true;
         if synced_pull(&ctx, pr_number).await?.is_none() {
-            return Err(Stop::Retry(ExecutorFailure::deferred(format!(
-                "GitHub does not list pull request #{pr_number} yet"
-            ))));
+            return Err(defer_step(
+                &ctx,
+                STEP_PULL_REQUEST_RECORD,
+                format!("GitHub does not list pull request #{pr_number} yet"),
+            )
+            .await);
         }
         record_step(&ctx, STEP_PULL_REQUEST_RECORD, "pull_request", evidence).await?;
     }
@@ -1231,9 +1203,12 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
             .await?
             .is_some_and(|pull| pull.merged)
         {
-            return Err(Stop::Retry(ExecutorFailure::deferred(format!(
-                "GitHub does not list pull request #{pr_number} as merged yet"
-            ))));
+            return Err(defer_step(
+                &ctx,
+                STEP_MERGE_RECORD,
+                format!("GitHub does not list pull request #{pr_number} as merged yet"),
+            )
+            .await);
         }
         record_step(&ctx, STEP_MERGE_RECORD, "merge", evidence).await?;
     }
@@ -1339,6 +1314,76 @@ async fn refuse_run(
         Ok(()) => Stop::Finished,
         Err(failure) => Stop::Retry(failure),
     }
+}
+
+/// The anchor of the delivery deadline for a deferral at `position`: the first `created_at` of
+/// that step (set once when the step row is inserted; re-dispatching a poll re-runs
+/// `start_step` but never moves `created_at`), the newest step row of the run (for a deferral
+/// before the next step exists, e.g. the pre-merge CI re-read) and the run's latest gate
+/// decision. Time parked at a human gate restarts the window; polling does not.
+async fn deadline_anchor(
+    ctx: &Delivery<'_>,
+    position: i32,
+) -> Result<Option<chrono::DateTime<Utc>>, ExecutorFailure> {
+    let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
+        .await
+        .map_err(db)?;
+    let anchor: Option<chrono::DateTime<Utc>> = sqlx::query_scalar(
+        "SELECT COALESCE(
+             GREATEST(
+                 (SELECT created_at FROM run_step
+                   WHERE tenant_id = $1 AND run_id = $2 AND position = $3 AND attempt = 1),
+                 (SELECT max(created_at) FROM run_step
+                   WHERE tenant_id = $1 AND run_id = $2 AND attempt = 1),
+                 (SELECT max(d.created_at) FROM approval_decision d
+                    JOIN approval a ON a.id = d.approval_id AND a.tenant_id = d.tenant_id
+                   WHERE d.tenant_id = $1 AND a.run_id = $2)
+             ),
+             (SELECT COALESCE(started_at, created_at) FROM run
+               WHERE tenant_id = $1 AND id = $2)
+         )",
+    )
+    .bind(ctx.tenant.as_uuid())
+    .bind(ctx.run_id)
+    .bind(position)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(db)?;
+    tx.commit().await.map_err(db)?;
+    Ok(anchor)
+}
+
+/// A deferred continuation at `position`: a poll with nothing new yet returns a `deferred`
+/// outcome (no attempt spent), unless the automated waiting on this step has run past the
+/// overall deadline — anchored on the step's first `created_at` and the latest gate decision —
+/// in which case the run fails typed `delivery_deadline_exceeded` instead of deferring again.
+/// A dispatch that is not about to defer is never failed by the deadline.
+async fn defer_step(ctx: &Delivery<'_>, position: i32, detail: String) -> Stop {
+    let anchor = match deadline_anchor(ctx, position).await {
+        Ok(anchor) => anchor,
+        Err(failure) => return Stop::Retry(failure),
+    };
+    if let Some(anchor) = anchor
+        && Utc::now() - anchor > chrono::Duration::seconds(DELIVERY_DEADLINE_SECS)
+    {
+        let detail = format!(
+            "the delivery run has been waiting on step {position} since {} and exceeded its \
+             overall deadline of {} hours",
+            anchor.to_rfc3339(),
+            DELIVERY_DEADLINE_SECS / 3600
+        );
+        return refuse_run(
+            ctx.pool,
+            ctx.tenant,
+            ctx.app_key,
+            ctx.run_id,
+            None,
+            "delivery_deadline_exceeded",
+            &detail,
+        )
+        .await;
+    }
+    Stop::Retry(ExecutorFailure::deferred(detail))
 }
 
 /// Invoke one action as the run's service actor through the registry, returning the action's
@@ -1594,10 +1639,16 @@ async fn sync_facts(ctx: &Delivery<'_>, tag: &str) -> Result<(), Stop> {
     }
 }
 
-/// An open pull request GitHub already lists for the same head and base, after a fresh sync, as
-/// the pull-request step's output document (so `number`, `html_url` and `head.sha` are read from
-/// it exactly as from `github.pulls_create`'s own answer).
-async fn adopt_open_pull(ctx: &Delivery<'_>) -> Result<Option<Value>, Stop> {
+/// An open pull request GitHub already lists for the same head, base and head sha, after a fresh
+/// sync, as the pull-request step's output document (so `number`, `html_url` and `head.sha` are
+/// read from it exactly as from `github.pulls_create`'s own answer).
+///
+/// The head sha must equal the workspace commit (`base_commit`): an open pull request that merely
+/// shares the head and base branch names — a fork, or a lane that moved — is never adopted.
+async fn adopt_open_pull(
+    ctx: &Delivery<'_>,
+    workspace_commit: &str,
+) -> Result<Option<Value>, Stop> {
     sync_facts(ctx, "adopt_pull").await?;
     let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
         .await
@@ -1614,6 +1665,7 @@ async fn adopt_open_pull(ctx: &Delivery<'_>) -> Result<Option<Value>, Stop> {
                 && !pull.merged
                 && pull.head_ref == ctx.lane
                 && pull.base_ref == ctx.base
+                && pull.head_sha.eq_ignore_ascii_case(workspace_commit)
         })
         .map(|pull| {
             json!({
@@ -1665,9 +1717,14 @@ async fn recheck_ci_at_merge(
         match head_checks(&at_head, &ctx.required_checks) {
             HeadChecks::Green(_) => return Ok(()),
             HeadChecks::Pending => {
-                return Err(Stop::Retry(ExecutorFailure::deferred(format!(
-                    "the GitHub checks of pull request #{pr_number} at {sha} are still running"
-                ))));
+                return Err(defer_step(
+                    ctx,
+                    STEP_MERGE,
+                    format!(
+                        "the GitHub checks of pull request #{pr_number} at {sha} are still running"
+                    ),
+                )
+                .await);
             }
             HeadChecks::Red(names) => (
                 "delivery_ci_red",
@@ -1792,9 +1849,14 @@ async fn green_check(
         match head_checks(&at_head, &ctx.required_checks) {
             HeadChecks::Green(check_run_id) => return Ok(check_run_id),
             HeadChecks::Pending => {
-                return Err(Stop::Retry(ExecutorFailure::deferred(format!(
-                    "the GitHub checks of pull request #{pr_number} at {sha} are still running"
-                ))));
+                return Err(defer_step(
+                    ctx,
+                    STEP_CI_RECORD,
+                    format!(
+                        "the GitHub checks of pull request #{pr_number} at {sha} are still running"
+                    ),
+                )
+                .await);
             }
             HeadChecks::Red(names) => (
                 "delivery_ci_red",
@@ -1808,9 +1870,12 @@ async fn green_check(
                     &json!({"absent_checks": names}),
                 )
                 .await?;
-                return Err(Stop::Retry(ExecutorFailure::deferred(format!(
-                    "GitHub has no run yet at {sha} for: {names}"
-                ))));
+                return Err(defer_step(
+                    ctx,
+                    STEP_CI_RECORD,
+                    format!("GitHub has no run yet at {sha} for: {names}"),
+                )
+                .await);
             }
             HeadChecks::Absent(names) => {
                 let stale = at_head.is_empty()
@@ -1919,8 +1984,9 @@ fn gate_judges_head(record: &store::approval::ApprovalRecord, head_sha: &str) ->
 /// approval for this head the gate is opened on the run (`kind = "development"`, `project_id` =
 /// the run's project, the tenant's quorum for the gate) and the run parks `waiting_approval`. A
 /// pending gate for the same project and name that this run did not open is refused
-/// `delivery_gate_conflict` rather than adopted; an approved gate for another commit is history
-/// and never blocks this run.
+/// `delivery_gate_conflict` rather than adopted; an approved, rejected or otherwise decided gate
+/// — for another commit or from an earlier failed run — is history and never blocks this run, so
+/// a new gate opens.
 async fn gate_step(
     ctx: &Delivery<'_>,
     position: i32,
@@ -2029,15 +2095,14 @@ async fn gate_step(
         }
     } else {
         // A gate for this project and name that is not this run's is not adopted: its decision
-        // does not resume this run. An APPROVED gate for another commit is history, not a
-        // conflict: it never judged this head and must not block this run. A pending gate
-        // (whatever its head) still blocks — only one pending gate may exist per project/gate.
+        // does not resume this run. ONLY a pending gate blocks (only one pending gate may exist
+        // per project/gate); an approved, rejected or otherwise decided gate — for another commit
+        // or left behind by an earlier failed run — is history, never a conflict, so a new gate
+        // opens.
         let other = crate::development::find_gate(&mut tx, ctx.tenant, ctx.project_id, gate)
             .await
             .map_err(|error| Stop::Retry(ExecutorFailure::retryable(error.detail)))?;
-        let other = other.filter(|record| {
-            record.approval.status == ApprovalStatus::Pending || gate_judges_head(record, head_sha)
-        });
+        let other = other.filter(|record| record.approval.status == ApprovalStatus::Pending);
         if let Some(other) = other {
             let detail = format!(
                 "a {gate} gate ({}) is already {} for project {}; the delivery run does not adopt \
