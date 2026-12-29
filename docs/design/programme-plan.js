@@ -2,7 +2,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
   "schema": "programme-plan/v1",
   "source": {
     "path": "docs/plans/architecture/a3-remediation-plan.json",
-    "sha256": "4c996b990fdd6566225c7e2c7dff15c3d081181f73e46513524db7f2f84c7c42",
+    "sha256": "dfecb7d496b4f7e3cc3192ad372530f1ab73a691fa81e92cc519e8a99cadd141",
     "plan_schema": "conveyor-remediation-plan/v1",
     "measured_at": "2026-12-27"
   },
@@ -16,8 +16,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
     "tranches": 14,
     "retired_tranches": 4,
     "work_packages": 321,
-    "ready": 70,
-    "blocked": 228,
+    "ready": 63,
+    "blocked": 222,
     "needs_edges": 3155,
     "wbs_nodes": 579,
     "phases": 172,
@@ -60,7 +60,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "WEBSITE-PROSPECTS"
       ],
       "work_packages": 69,
-      "ready": 46,
+      "ready": 33,
       "blocked": 0
     },
     {
@@ -81,8 +81,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "T11"
       ],
       "work_packages": 29,
-      "ready": 10,
-      "blocked": 19
+      "ready": 16,
+      "blocked": 13
     },
     {
       "number": 2,
@@ -487,7 +487,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "disposition": "re-baselined",
       "status": "active",
       "work_packages": 2,
-      "ready": 2,
+      "ready": 0,
       "blocked": 0
     },
     {
@@ -500,7 +500,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "disposition": "re-baselined",
       "status": "draft",
       "work_packages": 4,
-      "ready": 4,
+      "ready": 0,
       "blocked": 0
     },
     {
@@ -526,7 +526,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "disposition": "re-baselined",
       "status": "active",
       "work_packages": 3,
-      "ready": 3,
+      "ready": 0,
       "blocked": 0
     },
     {
@@ -656,7 +656,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "disposition": "re-baselined",
       "status": "closed",
       "work_packages": 4,
-      "ready": 4,
+      "ready": 0,
       "blocked": 0
     },
     {
@@ -747,8 +747,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "disposition": "re-baselined",
       "status": "closed",
       "work_packages": 6,
-      "ready": 0,
-      "blocked": 6
+      "ready": 6,
+      "blocked": 0
     },
     {
       "key": "T11",
@@ -2032,8 +2032,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING - Blog article — visual-management-visible-without-asking - WP0 - architecture contract and scope baseline - 35fcc6f3",
       "anchor_label": "wp:35fcc6f3-294d-5ecb-934b-c0997c730cab",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A35fcc6f3-294d-5ecb-934b-c0997c730cab%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -2050,8 +2050,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING - Blog article — visual-management-visible-without-asking - WP1 - Campaign is a regular MSP programme with SAFe projects (RQ-13) - c8eaedea",
       "anchor_label": "wp:c8eaedea-24f5-550c-8472-0c5c80dd3270",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Ac8eaedea-24f5-550c-8472-0c5c80dd3270%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -2068,8 +2068,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - BLOG-PROGRAMME - Blog programme - WP0 - architecture contract and scope baseline - 14dd8deb",
       "anchor_label": "wp:14dd8deb-0164-57fe-9386-81ba4cd792a3",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A14dd8deb-0164-57fe-9386-81ba4cd792a3%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -2086,8 +2086,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - BLOG-PROGRAMME - Blog programme - WP1 - Video/render deferred (CON-01) - e2bf70f1",
       "anchor_label": "wp:e2bf70f1-0b45-55ea-8d0b-d5a8a4d5dd3f",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Ae2bf70f1-0b45-55ea-8d0b-d5a8a4d5dd3f%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -2104,8 +2104,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - BLOG-PROGRAMME - Blog programme - WP2 - Every model call ledgered and budgeted (RQ-08) - f1c8094c",
       "anchor_label": "wp:f1c8094c-a9c8-5220-86ba-12cfd4d057eb",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Af1c8094c-a9c8-5220-86ba-12cfd4d057eb%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -2122,8 +2122,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - BLOG-PROGRAMME - Blog programme - WP3 - Campaign is a regular MSP programme with SAFe projects (RQ-13) - 15a7ec2d",
       "anchor_label": "wp:15a7ec2d-ac73-5925-bc0b-34ef82b96281",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A15a7ec2d-ac73-5925-bc0b-34ef82b96281%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -2774,8 +2774,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - CONTENT - Content production - WP0 - architecture contract and scope baseline - 95abe964",
       "anchor_label": "wp:95abe964-c573-5ab7-82dc-0ce7861ac834",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A95abe964-c573-5ab7-82dc-0ce7861ac834%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -2792,8 +2792,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - CONTENT - Content production - WP1 - Video/render deferred (CON-01) - ca41a0f6",
       "anchor_label": "wp:ca41a0f6-a36f-5175-b795-5b0462f8a493",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Aca41a0f6-a36f-5175-b795-5b0462f8a493%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -2810,8 +2810,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - CONTENT - Content production - WP2 - Every model call ledgered and budgeted (RQ-08) - 0fffd312",
       "anchor_label": "wp:0fffd312-8f43-57a7-803b-d28da9d4a8e7",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A0fffd312-8f43-57a7-803b-d28da9d4a8e7%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -9396,8 +9396,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP0 - architecture contract and scope baseline - 1d8b9fcb",
       "anchor_label": "wp:1d8b9fcb-babc-533b-b370-ffabcb19f89f",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A1d8b9fcb-babc-533b-b370-ffabcb19f89f%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -9414,8 +9414,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP1 - Delivery-item standard (D69) (RQ-01) - 9c5ba6b7",
       "anchor_label": "wp:9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -9432,8 +9432,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP2 - Decision ladder enforcement (RQ-05) - a0d47bc5",
       "anchor_label": "wp:a0d47bc5-79da-55a7-a946-82b2b3162c85",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Aa0d47bc5-79da-55a7-a946-82b2b3162c85%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -9450,8 +9450,8 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T0 - Foundations and work-package completion - T0 - Model and contracts - WP3 - Three interaction surfaces only (RQ-11) - 5f68c2a1",
       "anchor_label": "wp:5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A5f68c2a1-c4d5-5cd7-ae99-e24b259947c5%22",
-      "state": "Ready",
-      "status": "open",
+      "state": "Accepted",
+      "status": "accepted",
       "needs": [],
       "needs_count": 0,
       "blocked_by": []
@@ -9468,7 +9468,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T1 - Portfolio, measurement and capability planning - T1 - Plan spine - WP0 - architecture contract and scope baseline - f8087cc3",
       "anchor_label": "wp:f8087cc3-6804-5747-9b09-a1398b250bf6",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Af8087cc3-6804-5747-9b09-a1398b250bf6%22",
-      "state": "Blocked",
+      "state": "Ready",
       "status": "open",
       "needs": [
         "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
@@ -9480,12 +9480,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5"
       ],
       "needs_count": 7,
-      "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5"
-      ]
+      "blocked_by": []
     },
     {
       "id": "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
@@ -9499,7 +9494,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T1 - Portfolio, measurement and capability planning - T1 - Plan spine - WP1 - SAFe Large Solution excluded (CON-06) - 8a2d7310",
       "anchor_label": "wp:8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c%22",
-      "state": "Blocked",
+      "state": "Ready",
       "status": "open",
       "needs": [
         "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
@@ -9511,12 +9506,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5"
       ],
       "needs_count": 7,
-      "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5"
-      ]
+      "blocked_by": []
     },
     {
       "id": "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -9530,7 +9520,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T1 - Portfolio, measurement and capability planning - T1 - Plan spine - WP2 - Delivery-item standard (D69) (RQ-01) - 13cf2d1c",
       "anchor_label": "wp:13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A13cf2d1c-802b-5eb4-b697-efebbc6e74e7%22",
-      "state": "Blocked",
+      "state": "Ready",
       "status": "open",
       "needs": [
         "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
@@ -9542,12 +9532,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5"
       ],
       "needs_count": 7,
-      "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5"
-      ]
+      "blocked_by": []
     },
     {
       "id": "6073dd47-b2a7-51ff-b75a-8156e1a1fd7c",
@@ -9561,7 +9546,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T1 - Portfolio, measurement and capability planning - T1 - Plan spine - WP3 - Decision ladder enforcement (RQ-05) - 6073dd47",
       "anchor_label": "wp:6073dd47-b2a7-51ff-b75a-8156e1a1fd7c",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3A6073dd47-b2a7-51ff-b75a-8156e1a1fd7c%22",
-      "state": "Blocked",
+      "state": "Ready",
       "status": "open",
       "needs": [
         "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
@@ -9573,12 +9558,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5"
       ],
       "needs_count": 7,
-      "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5"
-      ]
+      "blocked_by": []
     },
     {
       "id": "a05466ef-6f52-5c0f-a833-7fbb66120d78",
@@ -9592,7 +9572,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T1 - Portfolio, measurement and capability planning - T1 - Plan spine - WP4 - Three interaction surfaces only (RQ-11) - a05466ef",
       "anchor_label": "wp:a05466ef-6f52-5c0f-a833-7fbb66120d78",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Aa05466ef-6f52-5c0f-a833-7fbb66120d78%22",
-      "state": "Blocked",
+      "state": "Ready",
       "status": "open",
       "needs": [
         "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
@@ -9604,12 +9584,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5"
       ],
       "needs_count": 7,
-      "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5"
-      ]
+      "blocked_by": []
     },
     {
       "id": "a22d5170-0109-5519-816a-24edb8b8d274",
@@ -9623,7 +9598,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       "anchor_title": "T1 - Portfolio, measurement and capability planning - T1 - Plan spine - WP5 - Campaign is a regular MSP programme with SAFe projects (RQ-13) - a22d5170",
       "anchor_label": "wp:a22d5170-0109-5519-816a-24edb8b8d274",
       "anchor_url": "https://github.com/nonagenticai/conveyor/issues?q=label%3A%22wp%3Aa22d5170-0109-5519-816a-24edb8b8d274%22",
-      "state": "Blocked",
+      "state": "Ready",
       "status": "open",
       "needs": [
         "a9a8f52f-1c20-5a26-bbd9-ef1c81adf542",
@@ -9635,12 +9610,7 @@ window.CONVEYOR_PROGRAMME_PLAN = {
         "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5"
       ],
       "needs_count": 7,
-      "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5"
-      ]
+      "blocked_by": []
     },
     {
       "id": "ef4fd371-caba-5a53-a0d3-a4d442a87100",
@@ -10207,10 +10177,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 81,
       "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -10386,10 +10352,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 81,
       "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -10565,10 +10527,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 81,
       "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -11290,10 +11248,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 20,
       "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -11347,10 +11301,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 20,
       "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -11404,10 +11354,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 20,
       "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -11461,10 +11407,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 20,
       "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -12031,10 +11973,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 35,
       "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -12118,10 +12056,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 35,
       "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -12205,10 +12139,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 35,
       "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -12292,10 +12222,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 35,
       "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",
@@ -12379,10 +12305,6 @@ window.CONVEYOR_PROGRAMME_PLAN = {
       ],
       "needs_count": 35,
       "blocked_by": [
-        "1d8b9fcb-babc-533b-b370-ffabcb19f89f",
-        "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d",
-        "a0d47bc5-79da-55a7-a946-82b2b3162c85",
-        "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5",
         "f8087cc3-6804-5747-9b09-a1398b250bf6",
         "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c",
         "13cf2d1c-802b-5eb4-b697-efebbc6e74e7",

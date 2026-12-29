@@ -14,7 +14,7 @@ plateau: psa
 # ARCH-PRELIM — Statement of Architecture Work
 
 The live record carries two `statement_of_architecture_work` contracts for ARCH-PRELIM (read
-2026-12-28 via `architecture.contracts_list`):
+2026-12-29 via `architecture.contracts_list`):
 
 - **Live, approved, phase A, version 2:** `01a2ab51-01d4-7076-9b2f-655f40470ccb`, approval
   `01a2ab51-1bfd-7066-8479-e257f7747be4`, approved 2026-12-25T03:49:11.880562Z by
@@ -97,10 +97,17 @@ mandatory artefacts `principle_derivation`, `principle_realization`, `principles
 boundary "capability-level delivery of C-02 … owns no application-service, component, interface or
 data subject", and `compliance_gate.status: pending-baseline (A4)`. It is not approved.
 
-## Not claimed
+## Closed state (2026-12-29)
 
-No compliance review verdict, no baseline and no closure gate is claimed. Open work-package
-anchors: #3871, #3872.
+The project closed on 2026-12-29: the Phase-G compliance review
+`01a2bbb7-8237-7d5c-8594-82248cb1e536` (level consistent) is recorded, the scope baseline
+`01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd` is approved (snapshot frozen), the closure gate
+`01a2c0b2-0a47-725c-8c38-21c14ad281fe` is approved and `projects.close` approval
+`01a2c0b2-2eab-70d7-b53a-7236cce8060b` was executed; status `closed`, version 6,
+`measured_status: built`. Work-package anchors #3871 and #3872 were discharged (6 work packages
+accepted; deliverable `01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9` accepted). The re-probed receipt
+remains red on the programme-wide standards-audit packages (product, artefact-standard 24,
+rework 9, gate, closed-on-red).
 
 ## Links
 

@@ -105,6 +105,7 @@ async fn charter_with_grade(
     seeded: &support::Seeded,
     grade: &str,
 ) -> Result<conveyor_actions::InvokeOutcome, conveyor_actions::ActionError> {
+    support::seed_board_template(pg, seeded.tenant).await;
     conveyor_actions::invoke(
         &pg.runtime,
         conveyor_actions::registry(),

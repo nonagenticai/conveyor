@@ -1,0 +1,11 @@
+{
+ "body": "ARCH-PRELIM is a tranche-0 project; its closure gate needs tranche 0 authorised by the programme's tranche.reopen act under the standing delegation.",
+ "code": "ARCH-PRELIM-D1",
+ "kind": "dependency",
+ "meta": {
+  "owner": "programme-manager"
+ },
+ "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+ "status": "open",
+ "title": "ARCH-PRELIM delivery dependency: the programme tranche 0 authorisation (U2 reset)"
+}

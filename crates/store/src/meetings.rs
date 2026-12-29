@@ -2590,25 +2590,39 @@ pub async fn close_item_tx(
     }
     // A work-package card_done gate is resolved only through its close chain (digest-bound
     // laya, reviewer agent, human quorum); a meeting vote may not bypass it, even before
-    // quorum is assessed.
+    // quorum is assessed. A run-scoped development gate (the delivery executor's review/merge
+    // gate) is decided only through `approvals.decide`: a meeting may not resolve it either —
+    // the meeting route lets a human record a position for any participant, so excluding the
+    // starter and the implementer seat-by-seat is not a separation.
     if resolved_kind == "approval" {
-        let row: Option<(String, Option<Uuid>)> =
-            sqlx::query_as("SELECT gate, card_id FROM approval WHERE tenant_id = $1 AND id = $2")
-                .bind(tenant.as_uuid())
-                .bind(resolved_id)
-                .fetch_optional(&mut *conn)
-                .await?;
-        if let Some((gate, Some(card_id))) = row
-            && gate == crate::approval::CARD_DONE_GATE
-            && crate::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
-                .await?
-        {
-            return Err(MeetingStoreError::Unprocessable {
-                code: "work_package_card_done_gate",
-                detail: "a work-package card_done gate is decided through its close chain \
-                         (laya, reviewer agent, human), not a meeting"
-                    .into(),
-            });
+        let row: Option<(String, Option<Uuid>, String, Option<Uuid>)> = sqlx::query_as(
+            "SELECT gate, card_id, kind, run_id FROM approval WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(tenant.as_uuid())
+        .bind(resolved_id)
+        .fetch_optional(&mut *conn)
+        .await?;
+        if let Some((gate, card_id, kind, run_id)) = row {
+            if gate == crate::approval::CARD_DONE_GATE
+                && let Some(card_id) = card_id
+                && crate::work_package_spec::is_work_package_card_tx(&mut *conn, tenant, card_id)
+                    .await?
+            {
+                return Err(MeetingStoreError::Unprocessable {
+                    code: "work_package_card_done_gate",
+                    detail: "a work-package card_done gate is decided through its close chain \
+                             (laya, reviewer agent, human), not a meeting"
+                        .into(),
+                });
+            }
+            if kind == "development" && run_id.is_some() {
+                return Err(MeetingStoreError::Unprocessable {
+                    code: "development_gate_meeting_unsupported",
+                    detail: "a run-scoped development gate is decided through approvals.decide, \
+                             not a meeting"
+                        .into(),
+                });
+            }
         }
     }
 
@@ -3009,8 +3023,8 @@ async fn load_gate_tx(
     approval_id: Uuid,
 ) -> Result<ApprovalGate> {
     let row: Option<GateRow> = sqlx::query_as(
-        "SELECT a.id, a.gate, a.card_id, a.status, a.required_decisions, a.meta, a.requested_by,
-                c.assignee_id AS card_assignee, c.job_binding_id AS card_job,
+        "SELECT a.id, a.gate, a.card_id, a.status, a.required_decisions, a.meta,
+                a.requested_by, c.assignee_id AS card_assignee, c.job_binding_id AS card_job,
                 r.job_binding_id AS run_job
            FROM approval a
            LEFT JOIN card c ON c.id = a.card_id AND c.tenant_id = a.tenant_id
@@ -3038,7 +3052,9 @@ async fn load_gate_tx(
 
 /// P4: the executor never approves its own work. A human seat is excluded when it is the card's
 /// assignee; a job seat when it is the card's or run's binding; and a human who requested the
-/// gate is always excluded (P4: self-approval is never allowed, §5.4 / v1-w4b-4).
+/// gate is always excluded (P4: self-approval is never allowed, §5.4 / v1-w4b-4). A run-scoped
+/// development gate never reaches here: `close_item_tx` refuses it (and every meeting decision
+/// on it) before the seats are counted.
 fn participant_excluded(
     position: &PositionRecord,
     _seat: &AttendanceRecord,

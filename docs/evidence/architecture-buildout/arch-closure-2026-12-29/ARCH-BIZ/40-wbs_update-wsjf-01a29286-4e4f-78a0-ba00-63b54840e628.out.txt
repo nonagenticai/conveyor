@@ -1,0 +1,55 @@
+{
+ "acceptance": [
+  {
+   "criterion": "The OUT catalogue is authored from the package sources, both OUT-04 \u2192 GO-01 and OUT-04 \u2192 GO-04 edges are kept, and the disconnected element families get a source-grounded edge pass with no invented pairs.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3119 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (OUTG.1, OUTG.2, OUTG.3) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3119.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3119\nGoal: The OUT catalogue is authored from the package sources, both OUT-04 \u2192 GO-01 and OUT-04 \u2192 GO-04 edges are kept, and the disconnected element families get a source-grounded edge pass with no invented pairs.\nUnit: OUT-CATALOGUE \u00b7 Wave: 2 \u00b7 Project: ARCH-BIZ \u00b7 Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=OUTG.1 \u2014 bash scripts/ci/tests/out_catalogue_edges.sh OUTG.1\n- @verify=OUTG.2 \u2014 bash scripts/ci/tests/out_catalogue_edges.sh OUTG.2\n- @verify=OUTG.3 \u2014 bash scripts/ci/tests/out_catalogue_edges.sh OUTG.3\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19",
+ "business_value": 8,
+ "card_id": "01a29285-1597-7dbb-a91a-95664a2d0e0f",
+ "created_at": "2026-12-20T08:16:44.664230Z",
+ "evidence": [],
+ "id": "01a29286-4e4f-78a0-ba00-63b54840e628",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3119",
+  "issues": [
+   "#3119"
+  ],
+  "milestone": "M1",
+  "primary_issue": "#3119",
+  "project_key": "ARCH-BIZ",
+  "unit": "OUT-CATALOGUE",
+  "verify_scenarios": [
+   "OUTG.1",
+   "OUTG.2",
+   "OUTG.3"
+  ],
+  "wave": 2,
+  "wp_code": "P5.M1.4"
+ },
+ "parent_id": "01a29284-ef14-7fa9-a725-6e905f091ab5",
+ "position": 4.0,
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "risk_reduction": 5,
+ "status": "open",
+ "time_criticality": 6,
+ "title": "P5.M1.4 \u2014 author the OUT catalogue, keep both OUT-04 goal edges and run the source-grounded edge pass (GAP-06/GAP-08) (#3119)",
+ "updated_at": "2026-12-29T06:48:42.883295Z",
+ "version": 2,
+ "wsjf": 3.8
+}
+---ERR---

@@ -21,6 +21,7 @@ fn output(body: &Value) -> &Value {
 async fn fixture() -> (support::Pg, support::Seeded) {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    support::seed_board_template(&pg, seeded.tenant).await;
     (pg, seeded)
 }
 

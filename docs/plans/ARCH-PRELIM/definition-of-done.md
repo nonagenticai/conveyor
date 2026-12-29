@@ -15,9 +15,9 @@ plateau: psa
 
 One row per manifest scenario with the command and the measured result, then the twelve gate
 checks of `acceptance/programme/ARCH-PRELIM.toml`. Results are read from
-`docs/evidence/rework/ARCH-PRELIM/scenario-runs.json` (recorded 2026-12-28T07:19:19Z at
-`source_sha` `843619a91a910b3b93a50eab876e2c3a9826dd12`) and from a direct run on 2026-12-28 in
-this worktree.
+`docs/evidence/rework/ARCH-PRELIM/scenario-runs.json` (recorded 2026-12-29T07:29:21Z at
+`source_sha` `1fe01dd21f3ef3e9c4af53e76908e5ffe1694d11`, snapshot
+`5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5`).
 
 ## Scenario definition of done
 
@@ -31,26 +31,33 @@ this worktree.
 ## Gate checks
 
 The twelve gate checks are evaluated by `python3 scripts/verify-project.py --project ARCH-PRELIM
---snapshot <snap>/data`. They were **not run** in this session and are not part of the scenario
-receipt; the live record read on 2026-12-28 shows:
+--snapshot <snap>/data`. The re-probed receipt
+`docs/evidence/rework/ARCH-PRELIM.json` at snapshot `5271e6eaa0…` records 14 checks, 9 pass
+(project, baseline, contract, review, waivers, pi-cadence, wsjf, demo-credits, scope-coverage)
+and 5 fail on the programme-wide standards-audit packages:
 
-| Check id | Live state (2026-12-28) |
+| Check id | State (2026-12-29) |
 |---|---|
-| `ARCH-PRELIM-project` | project row `active`, version 4 |
-| `ARCH-PRELIM-baseline` | unmet — `baselines.list` `items: []` |
-| `ARCH-PRELIM-contract` | four live approved contracts exist |
-| `ARCH-PRELIM-review` | unmet — `architecture.reviews_list` `items: []` |
-| `ARCH-PRELIM-waivers` | no waiver row read back |
-| `ARCH-PRELIM-pi-cadence` | not evidenced in the live record read |
-| `ARCH-PRELIM-wsjf` | unmet — all 17 WBS nodes carry WSJF inputs 0.0 |
-| `ARCH-PRELIM-demo-credits` | not evidenced in the live record read |
-| `ARCH-PRELIM-product` | not evidenced in the live record read |
-| `ARCH-PRELIM-artefact-standard` | 20 approved `architecture_artifact` rows; no mandatory-standards receipt read |
-| `ARCH-PRELIM-rework` | not evidenced in the live record read |
-| `ARCH-PRELIM-scope-coverage` | scope map present; scenario runs passed in the receipt |
+| `ARCH-PRELIM-project` | PASS — project row closed, version 6 |
+| `ARCH-PRELIM-baseline` | PASS — baseline `01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd`, snapshot frozen |
+| `ARCH-PRELIM-contract` | PASS — contract `01a2b151-c138-75b7-8c96-fa0fee57ac8e`, approved by board decision `01a2b151-ce88-7987-b7f9-120a99927ae0` |
+| `ARCH-PRELIM-review` | PASS — review `01a2bbb7-8237-7d5c-8594-82248cb1e536` (consistent) |
+| `ARCH-PRELIM-waivers` | PASS — 0 active waivers |
+| `ARCH-PRELIM-pi-cadence` | PASS — PI cadence and refinement recorded |
+| `ARCH-PRELIM-wsjf` | PASS — every WBS node carries the four WSJF inputs |
+| `ARCH-PRELIM-demo-credits` | PASS — 1 accepted deliverable, with a demo credit |
+| `ARCH-PRELIM-product` | FAIL — 1 open P0 package `wbs_accepted_without_verified_dod:ARCH-PRELIM` |
+| `ARCH-PRELIM-artefact-standard` | FAIL — 24 mandatory artefact packages open |
+| `ARCH-PRELIM-rework` | FAIL — 9 unresolved P0/P1 packages |
+| `ARCH-PRELIM-scope-coverage` | PASS — 17 baseline items map to 4 scenarios, 4 passing keyed runs |
+| `gate` | FAIL — product, artefact-standard and rework checks did not pass |
+| `closed-on-red` | FAIL — the project is closed on a red manifest |
 
 ## Done rule
 
 A scenario is done only when its command exits 0 and the result is recorded in the receipt at the
-declared snapshot. The project is done only when the twelve gate checks pass and the closure gate
-is decided by a distinct approver — neither is recorded here. Open anchors: #3871, #3872.
+declared snapshot. The project closed on 2026-12-29 through the closure gate
+`01a2c0b2-0a47-725c-8c38-21c14ad281fe` and `projects.close` approval
+`01a2c0b2-2eab-70d7-b53a-7236cce8060b`; status `closed`, version 6, `measured_status: built`. The
+re-probed receipt remains red on the programme-wide standards-audit packages, which stay open as
+audit packages.

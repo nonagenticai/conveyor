@@ -1,0 +1,41 @@
+{
+ "artifact_kind": "diagram",
+ "artifact_type_id": "01a1f2c1-143c-73a5-8820-83771e8602ca",
+ "artifact_version": 1,
+ "author_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+ "change_initiative": "architecture buildout T0 delivery (PR #4338)",
+ "contract_id": null,
+ "document_id": "01a2c0a8-b571-71fc-bd81-507b87bd83ef",
+ "id": "01a2c0aa-98c5-7b47-a43b-ab7baff40082",
+ "meta": {
+  "viewpoint": "solution-concept"
+ },
+ "model_binding": "unbacked",
+ "phase_code": "a",
+ "plateau": "psa",
+ "project_id": "01a29282-a9f9-7212-8798-0311e8be4fc7",
+ "purpose": "The solution elements and capabilities of ARCH-BIZ.",
+ "reviewed_at": "2026-12-29T07:18:57.624626Z",
+ "reviewer_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "scope": "ARCH-BIZ \u2014 Phase B business layer, strategy artefacts & live ADM gate \u2014 delivers the Enterprise architecture design (ADM) capability (C-02); gate: not recorded in seed",
+ "stakeholders": [
+  {
+   "name": "programme-architect",
+   "role": "programme-architect"
+  },
+  {
+   "name": "programme-manager",
+   "role": "programme-manager"
+  },
+  {
+   "name": "architecture-board",
+   "role": "architecture-board"
+  }
+ ],
+ "status": "approved",
+ "superseded_by_id": null,
+ "supersedes_id": null,
+ "title": "ARCH-BIZ \u2014 Solution Concept",
+ "version": 2
+}
+---ERR---

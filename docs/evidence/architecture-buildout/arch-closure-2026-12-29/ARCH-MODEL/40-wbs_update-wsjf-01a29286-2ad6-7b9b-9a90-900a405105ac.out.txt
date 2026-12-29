@@ -1,0 +1,121 @@
+{
+ "acceptance": [
+  {
+   "criterion": "The published programme Motivation/Strategy model is bound to every active capability row, value stream, campaign, benefit and strategy set, with live authoring, a committed mirror hash-bound to the published revision, a binding-completeness check that reports unbound items and enforces uniqueness, model-backed Phase A/B artefact advance and `benefits.trace` over B1\u2013B12.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3164 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU6.1, CU6.2, CU6.3, CU6.4, CU6.5, CU6.6, CU6.7, CU6.8, CU6.9) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3164.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3164\nGoal: The published programme Motivation/Strategy model is bound to every active capability row, value stream, campaign, benefit and strategy set, with live authoring, a committed mirror hash-bound to the published revision, a binding-completeness check that reports unbound items and enforces uniqueness, model-backed Phase A/B artefact advance and `benefits.trace` over B1\u2013B12.\nUnit: C-U6 \u00b7 Wave: 4 \u00b7 Project: ARCH-MODEL \u00b7 Milestone: M3\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CU6.1 \u2014 bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.1\n- @verify=CU6.2 \u2014 bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.2\n- @verify=CU6.3 \u2014 bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.3\n- @verify=CU6.4 \u2014 bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.4\n- @verify=CU6.5 \u2014 bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.5\n- @verify=CU6.6 \u2014 bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.6\n- @verify=CU6.7 \u2014 bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.7\n- @verify=CU6.8 \u2014 bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.8\n- @verify=CU6.9 \u2014 bash scripts/ci/tests/arch_programme_model_bindings.sh CU6.9\nDependencies (from issue contract):\n- blocked-by #3151: C-U9 \u2014 publishes the programme Motivation/Strategy model core this unit binds to campaigns, benefits and strategy sets (`02 \u00a76` C-U6; `UNITS.md` \u00a71)\n- blocked-by #3160: C-U5 \u2014 `benefits.trace` supplies the outcome\u2192goal\u2192driver path read and `unlinked` reporting (`02 \u00a76` C-U6 depends C-U5)\n- blocked-by #3162: C-U7 \u2014 the `strategy-architect` skill and allowlist govern the live authoring this unit exercises (`02 \u00a76` C-U6 depends C-U7; `UNITS.md` \u00a71 wave 4 after C-U7)\n- blocked-by #3159: C-U4 \u2014 strict `campaign.create` and the `0226` anchors supply the campaign\u2192COA `realises` binding and strategy-set anchors (`02 \u00a76` C-U6 depends C-U4)\n- blocked-by #3148: C-U2 \u2014 trace ends admit `model_element`, `capability`, `value_stream`, `strategy_set`, `campaign` and `benefit_profile` (`02 \u00a76` C-U6 depends C-U2; `03 \u00a74.4`)\n- blocked-by #3149: C-U3 \u2014 model-backed artefacts and Board `subject_kind='model'` gate the Phase A/B advance (`02 \u00a76` C-U6 depends C-U3)\n- blocked-by #3147: C-U1 \u2014 the 21 active capability rows the model binds are materialised by C-U1 (`02 \u00a76` C-U6 depends C-U1; `04 \u00a79 MF-4`)\n- blocked-by #3146: P-U1 \u2014 the `AP-01\u2026AP-20` elements cite the published PF-1 v5 catalogue (`UNITS.md` \u00a71 C-U6 depends P-U1)\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3111: Phase B Business layer extended into C-U9/C-U6 (P-BA-01/02/03/04/08); no ordering\n- related #3115: extends the profile with the `plateau` kind and transition/Implementation & Migration elements (Table B #7); no ordering\n- related #3117: carries R-12 (AP-04 frozen fixture instrument), R-17 (trace meta column) and the database-is-the-truth refactor; no ordering\n- related #3119: authors the OUT catalogue and both OUT-04 goal edges before C-U9 publishes; no ordering",
+ "business_value": 8,
+ "card_id": "01a29284-e730-7446-98c2-df5d6154e2c8",
+ "created_at": "2026-12-20T08:16:35.598713Z",
+ "evidence": [],
+ "id": "01a29286-2ad6-7b9b-9a90-900a405105ac",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3151",
+    "relation": "blocked-by",
+    "why": "C-U9 \u2014 publishes the programme Motivation/Strategy model core this unit binds to campaigns, benefits and strategy sets (`02 \u00a76` C-U6; `UNITS.md` \u00a71)"
+   },
+   {
+    "issue": "#3160",
+    "relation": "blocked-by",
+    "why": "C-U5 \u2014 `benefits.trace` supplies the outcome\u2192goal\u2192driver path read and `unlinked` reporting (`02 \u00a76` C-U6 depends C-U5)"
+   },
+   {
+    "issue": "#3162",
+    "relation": "blocked-by",
+    "why": "C-U7 \u2014 the `strategy-architect` skill and allowlist govern the live authoring this unit exercises (`02 \u00a76` C-U6 depends C-U7; `UNITS.md` \u00a71 wave 4 after C-U7)"
+   },
+   {
+    "issue": "#3159",
+    "relation": "blocked-by",
+    "why": "C-U4 \u2014 strict `campaign.create` and the `0226` anchors supply the campaign\u2192COA `realises` binding and strategy-set anchors (`02 \u00a76` C-U6 depends C-U4)"
+   },
+   {
+    "issue": "#3148",
+    "relation": "blocked-by",
+    "why": "C-U2 \u2014 trace ends admit `model_element`, `capability`, `value_stream`, `strategy_set`, `campaign` and `benefit_profile` (`02 \u00a76` C-U6 depends C-U2; `03 \u00a74.4`)"
+   },
+   {
+    "issue": "#3149",
+    "relation": "blocked-by",
+    "why": "C-U3 \u2014 model-backed artefacts and Board `subject_kind='model'` gate the Phase A/B advance (`02 \u00a76` C-U6 depends C-U3)"
+   },
+   {
+    "issue": "#3147",
+    "relation": "blocked-by",
+    "why": "C-U1 \u2014 the 21 active capability rows the model binds are materialised by C-U1 (`02 \u00a76` C-U6 depends C-U1; `04 \u00a79 MF-4`)"
+   },
+   {
+    "issue": "#3146",
+    "relation": "blocked-by",
+    "why": "P-U1 \u2014 the `AP-01\u2026AP-20` elements cite the published PF-1 v5 catalogue (`UNITS.md` \u00a71 C-U6 depends P-U1)"
+   },
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   },
+   {
+    "issue": "#3111",
+    "relation": "related",
+    "why": "Phase B Business layer extended into C-U9/C-U6 (P-BA-01/02/03/04/08); no ordering"
+   },
+   {
+    "issue": "#3115",
+    "relation": "related",
+    "why": "extends the profile with the `plateau` kind and transition/Implementation & Migration elements (Table B #7); no ordering"
+   },
+   {
+    "issue": "#3117",
+    "relation": "related",
+    "why": "carries R-12 (AP-04 frozen fixture instrument), R-17 (trace meta column) and the database-is-the-truth refactor; no ordering"
+   },
+   {
+    "issue": "#3119",
+    "relation": "related",
+    "why": "authors the OUT catalogue and both OUT-04 goal edges before C-U9 publishes; no ordering"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3164",
+  "issues": [
+   "#3164"
+  ],
+  "milestone": "M3",
+  "primary_issue": "#3164",
+  "project_key": "ARCH-MODEL",
+  "unit": "C-U6",
+  "verify_scenarios": [
+   "CU6.1",
+   "CU6.2",
+   "CU6.3",
+   "CU6.4",
+   "CU6.5",
+   "CU6.6",
+   "CU6.7",
+   "CU6.8",
+   "CU6.9"
+  ],
+  "wave": 4,
+  "wp_code": "P4.M3.3"
+ },
+ "parent_id": "01a29284-cac9-70b7-a2ee-aef6ec089127",
+ "position": 3.0,
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "risk_reduction": 5,
+ "status": "open",
+ "time_criticality": 6,
+ "title": "P4.M3.3 \u2014 C-U6 bind published model to campaigns, benefits and strategy sets with live authoring, mirror and binding check (#3164)",
+ "updated_at": "2026-12-29T06:49:58.442651Z",
+ "version": 2,
+ "wsjf": 3.8
+}
+---ERR---

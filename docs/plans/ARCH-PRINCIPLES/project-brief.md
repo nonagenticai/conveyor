@@ -69,13 +69,15 @@ artefacts `principle_derivation`, `principle_realization`, `principles_catalog`.
 ## Governance
 
 The live `development_projects` row is `01a29282-42d1-725f-b781-b520b50b6b6b`: key
-`ARCH-PRINCIPLES`, status `active`, version 4, tranche 0, track `architecture`, ADM phase
-`preliminary`, `measured_status` `proposed`, plan `docs/conveyor-strategy-architecture-2026-12-19/UNITS.md`,
+`ARCH-PRINCIPLES`, status `closed`, version 6, tranche 0, track `architecture`, ADM phase
+`preliminary`, `measured_status` `built`, plan `docs/conveyor-strategy-architecture-2026-12-19/UNITS.md`,
 programme `01a1d039-0d24-7d16-ae52-4841e96ccfac`, portfolio `01a2377d-6a8b-7035-a6e1-2ffd1524c337`.
 Its 18 declared outputs are catalogued in `docs/plans/ARCH-PRINCIPLES/artifact-register.md`; the
-closure output is `closure-review`. The live record currently carries no approved baseline, no
-charter asset, no gate and no compliance review (`pm.get`, `baselines.list`,
-`architecture.reviews_list`). Separation of duties holds: this draft claims no approval.
+closure output is `closure-review`. The live record carries the approved scope baseline
+`01a2bbb7-fc26-7930-a601-bf5c3e547851`, the charter asset `01a2bbb7-c28a-7424-8506-02f34b1adbff`,
+the closure gate `01a2c0b2-6fb8-710d-a1dc-4f24ad4965c6` and the Phase-G compliance review
+`01a2bdcf-5e1f-7d6f-aee4-50588f4698ad` (level consistent). The project closed on 2026-12-29;
+separation of duties holds.
 
 ## Acceptance
 
@@ -83,8 +85,10 @@ The gate is the manifest gate string (`acceptance/programme/ARCH-PRINCIPLES.toml
 adopted principles catalogue (AP-01…AP-33) with a derivation and a realization for every principle,
 and a gate cannot be decided by the principal that requested it". Four behavioural scenarios
 `ARCHPRINCIPLES.1`–`ARCHPRINCIPLES.4` prove it; the receipt
-`docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json` records all four passing at source sha
-`843619a91a910b3b93a50eab876e2c3a9826dd12`.
+`docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json` records all four passing at snapshot
+`5271e6eaa0…`, source sha `1fe01dd21f3ef3e9c4af53e76908e5ffe1694d11`. The re-probed receipt
+passes 9 of 14 checks and remains red on the programme-wide standards-audit packages (product,
+artefact-standard 6, rework 6, gate, closed-on-red).
 
 ## Risks
 
@@ -102,4 +106,4 @@ and a gate cannot be decided by the principal that requested it". Four behaviour
 - Acceptance manifest: `acceptance/programme/ARCH-PRINCIPLES.toml`
 - Snapshot: `docs/architecture/principles/catalogue.v5.json`
 - Receipt: `docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json`
-- Work-package anchors: #3873, #3874, #3875 (open)
+- Work-package anchors: #3873, #3874, #3875 (discharged 2026-12-29)

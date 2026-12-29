@@ -60,7 +60,12 @@ pub(crate) fn return_focus(
     keys: Query<(Entity, &UiKey)>,
 ) {
     let open: Vec<&'static str> = stack.open.iter().map(|layer| layer.key).collect();
-    if open.len() < bookmark.open.len()
+    // A close that lands focus on a live keyed control (e.g. the sheet's workstation button
+    // taking `AutoFocus` when the directory chooses a room) keeps it: restoring the opener
+    // would clobber that focus. Only a dead or empty focus falls back to the opener.
+    let focused = focus.get().is_some_and(|entity| keys.get(entity).is_ok());
+    if !focused
+        && open.len() < bookmark.open.len()
         && let Some(key) = bookmark.open[open.len()..]
             .iter()
             .rev()

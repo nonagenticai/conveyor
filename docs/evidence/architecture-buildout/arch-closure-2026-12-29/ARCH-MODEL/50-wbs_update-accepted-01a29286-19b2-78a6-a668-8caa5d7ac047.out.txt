@@ -1,0 +1,226 @@
+{
+ "acceptance": [
+  {
+   "criterion": "The `strategy-architect` role skill, its Motivation/Strategy viewpoint pack and the allowlist and viewpoint tests exist, so an agent session can author models, strategy sets, campaign links and capability links under a declared allowlist with no approve or decide action.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3162 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU7.1, CU7.2, CU7.3, CU7.4) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3162.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3162\nGoal: The `strategy-architect` role skill, its Motivation/Strategy viewpoint pack and the allowlist and viewpoint tests exist, so an agent session can author models, strategy sets, campaign links and capability links under a declared allowlist with no approve or decide action.\nUnit: C-U7 \u00b7 Wave: 3 \u00b7 Project: ARCH-MODEL \u00b7 Milestone: M3\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CU7.1 \u2014 bash scripts/ci/tests/arch_strategy_architect.sh CU7.1\n- @verify=CU7.2 \u2014 bash scripts/ci/tests/arch_strategy_architect.sh CU7.2\n- @verify=CU7.3 \u2014 bash scripts/ci/tests/arch_strategy_architect.sh CU7.3\n- @verify=CU7.4 \u2014 bash scripts/ci/tests/arch_strategy_architect.sh CU7.4\nDependencies (from issue contract):\n- blocked-by #3148: C-U2 \u2014 the allowlist names `trace_links.*` for the model-element trace ends C-U2 adds (`02 \u00a76` C-U7 depends C-U2; `03 \u00a74.4`)\n- blocked-by #3159: C-U4 \u2014 the allowlist names `campaign.create` with the strict strategy/COA gate and anchors C-U4 adds (`02 \u00a76` C-U7 depends C-U4; `UNITS.md` \u00a71)\n- blocked-by #3160: C-U5 \u2014 the allowlist names `benefits.trace`, which C-U5 adds (`02 \u00a76` C-U7 depends C-U5; `UNITS.md` \u00a71)\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3115: extends the profile with the `plateau` kind and transition/Implementation & Migration elements; touches the profile kinds the viewpoint test reads; no ordering",
+ "business_value": 8,
+ "card_id": "01a29284-d4ab-7d62-9209-759803c1c210",
+ "created_at": "2026-12-20T08:16:31.212651Z",
+ "evidence": {
+  "evidence": {
+   "merge_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+   "pr_number": 4338,
+   "scenarios": {
+    "ARCHBIZ.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHBIZ.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHDATA.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHMODEL.6": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRELIM.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCHPRINCIPLES.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "ARCP.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "B6A.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.2": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.3": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.4": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "RUP-WALK.5": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    },
+    "WALK-BROWSER.1": {
+     "result": "pass",
+     "sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+    }
+   }
+  },
+  "schema": "work_package_acceptance/v1",
+  "status": "accepted",
+  "work_package_id": "01a29286-19b2-78a6-a668-8caa5d7ac047"
+ },
+ "id": "01a29286-19b2-78a6-a668-8caa5d7ac047",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3148",
+    "relation": "blocked-by",
+    "why": "C-U2 \u2014 the allowlist names `trace_links.*` for the model-element trace ends C-U2 adds (`02 \u00a76` C-U7 depends C-U2; `03 \u00a74.4`)"
+   },
+   {
+    "issue": "#3159",
+    "relation": "blocked-by",
+    "why": "C-U4 \u2014 the allowlist names `campaign.create` with the strict strategy/COA gate and anchors C-U4 adds (`02 \u00a76` C-U7 depends C-U4; `UNITS.md` \u00a71)"
+   },
+   {
+    "issue": "#3160",
+    "relation": "blocked-by",
+    "why": "C-U5 \u2014 the allowlist names `benefits.trace`, which C-U5 adds (`02 \u00a76` C-U7 depends C-U5; `UNITS.md` \u00a71)"
+   },
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   },
+   {
+    "issue": "#3115",
+    "relation": "related",
+    "why": "extends the profile with the `plateau` kind and transition/Implementation & Migration elements; touches the profile kinds the viewpoint test reads; no ordering"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3162",
+  "issues": [
+   "#3162"
+  ],
+  "milestone": "M3",
+  "primary_issue": "#3162",
+  "project_key": "ARCH-MODEL",
+  "unit": "C-U7",
+  "verify_scenarios": [
+   "CU7.1",
+   "CU7.2",
+   "CU7.3",
+   "CU7.4"
+  ],
+  "wave": 3,
+  "wp_code": "P4.M3.1"
+ },
+ "parent_id": "01a29284-cac9-70b7-a2ee-aef6ec089127",
+ "position": 1.0,
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "risk_reduction": 5,
+ "status": "accepted",
+ "time_criticality": 6,
+ "title": "P4.M3.1 \u2014 C-U7 strategy-architect skill, viewpoints and allowlist tests (#3162)",
+ "updated_at": "2026-12-29T07:04:23.252669Z",
+ "version": 3,
+ "wsjf": 3.8
+}
+---ERR---

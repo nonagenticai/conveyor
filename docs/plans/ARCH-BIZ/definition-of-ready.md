@@ -25,12 +25,14 @@ readiness of the ARCH-BIZ work package anchors #3861 and #3862.
 | Small | Two work-package anchors (#3861 contract and scope baseline; #3862 Typed ADM artefacts and phase gates (D63)); seven live work packages under the two milestones M1 and M2. |
 | Testable | `acceptance/programme/ARCH-BIZ.toml` binds 4 behavioural scenarios ARCHBIZ.1–4 with unique `@verify` ids to `scripts/ci/tests/arch_projects_acceptance_proof.sh`. |
 
-## Issue-content readiness (measured 2026-12-28)
+## Issue-content readiness (closed 2026-12-29)
 
-- Anchors #3861 and #3862 are OPEN, each labelled `work-package`, `ARCH-BIZ` and its `wp:<uuid>`.
-- The live WBS has 18 nodes, all open, with acceptance criteria `met: false`.
-- The project row is `active`, ADM phase b, tranche 0.
-- Open blockers before delivery: no approved scope baseline (`baselines.list` 0 rows), no approved
-  delivery contract (only draft SoAW `01a2b65a-76f8-77e2-9f3b-baf83ce988de`), no Phase-G review
-  (`architecture.reviews_list` 0 rows), 9 WBS nodes with zero WSJF inputs, 8 open mandatory
-  artefact packages, 8 unresolved P0/P1 rework packages.
+- Anchors #3861 and #3862 were discharged; their work packages are accepted.
+- The live WBS has 18 nodes; all 7 work packages were accepted on 2026-12-29 and the deliverable
+  `01a2c09b-2c72-7256-8787-7b512dfe6311` is accepted.
+- The project row is `closed`, version 6, ADM phase b, tranche 0, `measured_status: built`.
+- The earlier blockers are resolved: approved scope baseline `01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a`,
+  approved delivery contract `01a2bdd2-ff8d-7d06-859c-d35fb3459b3f`, Phase-G review
+  `01a2bdd3-3057-701f-9b0c-ff44dcc4bc72`, WSJF inputs on the WBS, closure gate
+  `01a2c0b0-15e6-7b8d-b8fa-241c895d5405` approved. The programme-wide standards-audit packages
+  (product, artefact-standard, rework) remain open audit packages.

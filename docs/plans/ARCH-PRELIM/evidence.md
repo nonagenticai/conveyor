@@ -17,7 +17,7 @@ plateau: hld
 ## Claim
 
 This is the evidence register for ARCH-PRELIM. It records only what was read back from the live
-record on 2026-12-28 (`conveyor-ctl`: `pm.get`, `projects.get`, `wbs.list`,
+record on 2026-12-29 (`conveyor-ctl`: `pm.get`, `projects.get`, `wbs.list`,
 `architecture.contracts_list`, `architecture.artifacts_list`, `architecture.reviews_list`,
 `baselines.list`) and what was executed in this worktree.
 
@@ -30,11 +30,12 @@ Three status words are used in the exact sense:
 
 ## Provenance
 
-- Live read: 2026-12-28 via `conveyor-ctl`, project `01a29281-ea0a-765f-8ef6-2b5f0d015b7e`.
+- Live read: 2026-12-29 via `conveyor-ctl`, project `01a29281-ea0a-765f-8ef6-2b5f0d015b7e`
+  (closed, version 6, `measured_status: built`).
 - Receipt: `docs/evidence/rework/ARCH-PRELIM/scenario-runs.json` (`scenario-runs/v1`),
-  `recorded_at` 2026-12-28T07:19:19Z, `source_sha`
-  `843619a91a910b3b93a50eab876e2c3a9826dd12`, snapshot git_sha
-  `0233ef455da561b144e34d4ec137709d4d5d0cf8`.
+  `recorded_at` 2026-12-29T07:29:21Z, `source_sha`
+  `1fe01dd21f3ef3e9c4af53e76908e5ffe1694d11`, snapshot git_sha
+  `5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5`.
 - Manifest digest in receipt: `acceptance/programme/ARCH-PRELIM.toml`
   `sha256:c77af557c721a80b92c62ae88537ae554d8fe8a78a9a8d4109f7c78c5ada1338`; harness digest
   `scripts/ci/tests/arch_projects_acceptance_proof.sh`
@@ -75,18 +76,23 @@ All four were re-run in this worktree on 2026-12-28 through
 `bash scripts/ci/tests/arch_projects_acceptance_proof.sh <id>` and printed `ok: <id> …` with exit
 0; the receipt records the same four `passed`.
 
-## NOT-RUN and not evidenced
+## Closed state and residual audit packages
 
-- `python3 scripts/verify-project.py --project ARCH-PRELIM --snapshot <snap>/data` — NOT-RUN (no
-  snapshot read in this session); the twelve gate checks are not asserted.
-- No compliance review: `architecture.reviews_list` `items: []`.
-- No approved baseline: `baselines.list` `items: []`; `pm.get.baselines: []`;
-  `measured_status: proposed`.
-- WBS not accepted: 17 nodes `open`, acceptance `met: false`, WSJF inputs 0.0.
-- No charter asset or gates: `pm.get.charter_asset_id: null`, `pm.get.gates: []`.
-- Live Postgres read-back — NOT-RUN.
+The closure chain completed the governance closure on 2026-12-29: scope baseline
+`01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd` approved (snapshot frozen), Phase-G compliance review
+`01a2bbb7-8237-7d5c-8594-82248cb1e536` recorded (level consistent), 6 work packages accepted,
+deliverable `01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9` accepted with demo credit
+`01a2c09e-b1eb-7fbc-94e7-6192739b2fff`, closure gate `01a2c0b2-0a47-725c-8c38-21c14ad281fe`
+approved and `projects.close` approval `01a2c0b2-2eab-70d7-b53a-7236cce8060b` executed; project
+`closed`, version 6, `measured_status: built`.
+
+The re-probed receipt `docs/evidence/rework/ARCH-PRELIM.json` at snapshot `5271e6eaa0…` is red
+on the programme-wide standards-audit packages: `ARCH-PRELIM-product` (1 open P0 package
+`wbs_accepted_without_verified_dod:ARCH-PRELIM`), `ARCH-PRELIM-artefact-standard` (24 mandatory
+artefact packages open), `ARCH-PRELIM-rework` (9 unresolved P0/P1 packages), `gate`, and
+`closed-on-red`. Those remain open audit packages.
 
 ## Open items
 
-Tracked work-package anchors: #3871 (WP0 — architecture contract and scope baseline) and #3872
-(WP1 — Typed ADM artefacts and phase gates (D63) (RQ-02)), both OPEN on GitHub.
+None. The tracked work-package anchors #3871 (WP0 — architecture contract and scope baseline) and
+#3872 (WP1 — Typed ADM artefacts and phase gates (D63) (RQ-02)) were discharged on 2026-12-29.

@@ -6031,6 +6031,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("teams.get", json!({}), None),
         plain("teams.list", json!({}), None),
         plain("teams.update", json!({}), None),
+        plain("tenant_services.slot_sync_list", json!({}), None),
+        plain("tenant_services.slot_sync_replay", json!({}), None),
         plain("tranche_teams.add", json!({}), None),
         plain("tranche_teams.list", json!({}), None),
         plain("tranche_teams.remove", json!({}), None),
@@ -10767,6 +10769,16 @@ fn authoring_samples() -> Vec<Sample> {
             });
             expecting(sample, 201)
         },
+        // #3771: an unknown artifact is refused 404 on both transports; the promotion branches
+        // live in `authoring_assistant.rs`.
+        expecting(
+            plain(
+                "authoring.promote_source",
+                json!({"artifact_id": Uuid::now_v7()}),
+                None,
+            ),
+            404,
+        ),
     ]
 }
 

@@ -1,0 +1,63 @@
+{
+ "acceptance": [
+  {
+   "criterion": "`trace_link` admits 18 end types so a published model element and the operational rows it governs (`benefit_profile`, `programme`, `capability`, `value_stream`, `nonfunctional_requirement`, `strategy_set`, `campaign`) carry validated trace links, proven by refusal of unknown or foreign ends; the `trace_link.meta` column is added (R-17) and `trace_links.create` accepts `meta`.",
+   "met": false
+  },
+  {
+   "criterion": "Issue #3148 is delivered as one PR that closes the issue at the merge SHA with every @verify scenario passing (CU2.1, CU2.2, CU2.3, CU2.4, CU2.5, CU2.6) and its per-scenario Definition of Done table evidenced",
+   "met": false
+  }
+ ],
+ "body": "Delivers issue(s): #3148.\nIssue contract: https://github.com/nonagenticai/conveyor/issues/3148\nGoal: `trace_link` admits 18 end types so a published model element and the operational rows it governs (`benefit_profile`, `programme`, `capability`, `value_stream`, `nonfunctional_requirement`, `strategy_set`, `campaign`) carry validated trace links, proven by refusal of unknown or foreign ends; the `trace_link.meta` column is added (R-17) and `trace_links.create` accepts `meta`.\nUnit: C-U2 \u00b7 Wave: 1 \u00b7 Project: ARCH-MODEL \u00b7 Milestone: M1\nDefinition of Done: the issue's Definition of done table (source of record: GitHub issue contract; every @verify scenario passes at the delivery PR head, one PR Closes the issue, repo gate green and live verification where declared).\nAcceptance scenarios:\n- @verify=CU2.1 \u2014 bash scripts/ci/tests/arch_trace_ends.sh CU2.1\n- @verify=CU2.2 \u2014 bash scripts/ci/tests/arch_trace_ends.sh CU2.2\n- @verify=CU2.3 \u2014 bash scripts/ci/tests/arch_trace_ends.sh CU2.3\n- @verify=CU2.4 \u2014 bash scripts/ci/tests/arch_trace_ends.sh CU2.4\n- @verify=CU2.5 \u2014 bash scripts/ci/tests/arch_trace_ends.sh CU2.5\n- @verify=CU2.6 \u2014 bash scripts/ci/tests/arch_trace_ends.sh CU2.6\nDependencies (from issue contract):\n- related #3100: the rollup that records the owner decisions 2026-12-19\n- related #3117: records R-15/R-16; the R-17 trace meta column lands in this unit per the owner decision 2026-12-20",
+ "business_value": 8,
+ "card_id": "01a29284-9cc6-75c6-b543-b6be6e27aff5",
+ "created_at": "2026-12-20T08:16:22.243651Z",
+ "evidence": [],
+ "id": "01a29285-f697-74db-8ee7-ab502082c3df",
+ "job_size": 5,
+ "kind": "work_package",
+ "meta": {
+  "dependencies": [
+   {
+    "issue": "#3100",
+    "relation": "related",
+    "why": "the rollup that records the owner decisions 2026-12-19"
+   },
+   {
+    "issue": "#3117",
+    "relation": "related",
+    "why": "records R-15/R-16; the R-17 trace meta column lands in this unit per the owner decision 2026-12-20"
+   }
+  ],
+  "issue_url": "https://github.com/nonagenticai/conveyor/issues/3148",
+  "issues": [
+   "#3148"
+  ],
+  "milestone": "M1",
+  "primary_issue": "#3148",
+  "project_key": "ARCH-MODEL",
+  "unit": "C-U2",
+  "verify_scenarios": [
+   "CU2.1",
+   "CU2.2",
+   "CU2.3",
+   "CU2.4",
+   "CU2.5",
+   "CU2.6"
+  ],
+  "wave": 1,
+  "wp_code": "P4.M1.1"
+ },
+ "parent_id": "01a29284-93c6-735c-b5cb-c2459e1dd554",
+ "position": 1.0,
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "risk_reduction": 5,
+ "status": "open",
+ "time_criticality": 6,
+ "title": "P4.M1.1 \u2014 C-U2 trace_link END_TYPES 10\u219218 and trace meta column (0233) (#3148)",
+ "updated_at": "2026-12-29T06:49:37.617046Z",
+ "version": 2,
+ "wsjf": 3.8
+}
+---ERR---

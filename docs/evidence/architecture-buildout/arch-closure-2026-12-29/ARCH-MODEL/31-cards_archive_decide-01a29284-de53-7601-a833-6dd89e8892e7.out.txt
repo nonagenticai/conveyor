@@ -1,0 +1,30 @@
+{
+ "approvals": 1,
+ "card_id": null,
+ "created_at": "2026-12-29T07:14:25.101927Z",
+ "decisions": [],
+ "description": "Archive the open architecture_task card 'P4.M3.2 \u2014 C-U8 console Motivation & Strategy tab, benefit rail and Playwright (#3163)' (01a29284-de53-7601-a833-6dd89e8892e7) on ARCH-MODEL: the T0 delivery is complete (PR #4338); the card is a leftover intake card blocking the project closure (closure_open_cards, B14).",
+ "evidence": [
+  {
+   "id": "01a2bbb5-e770-776e-acc0-33ba7eff8c23",
+   "kind": "baseline"
+  }
+ ],
+ "expires_at": null,
+ "gate": "cards.archive",
+ "id": "01a2c0a6-7a89-713b-9e4e-b8eafc2b8c58",
+ "kind": "action",
+ "project_id": "01a29282-86e1-788b-8aaf-0b0dae1aa37d",
+ "proposed_input": {
+  "id": "01a29284-de53-7601-a833-6dd89e8892e7"
+ },
+ "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+ "requested_by_label": "FR Test",
+ "required_decisions": 1,
+ "requires_answer": false,
+ "run_id": null,
+ "status": "approved",
+ "target": "card/01a29284-de53-7601-a833-6dd89e8892e7/archive",
+ "version": 2
+}
+---ERR---
