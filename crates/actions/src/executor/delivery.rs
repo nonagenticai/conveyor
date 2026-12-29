@@ -7,21 +7,27 @@
 //! 1. `coding_workspaces.create` — a workspace seeded from the development project's lane
 //!    (the branch the pull request will merge), so the check and test jobs run over the change
 //!    under test, never the base branch; the response's `base_commit` (the lane commit the
-//!    workspace was made from) is recorded in the step's output. A lane ref the coding service
+//!    workspace was made from) and `revision` are recorded in the step's output, and both jobs
+//!    pin that `revision` in their `source` so a workspace that moved is refused by the coding
+//!    service (`revision_conflict`). A lane ref the coding service
 //!    cannot resolve (its `workspace_git_not_found` 404) fails the run `delivery_lane_missing`;
 //! 2. `coding_jobs.create` (`check`) and its `coding_jobs.get` poll — the implement leg;
 //! 3. `coding_jobs.create` (`test`) and its poll — the test run over that same workspace; this
-//!    terminal document is the step that carries the run's `scenario_keys` plan;
+//!    terminal document is the step that carries the run's `scenario_keys` plan, and it must
+//!    report executed tests > 0 (a job that succeeded with zero executed tests fails the run
+//!    `delivery_test_failed`);
 //! 4. `github.pulls_create` — the pull request from the development project's lane to
 //!    `project/<KEY>`. Its head sha must equal the workspace's `base_commit` (tested code =
 //!    merged code); a head that is another commit fails the run `delivery_head_moved` before
-//!    any record, gate or merge;
+//!    any record, gate or merge. A 422 because an open pull request already exists for the same
+//!    head and base adopts that pull request instead of failing;
 //! 5. `development_projects.record_step` for `branch`, `pull_request` and `ci`, the last one from
 //!    GitHub's own check runs at the pull request's head sha and nothing else;
 //! 6. the human review gate (`development_projects.review`): the run parks `waiting_approval`;
 //! 7. the human merge gate (`development_projects.merge_gate`): the run parks again;
 //! 8. `github.pulls_merge`, squashed and pinned to that head sha, then
-//!    `development_projects.record_step` for `merge`;
+//!    `development_projects.record_step` for `merge`. CI is read again at the head just before
+//!    the merge: a red check or a head that moved since the gate refuses the merge;
 //! 9. `delivery.receipt` — the run's receipt, then the run finishes `succeeded`.
 //!
 //! Every leg is one `run_step` row at its own position (attempt 1); a retried dispatch skips the
@@ -70,13 +76,19 @@
 //! service answered 404 for the lane ref at step 1) and `delivery_head_moved` (the pull request
 //! head is not the workspace's `base_commit` at step 6).
 //!
-//! **Polling is bounded by the queue, never a sleep loop.** `coding_jobs.get` is read once per
-//! dispatch; a job still `queued`/`running`/`pending` returns a retryable failure, so the worker
-//! re-dispatches `run.execute` under its own backoff (`RETRY_AFTER` 30 s, at most five attempts).
+//! **Polling is deferred, never a sleep loop.** `coding_jobs.get` is read once per dispatch; a
+//! job still `queued`/`running`/`pending` returns a `deferred` outcome, so the worker
+//! re-dispatches `run.execute` on the SAME attempt (no attempt spent) after `RETRY_AFTER` 30 s.
 //! GitHub checks still running at the head sha, and a pull request or merge GitHub does not list
-//! yet, return the same retryable failure. A job or check still moving after the queue's attempts fails the run `dispatch_reclaimed` in
-//! `execute_run`; a job that ended in a failure status fails it `delivery_implement_failed` or
-//! `delivery_test_failed`.
+//! yet, return the same deferred outcome. The waiting is bounded by ONE overall deadline measured
+//! from the run's latest activity (start, a step, a gate or a gate decision), so a human gate
+//! restarts the window: past it the run fails typed `delivery_deadline_exceeded`. A job that
+//! ended in a failure status fails it
+//! `delivery_implement_failed` or `delivery_test_failed`.
+//!
+//! **Gates are bound to the head they judged.** Every gate's `meta.head_sha` records the commit
+//! the gate was opened for; an approval for another commit never counts for the current head,
+//! and an approved gate for another head never blocks a later gate or run.
 //!
 //! **Not closed.** `development_projects.close` requires the rollback_plan, deploy and live_verify
 //! steps and an approved deploy gate, which this chain does not run; the run ends `succeeded` with the
@@ -86,6 +98,7 @@ use std::collections::BTreeMap;
 use std::future::Future;
 use std::pin::Pin;
 
+use chrono::Utc;
 use conveyor_auth::Role;
 use conveyor_domain::development::CiVerdict;
 use conveyor_domain::executor::ExecutorKind;
@@ -164,6 +177,12 @@ pub const REQUIRED_GRANTS: [RequiredGrant; 5] = [
 /// The coding job statuses that mean the job is still moving.
 const NONTERMINAL: [&str; 3] = ["queued", "running", "pending"];
 
+/// The overall deadline of the delivery chain's automated waiting, measured from the run's
+/// latest activity (its start, a step, a gate or a gate decision): a poll that never settles
+/// fails the run `delivery_deadline_exceeded` rather than deferring forever, while time parked
+/// at a human gate restarts the window.
+const DELIVERY_DEADLINE_SECS: i64 = 6 * 3600;
+
 /// The built-in `delivery` executor.
 pub struct DeliveryExecutor;
 
@@ -184,7 +203,8 @@ impl RunExecutor for DeliveryExecutor {
 enum Stop {
     /// A typed refusal finished the run `failed`; the dispatch is done.
     Finished,
-    /// The queue may retry: the failure carries the retryable detail.
+    /// The queue comes back to the job: the failure carries the detail and whether it is a
+    /// retry (spending an attempt) or a deferred continuation (spending none).
     Retry(ExecutorFailure),
 }
 
@@ -297,7 +317,50 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
         .map_err(db)?
         .map(|record| record.name)
         .unwrap_or_default();
+    // The latest activity of the run: its steps and its gates (an approval row or a decision on
+    // one). The deadline window restarts from this anchor, so time parked at a human gate is not
+    // counted against the automated waiting.
+    let latest_activity: Option<chrono::DateTime<Utc>> = sqlx::query_scalar(
+        "SELECT GREATEST(
+             (SELECT max(GREATEST(created_at, updated_at)) FROM run_step
+               WHERE tenant_id = $1 AND run_id = $2),
+             (SELECT max(GREATEST(created_at, updated_at)) FROM approval
+               WHERE tenant_id = $1 AND run_id = $2),
+             (SELECT max(d.created_at) FROM approval_decision d
+                JOIN approval a ON a.id = d.approval_id AND a.tenant_id = d.tenant_id
+               WHERE d.tenant_id = $1 AND a.run_id = $2)
+         )",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(db)?;
     tx.commit().await.map_err(db)?;
+
+    // ONE overall deadline for the automated chain, measured from the run's latest activity (its
+    // start, a step, a gate or a gate decision): a poll that never settles fails the run typed
+    // instead of deferring forever, while a run parked at a human gate for days is not failed.
+    let started = run_record.run.started_at.unwrap_or(run_record.created_at);
+    let anchor = latest_activity.map_or(started, |latest| latest.max(started));
+    if Utc::now() - anchor > chrono::Duration::seconds(DELIVERY_DEADLINE_SECS) {
+        let detail = format!(
+            "the delivery run has had no activity since {} and exceeded its overall deadline of \
+             {} hours",
+            anchor.to_rfc3339(),
+            DELIVERY_DEADLINE_SECS / 3600
+        );
+        return Err(refuse_run(
+            pool,
+            tenant,
+            app_key,
+            run_id,
+            None,
+            "delivery_deadline_exceeded",
+            &detail,
+        )
+        .await);
+    }
 
     let Some(spec) = spec else {
         return Err(refuse_run(
@@ -532,13 +595,15 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
 
     // ── 1. a workspace on the lane, the change the PR will merge (ADR 0044) ─────────────────
     // The workspace's `base_commit` (the lane commit it was made from) is kept for the
-    // pull-request step, which refuses a PR head that is not that commit (`delivery_head_moved`).
-    let (workspace_id, workspace_commit) =
+    // pull-request step, which refuses a PR head that is not that commit (`delivery_head_moved`),
+    // and its `revision` is pinned in both jobs' `source` so a moved workspace is refused
+    // (`revision_conflict`) instead of testing something other than what was created.
+    let (workspace_id, workspace_commit, workspace_revision) =
         match recorded_id(&ctx, &steps, STEP_WORKSPACE, "coding_workspaces.create").await? {
             Some(id) => {
-                let Some(base_commit) = steps
-                    .get(&STEP_WORKSPACE)
-                    .and_then(|row| workspace_base_commit(&row.output))
+                let output = steps.get(&STEP_WORKSPACE).map(|row| &row.output);
+                let Some(base_commit) = output
+                    .and_then(|output| workspace_base_commit(output))
                     .map(str::to_owned)
                 else {
                     return Err(refuse_run(
@@ -552,7 +617,19 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                     )
                     .await);
                 };
-                (id, base_commit)
+                let Some(revision) = output.and_then(workspace_revision) else {
+                    return Err(refuse_run(
+                        ctx.pool,
+                        ctx.tenant,
+                        ctx.app_key,
+                        ctx.run_id,
+                        None,
+                        "delivery_response_unreadable",
+                        "the recorded coding_workspaces.create step carries no revision",
+                    )
+                    .await);
+                };
+                (id, base_commit, revision)
             }
             None => {
                 let input = json!({
@@ -646,8 +723,20 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                     )
                     .await);
                 };
+                let Some(revision) = workspace_revision(&body) else {
+                    return Err(refuse_run(
+                        ctx.pool,
+                        ctx.tenant,
+                        ctx.app_key,
+                        ctx.run_id,
+                        Some(STEP_WORKSPACE),
+                        "delivery_response_unreadable",
+                        &format!("coding_workspaces.create answered without a revision: {body}"),
+                    )
+                    .await);
+                };
                 finish_step(&ctx, STEP_WORKSPACE, "succeeded", &body).await?;
-                (id, base_commit)
+                (id, base_commit, revision)
             }
         };
 
@@ -664,7 +753,13 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
         None => {
             let input = json!({
                 "kind": "check",
-                "input": {"source": {"kind": "workspace", "id": workspace_id}},
+                "input": {
+                    "source": {
+                        "kind": "workspace",
+                        "id": workspace_id,
+                        "revision": workspace_revision,
+                    },
+                },
                 "idempotency_key": format!("{}:implement", ctx.run_id),
             });
             start_step(
@@ -723,9 +818,9 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
             .await);
         };
         if NONTERMINAL.contains(&status) {
-            // Still moving: the queue re-dispatches `run.execute` under its own backoff; the
-            // step stays `running` so the next attempt polls the same job.
-            return Err(Stop::Retry(ExecutorFailure::retryable(format!(
+            // Still moving: the queue re-dispatches `run.execute` on the SAME attempt (no
+            // attempt spent); the step stays `running` so the next dispatch polls the same job.
+            return Err(Stop::Retry(ExecutorFailure::deferred(format!(
                 "coding job {implement_job_id} (implement) is still {status}"
             ))));
         }
@@ -751,7 +846,13 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
             None => {
                 let input = json!({
                     "kind": "test",
-                    "input": {"source": {"kind": "workspace", "id": workspace_id}},
+                    "input": {
+                        "source": {
+                            "kind": "workspace",
+                            "id": workspace_id,
+                            "revision": workspace_revision,
+                        },
+                    },
                     "idempotency_key": format!("{}:test", ctx.run_id),
                 });
                 start_step(
@@ -810,7 +911,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
             .await);
         };
         if NONTERMINAL.contains(&status) {
-            return Err(Stop::Retry(ExecutorFailure::retryable(format!(
+            return Err(Stop::Retry(ExecutorFailure::deferred(format!(
                 "coding job {test_job_id} (test) is still {status}"
             ))));
         }
@@ -823,6 +924,24 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                 Some(STEP_TEST_POLL),
                 "delivery_test_failed",
                 &format!("the test job {test_job_id} ended {status}"),
+            )
+            .await);
+        }
+        // A `succeeded` test job that executed zero tests proves nothing: a run with no
+        // executed tests is not a pass, however green the job status is.
+        let executed = executed_test_count(&body).unwrap_or(0);
+        if executed == 0 {
+            return Err(refuse_run(
+                ctx.pool,
+                ctx.tenant,
+                ctx.app_key,
+                ctx.run_id,
+                Some(STEP_TEST_POLL),
+                "delivery_test_failed",
+                &format!(
+                    "the test job {test_job_id} succeeded but executed 0 tests; a run that \
+                     executed nothing is not a pass"
+                ),
             )
             .await);
         }
@@ -869,14 +988,62 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
                 Vec::new(),
             )
             .await?;
-            let body = step_action(
+            let request_id = format!(
+                "delivery:{}:{}:github.pulls_create",
+                ctx.run_id, STEP_PULL_REQUEST
+            );
+            let body = match call_action(
                 &ctx,
-                STEP_PULL_REQUEST,
                 "github.pulls_create",
                 input,
                 Some(step_key(&ctx, STEP_PULL_REQUEST)),
+                &request_id,
             )
-            .await?;
+            .await
+            {
+                Ok(body) => body,
+                Err(error) if error.status >= 500 => {
+                    return Err(Stop::Retry(ExecutorFailure::retryable(format!(
+                        "github.pulls_create: {}: {}",
+                        error.code, error.detail
+                    ))));
+                }
+                Err(error) if error.status == 422 => {
+                    // A pull request may already be open for the same head and base (a previous
+                    // attempt opened it before its outcome was recorded). Adopt that open pull
+                    // request instead of failing; refuse only when none matches.
+                    match adopt_open_pull(&ctx).await? {
+                        Some(adopted) => adopted,
+                        None => {
+                            let detail =
+                                format!("github.pulls_create: {}: {}", error.code, error.detail);
+                            return Err(refuse_run(
+                                ctx.pool,
+                                ctx.tenant,
+                                ctx.app_key,
+                                ctx.run_id,
+                                Some(STEP_PULL_REQUEST),
+                                "delivery_action_refused",
+                                &detail,
+                            )
+                            .await);
+                        }
+                    }
+                }
+                Err(error) => {
+                    let detail = format!("github.pulls_create: {}: {}", error.code, error.detail);
+                    return Err(refuse_run(
+                        ctx.pool,
+                        ctx.tenant,
+                        ctx.app_key,
+                        ctx.run_id,
+                        Some(STEP_PULL_REQUEST),
+                        "delivery_action_refused",
+                        &detail,
+                    )
+                    .await);
+                }
+            };
             let (Some(number), Some(url), Some(sha)) =
                 (pull_number(&body), pull_url(&body), pull_head_sha(&body))
             else {
@@ -943,7 +1110,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
         .await?;
         synced = true;
         if synced_pull(&ctx, pr_number).await?.is_none() {
-            return Err(Stop::Retry(ExecutorFailure::retryable(format!(
+            return Err(Stop::Retry(ExecutorFailure::deferred(format!(
                 "GitHub does not list pull request #{pr_number} yet"
             ))));
         }
@@ -1006,6 +1173,9 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
             }
         },
         None => {
+            // Read CI again at the pull request head just before the merge: a red check or a
+            // head that moved since the gate must not merge.
+            recheck_ci_at_merge(&ctx, pr_number, &head_sha).await?;
             let input = json!({
                 "op": "pulls_merge",
                 "repo": ctx.repo,
@@ -1061,7 +1231,7 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
             .await?
             .is_some_and(|pull| pull.merged)
         {
-            return Err(Stop::Retry(ExecutorFailure::retryable(format!(
+            return Err(Stop::Retry(ExecutorFailure::deferred(format!(
                 "GitHub does not list pull request #{pr_number} as merged yet"
             ))));
         }
@@ -1389,6 +1559,157 @@ async fn synced_pull(
     Ok(pull)
 }
 
+/// Sync the repository's GitHub facts without opening a run step: the pull-request adoption and
+/// the pre-merge CI re-read need fresh facts, not a new step row. The sync is idempotent and
+/// carries no idempotency key, so every call reads GitHub afresh.
+async fn sync_facts(ctx: &Delivery<'_>, tag: &str) -> Result<(), Stop> {
+    let request_id = format!("delivery:{}:{tag}:sync_github", ctx.run_id);
+    match call_action(
+        ctx,
+        "development_projects.sync_github",
+        json!({"repository_id": ctx.repository.id}),
+        None,
+        &request_id,
+    )
+    .await
+    {
+        Ok(_) => Ok(()),
+        Err(error) if error.status >= 500 => Err(Stop::Retry(ExecutorFailure::retryable(format!(
+            "development_projects.sync_github: {}: {}",
+            error.code, error.detail
+        )))),
+        Err(error) => Err(refuse_run(
+            ctx.pool,
+            ctx.tenant,
+            ctx.app_key,
+            ctx.run_id,
+            None,
+            "delivery_action_refused",
+            &format!(
+                "development_projects.sync_github: {}: {}",
+                error.code, error.detail
+            ),
+        )
+        .await),
+    }
+}
+
+/// An open pull request GitHub already lists for the same head and base, after a fresh sync, as
+/// the pull-request step's output document (so `number`, `html_url` and `head.sha` are read from
+/// it exactly as from `github.pulls_create`'s own answer).
+async fn adopt_open_pull(ctx: &Delivery<'_>) -> Result<Option<Value>, Stop> {
+    sync_facts(ctx, "adopt_pull").await?;
+    let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
+        .await
+        .map_err(db)?;
+    let pulls =
+        store::github_channel::list_pull_requests_tx(&mut tx, ctx.tenant, ctx.repository.id)
+            .await
+            .map_err(db)?;
+    tx.commit().await.map_err(db)?;
+    Ok(pulls
+        .into_iter()
+        .find(|pull| {
+            pull.state == "open"
+                && !pull.merged
+                && pull.head_ref == ctx.lane
+                && pull.base_ref == ctx.base
+        })
+        .map(|pull| {
+            json!({
+                "number": pull.number,
+                "html_url": pull.html_url,
+                "url": pull.html_url,
+                "state": pull.state,
+                "merged": pull.merged,
+                "head": {"sha": pull.head_sha, "ref": pull.head_ref},
+                "base": {"ref": pull.base_ref},
+                "adopted": true,
+            })
+        }))
+}
+
+/// Read CI again at the pull request head just before the merge.
+///
+/// The gate judged the checks at `head_sha`; the merge is pinned to that head, so a red check, a
+/// head that moved, or checks that are still running stop the merge here rather than landing a
+/// commit nobody's CI judged.
+async fn recheck_ci_at_merge(
+    ctx: &Delivery<'_>,
+    pr_number: u64,
+    head_sha: &str,
+) -> Result<(), Stop> {
+    sync_facts(ctx, "merge_recheck").await?;
+    let sha = head_sha.to_ascii_lowercase();
+    let pull = synced_pull(ctx, pr_number).await?;
+    let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
+        .await
+        .map_err(db)?;
+    let runs = store::github_channel::list_check_runs_tx(&mut tx, ctx.tenant, ctx.repository.id)
+        .await
+        .map_err(db)?;
+    tx.commit().await.map_err(db)?;
+    let (at_head, elsewhere): (Vec<_>, Vec<_>) =
+        runs.into_iter().partition(|run| run.head_sha == sha);
+
+    let (class, detail) = if let Some(pull) = pull.filter(|pull| pull.head_sha != sha) {
+        (
+            "delivery_ci_stale",
+            format!(
+                "pull request #{pr_number} moved to {} before the merge; the checks and gates at \
+                 {sha} no longer judge it",
+                pull.head_sha
+            ),
+        )
+    } else {
+        match head_checks(&at_head, &ctx.required_checks) {
+            HeadChecks::Green(_) => return Ok(()),
+            HeadChecks::Pending => {
+                return Err(Stop::Retry(ExecutorFailure::deferred(format!(
+                    "the GitHub checks of pull request #{pr_number} at {sha} are still running"
+                ))));
+            }
+            HeadChecks::Red(names) => (
+                "delivery_ci_red",
+                format!("the GitHub checks at {sha} failed before the merge: {names}"),
+            ),
+            HeadChecks::Absent(names) => {
+                let stale = at_head.is_empty()
+                    && elsewhere
+                        .iter()
+                        .any(|run| run.pull_number == Some(pr_number as i64));
+                if stale {
+                    (
+                        "delivery_ci_stale",
+                        format!(
+                            "pull request #{pr_number} has check runs only on another sha, none \
+                             at {sha}, before the merge"
+                        ),
+                    )
+                } else {
+                    (
+                        "delivery_ci_missing",
+                        format!(
+                            "GitHub has no run at {sha} for the required checks before the \
+                             merge: {names}"
+                        ),
+                    )
+                }
+            }
+        }
+    };
+    Err(refuse_run(
+        ctx.pool,
+        ctx.tenant,
+        ctx.app_key,
+        ctx.run_id,
+        None,
+        class,
+        &detail,
+    )
+    .await)
+}
+
 /// What the synced check runs say about CI at one head sha.
 enum HeadChecks {
     /// Every run passed and every required check is present; the first required check's run id.
@@ -1438,7 +1759,8 @@ fn head_checks(runs: &[GithubCheckRunFact], required: &[String]) -> HeadChecks {
 
 /// The run id of the first required check, once GitHub's synced facts make CI green at `head_sha`.
 ///
-/// Checks still running stop the dispatch retryable. Red, stale and missing checks fail the run.
+/// Checks still running defer the dispatch (same attempt). Red, stale and missing checks fail the
+/// run.
 /// `seen_absent` says an earlier dispatch already found a required check absent.
 async fn green_check(
     ctx: &Delivery<'_>,
@@ -1470,7 +1792,7 @@ async fn green_check(
         match head_checks(&at_head, &ctx.required_checks) {
             HeadChecks::Green(check_run_id) => return Ok(check_run_id),
             HeadChecks::Pending => {
-                return Err(Stop::Retry(ExecutorFailure::retryable(format!(
+                return Err(Stop::Retry(ExecutorFailure::deferred(format!(
                     "the GitHub checks of pull request #{pr_number} at {sha} are still running"
                 ))));
             }
@@ -1486,7 +1808,7 @@ async fn green_check(
                     &json!({"absent_checks": names}),
                 )
                 .await?;
-                return Err(Stop::Retry(ExecutorFailure::retryable(format!(
+                return Err(Stop::Retry(ExecutorFailure::deferred(format!(
                     "GitHub has no run yet at {sha} for: {names}"
                 ))));
             }
@@ -1573,14 +1895,32 @@ async fn record_step(
     Ok(())
 }
 
+/// The commit a gate's recorded `meta.head_sha` names, when it names one.
+fn gate_head_sha(record: &store::approval::ApprovalRecord) -> Option<&str> {
+    record
+        .meta
+        .get("head_sha")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|sha| !sha.is_empty())
+}
+
+/// Whether a gate's recorded `meta.head_sha` is the commit the gate is asked to judge. A gate
+/// whose head is another commit (or none) is never this head's decision.
+fn gate_judges_head(record: &store::approval::ApprovalRecord, head_sha: &str) -> bool {
+    gate_head_sha(record).is_some_and(|sha| sha.eq_ignore_ascii_case(head_sha))
+}
+
 /// Park the run on one human gate of the development project.
 ///
-/// An existing run-linked approval for the gate decides: `Approved` finishes the step and
-/// continues; `Pending` re-parks the run; any other status finishes the run
-/// `approval_not_granted`. With no approval yet the gate is opened on the run (`kind =
-/// "development"`, `project_id` = the run's project, the tenant's quorum for the gate) and the
-/// run parks `waiting_approval`. A gate for the same project and name that this run did not open
-/// is refused `delivery_gate_conflict` rather than adopted.
+/// An existing run-linked approval for the gate AT THIS HEAD decides: `Approved` finishes the
+/// step and continues; `Pending` re-parks the run; any other status finishes the run
+/// `approval_not_granted`. A gate whose `meta.head_sha` is another commit never counts. With no
+/// approval for this head the gate is opened on the run (`kind = "development"`, `project_id` =
+/// the run's project, the tenant's quorum for the gate) and the run parks `waiting_approval`. A
+/// pending gate for the same project and name that this run did not open is refused
+/// `delivery_gate_conflict` rather than adopted; an approved gate for another commit is history
+/// and never blocks this run.
 async fn gate_step(
     ctx: &Delivery<'_>,
     position: i32,
@@ -1604,9 +1944,11 @@ async fn gate_step(
     )
     .await
     .map_err(db)?;
-    let existing = rows
-        .into_iter()
-        .find(|record| record.approval.gate == gate && record.approval.kind == GATE_KIND);
+    let existing = rows.into_iter().find(|record| {
+        record.approval.gate == gate
+            && record.approval.kind == GATE_KIND
+            && gate_judges_head(record, head_sha)
+    });
     if let Some(record) = existing {
         let approval = record.approval;
         match approval.status {
@@ -1687,10 +2029,15 @@ async fn gate_step(
         }
     } else {
         // A gate for this project and name that is not this run's is not adopted: its decision
-        // does not resume this run.
+        // does not resume this run. An APPROVED gate for another commit is history, not a
+        // conflict: it never judged this head and must not block this run. A pending gate
+        // (whatever its head) still blocks — only one pending gate may exist per project/gate.
         let other = crate::development::find_gate(&mut tx, ctx.tenant, ctx.project_id, gate)
             .await
             .map_err(|error| Stop::Retry(ExecutorFailure::retryable(error.detail)))?;
+        let other = other.filter(|record| {
+            record.approval.status == ApprovalStatus::Pending || gate_judges_head(record, head_sha)
+        });
         if let Some(other) = other {
             let detail = format!(
                 "a {gate} gate ({}) is already {} for project {}; the delivery run does not adopt \
@@ -1821,6 +2168,29 @@ fn workspace_base_commit(doc: &Value) -> Option<&str> {
         .and_then(Value::as_str)
         .map(str::trim)
         .filter(|sha| !sha.is_empty())
+}
+
+/// The workspace revision the coding service answered on create (`WorkspaceMeta.revision`); both
+/// jobs pin it in their `source` so a workspace that moved is refused (`revision_conflict`).
+fn workspace_revision(doc: &Value) -> Option<i64> {
+    doc.get("revision").and_then(Value::as_i64)
+}
+
+/// The tests a coding `test` job's result reports as executed: the sum over its `tests` reports
+/// of `total - skipped` (the coding runner's own rule). `None` when the result carries no `tests`
+/// array, which counts as zero executed tests.
+fn executed_test_count(doc: &Value) -> Option<u64> {
+    let reports = doc.pointer("/result/tests").and_then(Value::as_array)?;
+    Some(
+        reports
+            .iter()
+            .map(|report| {
+                let total = report.get("total").and_then(Value::as_u64).unwrap_or(0);
+                let skipped = report.get("skipped").and_then(Value::as_u64).unwrap_or(0);
+                total.saturating_sub(skipped)
+            })
+            .sum(),
+    )
 }
 
 /// Whether a `coding_workspaces.create` refusal is the coding service's `workspace_git_not_found`

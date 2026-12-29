@@ -11,12 +11,21 @@
 //!   request → branch/pull_request/ci records → review gate (parks `waiting_approval`), and after
 //!   the human review approval resumes → merge gate → merge → merge record → receipt;
 //! - the implementer cannot decide its own gate (`implementer_cannot_decide`);
-//! - a poll while the coding job is still running is a retryable failure (the queue retries);
+//! - a poll while the coding job is still running is a deferred continuation (no attempt spent),
+//!   so a job that answers "running" more than five times still succeeds, and a run past its
+//!   overall deadline fails typed `delivery_deadline_exceeded`;
+//! - both coding jobs pin the workspace `revision` the create answered;
+//! - a test job that succeeded with zero executed tests fails the run `delivery_test_failed`;
 //! - a missing work-package spec and a release with no grants are refused typed, before any
 //!   external call and with no step written;
 //! - the `ci` step is recorded only from GitHub's check runs at the PR head: green records it,
-//!   pending is retryable, red, missing and stale checks fail the run typed, and a coding job is
-//!   never recorded as CI;
+//!   pending defers, red, missing and stale checks fail the run typed, and a coding job is
+//!   never recorded as CI; CI is read again just before the merge, so a check that turns red
+//!   (or a head that moved) after the gate blocks the merge;
+//! - a `pulls_create` 422 adopts the open pull request GitHub already lists for the same head
+//!   and base;
+//! - gates are bound to the `head_sha` they record: an approval for another commit never counts
+//!   and an approved gate for another head never blocks a later gate;
 //! - the pull request, CI and merge records each carry the synced `github_fact` they were verified
 //!   against, and a resumed dispatch repeats no recorded step, pull request or merge;
 //! - a repository with no registration, credential or required checks is refused before any call;
@@ -62,8 +71,14 @@ struct StubState {
     /// The `base_commit` the workspace create answers (the lane commit the workspace was made
     /// from).
     workspace_base_commit: Mutex<String>,
+    /// The `revision` the workspace create answers (`WorkspaceMeta.revision`).
+    workspace_revision: Mutex<i64>,
     /// When set, `/api/workspaces` answers this error instead of a workspace.
     workspace_error: Mutex<Option<(axum::http::StatusCode, Value)>>,
+    /// The `tests` reports a succeeded `test` job's result carries.
+    test_reports: Mutex<Vec<Value>>,
+    /// When set, `/api/github` `pulls_create` answers 422 (an open pull request already exists).
+    pulls_create_conflict: Mutex<bool>,
     github: Mutex<GithubState>,
 }
 
@@ -71,6 +86,8 @@ struct StubState {
 struct GithubState {
     /// The body `pulls_create` opened the pull request with.
     opened: Option<Value>,
+    /// A pull request GitHub already lists (adoption of an existing open pull request).
+    existing_pull: Option<Value>,
     head_sha: String,
     merged: bool,
     /// While set, the pull list still shows a merged pull request as open.
@@ -124,12 +141,13 @@ async fn workspaces(
         .lock()
         .expect("workspace base commit")
         .clone();
+    let revision = *state.workspace_revision.lock().expect("workspace revision");
     (
         axum::http::StatusCode::OK,
         axum::Json(json!({
             "id": "ws-1",
             "name": body["name"],
-            "revision": 0,
+            "revision": revision,
             "base_commit": base_commit,
         })),
     )
@@ -178,7 +196,24 @@ async fn job_status(
             .unwrap_or_else(|| "succeeded".to_owned())
     };
     let kind = if id == "job-impl" { "check" } else { "test" };
-    axum::Json(json!({"id": id, "kind": kind, "status": status}))
+    let mut doc = json!({"id": id, "kind": kind, "status": status});
+    if status == "succeeded" {
+        let result = if id == "job-impl" {
+            json!({
+                "status": "succeeded",
+                "summary": "all checks passed",
+                "checks": [{"name": "cargo clippy", "status": "passed", "duration_ms": 10}],
+            })
+        } else {
+            json!({
+                "status": "succeeded",
+                "summary": "tests passed",
+                "tests": state.test_reports.lock().expect("test reports").clone(),
+            })
+        };
+        doc["result"] = result;
+    }
+    axum::Json(doc)
 }
 
 async fn github(
@@ -192,6 +227,21 @@ async fn github(
         .push(("/api/github".to_owned(), body.clone()));
     match body["op"].as_str().unwrap_or_default() {
         "pulls_create" => {
+            if *state.pulls_create_conflict.lock().expect("pull conflict") {
+                return (
+                    axum::http::StatusCode::UNPROCESSABLE_ENTITY,
+                    axum::Json(json!({
+                        "error": {
+                            "code": "github_api_error",
+                            "message": "GitHub answered 422 Unprocessable Entity for \
+                                        /repos/nonagenticai/conveyor/pulls: {\"message\": \
+                                        \"Validation Failed\", \"errors\": [{\"message\": \"A \
+                                        pull request already exists for nonagenticai:wp-lane\"}]}",
+                            "retryable": false,
+                        }
+                    })),
+                );
+            }
             state.github.lock().expect("github").opened = Some(body.clone());
             (
                 axum::http::StatusCode::OK,
@@ -233,24 +283,30 @@ async fn github_rest(
     let answer = match rest.split('/').collect::<Vec<_>>().as_slice() {
         ["issues"] => json!([]),
         ["branches"] => json!([{"name": "main", "commit": {"sha": OTHER_SHA}}]),
-        ["pulls"] => match &state.opened {
-            None => json!([]),
-            Some(opened) => {
-                let merged = state.merged && !state.merge_unlisted;
-                json!([{
-                    "id": 4200,
-                    "number": 42,
-                    "title": opened["title"],
-                    "body": opened["body"],
-                    "state": if merged { "closed" } else { "open" },
-                    "head": {"ref": opened["head"], "sha": state.head_sha},
-                    "base": {"ref": opened["base"]},
-                    "merged_at": merged.then_some("2026-12-28T12:00:00Z"),
-                    "merge_commit_sha": merged.then_some(MERGE_SHA),
-                    "html_url": "https://github.com/nonagenticai/conveyor/pull/42",
-                }])
+        ["pulls"] => {
+            if let Some(existing) = &state.existing_pull {
+                json!([existing])
+            } else {
+                match &state.opened {
+                    None => json!([]),
+                    Some(opened) => {
+                        let merged = state.merged && !state.merge_unlisted;
+                        json!([{
+                            "id": 4200,
+                            "number": 42,
+                            "title": opened["title"],
+                            "body": opened["body"],
+                            "state": if merged { "closed" } else { "open" },
+                            "head": {"ref": opened["head"], "sha": state.head_sha},
+                            "base": {"ref": opened["base"]},
+                            "merged_at": merged.then_some("2026-12-28T12:00:00Z"),
+                            "merge_commit_sha": merged.then_some(MERGE_SHA),
+                            "html_url": "https://github.com/nonagenticai/conveyor/pull/42",
+                        }])
+                    }
+                }
             }
-        },
+        }
         ["commits", sha, "check-runs"] => {
             let runs = state.checks.get(*sha).cloned().unwrap_or_default();
             json!({"total_count": runs.len(), "check_runs": runs})
@@ -273,9 +329,19 @@ impl DeliveryStub {
             implement_polls: Mutex::new(VecDeque::new()),
             test_polls: Mutex::new(VecDeque::new()),
             workspace_base_commit: Mutex::new(HEAD_SHA.to_owned()),
+            workspace_revision: Mutex::new(7),
             workspace_error: Mutex::new(None),
+            test_reports: Mutex::new(vec![json!({
+                "check": "cargo test",
+                "total": 3,
+                "passed": 3,
+                "failed": 0,
+                "skipped": 0,
+            })]),
+            pulls_create_conflict: Mutex::new(false),
             github: Mutex::new(GithubState {
                 opened: None,
+                existing_pull: None,
                 head_sha: HEAD_SHA.to_owned(),
                 merged: false,
                 merge_unlisted: false,
@@ -368,6 +434,29 @@ impl DeliveryStub {
     /// Make `/api/workspaces` answer this error instead of a workspace.
     fn set_workspace_error(&self, status: axum::http::StatusCode, body: Value) {
         *self.state.workspace_error.lock().expect("workspace error") = Some((status, body));
+    }
+
+    /// Change the `revision` the workspace create answers.
+    fn set_workspace_revision(&self, revision: i64) {
+        *self
+            .state
+            .workspace_revision
+            .lock()
+            .expect("workspace revision") = revision;
+    }
+
+    /// Set the `tests` reports a succeeded test job's result carries.
+    fn set_test_reports(&self, reports: Vec<Value>) {
+        *self.state.test_reports.lock().expect("test reports") = reports;
+    }
+
+    /// Make `pulls_create` answer 422 (an open pull request already exists for the head/base).
+    fn set_pulls_create_conflict(&self) {
+        *self
+            .state
+            .pulls_create_conflict
+            .lock()
+            .expect("pull conflict") = true;
     }
 }
 
@@ -804,6 +893,22 @@ impl Harness {
             .expect("the reviewer decides");
     }
 
+    /// Rewrite the `head_sha` a gate's meta records, as if the gate had been opened for
+    /// another commit.
+    async fn set_gate_head_sha(&self, approval_id: &str, head_sha: &str) {
+        sqlx::query(
+            "UPDATE approval
+                SET meta = jsonb_set(meta, '{head_sha}', to_jsonb($3::text))
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(Uuid::parse_str(approval_id).expect("an approval id"))
+        .bind(head_sha)
+        .execute(&self.pg.super_pool)
+        .await
+        .expect("rewrite the gate's head sha");
+    }
+
     /// The stored evidence of one recorded development step.
     async fn evidence(&self, step: &str) -> Value {
         sqlx::query_scalar(
@@ -818,10 +923,12 @@ impl Harness {
         .unwrap_or_else(|error| panic!("the {step} evidence: {error}"))
     }
 
-    /// Execute once and expect the queue to be asked for a retry of a still-running run.
-    async fn expect_retry(&self, run: Uuid, detail: &str) {
-        let failure = self.execute(run).await.expect_err("a retryable outcome");
-        assert!(failure.retryable, "{}", failure.detail);
+    /// Execute once and expect the queue to be asked to come back on the SAME attempt: a
+    /// deferred continuation (a still-moving poll), spending no retry.
+    async fn expect_deferred(&self, run: Uuid, detail: &str) {
+        let failure = self.execute(run).await.expect_err("a deferred outcome");
+        assert!(failure.deferred, "{}", failure.detail);
+        assert!(!failure.retryable, "{}", failure.detail);
         assert!(failure.detail.contains(detail), "{}", failure.detail);
         assert_eq!(self.run_row(run).await.0, "running", "{detail}");
     }
@@ -869,6 +976,7 @@ impl Harness {
 async fn a_bound_delivery_run_drives_the_chain_through_the_human_gates() {
     let _serial = SERIAL.lock().await;
     let h = fixture().await;
+    h.stub.set_workspace_revision(12);
     let run = h
         .start_run(delivery_definition(Some(delivery_grants())))
         .await;
@@ -934,8 +1042,8 @@ async fn a_bound_delivery_run_drives_the_chain_through_the_human_gates() {
     for job in &jobs {
         assert_eq!(
             job["input"]["source"],
-            json!({"kind": "workspace", "id": "ws-1"}),
-            "{job}"
+            json!({"kind": "workspace", "id": "ws-1", "revision": 12}),
+            "both jobs pin the workspace revision the create answered: {job}"
         );
     }
     let github = h.stub.calls_to("/api/github");
@@ -1066,7 +1174,7 @@ async fn pending_github_checks_are_retryable_and_the_run_resumes_without_duplica
         .await;
 
     for _ in 0..2 {
-        h.expect_retry(run, "are still running").await;
+        h.expect_deferred(run, "are still running").await;
         assert_eq!(h.development_steps().await, ["branch", "pull_request"]);
         let steps = h.steps(run).await;
         assert_eq!(steps.len(), 9, "the CI record is the open step");
@@ -1088,7 +1196,7 @@ async fn pending_github_checks_are_retryable_and_the_run_resumes_without_duplica
     // GitHub merged the pull request but its list does not show it yet: nothing is recorded, and
     // the next dispatch records the merge without merging again.
     h.stub.github(|github| github.merge_unlisted = true);
-    h.expect_retry(run, "as merged yet").await;
+    h.expect_deferred(run, "as merged yet").await;
     assert_eq!(
         h.development_steps().await,
         ["branch", "pull_request", "ci"]
@@ -1272,7 +1380,7 @@ async fn a_missing_required_check_fails_the_run_after_one_more_look() {
         .start_run(delivery_definition(Some(delivery_grants())))
         .await;
 
-    h.expect_retry(run, "GitHub has no run yet").await;
+    h.expect_deferred(run, "GitHub has no run yet").await;
     h.expect_ci_failure(run, "delivery_ci_missing").await;
 }
 
@@ -1294,7 +1402,7 @@ async fn checks_of_another_sha_never_prove_the_pull_request_head() {
     let run = h
         .start_run(delivery_definition(Some(delivery_grants())))
         .await;
-    h.expect_retry(run, "GitHub has no run yet").await;
+    h.expect_deferred(run, "GitHub has no run yet").await;
     h.expect_ci_failure(run, "delivery_ci_stale").await;
 
     // The head moved while its checks ran.
@@ -1304,7 +1412,7 @@ async fn checks_of_another_sha_never_prove_the_pull_request_head() {
     let run = h
         .start_run(delivery_definition(Some(delivery_grants())))
         .await;
-    h.expect_retry(run, "are still running").await;
+    h.expect_deferred(run, "are still running").await;
     h.stub
         .set_checks(HEAD_SHA, vec![required("completed", Some("success"))]);
     h.stub
@@ -1347,7 +1455,7 @@ async fn a_repository_whose_ci_cannot_be_verified_is_refused_before_any_call() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_poll_while_the_coding_job_is_still_running_is_retryable() {
+async fn a_poll_while_the_coding_job_is_still_running_is_deferred() {
     let _serial = SERIAL.lock().await;
     let h = fixture().await;
     h.stub.push_implement_poll("running");
@@ -1359,14 +1467,19 @@ async fn a_poll_while_the_coding_job_is_still_running_is_retryable() {
         .execute(run)
         .await
         .expect_err("a running coding job is not a terminal outcome");
-    assert!(failure.retryable, "{}", failure.detail);
+    assert!(failure.deferred, "{}", failure.detail);
+    assert!(
+        !failure.retryable,
+        "a still-moving poll spends no attempt: {}",
+        failure.detail
+    );
     assert!(
         failure.detail.contains("still running"),
         "{}",
         failure.detail
     );
     let (status, _) = h.run_row(run).await;
-    assert_eq!(status, "running", "the run stays running for the retry");
+    assert_eq!(status, "running", "the run stays running for the deferral");
     let steps = h.steps(run).await;
     assert_eq!(steps.len(), 3, "the implement poll step is the open one");
     assert_eq!(steps[2].1, "coding_jobs.get");
@@ -1386,6 +1499,150 @@ async fn a_poll_while_the_coding_job_is_still_running_is_retryable() {
         3,
         "the implement job polled twice, the test job once"
     );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_poll_that_answers_running_more_than_five_times_still_succeeds() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    // More "running" answers than the run.execute job's five-attempt budget: each one is a
+    // deferred continuation, so no attempt is spent and the run still reaches its gate.
+    for _ in 0..7 {
+        h.stub.push_implement_poll("running");
+    }
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+
+    for poll in 1..=7 {
+        let failure = h
+            .execute(run)
+            .await
+            .expect_err("a running coding job defers");
+        assert!(failure.deferred, "poll {poll}: {}", failure.detail);
+        assert!(!failure.retryable, "poll {poll}: {}", failure.detail);
+        assert!(
+            failure.detail.contains("still running"),
+            "poll {poll}: {}",
+            failure.detail
+        );
+        assert_eq!(
+            h.run_row(run).await.0,
+            "running",
+            "poll {poll}: the run stays running"
+        );
+    }
+    h.execute(run).await.expect("run.execute");
+    assert_eq!(
+        h.run_row(run).await.0,
+        "waiting_approval",
+        "seven deferred polls spent no attempt and the run reached the review gate"
+    );
+    assert_eq!(
+        h.stub.calls_to("/api/jobs").len(),
+        2,
+        "no job was re-created"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_overall_deadline_measures_active_waiting_not_gate_parked_time() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    for _ in 0..3 {
+        h.stub.push_implement_poll("running");
+    }
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+
+    // First dispatch: the run starts and defers on the still-running implement job.
+    h.expect_deferred(run, "still running").await;
+
+    // The run row's start is 7 h old, but its step is recent activity: the deadline restarts
+    // from the latest activity and the run is not failed.
+    sqlx::query(
+        "UPDATE run
+            SET started_at = now() - interval '7 hours',
+                created_at = now() - interval '7 hours'
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(h.seeded.tenant_id)
+    .bind(run)
+    .execute(&h.pg.super_pool)
+    .await
+    .expect("backdate the run's start");
+    h.expect_deferred(run, "still running").await;
+
+    // Every step is 7 h old too, but a gate row was just touched (a gate decision restarts the
+    // window): the run is still not failed.
+    sqlx::query(
+        "UPDATE run_step
+            SET created_at = now() - interval '7 hours',
+                updated_at = now() - interval '7 hours',
+                started_at = now() - interval '7 hours'
+          WHERE tenant_id = $1 AND run_id = $2",
+    )
+    .bind(h.seeded.tenant_id)
+    .bind(run)
+    .execute(&h.pg.super_pool)
+    .await
+    .expect("backdate the run's steps");
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, run_id, gate, kind, status)
+         VALUES ($1, $2, 'development_projects.review', 'development', 'pending')",
+    )
+    .bind(h.seeded.tenant_id)
+    .bind(run)
+    .execute(&h.pg.super_pool)
+    .await
+    .expect("a recent gate row");
+    h.expect_deferred(run, "still running").await;
+
+    // Now the gate row and the steps (touched by the dispatch just run) are 7 h old as well: no
+    // activity for longer than the deadline.
+    sqlx::query(
+        "UPDATE approval
+            SET created_at = now() - interval '7 hours',
+                updated_at = now() - interval '7 hours'
+          WHERE tenant_id = $1 AND run_id = $2",
+    )
+    .bind(h.seeded.tenant_id)
+    .bind(run)
+    .execute(&h.pg.super_pool)
+    .await
+    .expect("backdate the run's gates");
+    sqlx::query(
+        "UPDATE run_step
+            SET created_at = now() - interval '7 hours',
+                updated_at = now() - interval '7 hours',
+                started_at = now() - interval '7 hours'
+          WHERE tenant_id = $1 AND run_id = $2",
+    )
+    .bind(h.seeded.tenant_id)
+    .bind(run)
+    .execute(&h.pg.super_pool)
+    .await
+    .expect("backdate the run's steps again");
+
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(
+        (status.as_str(), class.as_deref()),
+        ("failed", Some("delivery_deadline_exceeded"))
+    );
+    let message = h.run_message(run).await.expect("the deadline detail");
+    assert!(
+        message.contains("deadline"),
+        "the detail names the deadline: {message}"
+    );
+    let steps = h.steps(run).await;
+    assert_eq!(
+        steps.len(),
+        3,
+        "the deadline fails the run, not the poll step"
+    );
+    assert_eq!(steps[2].2, "running", "the poll step is left running");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1488,4 +1745,213 @@ async fn a_rejected_review_gate_cancels_the_delivery_run() {
         .expect("the reviewer rejects the review gate");
     let (status, _) = h.run_row(run).await;
     assert_eq!(status, "cancelled", "a rejection cancels the run");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_test_job_that_executed_zero_tests_fails_the_run() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    // The coding test job answers succeeded, but its result reports zero executed tests.
+    h.stub.set_test_reports(vec![json!({
+        "check": "cargo test",
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "skipped": 0,
+    })]);
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(
+        (status.as_str(), class.as_deref()),
+        ("failed", Some("delivery_test_failed"))
+    );
+    let steps = h.steps(run).await;
+    assert_eq!(steps.len(), 5, "the chain stops at the test poll");
+    assert_eq!(steps[4].0, 5, "STEP_TEST_POLL");
+    assert_eq!(steps[4].1, "coding_jobs.get");
+    assert_eq!(steps[4].2, "failed", "the test poll is the failing step");
+    assert!(
+        h.stub.calls_to("/api/github").is_empty(),
+        "no pull request is opened and nothing is merged"
+    );
+    assert!(
+        h.gate_approval(run, "development_projects.review")
+            .await
+            .is_none(),
+        "no gate opens after a zero-test job"
+    );
+    assert!(
+        h.development_steps().await.is_empty(),
+        "no branch, pull request or CI record is written"
+    );
+    let message = h.run_message(run).await.expect("the zero-tests detail");
+    assert!(
+        message.contains("0 tests"),
+        "the detail names the executed count: {message}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_check_that_turns_red_or_moves_after_the_gate_blocks_the_merge() {
+    let _serial = SERIAL.lock().await;
+    // Green at gate time, red at merge time: the merge re-reads CI at the head and refuses.
+    let h = fixture().await;
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+    h.execute(run).await.expect("run.execute");
+    assert_eq!(h.run_row(run).await.0, "waiting_approval");
+    h.approve(run, "development_projects.review").await;
+    h.execute(run).await.expect("run.execute");
+    assert_eq!(h.run_row(run).await.0, "waiting_approval");
+
+    h.stub
+        .set_checks(HEAD_SHA, vec![required("completed", Some("failure"))]);
+    h.approve(run, "development_projects.merge_gate").await;
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(
+        (status.as_str(), class.as_deref()),
+        ("failed", Some("delivery_ci_red"))
+    );
+    assert_eq!(
+        h.stub.github_ops("pulls_merge"),
+        0,
+        "a check that turned red after the gate never merges"
+    );
+    let steps = h.steps(run).await;
+    assert_eq!(steps.len(), 11, "the merge step never starts");
+    assert_eq!(
+        h.development_steps().await,
+        ["branch", "pull_request", "ci"],
+        "no merge is recorded"
+    );
+
+    // A head that moved after the gates were approved must not merge either.
+    let h = fixture().await;
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+    h.execute(run).await.expect("run.execute");
+    h.approve(run, "development_projects.review").await;
+    h.execute(run).await.expect("run.execute");
+    assert_eq!(h.run_row(run).await.0, "waiting_approval");
+    h.stub
+        .github(|github| github.head_sha = OTHER_SHA.to_owned());
+    h.approve(run, "development_projects.merge_gate").await;
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(
+        (status.as_str(), class.as_deref()),
+        ("failed", Some("delivery_ci_stale"))
+    );
+    assert_eq!(
+        h.stub.github_ops("pulls_merge"),
+        0,
+        "a head that moved after the gate never merges"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pull_request_create_conflict_adopts_the_open_pull_request() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    let lane = format!("wp/{}-1d8b9fcb-delivery", h.project_key);
+    let base = format!("project/{}", h.project_key);
+    // GitHub already lists an open pull request for the same head and base.
+    h.stub.github(|github| {
+        github.existing_pull = Some(json!({
+            "id": 4200,
+            "number": 42,
+            "title": "existing",
+            "body": "existing body",
+            "state": "open",
+            "head": {"ref": lane, "sha": HEAD_SHA},
+            "base": {"ref": base},
+            "merged_at": null,
+            "merge_commit_sha": null,
+            "html_url": "https://github.com/nonagenticai/conveyor/pull/42",
+        }));
+    });
+    h.stub.set_pulls_create_conflict();
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(status, "waiting_approval", "error_class: {class:?}");
+    let steps = h.steps(run).await;
+    assert_eq!(steps[5].1, "github.pulls_create");
+    assert_eq!(steps[5].2, "succeeded", "the open pull request was adopted");
+    assert_eq!(steps[5].3["number"], json!(42));
+    assert_eq!(steps[5].3["adopted"], json!(true));
+    assert_eq!(steps[5].3["head"]["sha"], json!(HEAD_SHA));
+    assert_eq!(
+        h.stub.github_ops("pulls_create"),
+        1,
+        "the conflict is adopted, not retried"
+    );
+    let pull = h.evidence("pull_request").await;
+    assert_eq!(pull["github_fact"]["number"], json!(42), "{pull}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn gates_are_bound_to_the_head_sha_they_judge() {
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+
+    // First dispatch parks at the review gate.
+    h.execute(run).await.expect("run.execute");
+    assert_eq!(h.run_row(run).await.0, "waiting_approval");
+    let (old_id, old_status) = h
+        .gate_approval(run, "development_projects.review")
+        .await
+        .expect("a pending review gate");
+    assert_eq!(old_status, "pending");
+
+    // The gate's recorded head is another commit: its approval must never count for this head.
+    h.set_gate_head_sha(&old_id, OTHER_SHA).await;
+    h.decide(h.reviewer, &old_id, "approve")
+        .await
+        .expect("the reviewer approves the other-head gate");
+
+    // The run re-parks on a NEW review gate for the current head instead of proceeding, and
+    // the old approved gate for another head does not block it as a conflict.
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(status, "waiting_approval", "error_class: {class:?}");
+    let (new_id, new_status) = h
+        .gate_approval(run, "development_projects.review")
+        .await
+        .expect("a new pending review gate");
+    assert_eq!(new_status, "pending");
+    assert_ne!(
+        new_id, old_id,
+        "a gate for another head is never this head's approval"
+    );
+    assert!(
+        h.gate_approval(run, "development_projects.merge_gate")
+            .await
+            .is_none(),
+        "the chain does not advance past the review gate on an approval for another head"
+    );
+
+    // Approving the gate for the current head does advance the chain to the merge gate.
+    h.approve(run, "development_projects.review").await;
+    h.execute(run).await.expect("run.execute");
+    assert_eq!(h.run_row(run).await.0, "waiting_approval");
+    assert!(
+        h.gate_approval(run, "development_projects.merge_gate")
+            .await
+            .is_some(),
+        "the review approval for the current head advances the chain"
+    );
 }
