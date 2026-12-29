@@ -13,11 +13,13 @@
 //! service action refuses them as `unknown_service`. Nothing is stored under an alias and no
 //! response ever carries a token.
 
+pub mod attribution;
 pub mod destination;
 pub mod gateway;
 pub mod probe;
 pub mod registry;
 pub mod service;
+pub mod slot_sync_replay;
 
 use std::collections::BTreeMap;
 

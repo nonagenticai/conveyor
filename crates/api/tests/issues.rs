@@ -14,7 +14,7 @@ use axum::response::IntoResponse;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde_json::{Value, json};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -1284,9 +1284,9 @@ async fn truncated_refresh_refuses_instead_of_serving_a_short_map() {
     );
 }
 
-/// A slow GitHub refresh holds the single refresh slot without blocking any other reader: a
-/// concurrent public reader answers from the committed file immediately instead of waiting on
-/// the GitHub sweep.
+/// A slow GitHub refresh holds the single refresh slot without blocking any reader: the first
+/// cold reader is answered from the committed file immediately, the refresh runs in the
+/// background, and a concurrent reader also gets the committed file without fanning out.
 // @verify=REGLOCK.1 — a slow refresh does not block a concurrent reader.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_slow_refresh_does_not_block_a_concurrent_reader() {
@@ -1303,14 +1303,23 @@ async fn a_slow_refresh_does_not_block_a_concurrent_reader() {
     ))
     .await;
 
-    let started = stub.started.notified();
-    let first = tokio::spawn({
-        let url = format!("{}/design/data/issues.json", running.base());
-        async move { reqwest::Client::new().get(url).send().await }
-    });
-    tokio::time::timeout(Duration::from_secs(10), started)
+    let first = tokio::time::timeout(
+        Duration::from_secs(5),
+        anonymous_get(&running, "/design/data/issues.json"),
+    )
+    .await
+    .expect("the cold reader is not blocked by the slow refresh");
+    assert_eq!(first.status(), 200);
+    let first_body: Value = first.json().await.expect("json");
+    assert_eq!(
+        first_body["source"], "file",
+        "the cold reader gets the committed file"
+    );
+    assert_eq!(first_body["stale"], true);
+
+    tokio::time::timeout(Duration::from_secs(10), stub.started.notified())
         .await
-        .expect("the slow refresh reaches GitHub");
+        .expect("the background refresh reaches GitHub");
     assert_eq!(
         stub.hits.load(Ordering::SeqCst),
         1,
@@ -1337,15 +1346,23 @@ async fn a_slow_refresh_does_not_block_a_concurrent_reader() {
     );
 
     stub.release.notify_one();
-    let first_response = tokio::time::timeout(Duration::from_secs(10), first)
-        .await
-        .expect("the in-flight refresh completes")
-        .expect("the owner task finishes")
-        .expect("the owner request succeeds");
-    assert_eq!(first_response.status(), 200);
-    let first_body: Value = first_response.json().await.expect("json");
-    assert_eq!(first_body["source"], "github");
-    assert_eq!(first_body["stale"], false);
+    let refreshed = tokio::time::timeout(Duration::from_secs(10), async {
+        loop {
+            let body: Value = anonymous_get(&running, "/design/data/issues.json")
+                .await
+                .json()
+                .await
+                .expect("json");
+            if body["source"] == "github" {
+                break body;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("the background refresh stores the fresh snapshot");
+    assert_eq!(refreshed["stale"], false);
+    assert_eq!(refreshed["issues"][0]["number"], 1);
 
     let _ = std::fs::remove_dir_all(&web_root);
 }
@@ -1369,14 +1386,18 @@ async fn concurrent_readers_do_not_fan_out_to_github_while_a_refresh_is_in_fligh
     ))
     .await;
 
-    let started = stub.started.notified();
-    let first = tokio::spawn({
-        let url = format!("{}/design/data/issues.json", running.base());
-        async move { reqwest::Client::new().get(url).send().await }
-    });
-    tokio::time::timeout(Duration::from_secs(10), started)
+    let first = tokio::time::timeout(
+        Duration::from_secs(5),
+        anonymous_get(&running, "/design/data/issues.json"),
+    )
+    .await
+    .expect("the cold reader answers from the committed file");
+    assert_eq!(first.status(), 200);
+    let first_body: Value = first.json().await.expect("json");
+    assert_eq!(first_body["source"], "file");
+    tokio::time::timeout(Duration::from_secs(10), stub.started.notified())
         .await
-        .expect("the slow refresh reaches GitHub");
+        .expect("the background refresh reaches GitHub");
 
     let base_url = running.base();
     let readers: Vec<_> = (0..3)
@@ -1411,7 +1432,7 @@ async fn concurrent_readers_do_not_fan_out_to_github_while_a_refresh_is_in_fligh
         "concurrent readers add no GitHub requests while a refresh is in flight"
     );
 
-    first.abort();
+    stub.release.notify_one();
     let _ = std::fs::remove_dir_all(&web_root);
 }
 
@@ -1620,6 +1641,347 @@ async fn open_pulls_carry_merge_state() {
         public["issues"][0].get("prs").is_some(),
         "the public rows still carry their PR identity for the tree"
     );
+}
+
+/// A cold in-memory cache with the committed registry serves the file immediately (`source:
+/// "file"`, `stale: true`, `age_seconds` from the file mtime) while the GitHub refresh runs in
+/// the background; the next read after the refresh gets the live snapshot.
+// @verify=IRSWEEP.5 — an empty cache serves the committed file fast while the refresh is in flight.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cold_signed_in_cache_serves_the_committed_file_while_the_refresh_runs() {
+    let pg = support::Pg::fresh().await;
+    seeded_tenant(&pg).await;
+    let web_root =
+        std::env::temp_dir().join(format!("conveyor-cold-file-{}", uuid::Uuid::new_v4()));
+    write_committed_registry(&web_root, 7, "from the committed file");
+    let file = std::fs::File::options()
+        .write(true)
+        .open(web_root.join("design/data/issues.json"))
+        .expect("open the committed registry");
+    file.set_modified(std::time::SystemTime::now() - Duration::from_secs(120))
+        .expect("age the committed registry");
+    drop(file);
+    let (base, stub) = start_slow_stub(json!([issue(1, "from github", "open")])).await;
+    let running = support::Running::start_with_config(config(
+        &pg,
+        Some("read-token"),
+        Some(&base),
+        web_root.to_str(),
+    ))
+    .await;
+
+    let response = tokio::time::timeout(
+        Duration::from_secs(2),
+        signed_in_get(&running, "/api/issues"),
+    )
+    .await
+    .expect("the cold request does not wait for the slow GitHub sweep");
+    assert_eq!(
+        response.status(),
+        200,
+        "a cold cache with committed data never 502s"
+    );
+    let body: Value = response.json().await.expect("json");
+    assert_eq!(body["source"], "file");
+    assert_eq!(body["stale"], true);
+    assert_eq!(body["provenance"]["source"], "committed-file");
+    assert!(
+        body["age_seconds"].as_u64().expect("age") >= 120,
+        "the age comes from the file mtime: {body}"
+    );
+    let rows = body["issues"].as_array().expect("rows");
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0]["number"], 7);
+    assert_eq!(rows[0]["title"], "from the committed file");
+
+    // The background refresh started and hit GitHub without fanning out.
+    let hits = tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let hits = stub.hits.load(Ordering::SeqCst);
+            if hits >= 1 {
+                break hits;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .expect("the background refresh reaches GitHub");
+    assert_eq!(hits, 1, "one background sweep starts from the cold read");
+
+    stub.release.notify_one();
+    let refreshed = tokio::time::timeout(Duration::from_secs(5), async {
+        loop {
+            let body: Value = signed_in_get(&running, "/api/issues")
+                .await
+                .json()
+                .await
+                .expect("json");
+            if body["source"] == "github" {
+                break body;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("the background refresh warms the cache");
+    assert_eq!(refreshed["stale"], false);
+    assert_eq!(refreshed["issues"][0]["number"], 1);
+    let _ = std::fs::remove_dir_all(&web_root);
+}
+
+/// A paged GitHub stub that injects bounded or permanent page failures as a 200 HTML body (the
+/// non-JSON shape a proxy or GitHub error page returns, which reqwest reports as
+/// `error decoding response body`). Records per-page hit counts so the retries are observable.
+#[derive(Clone)]
+struct FaultyStub {
+    issue_pages: Arc<Vec<Value>>,
+    pull_pages: Arc<Vec<Value>>,
+    issue_last: Option<usize>,
+    failures_left: Arc<Mutex<HashMap<(String, usize), usize>>>,
+    always_fail: Arc<HashSet<(String, usize)>>,
+    hits: Arc<Mutex<HashMap<(String, usize), usize>>>,
+}
+
+impl FaultyStub {
+    fn hits_for(&self, kind: &str, page: usize) -> usize {
+        self.hits
+            .lock()
+            .expect("stub hits")
+            .get(&(kind.to_owned(), page))
+            .copied()
+            .unwrap_or(0)
+    }
+
+    fn response(&self, kind: &str, query: &HashMap<String, String>) -> axum::response::Response {
+        let page: usize = query
+            .get("page")
+            .and_then(|page| page.parse().ok())
+            .unwrap_or(1);
+        let key = (kind.to_owned(), page);
+        *self
+            .hits
+            .lock()
+            .expect("stub hits")
+            .entry(key.clone())
+            .or_insert(0) += 1;
+        if self.always_fail.contains(&key) {
+            return html_error();
+        }
+        if let Some(remaining) = self
+            .failures_left
+            .lock()
+            .expect("stub failures")
+            .get_mut(&key)
+            && *remaining > 0
+        {
+            *remaining -= 1;
+            return html_error();
+        }
+        let pages = if kind == "issues" {
+            &self.issue_pages
+        } else {
+            &self.pull_pages
+        };
+        let body = pages
+            .get(page.saturating_sub(1))
+            .cloned()
+            .unwrap_or_else(|| json!([]));
+        if kind == "issues"
+            && let Some(last) = self.issue_last
+        {
+            return with_link(body, last);
+        }
+        Json(body).into_response()
+    }
+}
+
+fn html_error() -> axum::response::Response {
+    (
+        axum::http::StatusCode::OK,
+        [(axum::http::header::CONTENT_TYPE, "text/html")],
+        "<html><body>upstream error</body></html>",
+    )
+        .into_response()
+}
+
+async fn faulty_issues(
+    State(stub): State<FaultyStub>,
+    Query(query): Query<HashMap<String, String>>,
+) -> axum::response::Response {
+    stub.response("issues", &query)
+}
+
+async fn faulty_pulls(
+    State(stub): State<FaultyStub>,
+    Query(query): Query<HashMap<String, String>>,
+) -> axum::response::Response {
+    stub.response("pulls", &query)
+}
+
+async fn faulty_graphql() -> Json<Value> {
+    Json(empty_queue())
+}
+
+async fn start_faulty_stub(
+    issue_pages: Vec<Value>,
+    pull_pages: Vec<Value>,
+    issue_last: Option<usize>,
+    failures_left: Vec<((&str, usize), usize)>,
+    always_fail: Vec<(&str, usize)>,
+) -> (String, FaultyStub) {
+    let stub = FaultyStub {
+        issue_pages: Arc::new(issue_pages),
+        pull_pages: Arc::new(pull_pages),
+        issue_last,
+        failures_left: Arc::new(Mutex::new(
+            failures_left
+                .into_iter()
+                .map(|((kind, page), count)| ((kind.to_owned(), page), count))
+                .collect(),
+        )),
+        always_fail: Arc::new(
+            always_fail
+                .into_iter()
+                .map(|(kind, page)| (kind.to_owned(), page))
+                .collect(),
+        ),
+        hits: Arc::new(Mutex::new(HashMap::new())),
+    };
+    let app = Router::new()
+        .route("/repos/nonagenticai/conveyor/issues", get(faulty_issues))
+        .route("/repos/nonagenticai/conveyor/pulls", get(faulty_pulls))
+        .route("/graphql", post(faulty_graphql))
+        .with_state(stub.clone());
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the stub");
+    let address = listener.local_addr().expect("stub address");
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (format!("http://{address}"), stub)
+}
+
+/// One page fails once with a non-JSON body; the bounded retry fetches it and the full sweep is
+/// served complete.
+// @verify=IRSWEEP.6 — a single failed page is retried and the full sweep recovers.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_page_that_fails_once_is_retried_and_the_full_sweep_recovers() {
+    let pg = support::Pg::fresh().await;
+    seeded_tenant(&pg).await;
+    let first_page: Vec<Value> = (1..=100u64)
+        .map(|number| issue(number, "first page", "closed"))
+        .collect();
+    let second_page = vec![issue(101, "the second page", "open")];
+    let (base, stub) = start_faulty_stub(
+        vec![json!(first_page), json!(second_page)],
+        vec![json!([])],
+        None,
+        vec![(("issues", 2), 1)],
+        vec![],
+    )
+    .await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
+
+    let response = signed_in_get(&running, "/api/issues").await;
+    assert_eq!(response.status(), 200, "the retried sweep completes");
+    let body: Value = response.json().await.expect("json");
+    assert_eq!(body["source"], "github");
+    assert_eq!(
+        body["partial"], false,
+        "a recovered page is not partial: {body}"
+    );
+    assert!(body.get("missing").is_none(), "{body}");
+    let rows = body["issues"].as_array().expect("rows");
+    assert_eq!(rows.len(), 101, "the retried page's row is included");
+    assert!(
+        rows.iter().any(|row| row["number"] == 101),
+        "page 2's row survived the retry"
+    );
+    assert_eq!(
+        stub.hits_for("issues", 2),
+        2,
+        "page 2 failed once and succeeded on its retry"
+    );
+    assert_eq!(stub.hits_for("issues", 1), 1);
+}
+
+/// One page keeps failing with a non-JSON body after its retries: the sweep is still usable and
+/// keeps every page it fetched (including pages after the failed one), marked partial with the
+/// gap listed.
+// @verify=IRSWEEP.7 — a permanently failing page yields a partial sweep, never a discarded one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_page_that_keeps_failing_leaves_a_usable_partial_sweep() {
+    let pg = support::Pg::fresh().await;
+    seeded_tenant(&pg).await;
+    let first_page: Vec<Value> = (1..=100u64)
+        .map(|number| issue(number, "first page", "closed"))
+        .collect();
+    let second_page: Vec<Value> = (101..=200u64)
+        .map(|number| issue(number, "missing page", "closed"))
+        .collect();
+    let third_page = vec![issue(201, "the third page", "open")];
+    let (base, stub) = start_faulty_stub(
+        vec![json!(first_page), json!(second_page), json!(third_page)],
+        vec![json!([])],
+        Some(3),
+        vec![],
+        vec![("issues", 2)],
+    )
+    .await;
+    let running =
+        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
+            .await;
+
+    let response = signed_in_get(&running, "/api/issues").await;
+    assert_eq!(
+        response.status(),
+        200,
+        "one bad page does not fail the whole sweep"
+    );
+    let body: Value = response.json().await.expect("json");
+    assert_eq!(body["source"], "github");
+    assert_eq!(body["partial"], true, "{body}");
+    let missing = body["missing"].as_array().expect("missing pages");
+    assert!(
+        missing.iter().any(|entry| {
+            entry
+                .as_str()
+                .is_some_and(|text| text.contains("issues page 2") && text.contains("non-JSON"))
+        }),
+        "the gap names the page and classifies it as a non-JSON fetch error: {body}"
+    );
+    let rows = body["issues"].as_array().expect("rows");
+    assert_eq!(
+        rows.len(),
+        101,
+        "page 1 and page 3 rows are kept; only the failed page is missing"
+    );
+    assert!(rows.iter().any(|row| row["number"] == 1));
+    assert!(
+        rows.iter().any(|row| row["number"] == 201),
+        "pages after the failed page are kept: {body}"
+    );
+    assert!(!rows.iter().any(|row| row["number"] == 101));
+    assert_eq!(
+        stub.hits_for("issues", 2),
+        3,
+        "the failed page is tried once plus two retries"
+    );
+    assert_eq!(stub.hits_for("issues", 3), 1);
+
+    let again: Value = signed_in_get(&running, "/api/issues")
+        .await
+        .json()
+        .await
+        .expect("json");
+    assert_eq!(
+        again["partial"], true,
+        "the partial snapshot is cached usable"
+    );
+    assert_eq!(again["issues"].as_array().expect("rows").len(), 101);
 }
 
 /// Write one committed registry fixture under `root/design/data/issues.json`.
