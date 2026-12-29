@@ -477,6 +477,11 @@ class ScopeCoverageTests(unittest.TestCase):
             proof_target = base / PROOF
             proof_target.parent.mkdir(parents=True)
             shutil.copyfile(ROOT / PROOF, proof_target)
+            # the manifest's --ci-evidence-pin check command invokes scripts/verify-project.py,
+            # so the scenario_files binding requires it in the fixture tree too
+            verify_target = base / "scripts" / "verify-project.py"
+            verify_target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / "scripts" / "verify-project.py", verify_target)
             receipt_target = base / "docs" / "evidence" / "rework" / KEY / "scenario-runs.json"
             receipt_target.parent.mkdir(parents=True)
             receipt_target.write_text(json.dumps(receipt), encoding="utf-8")
