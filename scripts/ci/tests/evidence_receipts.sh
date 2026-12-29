@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
-# evidence_receipts.sh — conveyor#4490: the B4 CI-evidence pins for CONTENT, M4, M8 and W1
-# and the claims ledger rebuild (close plan B4/B7; status overview §2.1 B4, B7).
+# evidence_receipts.sh — conveyor#4490: the B4 CI-evidence pins for CONTENT, M4, M8, W1, M5A,
+# M5B, M5T and M5V and the claims ledger rebuild (close plan B4/B7; status overview §2.1 B4, B7).
 #
 # One scenario per `@verify` id. Run from anywhere in the repository:
 #   bash scripts/ci/tests/evidence_receipts.sh EVPIN.1
 #   bash scripts/ci/tests/evidence_receipts.sh EVPIN.2
 #   bash scripts/ci/tests/evidence_receipts.sh          # both
 #
-# @verify=EVPIN.1 the committed pins docs/evidence/rework/{CONTENT,M4,M8,W1}/ci-evidence.json
-#               validate at the pinned snapshot merge SHA 0233ef455da561b144e34d4ec137709d4d5d0cf8
-#               for every --ci-evidence-pin check their manifests declare (17 checks: CONTENT 3,
-#               M4 1, M8 5, W1 8), and a mutated pin (another head SHA, a dropped filter) is
-#               refused by verify-project.ci_evidence_pin_problems.
+# @verify=EVPIN.1 the committed pins docs/evidence/rework/{CONTENT,M4,M8,W1,M5A,M5B,M5T,M5V}/
+#               ci-evidence.json validate at the pinned snapshot merge SHA
+#               0233ef455da561b144e34d4ec137709d4d5d0cf8 for every --ci-evidence-pin invocation
+#               their manifests declare (34 invocations), the two web-e2e spec filters
+#               (M5V.3 apps/web/e2e/studio.spec.ts, M5V.10 apps/web/e2e/studio-end-to-end.spec.ts)
+#               stay unpinned because the merge-group run has no web e2e job, and a mutated pin
+#               (another head SHA, a dropped filter) is refused by
+#               verify-project.ci_evidence_pin_problems.
 # @verify=EVPIN.2 the claims ledger's project rows for WEBSITE-PROSPECTS, CODING-DRILL and M0
 #               name their manifest's <KEY>-baseline gate check in `probe`, and
 #               verify-claims.py --check exits 0.
@@ -48,9 +51,14 @@ ROOT = pathlib.Path.cwd()
 ONLY = sys.argv[1] if len(sys.argv) > 1 else ""
 MERGE_SHA = "0233ef455da561b144e34d4ec137709d4d5d0cf8"
 RUN_ID = "52213701463"
-KEYS = ("CONTENT", "M4", "M8", "W1")
-EXPECTED_CHECKS = 17
+KEYS = ("CONTENT", "M4", "M8", "W1", "M5A", "M5B", "M5T", "M5V")
+EXPECTED_VALID = 34
+EXPECTED_UNPINNED = 2
 STALE_ROWS = ("WEBSITE-PROSPECTS", "CODING-DRILL", "M0")
+INVOCATION_RE = re.compile(
+    r"verify-project\.py --ci-evidence-pin (\S+) --check-id (\S+)((?: --filter '[^']+')+)"
+)
+FILTER_RE = re.compile(r"--filter '([^']+)'")
 FAILURES: list[str] = []
 
 
@@ -72,24 +80,22 @@ def load_verify():
     return module
 
 
-def pin_checks(key: str) -> list[tuple[str, str, list[str]]]:
-    """(check row id, --check-id, --filter targets) for every --ci-evidence-pin check."""
+def pin_invocations(key: str) -> list[tuple[str, list[str]]]:
+    """(check id, --filter targets) for every --ci-evidence-pin invocation in the manifest."""
     manifest = tomllib.loads((ROOT / "acceptance" / "programme" / f"{key}.toml").read_text())
-    rows: list[tuple[str, str, list[str]]] = []
+    rows: list[tuple[str, list[str]]] = []
     for check in manifest.get("check", []):
         command = str(check.get("command") or "")
         if "--ci-evidence-pin" not in command:
             continue
-        match = re.search(r"--check-id\s+(\S+)", command)
-        filters = re.findall(r"--filter\s+'([^']+)'", command) or re.findall(
-            r"--filter\s+(\S+)", command
-        )
-        rows.append((str(check.get("id")), match.group(1) if match else "", filters))
+        for match in INVOCATION_RE.finditer(command):
+            rows.append((match.group(2), FILTER_RE.findall(match.group(3))))
     return rows
 
 
 def scenario_evpin_1() -> None:
-    checked = 0
+    valid = 0
+    unpinned = 0
     for key in KEYS:
         pin_path = ROOT / "docs" / "evidence" / "rework" / key / "ci-evidence.json"
         if not pin_path.is_file():
@@ -112,13 +118,13 @@ def scenario_evpin_1() -> None:
         if str(pin.get("run_id")) != RUN_ID:
             fail("EVPIN.1", f"{key}: pin run_id is {pin.get('run_id')!r}, not {RUN_ID}")
             return
-        checks = pin_checks(key)
-        if not checks:
-            fail("EVPIN.1", f"{key}: manifest declares no --ci-evidence-pin check")
+        invocations = pin_invocations(key)
+        if not invocations:
+            fail("EVPIN.1", f"{key}: manifest declares no --ci-evidence-pin invocation")
             return
-        for row_id, check_id, filters in checks:
+        for check_id, filters in invocations:
             if not filters:
-                fail("EVPIN.1", f"{key} {row_id}: check command names no --filter")
+                fail("EVPIN.1", f"{key} {check_id}: invocation names no --filter")
                 return
             argv = [
                 sys.executable,
@@ -133,16 +139,33 @@ def scenario_evpin_1() -> None:
             for target in filters:
                 argv += ["--filter", target]
             proc = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
+            if any(target.endswith(".spec.ts") for target in filters):
+                # The merge-group run has no web e2e job: the pin must NOT claim the spec.
+                if proc.returncode == 0 or "does not cover the check's filter" not in (
+                    proc.stderr or ""
+                ):
+                    fail(
+                        "EVPIN.1",
+                        f"{key} {check_id}: web-e2e filter {filters} must stay unpinned "
+                        f"(exit {proc.returncode}: {(proc.stderr or proc.stdout).strip()[-200:]})",
+                    )
+                    return
+                unpinned += 1
+                continue
             if proc.returncode != 0:
                 fail(
                     "EVPIN.1",
-                    f"{key} {row_id}: verify-project --ci-evidence-pin exited {proc.returncode}: "
+                    f"{key} {check_id}: verify-project --ci-evidence-pin exited {proc.returncode}: "
                     f"{(proc.stderr or proc.stdout).strip()[-300:]}",
                 )
                 return
-            checked += 1
-    if checked != EXPECTED_CHECKS:
-        fail("EVPIN.1", f"expected {EXPECTED_CHECKS} --ci-evidence-pin checks, validated {checked}")
+            valid += 1
+    if valid != EXPECTED_VALID or unpinned != EXPECTED_UNPINNED:
+        fail(
+            "EVPIN.1",
+            f"expected {EXPECTED_VALID} validated and {EXPECTED_UNPINNED} web-e2e-unpinned "
+            f"invocations, got {valid} and {unpinned}",
+        )
         return
     # Negative arms: a pin at another head and a pin that dropped a filter are refused.
     verify = load_verify()
@@ -181,8 +204,9 @@ def scenario_evpin_1() -> None:
         return
     ok(
         "EVPIN.1",
-        f"the {checked} --ci-evidence-pin checks of CONTENT, M4, M8 and W1 validate their pins "
-        f"at the merge SHA {MERGE_SHA[:12]}; a pin at another head or missing a filter is refused",
+        f"{valid} --ci-evidence-pin invocations of CONTENT, M4, M8, W1, M5A, M5B, M5T and M5V "
+        f"validate their pins at the merge SHA {MERGE_SHA[:12]}; {unpinned} web-e2e spec "
+        "filters stay unpinned; a pin at another head or missing a filter is refused",
     )
 
 
