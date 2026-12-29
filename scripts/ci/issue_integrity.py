@@ -110,6 +110,7 @@ LIVE_PROOF_SINCE = dt.date(2026, 12, 28)
 # What delivers something: a legacy unit, and a work package's anchor (ADR 0043).
 DELIVERY_LABELS = {"unit", "work-package"}
 # A duplicate and a decision deliver nothing; every other class says that something was delivered.
+PULL_FIELDS = "number,title,body,state,mergedAt,mergeCommit,headRefName,baseRefName"
 NOTHING_TO_PROVE = {"duplicate", "decision"}
 
 CLOSURE_MARKER = "<!-- issue-integrity:closure -->"
@@ -262,6 +263,7 @@ def normalise_pull(node: dict) -> dict:
         "merged_at": node.get("mergedAt") or node.get("merged_at") or "",
         "merge_commit": merge_commit or "",
         "head_ref": node.get("headRefName") or node.get("head_ref") or "",
+        "base_ref": node.get("baseRefName") or node.get("base_ref") or "",
     }
 
 
@@ -1374,7 +1376,7 @@ query($owner:String!,$name:String!,$after:String){
         number title stateReason createdAt closedAt body
         labels(first:50){nodes{name}}
         milestone{title}
-        closedByPullRequestsReferences(first:10){nodes{number state merged mergedAt mergeCommit{oid}}}
+        closedByPullRequestsReferences(first:10){nodes{number state merged mergedAt mergeCommit{oid} baseRefName}}
         comments(last:100){nodes{body createdAt}}
       }
     }
@@ -1387,7 +1389,7 @@ query($owner:String!,$name:String!,$after:String){
   repository(owner:$owner,name:$name){
     pullRequests(baseRefName:"main",states:[MERGED],first:100,after:$after){
       pageInfo{hasNextPage endCursor}
-      nodes{number title mergedAt mergeCommit{oid} body headRefName state}
+      nodes{number title mergedAt mergeCommit{oid} body headRefName baseRefName state}
     }
   }
 }
@@ -1400,7 +1402,7 @@ query($owner:String!,$name:String!,$number:Int!){
       number title state stateReason createdAt closedAt body
       labels(first:50){nodes{name}}
       milestone{title}
-      closedByPullRequestsReferences(first:10){nodes{number state merged mergedAt mergeCommit{oid}}}
+      closedByPullRequestsReferences(first:10){nodes{number state merged mergedAt mergeCommit{oid} baseRefName}}
       comments(last:100){nodes{body createdAt}}
     }
   }
@@ -1466,7 +1468,7 @@ def fetch_closing_prs_for_issue_live(repo: str, issue: dict) -> list[dict]:
             "--limit",
             "30",
             "--json",
-            "number,title,body,state,mergedAt,mergeCommit",
+            PULL_FIELDS,
         ]
     )
     return [normalise_pull(node) for node in raw if isinstance(node, dict)]
@@ -1517,9 +1519,9 @@ def records_for_repo(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
 # --------------------------------------------------------------------------- live proof
 
 
-def closing_merge_commits(issue: dict, pulls: list[dict]) -> dict[int, str]:
-    """`{PR number: merge commit}` of the merged PRs that close this issue; an unknown commit is ""."""
-    found: dict[int, str] = {}
+def closing_pulls(issue: dict, pulls: list[dict]) -> list[dict]:
+    """The merged PRs that close this issue, each once, with every field one of the sources knows."""
+    found: dict[int, dict] = {}
     refs = [normalise_pull(ref) for ref in issue["closing_refs"] if isinstance(ref, dict)]
     closers = [
         pull for pull in pulls
@@ -1527,8 +1529,42 @@ def closing_merge_commits(issue: dict, pulls: list[dict]) -> dict[int, str]:
     ]
     for pull in refs + closers:
         if _is_merged_pr(pull):
-            found[pull["number"]] = found.get(pull["number"]) or pull["merge_commit"]
-    return found
+            known = {key: value for key, value in found.get(pull["number"], {}).items() if value}
+            found[pull["number"]] = {**pull, **known}
+    return [found[number] for number in sorted(found)]
+
+
+def fetch_rollups_live(repo: str, head: str) -> list[dict]:
+    """The merged PRs that carried the branch `head` further up."""
+    raw = _gh_json(["pr", "list", "--repo", repo, "--state", "merged", "--head", head,
+                    "--limit", "50", "--json", PULL_FIELDS])
+    return [normalise_pull(node) for node in raw if isinstance(node, dict)]
+
+
+def on_main(
+    repo: str, pull: dict, rollups: Callable[[str, str], list[dict]]
+) -> tuple[dict | None, str]:
+    """(the PR that brought this one to main, "") or (None, why there is none).
+
+    ADR 0044: a work package is squashed into `project/<KEY>`, that into `tranche/<n>-<slug>`, that
+    into main. Its own merge commit never reaches main, so the roll-up's commit is what is deployed.
+    """
+    seen: set[str] = set()
+    current = pull
+    while current["base_ref"] != "main":
+        base = current["base_ref"]
+        if not base:
+            return None, f"the base branch of PR #{current['number']} could not be read"
+        later = [
+            row for row in ([] if base in seen else rollups(repo, base))
+            if row["merged_at"] and row["merged_at"] >= current["merged_at"]
+        ]
+        if not later:
+            return None, f"not on main yet: PR #{current['number']} was merged into {base}"
+        seen.add(base)
+        # The first roll-up after this merge is the one that carried it.
+        current = min(later, key=lambda row: row["merged_at"])
+    return current, ""
 
 
 def named_pulls(issue: dict, reasons: list[str]) -> list[int]:
@@ -1541,7 +1577,7 @@ def fetch_pull_live(repo: str, number: int) -> dict | None:
     """One pull request, or None when GitHub has none by that number (an issue) or does not answer."""
     done = subprocess.run(
         ["gh", "pr", "view", str(number), "--repo", repo, "--json",
-         "number,title,body,state,mergedAt,mergeCommit"],
+         PULL_FIELDS],
         capture_output=True, text=True, check=False,
     )
     if done.returncode != 0:
@@ -1557,6 +1593,7 @@ def live_proof_refusal(
     superseded: Any = None,
     prove: Callable[[str, str], tuple[bool, str]] = walk_live.live_proof,
     read_pull: Callable[[str, int], dict | None] = fetch_pull_live,
+    rollups: Callable[[str, str], list[dict]] = fetch_rollups_live,
 ) -> str | None:
     """Why a closed `unit` or `work-package` issue is not done yet, or None. Unknown is not proven.
 
@@ -1579,20 +1616,30 @@ def live_proof_refusal(
     if result["class"] in NOTHING_TO_PROVE:
         return None
     if result["class"] == "merged_pr":
-        commits = closing_merge_commits(issue, pulls)
+        delivered = closing_pulls(issue, pulls)
     else:
         # The work was done elsewhere: then that is what has to be live.
         named = [read_pull(repo, number) for number in named_pulls(issue, result["reasons"])]
-        commits = {pull["number"]: pull["merge_commit"] for pull in named if pull and pull["state"] == "MERGED"}
-        if not commits:
+        delivered = [pull for pull in named if pull and pull["state"] == "MERGED"]
+        if not delivered:
             return (f"not proven live: the closure is recorded as `{result['class']}`, but names no merged "
                     f"PR that could be read: {result['reasons'][0]}")
-    if not commits:
-        return "not proven live: the merge commit of its closing PR could not be read"
-    for number, commit in sorted(commits.items()):
-        proven, reason = prove(repo, commit)
+    if not delivered:
+        return "not proven live: its closing PR could not be read"
+    # A PR that also reached main on its own needs no roll-up: only what is on main can be deployed.
+    direct = [pull for pull in delivered if pull["base_ref"] == "main"]
+    for pull in direct or delivered:
+        carrier, why = on_main(repo, pull, rollups)
+        if carrier is None:
+            return f"not proven live: {why}"
+        name = f"PR #{pull['number']}"
+        if carrier is not pull:
+            name += f" (on main with PR #{carrier['number']})"
+        if not carrier["merge_commit"]:
+            return f"not proven live: the merge commit of {name} could not be read"
+        proven, reason = prove(repo, carrier["merge_commit"])
         if not proven:
-            return f"not proven live: PR #{number}: {reason}"
+            return f"not proven live: {name}: {reason}"
     return None
 
 

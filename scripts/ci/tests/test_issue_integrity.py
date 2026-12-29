@@ -800,7 +800,7 @@ def test_live_proof() -> None:
     """A unit whose merge is not proven live is not done; the check says so and writes nothing."""
     merge = "c" * 40
     ref = {"number": 200, "state": "MERGED", "merged": True, "mergedAt": "2026-12-29T00:00:00Z",
-           "mergeCommit": {"oid": merge}}
+           "mergeCommit": {"oid": merge}, "baseRefName": "main"}
     delivered = {"closedAt": "2026-12-29T00:00:00Z", "closedByPullRequestsReferences": [ref]}
     asked: list[str] = []
 
@@ -825,7 +825,7 @@ def test_live_proof() -> None:
           "an unknown merge commit is not proven")
     asked.clear()
     by_body = [{"number": 201, "body": "Closes #9", "state": "MERGED", "mergedAt": "2026-12-29T00:00:00Z",
-                "mergeCommit": {"oid": "d" * 40}}]
+                "mergeCommit": {"oid": "d" * 40}, "baseRefName": "main"}]
     check(refusal(False, by_body, closedByPullRequestsReferences=[]) is not None and asked == ["d" * 40],
           "a PR that closes the issue only in its body is judged by its merge commit")
     check(refusal(False, closedAt="2026-12-21T00:00:00Z") is None, "a closure before the owner's decision is exempt")
@@ -844,7 +844,8 @@ def test_live_proof() -> None:
           "an issue that delivers nothing, and a rollup, have nothing to prove")
 
     # Evidence other than a closing PR: the PR it names is proven, or the issue is not done.
-    others = {77: ii.normalise_pull({"number": 77, "state": "MERGED", "mergeCommit": {"oid": "e" * 40}}),
+    others = {77: ii.normalise_pull({"number": 77, "state": "MERGED", "mergeCommit": {"oid": "e" * 40},
+                                  "baseRefName": "main"}),
               78: ii.normalise_pull({"number": 78, "state": "OPEN"})}
 
     def elsewhere(answer: bool, comment: str, adopted: dict | None = None, superseded: dict | None = None,
@@ -872,6 +873,37 @@ def test_live_proof() -> None:
         check(text is not None and "names no merged PR" in text, f"evidence that names {label} is not proven: {text}")
     check(elsewhere(False, "Duplicate of #79") is None and elsewhere(False, "decision: #79") is None,
           "a duplicate and a decision deliver nothing")
+
+    # ADR 0044: a work package is squashed into project/<KEY>; only the roll-up's commit reaches main.
+    def pr(number: int, base: str, head: str, day: int, oid: str) -> dict:
+        return {"number": number, "state": "MERGED", "merged": True, "mergeCommit": {"oid": oid * 40},
+                "mergedAt": f"2026-12-{day}T00:00:00Z", "baseRefName": base, "headRefName": head}
+
+    work = pr(300, "project/T0", "wp/T0-1", 28, "1")
+    up = [pr(299, "tranche/0-x", "project/T0", 27, "8"), pr(301, "tranche/0-x", "project/T0", 29, "2"),
+          pr(310, "tranche/0-x", "project/T0", 30, "9"), pr(302, "main", "tranche/0-x", 30, "3")]
+
+    def rolled(answer: bool, refs: list[dict], merged: list[dict]) -> str | None:
+        asked.clear()
+        subject = ii.normalise_issue(issue(9, **{**delivered, "closedByPullRequestsReferences": refs}))
+        return ii.live_proof_refusal(
+            "o/r", subject, [], prove=prove(answer),
+            rollups=lambda _repo, head: [ii.normalise_pull(row) for row in merged if row["headRefName"] == head])
+
+    check(rolled(True, [work], up) is None and asked == ["3" * 40],
+          f"a work package is judged by the roll-up commit on main: {asked}")
+    text = rolled(False, [work], up)
+    check(text is not None and "PR #300 (on main with PR #302)" in text, f"the refusal names both PRs: {text}")
+    for merged, where in (([], "project/T0"), (up[:3], "tranche/0-x")):
+        text = rolled(True, [work], merged)
+        check(text is not None and "not on main yet" in text and where in text and not asked,
+              f"without the roll-up it is not on main yet, and the branch is named: {text}")
+    check("not on main yet" in (rolled(True, [work], up[:1]) or ""),
+          "a roll-up from before the merge did not carry it")
+    check(rolled(True, [work, ref], []) is None and asked == [merge],
+          "an issue closed by a project PR and by a PR on main (#4276) is judged by the one on main")
+    check("base branch" in (rolled(True, [{**work, "baseRefName": None}], up) or ""),
+          "an unknown base branch is not proven")
 
     with tempfile.TemporaryDirectory() as tmp_name:
         tmp = Path(tmp_name)
