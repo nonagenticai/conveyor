@@ -19,7 +19,8 @@
 #               passes with --merge-sha and refuses the pin against another SHA. Its live-log
 #               matcher maps a `.rs` file filter and a directory filter to nextest module paths
 #               (`studio_media.rs` → `studio_media::…`), keeps a `::` node filter exact, and
-#               never accepts an unrelated `ok:` line or a nested module.
+#               never accepts an unrelated `ok:` line or a nested module. A log longer than
+#               the recorded limit keeps the line that proves each filter.
 # @verify=B4.2 a run at another commit, a failed conclusion, a missing passed filter, a
 #               non-zero exit, a missing tree target or missing source file is refused
 #               (exit 1) and writes no pin.
@@ -430,6 +431,25 @@ def scenario_b41() -> None:
         )
         if refused:
             fail(f"B4.1 the nextest matcher accepted unproven filters: {refused!r}")
+        # A log longer than the recorded limit still records the line that proves each filter.
+        proof = (
+            "checks-shard (1)\tnextest\t2026-12-28T03:26:29Z         PASS [   0.1s] ( 1/2) "
+            "conveyor-actions::integration b4_fixture::fixture_test_passes"
+        )
+        long_log = proof + "\n" + "teardown line\n" * 20_000
+        long_pin, long_problems = pin_mod.build_pin(
+            project=KEY, check_id="", merge_sha=MERGE_SHA, filters=[FILTER],
+            run=run_document(stdout=long_log), tree_root=base, source_files=[SOURCE_REL],
+            ran_at="",
+        )
+        if long_problems or long_pin is None:
+            fail(f"B4.1 a long log was refused: {long_problems!r}")
+        if len(long_pin["stdout"]) > pin_mod.MAX_STDOUT_CHARS:
+            fail(f"B4.1 the recorded output is {len(long_pin['stdout'])} characters long")
+        if pin_mod.passed_filters(long_pin["stdout"], [FILTER], base) != [FILTER]:
+            fail("B4.1 the recorded output of a long log does not prove its filter")
+        if "are not recorded here" not in long_pin["stdout"]:
+            fail("B4.1 the recorded output does not say that it is an excerpt")
         # A directory filter with no tree root cannot enumerate its test files: no match.
         if pin_mod.passed_filters(log, ["crates/produce/tests/"], None):
             fail("B4.1 a directory filter matched without a tree root")

@@ -1,0 +1,230 @@
+# 2013-THE-RESEARCHER-TOOL-SCHEMAS — acceptance manifest (#4583; owner ruling D14 put the project in tranche 0).
+#
+# The project delivered #2013 through PR #2288 on 2026-12-11. No A3 plan entry exists for it: the
+# requirement ids and the WBS below were authored on 2026-12-30 from #2013 and #4583.
+#
+# What a scenario command checks. It is an offline consistency check of docs/evidence/rework/<KEY>/
+# ci-evidence.json: a numeric run id, a head commit in this branch's history, the scenario's Rust
+# test recorded as passed with its own PASS line, and unchanged files. It runs no Rust test and does
+# not ask GitHub whether the run exists. The proof itself is the Rust test named in `test`.
+#
+# Recorded today: TOOLSCHEMA.1 and TOOLSCHEMA.2, from a run at main ccadabac0b. TOOLSCHEMA.3,
+# TOOLSCHEMA.4 and BOARDREPAIR.1 rest on tests #4583 adds, so they fail until a run at its merge
+# SHA is pinned. That pin replaces this one and covers all four tests; the check below then also
+# passes `--merge-sha <that merge>`, because a snapshot that contains this manifest has a later
+# git_sha than any run recorded before it.
+
+[project]
+key = "2013-THE-RESEARCHER-TOOL-SCHEMAS"
+name = "The researcher tool schemas are the actions' closed schemas"
+evidence_class = "behavioural"
+gate = "each researcher tool carries its registered action's closed input schema, an unlisted tool name is refused before dispatch, and a charter replay heals this project's missing board"
+gate_checks = ["2013-project", "2013-baseline", "2013-contract", "2013-review", "2013-waivers", "2013-wsjf", "2013-demo-credits", "2013-product", "2013-artefact-standard", "2013-rework", "2013-scope-coverage", "2013-benefit-measurement", "2013-ci-evidence"]
+
+[[check]]
+id = "2013-project"
+check = "project"
+severity = "P0"
+description = "the project's live row is recorded"
+
+[[check]]
+id = "2013-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved"
+
+[[check]]
+id = "2013-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "2013-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "2013-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "2013-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable carries the four typed WSJF inputs"
+
+[[check]]
+id = "2013-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "2013-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "2013-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "2013-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "2013-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline item maps to a declared scenario with a passing keyed run at the snapshot SHA"
+
+[[check]]
+id = "2013-benefit-measurement"
+check = "benefit_measurement"
+severity = "P0"
+description = "the share of researcher tools carrying the closed action schema is measured before and after the delivery"
+
+[[check]]
+id = "2013-ci-evidence"
+kind = "command"
+severity = "P0"
+description = "the CI evidence pin records the four tests behind the five scenarios as passed on the current files"
+command = "python3 -I scripts/verify-project.py --ci-evidence-pin 2013-THE-RESEARCHER-TOOL-SCHEMAS --check-id 2013-ci-evidence --filter 'crates/actions/tests/blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas' --filter 'crates/actions/tests/agent_run.rs::the_executor_refuses_a_tool_outside_the_research_surface' --filter 'crates/actions/tests/research_evidence.rs::every_researcher_action_accepts_a_valid_input_and_refuses_a_malformed_one' --filter 'crates/actions/tests/development_project.rs::charter_replay_repairs_a_missing_board_for_a_derived_uppercase_key'"
+
+[[scenario]]
+id = "TOOLSCHEMA.1"
+surface = "code"
+description = "every researcher tool carries its registered action's input schema"
+command = "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh TOOLSCHEMA.1"
+test = "crates/actions/tests/blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas"
+
+[[scenario]]
+id = "TOOLSCHEMA.2"
+surface = "code"
+description = "the seven tool schemas are closed objects"
+command = "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh TOOLSCHEMA.2"
+test = "crates/actions/tests/blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas"
+
+[[scenario]]
+id = "TOOLSCHEMA.3"
+surface = "code"
+description = "the executor refuses a tool outside the seven and dispatches nothing"
+command = "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh TOOLSCHEMA.3"
+test = "crates/actions/tests/agent_run.rs::the_executor_refuses_a_tool_outside_the_research_surface"
+
+[[scenario]]
+id = "TOOLSCHEMA.4"
+surface = "code"
+description = "every research action accepts a valid input and refuses an unknown field, a missing member and a wrongly typed member"
+command = "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh TOOLSCHEMA.4"
+test = "crates/actions/tests/research_evidence.rs::every_researcher_action_accepts_a_valid_input_and_refuses_a_malformed_one"
+
+[[scenario]]
+id = "BOARDREPAIR.1"
+surface = "code"
+description = "a charter replay on a derived uppercase key heals the missing board"
+command = "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh BOARDREPAIR.1"
+test = "crates/actions/tests/development_project.rs::charter_replay_repairs_a_missing_board_for_a_derived_uppercase_key"
+
+# each tool's parameters equal its action's closed input schema
+[[scope]]
+kind = "requirement"
+id = "2013-REQ-1"
+scenarios = ["TOOLSCHEMA.1", "TOOLSCHEMA.2", "TOOLSCHEMA.4"]
+
+# a name outside the surface is refused before dispatch
+[[scope]]
+kind = "requirement"
+id = "2013-REQ-2"
+scenarios = ["TOOLSCHEMA.3"]
+
+# a charter replay on a derived key heals a missing board
+[[scope]]
+kind = "requirement"
+id = "2013-REQ-3"
+scenarios = ["BOARDREPAIR.1"]
+
+# deliverable: the seven researcher tools carry their actions' closed input schemas
+[[scope]]
+kind = "output"
+id = "01a2c52c-5448-7d4e-90c4-6578d5386544"
+scenarios = ["TOOLSCHEMA.1", "TOOLSCHEMA.2", "TOOLSCHEMA.3", "TOOLSCHEMA.4"]
+
+# plan phase: closed researcher tool schemas
+[[scope]]
+kind = "output"
+id = "01a2c52c-36b7-7e11-877a-68e5d6ebb38b"
+scenarios = ["TOOLSCHEMA.1", "TOOLSCHEMA.2", "TOOLSCHEMA.3", "TOOLSCHEMA.4"]
+
+# plan phase: board repair, acceptance evidence and closure record
+[[scope]]
+kind = "output"
+id = "01a2c52c-4024-7af0-a7d4-6560e420fece"
+scenarios = ["BOARDREPAIR.1"]
+
+# The nine ADM phase rows the engine adds to every project that declares an ADM phase. They are in
+# the frozen baseline, so each needs a row; they carry no scope of their own.
+
+# ADM phase preliminary
+[[scope]]
+kind = "output"
+id = "01a2c52b-df16-784c-a147-98568cd50be7"
+scenarios = ["TOOLSCHEMA.1", "TOOLSCHEMA.2", "TOOLSCHEMA.3", "TOOLSCHEMA.4", "BOARDREPAIR.1"]
+
+# ADM phase a
+[[scope]]
+kind = "output"
+id = "01a2c52b-df35-7a09-a0c7-6e553c511005"
+scenarios = ["TOOLSCHEMA.1", "TOOLSCHEMA.2", "TOOLSCHEMA.3", "TOOLSCHEMA.4", "BOARDREPAIR.1"]
+
+# ADM phase b
+[[scope]]
+kind = "output"
+id = "01a2c52b-df53-7ba0-be3e-e6cf089109b5"
+scenarios = ["TOOLSCHEMA.1", "TOOLSCHEMA.2", "TOOLSCHEMA.3", "TOOLSCHEMA.4", "BOARDREPAIR.1"]
+
+# ADM phase c
+[[scope]]
+kind = "output"
+id = "01a2c52b-df6e-7557-b908-c80882a2c25c"
+scenarios = ["TOOLSCHEMA.1", "TOOLSCHEMA.2", "TOOLSCHEMA.3", "TOOLSCHEMA.4", "BOARDREPAIR.1"]
+
+# ADM phase d
+[[scope]]
+kind = "output"
+id = "01a2c52b-df88-7c77-a3ae-25b97a864c24"
+scenarios = ["TOOLSCHEMA.1", "TOOLSCHEMA.2", "TOOLSCHEMA.3", "TOOLSCHEMA.4", "BOARDREPAIR.1"]
+
+# ADM phase e
+[[scope]]
+kind = "output"
+id = "01a2c52b-dfa5-7101-b18d-4987bef61203"
+scenarios = ["TOOLSCHEMA.1", "TOOLSCHEMA.2", "TOOLSCHEMA.3", "TOOLSCHEMA.4", "BOARDREPAIR.1"]
+
+# ADM phase f
+[[scope]]
+kind = "output"
+id = "01a2c52b-dfc0-73cf-8e0d-2bd028a8af9f"
+scenarios = ["TOOLSCHEMA.1", "TOOLSCHEMA.2", "TOOLSCHEMA.3", "TOOLSCHEMA.4", "BOARDREPAIR.1"]
+
+# ADM phase g
+[[scope]]
+kind = "output"
+id = "01a2c52b-dfd9-7a81-b72e-b7bfd7ca132b"
+scenarios = ["TOOLSCHEMA.1", "TOOLSCHEMA.2", "TOOLSCHEMA.3", "TOOLSCHEMA.4", "BOARDREPAIR.1"]
+
+# ADM phase h
+[[scope]]
+kind = "output"
+id = "01a2c52b-dff5-71ed-a94d-3b59379ddd2a"
+scenarios = ["TOOLSCHEMA.1", "TOOLSCHEMA.2", "TOOLSCHEMA.3", "TOOLSCHEMA.4", "BOARDREPAIR.1"]
