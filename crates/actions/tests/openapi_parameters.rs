@@ -431,7 +431,15 @@ async fn a_published_tool_refuses_a_value_its_query_cannot_carry() {
         let operation = json!({method: {
             "operationId": "call",
             "requestBody": {"content": {"application/json": {"schema": {
-                "type": "object", "properties": {"name": text}, "additionalProperties": false
+                "type": "object",
+                "properties": {
+                    "exact": {"type": "boolean"},
+                    "label": {"anyOf": [{"type": "string"}, {"type": "null"}]},
+                    "limit": {"type": "integer"},
+                    "name": text,
+                    "note": {"type": ["string", "null"]}
+                },
+                "additionalProperties": false
             }}}},
             "responses": {"200": {"description": "ok"}}
         }});
@@ -443,6 +451,20 @@ async fn a_published_tool_refuses_a_value_its_query_cannot_carry() {
             &wire.base,
         )
         .await;
+
+        // A null is left out and the other values arrive unchanged.
+        let (status, answer) = tool
+            .call(json!({"exact": false, "label": null, "limit": 3, "name": "n", "note": null}))
+            .await;
+        assert_eq!(status, 200, "{method}: {answer}");
+        let request = wire.one();
+        let verb = method.to_uppercase();
+        assert_eq!(
+            request.line,
+            format!("{verb} /things?exact=false&limit=3&name=n HTTP/1.1")
+        );
+        assert_eq!(request.body, "", "{method}");
+
         // The input an earlier version could have published.
         let changed = sqlx::query("UPDATE tool SET input_schema = $2 WHERE toolkit_id = $1")
             .bind(tool.toolkit_id)

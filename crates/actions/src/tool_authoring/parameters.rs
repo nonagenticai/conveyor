@@ -892,14 +892,19 @@ mod tests {
         let mut composed = body(json!({}));
         composed["anyOf"] = json!([body(json!({"tags": {"type": "array", "items": text}}))]);
         let nullable = body(json!({"name": {"type": ["string", "null"]}}));
-        let mut needed = nullable.clone();
-        needed["required"] = json!(["name"]);
+        let either = body(json!({"name": {"anyOf": [text, {"type": "null"}]}}));
+        let needed = |body: &Value| {
+            let mut body = body.clone();
+            body["required"] = json!(["name"]);
+            body
+        };
         for refused in [
             body(json!({"name": text, "tags": {"type": "array", "items": text}})),
             body(json!({"filter": {"type": "object"}})),
             body(json!({"any": {}})),
             body(json!({"nothing": {"type": "null"}})),
-            needed,
+            needed(&nullable),
+            needed(&either),
             composed,
         ] {
             for method in ["get", "delete"] {
@@ -916,7 +921,12 @@ mod tests {
         for method in ["get", "delete"] {
             assert!(matches!(import(method, &plain), Ok(None)), "{method}");
             // An optional property may be null, like an optional query parameter.
-            assert!(matches!(import(method, &nullable), Ok(None)), "{method}");
+            for optional in [&nullable, &either] {
+                assert!(
+                    matches!(import(method, optional), Ok(None)),
+                    "{method} {optional}"
+                );
+            }
         }
     }
 
