@@ -191,7 +191,30 @@ fn validate_letter(letter: &str) -> Result<(), RaciStoreError> {
     }
 }
 
-/// Assign one letter to one seat on one subject. A replay of the same cell returns the existing
+/// The `meta` member that records the sole-holder exception (RQ-06, D77): the name the approval
+/// decision uses in `via`. Only [`raci_assign_tx`] writes it; a caller's own value is dropped.
+pub const SOLE_HOLDER_WAIVER: &str = "sole_holder_waiver";
+
+/// The metadata an assignment stores: the caller's, with the exception recorded when it applied.
+fn assignment_meta(meta: &Value, waived: bool) -> Value {
+    let mut meta = meta.clone();
+    if let Value::Object(fields) = &mut meta {
+        fields.remove(SOLE_HOLDER_WAIVER);
+    }
+    if !waived {
+        return meta;
+    }
+    let mut fields = match meta {
+        Value::Object(fields) => fields,
+        Value::Null => serde_json::Map::new(),
+        other => serde_json::Map::from_iter([("value".to_owned(), other)]),
+    };
+    fields.insert(SOLE_HOLDER_WAIVER.to_owned(), Value::Bool(true));
+    Value::Object(fields)
+}
+
+/// Assign one letter to one seat on one subject. When only the sole-holder rule permits the
+/// assignment, the stored row says so ([`SOLE_HOLDER_WAIVER`]). A replay of the same cell returns the existing
 /// row; `meta` is set by the first assignment and a replay does not rewrite it.
 pub async fn raci_assign_tx(
     conn: &mut PgConnection,
@@ -213,6 +236,7 @@ pub async fn raci_assign_tx(
     // The sole-holder rule (T20 U7, #1194): the separation of duties is between seats. Only a
     // tenant with exactly one active human member may share a holder across two seats.
     let sole_holder = active_human_member_count_tx(conn, tenant).await? == 1;
+    let mut waived = false;
 
     if input.letter == "A" {
         if let Some(existing) =
@@ -239,28 +263,24 @@ pub async fn raci_assign_tx(
             return Err(RaciStoreError::DualControl);
         }
         if let Some(holder) = position.holder_user_id {
-            // Two different seats may share a holder only in a one-human tenant.
-            if !sole_holder
-                && holder_carries_tx(
-                    conn,
-                    tenant,
-                    &input.subject_kind,
-                    input.subject_id,
-                    "R",
-                    holder,
-                )
-                .await?
-            {
-                return Err(RaciStoreError::DualControl);
-            }
-            // The implementer pin is the project-scoped `R`; the sole member is its exception.
-            if !sole_holder
-                && subject_implementer_tx(conn, tenant, &input.subject_kind, input.subject_id)
+            // Two different seats may share a holder only in a one-human tenant. The implementer
+            // pin is the project-scoped `R`; the sole member is its exception too.
+            let conflict = holder_carries_tx(
+                conn,
+                tenant,
+                &input.subject_kind,
+                input.subject_id,
+                "R",
+                holder,
+            )
+            .await?
+                || subject_implementer_tx(conn, tenant, &input.subject_kind, input.subject_id)
                     .await?
-                    == Some(holder)
-            {
+                    == Some(holder);
+            if conflict && !sole_holder {
                 return Err(RaciStoreError::DualControl);
             }
+            waived = conflict;
         }
     } else if input.letter == "R" {
         let accountable = accountable_tx(conn, tenant, &input.subject_kind, input.subject_id)
@@ -270,15 +290,13 @@ pub async fn raci_assign_tx(
         if accountable.position_id == input.position_id {
             return Err(RaciStoreError::DualControl);
         }
-        if !sole_holder {
-            let accountable_seat = position_get_tx(conn, tenant, accountable.position_id).await?;
-            if let (Some(holder), Some(accountable_holder)) =
-                (position.holder_user_id, accountable_seat.holder_user_id)
-                && holder == accountable_holder
-            {
-                return Err(RaciStoreError::DualControl);
-            }
+        let accountable_seat = position_get_tx(conn, tenant, accountable.position_id).await?;
+        let conflict = position.holder_user_id.is_some()
+            && position.holder_user_id == accountable_seat.holder_user_id;
+        if conflict && !sole_holder {
+            return Err(RaciStoreError::DualControl);
         }
+        waived = conflict;
     }
 
     let sql = format!(
@@ -294,7 +312,7 @@ pub async fn raci_assign_tx(
         .bind(input.subject_id)
         .bind(&input.letter)
         .bind(input.position_id)
-        .bind(&input.meta)
+        .bind(assignment_meta(&input.meta, waived))
         .fetch_optional(&mut *conn)
         .await?;
     if let Some(row) = inserted {

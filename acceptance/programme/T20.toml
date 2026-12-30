@@ -193,3 +193,23 @@ id = "T20-scope-coverage"
 check = "scope_coverage"
 severity = "P0"
 description = "every baseline deliverable maps to a declared @verify scenario and every scenario has a passing keyed run at the snapshot SHA"
+
+[[check]]
+id = "T20-phase-evidence"
+check = "phase_evidence"
+severity = "P0"
+description = "ADM-4: every ADM phase of T20 was accepted by the phase gate, on an approved review and the mandatory artefacts"
+
+# `roles` and `decisions` are deliberately absent: neither docs/SPEC_V2.md section 12 nor
+# docs/plans/T20/bdd-pack.md lists them. Both checks stay red until the owner names them.
+[[check]]
+id = "T20-role-lines"
+check = "role_reporting_lines"
+severity = "P0"
+description = "T20.ROLES: every role in T20's scope has exactly one reporting line that reaches the top of its chain"
+
+[[check]]
+id = "T20-decision-seats"
+check = "decision_accountability"
+severity = "P0"
+description = "T20.DECISIONS: every decision in T20's scope has one accountable seat and its R, C and I seats"

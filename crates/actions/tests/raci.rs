@@ -401,7 +401,8 @@ async fn one_seat_is_never_both_letters_in_a_one_human_tenant() {
     assert_eq!(refused.code, "dual_control_same_holder");
 }
 
-/// U7.4 — the sole member may be accountable for the project they implement.
+/// U7.4 — the sole member may be accountable for the project they implement, and the assignment
+/// records that exception. @verify=T20.SOLE
 #[tokio::test]
 async fn the_sole_member_may_account_for_the_project_they_implement() {
     let fx = fixture().await;
@@ -420,9 +421,110 @@ async fn the_sole_member_may_account_for_the_project_they_implement() {
     .await
     .expect("charter the project");
 
-    assign(&fx, "project", fx.project, "A", programme_seat)
+    let assigned = assign(&fx, "project", fx.project, "A", programme_seat)
         .await
         .expect("the sole member may be accountable for what they implement");
+    assert_eq!(
+        assigned["meta"]["sole_holder_waiver"], true,
+        "the exception is recorded on the assignment: {assigned}"
+    );
+    let stored = call(
+        &fx,
+        "raci.list",
+        json!({"subject_kind": "project", "subject_id": fx.project}),
+    )
+    .await
+    .expect("raci.list");
+    assert_eq!(stored[0]["id"], assigned["id"], "{stored}");
+    assert_eq!(
+        stored[0]["meta"]["sole_holder_waiver"], true,
+        "a reader sees the exception: {stored}"
+    );
+}
+
+/// The published record carries the seats and the letters that `scripts/verify-project.py` judges
+/// for T20.ROLES and T20.DECISIONS, and never a seat's holder.
+#[tokio::test]
+async fn the_published_record_carries_the_seats_and_letters_without_the_holder() {
+    let fx = fixture().await;
+    let (_, programme_seat, project_seat, _) = seats(&fx).await;
+    let assigned = assign(&fx, "project", fx.project, "A", programme_seat)
+        .await
+        .expect("the accountable");
+
+    let mut tx = conveyor_store::begin_scoped_read_only(&fx.pg.runtime, fx.seeded.tenant)
+        .await
+        .expect("scope the read");
+    let record = conveyor_store::organisation::organisation_json_tx(&mut tx, fx.seeded.tenant)
+        .await
+        .expect("the organisation record");
+    let _ = tx.rollback().await;
+
+    let position = |id: Uuid| {
+        record["positions"]
+            .as_array()
+            .expect("positions")
+            .iter()
+            .find(|row| row["id"] == json!(id))
+            .cloned()
+            .expect("the seat is published")
+    };
+    let programme = position(programme_seat);
+    assert_eq!(programme["scope_kind"], "programme", "{programme}");
+    assert_eq!(programme["scope_id"], json!(fx.programme), "{programme}");
+    assert_eq!(programme["vacant"], false, "{programme}");
+    assert!(programme.get("holder_user_id").is_none(), "{programme}");
+    assert_eq!(position(project_seat)["title"], "Project seat");
+    assert_eq!(
+        record["raci_assignments"],
+        json!([{
+            "id": assigned["id"],
+            "subject_kind": "project",
+            "subject_id": fx.project,
+            "letter": "A",
+            "position_id": programme_seat,
+        }])
+    );
+}
+
+/// RQ-06 — the exception is recorded where it was used and nowhere else: a normal assignment
+/// carries no marker, a caller cannot write one, and the responsible seat of a shared holder
+/// carries it beside the caller's own metadata. @verify=T20.SOLE
+#[tokio::test]
+async fn the_sole_holder_exception_is_recorded_only_where_it_was_used() {
+    let fx = fixture().await;
+    let (_, programme_seat, _, work_package_seat) = seats(&fx).await;
+    only_human(&fx).await;
+
+    let claimed = json!({"note": "kept", "sole_holder_waiver": true});
+    let mut stored = Vec::new();
+    for (letter, seat) in [("A", programme_seat), ("R", work_package_seat)] {
+        stored.push(
+            call(
+                &fx,
+                "raci.assign",
+                json!({
+                    "subject_kind": "project",
+                    "subject_id": fx.project,
+                    "letter": letter,
+                    "position_id": seat,
+                    "meta": claimed,
+                }),
+            )
+            .await
+            .expect("the assignment"),
+        );
+    }
+    assert_eq!(
+        stored[0]["meta"],
+        json!({"note": "kept"}),
+        "nobody was responsible yet, so no exception applied and the claim is dropped"
+    );
+    assert_eq!(
+        stored[1]["meta"],
+        json!({"note": "kept", "sole_holder_waiver": true}),
+        "the responsible seat shares the accountable's holder"
+    );
 }
 
 #[tokio::test]

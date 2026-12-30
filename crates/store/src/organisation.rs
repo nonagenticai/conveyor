@@ -1968,7 +1968,8 @@ struct DepartmentSectionRow {
 
 /// The `organisation` section of `design-snapshot/v1` (P5.1).
 ///
-/// Structural rows only: no secret values, no emails. The job rows carry the keys the design
+/// Structural rows only: no secret values, no emails. A seat says whether it is vacant, never who
+/// holds it. The job rows carry the keys the design
 /// site already reads — the latest release's `anatomy` flattened
 /// onto the row — so the site flips from fixtures to live without a rewrite.
 pub async fn organisation_json_tx(
@@ -2061,7 +2062,37 @@ pub async fn organisation_json_tx(
         .map(|job| (job.id, job.job_key.as_str()))
         .collect();
 
+    // T20 (§4.7): the seats with their one reporting line, and the RACI letters they carry.
+    // `scripts/verify-project.py` judges T20's roles and decisions on these rows.
+    let positions: Value = sqlx::query_scalar(
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.chain, t.title, t.id), '[]'::jsonb) FROM (
+             SELECT p.id, p.chain, p.scope_kind,
+                    COALESCE(p.department_id, p.portfolio_id, p.value_stream_id, p.programme_id,
+                             p.tranche_id, p.project_id, p.team_id, p.work_package_id,
+                             p.capability_id) AS scope_id,
+                    p.job_id, p.parent_position_id, p.title, p.status,
+                    p.holder_user_id IS NULL AS vacant
+               FROM position p WHERE p.tenant_id = $1
+         ) t",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&mut *conn)
+    .await?;
+    let raci_assignments: Value = sqlx::query_scalar(
+        "SELECT COALESCE(jsonb_agg(to_jsonb(t)
+                                   ORDER BY t.subject_kind, t.subject_id, t.letter, t.id),
+                         '[]'::jsonb) FROM (
+             SELECT id, subject_kind, subject_id, letter, position_id
+               FROM raci_assignment WHERE tenant_id = $1
+         ) t",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&mut *conn)
+    .await?;
+
     Ok(json!({
+        "positions": positions,
+        "raci_assignments": raci_assignments,
         "industries": industries.iter().map(|row| json!({
             "id": row.id, "key": row.key, "name": row.name, "status": row.status,
         })).collect::<Vec<_>>(),

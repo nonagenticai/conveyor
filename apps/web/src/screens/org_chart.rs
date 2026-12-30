@@ -753,10 +753,14 @@ pub fn RaciScreen() -> impl IntoView {
                                                     .map(|row| {
                                                         let id = text(&row, "id");
                                                         let version = row["version"].as_i64().unwrap_or(0);
+                                                        let waived = row["meta"]["sole_holder_waiver"] == true;
                                                         view! {
                                                             <tr>
                                                                 <td>{format!("{} {}", text(&row, "subject_kind"), text(&row, "subject_id"))}</td>
-                                                                <td>{text(&row, "letter")}</td>
+                                                                <td>
+                                                                    {text(&row, "letter")}
+                                                                    {waived.then_some(" (sole-holder exception)")}
+                                                                </td>
                                                                 <td>{text(&row, "position_id")}</td>
                                                                 <td>{version.to_string()}</td>
                                                                 <td>

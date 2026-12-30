@@ -2213,6 +2213,240 @@ def check_scope_coverage(
     )
 
 
+ADM_PHASES = ("preliminary", "a", "b", "c", "d", "e", "f", "g", "h")
+
+
+def _node_phase(node: dict[str, Any]) -> str | None:
+    """The ADM phase a phase node names, by the rule `architecture.phases_advance` uses."""
+    code = str(node.get("phase_code") or "").strip().lower()
+    if code not in ADM_PHASES:
+        code = str(node.get("title") or "").strip().lower().removeprefix("phase ").strip()
+    return code if code in ADM_PHASES else None
+
+
+def _phase_requirements(snapshot: Snapshot, phase: str) -> list[tuple[set[str], str | None]]:
+    """Each artefact set, with its contract kind, that may satisfy the phase.
+
+    `architecture.phases_advance` accepts any adopted profile, and any one of its plateaus. The
+    standard's own mandatory types join every set.
+    """
+    mandatory = {
+        str(row.get("key"))
+        for row in snapshot.architecture.get("standard", [])
+        if row.get("mandatory") and row.get("phase_code") == phase
+    }
+    options: list[tuple[set[str], str | None]] = []
+    for profile in snapshot.architecture.get("profiles", []):
+        if profile.get("status") != "adopted":
+            continue
+        kind = (profile.get("contract_kinds") or {}).get(phase)
+        kind = None if kind in (None, "none") else str(kind)
+        named = (profile.get("artifact_requirements") or {}).get(phase)
+        sets = list(named.values()) if isinstance(named, dict) else [named or []]
+        options += [({str(key) for key in keys} | mandatory, kind) for keys in sets]
+    return [option for option in options if option[0]]
+
+
+def _phase_problems(
+    snapshot: Snapshot, project_id: str, node: dict[str, Any], phase: str
+) -> list[str]:
+    """Why an accepted phase node does not prove that the phase passed its gate."""
+    evidence = node.get("evidence")
+    if not isinstance(evidence, dict):
+        return ["it records no gate evidence"]
+    problems = []
+
+    approval = snapshot.approval_by_id(str(evidence.get("approval") or "")) or {}
+    proposed = (approval.get("meta") or {}).get("proposed_input") or {}
+    projects = {approval.get("project_id"), proposed.get("project_id")} - {None}
+    if (
+        approval.get("status") != "approved"
+        or approval.get("gate") != "architecture.phases_advance"
+        or str(proposed.get("phase_code") or "").strip().lower() != phase
+        or projects != {project_id}
+    ):
+        problems.append("it names no approved review of this phase")
+
+    types = {row.get("id"): str(row.get("key")) for row in snapshot.architecture.get("standard", [])}
+    cited = set(evidence.get("artifacts") or [])
+    # A superseded artefact was approved when the phase was accepted.
+    held = {
+        types.get(row.get("artifact_type_id"))
+        for row in snapshot.architecture.get("artifacts", [])
+        if row.get("id") in cited
+        and row.get("project_id") == project_id
+        and row.get("phase_code") == phase
+        and row.get("status") in ("approved", "superseded")
+    }
+    contracts = snapshot.contracts(project_id)
+    kinds = {row.get("kind") for row in contracts if row.get("id") == evidence.get("contract")}
+    if phase == "g":
+        # The design gate cites the delivery contract; the profile's own kind stands beside it.
+        if "delivery_contract" not in kinds:
+            problems.append("it names no delivery contract of this project")
+        kinds = {row.get("kind") for row in contracts}
+    options = _phase_requirements(snapshot, phase)
+    if not options:
+        problems.append("no adopted profile names what the phase requires")
+    else:
+        lacking = [
+            sorted(keys - held) + ([f"contract {kind}"] if kind and kind not in kinds else [])
+            for keys, kind in options
+        ]
+        least = min(lacking, key=len)
+        if least:
+            problems.append("its evidence lacks " + ", ".join(least))
+
+    if phase in ("g", "h") and not any(
+        review.get("id") == evidence.get("compliance_review")
+        and (phase == "g" or review.get("outcome"))
+        for review in snapshot.reviews(project_id)
+    ):
+        wanted = "compliance review" if phase == "g" else "compliance review with an outcome"
+        problems.append(f"it names no {wanted} of this project")
+    return problems
+
+
+def check_phase_evidence(
+    snapshot: Snapshot, key: str, params: dict[str, Any]
+) -> tuple[bool, str]:
+    """ADM-4: every ADM phase of the project was passed through the phase gate.
+
+    `architecture.phases_advance` accepts a phase node and writes the approval, artefacts, contract
+    and compliance review it judged. A phase that is absent or not accepted, or that is accepted
+    without that evidence, is named. A project's other phase nodes have no ADM gate; each must be
+    accepted with evidence.
+    """
+    project_id = str(snapshot.project(key)["id"])
+    nodes = [
+        node
+        for node in snapshot.architecture.get("phase_nodes", [])
+        if node.get("project_id") == project_id
+    ]
+    problems = []
+    found = {_node_phase(node) for node in nodes}
+    problems += [f"phase {phase}: no phase node" for phase in ADM_PHASES if phase not in found]
+    for node in nodes:
+        phase = _node_phase(node)
+        name = f"phase {phase}" if phase else repr(node.get("title"))
+        if node.get("status") != "accepted":
+            problems.append(f"{name}: {node.get('status')}, not accepted")
+        elif phase:
+            problems += [
+                f"{name}: {problem}"
+                for problem in _phase_problems(snapshot, project_id, node, phase)
+            ]
+        elif not node.get("evidence"):
+            problems.append(f"{name}: it records no evidence")
+    if problems:
+        return False, "; ".join(problems)
+    return True, f"all {len(nodes)} phases of {key} are accepted on recorded evidence"
+
+
+def _organisation_rows(snapshot: Snapshot, section: str) -> list[dict[str, Any]] | None:
+    """One section of the snapshot's organisation record; None when it is not carried."""
+    path = snapshot.path / "organisation.json"
+    rows = read_json(path).get(section) if path.is_file() else None
+    return rows if isinstance(rows, list) else None
+
+
+def _line_problem(seat: dict[str, Any], seats: dict[Any, dict[str, Any]]) -> str | None:
+    """Why the seat's line does not reach the top of its chain (SPEC_V2 §4.7)."""
+    top = "portfolio" if seat.get("chain") == "change" else "tenant"
+    seen: set[Any] = set()
+    current = seat
+    while True:
+        if current.get("id") in seen:
+            return "its line loops"
+        seen.add(current.get("id"))
+        if current.get("status") == "closed":
+            return f"its line passes the closed seat {current.get('title')!r}"
+        if current.get("chain") != seat.get("chain"):
+            return "its line leaves its chain"
+        parent = current.get("parent_position_id")
+        if parent is None:
+            if current.get("scope_kind") == top:
+                return None
+            return f"its line ends at {current.get('title')!r}, not at a {top} seat"
+        if parent not in seats:
+            return f"its line names the unknown seat {parent}"
+        current = seats[parent]
+
+
+def check_role_reporting_lines(
+    snapshot: Snapshot, key: str, params: dict[str, Any]
+) -> tuple[bool, str]:
+    """T20.ROLES: every role in the manifest's `roles` has exactly one reporting line.
+
+    A role is found by its seat title. All its open seats must report to the same parent, and the
+    line must reach the top of its chain.
+    """
+    roles = params.get("roles") or []
+    if not roles:
+        return False, "the manifest names no roles, so none is shown to have a reporting line"
+    rows = _organisation_rows(snapshot, "positions")
+    if rows is None:
+        return False, "the snapshot carries no positions"
+    seats = {row.get("id"): row for row in rows}
+    problems = []
+    for role in roles:
+        held = [
+            row
+            for row in rows
+            if row.get("status") != "closed"
+            and str(row.get("title") or "").strip().casefold() == str(role).strip().casefold()
+        ]
+        if not held:
+            problems.append(f"{role}: no open seat")
+        elif len({(row.get("chain"), row.get("parent_position_id")) for row in held}) > 1:
+            problems.append(f"{role}: more than one reporting line")
+        else:
+            problem = _line_problem(held[0], seats)
+            if problem:
+                problems.append(f"{role}: {problem}")
+    if problems:
+        return False, "; ".join(problems)
+    return True, f"all {len(roles)} roles have one reporting line"
+
+
+def check_decision_accountability(
+    snapshot: Snapshot, key: str, params: dict[str, Any]
+) -> tuple[bool, str]:
+    """T20.DECISIONS: every decision in the manifest's `decisions` has its RACI seats.
+
+    Each entry is `{name, subject_kind, subject_id}`: a letter is assigned on a subject, never on
+    a decision's name. A decision needs exactly one open `A` seat and at least one open seat for
+    each of `R`, `C` and `I`.
+    """
+    decisions = params.get("decisions") or []
+    if not decisions:
+        return False, "the manifest names no decisions, so none is shown to have an accountable seat"
+    rows = _organisation_rows(snapshot, "raci_assignments")
+    seats = _organisation_rows(snapshot, "positions")
+    if rows is None or seats is None:
+        return False, "the snapshot carries no positions or no RACI assignments"
+    live = {seat.get("id") for seat in seats if seat.get("status") != "closed"}
+    problems = []
+    for decision in decisions:
+        held: dict[str, set[Any]] = {letter: set() for letter in "RACI"}
+        for row in rows:
+            if (
+                row.get("position_id") in live
+                and row.get("letter") in held
+                and row.get("subject_kind") == decision.get("subject_kind")
+                and row.get("subject_id") == decision.get("subject_id")
+            ):
+                held[row["letter"]].add(row["position_id"])
+        if len(held["A"]) != 1:
+            problems.append(f"{decision.get('name')}: {len(held['A'])} accountable seats, not one")
+        missing = [letter for letter in "RCI" if not held[letter]]
+        if missing:
+            problems.append(f"{decision.get('name')}: no {', '.join(missing)} seat")
+    if problems:
+        return False, "; ".join(problems)
+    return True, f"all {len(decisions)} decisions have one accountable seat and their R, C and I"
+
+
 CHECKS: dict[str, Callable[[Snapshot, str, dict[str, Any]], tuple[bool, str]]] = {
     "project": check_project,
     "project_baseline": check_project_baseline,
@@ -2237,6 +2471,9 @@ CHECKS: dict[str, Callable[[Snapshot, str, dict[str, Any]], tuple[bool, str]]] =
     "scope_coverage": check_scope_coverage,
     "scenario_runs": check_scenario_runs,
     "live_probe": check_live_probe,
+    "phase_evidence": check_phase_evidence,
+    "role_reporting_lines": check_role_reporting_lines,
+    "decision_accountability": check_decision_accountability,
 }
 
 

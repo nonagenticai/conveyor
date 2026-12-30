@@ -113,3 +113,9 @@ kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: golden SVG/PNG/PDF/XMI fixtures, and Part A's round-trip is the governance floor"
 command = "python3 -I scripts/check-s08-render-export-gate.py --self-test"
+
+[[check]]
+id = "S08-phase-evidence"
+check = "phase_evidence"
+severity = "P0"
+description = "ADM-4: every ADM phase of S08 was accepted by the phase gate, on an approved review and the mandatory artefacts"
