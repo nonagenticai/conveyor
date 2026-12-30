@@ -379,7 +379,11 @@ pub fn is_server_owned_meta_key(key: &str) -> bool {
     PROTECTED_DOCUMENT_META_KEYS.contains(&key)
 }
 
-/// The human `approve` decisions on one approval, ordered deterministically.
+/// The persons who approved one gate, ordered deterministically.
+///
+/// A person is an account registered as one (`app_user.kind = 'human'`), the rule
+/// `store::approval::approved_by_persons_tx` answers with yes or no. The decision's own label is
+/// not enough: an account registered as an agent afterwards no longer counts.
 pub async fn human_approvers_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -387,10 +391,12 @@ pub async fn human_approvers_tx(
     action: &'static str,
 ) -> Result<Vec<Uuid>, ActionError> {
     let rows: Vec<(Uuid,)> = sqlx::query_as(
-        "SELECT approver_id FROM approval_decision
-          WHERE tenant_id = $1 AND approval_id = $2
-            AND decision = 'approve' AND decided_by_kind = 'human'
-          ORDER BY created_at, approver_id",
+        "SELECT d.approver_id FROM approval_decision d
+           JOIN app_user u ON u.id = d.approver_id
+          WHERE d.tenant_id = $1 AND d.approval_id = $2
+            AND d.decision = 'approve' AND d.decided_by_kind = 'human'
+            AND u.kind = 'human'
+          ORDER BY d.created_at, d.approver_id",
     )
     .bind(tenant.as_uuid())
     .bind(approval_id)
