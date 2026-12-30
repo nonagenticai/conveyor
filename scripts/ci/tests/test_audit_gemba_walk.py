@@ -381,13 +381,7 @@ class GembaWalkAcceptance(unittest.TestCase):
         )
         by_id = {check["id"]: check for check in receipt["checks"]}
         self.assertEqual(by_id["GEMBA-WALK-scope-coverage"].get("check"), "scope_coverage")
-        # The scope_coverage check is bound (scope-coverage-missing is gone). Its own result is
-        # self-referential for this scenario — GEMBA-WALK.3 is one of the scenarios the check
-        # reads — so it is asserted as pass only once the scenario runs are fresh; before that
-        # the honest detail names the stale run at the previous snapshot.
-        coverage = by_id["GEMBA-WALK-scope-coverage"]
-        if coverage.get("result") != "pass":
-            self.assertIn("scenario", str(coverage.get("detail") or "").lower())
+        self.assertEqual(by_id["GEMBA-WALK-scope-coverage"].get("result"), "pass")
         self.assertIn("GEMBA-WALK-gate", by_id)
         self.assertEqual(by_id["GEMBA-WALK-walk-gate"].get("result"), "pass")
         self.assertTrue(

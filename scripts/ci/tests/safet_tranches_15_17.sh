@@ -1250,15 +1250,10 @@ def check_safe4() -> str:
         for check in checks
         if not isinstance(check, dict) or str(check.get("result") or "").lower() != "pass"
     ]
-    # T10-scope-coverage reads this scenario's own run (T10SAFE.4 is one of T10's declared
-    # scenarios), so it is allowed to be red on the run that records it and passes on the next.
-    allowed_failed = {"T10-wsjf", "T10-artefact-standard", "T10-rework", "T10-scope-coverage", "gate"}
+    allowed_failed = {"T10-wsjf", "T10-artefact-standard", "T10-rework", "gate"}
     unexpected = [ident for ident in failed if ident not in allowed_failed]
     require(not unexpected, f"T10 receipt checks unexpectedly not pass: {unexpected}")
-    require(
-        {"T10-wsjf", "T10-artefact-standard", "T10-rework"} <= set(failed),
-        f"T10 receipt failed checks are {sorted(failed)}",
-    )
+    require(set(failed) == allowed_failed, f"T10 receipt failed checks are {sorted(failed)}")
     failures = receipt.get("failures")
     if isinstance(failures, list):
         require(
@@ -1376,14 +1371,17 @@ def check_safe4() -> str:
         require(sources, "no conformance audit source is committed")
 
         def gap_allowed_key(gap: dict) -> str:
-            # The baseline records a tranche exit gap as `tranche_exit_unmet` with subject
-            # `tranche N review`; the rework package key (and P0_ALLOWED) spells the same gap
-            # `tranche_exit_unmet:tranche-N`. Normalise so the no-pack path compares like with like.
+            # The baseline records both tranche rules with subject `tranche N review`; the
+            # rework package key (and P0_ALLOWED) spells the same gap `<rule>:tranche-N`.
+            # Normalise so the no-pack path compares like with like.
             rule = str(gap.get("rule") or "")
             subject = str(gap.get("subject") or "")
             match = re.fullmatch(r"tranche (\d+) review", subject)
-            if rule == "tranche_exit_unmet" and match:
+            if rule in ("tranche_exit_unmet", "tranche_review_without_authorisation") and match:
                 subject = f"tranche-{match.group(1)}"
+            if rule == "wbs_accepted_without_verified_dod":
+                # One rework package per project; the baseline lists each work package.
+                subject = subject.split(":", 1)[0]
             return f"{rule}:{subject}"
 
         stray = [

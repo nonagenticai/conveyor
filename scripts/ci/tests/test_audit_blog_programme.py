@@ -129,7 +129,21 @@ class CapabilityManifestTests(unittest.TestCase):
         passed = {r["id"]: r["result"] for r in receipt.get("checks", [])}
         self.assertEqual(passed.get("BLOG-PROGRAMME-capability-gate"), "pass")
         failing = [r["id"] for r in receipt.get("checks", []) if r.get("result") != "pass"]
-        self.assertEqual(receipt.get("verdict"), "green" if not failing else "red")
+        # Exact: a new failure, or one that clears, must be read and re-pinned, never absorbed.
+        self.assertEqual(
+            sorted(failing),
+            [
+                "BLOG-PROGRAMME-artefact-standard",
+                "BLOG-PROGRAMME-contract",
+                "BLOG-PROGRAMME-demo-credits",
+                "BLOG-PROGRAMME-product",
+                "BLOG-PROGRAMME-review",
+                "BLOG-PROGRAMME-rework",
+                "BLOG-PROGRAMME-scope-coverage",
+                "BLOG-PROGRAMME-wsjf",
+            ],
+        )
+        self.assertEqual(receipt.get("verdict"), "red")
         self.assertEqual(len(receipt.get("failures") or []), len(failing))
 
         verifier = load_verifier()

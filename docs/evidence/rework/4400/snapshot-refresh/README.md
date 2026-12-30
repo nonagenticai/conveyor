@@ -5,8 +5,12 @@ the live primary on `main@8098254717` by `docs/design/scripts/publish-data.sh --
 (`generated_at` 2026-12-29T11:45:22.347708+00:00, manifest git_sha
 `8098254717528539a201b79e0de1bae95d448602`, migration 332 `wbs dependency`, tenant `nonagentic`,
 manifest sha256 `fcafc973c1b7ce208c2d3cd08899a0678320d26725cf6b04dcb48c9b2a772909`, 20 data files,
-2,280 docs pages, 2,279 outputs) and pinned in `docs/evidence/design-pack-snapshot-pin.json`
-(issue `#4400`).
+2,280 docs pages, 2,279 outputs). The pin in `docs/evidence/design-pack-snapshot-pin.json`
+(issue `#4400`) names its child commit, described below.
+
+`generated_at` is the latest publication in the record, not the moment it was read. The build ran at
+12:49Z (`build.log`) and the bundle holds rows written up to 12:48Z on 2026-12-29. "The 11:45Z
+record" in these files names that stamp.
 
 The day's record moved twice under the refresh: the 07:24Z bundle `e579cd6255` measured the record
 after the ARCH closures (2,281 documents, 329 governed assets, 84 projects); the 11:45Z stamp then
@@ -43,7 +47,9 @@ python3 scripts/redact-public-register.py rework.json
 `publish-standards.sh` copies the pack's register to its ledger again in the builder's carry mode,
 which #4533 had also dropped. The conformance baseline was re-accepted over this bundle on
 2026-12-30: the pre-cut audit returns the same 475 entries (59 P0 / 416 P1) as over `1ad0891c9c`.
-The owner accepted them that day as work to fix, shrink-only from 475. A later refresh needs the same step until the register has a live producer.
+The owner accepted them that day as work to fix, shrink-only from 475
+(`docs/evidence/rework/4400/owner-approvals-2026-12-30.md`). A later refresh needs the same step
+until the register has a live producer.
 
 Before the first build the live ADR register was seeded from `docs/decisions` on main
 (`scripts/seed-adr-register.py --apply`: `created=1 updated=2 unchanged=110 transitions=2` —
@@ -72,8 +78,9 @@ for the new draft profiles, so `check-registers` reports only baseline-accepted 
   README, `docs/plans/PROGRAMME-PROGRESS.md`, `docs/evidence/choice-analysis/shortcut-register.*`
   and `docs/evidence/conformance-baseline.json` follow the new snapshot.
 - The conformance baseline was re-accepted over the 11:45Z record on the merged registry
-  (`origin/main` 3b660425 merged in): 475 P0/P1 entries (59 P0 / 416 P1; the prior baseline
-  carried 459). The growth is the live record's own state after the T0 delivery (#4423), the
+  (`origin/main` 3b660425 merged in): 475 P0/P1 entries (59 P0 / 416 P1; main's baseline
+  carries 152, and an earlier version on this branch, accepted as D16, 459). The growth
+  is the live record's own state after the T0 delivery (#4423), the
   programme-remediation lane and the day's later live acts: `work_package_dor_unmet` 154,
   `project_started_before_prerequisite_done` 62, `project_in_unauthorised_tranche` 58,
   `work_package_missing` 47, `wbs_accepted_without_verified_dod` 28 P0,
@@ -82,14 +89,14 @@ for the new draft profiles, so `check-registers` reports only baseline-accepted 
   `unpublished_declared_output` 15, `closure_outputs_undeclared` 5 and `unsequenced_pr` 7
   (#4462, #4465, #4472, #4474 — the merged registry shows the open PRs). The conformance audit's
   unsequenced_pr set is a function of the tracked issue registry, so merging main's registry
-  refresh re-derived it from 91 to 2.
+  refresh re-derived it from 91 entries to 7.
 - Pins: `scripts/ci/tests/snapshot_refresh_2026_12_29.sh` (RREFRESH2.P1–P4),
   `scripts/ci/tests/study_snapshot_2026_12_29.sh` (R1750.P1–P3),
-  `scripts/ci/tests/programme_progress_docs.sh`, `scripts/ci/tests/closure_record_reconciliation.sh`,
-  `scripts/ci/tests/safet_tranches_15_17.sh`, `scripts/ci/tests/conformance_baseline_acceptance.sh`,
-  `scripts/ci/tests/conformance_baseline_reaudit_1795.sh`, `scripts/ci/tests/claims27.sh`,
+  `archive/ci-theatre/scripts/ci/tests/programme_progress_docs.sh`, `scripts/ci/tests/closure_record_reconciliation.sh`,
+  `scripts/ci/tests/safet_tranches_15_17.sh`, `archive/ci-theatre/scripts/ci/tests/conformance_baseline_acceptance.sh`,
+  `archive/ci-theatre/scripts/ci/tests/conformance_baseline_reaudit_1795.sh`, `scripts/ci/tests/claims27.sh`,
   `scripts/ci/tests/verify_claims_proof.sh`, `scripts/ci/tests/verify_project_behavioural_checks.sh`,
-  `docs/design/scripts/check-v2-progress.cjs`, the audit test pins and the T13 output-provenance
+  `archive/ci-theatre/docs/design/scripts/check-v2-progress.cjs`, the audit test pins and the T13 output-provenance
   evidence.
 - The residual note `docs/evidence/rework/3570/snapshot-refresh-residual.md` records this refresh.
 
