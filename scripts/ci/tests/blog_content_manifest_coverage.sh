@@ -11,11 +11,13 @@
 # scenario command runs at HEAD and prints its ok line; verify-project.py:check_scope_coverage
 # passes for each project on a fixture snapshot whose approved frozen scope baseline carries its
 # requirements and deliverable, and fails naming the uncovered item or scenario when a scope row
-# or a run is removed.
+# or a run is removed. BLOG-PROGRAMME is the exception: its deliverable is a published
+# commissioned article, its scenarios pass without one, so the manifest must leave the deliverable
+# unmapped, name the gap, and scope coverage must fail on that deliverable alone.
 #
-# @verify=BCMC.1 — each BLOG-PROGRAMME/CONTENT manifest declares evidence_class behavioural, <KEY>-scope-coverage, its behavioural scenarios bound to the proof harness, the scope map of the plan's requirements, declared outputs and deliverable, records that no prior id was dropped, and CONTENT binds CONTENT.4–13 to the committed offline harnesses (CONTENT.10 to content_wp4.sh contentwp4.10)
+# @verify=BCMC.1 — each BLOG-PROGRAMME/CONTENT manifest declares evidence_class behavioural, <KEY>-scope-coverage, its behavioural scenarios bound to the proof harness, the scope map of the plan's requirements, declared outputs and deliverable (BLOG-PROGRAMME leaves its deliverable unmapped and names the gap), records that no prior id was dropped, and CONTENT binds CONTENT.4–13 to the committed offline harnesses (CONTENT.10 to content_wp4.sh contentwp4.10)
 # @verify=BCMC.2 — every BLOG-PROGRAMME/CONTENT manifest scenario command runs at HEAD, exits 0 and prints ok: <scenario-id>; the proof harness refuses an unknown filter and a named Rust test that is ignored or missing
-# @verify=BCMC.3 — verify-project.py:check_scope_coverage passes for each BLOG-PROGRAMME/CONTENT project on a fixture snapshot whose approved frozen scope baseline carries its requirements and deliverable, and fails naming the uncovered requirement or scenario when a scope row or a run is removed
+# @verify=BCMC.3 — verify-project.py:check_scope_coverage passes for CONTENT on a fixture snapshot whose approved frozen scope baseline carries its requirements and deliverable, fails for BLOG-PROGRAMME on its unmapped deliverable alone, and fails for each naming the uncovered requirement or scenario when a scope row or a run is removed
 #
 # Offline: temp snapshots and receipts only; no network, no database, no compile.
 # Usage: bash scripts/ci/tests/blog_content_manifest_coverage.sh [BCMC.1|BCMC.2|BCMC.3]
@@ -55,6 +57,9 @@ EXPECTED = {
     ],
     "CONTENT": [f"CONTENT.{n}" for n in range(1, 14)],
 }
+# The project's deliverable is a published article and no scenario fails without one: the
+# deliverable must stay an open gap until such a scenario exists.
+OPEN_DELIVERABLES = {"BLOG-PROGRAMME"}
 RUST_ROW_ID = "CONTENT.1"
 RUST_ROW_FILE = "crates/actions/tests/content_spec.rs"
 RUST_ROW_FN = "spec_v2_and_legacy_v1"
@@ -179,7 +184,15 @@ def scenario_bcmc1() -> None:
             if ("requirement", req) not in mapping:
                 fail(f"BCMC.1 {key} no [[scope]] row maps requirement {req}")
         deliverable = plan_deliverable(plan, key)["id"]
-        if ("output", deliverable) not in mapping:
+        if key in OPEN_DELIVERABLES:
+            if ("output", deliverable) in mapping:
+                fail(
+                    f"BCMC.1 {key} maps the deliverable {deliverable} to scenarios that pass "
+                    "when no article is published"
+                )
+            if "OPEN GAP: the deliverable is not mapped" not in raw or deliverable not in raw:
+                fail(f"BCMC.1 {key} does not name its unmapped deliverable {deliverable} as an open gap")
+        elif ("output", deliverable) not in mapping:
             fail(f"BCMC.1 {key} no [[scope]] row maps the deliverable output {deliverable}")
         for output in proj["declared_outputs"]:
             if ("output", output) not in mapping:
@@ -200,7 +213,9 @@ def scenario_bcmc1() -> None:
                     )
                 if "pathlib" in command or "acceptance target present" in command:
                     fail(f"BCMC.1 CONTENT {identifier} is still a file-existence paperwork check")
-            for identifier in ("CONTENT.1", "CONTENT.2", "CONTENT.3"):
+            for identifier in EXPECTED["CONTENT"]:
+                if identifier == "CONTENT.12":
+                    continue
                 row = checks.get(identifier) or {}
                 if "--ci-evidence-pin CONTENT" not in str(row.get("command") or ""):
                     fail(f"BCMC.1 CONTENT {identifier} lost its CI-evidence-pin check path")
@@ -208,8 +223,9 @@ def scenario_bcmc1() -> None:
         "BCMC.1",
         "the BLOG-PROGRAMME and CONTENT manifests declare evidence_class behavioural, "
         "<KEY>-scope-coverage, their behavioural scenarios bound to the proof harness, the scope "
-        "map of the plan's requirements, declared outputs and deliverable, record that no prior "
-        "id was dropped, and CONTENT binds CONTENT.4–13 to the offline harnesses",
+        "map of the plan's requirements, declared outputs and deliverable (BLOG-PROGRAMME's "
+        "deliverable is a named open gap), record that no prior id was dropped, and CONTENT binds "
+        "CONTENT.4–13 to the offline harnesses and every Rust-backed row to its CI evidence pin",
     )
 
 
@@ -401,13 +417,22 @@ def scenario_bcmc3() -> None:
             manifest = load_manifest(key)
             receipt = scenario_runs_receipt(key, manifest, base, module)
             passed, detail = run_scope_coverage(module, base, key, manifest, receipt)
-            if not passed:
-                fail(f"BCMC.3 check_scope_coverage failed for {key} on the fixture: {detail}")
-            expected_items = len(plan_project(plan, key)["requirements"]) + 1
-            if f"{expected_items} baseline item(s)" not in detail:
-                fail(f"BCMC.3 {key} coverage detail is not {expected_items} items: {detail}")
-            if f"{len(EXPECTED[key])} @verify scenario(s)" not in detail:
-                fail(f"BCMC.3 {key} coverage detail is not {len(EXPECTED[key])} scenarios: {detail}")
+            if key in OPEN_DELIVERABLES:
+                title = plan_deliverable(plan, key)["title"]
+                gap = (
+                    f"baseline output {key}-deliverable: {title} maps to no @verify scenario "
+                    "(no matching [[scope]] row with scenarios)"
+                )
+                if passed or detail != gap:
+                    fail(f"BCMC.3 {key} coverage must fail on its open deliverable alone: {detail}")
+            else:
+                if not passed:
+                    fail(f"BCMC.3 check_scope_coverage failed for {key} on the fixture: {detail}")
+                expected_items = len(plan_project(plan, key)["requirements"]) + 1
+                if f"{expected_items} baseline item(s)" not in detail:
+                    fail(f"BCMC.3 {key} coverage detail is not {expected_items} items: {detail}")
+                if f"{len(EXPECTED[key])} @verify scenario(s)" not in detail:
+                    fail(f"BCMC.3 {key} coverage detail is not {len(EXPECTED[key])} scenarios: {detail}")
 
             proj = plan_project(plan, key)
             first_req = proj["requirements"][0]
@@ -427,9 +452,9 @@ def scenario_bcmc3() -> None:
                 fail(f"BCMC.3 dropping the {last_scenario} run was not refused naming it: {why}")
     ok(
         "BCMC.3",
-        "check_scope_coverage passes for each BLOG-PROGRAMME/CONTENT project on the fixture "
-        "(its baseline requirements and deliverable mapped to its scenarios with passing keyed "
-        "runs at the snapshot SHA) and fails naming the requirement or scenario when a scope "
+        "check_scope_coverage passes for CONTENT and fails for BLOG-PROGRAMME on its open "
+        "deliverable alone on the fixture (the other baseline items mapped to scenarios with passing keyed "
+        "runs at the snapshot SHA), and fails naming the requirement or scenario when a scope "
         "row or a run is removed",
     )
 

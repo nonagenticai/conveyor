@@ -160,7 +160,20 @@ surface = "code"
 description = "retrieval verification refuses an unmerged pull request"
 command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.4"
 
-# ── the scope map: the project's requirements, declared outputs and deliverable ──
+# ── the scope map: the project's requirements and declared outputs ──
+#
+# OPEN GAP: the deliverable is not mapped. The project's gate is a commissioned article published
+# end to end, and all seven scenarios pass when no article is published. It needs a scenario that
+# fails until one is. None of the 18 live WBS nodes has a scenario on its own subject either, so
+# none is mapped and BLOG-PROGRAMME-scope-coverage stays red:
+#   01a2c1aa-24a6-7f44-bd3a-6405fa566899 deliverable (plan node a84b6841-10c7-5f67-81c2-cefe3840fe26)
+#   01a2c1aa-3a3e-7f2e-8016-1328f67b2448 video/render deferred (CON-01)
+#   01a2c1aa-5038-7adf-ab9a-1258d6376542 architecture contract and scope baseline
+#   01a2c1aa-66ea-7af2-9ce5-99f09b4ff966 every model call ledgered and budgeted (RQ-08)
+#   01a2c1aa-7c39-7a8c-b136-03421e345ca4 campaign is a regular MSP programme (RQ-13)
+#   01a27f48-3792-70b7-8c98-6ec35955ff0b milestone, wave B
+#   01a27f48-7cf9-7cf5-8532-f964b35ee831 milestone, wave D
+#   the 11 phase nodes (preliminary, a to h, architecture and contract, delivery and closure)
 
 [[scope]]
 kind = "requirement"
@@ -175,11 +188,6 @@ scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32
 [[scope]]
 kind = "requirement"
 id = "RQ-13"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "a84b6841-10c7-5f67-81c2-cefe3840fe26"
 scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
 
 [[scope]]
