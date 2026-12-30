@@ -6,7 +6,7 @@
 # SUBJECT_ROWS lists it, and SUBJECT_ROWS lists an item only when scenarios test its whole subject.
 # Today it is empty: T0-scope-coverage must fail on exactly the named gaps.
 #
-# @verify=T0M.1 — the T0 manifest declares exactly the 15 scenarios with their test, live work package and command, exactly the expected check ids, a pin description that claims only the tests its filters name, no scope row for an item that is tested only in part, and every such item, DI-4 and the dropped ids by name under a fixed heading; the plan and the manifest carry exactly the 37 items this harness lists; the SF-1 description states the counts of the parity samples; every description and every open gap text is the pinned one in fixtures/t0_manifest_texts.json; every tampered copy is refused for its own reason
+# @verify=T0M.1 — the T0 manifest declares exactly the 15 scenarios with their test, live work package and command, exactly the expected check ids, a pin description that claims only the tests its filters name, no scope row for an item that is tested only in part, and every such item, DI-4 and the dropped ids by name under a fixed heading; the plan and the manifest carry exactly the 37 items this harness lists; the SF-1 description states no count and says that some actions have no declared status; every description and every open gap text is the pinned one in fixtures/t0_manifest_texts.json; every tampered copy is refused for its own reason
 # @verify=T0M.2 — a Rust scenario command exits 0 only when the CI evidence pin or a named-test receipt is a consistent record of a pass of exactly this test, on the test file git holds at the commit in the file, and its ok line says that the run itself is not checked; a test that is only defined, ignored, missing or changed since, an inconsistent pin and a receipt that is malformed or records anything but one pass are refused; the CTR-4 command runs its tests; an unknown id exits 2
 # @verify=T0M.3 — verify-project.py:check_scope_coverage fails for T0 on exactly the open gaps on a fixture record that carries them, passes on a fixture copy that maps them, and then fails naming the item or the scenario when a scope row or a run is removed
 # @verify=T0M.4 — these inconsistent evidence files are refused for every Rust scenario: a pin that lists every test and its current digest over output without their PASS lines, a pin or receipt with a wrong or missing commit or a changed test file, and a receipt of ignored, absent, self-skipped or failed tests or of another repository; a consistent pin and a consistent receipt on the same files are accepted, also when written by hand as here, so acceptance does not show that a run exists
@@ -301,8 +301,8 @@ def text_problem(manifest: dict, raw: str) -> str:
 
 
 # The parity test (SF-1) gives each registered action a sample. Only a sample with a declared
-# status shows whether the action succeeded or was refused, so the description must state how many
-# have one. The counts are read from the test's source, not from a run.
+# status shows whether the action succeeded or was refused, so the description must say that others
+# have none. It may state no count: the test asserts none, and each new action would make it wrong.
 PARITY = EXPECTED["SF-1"]["test"].split("::")[0]
 SAMPLE = re.compile(
     r'\b(?:plain|on_prepared|prepared_fields?|read_of)\(\s*"(?P<call>[^"]+)"'
@@ -349,18 +349,12 @@ def parity_problem(description: str) -> str:
     listed = json.loads((ROOT / "docs/design/data/actions.json").read_text(encoding="utf-8"))["actions"]
     if set(statuses) != set(listed):
         return f"the parity samples and the action list differ: {sorted(set(statuses) ^ set(listed))[:5]}"
-    declared = [found for found in statuses.values() if found]
-    succeed = sum(1 for found in declared if min(found) < 300)
-    total, other = len(statuses), len(statuses) - len(declared)
     if statuses["projects.execute"]:
         return "projects.execute declares a status, which the test does not check"
-    for text in (
-        f"All {total} registered actions", f"For {len(declared)} of them the test declares",
-        f"{succeed} succeed and {len(declared) - succeed} are refused",
-        f"the other {other} no status is declared: {other - 1} must return the same body",
-    ):
-        if text not in description:
-            return f"SF-1 description does not say `{text}`, which the parity test's source gives"
+    if count := re.search(r"\d+", description):
+        return f"SF-1 description states the count {count[0]}, which the parity test does not assert"
+    if not all(statuses.values()) and "Where it declares none" not in description:
+        return "SF-1 description does not say that some actions have no declared status"
     return ""
 
 
@@ -498,8 +492,8 @@ def tampered(raw: str) -> list[tuple[str, str, str]]:
         ("an unknown gap", raw.replace("#   B5 ", "#   B6 one more\n#   B5 "), "names B6 as an open gap"),
         ("a gap named twice", raw.replace("#   B5 ", "#   B5 one more\n#   B5 "), "names B5 (again) as"),
         ("RQ-11 with no open part", raw.replace("Not tested: a new\n", "Also a new\n"), "is not tested of RQ-11"),
-        ("SF-1 without its counts", raw.replace("288 succeed", "All succeed"), "SF-1 description does not say"),
-        ("SF-1 with another count", raw.replace("the other 1111 no", "the other 0 no"), "SF-1 description does not say"),
+        ("SF-1 without its limit", raw.replace("Where it declares none", "Always"), "SF-1 description does not say"),
+        ("SF-1 with a count", raw.replace("Every registered action is", "All 1548 registered actions are"), "SF-1 description states the count 1548"),
         ("dropped id not recorded", raw.replace("T0-REC.4", "x"), "dropped id T0-REC.4"),
         ("scope packages ungated", raw.replace('"T0-scope-packages", ', "", 1), "gate_checks differ"),
         ("scope packages weaker", raw.replace('check = "scope_covers_open_packages"', 'check = "project_baseline"'), "T0-scope-packages is not"),

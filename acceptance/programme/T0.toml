@@ -246,7 +246,7 @@ id = "SF-1"
 surface = "code"
 wp = "01a2c138-48bd-71cf-b0bb-ded06f9962f7"
 test = "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp"
-description = "All 1548 registered actions are called over HTTP and over MCP; an action without a sample fails the test. For 437 of them the test declares the HTTP status and checks it, and MCP must agree on success or refusal: 288 succeed and 149 are refused. For the other 1111 no status is declared: 1110 must return the same body on both, and two equal refusals pass, so the test does not show that these actions ran; for projects.execute, which is task-capable, only the MCP task id and the HTTP run id are compared. An action that the test marks as deterministic is executed once on each transport. Any other is executed on one transport and replayed from its idempotency key on the other, in both directions, so one execution is compared with its replay. The request id, the duration and the generation time of actions.list are left out of the comparison."
+description = "Every registered action is called over HTTP and over MCP; an action without a sample fails the test. Where the test declares the HTTP status of an action, it checks that status, and MCP must agree on success or refusal. Where it declares none, both must return the same body, and two equal refusals pass, so the test does not show that such an action ran. For a task-capable action, such as projects.execute, only the MCP task id and the HTTP run id are compared. An action that the test marks as deterministic is executed once on each transport. Any other is executed on one transport and replayed from its idempotency key on the other, in both directions, so one execution is compared with its replay. The request id, the duration and the generation time of actions.list are left out of the comparison."
 command = "bash scripts/ci/tests/t0_model_contracts_proof.sh SF-1"
 
 [[scenario]]
@@ -292,9 +292,9 @@ command = "bash scripts/ci/tests/t0_model_contracts_proof.sh SF-4"
 #   RQ-11 three interaction surfaces only. Tested by SF-1 to SF-4: the API process. SF-3 compares
 #     its route families, connectors and host settings with the approved lists. Not tested: a new
 #     page under a listed family, a path answered outside the router, another server, the deployed
-#     hosts, what a channel may do, and whether the 1111 actions without a declared status ran.
+#     hosts, what a channel may do, and whether the actions without a declared status ran.
 #     Telegram is decided as a channel for approvals (D83); its wider use is not decided (by default
-#     it may run 22 actions, among them projects.create and projects.close), and neither is the
+#     it may also run projects.create and projects.close, for example), and neither is the
 #     webhook connector
 # OPEN GAP: this benefit is not mapped:
 #   B5 one model. Its target is that a second store is refused and the registry has one home; no
