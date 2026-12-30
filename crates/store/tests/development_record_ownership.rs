@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 //! T6's delivery record belongs to one service's database user (CON-07).
 //!
-//! @verify=T6-WP1.4 — run as roles against a migrated Postgres, not read from source:
+//! Run as roles against a migrated Postgres, not read from source:
 //!
 //! * a login role that is not conveyor's is refused (`42501`) on every table T6 owns, for a read
 //!   and for a write, and `conveyor_runtime` is the control that shows the same read works;
@@ -67,6 +67,7 @@ async fn seed_delivery(pool: &PgPool, seeded: &Seeded) {
     .expect("seed the step");
 }
 
+/// @verify=T6-WP1.4 — another service's role gets 42501 on every T6 table.
 #[tokio::test]
 async fn another_services_database_user_is_refused_on_every_t6_table() {
     let db = TestDb::fresh().await;
@@ -106,6 +107,7 @@ async fn another_services_database_user_is_refused_on_every_t6_table() {
     }
 }
 
+/// @verify=T6-WP1.5 — the runtime user scoped to one tenant sees only its rows.
 #[tokio::test]
 async fn the_t6_delivery_record_is_tenant_isolated_for_the_runtime_user() {
     let db = TestDb::fresh().await;
