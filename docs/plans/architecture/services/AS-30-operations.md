@@ -1,6 +1,6 @@
 ---
 document: architecture/services/AS-30-operations
-version: 1
+version: 2
 status: draft
 owner: programme-architect
 reviewer: Board
@@ -24,6 +24,35 @@ Provider: `apps/server` (R-A01), `crates/actions` (R-A05). Source:
 | `ops.stack`, `ops.metrics`, `ops.dependency_health` | the dependency health, metrics and stack reads |
 | `ops.k8s_restart`, `ops.k8s_scale`, `ops.k8s_rollback`, `ops.k8s_flag_flip` | the four gated destructive cluster writes |
 | `ops.host_status`, `ops.host_metrics`, `ops.host_logs`, `ops.host_restart_unit` | registered-host status, metrics, logs and the gated unit restart |
+
+## Architecture contract
+
+The contract T7 is built and reviewed against. `scripts/ci/tests/t7_architecture_contract.sh`
+compares both tables with the source, so a change to the family without a change here is refused.
+
+**Boundary.** T7 owns the `ops.*` family, the incident lifecycle on the incident card's `meta`, and
+the clients `crates/ops` (cluster API, GitHub) and `crates/host` (registered-host agent). It does
+not own tool bindings (T13), the approval engine (AS-12) or the kata lifecycle (AS-23).
+
+**Registered effects.** Every destructive action goes through the engine's approval gate.
+
+| Effect | Actions |
+|---|---|
+| read | `ops.dependency_health`, `ops.git_ci_status`, `ops.host_logs`, `ops.host_metrics`, `ops.host_status`, `ops.k8s_deployments`, `ops.k8s_events`, `ops.k8s_flux_status`, `ops.k8s_logs`, `ops.k8s_pods`, `ops.metrics`, `ops.stack` |
+| write | `ops.incident`, `ops.postmortem`, `ops.resolve`, `ops.triage` |
+| destructive | `ops.host_restart_unit`, `ops.k8s_flag_flip`, `ops.k8s_restart`, `ops.k8s_rollback`, `ops.k8s_scale`, `ops.mitigate` |
+
+**Data.** T7 adds no second store. These are the tables the family's own code depends on.
+
+| Table | Use |
+|---|---|
+| `card` | the incident and its lifecycle timestamps (`meta`) |
+| `governed_asset` | the one linked postmortem |
+| `approval` | the gate a destructive action names |
+| `procedure` | the published runbook a triage cites |
+| `host_registry` | the only source of a host destination |
+| `dependency_registry` | the endpoints `ops.stack` and `ops.dependency_health` probe |
+| `repository` | the tenant's CI repository binding |
 
 ## User story
 
