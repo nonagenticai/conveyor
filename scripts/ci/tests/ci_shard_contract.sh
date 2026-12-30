@@ -981,6 +981,9 @@ BASE=(
   NO_PRIVATE_REFS_RESULT=success
   DESIGN_PRECHECK_RESULT=success
   DESIGN_PACK_RESULT=success
+  SECRET_SCAN_RESULT=success
+  IMAGE_RESULT=skipped
+  SERVICE_IMAGE_RESULT=skipped
   SHARD_PLAN_RESULT=success
   SHARD_PLAN=full
   SHARD_OF=8
@@ -994,6 +997,15 @@ run_case 1 "a PR whose shards were skipped is red" "checks-shard" "${BASE[@]}"
 run_case 1 "a skipped shard names the failed fast gate" "policy failed and its report could not be read" \
   "${BASE[@]}" POLICY_RESULT=failure
 run_case 0 "a PR whose shards passed is green" "" "${BASE[@]}" SHARD_RESULT=success
+# #4353: a later `edited` run posts `skipped` over these required contexts, so `checks` reads them.
+for required in SECRET_SCAN:secret-scan IMAGE:image SERVICE_IMAGE:service-image; do
+  for result in failure cancelled; do
+    run_case 1 "a PR whose ${required#*:} job is ${result} is red" "${required#*:} finished '${result}'" \
+      "${BASE[@]}" SHARD_RESULT=success "${required%%:*}_RESULT=${result}"
+  done
+done
+run_case 1 "a docs-only PR still fails a red secret-scan" "secret-scan" \
+  "${BASE[@]}" DOCS_ONLY=true SECRET_SCAN_RESULT=failure
 # #3374: checks-build-cache is skipped on a PR and must be green when it is the seed job; a
 # failed seed is red and named instead of silently leaving the merge queue cold.
 run_case 0 "a skipped checks-build-cache is legitimate on a PR" "" "${BASE[@]}" SHARD_RESULT=success

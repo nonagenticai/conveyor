@@ -60,6 +60,8 @@ Exit status: 0 every corpus scenario is recorded (passed or failed with its arte
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import os
 import re
@@ -78,6 +80,11 @@ ORIGIN = "{{WALK_ORIGIN}}"
 # `pending` while attempts are left, and the retry's result is the one that counts.
 TERMINAL_JOB = {"succeeded", "failed", "dead", "cancelled"}
 MAX_ERROR = 600
+# How long the transport may fail without a break before a feature is given up. The live pod can be
+# killed and replaced while a job runs; the job itself runs elsewhere and is not affected.
+OUTAGE_GRACE = 300
+# An answer, not an outage: trying again gives the same one.
+PERMANENT_RE = re.compile(r"refused \(4\d\d\)|returned no |programme-record \S+ exited 2:")
 REDACTED = "[redacted]"
 SECRET_RES = (
     re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._~+/=-]+"),
@@ -314,6 +321,28 @@ def read_back(args: argparse.Namespace, job_id: str) -> dict:
     return programme_record(args, "--check", "--action", "jobs.get", "--input", json.dumps({"id": job_id}), "--quiet")
 
 
+def say(args: argparse.Namespace, text: str) -> None:
+    """One progress line, at once and without a secret: a run that hangs shows where."""
+    line = " ".join(str(scrub(text, secret_values(args))).split())
+    print(f"walk-corpus {now()} {line[:MAX_ERROR]}", file=sys.stderr, flush=True)
+
+
+def through_outage(args: argparse.Namespace, what: str, call):
+    """`call()`, tried again while the transport fails, for at most OUTAGE_GRACE seconds.
+
+    Posting twice is safe: the store returns the live job of an identical payload.
+    """
+    deadline = time.monotonic() + OUTAGE_GRACE
+    while True:
+        try:
+            return call()
+        except (Failure, subprocess.TimeoutExpired) as error:
+            if PERMANENT_RE.search(str(error)) or time.monotonic() >= deadline:
+                raise
+            say(args, f"{what} failed, trying again: {error}")
+        time.sleep(args.poll_seconds)
+
+
 def job_status(last: dict) -> str:
     """The job's own status. `jobs.get` answers the job's fields at the top level, not under a key."""
     status = last.get("status")
@@ -325,17 +354,19 @@ def job_status(last: dict) -> str:
 def wait_for_job(args: argparse.Namespace, job_id: str) -> tuple[dict, str | None]:
     """Poll jobs.get until the job is final; return (last read-back, failure reason)."""
     deadline = time.monotonic() + args.job_timeout
-    last: dict = {}
+    shown = None
     while True:
-        last = read_back(args, job_id)
-        attempt = last.get("attempt") or {}
+        last = through_outage(args, f"reading job {job_id}", lambda: read_back(args, job_id))
         status = job_status(last)
+        attempt = (last.get("attempt") or {}).get("status") or "none"
+        if (status, attempt) != shown:
+            shown = (status, attempt)
+            say(args, f"job {job_id} is {status}, attempt {last.get('attempts')} {attempt}")
         if status in TERMINAL_JOB:
             return last, None
         if time.monotonic() >= deadline:
             return last, (
-                f"the job was not final within {args.job_timeout}s (job {status}, "
-                f"attempt {attempt.get('status') or 'unknown'})"
+                f"the job was not final within {args.job_timeout}s (job {status}, attempt {attempt})"
             )
         time.sleep(args.poll_seconds)
 
@@ -405,6 +436,8 @@ def report_scenarios(report_path: Path, key_scenarios: list[dict]) -> tuple[list
             "result": "passed" if status == "passed" else "failed",
             "report": scenario["report"],
         }
+        if isinstance(row.get("duration_ms"), int):
+            entry["duration_ms"] = row["duration_ms"]
         # Record an artefact path only when the report's named file was actually downloaded:
         # the report is written inside the job's output directory, and a file the job did not
         # publish is not in the evidence directory. A raw filename here is a dangling path.
@@ -422,7 +455,7 @@ def report_scenarios(report_path: Path, key_scenarios: list[dict]) -> tuple[list
     return entries, None
 
 
-def execute_job(args: argparse.Namespace, evidence: Path, corpus: list[dict]) -> tuple[list[dict], list[dict], list[str]]:
+def execute_job(args: argparse.Namespace, evidence: Path, corpus: list[dict], save=lambda _rows, _entries: None) -> tuple[list[dict], list[dict], list[str]]:
     features: dict[str, list[dict]] = {}
     for scenario in corpus:
         features.setdefault(scenario["feature"], []).append(scenario)
@@ -436,8 +469,11 @@ def execute_job(args: argparse.Namespace, evidence: Path, corpus: list[dict]) ->
         row: dict = {"feature": relative, "mode": "job"}
         started = time.monotonic()
         before = len(entries)
+        say(args, f"{index}/{len(features)} {stem}: posting {len(features[relative])} scenarios")
         try:
-            dispatched = enqueue_feature(args, evidence, relative, text)
+            dispatched = through_outage(
+                args, f"posting {stem}", lambda: enqueue_feature(args, evidence, relative, text)
+            )
             row["job_id"] = dispatched["job_id"]
             last, reason = wait_for_job(args, dispatched["job_id"])
             row["status"] = job_status(last)
@@ -500,19 +536,18 @@ def execute_job(args: argparse.Namespace, evidence: Path, corpus: list[dict]) ->
                     }
                 )
             failures.append(relative)
-        # One line per finished feature, at once: a run that hangs shows where.
-        passed = sum(1 for entry in entries[before:] if entry["result"] == "passed")
-        print(
-            f"walk-corpus {now()} {index}/{len(features)} {stem}: {passed} of {len(features[relative])} "
-            f"passed, job {row.get('job_id')} {row['status']}, {time.monotonic() - started:.0f}s",
-            file=sys.stderr,
-            flush=True,
-        )
+        row["seconds"] = round(time.monotonic() - started)
+        for entry in entries[before:]:
+            took = f" in {entry['duration_ms'] / 1000:.1f}s" if "duration_ms" in entry else ""
+            why = entry.get("detail") or entry.get("reason")
+            say(args, f"{entry['result']}{took}: {entry['scenario']}" + (f": {why}" if why else ""))
+        say(args, f"{index}/{len(features)} {stem}: done in {row['seconds']}s")
         run_rows.append(row)
+        save(run_rows, entries)
     return run_rows, entries, failures
 
 
-def execute_local(args: argparse.Namespace, evidence: Path, corpus: list[dict]) -> tuple[list[dict], list[dict], list[str]]:
+def execute_local(args: argparse.Namespace, evidence: Path, corpus: list[dict], save=lambda _rows, _entries: None) -> tuple[list[dict], list[dict], list[str]]:
     if not args.executor:
         raise Failure("--mode local needs --executor <path to conveyor-media-browser>")
     features: dict[str, list[dict]] = {}
@@ -592,6 +627,7 @@ def execute_local(args: argparse.Namespace, evidence: Path, corpus: list[dict]) 
         else:
             entries.extend(produced)
         run_rows.append(row)
+        save(run_rows, entries)
     return run_rows, entries, failures
 
 
@@ -773,11 +809,13 @@ def self_test() -> int:
            "execute_job: scenario entry carries job-backed run id, result and report")
 
         # wait_for_job: a lost attempt is not the job's end while the dispatcher retries it.
-        def drive(readings: list[dict], timeout: int = 60) -> tuple[dict, str | None, int]:
+        def drive(readings: list, timeout: int = 60) -> tuple[dict, str | None, int]:
             taken: list[dict] = []
 
             def fake_read_back(_args: argparse.Namespace, _job_id: str) -> dict:
                 taken.append(readings[min(len(taken), len(readings) - 1)])
+                if isinstance(taken[-1], Exception):
+                    raise taken[-1]
                 return taken[-1]
 
             original = read_back
@@ -817,6 +855,64 @@ def self_test() -> int:
         _, reason, _ = drive([lost], timeout=0)
         ok(reason is not None and "not final" in reason and "lost" in reason,
            "wait: a job that never becomes final is named, with its attempt")
+        # Measured 2026-12-29: a killed pod broke one read and the whole feature was thrown away.
+        broken = Failure("programme-record --check exited 1: container not found")
+        last, reason, reads = drive([lost, broken, subprocess.TimeoutExpired(["ssh"], 1), retried])
+        ok(reason is None and reads == 4 and last["status"] == "succeeded",
+           "wait: a read that fails while the pod is replaced does not end the wait")
+
+        def given_up(readings: list) -> tuple[str, int]:
+            try:
+                drive(readings)
+            except (Failure, subprocess.TimeoutExpired) as error:
+                return str(error), 1
+            return "", 0
+
+        # Measured 2026-12-29: the job stands at the top level of the answer. Reading it under a
+        # `job` key saw no status at all and waited 30 minutes for every finished job.
+        message, raised = given_up([{"job": {"status": "succeeded"}, "attempt": {"status": "succeeded"}}])
+        ok(raised == 1 and "no job status" in message,
+           "wait: an answer without a job status is refused at once, not waited out")
+        message, raised = given_up([Failure("error: jobs.get refused (404): no such job"), retried])
+        ok(raised == 1 and "404" in message, "wait: a refusal is an answer and is not tried again")
+        message, raised = given_up(
+            [Failure("programme-record --check exited 2: FAILED: CONVEYOR_HOST is required"), retried])
+        ok(raised == 1, "wait: a transport that is not configured is not tried again")
+        grace = OUTAGE_GRACE
+        try:
+            globals()["OUTAGE_GRACE"] = 0
+            message, raised = given_up([broken, retried])
+        finally:
+            globals()["OUTAGE_GRACE"] = grace
+        ok(raised == 1 and "container not found" in message,
+           "wait: a transport that stays broken past the grace ends the feature")
+
+        # execute_job: a post that hits a pod being replaced is tried again, and progress is told.
+        saved = (enqueue_feature, wait_for_job, fetch_artefacts)
+        posts: list[str] = []
+
+        def flaky(_args: argparse.Namespace, ev: Path, relative: str, text: str) -> dict:
+            posts.append(relative)
+            if len(posts) == 1:
+                raise broken
+            return stub_enqueue(_args, ev, relative, text)
+
+        ev4 = base / "evidence-flaky"
+        ev4.mkdir()
+        told = io.StringIO()
+        try:
+            globals()["enqueue_feature"] = flaky
+            globals()["wait_for_job"] = stub_wait
+            globals()["fetch_artefacts"] = stub_fetch
+            with contextlib.redirect_stderr(told):
+                _, _, flaky_failures = execute_job(
+                    argparse.Namespace(**{**vars(args), "poll_seconds": 0}), ev4, corpus)
+        finally:
+            globals()["enqueue_feature"], globals()["wait_for_job"], globals()["fetch_artefacts"] = saved
+        ok(not flaky_failures and len(posts) == 2,
+           "execute_job: a post that fails while the pod is replaced is tried again")
+        lines = [line for line in told.getvalue().splitlines() if "passed" in line and "the entrance opens" in line]
+        ok(len(lines) == 1, "execute_job: every finished scenario has one line in the log")
 
         # execute_job: the job's last_error reaches the evidence, without the login or a bearer.
         saved = (enqueue_feature, wait_for_job, fetch_artefacts)
@@ -873,6 +969,37 @@ def self_test() -> int:
         ok(rc == 0, "main local: harness exits 0 when every scenario is recorded")
         local_record = json.loads((local_evidence / "walk-evidence.json").read_text(encoding="utf-8"))
         ok(local_record["mode"] == "local", "main local: record mode")
+        ok(local_record["complete"] is True, "main local: a run that reached its end is complete")
+
+        # A run killed in its second feature keeps the first one's rows, marked incomplete.
+        (features / "two.feature").write_text(
+            (features / "one.feature").read_text(encoding="utf-8").replace("the entrance", "the exit"),
+            encoding="utf-8",
+        )
+        saved = (enqueue_feature, wait_for_job, fetch_artefacts)
+        cut = base / "evidence-cut"
+
+        def killed(_args: argparse.Namespace, ev: Path, relative: str, text: str) -> dict:
+            if relative.endswith("two.feature"):
+                raise KeyboardInterrupt
+            return stub_enqueue(_args, ev, relative, text)
+
+        try:
+            globals()["enqueue_feature"] = killed
+            globals()["wait_for_job"] = stub_wait
+            globals()["fetch_artefacts"] = stub_fetch
+            main(["--origin", "https://walk.example", "--features", str(features),
+                  "--evidence", str(cut), "--mode", "job", "--baseline", "b" * 40])
+            ok(False, "main job: the kill reached the harness")
+        except KeyboardInterrupt:
+            pass
+        finally:
+            globals()["enqueue_feature"], globals()["wait_for_job"], globals()["fetch_artefacts"] = saved
+        kept = cut / "walk-evidence.json"
+        cut_record = json.loads(kept.read_text(encoding="utf-8")) if kept.is_file() else {}
+        ok(cut_record.get("complete") is False and len(cut_record.get("features", [])) == 1
+           and [row["result"] for row in cut_record.get("scenarios", [])] == ["passed"],
+           "main job: a killed run keeps the finished feature and is marked incomplete")
         ok(local_record["baseline"]["git_sha"] == "b" * 40, "main local: baseline sha recorded")
         ok(local_record["target"]["origin"] == "https://walk.example", "main local: target origin")
         ok(local_record["scenarios"] and local_record["scenarios"][0]["result"] == "passed"
@@ -908,7 +1035,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--programme-record", default="scripts/programme-record.py", help="the acceptance transport")
     parser.add_argument("--api-base", default=os.environ.get("WALK_API_BASE"), help="API base for artefact downloads")
     parser.add_argument("--token-file", default=os.environ.get("WALK_API_TOKEN_FILE"), help="machine-channel bearer file")
-    parser.add_argument("--job-timeout", type=int, default=1800, help="seconds to wait for one job, its retry included (default 1800)")
+    parser.add_argument("--job-timeout", type=int, default=900, help="seconds to wait for one job, its retry included (default 900)")
     parser.add_argument("--poll-seconds", type=float, default=5.0, help="jobs.get poll interval (default 5)")
     parser.add_argument("--transport-timeout", type=int, default=120, help="seconds for one transport call")
     parser.add_argument("--timeout-per-test-ms", type=int, default=30000, help="per-scenario ceiling (default 30000)")
@@ -931,34 +1058,44 @@ def main(argv: list[str] | None = None) -> int:
     evidence = Path(args.evidence)
     evidence.mkdir(parents=True, exist_ok=True)
 
+    secrets = secret_values(args)
+    baseline = args.baseline or git_baseline()
+    path = evidence / "walk-evidence.json"
+
+    def save(run_rows: list[dict], entries: list[dict], complete: bool = False) -> dict:
+        """Write the record so far. A killed run keeps it, and `complete` says it is not the whole."""
+        record = {
+            "schema": 1,
+            "complete": complete,
+            "mode": args.mode,
+            "baseline": {"git_sha": baseline},
+            "target": {
+                "origin": args.origin,
+                "identity": target_identity(args),
+                "login": getattr(args, "login", None) is not None,
+                "measured_at": now(),
+            },
+            "features": scrub(run_rows, secrets),
+            "scenarios": sorted(scrub(entries, secrets), key=lambda entry: entry["scenario"]),
+        }
+        # Replaced in one step: a run killed while writing leaves the previous record whole.
+        partial = path.with_suffix(".json.partial")
+        partial.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+        partial.replace(path)
+        return record
+
     try:
+        save([], [])
         if args.mode == "local":
-            run_rows, entries, failures = execute_local(args, evidence, corpus)
+            run_rows, entries, failures = execute_local(args, evidence, corpus, save)
         else:
-            run_rows, entries, failures = execute_job(args, evidence, corpus)
+            run_rows, entries, failures = execute_job(args, evidence, corpus, save)
+        record = save(run_rows, entries, complete=True)
     except (Failure, OSError) as error:
         print(f"run-walk-gherkin: {error}", file=sys.stderr)
         return 2
 
-    secrets = secret_values(args)
-    run_rows, entries = scrub(run_rows, secrets), scrub(entries, secrets)
-    baseline = args.baseline or git_baseline()
-    record = {
-        "schema": 1,
-        "mode": args.mode,
-        "baseline": {"git_sha": baseline},
-        "target": {
-            "origin": args.origin,
-            "identity": target_identity(args),
-            "login": getattr(args, "login", None) is not None,
-            "measured_at": now(),
-        },
-        "features": run_rows,
-        "scenarios": sorted(entries, key=lambda entry: entry["scenario"]),
-    }
-    path = evidence / "walk-evidence.json"
-    path.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-
+    run_rows, entries = record["features"], record["scenarios"]
     executed = sum(1 for entry in entries if entry.get("result") in ("passed", "failed"))
     if args.json:
         print(json.dumps(record, indent=2))

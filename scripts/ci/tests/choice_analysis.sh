@@ -60,11 +60,6 @@ fixture="$(mktemp -d)"
 trap 'rm -rf "$fixture"' EXIT
 mkdir -p "$fixture/repo/docs/design/scripts" "$fixture/repo/scripts" "$fixture/homepage/design"
 cp docs/design/scripts/publish-data.sh "$fixture/repo/docs/design/scripts/publish-data.sh"
-cat > "$fixture/repo/scripts/fetch-issues.sh" <<'SH'
-#!/usr/bin/env bash
-printf '[]\n' > "$1"
-SH
-chmod +x "$fixture/repo/scripts/fetch-issues.sh"
 cat > "$fixture/conveyor" <<'SH'
 #!/usr/bin/env bash
 out=""

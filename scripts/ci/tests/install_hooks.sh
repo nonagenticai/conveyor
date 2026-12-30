@@ -302,7 +302,8 @@ interp_problems=""
 if ! head -1 "$installer" | grep -q '^#!.*bash'; then
   interp_problems="$interp_problems the shebang is not bash;"
 fi
-if git grep -qE 'python3[[:space:]]+scripts/install-hooks\.sh' -- . ':(exclude)docs/design/data/issues.json' 2>/dev/null; then
+# The archived CI-theatre tree is frozen historical bytes and is not part of the live docs.
+if git grep -qE 'python3[[:space:]]+scripts/install-hooks\.sh' -- . ':!archive' 2>/dev/null; then
   interp_problems="$interp_problems a python3 invocation of the bash installer remains;"
 fi
 if [ -z "$interp_problems" ]; then

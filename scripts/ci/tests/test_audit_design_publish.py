@@ -31,8 +31,12 @@ def ensure_design_pack() -> None:
 
     The scenario-attest job checks out only the head commit; docs/design/data and
     docs/design/docs are build outputs and absent there. Install the published
-    pinned design-pack bundle (docs/evidence/design-pack-snapshot-pin.json) so the assertions read the real index and pages instead
-    of failing on a missing build artefact.
+    pinned design-pack bundle (docs/evidence/design-pack-snapshot-pin.json) and
+    repin the manifest to the branch's own tracked inputs (actions.json,
+    issues.json) — the installer keeps those two files as the branch's own and
+    carries the bundle's manifest entries, and build-design-pack.sh repins them
+    before check-data.cjs reads the index — so the assertions read the real index
+    and pages instead of failing on a missing or half-materialised build artefact.
     """
     pack = ROOT / "docs" / "design"
     if (pack / "docs" / "outputs.js").is_file() and (pack / "data" / "manifest.json").is_file():
@@ -48,6 +52,23 @@ def ensure_design_pack() -> None:
         raise AssertionError(
             "materialise the design pack failed (exit %s): %s"
             % (completed.returncode, (completed.stderr or completed.stdout)[-800:])
+        )
+    repin = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            str(ROOT / "docs" / "design" / "scripts" / "repin-manifest.py"),
+            "--data-dir",
+            str(pack / "data"),
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if repin.returncode != 0:
+        raise AssertionError(
+            "repin the design-pack manifest failed (exit %s): %s"
+            % (repin.returncode, (repin.stderr or repin.stdout)[-800:])
         )
 
 
@@ -70,6 +91,7 @@ STATUS_REOPEN = EVIDENCE_DIR / "status-reopen.md"
 GAPS_MD = EVIDENCE_DIR / "status-gaps.md"
 PACK_INDEX = ROOT / "docs" / "design" / "docs" / "outputs.js"
 CHECK_OUTPUTS = ROOT / "docs" / "design" / "scripts" / "check-outputs.cjs"
+REPIN = ROOT / "docs" / "design" / "scripts" / "repin-manifest.py"
 PACK = ROOT / "docs" / "design"
 PLAN = ROOT / "docs" / "plans" / "architecture" / "a3-remediation-plan.json"
 # The two DESIGN-PUBLISH work packages the project board carries (ADR 0043): each names its
@@ -269,16 +291,89 @@ class CapabilityManifestTests(unittest.TestCase):
         self.assertEqual(by_id["DESIGN-PUBLISH-capability-gate"]["exit"], 0)
 
         # The two DESIGN-PUBLISH work packages are declared by the A3 plan with their requirement,
-        # their declared output and the scenarios this module tags — the delivery identity of the
+        # their declared output and their requirement and declared output; the project is declared `no behavioural scenario yet` (its scenario rows are administrative audit rows), so its work packages carry no behavioural scenario trace — the delivery identity of the
         # project board (ADR 0043).
         nodes = design_publish_work_packages()
+        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        project = next(p for p in plan["projects"] if p["key"] == "DESIGN-PUBLISH")
+        self.assertEqual(project.get("scenario_status"), "no behavioural scenario yet")
+        self.assertEqual(project.get("scenario_ids"), [])
         self.assertEqual(set(nodes), set(DESIGN_PUBLISH_WORK_PACKAGES))
         for wp_id, expected in DESIGN_PUBLISH_WORK_PACKAGES.items():
             node = nodes[wp_id]
             self.assertEqual(node.get("outputs"), [expected["output"]], wp_id)
             self.assertEqual(node.get("requirements"), [expected["requirement"]], wp_id)
-            self.assertEqual(node.get("scenarios"), list(DESIGN_PUBLISH_SCENARIOS), wp_id)
+            self.assertEqual(node.get("scenarios"), [], wp_id)
             self.assertIn(node.get("status"), ("open", "accepted"), wp_id)
+
+
+class PackMaterialisationTests(unittest.TestCase):
+    def test_manifest_repin_rule_refuses_a_stale_manifest_and_accepts_the_repinned_one(self):
+        """@verify=DPPACK.1 — the materialised manifest attests the tree; a stale entry is refused."""
+        # Positive: the materialised pack's manifest attests every data file on disk. The pinned
+        # installer keeps the branch's own tracked actions.json and issues.json and carries the
+        # bundle's manifest entries, so a clean-checkout materialisation that stops after the
+        # install fails here and in the capability gate's check-data.cjs.
+        self.assertTrue(
+            (PACK / "data" / "manifest.json").is_file(), "the design pack is not materialised"
+        )
+        current = subprocess.run(
+            [sys.executable, "-I", str(REPIN), "--data-dir", str(PACK / "data"), "--check"],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(current.returncode, 0, current.stdout + current.stderr)
+
+        # Negative fixture: a manifest entry whose sha256 disagrees with the file on disk is
+        # refused by --check naming the changed file, passes after the repin rewrites it, and is
+        # refused again when the file changes after the repin. The copied script resolves its
+        # repository root from its own path, so the fixture stays inside the temp tree.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            scripts = root / "docs" / "design" / "scripts"
+            data = root / "docs" / "design" / "data"
+            scripts.mkdir(parents=True)
+            data.mkdir(parents=True)
+            repin = scripts / "repin-manifest.py"
+            repin.write_text(REPIN.read_text(encoding="utf-8"), encoding="utf-8")
+            sample = data / "sample.json"
+            sample.write_text('{"a": 1}\n', encoding="utf-8")
+            manifest = {
+                "schema": "design-snapshot/v1",
+                "files": [
+                    {
+                        "path": "sample.json",
+                        "sha256": "0" * 64,
+                        "bytes": len(sample.read_bytes()),
+                        "records": 0,
+                    }
+                ],
+            }
+            (data / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+            def run_repin(*args):
+                return subprocess.run(
+                    [sys.executable, "-I", str(repin), "--data-dir", str(data), *args],
+                    cwd=str(root),
+                    capture_output=True,
+                    text=True,
+                )
+
+            stale = run_repin("--check")
+            self.assertEqual(stale.returncode, 1, stale.stdout + stale.stderr)
+            self.assertIn("sample.json", stale.stdout + stale.stderr)
+
+            rewritten = run_repin()
+            self.assertEqual(rewritten.returncode, 0, rewritten.stdout + rewritten.stderr)
+            self.assertIn("1 changed", rewritten.stdout)
+            fixed = run_repin("--check")
+            self.assertEqual(fixed.returncode, 0, fixed.stdout + fixed.stderr)
+
+            sample.write_text('{"a": 2}\n', encoding="utf-8")
+            drifted = run_repin("--check")
+            self.assertEqual(drifted.returncode, 1, drifted.stdout + drifted.stderr)
+            self.assertIn("sample.json", drifted.stdout + drifted.stderr)
 
 
 class ProvenanceGapTests(unittest.TestCase):
