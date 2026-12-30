@@ -297,14 +297,17 @@ data context, interface and technology standard is recorded in
 Where §7.1 names more than one delivering project, the first column below is the one canonical
 owner; the rest are supporting.
 
-Corrected 2026-12-30 (#4073): five subjects moved out of T13, because T13's approved contracts and
-the code do not carry them. The reason for each is the `note` of its `owners` entry.
+Corrected 2026-12-30 (#4073): three subjects moved out of T13, because T13's approved contracts and
+the code do not carry them. Two stay with T13, with a note. The reason for each is the `note` of its `owners` entry.
 
 - **AS-27 is split in the code.** S09 delivered `secrets.*`; M5T delivered `service_endpoint.*`,
   which seals its token in the same secret store. S09 is the canonical owner; T13 adds only the
   binding-scoped credential aliases.
-- **context:inference and IF-inference → S16**, the project of the inference ledger (D23).
-- **R-E03 → T14**, the project of the estate toolkits; T13 keeps the broker (AS-25).
+- **IF-inference → S16**: SPEC_V2 §10.2 names D23, S16's inference ledger, as the contract of this seam.
+- **context:inference stays with T13, not settled.** It holds 29 tables of several projects. S16 owns
+  the model-call record in it. No approved record names one owner for the whole context.
+- **R-E03 stays with T13** for the connection through the broker, not for the external systems. T14
+  imported the estate's toolkits onto it.
 - **R-T04 → S16 is a recommendation.** No approved contract claims the router; the owner's
   confirmation is open.
 
@@ -406,7 +409,7 @@ the code do not carry them. The reason for each is the `note` of its `owners` en
 | R-D12 | data-object | T8 |
 | R-E01 | external-system | A1 |
 | R-E02 | external-system | W1 |
-| R-E03 | external-system | T14 |
+| R-E03 | external-system | T13 |
 | R-E04 | external-system | none (reference only) |
 | R-E05 | external-system | M0 |
 
@@ -417,7 +420,7 @@ the code do not carry them. The reason for each is the `note` of its `owners` en
 | context:benefits | data-context | T10 |
 | context:delivery | data-context | T1 |
 | context:eval | data-context | S19 |
-| context:inference | data-context | S16 |
+| context:inference | data-context | T13 |
 | context:kata | data-context | T5 |
 | context:knowledge | data-context | T8 |
 | context:licensing | data-context | T11 |

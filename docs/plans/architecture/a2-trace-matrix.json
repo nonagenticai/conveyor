@@ -2776,7 +2776,7 @@
   },
   {
    "kind": "technology-node-service",
-   "note": "recommended, not settled: the router is shared infrastructure and never a job tool (ADR 0004, SPEC_V2 11.2), and no project's approved contract claims it; S16 is named because it owns the consuming seam IF-inference; the owner's confirmation is open",
+   "note": "recommended, not settled: the router is shared infrastructure and never a job tool (ADR 0004, SPEC_V2 11.2); no project's approved contract claims it, and its issues carry T0 or S16 or no project label; S16 is named because it owns the consuming seam IF-inference; the owner's confirmation is open",
    "owner_project": "S16",
    "subject": "R-T04",
    "supporting": []
@@ -2916,11 +2916,11 @@
   },
   {
    "kind": "external-system",
-   "note": "T14 owns the estate toolkits over these backends (SPEC_V2 11.2, crates/actions/src/toolkits/manifest.rs); T13 owns the broker they are called through (AS-25) and delivered the first coding toolkit",
-   "owner_project": "T14",
+   "note": "T13 owns the connection, not the external systems: SPEC_V2 10.2 names the broker as the contract to coding and to the tool backends; T14 imported the estate's toolkits onto T13's tool platform",
+   "owner_project": "T13",
    "subject": "R-E03",
    "supporting": [
-    "T13"
+    "T14"
    ]
   },
   {
@@ -2974,10 +2974,12 @@
   },
   {
    "kind": "data-context",
-   "note": "inference_call is written by S16's engine capture seam (SPEC D23, migrations/0024_s16_inference_audit.sql)",
-   "owner_project": "S16",
+   "note": "not settled: the context holds 29 tables of several projects, among them 4 of T13 (0055), 5 of S15 (0020) and 3 of S16 (0024, which owns the model-call record inference_call); no approved record names one owner for the whole context",
+   "owner_project": "T13",
    "subject": "context:inference",
-   "supporting": []
+   "supporting": [
+    "S16"
+   ]
   },
   {
    "kind": "data-context",
@@ -3198,7 +3200,7 @@
   },
   {
    "kind": "interface",
-   "note": "SPEC_V2 10.2 names D23 (S16) as the seam's contract; S10 declared completions.create and S13 inference.chat on it",
+   "note": "SPEC_V2 10.2 names D23 (S16) as the contract of the seam conveyor to inference-router; S10 declared completions.create and S13 inference.chat on it",
    "owner_project": "S16",
    "subject": "IF-inference",
    "supporting": [
