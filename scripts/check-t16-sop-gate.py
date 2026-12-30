@@ -21,7 +21,8 @@ or source file changes.
 Modes:
   --self-test  assert every manifest gate clause maps to named existing tests, every named test
                exists in its named file, and the manifest binds this check (no cargo)
-  --run        run the named tests via cargo and write the content-bound evidence JSON
+  --run        run the named tests via cargo and write the content-bound evidence JSON; refused
+               with exit 3 off a GitHub-hosted runner (CON-08: no local Rust compilation)
   --check      validate the content-bound evidence against the current tree (no cargo)
 
 Dependency-free (standard library only).
@@ -33,6 +34,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -303,8 +305,47 @@ def self_test() -> int:
     return 0
 
 
+#: `--run` was asked to compile Rust on hardware the owner excluded (CON-08).
+LOCAL_COMPILE_REFUSED = 3
+
+
+def local_compile_refusal(environ=None) -> str | None:
+    """Why this host may not compile, or None on a GitHub-hosted Actions runner.
+
+    `RUNNER_ENVIRONMENT` is GitHub's own `github-hosted` / `self-hosted` marker: a self-hosted
+    runner is local hardware too, so `GITHUB_ACTIONS` alone is not enough.
+    """
+    environ = os.environ if environ is None else environ
+    if environ.get("GITHUB_ACTIONS") != "true":
+        return "this is not a GitHub Actions job"
+    if environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+        return f"the runner is {environ.get('RUNNER_ENVIRONMENT') or 'unidentified'}, not github-hosted"
+    return None
+
+
+def runner_provenance(environ=None) -> dict[str, str]:
+    """Which hosted run compiled and executed the tests; audit metadata, like `commit`."""
+    environ = os.environ if environ is None else environ
+    return {
+        "environment": environ.get("RUNNER_ENVIRONMENT", ""),
+        "repository": environ.get("GITHUB_REPOSITORY", ""),
+        "workflow": environ.get("GITHUB_WORKFLOW", ""),
+        "run_id": environ.get("GITHUB_RUN_ID", ""),
+        "run_attempt": environ.get("GITHUB_RUN_ATTEMPT", ""),
+    }
+
+
 def run(evidence_path: Path = EVIDENCE) -> int:
     """Run the named tests via cargo and write the content-bound evidence JSON."""
+    refusal = local_compile_refusal()
+    if refusal is not None:
+        print(
+            f"t16-sop-gate: --run refused: {refusal}; Rust is never compiled locally (CON-08). "
+            "Record the evidence with: gh workflow run gate-evidence.yml --ref <branch> "
+            "-f run_rust_gates=true -f run_walk_gate=false",
+            file=sys.stderr,
+        )
+        return LOCAL_COMPILE_REFUSED
     if self_test() != 0:
         return 1
     commands: list[list[str]] = []
@@ -379,6 +420,7 @@ def run(evidence_path: Path = EVIDENCE) -> int:
         "test_files": test_file_digests(),
         "source_files": source_file_digests(),
         "output_digest": evidence_lib.output_digest(output),
+        "runner": runner_provenance(),
         "ran_at": datetime.now(timezone.utc).isoformat(),
     }
     evidence_lib.write_evidence(evidence_path, evidence)
