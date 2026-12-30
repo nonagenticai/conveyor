@@ -994,7 +994,7 @@ mod tests {
             if path.as_ref() != "/api/github" {
                 continue;
             }
-            let schema = serde_json::to_value((action.input_schema)()).expect("a schema");
+            let schema = action.input_schema();
             let mut op = schema["properties"]["op"].clone();
             if let Some(name) = op["$ref"].as_str().and_then(|name| name.strip_prefix('#')) {
                 op = schema.pointer(name).expect("the op schema").clone();
