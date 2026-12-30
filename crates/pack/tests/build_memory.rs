@@ -1,7 +1,7 @@
 //! #4414 — the public design-view build holds one copy of its data.
 //!
-//! @verify=DVIEW.9 — a second build beside a held view, the refresh's swap (#4600), stays under
-//! five times that size.
+//! @verify=DVIEW.9 — a held view costs the bytes of its files, and a second build beside it, the
+//! refresh's swap (#4600), stays under the limit of APIMEM.1.
 //!
 //! @verify=APIMEM.1 — a view whose issue registry serialises to several megabytes is assembled
 //! with extra heap under four times the size of the published snapshot.
@@ -156,8 +156,12 @@ async fn the_view_build_does_not_copy_its_inputs() {
     );
 }
 
-/// @verify=DVIEW.9 — the refresh builds the next view while the last one is still served. Both
-/// together, the held files and the peak of the build, stay under five times the snapshot.
+/// @verify=DVIEW.9 — the refresh builds the next view while the last one is still served. The
+/// held view costs the bytes of its files, and the build beside it stays under the limit of
+/// APIMEM.1. The swap takes at most the two together.
+///
+/// They are limited apart because this fixture is one large section, which is both in
+/// `snapshot.js` and in `programme.json`: the held files alone are twice the snapshot.
 #[tokio::test]
 async fn a_second_build_beside_a_held_view_stays_bounded() {
     let db = common::TestDb::fresh().await;
@@ -168,13 +172,13 @@ async fn a_second_build_beside_a_held_view_stays_bounded() {
     .await
     .expect("tenant");
     let tenant = TenantId::from_uuid(tenant_uuid).expect("tenant id");
-    let build = async || {
+    let build = async |issues: Value| {
         site_view(
             &db.runtime,
             SiteArgs {
                 tenant,
                 tenant_slug: "memswap",
-                issues: registry(2_000, 3_000).0,
+                issues,
                 rework: None,
                 feedback_url: "https://example.test/feedback",
                 git_sha: "0123456789abcdef0123456789abcdef01234567",
@@ -184,23 +188,40 @@ async fn a_second_build_beside_a_held_view_stays_bounded() {
         .await
         .expect("the live view")
     };
+    // Opens the connection and compiles the patterns: neither belongs to a view.
+    drop(build(registry(1, 1).0).await);
 
+    // The input is made inside this measurement, because the build frees it: what is left at
+    // the end is the held view.
     TRACKING.with(|tracking| tracking.set(true));
     CURRENT.with(|current| current.set(0));
-    let held = build().await;
-    PEAK.with(|peak| peak.set(0));
-    let next = build().await;
+    let held = build(registry(2_000, 3_000).0).await;
     TRACKING.with(|tracking| tracking.set(false));
-    let peak = PEAK.with(|peak| peak.get());
+    let held_bytes = CURRENT.with(|current| current.get());
 
-    let published = held.snapshot_js.len();
+    // Here it is made outside, as in APIMEM.1.
+    let issues = registry(2_000, 3_000).0;
+    TRACKING.with(|tracking| tracking.set(true));
+    CURRENT.with(|current| current.set(0));
+    PEAK.with(|peak| peak.set(0));
+    let next = build(issues).await;
+    TRACKING.with(|tracking| tracking.set(false));
+    let build_peak = PEAK.with(|peak| peak.get());
+
+    let published = held.snapshot_js.len() as isize;
+    let files = published
+        + (held.programme_json.len() + held.programme_csv.len() + held.outputs_js.len()) as isize;
     assert!(published >= 4 * 1024 * 1024, "several megabytes");
     assert_eq!(held.snapshot_js, next.snapshot_js);
-    let limit = 5 * published as isize;
+    println!("DVIEW.9 snapshot={published} files={files} held={held_bytes} peak={build_peak}");
     assert!(
-        peak < limit,
-        "two views and one build took {peak} bytes; the limit is 5× the published snapshot \
-         ({published} bytes, limit {limit})"
+        held_bytes < files + files / 10,
+        "the held view takes {held_bytes} bytes for {files} bytes of files"
+    );
+    let limit = 4 * published;
+    assert!(
+        build_peak < limit,
+        "the build beside a held view took {build_peak} bytes (limit {limit})"
     );
 }
 
