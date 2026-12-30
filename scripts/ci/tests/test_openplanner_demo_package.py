@@ -67,7 +67,7 @@ class DemoPackageRecordTests(unittest.TestCase):
         self.record = json.loads(RECORD.read_text())
         self.broken = copy.deepcopy(self.record)
 
-    def test_odp_1_files_match_the_delivery_manifest(self):  # @verify=ODP.1
+    def test_odp_1_files_match_the_delivery_manifest(self):
         self.assertEqual(file_problems(self.record), [])
         self.broken["package"]["files"][0]["content_hash"] = "0" * 64
         self.assertEqual(len(file_problems(self.broken)), 1)
@@ -76,13 +76,13 @@ class DemoPackageRecordTests(unittest.TestCase):
         manifest["entries"] = [e for e in manifest["entries"] if e["document_id"] != dropped]
         self.assertEqual(len(file_problems(self.broken)), 2)
 
-    def test_odp_2_exports_are_the_succeeded_runs_output(self):  # @verify=ODP.2
+    def test_odp_2_exports_are_the_succeeded_runs_output(self):
         self.assertEqual(run_problems(self.record), [])
         self.broken["run"]["status"] = "failed"
         self.broken["run"]["output"]["zip_content_hash"] = "0" * 64
         self.assertEqual(len(run_problems(self.broken)), 2)
 
-    def test_odp_3_open_items_stay_open(self):  # @verify=ODP.3
+    def test_odp_3_open_items_stay_open(self):
         self.assertEqual(open_item_problems(self.record), [])
         self.broken["open_items"] = []
         self.assertEqual(len(open_item_problems(self.broken)), 4)
