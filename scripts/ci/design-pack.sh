@@ -494,6 +494,8 @@ DATA=(
   # #4290 B6a: the G9 per-project benefit_measurement gate and the scope_coverage claim-proof
   # repairs (B6A.1/B6A.2) wired into the gate source.
   "bash scripts/ci/tests/verify_project_behavioural_checks.sh B6A.4"
+  # #4451: the approved scope names every open or accepted work package.
+  "bash scripts/ci/tests/verify_project_behavioural_checks.sh CTR-4"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.1"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.3"

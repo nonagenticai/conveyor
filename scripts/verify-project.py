@@ -438,6 +438,135 @@ def check_project_baseline(
     )
 
 
+def _latest_scope_baseline(
+    snapshot: Snapshot, key: str, project_id: Any
+) -> tuple[dict[str, Any] | None, str]:
+    """The project's latest approved scope baseline, or why it cannot be judged.
+
+    The order is the engine's (`store::spine::latest_approved_baseline_tx`: `taken_at`, then
+    id). An unusable latest baseline is refused; an older one is never used instead of it.
+    """
+    approved = [
+        baseline
+        for baseline in snapshot.msp["project_baselines"]
+        if isinstance(baseline, dict)
+        and baseline.get("project_id") == project_id
+        and baseline.get("kind") == "scope"
+        and baseline.get("approved_by")
+    ]
+    if not approved:
+        return None, f"project {key} has no approved scope baseline"
+    for baseline in approved:
+        if not baseline.get("id") or _timestamp(baseline.get("taken_at")) == _timestamp(None):
+            return None, (
+                f"approved scope baseline {baseline.get('id')} carries no id or no readable "
+                "`taken_at`, so the latest one cannot be determined"
+            )
+    latest = max(
+        approved, key=lambda row: (_timestamp(row.get("taken_at")), str(row.get("id")))
+    )
+    if latest.get("taken_by") and latest.get("taken_by") == latest.get("approved_by"):
+        return None, f"scope baseline {latest['id']} was approved by its own taker"
+    document = latest.get("snapshot")
+    if not isinstance(document, dict) or document.get("frozen") is not True:
+        return None, f"scope baseline {latest['id']} is not a frozen snapshot"
+    if not isinstance(document.get("wbs"), list):
+        return None, f"scope baseline {latest['id']} carries no `wbs` list"
+    return latest, ""
+
+
+def _change_adds(change: dict[str, Any]) -> set[str]:
+    """What a change declares it adds: the strings in `meta.impact.scope.adds`."""
+    value: Any = change
+    for field in ("meta", "impact", "scope", "adds"):
+        value = value.get(field) if isinstance(value, dict) else None
+    if not isinstance(value, list):
+        return set()
+    return {item.strip() for item in value if isinstance(item, str) and item.strip()}
+
+
+def check_scope_covers_open_packages(
+    snapshot: Snapshot, key: str, params: dict[str, Any]
+) -> tuple[bool, str]:
+    """Every open or accepted work package is in the approved scope, by name.
+
+    `project_baseline` passes any frozen approved baseline and never reads its WBS list: T0's
+    baseline 01a1ff47-5043 listed none of its four packages and still passed. Here a package
+    is covered only when it is
+      * a `work_package` in the latest approved scope baseline's frozen `wbs`, or
+      * added by a change whose `baseline_ref` is that baseline, whose own `change` gate is
+        approved (the register row's `status` is never an approval), and whose
+        `meta.impact.scope.adds` lists the package's id, or its title when that is unique in
+        the project. Prose is not read: a change that accepts, records or merely mentions a
+        package was approved for another purpose.
+    Missing or unreadable data fails.
+    """
+    project_id = snapshot.project(key).get("id")
+    if not project_id:
+        return False, f"project {key} carries no id"
+    for field in ("wbs_nodes", "project_baselines"):
+        if not isinstance(snapshot.msp.get(field), list):
+            return False, f"the record carries no `{field}` list, so scope cannot be measured"
+    packages = [
+        node
+        for node in snapshot.msp["wbs_nodes"]
+        if isinstance(node, dict)
+        and node.get("project_id") == project_id
+        and node.get("kind") == "work_package"
+        and node.get("status") != "cancelled"
+    ]
+    if not packages:
+        return False, (
+            f"the record carries no open or accepted work package for project {key}; "
+            "nothing was measured"
+        )
+    if any(not node.get("id") for node in packages):
+        return False, f"a work package of project {key} carries no id"
+    baseline, problem = _latest_scope_baseline(snapshot, key, project_id)
+    if baseline is None:
+        return False, problem
+    listed = {
+        str(node.get("id"))
+        for node in baseline["snapshot"]["wbs"]
+        if isinstance(node, dict) and node.get("kind") == "work_package" and node.get("id")
+    }
+    approved_changes = {
+        str((approval.get("meta") or {}).get("change_id"))
+        for approval in snapshot.approvals(project_id, "change")
+        if approval.get("status") == "approved"
+    }
+    added: set[str] = set()
+    for item in snapshot.msp.get("register_items") or []:
+        if (
+            isinstance(item, dict)
+            and item.get("kind") == "change"
+            and item.get("project_id") == project_id
+            and item.get("baseline_ref") == baseline["id"]
+            and str(item.get("id")) in approved_changes
+        ):
+            added |= _change_adds(item)
+    titles = [str(node.get("title") or "").strip() for node in packages]
+    in_baseline = by_change = 0
+    uncovered: list[str] = []
+    for node, title in zip(packages, titles):
+        if str(node["id"]) in listed:
+            in_baseline += 1
+        elif str(node["id"]) in added or (title in added and titles.count(title) == 1):
+            by_change += 1
+        else:
+            uncovered.append(f"{node['id']} ({title or 'untitled'}, {node.get('status')})")
+    if uncovered:
+        return False, (
+            f"{len(uncovered)} of {len(packages)} work package(s) are in neither the latest "
+            f"approved scope baseline {baseline['id']} nor an approved change that adds them "
+            "(`meta.impact.scope.adds`): " + "; ".join(uncovered)
+        )
+    return True, (
+        f"{len(packages)} open or accepted work package(s) covered: {in_baseline} by scope "
+        f"baseline {baseline['id']}, {by_change} by an approved change that adds them"
+    )
+
+
 def check_contract(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
@@ -2313,6 +2442,7 @@ def check_scope_coverage(
 CHECKS: dict[str, Callable[[Snapshot, str, dict[str, Any]], tuple[bool, str]]] = {
     "project": check_project,
     "project_baseline": check_project_baseline,
+    "scope_covers_open_packages": check_scope_covers_open_packages,
     "closure_outputs": check_closure_outputs,
     "contract": check_contract,
     "review": check_review,
