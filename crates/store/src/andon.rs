@@ -366,7 +366,7 @@ pub async fn gauge_snapshot(pool: &PgPool, tenant_limit: Duration, reads: &mut G
 async fn active_tenants(pool: &PgPool) -> Result<Vec<TenantId>, sqlx::Error> {
     let mut conn = GaugeConnection::acquire(pool).await?;
     let tenants = crate::tenants::active_ids_on(&mut conn.inner).await?;
-    conn.release().await;
+    conn.release();
     Ok(tenants)
 }
 
@@ -389,15 +389,15 @@ async fn read_tenant(
     let seq = max_seq_tx(&mut tx).await?;
     reads.outbox_seq = reads.outbox_seq.max(seq.unwrap_or(0));
     tx.commit().await?;
-    conn.release().await;
+    conn.release();
     Ok(())
 }
 
 /// A pooled connection that returns to the pool only through [`GaugeConnection::release`].
 ///
-/// A read is cancelled at its limit. The pool tests a dropped connection with a round trip that
-/// has no time limit, so a connection whose statement never answers would keep its pool slot.
-/// Closing it instead is bounded and gives the slot back to the request handlers.
+/// A pass is cancelled at its deadline. The pool tests a dropped connection with a round trip
+/// that has no time limit, so a connection whose statement never answers would keep its pool
+/// slot. Closing it instead is bounded and gives the slot back to the request handlers.
 struct GaugeConnection {
     inner: PoolConnection<Postgres>,
     released: bool,
@@ -411,11 +411,8 @@ impl GaugeConnection {
         })
     }
 
-    /// Hand the connection back and wait for the pool's test of it, so that the caller's limit
-    /// bounds this round trip too: cancelling it frees the slot.
-    async fn release(mut self) {
+    fn release(mut self) {
         self.released = true;
-        self.inner.return_to_pool().await;
     }
 }
 
