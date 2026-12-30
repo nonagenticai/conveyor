@@ -23,7 +23,7 @@ use uuid::Uuid;
 
 use crate::board::views::{
     BoardOut, DeliverableCreateIn, DeliverableOut, DeliverableUpdateIn, ProjectCloneIn,
-    ProjectCreateIn, ProjectFromIntentIn, ProjectGetOut, ProjectOut, ProjectReorderChildrenIn,
+    ProjectCreateIn, ProjectDetailOut, ProjectFromIntentIn, ProjectOut, ProjectReorderChildrenIn,
     ProjectSetParentIn, ProjectView, RepositoryLinkOut, board_out, project_out,
 };
 use crate::board::{invalid, list_error, parent_error, store_error};
@@ -1267,7 +1267,7 @@ async fn projects_get(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
     input: IdIn,
-) -> Result<ProjectGetOut, ActionError> {
+) -> Result<ProjectDetailOut, ActionError> {
     let mut project = load_project(tx, ctx.tenant, input.id).await?;
     let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, project.id)
         .await
@@ -1309,7 +1309,7 @@ async fn projects_get(
             linked_at: link.linked_at,
         })
         .collect();
-    Ok(ProjectGetOut {
+    Ok(ProjectDetailOut {
         view: project_view(&project, &boards),
         repository_links,
     })
