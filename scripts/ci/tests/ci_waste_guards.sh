@@ -239,11 +239,8 @@ for script in (
     "scripts/ci/tests/closure_reviews.sh",
     "scripts/ci/tests/closure_item_owner.sh",
     "scripts/ci/tests/t17_gate.sh",
-    "scripts/ci/tests/standing_gates.sh",
 ):
     check(G4, "registry-pr-exempt.sh" in read(script), f"{script} does not call registry-pr-exempt.sh")
-check(G4, "GH_TOKEN: ${{ github.token }}" in ci and "MERGE_GROUP_HEAD_REF: ${{ github.event.merge_group.head_ref }}" in ci,
-      "design-data step does not export the merge_group head ref/token for the exemption lookup")
 
 # ── 8. ci nextest profile and runtime-balanced shard plan ────────────────────────────────────
 config = tomllib.loads(read(".config/nextest.toml"))

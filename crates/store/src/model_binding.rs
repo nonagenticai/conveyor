@@ -2,10 +2,10 @@
 //! (`models.traceability`, conveyor#3164).
 //!
 //! Every function here is a `SELECT` scoped to the caller's tenant and writes nothing. The
-//! report compares the active catalogue rows (`capability`, `value_stream`), the programme's
-//! campaigns, benefit profiles and strategy sets with the `trace_link` rows that bind them to
-//! the published model's elements. Missing bindings are returned as rows; nothing is invented
-//! or backfilled.
+//! report compares the active business-catalogue `capability` rows, the active `value_stream`
+//! rows, and the programme's campaigns, benefit profiles and strategy sets with the `trace_link`
+//! rows that bind them to the published model's elements. Missing bindings are returned as rows;
+//! nothing is invented or backfilled.
 
 use conveyor_domain::TenantId;
 use sqlx::PgConnection;
@@ -37,7 +37,10 @@ pub struct BindingLinkRow {
     pub kind: String,
 }
 
-/// Every active capability row in the caller's tenant, ordered by code then id.
+/// Every active capability row of the business catalogue (`meta.catalogue_id = 'business'`, the
+/// C-01..C-24 rows) in the caller's tenant, ordered by code then id. The `capability` table also
+/// holds agent capabilities such as `ops.triage`; the programme model does not describe those, so
+/// they are not expected to have a model element. `capability_portfolio` applies the same filter.
 pub async fn active_capabilities_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -46,6 +49,7 @@ pub async fn active_capabilities_tx(
         "SELECT id, code AS key, label
            FROM capability
           WHERE tenant_id = $1 AND status = 'active'
+            AND meta->>'catalogue_id' = 'business'
           ORDER BY code, id",
     )
     .bind(tenant.as_uuid())

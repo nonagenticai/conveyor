@@ -612,18 +612,24 @@ fn conveyor_pack_has_no_unused_dependency_and_gate_check_one_lints_it_clean() {
         );
     }
 
-    // The affected-set gate's check 1 runs clippy on the affected packages with the exact flags
-    // that surfaced the warning.
+    // The affected-set gate's check 1 compiles nothing (owner direction 2026-11-20): it requires
+    // the hosted verdict for exactly this HEAD, and that run lints the whole workspace.
     let gate = read_repo("scripts/ci/gate-affected.sh");
     assert!(
-        gate.contains("args=(); for p in $PKGS; do args+=(-p \"$p\"); done"),
-        "gate check 1 must pass every affected package with -p"
+        gate.contains("python3 -I scripts/ci/preflight_verdict.py --sha \"$HEAD_SHA\""),
+        "gate check 1 must require the preflight verdict at the exact HEAD"
     );
+    let verdict = read_repo("scripts/ci/preflight_verdict.py");
     assert!(
-        gate.contains(
-            "run_check \"check 1: clippy -p $PKGS\" run_guarded clippy \"${args[@]}\" --all-targets --locked -- -D warnings"
-        ),
-        "gate check 1 must run clippy --all-targets --locked -- -D warnings"
+        verdict.contains("CLIPPY_STEP = \"cargo clippy --all-targets -D warnings\""),
+        "the verdict must require the all-targets, warnings-denied clippy step"
+    );
+    let preflight = read_repo(".github/workflows/preflight.yml");
+    assert!(
+        !preflight
+            .lines()
+            .any(|line| line.trim_start().starts_with("package:")),
+        "preflight must lint the whole workspace, not one package"
     );
     assert!(
         gate.contains("PKGS=\"$(bash scripts/ci/affected.sh --base \"$BASE\" --head \"$HEAD\")\"")
@@ -681,40 +687,14 @@ fn image_job_installs_pinned_pandoc_release_instead_of_distro_apt() {
         "pandoc must be installed before build-design-pack.sh: {pack_text}"
     );
 
-    // #3332: the pack is built once by design-pack-build and the design-data groups consume the
-    // prebuilt artifact. The studio's rendered pages are gone, so design-pack-build installs no
-    // pandoc of its own.
+    // #4578: the design data jobs left the PR path, so the image job is the one pack build in
+    // this workflow.
     assert_eq!(
         workflow
-            .matches("pandoc (the pages are rendered from source)")
+            .matches("bash scripts/ci/build-design-pack.sh")
             .count(),
-        0,
-        "design-pack-build no longer renders pages, so it installs no pandoc"
-    );
-    let build = job_block(&workflow, "design-pack-build");
-    assert!(
-        !build
-            .iter()
-            .any(|line| line.contains("install-tool.sh pandoc")),
-        "design-pack-build installs no pandoc after the studio removal"
-    );
-    assert!(
-        workflow.contains("build the design pack once (pinned snapshot + source-derived half)"),
-        "design-pack-build still builds the pack once"
-    );
-
-    let (job, checks_name) = ("design-data", "the pack's data and claims");
-    let block = job_block(&workflow, job);
-    let steps = job_steps(&block);
-    let prebuilt = step_index(&steps, "download the prebuilt design pack");
-    let checks = step_index(&steps, checks_name);
-    assert!(
-        prebuilt < checks,
-        "{job} must unpack the prebuilt pack before its checks"
-    );
-    assert!(
-        job_text(&workflow, job).contains("DESIGN_PACK_PREBUILT: \"1\""),
-        "{job} must run with DESIGN_PACK_PREBUILT=1 so build_pack does not rebuild it"
+        1,
+        "only the image job builds the design pack"
     );
 
     // The installer pins PANDOC_VERSION, fetches the upstream release asset, and verifies its
@@ -812,7 +792,7 @@ fn image_job_installs_pinned_pandoc_release_instead_of_distro_apt() {
 
     // Residual: the actual release-asset download/extraction and the `:latest` image publish
     // are network/CI outcomes; offline this test proves the pin, hash verification contract and
-    // the workflow installs it in every design-pack job instead of apt.
+    // the workflow installs it in the image job instead of apt.
 }
 
 // ── shared workspace / shard helpers (#2546, #2635, #2805, #3281) ────────────────────────────

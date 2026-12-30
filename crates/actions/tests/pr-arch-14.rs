@@ -401,8 +401,9 @@ async fn convene_and_sit() {
             .expect("the sitting agenda item"),
         "id",
     );
-    arch::created(
+    let (status, position) = arch::call_as(
         &f.running,
+        support::REVIEWER,
         "meetings.position",
         json!({
             "meeting_id": meeting_id,
@@ -417,6 +418,7 @@ async fn convene_and_sit() {
         None,
     )
     .await;
+    assert_eq!(status, 201, "the chair records their position: {position}");
     let result = arch::ok(
         &f.running,
         "architecture.board_sit_decide",
