@@ -17,8 +17,10 @@
 # It never compiles and never uses the network.
 #
 # What this cannot detect:
-#   - forged evidence. Nothing here asks GitHub. Someone who also forges the recorded output of a
-#     pin, or writes a receipt by hand (it holds no output), passes. Compare the run id with GitHub.
+#   - forged evidence. Nothing here asks GitHub, and each `ok` line for a Rust test says so. Someone
+#     who also forges the recorded output of a pin, or writes a receipt by hand (it holds no output),
+#     passes. For a receipt, the wp-evidence-github job of ci-public.yml compares each changed file
+#     with its run; no job does that for a pin, so compare its run id with GitHub by hand.
 #   - a change to the code under test. Only the files that a pin lists are bound, and for a receipt
 #     only the test file. The `ok` line therefore says how many files under crates/, apps/,
 #     migrations/ and seed/, and Cargo files, differ from the run's commit.
@@ -103,6 +105,9 @@ def receipt_problem(test: str) -> str:
     return "; ".join(evidence.receipt_problems(receipt, test, Path.cwd()))
 
 
+OFFLINE = "this offline check cannot see GitHub, so it does not show that the run exists"
+
+
 def code_since(name: str) -> str:
     """How far the code under test has moved since the recorded run."""
     commit = recorded(name)["commit"]
@@ -112,7 +117,7 @@ def code_since(name: str) -> str:
         capture_output=True, text=True,
     )
     changed = len(run.stdout.splitlines()) if run.returncode == 0 else "an unknown number of"
-    return f"at {commit[:12]}; {changed} code files differ from that commit"
+    return f"at {commit[:12]}; {changed} code files differ from that commit; {OFFLINE}"
 
 
 def rust_result(test: str) -> tuple[str, str]:

@@ -172,7 +172,7 @@ id = "CTR-3"
 surface = "code"
 wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
 test = "crates/actions/tests/plan_spine.rs::a_project_baseline_change_cannot_self_approve"
-description = "The person who requested a change to a project baseline cannot approve it: approvals.decide answers 409, requester cannot decide. A second person's approval answers 200 and the change then reads approved."
+description = "The principal that requested a change to a project baseline cannot approve it: approvals.decide answers 409, requester cannot decide. A second principal's approval answers 200 and the change then reads approved."
 command = "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-3"
 
 [[scenario]]

@@ -456,13 +456,13 @@ async fn a_human_decision_without_an_approved_human_gate_is_refused() {
         .expect_err("an approval on no card cannot authorise a decision on this card");
     assert_field_refusal(&refused, "approval_missing");
 
-    // The positive control: the refused machine case with a person's approve decision instead is
-    // recorded, so the refusals above are not a refusal of every human decision.
-    let person = fx.gate(Some((fx.seeded.user_id, DeciderKind::Human))).await;
+    // The positive control: the refused machine case, but with a decision with decider kind human,
+    // is recorded, so the refusals above are not a refusal of every human decision.
+    let human = fx.gate(Some((fx.seeded.user_id, DeciderKind::Human))).await;
     let recorded = fx
         .invoke(
             "ladder.record",
-            human_record(Some(fx.card_id), person, "gate.precheck"),
+            human_record(Some(fx.card_id), human, "gate.precheck"),
             "user",
         )
         .await

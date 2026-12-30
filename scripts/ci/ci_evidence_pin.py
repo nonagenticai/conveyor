@@ -422,22 +422,46 @@ def test_proof_problems(pin: dict, test: str, root: Path) -> list[str]:
     return problems
 
 
-def receipt_problems(receipt: dict, test: str, root: Path) -> list[str]:
-    """Why a `wp-test-evidence/v1` receipt does not prove that exactly `test` passed.
+def receipt_header_problems(receipt: object) -> list[str]:
+    """Why a document is not a `wp-test-evidence/v1` receipt of a passing run of this repository.
 
-    The receipt holds no test output, so a forged one is not detected here.
+    `wp_test_evidence.py` writes `run_id` and `run_attempt` as strings, `ref` from the branch or tag
+    of a dispatch, and `passed: true` only when every named test passed.
     """
+    if not isinstance(receipt, dict):
+        return ["the receipt is not a JSON object"]
     if receipt.get("schema") != RECEIPT_SCHEMA:
         return [f"the receipt schema is {receipt.get('schema')!r}, not {RECEIPT_SCHEMA!r}"]
     problems: list[str] = []
     if receipt.get("repository") != REPOSITORY:
         problems.append(f"the receipt is for repository {receipt.get('repository')!r}")
-    if not str(receipt.get("ref") or "").startswith("refs/"):
-        problems.append("the receipt names no ref")
+    ref, commit = receipt.get("ref"), receipt.get("commit")
+    if not isinstance(ref, str) or not re.fullmatch(r"refs/(?:heads|tags)/\S+", ref):
+        problems.append(f"the receipt's ref {ref!r} is not a branch or a tag")
     for field in ("run_id", "run_attempt"):
-        if not re.fullmatch(r"[1-9][0-9]*", str(receipt.get(field) or "")):
+        value = receipt.get(field)
+        if not isinstance(value, str) or not re.fullmatch(r"[1-9][0-9]*", value):
             problems.append(f"the receipt records no {field}")
-    tree = Tree(root, str(receipt.get("commit") or ""))
+    if not isinstance(commit, str) or not re.fullmatch(r"[0-9a-f]{40}", commit):
+        problems.append("the receipt records no 40-hex commit")
+    if receipt.get("passed") is not True:
+        problems.append(f"the receipt records passed as {receipt.get('passed')!r}, not true")
+    rows = receipt.get("tests")
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        problems.append("the receipt's tests are not a list of objects")
+    return problems
+
+
+def receipt_problems(receipt: dict, test: str, root: Path) -> list[str]:
+    """Why a `wp-test-evidence/v1` receipt does not prove that exactly `test` passed.
+
+    The receipt holds no test output, so a forged one is not detected here;
+    `wp_evidence_github.py` compares it with GitHub.
+    """
+    problems = receipt_header_problems(receipt)
+    if problems:
+        return problems
+    tree = Tree(root, receipt["commit"])
     if tree.problem:
         return [*problems, tree.problem]
     problems.extend(_working_file_problems(test.split("::", 1)[0], tree))
@@ -445,7 +469,7 @@ def receipt_problems(receipt: dict, test: str, root: Path) -> list[str]:
     if named is None:
         return [*problems, f"no test target of its crate holds {test} at {tree.sha}"]
     rows = [
-        row for row in receipt.get("tests") or []
+        row for row in receipt["tests"]
         if (row.get("package"), row.get("target"), row.get("test")) == named
     ]
     full = "/".join(named)
@@ -454,7 +478,7 @@ def receipt_problems(receipt: dict, test: str, root: Path) -> list[str]:
     for row in rows:
         if row.get("result") != "ok":
             problems.append(f"the receipt records {full} as {row.get('result')!r}, not ok")
-        elif row.get("cargo_exit") != 0 or row.get("summary_agrees") is not True:
+        elif type(row.get("cargo_exit")) is not int or row["cargo_exit"] != 0 or row.get("summary_agrees") is not True:
             problems.append(f"the cargo run of {full} failed or its summary does not match")
     return problems
 

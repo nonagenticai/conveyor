@@ -6,8 +6,8 @@
 # SUBJECT_ROWS lists it, and SUBJECT_ROWS lists an item only when scenarios test its whole subject.
 # Today it is empty: T0-scope-coverage must fail on exactly the named gaps.
 #
-# @verify=T0M.1 — the T0 manifest declares exactly the 15 scenarios with their test, live work package and command, exactly the expected check ids, a pin description that claims only the tests its filters name, no scope row for an item that is tested only in part, and every such item, DI-4 and the dropped ids by name under a fixed heading; the plan and the manifest carry exactly the 37 items this harness lists; the SF-1 description states the counts of the parity samples; every tampered copy is refused for its own reason
-# @verify=T0M.2 — a Rust scenario command passes only when the CI evidence pin or a named-test receipt records that exactly this test passed, on the test file git holds at the run's commit; a test that is only defined, ignored, missing or changed since, a hand-edited pin and a receipt that records anything but one pass are refused; the CTR-4 command runs its tests; an unknown id exits 2
+# @verify=T0M.1 — the T0 manifest declares exactly the 15 scenarios with their test, live work package and command, exactly the expected check ids, a pin description that claims only the tests its filters name, no scope row for an item that is tested only in part, and every such item, DI-4 and the dropped ids by name under a fixed heading; the plan and the manifest carry exactly the 37 items this harness lists; the SF-1 description states the counts of the parity samples; every description and every open gap text is the pinned one in fixtures/t0_manifest_texts.json; every tampered copy is refused for its own reason
+# @verify=T0M.2 — a Rust scenario command passes only when the CI evidence pin or a named-test receipt records that exactly this test passed, on the test file git holds at the run's commit; a test that is only defined, ignored, missing or changed since, a hand-edited pin and a receipt that is malformed or records anything but one pass are refused; the CTR-4 command runs its tests; an unknown id exits 2
 # @verify=T0M.3 — verify-project.py:check_scope_coverage fails for T0 on exactly the open gaps on a fixture record that carries them, passes on a fixture copy that maps them, and then fails naming the item or the scenario when a scope row or a run is removed
 # @verify=T0M.4 — hand-edited evidence proves none of the Rust scenarios: a pin that lists every test and its current digest over output without their PASS lines, a pin or receipt with a wrong or missing commit or a changed test file, and a receipt of ignored, absent, self-skipped or failed tests or of another repository are each refused for all of them; the honest pin and the honest receipt on the same files are accepted
 #
@@ -25,6 +25,7 @@ esac
 python3 -I - "$only" <<'PY'
 from __future__ import annotations
 
+import difflib
 import hashlib
 import importlib.util
 import json
@@ -50,6 +51,8 @@ PROOF = "scripts/ci/tests/t0_model_contracts_proof.sh"
 PIN = "docs/evidence/rework/T0/ci-evidence.json"
 RECEIPT = "docs/evidence/rework/T0/wp-test-evidence.json"
 PIN_CHECK = "T0-ci-evidence-pin"
+# The reviewed wording of every description and open gap. A new claim needs an edit there as well.
+TEXTS = ROOT / "scripts" / "ci" / "tests" / "fixtures" / "t0_manifest_texts.json"
 
 # The live work packages of T0 and, for each, its scenarios and their tests.
 WORK_PACKAGES = {
@@ -255,6 +258,45 @@ def scope_problem(manifest: dict, raw: str) -> str:
     return ""
 
 
+def manifest_texts(manifest: dict, raw: str) -> dict[str, str]:
+    """Every text of the manifest that says what is or is not proven, by a readable name."""
+    texts = {"project gate": str((manifest.get("project") or {}).get("gate"))}
+    for kind in ("check", "scenario"):
+        for row in manifest.get(kind) or []:
+            texts[f"{row['id']} description"] = str(row.get("description"))
+    for _heading, entries in gap_paragraphs(raw):
+        for ref, text in entries.items():
+            texts[f"{ref} gap"] = " ".join(text.split())
+    return texts
+
+
+def text_difference(pinned: str, found: str) -> str:
+    """The changed words, `[-pinned-]{+found+}`, each with a few words around it."""
+    old, new = pinned.split(), found.split()
+    parts = []
+    for group in difflib.SequenceMatcher(None, old, new, autojunk=False).get_grouped_opcodes(4):
+        words: list[str] = []
+        for tag, i1, i2, j1, j2 in group:
+            if tag == "equal":
+                words += old[i1:i2]
+                continue
+            removed, added = " ".join(old[i1:i2]), " ".join(new[j1:j2])
+            words.append((f"[-{removed}-]" if removed else "") + (f"{{+{added}+}}" if added else ""))
+        parts.append(" ".join(words))
+    return " ... ".join(parts) or "only the white space differs"
+
+
+def text_problem(manifest: dict, raw: str) -> str:
+    pinned = json.loads(TEXTS.read_text(encoding="utf-8"))
+    found = manifest_texts(manifest, raw)
+    if set(found) != set(pinned):
+        return f"the texts differ from those {TEXTS.name} pins: {sorted(set(found) ^ set(pinned))}"
+    for name, text in found.items():
+        if text != pinned[name]:
+            return f"the {name} differs from {TEXTS.name}: {text_difference(pinned[name], text)}"
+    return ""
+
+
 # The parity test (SF-1) gives each registered action a sample. Only a sample with a declared
 # status shows whether the action succeeded or was refused, so the description must state how many
 # have one. The counts are read from the test's source, not from a run.
@@ -402,7 +444,10 @@ def manifest_problem(raw: str) -> str:
         if identifier not in raw:
             return f"does not record the dropped id {identifier}"
     sf1 = next(row["description"] for row in rows if row["id"] == "SF-1")
-    return pin_problem(by_id[PIN_CHECK]) or scope_problem(manifest, raw) or parity_problem(sf1)
+    return (
+        pin_problem(by_id[PIN_CHECK]) or scope_problem(manifest, raw) or parity_problem(sf1)
+        or text_problem(manifest, raw)
+    )
 
 
 def scope_row(kind: str, ref: str, scenarios: list[str]) -> str:
@@ -458,6 +503,26 @@ def tampered(raw: str) -> list[tuple[str, str, str]]:
         ("kind alias", raw + scope_row("requirements", "RQ-11", ["SF-3"]), "maps requirements RQ-11, but"),
         ("ref for id", raw + scope_row("requirement", "RQ-11", ["SF-3"]).replace("\nid =", "\nref ="), "scope row has fields"),
         ("evidence class", raw.replace('evidence_class = "behavioural"', 'evidence_class = "paperwork"'), "evidence_class is"),
+    ]
+    manifest = tomllib.loads(raw)
+    for row in [*manifest["check"], *manifest["scenario"]]:
+        wording = f'description = "{row["description"]}"'
+        result.append((
+            f"{row['id']} says more", raw.replace(wording, wording[:-1] + ' Nothing is left open."'),
+            f"the {row['id']} description differs from {TEXTS.name}: ",
+        ))
+    for ref in (ref for refs in GAPS.values() for ref in refs):
+        result.append((
+            f"{ref} gap says more", re.sub(rf"^(#   {re.escape(ref)}(?=\s).*)$", r"\1 (closed)", raw, flags=re.M),
+            f"the {ref} gap differs from {TEXTS.name}: ",
+        ))
+    di1 = next(row["description"] for row in manifest["scenario"] if row["id"] == "DI-1")
+    result += [
+        ("DI-1 claims the whole standard", raw.replace(di1, "The whole delivery-item standard is proven"),
+         "the DI-1 description differs from"),
+        ("RQ-01 has nothing left to test",
+         re.sub(r"Not tested: DI-4, the three\n#     .*\n", "Not tested: nothing\n", raw), "the RQ-01 gap differs from"),
+        ("another gate", raw.replace('gate = "a job is created', 'gate = "no job is created'), "[-a-]{+no+} job is created in"),
     ]
     for heading, refs in GAPS.items():
         # The heading may be wrapped over two comment lines.
@@ -538,7 +603,9 @@ def scenario_t0m2() -> None:
     recorded = [item.split("::")[-1] for item in recorded]
     if (ROOT / RECEIPT).is_file():
         rows = json.loads((ROOT / RECEIPT).read_text(encoding="utf-8")).get("tests") or []
-        recorded += [str(row.get("test")).split("::")[-1] for row in rows if row.get("result") == "ok"]
+        recorded += [
+            str(row.get("test")).split("::")[-1] for row in rows if isinstance(row, dict) and row.get("result") == "ok"
+        ]
     passes = []
     for row in manifest["scenario"]:
         sid = row["id"]
@@ -618,7 +685,7 @@ def scenario_t0m2() -> None:
 
         for label, files, code, said in (
             ("a recorded pass in the pin", {PIN: pin()}, tested_text, "the pinned CI run at"),
-            ("a recorded pass in the receipt", {RECEIPT: receipt()}, tested_text, "; 0 code files differ"),
+            ("a recorded pass in the receipt", {RECEIPT: receipt()}, tested_text, "; 0 code files differ from that commit; this offline check cannot see GitHub"),
             ("a receipt before a code change", {RECEIPT: receipt()}, "// changed\n", "; 1 code files differ"),
         ):
             run = attempt(files, code=code)
@@ -650,6 +717,23 @@ def scenario_t0m2() -> None:
             ("a receipt of another crate", {RECEIPT: receipt({"package": "conveyor-actions"})}, good, "0 times, not once"),
             ("a receipt that names the test twice", {RECEIPT: receipt(tests=receipt()["tests"] * 2)}, good, "2 times, not once"),
             ("a receipt of another repository", {RECEIPT: receipt(repository="x/conveyor")}, good, "is for repository"),
+            ("a receipt of another schema", {RECEIPT: receipt(schema="wp-test-evidence/v2")}, good, "the receipt schema is"),
+            ("a receipt with no schema", {RECEIPT: receipt(schema=None)}, good, "the receipt schema is None"),
+            ("a receipt that is a list", {RECEIPT: [receipt()]}, good, "the receipt schema is None"),
+            ("a receipt with no ref", {RECEIPT: receipt(ref=None)}, good, "ref None is not a branch or a tag"),
+            ("a receipt of a pull request ref", {RECEIPT: receipt(ref="refs/pull/1/merge")}, good, "is not a branch or a tag"),
+            ("a receipt of a bare branch name", {RECEIPT: receipt(ref="main")}, good, "is not a branch or a tag"),
+            ("a receipt of an unnamed branch", {RECEIPT: receipt(ref="refs/heads/")}, good, "is not a branch or a tag"),
+            ("a receipt that did not pass", {RECEIPT: receipt(passed=False)}, good, "records passed as False"),
+            ("a receipt that does not say it passed", {RECEIPT: receipt(passed=None)}, good, "records passed as None"),
+            ("a receipt that passed with 1", {RECEIPT: receipt(passed=1)}, good, "records passed as 1"),
+            ("a receipt whose cargo exit is false", {RECEIPT: receipt({"cargo_exit": False})}, good, "the cargo run of"),
+            ("a receipt with no cargo exit", {RECEIPT: receipt({"cargo_exit": None})}, good, "the cargo run of"),
+            ("a receipt whose cargo exit is text", {RECEIPT: receipt({"cargo_exit": "0"})}, good, "the cargo run of"),
+            ("a receipt with a null row", {RECEIPT: receipt(tests=[None])}, good, "tests are not a list of objects"),
+            ("a receipt with a null row beside a good one", {RECEIPT: receipt(tests=[*receipt()["tests"], None])}, good, "tests are not a list of objects"),
+            ("a receipt with no list of tests", {RECEIPT: receipt(tests={"a": 1})}, good, "tests are not a list of objects"),
+            ("a receipt with no tests", {RECEIPT: receipt(tests=[])}, good, "0 times, not once"),
             ("a receipt with no run", {RECEIPT: receipt(run_id=None)}, good, "records no run_id"),
             ("a receipt at an unknown commit", {RECEIPT: receipt(commit="b" * 40)}, good, "is not in this repository"),
             ("a test changed after the receipt", {RECEIPT: receipt()}, changed, "is not the file that ran at"),
@@ -657,7 +741,7 @@ def scenario_t0m2() -> None:
             ("a missing test", {PIN: pin(), RECEIPT: receipt()}, "fn another_test() {}\n", "does not define"),
         ):
             run = attempt(files, text)
-            if run.returncode != 1 or f"FAIL: {sid} " not in run.stdout or reason not in run.stdout:
+            if run.returncode != 1 or f"FAIL: {sid} " not in run.stdout or reason not in run.stdout or run.stderr:
                 fail(f"T0M.2 {label} was not refused with `{reason}`: {run.returncode} {run.stdout}{run.stderr}")
             refused += 1
     ok(
@@ -859,7 +943,7 @@ def scenario_t0m4() -> None:
              lambda: pin(commit="b" * 40, head_sha="b" * 40), "is not in this repository", "b" * 40),
             ("a pin at an earlier commit", PIN,
              lambda: pin(commit=earlier, head_sha=earlier), "is not the file that ran at", earlier),
-            ("a receipt with no commit", RECEIPT, lambda: receipt(commit=None), "is not in this repository"),
+            ("a receipt with no commit", RECEIPT, lambda: receipt(commit=None), "records no 40-hex commit"),
             ("a receipt at an unknown commit", RECEIPT,
              lambda: receipt(commit="b" * 40), "is not in this repository"),
             ("a receipt at an earlier commit", RECEIPT,
