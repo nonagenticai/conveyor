@@ -2118,6 +2118,8 @@ for label, old, new in (
 
 
 # ── cikey: CI holds a restricted key, never the operator's (conveyor#4637) ──────────────────
+# @verify=cikey.1 — the corpus job uses the restricted login with a pinned host key.
+# @verify=cikey.2 — no workflow reads the operator key; one that does is refused.
 def restricted_key_gaps(live: str) -> list[str]:
     """cikey.1: the corpus uses the restricted login, with the host key pinned."""
     block = "\n".join(job_block(live, "walk-corpus"))
