@@ -839,6 +839,11 @@ type StrataPush = (String, Vec<u8>);
 
 /// A `strata_ingest` that keeps what it is sent, so a test can prove WHERE the content went.
 async fn stub_strata() -> (String, Arc<Mutex<Vec<StrataPush>>>) {
+    stub_strata_after(0).await
+}
+
+/// The same `strata_ingest`, answering `503` to its first `refusals` pushes.
+async fn stub_strata_after(refusals: usize) -> (String, Arc<Mutex<Vec<StrataPush>>>) {
     let pushes: Arc<Mutex<Vec<StrataPush>>> = Arc::new(Mutex::new(Vec::new()));
     let state = pushes.clone();
     let app = axum::Router::new().route(
@@ -852,9 +857,15 @@ async fn stub_strata() -> (String, Arc<Mutex<Vec<StrataPush>>>) {
                         .and_then(|value| value.to_str().ok())
                         .unwrap_or_default()
                         .to_owned();
-                    state.lock().await.push((bearer, body.to_vec()));
+                    let mut received = state.lock().await;
+                    received.push((bearer, body.to_vec()));
+                    let status = if received.len() > refusals {
+                        axum::http::StatusCode::ACCEPTED
+                    } else {
+                        axum::http::StatusCode::SERVICE_UNAVAILABLE
+                    };
                     (
-                        axum::http::StatusCode::ACCEPTED,
+                        status,
                         axum::Json(json!({"jobs": [{
                             "job_id": "0199c3c6-0000-7000-8000-0000000000aa",
                             "status": "queued"
@@ -1266,6 +1277,315 @@ async fn an_ontology_import_refuses_on_each_missing_dependency() {
         .await;
     assert_eq!(status, 201, "{body}");
     assert_eq!(pushes.lock().await.len(), 1);
+
+    running.shutdown().await;
+}
+
+/// A tenant whose converter and strata are both usable, so only the intake's own state can refuse.
+async fn usable_dependencies(
+    pg: &support::Pg,
+    tenant: conveyor_store::TenantId,
+) -> Arc<Mutex<Vec<StrataPush>>> {
+    let (converter, _draft) = stub_inference().await;
+    support::register_service_endpoint(pg, tenant, "llm_medium", &converter, None).await;
+    let (strata, pushes) = stub_strata().await;
+    support::register_service_endpoint(pg, tenant, "strata_ingest", &strata, None).await;
+    support::seal_tenant_secret(
+        pg,
+        tenant,
+        "strata_ingest.token",
+        "test-token-not-a-credential",
+    )
+    .await;
+    pushes
+}
+
+const STORE: &str = "0199c3c6-0000-7000-8000-000000000001";
+
+/// [`sop_input`] with a strata store, so an accepted intake sends the document out.
+fn sop_for_strata(process_key: &str, source_key: &str) -> Value {
+    let mut input = sop_input(process_key, source_key);
+    input["strata_store_id"] = json!(STORE);
+    input
+}
+
+fn ontology_for_strata(source_key: &str) -> Value {
+    json!({
+        "title": "Synthetic receiving ontology",
+        "source_key": source_key,
+        "source": {"kind": "rdf", "text": "@prefix ex: <http://example.invalid/t16#> ."},
+        "strata_store_id": STORE,
+    })
+}
+
+/// The `source_id` one push named: the identity strata files the document under.
+fn pushed_source_id(push: &StrataPush) -> String {
+    let body = String::from_utf8_lossy(&push.1).into_owned();
+    let field = body
+        .split_once("name=\"source_id\"")
+        .expect("the push names a source_id")
+        .1;
+    let value = field.split_once("\r\n\r\n").expect("the field's value").1;
+    value
+        .split_once("\r\n")
+        .expect("the value ends")
+        .0
+        .to_owned()
+}
+
+/// A project of the tenant, with no board.
+async fn bare_project(pg: &support::Pg, tenant: conveyor_store::TenantId) -> uuid::Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name)
+         VALUES ($1, 't16-no-board', 'No board') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("a project with no board")
+}
+
+/// `@verify=T16RQ07.4` — an SOP intake that must refuse sends nothing to strata (RQ-07).
+///
+/// The authoring process, the project's board, its lane and the source key are the conveyor's own
+/// state, readable before the document leaves. Each missing or taken one refuses, alone and in a
+/// batch, with strata never called and no row written.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_sop_intake_that_refuses_sends_nothing_to_strata() {
+    let _env = ENV_LOCK.lock().await;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    conveyor_store::seed::catalogue(&pg.owner)
+        .await
+        .expect("the catalogue seed");
+    let running = support::Running::start(&pg).await;
+    let pushes = usable_dependencies(&pg, seeded.tenant).await;
+    let call = async |action: &str, input: Value| {
+        running.invoke(action, TOKEN, input, None, None, None).await
+    };
+
+    // No published authoring process. The tenant's intake desk is not opened for it either.
+    let before = ingestion_rows(&pg, seeded.tenant).await;
+    let missing = sop_for_strata("receiving-order", "receiving-order-sop");
+    let (status, body) = call("procedures.ingest_sop", missing.clone()).await;
+    assert_eq!(status, 404, "{body}");
+    assert!(
+        pushes.lock().await.is_empty(),
+        "sent to strata for a process that does not exist: {body}"
+    );
+    let (status, body) = call("procedures.ingest_batch", json!({"items": [missing]})).await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(output(&body)["drafted"], 0, "{body}");
+    assert!(
+        pushes.lock().await.is_empty(),
+        "a refused batch item: {body}"
+    );
+    assert_eq!(ingestion_rows(&pg, seeded.tenant).await, before);
+
+    support::publish_authoring_process(&running).await;
+
+    // A project with no board, and then a board with no lane.
+    let project = bare_project(&pg, seeded.tenant).await;
+    let mut homeless = sop_for_strata("receiving-order", "receiving-order-sop");
+    homeless["project_id"] = json!(project);
+    let before = ingestion_rows(&pg, seeded.tenant).await;
+    let (status, body) = call("procedures.ingest_sop", homeless.clone()).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "intake_board_missing", "{body}");
+    assert!(pushes.lock().await.is_empty(), "no board: {body}");
+    sqlx::query("INSERT INTO board (tenant_id, project_id, name) VALUES ($1, $2, 'No lane')")
+        .bind(seeded.tenant.as_uuid())
+        .bind(project)
+        .execute(&pg.super_pool)
+        .await
+        .expect("a board with no lane");
+    let (status, body) = call("procedures.ingest_sop", homeless).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "intake_lane_missing", "{body}");
+    assert!(pushes.lock().await.is_empty(), "no lane: {body}");
+    assert_eq!(ingestion_rows(&pg, seeded.tenant).await, before);
+
+    // The key is free: every refusal above left it so. Accepted, it is sent once.
+    let accepted = sop_for_strata("receiving-order", "receiving-order-sop");
+    let (status, body) = call("procedures.ingest_sop", accepted.clone()).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(pushes.lock().await.len(), 1);
+    let (_, _, meta) = asset_row(&pg, field(&body, "source_asset_id")).await;
+    assert_eq!(
+        meta["knowledge_pack_ref"],
+        format!("{STORE}/0199c3c6-0000-7000-8000-0000000000aa"),
+        "the source names its pack: {meta}"
+    );
+
+    // The key is taken, alone and as the second item of a batch.
+    let before = ingestion_rows(&pg, seeded.tenant).await;
+    let (status, body) = call("procedures.ingest_sop", accepted.clone()).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "source.conflict", "{body}");
+    assert_eq!(pushes.lock().await.len(), 1, "a taken key: {body}");
+    assert_eq!(ingestion_rows(&pg, seeded.tenant).await, before);
+    let batch = json!({"items": [
+        sop_for_strata("receiving-order-two", "receiving-order-sop-two"),
+        accepted,
+    ]});
+    let (status, body) = call("procedures.ingest_batch", batch).await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(output(&body)["drafted"], 1, "{body}");
+    assert_eq!(output(&body)["refused"], 1, "{body}");
+    assert_eq!(
+        pushes.lock().await.len(),
+        2,
+        "only the accepted item: {body}"
+    );
+
+    running.shutdown().await;
+}
+
+/// `@verify=T16RQ07.5` — one source key reaches strata once, and a retry names the same source.
+///
+/// Two requests race for one key: the loser is refused before it sends. A push strata refuses
+/// records nothing, so the caller can repeat the request, and the repeat carries the same
+/// `source_id`. That is also what a retry after a lost commit carries.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn one_source_key_reaches_strata_once_and_a_retry_names_the_same_source() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let pushes = usable_dependencies(&pg, seeded.tenant).await;
+    let call = async |action: &str, input: Value| {
+        running.invoke(action, TOKEN, input, None, None, None).await
+    };
+
+    for (action, input, accepted) in [
+        (
+            "procedures.ingest_sop",
+            sop_for_strata("receiving-race", "receiving-race-sop"),
+            200,
+        ),
+        (
+            "procedures.ingest_rdf",
+            ontology_for_strata("receiving-race-ontology"),
+            201,
+        ),
+    ] {
+        pushes.lock().await.clear();
+        let (one, two) = tokio::join!(call(action, input.clone()), call(action, input));
+        let mut statuses = [one.0, two.0];
+        statuses.sort_unstable();
+        assert_eq!(statuses, [accepted, 409], "{action}: {} {}", one.1, two.1);
+        assert_eq!(pushes.lock().await.len(), 1, "{action} sent one key twice");
+    }
+
+    let (flaky, pushes) = stub_strata_after(1).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "strata_ingest", &flaky, None).await;
+    let before = ingestion_rows(&pg, seeded.tenant).await;
+    let retried = sop_for_strata("receiving-retry", "receiving-retry-sop");
+    let (status, body) = call("procedures.ingest_sop", retried.clone()).await;
+    assert_eq!(status, 502, "{body}");
+    assert_eq!(body["type"], "source.strata_failed", "{body}");
+    assert_eq!(ingestion_rows(&pg, seeded.tenant).await, before);
+    let (status, body) = call("procedures.ingest_sop", retried).await;
+    assert_eq!(status, 200, "{body}");
+    let received = pushes.lock().await.clone();
+    assert_eq!(received.len(), 2);
+    assert_eq!(
+        pushed_source_id(&received[0]),
+        pushed_source_id(&received[1]),
+        "the retry lands on the same upstream source"
+    );
+
+    running.shutdown().await;
+}
+
+/// `@verify=T16RQ07.6` — a refused diagram or ontology sends nothing to strata (RQ-07).
+///
+/// An unreadable diagram, a taken source key and a key that already has a draft are all known
+/// without strata. The accepted diagram names its pack on the source and on the draft.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_refused_diagram_or_ontology_sends_nothing_to_strata() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let pushes = usable_dependencies(&pg, seeded.tenant).await;
+    let bpmn = std::fs::read("tests/fixtures/t16/process.bpmn").expect("the BPMN fixture");
+    let diagram = |process_key: &str, source_key: &str, content: &[u8]| {
+        json!({
+            "title": "Synthetic receiving process",
+            "process_key": process_key,
+            "source_key": source_key,
+            "source": {
+                "kind": "bpmn",
+                "media_type": "application/xml",
+                "content_base64": b64(content),
+            },
+            "strata_store_id": STORE,
+        })
+    };
+    let call = async |action: &str, input: Value| {
+        running.invoke(action, TOKEN, input, None, None, None).await
+    };
+
+    let (status, body) = call(
+        "procedures.ingest_process",
+        diagram("receiving-broken", "receiving-broken-source", b"<broken"),
+    )
+    .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "converter.invalid", "{body}");
+    assert!(
+        pushes.lock().await.is_empty(),
+        "an unreadable diagram: {body}"
+    );
+
+    let (status, body) = call(
+        "procedures.ingest_process",
+        diagram("receiving-diagram", "receiving-diagram-source", &bpmn),
+    )
+    .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(pushes.lock().await.len(), 1);
+    let pack = field(&body, "knowledge_pack_ref").to_owned();
+    assert!(pack.starts_with(STORE), "{body}");
+    let (_, _, meta) = asset_row(&pg, field(&body, "source_asset_id")).await;
+    assert_eq!(meta["knowledge_pack_ref"], pack, "{meta}");
+    let drafted: String =
+        sqlx::query_scalar("SELECT knowledge_pack_ref FROM procedure WHERE id = $1")
+            .bind(uuid::Uuid::parse_str(field(&body, "procedure_id")).expect("procedure id"))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the derived SOP");
+    assert_eq!(drafted, pack, "the draft names the pack");
+
+    // The source key is taken; then the process key has a draft.
+    let before = ingestion_rows(&pg, seeded.tenant).await;
+    let (status, body) = call(
+        "procedures.ingest_process",
+        diagram("receiving-other", "receiving-diagram-source", &bpmn),
+    )
+    .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "source.conflict", "{body}");
+    assert_eq!(pushes.lock().await.len(), 1, "a taken source key: {body}");
+    let (status, body) = call(
+        "procedures.ingest_process",
+        diagram("receiving-diagram", "receiving-diagram-again", &bpmn),
+    )
+    .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "procedure.draft_exists", "{body}");
+    assert_eq!(pushes.lock().await.len(), 1, "an existing draft: {body}");
+    assert_eq!(
+        ingestion_rows(&pg, seeded.tenant).await,
+        before,
+        "a refused key is still free"
+    );
+
+    let (status, body) = call(
+        "procedures.ingest_rdf",
+        ontology_for_strata("receiving-diagram-source"),
+    )
+    .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "source.conflict", "{body}");
+    assert_eq!(pushes.lock().await.len(), 1, "a taken ontology key: {body}");
 
     running.shutdown().await;
 }
