@@ -67,9 +67,7 @@ jobs:
       - name: third-party crates once, at the baseline profile (untimed)
         run: |
           set -euo pipefail
-          # The Dockerfile's placeholder layer, in its own directory: the registry crates' artifacts
-          # land in the shared target dir, and the real members (another path) are never mistaken
-          # for the placeholders.
+          # The Dockerfile's placeholder layer, in its own directory so the checkout stays intact.
           ph="$RUNNER_TEMP/placeholder"
           mkdir -p "$ph"
           cp --parents Cargo.toml Cargo.lock rust-toolchain.toml crates/*/Cargo.toml \
@@ -101,6 +99,11 @@ jobs:
               *) echo "unknown arm $arm" >&2; exit 2 ;;
             esac
             log="out/build-$arm.log"
+            # Before EVERY arm, not once: a member's artifact hash is workspace-relative, so the
+            # placeholders above count as fresh (#941; run 52678653168 failed on it), and an arm
+            # that leaves a crate's profile unchanged would reuse the previous arm's artifact.
+            find crates apps \( -name '*.rs' -o -name 'Cargo.toml' \) -print0 | xargs -0 -r touch
+            touch Cargo.toml Cargo.lock
             start="$(date +%s.%N)"
             cargo build --release --locked -p conveyor-server --timings "${cfg[@]}" 2>&1 | tee "$log"
             end="$(date +%s.%N)"
@@ -111,6 +114,9 @@ jobs:
             # third_party must be 0 or the arm also paid for dependencies and is not comparable.
             echo "RESULT build rep=$REP arm=$arm seconds=$(echo "$end - $start" | bc) workspace=$own third_party=$((all - own)) bytes=$(stat -c %s "bins/$arm")" | tee -a out/results.txt
           done
+          # Every arm must have compiled the same set of workspace crates.
+          test "$(grep '^RESULT build' out/results.txt | grep -o 'workspace=[0-9]*' | sort -u | wc -l)" -eq 1
+          test "$(grep '^RESULT build' out/results.txt | grep -c 'third_party=0 ')" -eq 4
           sha256sum bins/* | tee -a out/results.txt
 
       # Kept so a failed runtime step can be repeated without paying the compiles again.
