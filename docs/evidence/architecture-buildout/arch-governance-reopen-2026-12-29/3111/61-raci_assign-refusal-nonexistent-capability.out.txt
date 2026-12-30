@@ -1,0 +1,4 @@
+
+---ERR---
+error: raci.assign refused (404): no such capability in this tenant
+command terminated with exit code 1

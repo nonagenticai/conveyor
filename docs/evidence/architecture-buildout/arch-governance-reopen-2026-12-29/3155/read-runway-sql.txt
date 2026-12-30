@@ -1,0 +1,5 @@
+SET
+feature|01a2c1cc-239d-79d0-a109-975638e8a28b|RUNWAY-ART16|architecture|01a1e9e0-ced2-7769-b12f-f6fba0997914|active
+artifact|01a2c1cc-38c8-7fdf-b830-013635a1cc3d|Architecture maturity assessment baseline — duplicate-group integrity (ART.16)|catalog|preliminary|psa|draft|01a29281-ea0a-765f-8ef6-2b5f0d015b7e
+nfr|01a2c1cc-4eb6-7282-b42c-6ecea02d7fbc|NFR-ART16-UNIQUE-GROUP|functional_suitability|01a2c1cc-239d-79d0-a109-975638e8a28b|proposed
+trace|01a2c1cc-5619-71bf-90d3-05a59535662c|feature|01a2c1cc-239d-79d0-a109-975638e8a28b|architecture_artifact|01a2c1cc-38c8-7fdf-b830-013635a1cc3d|traces

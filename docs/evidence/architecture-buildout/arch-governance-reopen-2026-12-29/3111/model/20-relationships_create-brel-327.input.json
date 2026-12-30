@@ -1,0 +1,9 @@
+{
+ "kind": "realization",
+ "meta": {
+  "authoring_key": "brel-327"
+ },
+ "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+ "source_id": "01a2ab50-e51c-7db3-a3d1-98ef31916ae4",
+ "target_id": "01a2c1ce-6697-7787-8297-327162807e39"
+}
