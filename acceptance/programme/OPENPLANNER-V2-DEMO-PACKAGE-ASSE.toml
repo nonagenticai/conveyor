@@ -1,0 +1,125 @@
+# OPENPLANNER-V2-DEMO-PACKAGE-ASSE — acceptance manifest (2026-12-30).
+#
+# What the project delivered: on 2026-12-25 one conveyor run assembled the OpenPlanner v2 demo
+# package (archive, manifest, index, delivery manifest). The film, deck and screenshots inside it
+# were made before the project existed; the project packaged them.
+#
+# evidence_class is "document": the scenarios check the committed record of that delivery, offline.
+# They do not re-run the packaging, open the archive, or show that anyone used the package.
+# The packaging code has its own behavioural tests in crates/actions/tests/produce_package.rs.
+#
+# The four work packages the A3 plan derived for this key (issues 4243 to 4246) describe other
+# work and are not mapped here. There is no CI-evidence pin: none has been recorded.
+
+[project]
+key = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE"
+name = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE — OpenPlanner v2 demo package assembly 2026-12-24"
+evidence_class = "document"
+gate = "the assembled demo package is recorded file by file against its delivery manifest and its run, and its known open items stay visible"
+gate_checks = ["OPENPLANNER-V2-DEMO-PACKAGE-ASSE-project", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-baseline", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-contract", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-review", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-waivers", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-pi-cadence", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-wsjf", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-demo-credits", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-product", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-artefact-standard", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-rework", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-scope-coverage", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-benefit-measurement", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-delivery-record"]
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-delivery-record"
+kind = "command"
+severity = "P0"
+description = "the committed delivery record agrees with itself: files, exports and open items, with negative cases"
+command = "bash scripts/ci/tests/openplanner_demo_package_proof.sh"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-project"
+check = "project"
+severity = "P0"
+description = "the project's live row is recorded"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable carries the four typed WSJF inputs"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline item maps to a declared @verify scenario with a passing keyed run at the snapshot SHA"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-benefit-measurement"
+check = "benefit_measurement"
+severity = "P0"
+description = "the project's own benefit has a recorded baseline, enactment and later measurement with evidence"
+
+[[scenario]]
+id = "ODP.1"
+surface = "code"
+description = "every packaged file matches the delivery manifest by id, size and hash"
+command = "bash scripts/ci/tests/openplanner_demo_package_proof.sh ODP.1"
+
+[[scenario]]
+id = "ODP.2"
+surface = "code"
+description = "the exported documents are the output of the run that succeeded on this project"
+command = "bash scripts/ci/tests/openplanner_demo_package_proof.sh ODP.2"
+
+[[scenario]]
+id = "ODP.3"
+surface = "code"
+description = "the package's known open items stay recorded as open"
+command = "bash scripts/ci/tests/openplanner_demo_package_proof.sh ODP.3"
+
+# The [[scope]] rows are written against the ids of the approved scope baseline.
