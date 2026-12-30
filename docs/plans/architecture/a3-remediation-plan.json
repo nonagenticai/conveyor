@@ -35230,7 +35230,7 @@
       "status": "accepted",
       "title": "ARCH-BIZ — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output ARCH-BIZ:architecture-design is delivered in docs/plans/ARCH-BIZ/ and the project's behavioural scenarios ARCHBIZ.1, ARCHBIZ.2, ARCHBIZ.3, ARCHBIZ.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 7 live work packages of ARCH-BIZ have status accepted. This mirrors the live status and is not proof: 0 of 14 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35266,7 +35266,7 @@
       "status": "accepted",
       "title": "ARCH-BIZ — Typed ADM artefacts and phase gates (D63) (RQ-02)",
       "acceptance": [
-        "the declared output ARCH-BIZ:project-brief is delivered in docs/plans/ARCH-BIZ/ and the project's behavioural scenarios ARCHBIZ.1, ARCHBIZ.2, ARCHBIZ.3, ARCHBIZ.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 7 live work packages of ARCH-BIZ have status accepted. This mirrors the live status and is not proof: 0 of 14 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35322,7 +35322,8 @@
       "title": "ARCH-BIZ — ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate: declared outputs and accepted evidence",
       "acceptance": [
         "the deliverable 01a2c09b-2c72-7256-8787-7b512dfe6311 is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)"
+        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)",
+        "Live status only; test execution is not shown."
       ],
       "evidence": {
         "source": "docs/evidence/architecture-buildout/arch-closure-2026-12-29/SUMMARY.json",
@@ -35377,7 +35378,7 @@
       "status": "accepted",
       "title": "ARCH-DATA — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output ARCH-DATA:architecture-design is delivered in docs/plans/ARCH-DATA/ and the project's behavioural scenarios ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 5 live work packages of ARCH-DATA have status accepted. This mirrors the live status and is not proof: 0 of 10 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35415,7 +35416,7 @@
       "status": "accepted",
       "title": "ARCH-DATA — Tenant provisioning outside conveyor (CON-05)",
       "acceptance": [
-        "the declared output ARCH-DATA:project-brief is delivered in docs/plans/ARCH-DATA/ and the project's behavioural scenarios ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 5 live work packages of ARCH-DATA have status accepted. This mirrors the live status and is not proof: 0 of 10 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35453,7 +35454,7 @@
       "status": "accepted",
       "title": "ARCH-DATA — One service = one database = one database user (CON-07)",
       "acceptance": [
-        "the declared output ARCH-DATA:inception-analysis is delivered in docs/plans/ARCH-DATA/ and the project's behavioural scenarios ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 5 live work packages of ARCH-DATA have status accepted. This mirrors the live status and is not proof: 0 of 10 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35491,7 +35492,7 @@
       "status": "accepted",
       "title": "ARCH-DATA — Tenant policy rows over code (RQ-10)",
       "acceptance": [
-        "the declared output ARCH-DATA:architecture-analysis is delivered in docs/plans/ARCH-DATA/ and the project's behavioural scenarios ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 5 live work packages of ARCH-DATA have status accepted. This mirrors the live status and is not proof: 0 of 10 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35529,7 +35530,7 @@
       "status": "accepted",
       "title": "ARCH-DATA — Tenant isolation structural (RQ-14)",
       "acceptance": [
-        "the declared output ARCH-DATA:architecture-design is delivered in docs/plans/ARCH-DATA/ and the project's behavioural scenarios ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 5 live work packages of ARCH-DATA have status accepted. This mirrors the live status and is not proof: 0 of 10 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35590,7 +35591,8 @@
       "title": "ARCH-DATA — ARCH-DATA — Capability catalogue, data truth & portfolio: declared outputs and accepted evidence",
       "acceptance": [
         "the deliverable 01a2c09b-7ef4-761c-8ab0-9acbc552bcac is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)"
+        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)",
+        "Live status only; test execution is not shown."
       ],
       "evidence": {
         "source": "docs/evidence/architecture-buildout/arch-closure-2026-12-29/SUMMARY.json",
@@ -35646,7 +35648,7 @@
       "status": "accepted",
       "title": "ARCH-MODEL — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output ARCH-MODEL:architecture-design is delivered in docs/plans/ARCH-MODEL/ and the project's behavioural scenarios ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5, ARCHMODEL.6 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 7 live work packages of ARCH-MODEL have status accepted. This mirrors the live status and is not proof: 0 of 14 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35686,7 +35688,7 @@
       "status": "accepted",
       "title": "ARCH-MODEL — Requirements Catalog types and trace links (RQ-04)",
       "acceptance": [
-        "the declared output ARCH-MODEL:project-brief is delivered in docs/plans/ARCH-MODEL/ and the project's behavioural scenarios ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5, ARCHMODEL.6 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 7 live work packages of ARCH-MODEL have status accepted. This mirrors the live status and is not proof: 0 of 14 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35726,7 +35728,7 @@
       "status": "accepted",
       "title": "ARCH-MODEL — Strategy claim evidence and person approval (M8) (RQ-12)",
       "acceptance": [
-        "the declared output ARCH-MODEL:inception-analysis is delivered in docs/plans/ARCH-MODEL/ and the project's behavioural scenarios ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5, ARCHMODEL.6 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 7 live work packages of ARCH-MODEL have status accepted. This mirrors the live status and is not proof: 0 of 14 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35787,7 +35789,8 @@
       "title": "ARCH-MODEL — ARCH-MODEL — Motivation & Strategy model core and trace: declared outputs and accepted evidence",
       "acceptance": [
         "the deliverable 01a2c09d-82b3-74f6-8797-ed1927d6a7a9 is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)"
+        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)",
+        "Live status only; test execution is not shown."
       ],
       "evidence": {
         "source": "docs/evidence/architecture-buildout/arch-closure-2026-12-29/SUMMARY.json",
@@ -35841,7 +35844,7 @@
       "status": "accepted",
       "title": "ARCH-PRELIM — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output ARCH-PRELIM:architecture-design is delivered in docs/plans/ARCH-PRELIM/ and the project's behavioural scenarios ARCHPRELIM.1, ARCHPRELIM.2, ARCHPRELIM.3, ARCHPRELIM.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 6 live work packages of ARCH-PRELIM have status accepted. This mirrors the live status and is not proof: 0 of 12 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35877,7 +35880,7 @@
       "status": "accepted",
       "title": "ARCH-PRELIM — Typed ADM artefacts and phase gates (D63) (RQ-02)",
       "acceptance": [
-        "the declared output ARCH-PRELIM:project-brief is delivered in docs/plans/ARCH-PRELIM/ and the project's behavioural scenarios ARCHPRELIM.1, ARCHPRELIM.2, ARCHPRELIM.3, ARCHPRELIM.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 6 live work packages of ARCH-PRELIM have status accepted. This mirrors the live status and is not proof: 0 of 12 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35933,7 +35936,8 @@
       "title": "ARCH-PRELIM — ARCH-PRELIM — Preliminary foundations, governance & harness: declared outputs and accepted evidence",
       "acceptance": [
         "the deliverable 01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9 is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)"
+        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)",
+        "Live status only; test execution is not shown."
       ],
       "evidence": {
         "source": "docs/evidence/architecture-buildout/arch-closure-2026-12-29/SUMMARY.json",
@@ -35987,7 +35991,7 @@
       "status": "accepted",
       "title": "ARCH-PRINCIPLES — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output ARCH-PRINCIPLES:architecture-design is delivered in docs/plans/ARCH-PRINCIPLES/ and the project's behavioural scenarios ARCHPRINCIPLES.1, ARCHPRINCIPLES.2, ARCHPRINCIPLES.3, ARCHPRINCIPLES.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 3 live work packages of ARCH-PRINCIPLES have status accepted. This mirrors the live status and is not proof: 0 of 7 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -36023,7 +36027,7 @@
       "status": "accepted",
       "title": "ARCH-PRINCIPLES — Requirements Catalog types and trace links (RQ-04)",
       "acceptance": [
-        "the declared output ARCH-PRINCIPLES:project-brief is delivered in docs/plans/ARCH-PRINCIPLES/ and the project's behavioural scenarios ARCHPRINCIPLES.1, ARCHPRINCIPLES.2, ARCHPRINCIPLES.3, ARCHPRINCIPLES.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 3 live work packages of ARCH-PRINCIPLES have status accepted. This mirrors the live status and is not proof: 0 of 7 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -36059,7 +36063,7 @@
       "status": "accepted",
       "title": "ARCH-PRINCIPLES — Dual control on gates (RQ-06)",
       "acceptance": [
-        "the declared output ARCH-PRINCIPLES:inception-analysis is delivered in docs/plans/ARCH-PRINCIPLES/ and the project's behavioural scenarios ARCHPRINCIPLES.1, ARCHPRINCIPLES.2, ARCHPRINCIPLES.3, ARCHPRINCIPLES.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 3 live work packages of ARCH-PRINCIPLES have status accepted. This mirrors the live status and is not proof: 0 of 7 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -36116,7 +36120,8 @@
       "title": "ARCH-PRINCIPLES — ARCH-PRINCIPLES — PF-1 v5 principles & citation truth: declared outputs and accepted evidence",
       "acceptance": [
         "the deliverable 01a2c09e-3016-7a6e-9997-5e5af66c1107 is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)"
+        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)",
+        "Live status only; test execution is not shown."
       ],
       "evidence": {
         "source": "docs/evidence/architecture-buildout/arch-closure-2026-12-29/SUMMARY.json",
@@ -37452,7 +37457,7 @@
       "status": "open",
       "title": "DESIGN-PUBLISH — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output DESIGN-PUBLISH:architecture-design is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_design_publish.py audits scenarios DESIGN-PUBLISH.1, DESIGN-PUBLISH.2, DESIGN-PUBLISH.3: it audits the committed records and the installed design pack; it exits 1 because DESIGN-PUBLISH.1 expects a scenario status this plan no longer carries; acceptance is pending on the live record"
+        "the declared output DESIGN-PUBLISH:architecture-design is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_design_publish.py passes for scenarios DESIGN-PUBLISH.1, DESIGN-PUBLISH.2, DESIGN-PUBLISH.3: it audits the committed records and the installed design pack; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/test_audit_design_publish.py",
@@ -37462,7 +37467,7 @@
           "DESIGN-PUBLISH.2",
           "DESIGN-PUBLISH.3"
         ],
-        "result": "fail"
+        "result": "pass"
       }
     },
     {
@@ -37487,7 +37492,7 @@
       "status": "open",
       "title": "DESIGN-PUBLISH — Typed ADM artefacts and phase gates (D63) (RQ-02)",
       "acceptance": [
-        "the declared output DESIGN-PUBLISH:project-brief is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_design_publish.py audits scenarios DESIGN-PUBLISH.1, DESIGN-PUBLISH.2, DESIGN-PUBLISH.3: it audits the committed records and the installed design pack; it exits 1 because DESIGN-PUBLISH.1 expects a scenario status this plan no longer carries; acceptance is pending on the live record"
+        "the declared output DESIGN-PUBLISH:project-brief is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_design_publish.py passes for scenarios DESIGN-PUBLISH.1, DESIGN-PUBLISH.2, DESIGN-PUBLISH.3: it audits the committed records and the installed design pack; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/test_audit_design_publish.py",
@@ -37497,7 +37502,7 @@
           "DESIGN-PUBLISH.2",
           "DESIGN-PUBLISH.3"
         ],
-        "result": "fail"
+        "result": "pass"
       }
     },
     {
@@ -39251,7 +39256,7 @@
       "status": "open",
       "title": "P0 — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output P0:architecture-design is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_p0.py audits scenarios P0.1, P0.2, P0.3: it audits the committed records and the installed design pack; it exits 1 because P0.1 expects a scenario status this plan no longer carries; acceptance is pending on the live record"
+        "the declared output P0:architecture-design is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_p0.py passes for scenarios P0.1, P0.2, P0.3: it audits the committed records and the installed design pack; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/test_audit_p0.py",
@@ -39261,7 +39266,7 @@
           "P0.2",
           "P0.3"
         ],
-        "result": "fail"
+        "result": "pass"
       }
     },
     {
@@ -39286,7 +39291,7 @@
       "status": "open",
       "title": "P0 — SAFe Large Solution excluded (CON-06)",
       "acceptance": [
-        "the declared output P0:vision is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_p0.py audits scenarios P0.1, P0.2, P0.3: it audits the committed records and the installed design pack; it exits 1 because P0.1 expects a scenario status this plan no longer carries; acceptance is pending on the live record"
+        "the declared output P0:vision is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_p0.py passes for scenarios P0.1, P0.2, P0.3: it audits the committed records and the installed design pack; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/test_audit_p0.py",
@@ -39296,7 +39301,7 @@
           "P0.2",
           "P0.3"
         ],
-        "result": "fail"
+        "result": "pass"
       }
     },
     {
@@ -39321,7 +39326,7 @@
       "status": "open",
       "title": "P0 — Campaign is a regular MSP programme with SAFe projects (RQ-13)",
       "acceptance": [
-        "the declared output P0:blueprint is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_p0.py audits scenarios P0.1, P0.2, P0.3: it audits the committed records and the installed design pack; it exits 1 because P0.1 expects a scenario status this plan no longer carries; acceptance is pending on the live record"
+        "the declared output P0:blueprint is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_p0.py passes for scenarios P0.1, P0.2, P0.3: it audits the committed records and the installed design pack; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/test_audit_p0.py",
@@ -39331,7 +39336,7 @@
           "P0.2",
           "P0.3"
         ],
-        "result": "fail"
+        "result": "pass"
       }
     },
     {
@@ -43069,7 +43074,7 @@
       "status": "open",
       "title": "SPEC-V2 — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output SPEC-V2:architecture-design is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_spec_v2.py audits scenarios SPEC-V2.1, SPEC-V2.2, SPEC-V2.3: it audits the committed records and the installed design pack; it exits 1 because SPEC-V2.1 expects a scenario status this plan no longer carries and SPEC-V2.3 finds the receipt out of step with the installed snapshot; acceptance is pending on the live record"
+        "the declared output SPEC-V2:architecture-design is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_spec_v2.py audits scenarios SPEC-V2.1, SPEC-V2.2, SPEC-V2.3: it audits the committed records and the installed design pack; it exits 1 because SPEC-V2.3 finds the receipt out of step with the installed snapshot; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/test_audit_spec_v2.py",
@@ -43115,7 +43120,7 @@
       "status": "open",
       "title": "SPEC-V2 — SAFe Large Solution excluded (CON-06)",
       "acceptance": [
-        "the declared output SPEC-V2:spec is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_spec_v2.py audits scenarios SPEC-V2.1, SPEC-V2.2, SPEC-V2.3: it audits the committed records and the installed design pack; it exits 1 because SPEC-V2.1 expects a scenario status this plan no longer carries and SPEC-V2.3 finds the receipt out of step with the installed snapshot; acceptance is pending on the live record"
+        "the declared output SPEC-V2:spec is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_spec_v2.py audits scenarios SPEC-V2.1, SPEC-V2.2, SPEC-V2.3: it audits the committed records and the installed design pack; it exits 1 because SPEC-V2.3 finds the receipt out of step with the installed snapshot; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/test_audit_spec_v2.py",
@@ -43161,7 +43166,7 @@
       "status": "open",
       "title": "SPEC-V2 — Campaign is a regular MSP programme with SAFe projects (RQ-13)",
       "acceptance": [
-        "the declared output SPEC-V2:project-brief is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_spec_v2.py audits scenarios SPEC-V2.1, SPEC-V2.2, SPEC-V2.3: it audits the committed records and the installed design pack; it exits 1 because SPEC-V2.1 expects a scenario status this plan no longer carries and SPEC-V2.3 finds the receipt out of step with the installed snapshot; acceptance is pending on the live record"
+        "the declared output SPEC-V2:project-brief is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_spec_v2.py audits scenarios SPEC-V2.1, SPEC-V2.2, SPEC-V2.3: it audits the committed records and the installed design pack; it exits 1 because SPEC-V2.3 finds the receipt out of step with the installed snapshot; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/test_audit_spec_v2.py",
