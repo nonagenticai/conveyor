@@ -6,17 +6,18 @@
 # @verify=SRP.2 a scenario without a runnable repository command is refused before a receipt is written
 # @verify=SRP.3 the emitted receipt passes verify-project's scenario_runs check at HEAD
 # @verify=SRP.4 a mutated scenario script, a stale snapshot sha or a failed run is refused by the verifier
+# @verify=SRP.6 a helper a proof script starts without declaring is refused, and a receipt that omits a declared one is refused outside the shrinking list
 # @verify=SRP.5 the producer fixture runs offline, emits its declared ids and is wired into the CI fixture roll-up
 #
 # Offline: builds temporary git repositories (a copy of the producer and the verifier), runs the
 # real producer and the real verifier; no network, no database, no compile.
-# Usage: bash scripts/ci/tests/scenario_runs_producer.sh [SRP.1|SRP.2|SRP.3|SRP.4|SRP.5]
+# Usage: bash scripts/ci/tests/scenario_runs_producer.sh [SRP.1|SRP.2|SRP.3|SRP.4|SRP.5|SRP.6]
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
 only="${1:-}"
 case "$only" in
-  ""|SRP.1|SRP.2|SRP.3|SRP.4|SRP.5) ;;
+  ""|SRP.1|SRP.2|SRP.3|SRP.4|SRP.5|SRP.6) ;;
   *) echo "scenario_runs_producer: unknown scenario $only" >&2; exit 2 ;;
 esac
 
@@ -472,31 +473,52 @@ def scenario_srp4() -> None:
                 "# scripts/ci/tests/only_a_comment.sh\n"
                 "ROOT=.\n"
                 'source "$ROOT/scripts/ci/tests/sourced.sh"\n'
-                'rows=("FIX.1|shell|scripts/ci/tests/row_helper.sh|x")\n',
+                'rows=("FIX.1|shell|scripts/ci/tests/row_helper.sh|x")\n'
+                "true # scripts/ci/tests/trailing_comment.sh\n"
+                'echo "usage: bash scripts/ci/tests/only_printed.sh" >&2\n'
+                "bash scripts/ci/tests/other_suffix.bash\n"
+                "python3 -I .claude/fixture_hook.py\n"
+                'cat "$(git rev-parse --show-toplevel)/scripts/ci/tests/substituted.sh" >/dev/null\n',
                 1,
             ),
             encoding="utf-8",
         )
-        (tests / "sourced.sh").write_text(
-            "python3 -I scripts/ci/tests/deep.py >/dev/null\n", encoding="utf-8"
+        (base / ".claude").mkdir()
+        (base / ".claude" / "fixture_hook.py").write_text("# fixture\n", encoding="utf-8")
+        (tests / "sourced.sh").write_bytes(
+            b"python3 -I scripts/ci/tests/deep.py >/dev/null\n# caf\xe9, not UTF-8\n"
         )
-        for name in ("row_helper.sh", "deep.py", "only_a_comment.sh", "unrelated.sh"):
+        (base / "scripts" / "ci" / "shared_rule.py").write_text("RULE = 1\n", encoding="utf-8")
+        for name in (
+            "row_helper.sh", "only_a_comment.sh", "unrelated.sh", "trailing_comment.sh",
+            "only_printed.sh", "other_suffix.bash", "substituted.sh",
+        ):
             (tests / name).write_text("# fixture\n", encoding="utf-8")
+        (tests / "deep.py").write_text(
+            "import sys\nsys.path.insert(0, 'scripts/ci')\nimport shared_rule\n", encoding="utf-8"
+        )
         if run_producer(base).returncode != 0:
             fail("SRP.4 the fixture with helpers did not produce a receipt")
         for name, bound in (
             ("only_a_comment.sh", False),
             ("unrelated.sh", False),
+            ("trailing_comment.sh", False),
+            ("only_printed.sh", False),
+            ("other_suffix.bash", True),
+            ("substituted.sh", True),
+            ("../shared_rule.py", True),
+            ("../../../.claude/fixture_hook.py", True),
             ("row_helper.sh", True),
             ("sourced.sh", True),
             ("deep.py", True),
         ):
-            target = tests / name
-            before = target.read_text(encoding="utf-8")
-            target.write_text(before + "# changed\n", encoding="utf-8")
+            target = (tests / name).resolve()
+            relative = target.relative_to(base.resolve()).as_posix()
+            before = target.read_bytes()
+            target.write_bytes(before + b"# changed\n")
             passed, message = check_scenario_runs(base)
-            target.write_text(before, encoding="utf-8")
-            if bound and (passed or f"since the receipt was recorded: scripts/ci/tests/{name}" not in message):
+            target.write_bytes(before)
+            if bound and (passed or f"since the receipt was recorded: {relative}" not in message):
                 fail(f"SRP.4 the changed helper {name} did not make the receipt stale: {message}")
             if not bound and not passed:
                 fail(f"SRP.4 the unrelated file {name} made the receipt stale: {message}")
@@ -510,13 +532,108 @@ def scenario_srp4() -> None:
     )
 
 
+def scenario_srp6() -> None:
+    # (a) a helper whose path is put together at run time is refused, however the proof script
+    # builds it; the same helper is recorded when a row carries its whole path.
+    for title, rows in {
+        "a joined path": 'name=late.sh; bash "scripts/ci/tests/$name"',
+        "a path from the script's own folder": 'bash "$(dirname "$0")/late.sh"',
+        "a changed directory": "(cd scripts/ci/tests && bash late.sh)",
+        "a Python helper": 'name=late.py; python3 -I "scripts/ci/tests/$name"',
+        "a direct start": 'here=scripts/ci/tests; "$here/late.sh"',
+    }.items():
+        with tempfile.TemporaryDirectory(prefix="srp6-started-") as tmp:
+            base = pathlib.Path(tmp)
+            srp3_fixture(base)
+            tests = base / "scripts" / "ci" / "tests"
+            for name, line in (("late.sh", "#!/usr/bin/env bash"), ("late.py", "# fixture")):
+                (tests / name).write_text(line + "\n", encoding="utf-8")
+                (tests / name).chmod(0o755)
+            harness = base / HARNESS_REL
+            body = HARNESS_BODY.replace("fail=0\n", f"fail=0\n{rows}\n", 1)
+            harness.write_text(body, encoding="utf-8")
+            proc = run_producer(base)
+            if proc.returncode != 2 or "which no scenario script declares" not in proc.stderr:
+                fail(f"SRP.6 an undeclared helper ({title}) was recorded: {proc.returncode} {proc.stderr}")
+            if receipt_path(base).exists():
+                fail(f"SRP.6 a refused run ({title}) wrote a receipt")
+            declared = "\nROWS=(scripts/ci/tests/late.sh scripts/ci/tests/late.py)\n"
+            harness.write_text(body.replace("\nset -uo pipefail\n", declared, 1), encoding="utf-8")
+            proc = run_producer(base)
+            if proc.returncode != 0:
+                fail(f"SRP.6 a declared helper ({title}) was refused: {proc.stderr}")
+            files = json.loads(receipt_path(base).read_text(encoding="utf-8"))["scenario_files"]
+            if not {"scripts/ci/tests/late.sh", "scripts/ci/tests/late.py"} <= set(files):
+                fail(f"SRP.6 the declared helpers ({title}) are not bound: {sorted(files)}")
+
+    # (b) a receipt without the digest of a declared helper is refused, unless its key and content
+    # are on the list; a listed receipt that changes is refused again.
+    with tempfile.TemporaryDirectory(prefix="srp6-omitted-") as tmp:
+        base = pathlib.Path(tmp)
+        srp3_fixture(base)
+        helper = "scripts/ci/tests/row_helper.sh"
+        (base / helper).write_text("# fixture\n", encoding="utf-8")
+        harness = base / HARNESS_REL
+        harness.write_text(
+            HARNESS_BODY.replace("fail=0\n", f'fail=0\nrows=("FIX.1|{helper}")\n', 1),
+            encoding="utf-8",
+        )
+        if run_producer(base).returncode != 0:
+            fail("SRP.6 the fixture with a declared helper did not produce a receipt")
+        receipt = json.loads(receipt_path(base).read_text(encoding="utf-8"))
+        del receipt["scenario_files"][helper]
+        write_json(receipt_path(base), receipt)
+        verifier = load_verifier(base)
+        snapshot = verifier.Snapshot(base / "docs" / "design" / "data")
+
+        def judge(listed: dict) -> tuple[bool, str]:
+            verifier.RUNS_WITHOUT_NAMED_SCRIPTS = listed
+            return verifier.check_scenario_runs(snapshot, KEY, {})
+
+        sha = hashlib.sha256(receipt_path(base).read_bytes()).hexdigest()
+        passed, message = judge({})
+        if passed or f"omits required scenario command file: {helper}" not in message:
+            fail(f"SRP.6 a receipt that omits a declared helper was not refused: {message}")
+        if not judge({KEY: sha})[0]:
+            fail("SRP.6 a listed receipt was refused")
+        for title, listed in {"another key": {"OTHER": sha}, "another sha": {KEY: "0" * 64}}.items():
+            if judge(listed)[0]:
+                fail(f"SRP.6 a receipt listed under {title} was accepted")
+
+    # (c) the list itself: it only shrinks, names no tranche-0 project and no stale entry.
+    listed = load_verifier(ROOT).RUNS_WITHOUT_NAMED_SCRIPTS
+    plan = json.loads(
+        (ROOT / "docs/plans/architecture/a3-remediation-plan.json").read_text(encoding="utf-8")
+    )
+    tranche0 = next(t["projects"] for t in plan["tranches"] if t.get("number") == 0)
+    if set(listed) & set(tranche0):
+        fail(f"SRP.6 a tranche-0 project is on the list: {sorted(set(listed) & set(tranche0))}")
+    # The list on its first day. Remove a key here together with its entry; never add one.
+    first = "S09 S17 T10 T13 T15 T16 T19 T3 T4 T5 T6 T7 T8 T9".split()
+    if not set(listed) <= set(first):
+        fail(f"SRP.6 the list has grown: {sorted(set(listed) - set(first))}")
+    for key, sha in listed.items():
+        path = ROOT / "docs" / "evidence" / "rework" / key / "scenario-runs.json"
+        body = path.read_bytes()
+        if hashlib.sha256(body).hexdigest() != sha:
+            fail(f"SRP.6 {key} was recorded again: remove its entry from RUNS_WITHOUT_NAMED_SCRIPTS")
+        if json.loads(body)["recorded_at"] >= "2026-12-30":
+            fail(f"SRP.6 {key} was recorded after the rule: record its declared files instead")
+    ok(
+        "SRP.6",
+        "a repository script a proof script starts without declaring its whole path is refused, and "
+        "a receipt that omits a declared one is refused unless its key and sha256 are on the list, "
+        "which holds only receipts of before the rule and no tranche-0 project",
+    )
+
+
 def scenario_srp5() -> None:
     harness = ROOT / "scripts" / "ci" / "tests" / "scenario_runs_producer.sh"
     text = harness.read_text(encoding="utf-8")
-    for identifier in ("SRP.1", "SRP.2", "SRP.3", "SRP.4", "SRP.5"):
+    for identifier in ("SRP.1", "SRP.2", "SRP.3", "SRP.4", "SRP.5", "SRP.6"):
         if f"# @verify={identifier} " not in text:
             fail(f"SRP.5 the fixture does not declare @verify={identifier}")
-    if 'only="${1:-}"' not in text or '""|SRP.1|SRP.2|SRP.3|SRP.4|SRP.5)' not in text:
+    if 'only="${1:-}"' not in text or '""|SRP.1|SRP.2|SRP.3|SRP.4|SRP.5|SRP.6)' not in text:
         fail("SRP.5 the fixture does not accept the empty argument (runs every scenario)")
     wiring = ROOT / "scripts" / "ci" / "tests" / "ci_wiring.sh"
     if "bash scripts/ci/tests/scenario_runs_producer.sh" not in wiring.read_text(encoding="utf-8"):
@@ -543,7 +660,7 @@ def scenario_srp5() -> None:
         fail(f"SRP.5 verify_id_audit reported a missing-id in the fixture: {audit.stdout.strip()} {audit.stderr.strip()}")
     ok(
         "SRP.5",
-        "the producer fixture declares SRP.1–SRP.5, runs every scenario with no argument, is called "
+        "the producer fixture declares SRP.1–SRP.6, runs every scenario with no argument, is called "
         "by the checks-fast fixture roll-up ci_wiring.sh and its ids audit clean",
     )
 
@@ -554,6 +671,7 @@ SCENARIOS = {
     "SRP.3": scenario_srp3,
     "SRP.4": scenario_srp4,
     "SRP.5": scenario_srp5,
+    "SRP.6": scenario_srp6,
 }
 
 selected = [ONLY] if ONLY else list(SCENARIOS)

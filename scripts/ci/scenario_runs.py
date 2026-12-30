@@ -30,9 +30,11 @@ snapshot or source sha, escaping receipt path) exit 2 and write nothing.
 The receipt binds the tree at HEAD: `scenario_files` carries `sha256:<hex>` for the acceptance
 manifest, every script the manifest's `[[check]]`/`[[scenario]]` command rows invoke, every
 script the recorded runs invoke — the set `verify-project._scenario_files_problems` requires —
-and every repository script those shell scripts name outside a comment, through further shell
-scripts too (the audit test a proof harness runs, a helper it calls; see `_named_scripts`). The
-verifier checks the digest of every listed entry, so a changed helper makes the receipt stale.
+and every file those scripts declare (`verify-project._named_scripts`: the audit test a proof
+harness runs, a helper it calls, a module a test imports). The verifier requires each of them and
+checks the digest of every listed entry, so a changed helper makes the receipt stale. While the
+scenarios run, every repository script that starts is logged (`Trace`). One that a shell script
+started without declaring its path is refused; any other is bound as well.
 `source_sha` is `git rev-parse HEAD` unless `--source-sha` names it. The
 `snapshot.git_sha` is the installed design-data manifest's `git_sha`
 (`docs/design/data/manifest.json`) unless `--snapshot-sha` names it.
@@ -50,8 +52,11 @@ import importlib.util
 import json
 import os
 import re
+import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 
@@ -149,7 +154,71 @@ def _live_read_opt_in() -> dict[str, str]:
     return {"CONVEYOR_LIVE_READ": value} if value else {}
 
 
-def _run(argv: list[str], root: Path, timeout: int) -> tuple[int, str, str]:
+class Trace:
+    """The repository scripts that really start while the scenarios run, each with its caller.
+
+    bash reports itself through BASH_ENV, python3 and node through a wrapper first in PATH. A
+    script that clears its environment, a sourced file, and Python started by `sys.executable`
+    are not seen: this checks the declarations, it does not replace them.
+    """
+
+    BASH = (
+        'if [ -f "$0" ]; then printf \'%s\\t%s\\t%s\\n\' "$PWD" "$0" "${SCENARIO_CALLER:-}" '
+        '>>"$SCENARIO_TRACE"; case "$0" in /*) SCENARIO_CALLER="$0" ;; '
+        '*) SCENARIO_CALLER="$PWD/$0" ;; esac; export SCENARIO_CALLER; fi\n'
+    )
+
+    def __init__(self, root: Path, folder: Path) -> None:
+        self.root, self.log = root, folder / "log"
+        self.log.touch()
+        (folder / "bash-env").write_text(self.BASH, encoding="utf-8")
+        shims = folder / "bin"
+        shims.mkdir()
+        for name in ("python3", "node"):
+            real = shutil.which(name)
+            if real:
+                (shims / name).write_text(
+                    "#!/bin/sh\n"
+                    'for a in "$@"; do case "$a" in -c|-m|-) break ;; -*) ;; *)\n'
+                    'printf \'%s\\t%s\\t%s\\n\' "$PWD" "$a" "${SCENARIO_CALLER:-}" >>"$SCENARIO_TRACE"\n'
+                    'case "$a" in /*) SCENARIO_CALLER="$a" ;; *) SCENARIO_CALLER="$PWD/$a" ;; esac\n'
+                    "export SCENARIO_CALLER; break ;; esac; done\n"
+                    f'exec {shlex.quote(real)} "$@"\n',
+                    encoding="utf-8",
+                )
+                (shims / name).chmod(0o755)
+        self.environment = {
+            "BASH_ENV": str(folder / "bash-env"),
+            "SCENARIO_TRACE": str(self.log),
+            "PATH": f"{shims}{os.pathsep}{os.environ.get('PATH', '/usr/bin:/bin')}",
+        }
+
+    def _relative(self, folder: str, name: str) -> str:
+        """The repository path of a started file, or "" when it is not in the repository."""
+        path = Path(folder, name).resolve() if name else self.root
+        return (
+            path.relative_to(self.root).as_posix()
+            if path.is_file() and path.is_relative_to(self.root)
+            else ""
+        )
+
+    def started(self) -> dict[str, str]:
+        """Repository script → a repository shell script that started it, or ""."""
+        result: dict[str, str] = {}
+        for line in self.log.read_text(encoding="utf-8", errors="replace").splitlines():
+            parts = line.split("\t")
+            script = self._relative(parts[0], parts[1]) if len(parts) == 3 else ""
+            if script:
+                caller = self._relative("/", parts[2])
+                result[script] = result.get(script) or (
+                    caller if caller.endswith((".sh", ".bash")) else ""
+                )
+        return result
+
+
+def _run(
+    argv: list[str], root: Path, timeout: int, trace: Trace | None = None
+) -> tuple[int, str, str]:
     """Run one validated argv bounded from `root`, never through a shell."""
     try:
         proc = subprocess.run(
@@ -159,7 +228,9 @@ def _run(argv: list[str], root: Path, timeout: int) -> tuple[int, str, str]:
             text=True,
             timeout=timeout,
             check=False,
-            env=attest._exec_env(_live_read_opt_in()),
+            env=attest._exec_env(
+                {**_live_read_opt_in(), **(trace.environment if trace else {})}
+            ),
         )
     except subprocess.TimeoutExpired:
         return 124, "", f"timed out after {timeout}s"
@@ -169,13 +240,15 @@ def _run(argv: list[str], root: Path, timeout: int) -> tuple[int, str, str]:
     return proc.returncode, proc.stdout or "", stderr[-1] if stderr else ""
 
 
-def _execute(identifier: str, command: str, root: Path, timeout: int) -> dict:
+def _execute(
+    identifier: str, command: str, root: Path, timeout: int, trace: Trace | None = None
+) -> dict:
     """Run one scenario's command and return its receipt run row."""
     try:
         kind, argv, _path = _command_kind(command, root)
     except Refusal as refusal:
         raise Refusal(f"scenario {identifier}: {refusal}") from refusal
-    code, stdout, note = _run(argv, root, timeout)
+    code, stdout, note = _run(argv, root, timeout, trace)
     if kind == "harness":
         rows: list[tuple[str, bool, str]] = []
         for line in stdout.splitlines():
@@ -242,47 +315,14 @@ def _digest(path: Path) -> str:
     return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-# A repository script path in a shell script: bare, or after `./`, `$ROOT/` or `${ROOT}/`.
-SCRIPT_REFERENCE_RE = re.compile(
-    r"(?<![\w./-])(?:\./|\$\{?\w+\}?/)?"
-    r"((?:docs/design/)?scripts/[\w./-]+\.(?:sh|py|cjs|mjs|js))(?![\w/-])"
-)
-
-
-def _named_scripts(root: Path, start: list[str]) -> list[str]:
-    """Every existing repository script the shell scripts in `start` name, transitively.
-
-    A proof harness keeps its real work in other files: `P0.4|shell|scripts/…/live_read.sh|…` in a
-    dispatch table, `bash scripts/…`, `source "$ROOT/scripts/…"`. A path named outside a comment
-    line counts, however the script then uses it: a script that is only read is an input as well.
-    Only shell scripts are followed; a Python or node file is bound, not searched. A path put
-    together at run time from parts is not found.
-    """
-    found: list[str] = []
-    queue = [item for item in start if item.endswith(".sh")]
-    while queue:
-        source = root / queue.pop(0)
-        for line in source.read_text(encoding="utf-8").splitlines():
-            if line.lstrip().startswith("#"):
-                continue
-            for relative in SCRIPT_REFERENCE_RE.findall(line):
-                if relative in start or relative in found or ".." in Path(relative).parts:
-                    continue
-                if not (root / relative).is_file():
-                    continue
-                found.append(relative)
-                if relative.endswith(".sh"):
-                    queue.append(relative)
-    return found
-
-
 def _scenario_files(
     root: Path,
     manifest: dict,
     manifest_relative: str,
     runs: list[dict],
+    started: dict[str, str] | None = None,
 ) -> dict[str, str]:
-    """The HEAD content binding: the manifest, the command scripts and the scripts they name."""
+    """The HEAD content binding: the manifest, the command scripts, what they declare and what ran."""
     reader = _load_verify_project(root)
     required: list[str] = [manifest_relative]
     for script, _source in reader._manifest_command_scripts(manifest):  # noqa: SLF001
@@ -305,8 +345,21 @@ def _scenario_files(
                 "(the verifier refuses a receipt whose scenario_files omits it)"
             )
         files[relative] = _digest(target)
-    for relative in _named_scripts(root, required):
+    for relative in reader._named_scripts(root, required):  # noqa: SLF001
         files[relative] = _digest(root / relative)
+    for relative, caller in sorted((started or {}).items()):
+        if (
+            relative not in files
+            and caller
+            and caller not in reader._ROLL_UPS  # noqa: SLF001
+            and relative not in reader._named_scripts(root, [caller])  # noqa: SLF001
+        ):
+            raise Refusal(
+                f"{caller} started {relative}, which no scenario script declares: write the whole "
+                f"path {relative} in {caller} (a dispatch-table row), not a path put together at "
+                "run time"
+            )
+        files.setdefault(relative, _digest(root / relative))
     return files
 
 
@@ -415,22 +468,25 @@ def produce(args: argparse.Namespace) -> int:
         raise Refusal(f"timeout {timeout}s is outside 1..={MAX_TIMEOUT}s")
 
     runs: list[dict] = []
-    for row in selected:
-        identifier = row["id"]
-        if not row["command"]:
-            raise Refusal(
-                f"scenario {identifier} in {manifest_relative} declares no command: add "
-                '`command = "..."` to its [[scenario]] row or pass --issue-body with a '
-                "`Verify:` line for it"
-            )
-        try:
-            runs.append(_execute(identifier, row["command"], root, timeout))
-        except Refusal as refusal:
-            raise Refusal(f"{refusal} (scenario {identifier}, {manifest_relative})") from refusal
+    with tempfile.TemporaryDirectory(prefix="scenario-trace-") as folder:
+        trace = Trace(root, Path(folder))
+        for row in selected:
+            identifier = row["id"]
+            if not row["command"]:
+                raise Refusal(
+                    f"scenario {identifier} in {manifest_relative} declares no command: add "
+                    '`command = "..."` to its [[scenario]] row or pass --issue-body with a '
+                    "`Verify:` line for it"
+                )
+            try:
+                runs.append(_execute(identifier, row["command"], root, timeout, trace))
+            except Refusal as refusal:
+                raise Refusal(f"{refusal} (scenario {identifier}, {manifest_relative})") from refusal
+        started = trace.started()
 
     snapshot_sha = _snapshot_sha(root, args.snapshot_sha)
     source_sha = _source_sha(root, args.source_sha)
-    scenario_files = _scenario_files(root, manifest, manifest_relative, runs)
+    scenario_files = _scenario_files(root, manifest, manifest_relative, runs, started)
 
     receipt_relative = (
         args.receipt or f"docs/evidence/rework/{key}/scenario-runs.json"

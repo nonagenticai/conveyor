@@ -42,32 +42,32 @@ ok() { echo "ok: $1 ${2:-}"; }
 bad() { echo "FAIL: $1 ${2:-}"; fail=1; }
 
 # id|kind|spec|description
-#   harness  spec = <harness-script.sh>:<scenario-filter>  (runs the committed offline harness)
+#   harness  spec = scripts/ci/tests/<harness>.sh:<scenario-filter>  (runs the committed offline harness)
 #   rust     spec = <rust-test-file>::<fn-name>            (asserts the test is defined, not ignored)
 ROWS=(
-  "ARCHPRINCIPLES.1|harness|arch_pf1_v5.sh:PU1.1|the adopted principles catalogue is PF-1 v5 (AP-01…AP-33); snapshot, SPEC §3 and the artefact agree"
-  "ARCHPRINCIPLES.2|harness|arch_principles_derivation.sh:PU3.1|every AP-01…AP-33 entry has a derivation edge and an existing realization path"
+  "ARCHPRINCIPLES.1|harness|scripts/ci/tests/arch_pf1_v5.sh:PU1.1|the adopted principles catalogue is PF-1 v5 (AP-01…AP-33); snapshot, SPEC §3 and the artefact agree"
+  "ARCHPRINCIPLES.2|harness|scripts/ci/tests/arch_principles_derivation.sh:PU3.1|every AP-01…AP-33 entry has a derivation edge and an existing realization path"
   "ARCHPRINCIPLES.3|rust|crates/actions/tests/architecture_artifact_approval.rs::a_distinct_approver_approves_the_artefact|dual control: a distinct approver decides the artefact gate the requester opened"
-  "ARCHPRINCIPLES.4|harness|arch_trace_ends.sh:CU2.1|a model element carries a validated trace link to the operational record it governs"
-  "ARCHPRELIM.1|harness|arch_model_artefacts.sh:CU3.1|typed ADM artefacts are model-backed and verified from committed source and tests"
-  "ARCHPRELIM.2|harness|t9_adm_phase_gate.sh:ADMP1.1|the ADM phase gate requires the mandatory approved artefacts before a phase advances"
-  "ARCHPRELIM.3|harness|arch_phase_model_stale.sh:PGST.1|a model-bound stale mandatory artefact is reported not-evidenced in phase progress"
-  "ARCHPRELIM.4|harness|governance_followup.sh:GOVP.1|the governance baseline: Design Board charter, PR-ARCH procedures and the waiver review calendar"
-  "ARCHBIZ.1|harness|business_layer_extension.sh:BA1.1|the Phase B business layer catalogue and matrix agree with the Phase B model"
-  "ARCHBIZ.2|harness|arch_model_artefacts.sh:CU3.2|a draft or stale model binding on a typed ADM artefact is refused and writes no row"
-  "ARCHBIZ.3|harness|arch_capability_catalogue.sh:CU1.1|the capability catalogue and domain vocabulary are served from the database"
-  "ARCHBIZ.4|harness|adm_phase_coverage.sh:ADMC.1|ADM phase coverage: Phase D technology baseline/target and technology_standards catalogue"
-  "ARCHDATA.1|harness|data_architecture_review.sh:DATA-REV.1|the full-scope data architecture review names the measured landscape"
+  "ARCHPRINCIPLES.4|harness|scripts/ci/tests/arch_trace_ends.sh:CU2.1|a model element carries a validated trace link to the operational record it governs"
+  "ARCHPRELIM.1|harness|scripts/ci/tests/arch_model_artefacts.sh:CU3.1|typed ADM artefacts are model-backed and verified from committed source and tests"
+  "ARCHPRELIM.2|harness|scripts/ci/tests/t9_adm_phase_gate.sh:ADMP1.1|the ADM phase gate requires the mandatory approved artefacts before a phase advances"
+  "ARCHPRELIM.3|harness|scripts/ci/tests/arch_phase_model_stale.sh:PGST.1|a model-bound stale mandatory artefact is reported not-evidenced in phase progress"
+  "ARCHPRELIM.4|harness|scripts/ci/tests/governance_followup.sh:GOVP.1|the governance baseline: Design Board charter, PR-ARCH procedures and the waiver review calendar"
+  "ARCHBIZ.1|harness|scripts/ci/tests/business_layer_extension.sh:BA1.1|the Phase B business layer catalogue and matrix agree with the Phase B model"
+  "ARCHBIZ.2|harness|scripts/ci/tests/arch_model_artefacts.sh:CU3.2|a draft or stale model binding on a typed ADM artefact is refused and writes no row"
+  "ARCHBIZ.3|harness|scripts/ci/tests/arch_capability_catalogue.sh:CU1.1|the capability catalogue and domain vocabulary are served from the database"
+  "ARCHBIZ.4|harness|scripts/ci/tests/adm_phase_coverage.sh:ADMC.1|ADM phase coverage: Phase D technology baseline/target and technology_standards catalogue"
+  "ARCHDATA.1|harness|scripts/ci/tests/data_architecture_review.sh:DATA-REV.1|the full-scope data architecture review names the measured landscape"
   "ARCHDATA.2|rust|crates/actions/tests/data_governance.rs::governance_rows_roundtrip_and_coverage_names_an_ungoverned_table|every governed catalogued table carries owner, classification and retention; gaps are named"
-  "ARCHDATA.3|harness|arch_capability_catalogue.sh:CU1.2|the capability catalogue maps every legacy capability domain to its corrected new domain"
-  "ARCHDATA.4|harness|tenant_rollup.sh:RUP-TENANT.4|an approved request provisions the tenant, the first user and the one-time licence token once"
-  "ARCHDATA.5|harness|c1_baseline_model_decision.sh:C1BL.1|a new tenant table carries RLS ENABLE+FORCE and a tenant_isolation policy (structural tenant isolation)"
-  "ARCHMODEL.1|harness|arch_programme_model_core.sh:CU9.1|the programme Motivation/Strategy model core validates structurally"
-  "ARCHMODEL.2|harness|arch_programme_model_bindings.sh:CU6.1|the published mirror binds the model revision by content hash"
-  "ARCHMODEL.3|harness|arch_strategy_join.sh:CU4.1|strategy sets and campaigns join the programme and project by tenant-composite keys"
-  "ARCHMODEL.4|harness|arch_benefits_trace.sh:CU5.1|benefits.trace reads the motivation-to-benefit path as a tenant read"
-  "ARCHMODEL.5|harness|arch_strategy_architect.sh:CU7.1|the strategy-architect allowlist holds the machine-grantable actions incl. strategy.claim.approve"
-  "ARCHMODEL.6|harness|arch_trace_ends.sh:CU2.1|a model element traces to the operational record it governs (requirements catalog trace links)"
+  "ARCHDATA.3|harness|scripts/ci/tests/arch_capability_catalogue.sh:CU1.2|the capability catalogue maps every legacy capability domain to its corrected new domain"
+  "ARCHDATA.4|harness|scripts/ci/tests/tenant_rollup.sh:RUP-TENANT.4|an approved request provisions the tenant, the first user and the one-time licence token once"
+  "ARCHDATA.5|harness|scripts/ci/tests/c1_baseline_model_decision.sh:C1BL.1|a new tenant table carries RLS ENABLE+FORCE and a tenant_isolation policy (structural tenant isolation)"
+  "ARCHMODEL.1|harness|scripts/ci/tests/arch_programme_model_core.sh:CU9.1|the programme Motivation/Strategy model core validates structurally"
+  "ARCHMODEL.2|harness|scripts/ci/tests/arch_programme_model_bindings.sh:CU6.1|the published mirror binds the model revision by content hash"
+  "ARCHMODEL.3|harness|scripts/ci/tests/arch_strategy_join.sh:CU4.1|strategy sets and campaigns join the programme and project by tenant-composite keys"
+  "ARCHMODEL.4|harness|scripts/ci/tests/arch_benefits_trace.sh:CU5.1|benefits.trace reads the motivation-to-benefit path as a tenant read"
+  "ARCHMODEL.5|harness|scripts/ci/tests/arch_strategy_architect.sh:CU7.1|the strategy-architect allowlist holds the machine-grantable actions incl. strategy.claim.approve"
+  "ARCHMODEL.6|harness|scripts/ci/tests/arch_trace_ends.sh:CU2.1|a model element traces to the operational record it governs (requirements catalog trace links)"
 )
 
 not_ignored() { # <file> <fn-name>: exit 0 when the test is not #[ignore]d
@@ -88,8 +88,7 @@ PY
 
 run_harness() { # <id> <spec> <desc>
   local id="$1" spec="$2" desc="$3"
-  local script="${spec%%:*}" scenario="${spec#*:}"
-  local path="scripts/ci/tests/$script"
+  local path="${spec%%:*}" scenario="${spec#*:}"
   if [ ! -f "$path" ]; then
     bad "$id" "missing harness $path"
     return
@@ -105,7 +104,7 @@ run_harness() { # <id> <spec> <desc>
     bad "$id" "$path $scenario printed no success line for $scenario"
     return
   fi
-  ok "$id" "$desc — $script $scenario passed"
+  ok "$id" "$desc — $path $scenario passed"
 }
 
 run_rust() { # <id> <spec> <desc>
