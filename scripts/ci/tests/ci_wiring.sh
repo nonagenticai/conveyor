@@ -56,6 +56,7 @@ bash scripts/ci/tests/scenario_runs_producer.sh || fail=1
 bash scripts/ci/tests/walk_game_touch_grep.sh || fail=1
 # #4305: the G1–G9 nine-gate evaluator fixture (close plan B8) — composed checkers over a fixture.
 bash scripts/ci/tests/nine_gate_evaluator.sh || fail=1
+python3 -I scripts/ci/tests/test_t6_one_database.py || fail=1  # T6 #4121
 # #4515: the owner decisions of 2026-12-29 record and its offline harness (ODR29.1–ODR29.4).
 bash scripts/ci/tests/owner_decisions_2026_12_29.sh || fail=1
 bash scripts/ci/tests/work_package_ci_budget.sh || fail=1
