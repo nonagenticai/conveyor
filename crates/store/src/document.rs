@@ -518,6 +518,45 @@ pub async fn list_published_outputs_tx(
     Ok(rows.into_iter().map(Into::into).collect())
 }
 
+/// The rows of [`list_published_outputs_tx`] without their bodies, for a reader that lists the
+/// outputs and renders none of them (#4600).
+pub async fn list_published_output_rows_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<DocumentRecord>, DocumentStoreError> {
+    let sql = format!(
+        "SELECT {DOCUMENT_LIST_COLUMNS} FROM document
+          WHERE tenant_id = $1 AND published_at IS NOT NULL AND status = 'active'
+            AND (document.body IS NOT NULL
+                 OR (object_key IS NOT NULL AND content_hash IS NOT NULL))
+          ORDER BY created_at, id"
+    );
+    let rows: Vec<DocumentRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .fetch_all(&mut *conn)
+        .await?;
+    Ok(rows.into_iter().map(Into::into).collect())
+}
+
+/// One published, active output with its body: the same rule as [`list_published_outputs_tx`].
+pub async fn get_published_output_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<DocumentRecord>, DocumentStoreError> {
+    let sql = format!(
+        "SELECT {DOCUMENT_COLUMNS} FROM document
+          WHERE tenant_id = $1 AND id = $2 AND published_at IS NOT NULL AND status = 'active'
+            AND (body IS NOT NULL OR (object_key IS NOT NULL AND content_hash IS NOT NULL))"
+    );
+    let row: Option<DocumentRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .fetch_optional(&mut *conn)
+        .await?;
+    Ok(row.map(Into::into))
+}
+
 /// Update the title and/or metadata of one document, at the caller's version.
 pub async fn update_document_tx(
     conn: &mut PgConnection,

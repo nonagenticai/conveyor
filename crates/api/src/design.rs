@@ -23,26 +23,39 @@
 //!
 //! **Cache correctness.** A missing asset must never be cached as a 404: Cloudflare held a
 //! static 404 for four hours on 2026-11-14. Every miss is `Cache-Control: no-store`; a hit
-//! carries a content `ETag` and `max-age=0, must-revalidate`, so a publish is visible on the
-//! next request. The built view is held for [`TTL`] in-process with a single-flight lock; a
-//! database failure serves the last good view with `Warning: 110` when one exists, and a
-//! `503` when none does.
+//! carries a content `ETag` and `max-age=0, must-revalidate`, so a client never reuses a copy
+//! without asking.
+//!
+//! **One background refresh (#4600).** The snapshot, the programme download and the outputs index
+//! are one built view, refreshed by one task per process (`design/refresh.rs`); a request never builds.
+//! A row that stops being public leaves them within 30 s, and a view that cannot be checked or
+//! refreshed closes with a `503`. A failed refresh serves the last good view with `Warning: 110`
+//! until its data is 15 minutes old. An output page and an attachment are read from their own
+//! rows on every request, so an unpublish removes them at once.
 
+use std::io::Write as _;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
-use axum::body::Body;
+use axum::body::{Body, Bytes};
 use axum::http::{HeaderMap, HeaderValue, Method, StatusCode, Uri, header};
 use axum::response::{IntoResponse, Response};
-use conveyor_pack::live::{SiteArgs, SiteView, site_view};
+use conveyor_domain::TenantId;
+use conveyor_pack::live::{SiteArgs, SiteView, output_page_html, site_view};
 use conveyor_pack::snapshot::DEFAULT_FEEDBACK_URL;
 use conveyor_store as store;
+use conveyor_store::public_rows::{PublicCheck, PublicRows};
+use flate2::Compression;
+use flate2::write::GzEncoder;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
-use tokio::sync::Mutex;
 use uuid::Uuid;
 
+use crate::config::Config;
 use crate::state::AppState;
+
+mod refresh;
+
+use refresh::{Checked, PACE, Reason, Refresher, Source};
 
 // The shared integration-test harness (an ephemeral Postgres 18 and per-test databases), used
 // by the record-page route tests. Declared at file scope because the `#[path]` base must be a
@@ -50,10 +63,6 @@ use crate::state::AppState;
 #[cfg(test)]
 #[path = "../../../apps/server/tests/common/mod.rs"]
 mod test_common;
-
-/// How long a built view is served before it is rebuilt. Short on purpose: a publish is a
-/// row change, and the public URL must reflect it immediately.
-const TTL: Duration = Duration::from_secs(5);
 
 /// The HTTP cache directive on a live hit. `max-age=0` + `must-revalidate` means every reuse is
 /// validated against the ETag; the content is never served stale from a CDN after a publish.
@@ -63,16 +72,42 @@ const HIT_CACHE: &str = "public, max-age=0, must-revalidate";
 /// the absence is the failure measured on 2026-11-14.
 const MISS_CACHE: &str = "no-store";
 
-/// The in-process view cache. One public tenant per process, so one slot is enough.
-#[derive(Default)]
+const JAVASCRIPT: &str = "application/javascript; charset=utf-8";
+
+/// The public view of this process. One public tenant per process, so one slot is enough.
 pub struct DesignCache {
-    inner: Mutex<Option<Cached>>,
+    view: Refresher<PublicView>,
 }
 
 impl DesignCache {
-    /// A cache with no built view.
+    /// A cache with no built view and no running refresh.
     pub fn new() -> Self {
-        Self::default()
+        Self {
+            view: Refresher::new(),
+        }
+    }
+
+    /// Start the refresh, when a public tenant is configured and it does not run yet. The server
+    /// calls this before it listens, so a reader rarely meets a cold view; a request calls it too.
+    pub fn start(&self, state: &AppState) {
+        if let Some(slug) = &state.config.public_tenant {
+            self.view.start(PACE, || Database {
+                pool: state.pool.clone(),
+                config: Arc::clone(&state.config),
+                slug: slug.clone(),
+            });
+        }
+    }
+
+    /// Whether anything started the refresh.
+    pub fn started(&self) -> bool {
+        self.view.started()
+    }
+}
+
+impl Default for DesignCache {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
@@ -80,11 +115,6 @@ impl std::fmt::Debug for DesignCache {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("DesignCache")
     }
-}
-
-struct Cached {
-    view: Arc<SiteView>,
-    built: Instant,
 }
 
 /// A live path, parsed.
@@ -214,7 +244,7 @@ async fn record_page(
         return Some(response);
     }
     let mut response = hit(
-        &page.content,
+        page.content.into(),
         "text/html; charset=utf-8",
         &etag,
         head,
@@ -252,7 +282,7 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
             return response;
         }
         return hit(
-            &bytes,
+            bytes.into(),
             "application/json; charset=utf-8",
             &etag,
             head,
@@ -265,7 +295,7 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
     if matches!(live, LivePath::StandardsJson | LivePath::StandardsJs) {
         let js = matches!(live, LivePath::StandardsJs);
         return match crate::record::record(state, js).await {
-            Some(served) => {
+            Some(mut served) => {
                 let etag = format!("\"{}\"", sha256_hex(served.body.as_bytes()));
                 if let Some(response) = not_modified(headers, &etag) {
                     return response;
@@ -276,7 +306,7 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
                     "application/json; charset=utf-8"
                 };
                 let mut response = hit(
-                    served.body.as_bytes(),
+                    std::mem::take(&mut served.body).into(),
                     content_type,
                     &etag,
                     head,
@@ -312,110 +342,232 @@ async fn answer(state: &AppState, live: LivePath, head: bool, headers: &HeaderMa
         };
     }
 
-    let (view, stale) = match build_or_cached(state, slug).await {
-        Ok(value) => value,
-        Err(Reason::UnknownTenant) => {
-            return miss(StatusCode::NOT_FOUND, "no public tenant is configured");
-        }
-        Err(Reason::Database) => {
-            return problem(
-                StatusCode::SERVICE_UNAVAILABLE,
-                "the public view is unavailable",
-            );
-        }
-    };
-
-    let (bytes, content_type) = match &live {
-        LivePath::Snapshot => (
-            view.snapshot_js.as_bytes(),
-            "application/javascript; charset=utf-8",
-        ),
-        LivePath::Programme => (
-            view.programme_json.as_bytes(),
-            "application/json; charset=utf-8",
-        ),
-        LivePath::ProgrammeCsv => (view.programme_csv.as_bytes(), "text/csv; charset=utf-8"),
-        LivePath::Outputs => (
-            view.outputs_js.as_bytes(),
-            "application/javascript; charset=utf-8",
-        ),
-        LivePath::Page(id) => match view.pages.get(id) {
-            Some(page) => (page.as_bytes(), "text/html; charset=utf-8"),
-            None => return miss(StatusCode::NOT_FOUND, "no such output"),
-        },
-        LivePath::Attachment(_) | LivePath::Malformed | LivePath::Issues => {
-            unreachable!("attachment, malformed and issues paths answer before the build")
-        }
-        LivePath::RecordPage(_) => {
-            unreachable!("a record page answers before the build")
-        }
-        LivePath::StandardsJson | LivePath::StandardsJs => {
-            unreachable!("the standards record answers before the build")
-        }
-    };
-
-    let etag = format!("\"{}\"", sha256_hex(bytes));
-    if let Some(response) = not_modified(headers, &etag) {
-        return response;
-    }
-    hit(bytes, content_type, &etag, head, stale)
-}
-
-#[derive(Debug, Clone, Copy)]
-enum Reason {
-    UnknownTenant,
-    Database,
-}
-
-/// Serve the cached view when fresh, otherwise rebuild it under a single-flight lock.
-async fn build_or_cached(state: &AppState, slug: &str) -> Result<(Arc<SiteView>, bool), Reason> {
-    let mut guard = state.design.inner.lock().await;
-
-    if let Some(cached) = guard.as_ref()
-        && cached.built.elapsed() < TTL
-    {
-        return Ok((Arc::clone(&cached.view), false));
+    // An output page is one row, read now; it never waits for the view.
+    if let LivePath::Page(id) = live {
+        return output_page(state, slug, id, head, headers).await;
     }
 
-    let tenant = store::tenants::id_by_slug(&state.pool, slug)
-        .await
-        .map_err(|_| Reason::Database)?;
-    let Some(tenant) = tenant else {
-        return Err(Reason::UnknownTenant);
+    state.design.start(state);
+    let (view, stale) = match state.design.view.view(&PACE).await {
+        Ok(found) => found,
+        Err(reason) => return refused(reason),
     };
+    let file = match live {
+        LivePath::Snapshot => &view.snapshot,
+        LivePath::Programme => &view.programme,
+        LivePath::ProgrammeCsv => &view.programme_csv,
+        LivePath::Outputs => &view.outputs,
+        LivePath::Page(_)
+        | LivePath::Attachment(_)
+        | LivePath::Malformed
+        | LivePath::Issues
+        | LivePath::RecordPage(_)
+        | LivePath::StandardsJson
+        | LivePath::StandardsJs => unreachable!("these paths answer before the view is read"),
+    };
+    file.answer(headers, head, stale)
+}
 
-    let issues = issues_registry(state);
-    let view = site_view(
-        &state.pool,
-        SiteArgs {
-            tenant,
-            tenant_slug: slug,
-            issues,
-            rework: rework_register(),
-            feedback_url: DEFAULT_FEEDBACK_URL,
-            git_sha: state.config.git_sha.as_deref().unwrap_or("unknown"),
-            build_time: state.config.build_time.as_deref().unwrap_or("unknown"),
-        },
-    )
-    .await;
+/// One served file: its bytes, once plain and once compressed, and the hash of the plain bytes.
+struct File {
+    content_type: &'static str,
+    plain: Bytes,
+    gzip: Bytes,
+    hash: String,
+}
 
-    match view {
-        Ok(view) => {
-            let view = Arc::new(view);
-            *guard = Some(Cached {
-                view: Arc::clone(&view),
-                built: Instant::now(),
+impl File {
+    fn new(content_type: &'static str, text: String) -> std::io::Result<Self> {
+        let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
+        encoder.write_all(text.as_bytes())?;
+        Ok(Self {
+            content_type,
+            hash: sha256_hex(text.as_bytes()),
+            gzip: encoder.finish()?.into(),
+            plain: text.into_boxed_str().into_boxed_bytes().into(),
+        })
+    }
+
+    /// The response in the encoding the client accepts. The two encodings carry two ETags.
+    fn answer(&self, headers: &HeaderMap, head: bool, stale: bool) -> Response {
+        let gzip = accepts_gzip(headers);
+        let etag = if gzip {
+            format!("\"{}-gzip\"", self.hash)
+        } else {
+            format!("\"{}\"", self.hash)
+        };
+        let bytes = if gzip { &self.gzip } else { &self.plain };
+        let mut response = not_modified(headers, &etag)
+            .unwrap_or_else(|| hit(bytes.clone(), self.content_type, &etag, head, stale));
+        let response_headers = response.headers_mut();
+        response_headers.insert(header::VARY, HeaderValue::from_static("accept-encoding"));
+        if gzip && response.status() == StatusCode::OK {
+            response
+                .headers_mut()
+                .insert(header::CONTENT_ENCODING, HeaderValue::from_static("gzip"));
+        }
+        response
+    }
+}
+
+/// Whether `Accept-Encoding` names gzip without refusing it.
+fn accepts_gzip(headers: &HeaderMap) -> bool {
+    headers
+        .get_all(header::ACCEPT_ENCODING)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(','))
+        .any(|coding| {
+            let mut parts = coding.split(';').map(str::trim);
+            let named = parts
+                .next()
+                .is_some_and(|name| name.eq_ignore_ascii_case("gzip"));
+            let refused = parts.any(|parameter| {
+                parameter
+                    .strip_prefix("q=")
+                    .and_then(|weight| weight.parse::<f32>().ok())
+                    == Some(0.0)
             });
-            Ok((view, false))
+            named && !refused
+        })
+}
+
+/// The built files and the rows they show.
+struct PublicView {
+    tenant: TenantId,
+    snapshot: File,
+    programme: File,
+    programme_csv: File,
+    outputs: File,
+    shown: PublicRows,
+}
+
+impl PublicView {
+    fn new(tenant: TenantId, view: SiteView) -> std::io::Result<Self> {
+        Ok(Self {
+            tenant,
+            snapshot: File::new(JAVASCRIPT, view.snapshot_js)?,
+            programme: File::new("application/json; charset=utf-8", view.programme_json)?,
+            programme_csv: File::new("text/csv; charset=utf-8", view.programme_csv)?,
+            outputs: File::new(JAVASCRIPT, view.outputs_js)?,
+            shown: view.shown,
+        })
+    }
+}
+
+/// The refresh task's reads.
+struct Database {
+    pool: sqlx::PgPool,
+    config: Arc<Config>,
+    slug: String,
+}
+
+impl Database {
+    async fn check_rows(
+        &self,
+        tenant: TenantId,
+        shown: &PublicRows,
+    ) -> Result<PublicCheck, sqlx::Error> {
+        let mut tx = store::begin_scoped_read_only(&self.pool, tenant).await?;
+        let checked = store::public_rows::check_tx(&mut tx, tenant, shown).await?;
+        tx.rollback().await?;
+        Ok(checked)
+    }
+}
+
+/// Log a failed read and name it for the reader.
+fn unavailable(error: impl std::fmt::Display) -> Reason {
+    tracing::error!(%error, "the live design view could not be read");
+    Reason::Database
+}
+
+impl Source for Database {
+    type View = PublicView;
+
+    async fn build(&self) -> Result<(PublicView, i64), Reason> {
+        let tenant = store::tenants::id_by_slug(&self.pool, &self.slug)
+            .await
+            .map_err(unavailable)?
+            .ok_or(Reason::UnknownTenant)?;
+        // The marker is read first: an event that lands during the build makes the view look out
+        // of date, never up to date.
+        let before = self
+            .check_rows(tenant, &PublicRows::default())
+            .await
+            .map_err(unavailable)?;
+        let view = site_view(
+            &self.pool,
+            SiteArgs {
+                tenant,
+                tenant_slug: &self.slug,
+                issues: issues_registry(),
+                rework: rework_register(),
+                feedback_url: DEFAULT_FEEDBACK_URL,
+                git_sha: self.config.git_sha.as_deref().unwrap_or("unknown"),
+                build_time: self.config.build_time.as_deref().unwrap_or("unknown"),
+            },
+        )
+        .await
+        .map_err(unavailable)?;
+        // Hashing and compressing 30 MB is processor work, off the request threads.
+        let view = tokio::task::spawn_blocking(move || PublicView::new(tenant, view))
+            .await
+            .map_err(unavailable)?
+            .map_err(unavailable)?;
+        Ok((view, before.newest_event))
+    }
+
+    async fn check(&self, view: &PublicView) -> Result<Checked, Reason> {
+        let checked = self
+            .check_rows(view.tenant, &view.shown)
+            .await
+            .map_err(unavailable)?;
+        Ok(Checked {
+            withdrawn: checked.withdrawn > 0,
+            marker: checked.newest_event,
+        })
+    }
+}
+
+/// Render one published output from its own row, so an unpublish is visible on the next request.
+async fn output_page(
+    state: &AppState,
+    slug: &str,
+    id: Uuid,
+    head: bool,
+    headers: &HeaderMap,
+) -> Response {
+    let git_sha = state.config.git_sha.as_deref().unwrap_or("unknown");
+    let page = match store::tenants::id_by_slug(&state.pool, slug).await {
+        Ok(Some(tenant)) => output_page_html(&state.pool, tenant, id, git_sha, None)
+            .await
+            .map_err(unavailable),
+        Ok(None) => Err(Reason::UnknownTenant),
+        Err(error) => Err(unavailable(error)),
+    };
+    match page {
+        Ok(Some(page)) => {
+            let etag = format!("\"{}\"", sha256_hex(page.as_bytes()));
+            not_modified(headers, &etag)
+                .unwrap_or_else(|| hit(page.into(), "text/html; charset=utf-8", &etag, head, false))
         }
-        Err(error) => {
-            tracing::error!(%error, "the live design view could not be built");
-            match guard.as_ref() {
-                // A warm cache is the difference between a degraded page and a blank site.
-                Some(cached) => Ok((Arc::clone(&cached.view), true)),
-                None => Err(Reason::Database),
-            }
-        }
+        Ok(None) => miss(StatusCode::NOT_FOUND, "no such output"),
+        Err(reason) => refused(reason),
+    }
+}
+
+/// The answer when there is no view to serve.
+fn refused(reason: Reason) -> Response {
+    match reason {
+        Reason::UnknownTenant => miss(StatusCode::NOT_FOUND, "no public tenant is configured"),
+        Reason::Database => problem(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "the public view is unavailable",
+        ),
+        Reason::Building => problem(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "the public view is being built",
+        ),
     }
 }
 
@@ -423,7 +575,7 @@ async fn build_or_cached(state: &AppState, slug: &str) -> Result<(Arc<SiteView>,
 ///
 /// The committed issue registry was retired in conveyor#4369; the live registry is served those
 /// routes from GitHub (`crate::issues::registry`) and is never read from a committed file.
-fn issues_registry(_state: &AppState) -> Value {
+fn issues_registry() -> Value {
     json!({"issues": []})
 }
 
@@ -445,11 +597,12 @@ fn not_modified(headers: &HeaderMap, etag: &str) -> Option<Response> {
 }
 
 fn not_modified_with(headers: &HeaderMap, etag: &str, cache: &'static str) -> Option<Response> {
+    // The comparison is weak: a proxy that compresses a response marks its ETag `W/`.
     let candidate = headers.get(header::IF_NONE_MATCH)?.to_str().ok()?;
     if !candidate
         .split(',')
         .map(str::trim)
-        .any(|value| value == etag || value == "*")
+        .any(|value| value.strip_prefix("W/").unwrap_or(value) == etag || value == "*")
     {
         return None;
     }
@@ -609,7 +762,7 @@ fn safe_filename(title: &str) -> String {
     }
 }
 
-fn hit(bytes: &[u8], content_type: &str, etag: &str, head: bool, stale: bool) -> Response {
+fn hit(bytes: Bytes, content_type: &str, etag: &str, head: bool, stale: bool) -> Response {
     let mut response = (
         StatusCode::OK,
         [
@@ -634,7 +787,7 @@ fn hit(bytes: &[u8], content_type: &str, etag: &str, head: bool, stale: bool) ->
         response.headers_mut().insert(header::WARNING, value);
     }
     if !head {
-        *response.body_mut() = Body::from(bytes.to_vec());
+        *response.body_mut() = Body::from(bytes);
     }
     response
 }

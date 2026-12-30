@@ -1,5 +1,8 @@
 //! #4414 — the public design-view build holds one copy of its data.
 //!
+//! @verify=DVIEW.9 — a second build beside a held view, the refresh's swap (#4600), stays under
+//! five times that size.
+//!
 //! @verify=APIMEM.1 — a view whose issue registry serialises to several megabytes is assembled
 //! with extra heap under four times the size of the published snapshot.
 //!
@@ -149,6 +152,54 @@ async fn the_view_build_does_not_copy_its_inputs() {
     assert!(
         peak < limit,
         "extra heap {peak} bytes must stay under 4× the published snapshot size \
+         ({published} bytes, limit {limit})"
+    );
+}
+
+/// @verify=DVIEW.9 — the refresh builds the next view while the last one is still served. Both
+/// together, the held files and the peak of the build, stay under five times the snapshot.
+#[tokio::test]
+async fn a_second_build_beside_a_held_view_stays_bounded() {
+    let db = common::TestDb::fresh().await;
+    let tenant_uuid: Uuid = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ('memswap', 'Swap tenant') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("tenant");
+    let tenant = TenantId::from_uuid(tenant_uuid).expect("tenant id");
+    let build = async || {
+        site_view(
+            &db.runtime,
+            SiteArgs {
+                tenant,
+                tenant_slug: "memswap",
+                issues: registry(2_000, 3_000).0,
+                rework: None,
+                feedback_url: "https://example.test/feedback",
+                git_sha: "0123456789abcdef0123456789abcdef01234567",
+                build_time: "2026-12-29T06:00:00Z",
+            },
+        )
+        .await
+        .expect("the live view")
+    };
+
+    TRACKING.with(|tracking| tracking.set(true));
+    CURRENT.with(|current| current.set(0));
+    let held = build().await;
+    PEAK.with(|peak| peak.set(0));
+    let next = build().await;
+    TRACKING.with(|tracking| tracking.set(false));
+    let peak = PEAK.with(|peak| peak.get());
+
+    let published = held.snapshot_js.len();
+    assert!(published >= 4 * 1024 * 1024, "several megabytes");
+    assert_eq!(held.snapshot_js, next.snapshot_js);
+    let limit = 5 * published as isize;
+    assert!(
+        peak < limit,
+        "two views and one build took {peak} bytes; the limit is 5× the published snapshot \
          ({published} bytes, limit {limit})"
     );
 }
