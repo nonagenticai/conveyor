@@ -49,7 +49,6 @@ async fn video(State(hits): State<Arc<AtomicUsize>>) -> axum::Json<Value> {
 struct Studio {
     pg: support::Pg,
     user: support::Seeded,
-    project_id: Uuid,
     card_id: Uuid,
     /// Every generation request that reached a model host.
     hits: Arc<AtomicUsize>,
@@ -118,7 +117,6 @@ impl Studio {
         let mut studio = Studio {
             pg,
             user,
-            project_id,
             card_id: Uuid::nil(),
             hits,
         };
@@ -143,12 +141,22 @@ impl Studio {
         let mut tx = begin_scoped(&self.pg.owner, self.user.tenant)
             .await
             .expect("scope the run");
+        // A project holds one live run, so each run gets a project of its own.
+        let project_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name)
+             SELECT $1, 'RUN' || count(*), 'Run' FROM project WHERE tenant_id = $1
+             RETURNING id",
+        )
+        .bind(self.user.tenant_id)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the run's project");
         let run_id: Uuid = sqlx::query_scalar(
             "INSERT INTO run (tenant_id, project_id, status, inputs)
              VALUES ($1, $2, 'running', $3) RETURNING id",
         )
         .bind(self.user.tenant_id)
-        .bind(self.project_id)
+        .bind(project_id)
         .bind(json!({"limits": {"cost_budget_usd": budget_usd}}))
         .fetch_one(&mut *tx)
         .await
