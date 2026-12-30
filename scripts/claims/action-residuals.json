@@ -861,6 +861,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "lead.held_list": {
+      "class": "missing",
+      "reason": "new read action delivered by #4595; not served by the deployed manifest; integration tests crates/actions/tests/lead_capture.rs",
+      "owner": "release-manager",
+      "review_at": "2027-01-12"
+    },
     "lead.qualification_get": {
       "class": "fixture",
       "reason": "input fixture absent (card_id: no discovery is declared for lead.qualification_get)",
