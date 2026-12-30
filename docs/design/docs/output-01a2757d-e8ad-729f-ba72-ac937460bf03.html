@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>T0 — Closure Review · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="2" data-provenance-hash="57bf9843e00d0021a957296e97a43fe1268b006f40d84f96646d7076540d4bde" data-provenance-status="active" data-provenance-owner="georgiedekker" data-provenance-gate="01a2757e-096b-7385-a27f-362de74837c7" data-provenance-commit="8098254717528539a201b79e0de1bae95d448602"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>2</dd></div><div><dt>SHA-256</dt><dd>57bf9843e00d0021a957296e97a43fe1268b006f40d84f96646d7076540d4bde</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>georgiedekker</dd></div><div><dt>Gate</dt><dd>01a2757e-096b-7385-a27f-362de74837c7</dd></div><div><dt>Rendered from</dt><dd>8098254717528539a201b79e0de1bae95d448602</dd></div></dl><h1>T0 — Closure review</h1>
+<p>Closure review of the live project <code>01a1d039-0d32-7734-98da-fb7f1e2386c7</code> (key <code>T0</code>, "Model and
+contracts") at PR #4423.</p>
+<h2>Outcome vs acceptance</h2>
+<p>T0 delivers capability <strong>C-04 Work-package completion</strong> at ADM phase <strong>g</strong>, plateau <strong>hld</strong>,
+requirements RQ-01 ("Delivery-item standard (D69)"), RQ-05 ("Decision ladder enforcement") and
+RQ-11 ("Three interaction surfaces only"), benefit B5, mandatory artefact <code>compliance_review</code>
+(<code>docs/plans/architecture/a3-remediation-plan.json</code>, project key <code>T0</code>;
+<code>docs/plans/architecture/capability-model.md:83</code>). The declared gate is: a job is created in the
+conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses
+<code>409 job_binding_stale</code>; no concept has two stores; a test-only third executor kind registers
+without editing the run path.</p>
+<p><code>acceptance/programme/T0.toml</code> binds twelve behavioural scenarios, and each passes through
+<code>bash scripts/ci/tests/t0_model_contracts_proof.sh &lt;file&gt;::&lt;test&gt;</code>:</p>
+<table><thead><tr><th>Scenario</th><th>Behaviour</th><th>Result at PR #4423</th></tr></thead><tbody>
+<tr><td>svc-10.1</td><td>a card is created in a board (<code>crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http</code>)</td><td>passed, exit 0</td></tr>
+<tr><td>svc-10.2</td><td>an invalid transition is refused (<code>crates/actions/tests/board_satellites.rs::cards_move_obeys_the_matrix_emits_one_event_and_races_on_one_if_match</code>)</td><td>passed, exit 0</td></tr>
+<tr><td>svc-10.3</td><td>a spec missing the delivery-item shape is refused (<code>crates/actions/tests/pr-arch-07.rs::spec_and_readiness</code>)</td><td>passed, exit 0</td></tr>
+<tr><td>svc-10.4</td><td>completion without evidence is refused (<code>crates/actions/tests/card_done_gate.rs::done_without_evidence_is_refused_with_409_and_the_card_is_not_done</code>)</td><td>passed, exit 0</td></tr>
+<tr><td>svc-11.1</td><td>a run records its executor and binding pin at creation (<code>crates/actions/tests/runs.rs::the_run_carries_its_executor_and_binding_pin</code>)</td><td>passed, exit 0</td></tr>
+<tr><td>svc-11.2</td><td>a finished run refuses a nudge and writes no nudge row (<code>crates/actions/tests/runs_nudge.rs::a_nudge_to_a_finished_run_is_refused_with_its_state_named</code>)</td><td>passed, exit 0</td></tr>
+<tr><td>svc-11.3</td><td>runs.get names the driving job or returns null (<code>crates/actions/tests/runs_job_link.rs::the_driving_job_travels_with_the_run</code>)</td><td>passed, exit 0</td></tr>
+<tr><td>svc-11.4</td><td>a checkpoint edit is versioned and a stale edit writes nothing (<code>crates/actions/tests/runs.rs::checkpoint_edit_is_versioned_and_refuses_stale</code>)</td><td>passed, exit 0</td></tr>
+<tr><td>svc-12.1</td><td>a standalone gate authorises exactly the call it names (<code>crates/actions/tests/approval_standalone.rs::a_standalone_gate_authorises_the_call_it_names</code>)</td><td>passed, exit 0</td></tr>
+<tr><td>svc-12.2</td><td>the requester cannot decide the gate that judges their own request (<code>crates/actions/tests/approval_standalone.rs::a_second_principal_decides_a_gate_the_first_requested</code>)</td><td>passed, exit 0</td></tr>
+<tr><td>svc-12.3</td><td>a destructive gate refuses an evidence-less request unless a waiver is recorded (<code>crates/actions/tests/approval_evidence.rs::a_destructive_gate_refuses_an_evidence_less_request</code>)</td><td>passed, exit 0</td></tr>
+<tr><td>svc-12.4</td><td>approval policy is tenant data with a strict default and no stored self-approval allowance (<code>crates/actions/tests/approval_policies.rs::the_default_policy_is_required</code>)</td><td>passed, exit 0</td></tr>
+</tbody></table>
+<p>The 18 declared outputs of the A3 plan are published under <code>programme/t0/</code>: project-brief,
+evidence, inception-analysis, architecture-analysis, architecture-design, architecture-artifact,
+statement-of-architecture-work, delivery-contract, compliance-review, project-wbs,
+project-baseline, project-registers, change-control, user-stories, acceptance-criteria,
+definition-of-ready, definition-of-done, closure-review.</p>
+<h2>Evidence</h2>
+<p>Live record at PR #4423:</p>
+<ul>
+<li>Project row <code>01a1d039-0d32-7734-98da-fb7f1e2386c7</code>, key <code>T0</code>, status active, version 18,
+ADM phase g, tranche 0, <code>measured_status</code> built.</li>
+<li>Charter asset <code>01a1ff45-7606-7900-b1d8-b7a1af787d7b</code> (charter gate
+<code>01a1ff45-7691-7359-a888-763344d97f67</code> approved); approved scope baseline
+<code>01a1ff47-5043-73f7-b18d-2fc03832c96a</code>.</li>
+<li>Delivery contract <code>01a28012-3ef3-7d95-a663-588323e082ce</code> (phase f, v2) live, approved by board
+decision <code>01a28012-4e83-77fe-846e-ab4b2a8c8fc4</code> (approver
+<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>); Phase-G review <code>01a28012-6ec9-7b35-afcf-2e0b177a0ae8</code>,
+level compliant, citing the published standing delegation
+<code>01a2757d-b30b-7256-990c-b6bed029befa</code>. The Statement of Architecture Work
+<code>01a2b156-f3a0-7006-8613-cb590e8b17db</code> and the Statement of Intent
+<code>01a23f95-33fe-7fad-81fe-a864c8256aae</code> are live.</li>
+<li>Typed artefacts approved: <code>technology_standards</code> <code>01a2bc57-76f1-753d-90a5-712675d120a2</code>,
+<code>driver_goal_objective</code> <code>01a2bc57-38c0-7a9c-826e-43124e45ba79</code>, <code>requirements_catalog</code>
+<code>01a2b157-2b7f-7a0c-9854-8e48bff3e94d</code>, <code>business_capability_map</code>
+<code>01a23b57-95c1-7d5c-87a1-8971f4545315</code>, <code>solution_concept</code>
+<code>01a23b56-3e3a-7eb9-96c5-48b798c56eaf</code>, <code>data_entity_catalog</code>
+<code>01a22788-12bd-715a-ba0f-1baa0bd646d6</code>, <code>stakeholder_map</code>
+<code>01a22787-520e-76e7-b960-37b2fac96fcf</code>.</li>
+<li>Change: <code>01a2220d-0f67-74ae-868d-e7a0600612c4</code> ("Record the B5 benefit baseline"), citing scope
+baseline <code>01a1ff47-5043-73f7-b18d-2fc03832c96a</code>, approved under the <code>change</code> gate
+(<code>01a2220d-0f73-71ee-a1a1-b79a4b8acfde</code>); the retrospective rework change
+<code>01a20201-1d76-7169-871c-ff02d6f012fc</code> (<code>U5-CHG-T0</code>) is accepted under the standing delegation
+<code>01a1ff1f-e4ba-72dc-9c1a-13049933cf14</code> (recorded in #526).</li>
+<li>WSJF: the four typed inputs are set on the deliverable (8/8/8/5, WSJF 4.8) and on the four work
+packages (8/6/5/5, WSJF 3.8) under the approved change.</li>
+<li>Work packages: the four nodes <code>01a2c138-0f51-7c38-88b0-54434917efd8</code> (architecture contract and
+scope baseline, output <code>T0:architecture-design</code>), <code>01a2c138-21b4-72df-8aa2-52db1737cdc6</code>
+(Delivery-item standard (D69) (RQ-01), output <code>T0:project-brief</code>),
+<code>01a2c138-34c9-75e7-b2d2-f13b77736a88</code> (Decision ladder enforcement (RQ-05), output
+<code>T0:evidence</code>) and <code>01a2c138-48bd-71cf-b0bb-ded06f9962f7</code> (Three interaction surfaces only
+(RQ-11), output <code>T0:inception-analysis</code>), carrying the A3 work-package ids
+<code>1d8b9fcb-babc-533b-b370-ffabcb19f89f</code>, <code>9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d</code>,
+<code>a0d47bc5-79da-55a7-a946-82b2b3162c85</code> and <code>5f68c2a1-c4d5-5cd7-ae99-e24b259947c5</code>; their
+acceptance with <code>work_package_acceptance/v1</code> evidence (<code>pr_number</code> 4423, scenarios
+svc-10.1–svc-12.4) is recorded at the PR #4423 merge commit.</li>
+<li>Deliverable: <code>01a1ff47-4f70-70cd-add0-59feb9b25955</code> ("The model and contracts — organisation
+spine, decision-ladder types and the Executor seam") accepted on the live record (status
+accepted, version 2), with acceptance evidence <code>acceptance/programme/T0.toml</code>,
+<code>docs/evidence/rework/T0.json</code> and <code>docs/evidence/rework/tranche-0/acts.md</code>; demo credit
+<code>01a2977e-8042-794a-96c4-2e2815204fac</code> on cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code>
+(2026-12-21T07:26:18Z).</li>
+<li>Registers: the live register carries the archived risk, the closed issue, the accepted
+assumption, dependency and benefit, and the two changes above.</li>
+<li>Documents: <code>project-brief</code>, <code>project-wbs</code>, <code>project-registers</code> and <code>closure-review</code> published
+for the project.</li>
+<li>Tranche: tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> authorised 2026-12-29T06:45:07Z
+(state <code>authorised</code>, version 6) under the approved <code>tranche.reopen</code> gate
+<code>01a2be9d-0570-7037-8742-6b108f65d81e</code>.</li>
+<li>Scenario receipt <code>docs/evidence/rework/T0/scenario-runs.json</code> (<code>scenario-runs/v1</code>):
+svc-10.1–svc-12.4 passed, exit 0, recorded 2026-12-29T05:54:58Z, source sha
+<code>6d95e7f3c97786b2181fb71a0d32cfd43419feb9</code>, snapshot
+<code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>, bound to <code>acceptance/programme/T0.toml</code>,
+<code>scripts/programme-record.py</code>, <code>scripts/check-t0-ad-gate.py</code> and
+<code>scripts/ci/tests/t0_model_contracts_proof.sh</code> by their sha256 digests.</li>
+<li>Read-back evidence: <code>docs/evidence/rework/T0.json</code>; the committed closure package is
+<code>programme/t0/</code>.</li>
+</ul>
+<p>Tranche 0 is authorised, so the closure gate's tranche-authorisation prerequisite is met; the
+closure gate approval and <code>projects.close</code> follow this publication.</p>
+<h2>Open items</h2>
+<p>None.</p>
+<h2>Decision</h2>
+<p><strong>Close.</strong> The declared outcome is delivered and the acceptance evidence is green: scenarios
+svc-10.1–svc-12.4 pass through <code>acceptance/programme/T0.toml</code> at PR #4423, the 18 declared
+outputs are published under <code>programme/t0/</code>, and the live record carries the approved charter and
+scope baseline, the live delivery contract <code>01a28012-3ef3-7d95-a663-588323e082ce</code> with its Phase-G
+review <code>01a28012-6ec9-7b35-afcf-2e0b177a0ae8</code> (compliant, citing the published standing delegation
+<code>01a2757d-b30b-7256-990c-b6bed029befa</code>), the four work packages recorded on the WBS with WSJF
+inputs and the accepted deliverable <code>01a1ff47-4f70-70cd-add0-59feb9b25955</code> at PR #4423, the demo
+credit, the live registers, the approved change <code>01a2220d-0f67-74ae-868d-e7a0600612c4</code>, the
+approved typed artefacts and the four published documents. Tranche 0 is authorised (state
+<code>authorised</code>, version 6, approval <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>). The closure
+recommendation is to close the project through the closure gate (<code>projects.close_request</code>,
+decided by a human approver distinct from the requester).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Model and contracts · conveyor output · published 2026-12-29T11:45:22.347708+00:00 · georgiedekker</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
