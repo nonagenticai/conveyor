@@ -174,6 +174,18 @@ REQUIREMENTS: dict[str, tuple[tuple[str, str], ...]] = {
             "crates/actions/tests/sop_ingestion.rs",
             "an_ontology_import_refuses_on_each_missing_dependency",
         ),
+        (
+            "crates/actions/tests/sop_ingestion.rs",
+            "an_sop_intake_that_refuses_sends_nothing_to_strata",
+        ),
+        (
+            "crates/actions/tests/sop_ingestion.rs",
+            "one_source_key_reaches_strata_once_and_a_retry_names_the_same_source",
+        ),
+        (
+            "crates/actions/tests/sop_ingestion.rs",
+            "a_refused_diagram_or_ontology_sends_nothing_to_strata",
+        ),
     ),
 }
 

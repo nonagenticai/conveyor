@@ -203,6 +203,32 @@ pub async fn set_procedure_approval_tx(
     Ok(())
 }
 
+/// Name the strata knowledge pack on the drafts a source derived (T16).
+///
+/// The pack exists only once strata has accepted the document, which is after the drafts are
+/// written. A published version keeps the pack it was released with.
+pub async fn set_derived_pack_ref_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    source_asset_id: Uuid,
+    knowledge_pack_ref: &str,
+) -> Result<(), SopStoreError> {
+    for sql in [
+        "UPDATE procedure SET knowledge_pack_ref = $3, updated_at = now()
+          WHERE tenant_id = $1 AND source_asset_id = $2 AND status = 'draft'",
+        "UPDATE process SET knowledge_pack_ref = $3, updated_at = now()
+          WHERE tenant_id = $1 AND source_asset_id = $2 AND status = 'draft'",
+    ] {
+        sqlx::query(sql)
+            .bind(tenant.as_uuid())
+            .bind(source_asset_id)
+            .bind(knowledge_pack_ref)
+            .execute(&mut *conn)
+            .await?;
+    }
+    Ok(())
+}
+
 /// A partial edit of a draft; `None` leaves the column as it is.
 #[derive(Clone, Debug, Default)]
 pub struct SopPatch {

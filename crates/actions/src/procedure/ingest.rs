@@ -162,8 +162,6 @@ pub struct IngestJobIn {
     pub model: Option<String>,
     /// The document, exactly as the action received it.
     pub source: SourceIn,
-    /// The strata knowledge pack the drafts name (`""` when none was paired).
-    pub knowledge_pack_ref: String,
 }
 
 /// A queued conversion's failure, classified for the worker's retry decision.
@@ -452,10 +450,17 @@ fn strata_dependency_error(error: StrataDependencyError) -> ActionError {
 /// The document is written to the object store and the `document` row in the caller's transaction,
 /// exactly as `documents.create` does; the push copies `documents.ingest`'s credential discipline —
 /// the tenant's own token, never a shared or default one.
+///
+/// **Call it last.** Strata's 202 cannot be rolled back, so every refusal the caller can know from
+/// its own database comes first (RQ-07). What stays open is the window `documents.ingest` has too:
+/// when this transaction does not commit after the 202, strata and the object store keep a
+/// document no row names. The retry then lands on the SAME upstream source, because
+/// [`upstream_source_id`] is derived from the request and not from a row that was rolled back.
 async fn submit_to_strata(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     title: &str,
+    source_key: &str,
     bytes: &[u8],
     media_type: &str,
     store_id: Uuid,
@@ -490,13 +495,7 @@ async fn submit_to_strata(
     let document_id = Uuid::now_v7();
     let key =
         crate::integrations::objects::key_for(ctx.tenant.as_uuid(), document_id, &content_hash);
-    objects
-        .put(&key, bytes.to_vec().into())
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "store the source document");
-            ActionError::internal()
-        })?;
+    let source_id = upstream_source_id(ctx.tenant, source_key, &content_hash);
     let meta = json!({
         "content_type": media_type,
         "size_bytes": bytes.len() as i64,
@@ -511,7 +510,7 @@ async fn submit_to_strata(
             kind: "document".to_owned(),
             title: title.to_owned(),
             status: "active".to_owned(),
-            object_key: Some(key),
+            object_key: Some(key.clone()),
             content_hash: Some(content_hash),
             card_id: None,
             parent_document_id: None,
@@ -530,24 +529,38 @@ async fn submit_to_strata(
         tracing::error!(%error, "create the source document row");
         ActionError::internal()
     })?;
+    objects
+        .put(&key, bytes.to_vec().into())
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "store the source document");
+            ActionError::internal()
+        })?;
 
     let request = crate::integrations::ingest::IngestRequest {
         store_id,
-        source_id: Some(format!("conveyor:{}", document_id)),
+        source_id: Some(source_id),
         source_run: None,
         options: None,
         filename: title.to_owned(),
         content_type: media_type.to_owned(),
         bytes: bytes.to_vec().into(),
     };
-    let accepted = ingest.submit(&token, request).await.map_err(|error| {
-        tracing::error!(%error, "submit the source to strata_ingest");
-        ActionError::new(
-            502,
-            "source.strata_failed",
-            "strata_ingest did not accept the document",
-        )
-    })?;
+    let accepted = match ingest.submit(&token, request).await {
+        Ok(accepted) => accepted,
+        Err(error) => {
+            tracing::error!(%error, "submit the source to strata_ingest");
+            // The document row rolls back with this refusal, so its object goes too.
+            if let Err(error) = objects.delete(&key).await {
+                tracing::error!(%error, "remove the object of a source strata did not accept");
+            }
+            return Err(ActionError::new(
+                502,
+                "source.strata_failed",
+                "strata_ingest did not accept the document",
+            ));
+        }
+    };
     let reference = format!("{store_id}/{}", accepted.job_id);
     store::document::set_external_ref_tx(&mut *tx, ctx.tenant, document_id, &reference)
         .await
@@ -556,6 +569,19 @@ async fn submit_to_strata(
             ActionError::internal()
         })?;
     Ok((document_id, reference))
+}
+
+/// The `source_id` strata files an ingested source under: the same request always names the same
+/// one, so a retry names the upstream source of the first attempt instead of a second.
+fn upstream_source_id(tenant: TenantId, source_key: &str, content_hash: &str) -> String {
+    let name = format!(
+        "conveyor:procedures.ingest:{tenant}:{}:{content_hash}",
+        source_key.trim()
+    );
+    format!(
+        "conveyor:{}",
+        Uuid::new_v5(&Uuid::NAMESPACE_URL, name.as_bytes())
+    )
 }
 
 /// Create the source asset. `meta` carries the provenance and the pack reference; the tool
@@ -593,6 +619,51 @@ async fn create_source_asset(
             Err(ActionError::internal())
         }
     }
+}
+
+/// Record on the source asset what only the strata push could tell: `facts`, an object.
+async fn record_strata_facts_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    source_asset_id: Uuid,
+    facts: Value,
+) -> Result<(), ActionError> {
+    let record = store::governance::get_asset_record_tx(&mut *tx, ctx.tenant, source_asset_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read the source asset for its knowledge pack");
+            ActionError::internal()
+        })?
+        .ok_or_else(ActionError::internal)?;
+    let mut meta = record.meta.clone();
+    if let (Some(object), Value::Object(facts)) = (meta.as_object_mut(), facts) {
+        object.extend(facts);
+    }
+    store::governance::update_asset_tx(
+        &mut *tx,
+        ctx.tenant,
+        source_asset_id,
+        record.version,
+        &store::governance::AssetPatch {
+            key: None,
+            title: None,
+            body: None,
+            project_id: None,
+            owner_user_id: None,
+            phase_code: None,
+            acceptance: None,
+            links: None,
+            lens: None,
+            meta: Some(meta),
+        },
+        Some(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "record the knowledge pack on the source asset");
+        ActionError::internal()
+    })?;
+    Ok(())
 }
 
 /// One draft step as both converters produce it.
@@ -988,14 +1059,6 @@ async fn ingest_sop_enqueue_tx(
     // RQ-07: a tenant with no usable converter is refused here, before the source is stored, sent
     // to strata or queued. Accepting it would answer `queued` for a run that can only fail.
     crate::integrations::convert::resolve(&mut *tx, ctx.tenant).await?;
-    let knowledge_pack_ref = match input.strata_store_id {
-        Some(store_id) => {
-            submit_to_strata(&mut *tx, ctx, &input.title, &bytes, &media_type, store_id)
-                .await?
-                .1
-        }
-        None => String::new(),
-    };
 
     // The source is recorded BEFORE the job exists: a converter failure leaves it recorded and
     // the job retryable. `requested_tools` is absent — only the conversion names it, and every
@@ -1007,7 +1070,7 @@ async fn ingest_sop_enqueue_tx(
         "url": input.source.url,
         "sha256": sha256_hex(&bytes),
         "converter_version": PROSE_CONVERTER,
-        "knowledge_pack_ref": knowledge_pack_ref,
+        "knowledge_pack_ref": "",
     });
     let source_asset_id = create_source_asset(
         &mut *tx,
@@ -1032,7 +1095,6 @@ async fn ingest_sop_enqueue_tx(
         department_id: input.department_id,
         model: input.model,
         source: input.source,
-        knowledge_pack_ref,
     };
     ensure_intake_card_type_tx(&mut *tx, ctx.tenant).await?;
     let lane = intake_lane_tx(&mut *tx, ctx.tenant, job.project_id).await?;
@@ -1061,6 +1123,27 @@ async fn ingest_sop_enqueue_tx(
         tracing::error!(%error, "procedures.ingest_sop: parse the authoring run id");
         ActionError::internal()
     })?;
+    // Last: the key, the board, its lane and the authoring process have all been claimed or
+    // checked above, and a concurrent intake of the same key waits on this one's asset row.
+    if let Some(store_id) = input.strata_store_id {
+        let (_, knowledge_pack_ref) = submit_to_strata(
+            &mut *tx,
+            ctx,
+            &job.title,
+            &input.source_key,
+            &bytes,
+            &media_type,
+            store_id,
+        )
+        .await?;
+        record_strata_facts_tx(
+            &mut *tx,
+            ctx,
+            source_asset_id,
+            json!({"knowledge_pack_ref": knowledge_pack_ref}),
+        )
+        .await?;
+    }
     Ok(IngestQueuedOut {
         source_asset_id,
         run_id,
@@ -1361,6 +1444,11 @@ pub async fn run_ingest_job(
                 ),
             ))
         })?;
+    // The intake recorded the pack on the source once strata accepted the document.
+    let knowledge_pack_ref = record.meta["knowledge_pack_ref"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
     let mut meta = record.meta.clone();
     if let Some(object) = meta.as_object_mut() {
         object.insert(
@@ -1417,7 +1505,7 @@ pub async fn run_ingest_job(
         &input.title,
         &input.process_key,
         input.source_asset_id,
-        &input.knowledge_pack_ref,
+        &knowledge_pack_ref,
         PROSE_CONVERTER,
         &draft.domain,
         &init,
@@ -1556,7 +1644,7 @@ pub async fn run_ingest_job(
         process_id: Some(process_id),
         steps: steps.len(),
         converter_version: PROSE_CONVERTER.to_owned(),
-        knowledge_pack_ref: input.knowledge_pack_ref,
+        knowledge_pack_ref,
         capability_id,
         agent_id,
         job_id,
@@ -1690,10 +1778,10 @@ fn process_format(kind: &str) -> Result<ProcessFormat, ActionError> {
     }
 }
 
-/// Record the governed source asset BEFORE conversion in its own committed transaction, so a
-/// converter refusal leaves the source recorded with no draft row. A direct handler context with
-/// no pool falls back to the caller's transaction.
-async fn record_process_source(
+/// Record the governed source of a diagram the converter refused, in its own committed
+/// transaction: the refusal rolls the caller's back, and the source must stand with no draft row.
+/// A direct handler context with no pool falls back to the caller's transaction.
+async fn record_refused_source(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     input: &IngestProcessIn,
@@ -1743,101 +1831,18 @@ async fn record_process_source(
     }
 }
 
-/// Record the conversion notes on the already-recorded source asset.
-async fn record_converter_notes_tx(
-    tx: &mut PgConnection,
-    ctx: &HandlerCtx,
-    source_asset_id: Uuid,
-    notes: &[String],
-) -> Result<(), ActionError> {
-    let record = store::governance::get_asset_record_tx(&mut *tx, ctx.tenant, source_asset_id)
-        .await
-        .map_err(|error| {
-            tracing::error!(%error, "read the source asset for its converter notes");
-            ActionError::internal()
-        })?
-        .ok_or_else(ActionError::internal)?;
-    let mut meta = record.meta.clone();
-    if let Some(object) = meta.as_object_mut() {
-        object.insert("converter_notes".to_owned(), json!(notes));
-    }
-    store::governance::update_asset_tx(
-        &mut *tx,
-        ctx.tenant,
-        source_asset_id,
-        record.version,
-        &store::governance::AssetPatch {
-            key: None,
-            title: None,
-            body: None,
-            project_id: None,
-            owner_user_id: None,
-            phase_code: None,
-            acceptance: None,
-            links: None,
-            lens: None,
-            meta: Some(meta),
-        },
-        Some(ctx.actor_id),
-    )
-    .await
-    .map_err(|error| {
-        tracing::error!(%error, "record the converter notes on the source asset");
-        ActionError::internal()
-    })?;
-    Ok(())
+/// A diagram read into canonical steps.
+struct ConvertedDiagram {
+    steps: Vec<DraftStep>,
+    /// What the conversion could not carry, for the source and the draft.
+    notes: Vec<String>,
+    /// Whether an executable process can be derived, or only the SOP (#1639).
+    derive_process: bool,
 }
 
-/// Ingest a BPMN 2.0, draw.io or Visio diagram as a draft process.
-#[crate::action(
-    name = "procedures.ingest_process",
-    version = 1,
-    kind = "internal",
-    scopes = ["processes:write"],
-    idempotent = false,
-    timeout_ms = 60_000,
-    effect = "write",
-    confirm = "none",
-    tenancy = "tenant"
-)]
-async fn procedures_ingest_process(
-    tx: &mut PgConnection,
-    ctx: HandlerCtx,
-    input: IngestProcessIn,
-) -> Result<HandlerOutput<IngestOut>, ActionError> {
-    if input.title.trim().is_empty() || input.process_key.trim().is_empty() {
-        return Err(invalid("title", "required", "must not be empty"));
-    }
-    if input.source_key.trim().is_empty() {
-        return Err(invalid("source_key", "required", "must not be empty"));
-    }
-    let (bytes, media_type) = decode_source(&input.source)?;
-    let knowledge_pack_ref = match input.strata_store_id {
-        Some(store_id) => {
-            submit_to_strata(&mut *tx, &ctx, &input.title, &bytes, &media_type, store_id)
-                .await?
-                .1
-        }
-        None => String::new(),
-    };
-    let format = process_format(&input.source.kind);
-    let converter_version = format
-        .as_ref()
-        .map(|format| format.converter_version())
-        .unwrap_or("unsupported");
-    // The governed source is recorded with provenance BEFORE conversion: a converter refusal
-    // leaves the source recorded and writes no draft row.
-    let meta = json!({
-        "source_kind": input.source.kind,
-        "media_type": media_type,
-        "filename": input.source.filename,
-        "sha256": sha256_hex(&bytes),
-        "converter_version": converter_version,
-        "knowledge_pack_ref": knowledge_pack_ref,
-    });
-    let source_asset_id = record_process_source(&mut *tx, &ctx, &input, meta).await?;
-    let format = format?;
-    let draft = format.parse(&bytes).map_err(|detail| {
+/// Read a diagram into canonical steps. Pure: it writes nothing and calls nobody.
+fn convert_diagram(format: ProcessFormat, bytes: &[u8]) -> Result<ConvertedDiagram, ActionError> {
+    let draft = format.parse(bytes).map_err(|detail| {
         ActionError::new(
             422,
             "converter.invalid",
@@ -1916,8 +1921,69 @@ async fn procedures_ingest_process(
                 .to_owned()
         });
     }
+    Ok(ConvertedDiagram {
+        steps,
+        notes,
+        derive_process,
+    })
+}
+
+/// Ingest a BPMN 2.0, draw.io or Visio diagram as a draft process.
+#[crate::action(
+    name = "procedures.ingest_process",
+    version = 1,
+    kind = "internal",
+    scopes = ["processes:write"],
+    idempotent = false,
+    timeout_ms = 60_000,
+    effect = "write",
+    confirm = "none",
+    tenancy = "tenant"
+)]
+async fn procedures_ingest_process(
+    tx: &mut PgConnection,
+    ctx: HandlerCtx,
+    input: IngestProcessIn,
+) -> Result<HandlerOutput<IngestOut>, ActionError> {
+    if input.title.trim().is_empty() || input.process_key.trim().is_empty() {
+        return Err(invalid("title", "required", "must not be empty"));
+    }
+    if input.source_key.trim().is_empty() {
+        return Err(invalid("source_key", "required", "must not be empty"));
+    }
+    let (bytes, media_type) = decode_source(&input.source)?;
+    let format = process_format(&input.source.kind);
+    let converter_version = format
+        .as_ref()
+        .map(|format| format.converter_version())
+        .unwrap_or("unsupported");
+    let mut meta = json!({
+        "source_kind": input.source.kind,
+        "media_type": media_type,
+        "filename": input.source.filename,
+        "sha256": sha256_hex(&bytes),
+        "converter_version": converter_version,
+        "knowledge_pack_ref": "",
+    });
+    let converted = match format.and_then(|format| convert_diagram(format, &bytes)) {
+        Ok(converted) => converted,
+        Err(refusal) => {
+            record_refused_source(&mut *tx, &ctx, &input, meta).await?;
+            return Err(refusal);
+        }
+    };
     // The source of record states what the conversion could not carry.
-    record_converter_notes_tx(&mut *tx, &ctx, source_asset_id, &notes).await?;
+    meta["converter_notes"] = json!(converted.notes);
+    let source_asset_id = create_source_asset(
+        &mut *tx,
+        ctx.tenant,
+        ctx.actor_id,
+        &input.title,
+        &input.source_key,
+        input.project_id,
+        meta,
+    )
+    .await?;
     let (procedure_id, process_id) = create_derived_drafts(
         &mut *tx,
         ctx.tenant,
@@ -1925,20 +1991,52 @@ async fn procedures_ingest_process(
         &input.title,
         &input.process_key,
         source_asset_id,
-        &knowledge_pack_ref,
+        "",
         converter_version,
         "",
         &json!([]),
-        &notes,
-        &steps,
-        derive_process,
+        &converted.notes,
+        &converted.steps,
+        converted.derive_process,
     )
     .await?;
+    // Last: a taken source key and an existing draft have refused by now.
+    let mut knowledge_pack_ref = String::new();
+    if let Some(store_id) = input.strata_store_id {
+        (_, knowledge_pack_ref) = submit_to_strata(
+            &mut *tx,
+            &ctx,
+            &input.title,
+            &input.source_key,
+            &bytes,
+            &media_type,
+            store_id,
+        )
+        .await?;
+        record_strata_facts_tx(
+            &mut *tx,
+            &ctx,
+            source_asset_id,
+            json!({"knowledge_pack_ref": knowledge_pack_ref}),
+        )
+        .await?;
+        store::procedure::set_derived_pack_ref_tx(
+            &mut *tx,
+            ctx.tenant,
+            source_asset_id,
+            &knowledge_pack_ref,
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "record the knowledge pack on the derived drafts");
+            ActionError::internal()
+        })?;
+    }
     Ok(HandlerOutput::created(IngestOut {
         source_asset_id,
         procedure_id,
         process_id,
-        steps: steps.len(),
+        steps: converted.steps.len(),
         converter_version: converter_version.to_owned(),
         knowledge_pack_ref,
         capability_id: None,
@@ -1968,22 +2066,11 @@ async fn procedures_ingest_rdf(
         return Err(invalid("title", "required", "must not be empty"));
     }
     let (bytes, media_type) = decode_source(&input.source)?;
-    let (document_id, knowledge_pack_ref) = submit_to_strata(
-        &mut *tx,
-        &ctx,
-        &input.title,
-        &bytes,
-        &media_type,
-        input.strata_store_id,
-    )
-    .await?;
     let meta = json!({
         "source_kind": input.source.kind,
         "media_type": media_type,
         "filename": input.source.filename,
         "sha256": sha256_hex(&bytes),
-        "document_id": document_id,
-        "knowledge_pack_ref": knowledge_pack_ref,
     });
     let source_asset_id = create_source_asset(
         &mut *tx,
@@ -1993,6 +2080,23 @@ async fn procedures_ingest_rdf(
         &input.source_key,
         input.project_id,
         meta,
+    )
+    .await?;
+    let (document_id, knowledge_pack_ref) = submit_to_strata(
+        &mut *tx,
+        &ctx,
+        &input.title,
+        &input.source_key,
+        &bytes,
+        &media_type,
+        input.strata_store_id,
+    )
+    .await?;
+    record_strata_facts_tx(
+        &mut *tx,
+        &ctx,
+        source_asset_id,
+        json!({"document_id": document_id, "knowledge_pack_ref": knowledge_pack_ref}),
     )
     .await?;
     Ok(HandlerOutput::created(IngestRdfOut {
