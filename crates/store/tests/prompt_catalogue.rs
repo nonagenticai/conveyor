@@ -1597,6 +1597,7 @@ async fn agent_v2_budget_refuses_an_oversized_prompt_and_accepts_a_normal_one() 
             name: "Card".to_owned(),
             description,
             list_name: None,
+            acceptance: None,
         }),
         ..conveyor_domain::prompt::PromptFacts::default()
     };

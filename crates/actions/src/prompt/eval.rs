@@ -189,6 +189,7 @@ fn parse_card(value: &Value) -> Option<CardFacts> {
         name: string_field(object, "name"),
         description: string_field(object, "description"),
         list_name: optional_string_field(object, "list_name"),
+        acceptance: optional_string_field(object, "acceptance"),
     })
 }
 

@@ -952,11 +952,19 @@ async fn read_card(
             .bind(list_id)
             .fetch_optional(&mut *conn)
             .await?;
+    let acceptance: Option<String> = sqlx::query_scalar(
+        "SELECT feature FROM work_package_spec WHERE tenant_id = $1 AND card_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?;
     Ok(Some(CardFacts {
         id: id.to_string(),
         name,
         description,
         list_name,
+        acceptance,
     }))
 }
 

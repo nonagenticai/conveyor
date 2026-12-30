@@ -1000,6 +1000,85 @@ async fn the_note_reaches_the_next_compiled_prompt() {
     );
 }
 
+// @verify=S21-RQ01.4 the compiled prompt carries the package's scenarios
+#[tokio::test]
+async fn the_package_scenarios_reach_the_compiled_prompt() {
+    use support::work_package::{
+        ONE_OF_TWO, TWO_SCENARIOS, board_and_lanes, call, create_card_of_type, put_spec, request,
+        seed_delivery_card_type,
+    };
+
+    let (pg, seeded, _running) = fixture().await;
+    let (board, lane, _done) = board_and_lanes(&pg, &seeded).await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let recipe = PromptDefinition {
+        key: "agent".to_owned(),
+        version: 1,
+        title: "Acceptance proof".to_owned(),
+        sections: vec![PromptSection {
+            position: 1,
+            source: PromptSource::ProjectCard,
+            required: true,
+            template: String::new(),
+            selector: json!({}),
+            budget_chars: None,
+        }],
+        budget_chars: None,
+    };
+
+    // The prompt of a run on a package whose spec is `feature`, through the compiler's own read.
+    let mut prompts = Vec::new();
+    for feature in [TWO_SCENARIOS, ONE_OF_TWO] {
+        let (card, _) = create_card_of_type(&pg, &seeded, &board, &lane, "delivery").await;
+        let put = put_spec(&pg, &seeded, &card, feature, None).await;
+        assert!((200..300).contains(&put.status), "{}", put.body);
+        let created = call(
+            &pg,
+            &seeded,
+            request(
+                seeded.user_id,
+                "runs.create",
+                json!({ "card_id": card, "scenario_keys": ["the-first-part"] }),
+            ),
+        )
+        .await
+        .expect("create the run");
+        assert_eq!(created.status, 201, "{}", created.body);
+        let run_id = Uuid::parse_str(&text(output(&created.body), "id")).expect("run id");
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope");
+        let facts = facts_for_run_tx(
+            &mut tx,
+            seeded.tenant,
+            run_id,
+            None,
+            &MemorySelector::default(),
+            None,
+        )
+        .await
+        .expect("the run's prompt facts");
+        tx.commit().await.expect("commit");
+        prompts.push(compile(&recipe, &facts).expect("compile").text);
+    }
+
+    // Every tag, title and step of the package is in the prompt, not just the planned key.
+    for line in TWO_SCENARIOS
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+    {
+        assert!(
+            prompts[0].contains(line),
+            "{line:?} is missing: {}",
+            prompts[0]
+        );
+    }
+    // The text comes from this package's spec: a package without the second scenario shows none.
+    assert!(prompts[1].contains("@verify=V1"), "{}", prompts[1]);
+    assert!(!prompts[1].contains("@verify=V2"), "{}", prompts[1]);
+}
+
 #[tokio::test]
 async fn a_stale_card_is_refused() {
     let (pg, seeded, running) = fixture().await;
