@@ -156,6 +156,12 @@ pub(crate) fn carries_alias(handler: &HandlerRef) -> bool {
     }
 }
 
+/// Whether a toolkit with this `auth_adapter` can only be called through a binding that names a
+/// credential. The broker refuses the call otherwise.
+pub(crate) fn requires_alias(auth_adapter: &str) -> bool {
+    auth_adapter != "none"
+}
+
 /// The refusal for a binding whose alias `action` would ignore.
 pub(crate) fn not_carried(action: &str, alias: &str) -> ActionError {
     let reason = not_carried_reason(action);

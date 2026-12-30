@@ -10,6 +10,8 @@
 //! destination accepts the token, whether a minted token has expired, or whether an alias is
 //! quarantined after refusals.
 
+use std::collections::BTreeMap;
+
 use conveyor_domain::TenantId;
 use conveyor_store as store;
 use serde::Serialize;
@@ -18,7 +20,8 @@ use uuid::Uuid;
 
 use crate::bound_credential;
 use crate::integrations::strata_dependency::StrataService;
-use crate::invoke::bearer_and_source_from_secret;
+use crate::invoke::{bearer_and_source_from_secret, uncatalogued_base};
+use crate::service_endpoint::service as catalogue;
 use crate::spec::HandlerRef;
 
 /// How many bindings one read returns; the report reads every page.
@@ -64,13 +67,17 @@ impl CredentialKind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CallVerdict {
-    /// The binding names no credential; the tool's own rule applies.
+    /// The binding names no credential and the toolkit does not need one; the tool's own rule
+    /// applies.
     NoAlias,
     /// The named secret is sent.
     Sent,
-    /// Sent only at the deployment's standard HTTPS destination of the service, else refused.
+    /// Sent only at the deployment's standard HTTPS destination of the service, else refused. A
+    /// service whose configured address is known not to be that destination is `Refused` instead:
+    /// the coding service, which conveyor calls at an in-cluster address, is the usual case.
     StandardDestinationOnly,
-    /// The call is refused by name.
+    /// The call is refused: the secret cannot be used, or the toolkit requires a credential and
+    /// the binding names none.
     Refused,
 }
 
@@ -103,6 +110,7 @@ pub async fn report(
         .map_err(|error| format!("begin the read: {error}"))?;
     let mut rows = Vec::new();
     let mut cursor = None;
+    let mut elsewhere = BTreeMap::new();
     loop {
         let page =
             store::tool::bindings_list(&mut tx, tenant, None, None, None, Some(true), cursor, PAGE)
@@ -111,17 +119,37 @@ pub async fn report(
         cursor = page.last().map(|row| (row.created_at, row.id));
         for binding in page {
             let (kind, call) = match binding.credential_alias.as_deref() {
-                None => (None, CallVerdict::NoAlias),
+                None => {
+                    let toolkit = store::tool::toolkit_by_id(&mut tx, tenant, binding.toolkit_id)
+                        .await
+                        .map_err(|error| format!("read the toolkit: {error}"))?;
+                    // A toolkit that is gone cannot be called either.
+                    let refused = toolkit
+                        .is_none_or(|row| bound_credential::requires_alias(&row.auth_adapter));
+                    let call = if refused {
+                        CallVerdict::Refused
+                    } else {
+                        CallVerdict::NoAlias
+                    };
+                    (None, call)
+                }
                 Some(alias) => {
                     let kind = kind_of(&mut tx, tenant, alias).await?;
                     let tools = store::tool::tools_of(&mut tx, tenant, binding.toolkit_id)
                         .await
                         .map_err(|error| format!("read the toolkit's tools: {error}"))?;
-                    let handlers = tools
+                    let handlers: Vec<Option<&HandlerRef>> = tools
                         .iter()
                         .map(|tool| crate::registry().get(&tool.handler_action))
-                        .map(|spec| spec.map(|spec| &spec.handler));
-                    (Some(kind), verdict(handlers, alias, kind))
+                        .map(|spec| spec.map(|spec| &spec.handler))
+                        .collect();
+                    let mut call = verdict(handlers.iter().copied(), alias, kind);
+                    if call == CallVerdict::StandardDestinationOnly
+                        && any_elsewhere(pool, tenant, &handlers, &mut elsewhere).await
+                    {
+                        call = CallVerdict::Refused;
+                    }
+                    (Some(kind), call)
                 }
             };
             rows.push(BindingCredential {
@@ -156,6 +184,43 @@ async fn kind_of(
         // Without the sealing key, or without the database, every row would read as a bad secret.
         Err(error) => Err(format!("open the secret {alias:?}: {error}")),
     }
+}
+
+/// Whether a tool's service has a configured address that is not its standard HTTPS destination.
+///
+/// Catalogued services resolve their address by their own rules and stay undecided here, as does a
+/// service with no address. `known` keeps the answer per service across the bindings.
+async fn any_elsewhere(
+    pool: &sqlx::PgPool,
+    tenant: TenantId,
+    handlers: &[Option<&HandlerRef>],
+    known: &mut BTreeMap<String, bool>,
+) -> bool {
+    for handler in handlers.iter().flatten() {
+        let HandlerRef::External { service, .. } = handler else {
+            continue;
+        };
+        if catalogue::lookup(service).is_some() {
+            continue;
+        }
+        let elsewhere = match known.get(&**service) {
+            Some(elsewhere) => *elsewhere,
+            None => {
+                let elsewhere =
+                    uncatalogued_base(pool, tenant, service)
+                        .await
+                        .is_some_and(|base| {
+                            !catalogue::is_deployment_standard_destination(service, &base)
+                        });
+                known.insert(service.to_string(), elsewhere);
+                elsewhere
+            }
+        };
+        if elsewhere {
+            return true;
+        }
+    }
+    false
 }
 
 /// The strictest answer over the toolkit's tools.

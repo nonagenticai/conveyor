@@ -422,7 +422,9 @@ async fn invoke_call(
     // action's own tenant-wide secret (or none at all), which is exactly the credential leak
     // this refusal prevents. Typed `409` before any network call, like every other unready
     // binding (§11.3 step 1).
-    if tool.credential_alias.is_none() && tool.auth_adapter != "none" {
+    if tool.credential_alias.is_none()
+        && crate::bound_credential::requires_alias(&tool.auth_adapter)
+    {
         return Err(not_ready(format!(
             "{} requires a sealed credential (auth adapter {:?}) and this binding carries no \
              credential_alias: set tool_binding.credential_alias to the tenant secret's name",

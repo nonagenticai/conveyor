@@ -1114,6 +1114,20 @@ async fn tenant_service_url(pool: &PgPool, tenant: TenantId, service: &str) -> O
     }
 }
 
+/// Where a call to a service outside the endpoint catalogue goes: the tenant's own row, else the
+/// deployment's environment.
+pub(crate) async fn uncatalogued_base(
+    pool: &PgPool,
+    tenant: TenantId,
+    service: &str,
+) -> Option<String> {
+    match tenant_service_url(pool, tenant, service).await {
+        Some(url) => Some(url),
+        None if !crate::service_endpoint::service::reads_env(service) => None,
+        None => service_url(service),
+    }
+}
+
 /// The v2 registration's closed settings, with the top-level `model` and `provider` folded in as
 /// the pre-v2 settings readers expect. Returns `None` when the row itself is absent or empty so
 /// the caller can fall back to its legacy read.
@@ -4394,12 +4408,7 @@ async fn invoke_external(
         endpoint_record = row;
         Ok(row_url)
     } else {
-        let tenant_url = tenant_service_url(pool, ctx.tenant, service).await;
-        Ok(match tenant_url {
-            Some(url) => Some(url),
-            None if !crate::service_endpoint::service::reads_env(service) => None,
-            None => service_url(service),
-        })
+        Ok(uncatalogued_base(pool, ctx.tenant, service).await)
     };
     let base = match resolved_base {
         Ok(base) => base,

@@ -602,10 +602,15 @@ async fn a_stored_alias_on_an_internal_toolkit_is_refused_at_the_call_and_can_be
 
 /// RQ-07 — the rollout check: for every enabled binding, the kind of secret it names and what a
 /// call does with it, never a value. The verdicts are the engine's own rule: the tests above prove
-/// the same refusals at the call.
+/// the same refusals at the call. A minted token is refused for the coding service because its
+/// address is not the standard one, and `scientific` requires a credential its binding lacks.
 // @verify=T13.RQ07.15
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_rollout_check_reports_kinds_and_never_a_value() {
+    support::set_env(
+        "CONVEYOR_EXTERNAL_CODING_URL",
+        "http://coding.coding.svc.cluster.local",
+    );
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
@@ -631,6 +636,7 @@ async fn the_rollout_check_reports_kinds_and_never_a_value() {
         ("webscraper", Some("svc.unsealed")),
         ("retrieval", Some("strata_rag.token")),
         ("erp", None),
+        ("scientific", None),
     ] {
         let (status, body) = grant(&running, run_id, toolkit, alias).await;
         assert_eq!(status, 200, "bind {toolkit}: {body}");
@@ -679,13 +685,10 @@ async fn the_rollout_check_reports_kinds_and_never_a_value() {
             ("coding", &json!("raw_bearer"), "sent"),
             ("discovery", &json!("app_json"), "refused"),
             ("erp", &Value::Null, "no_alias"),
-            (
-                "github",
-                &json!("minted_envelope"),
-                "standard_destination_only"
-            ),
+            ("github", &json!("minted_envelope"), "refused"),
             ("media_production", &json!("raw_bearer"), "refused"),
             ("retrieval", &json!("missing"), "standard_destination_only"),
+            ("scientific", &Value::Null, "refused"),
             ("webscraper", &json!("missing"), "refused"),
         ]
     );
