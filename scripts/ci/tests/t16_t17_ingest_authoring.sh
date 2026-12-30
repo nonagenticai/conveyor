@@ -98,14 +98,14 @@ if runs T16P1.2; then
   have_text T16P1.2 "crates/actions/src/procedure/convert/visio.rs" "pub fn parse"
   have_text T16P1.2 "crates/actions/src/procedure/ingest.rs" "convert::visio::parse"
   have_text T16P1.2 "crates/actions/src/procedure/ingest.rs" "VISIO_CONVERTER"
-  have_text T16P1.2 "crates/actions/src/procedure/ingest.rs" "record_process_source"
+  have_text T16P1.2 "crates/actions/src/procedure/ingest.rs" "convert_diagram"
   have_text T16P1.2 "$T16_GATE" "a_visio_export_becomes_a_procedure_draft"
 fi
 
 if runs T16P1.3; then
   have_test T16P1.3 "$T16_TESTS" "a_malformed_diagram_is_refused_and_the_converted_draft_stays_gated"
   have_text T16P1.3 "crates/actions/src/procedure/ingest.rs" "converter.invalid"
-  have_text T16P1.3 "crates/actions/src/procedure/ingest.rs" "record_process_source"
+  have_text T16P1.3 "crates/actions/src/procedure/ingest.rs" "record_refused_source"
   have_text T16P1.3 "$T16_GATE" "a_malformed_diagram_is_refused_and_the_converted_draft_stays_gated"
 fi
 
