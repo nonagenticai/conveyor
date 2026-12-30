@@ -12232,7 +12232,7 @@
       "lifecycle_class": "append-only",
       "definition": "The `action_invocation` table stores Action invocation records in the spine bounded context.",
       "glossary_term": "action_invocation",
-      "owner": "conveyor-platform-data-owner",
+      "owner": "",
       "classification": "internal",
       "retention_class": "permanent",
       "core": false,

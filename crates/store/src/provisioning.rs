@@ -69,7 +69,7 @@ pub const STARTER_CAPABILITIES: &[StarterCapability] = &[
         ],
     },
     StarterCapability {
-        code: "website",
+        code: "c-01",
         label: "Website",
         domain: "market_content",
         description: "Website planning, publishing and verification.",

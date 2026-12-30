@@ -20,6 +20,7 @@ allowed-actions:
   - models.validate
   - model_elements.create
   - model_relationships.create
+  - architecture.artifacts_approve
   - architecture.artifacts_create
   - architecture.artifacts_delete
   - architecture.artifacts_entries
