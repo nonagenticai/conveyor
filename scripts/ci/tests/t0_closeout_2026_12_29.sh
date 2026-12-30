@@ -33,7 +33,11 @@
 # @verify=T0CL.5 the claims ledger `docs/evidence/claims.json` carries a `project:<KEY>` row for
 #   every tranche-0 project whose evidence receipt binds the pinned snapshot, no tranche-0 project
 #   receipt carries a failing `closed-on-red` finding, and
-#   `python3 -I scripts/verify-claims.py --check` exits 0.
+#   `python3 -I scripts/verify-claims.py --check` exits 0. Each of those receipts is what the
+#   verifier computes on the snapshot (`scripts/ci/acceptance_receipt.py`), and each command row
+#   is run again and must give the recorded exit code. The rows of NOT_RERUN (live service) and the
+#   rows that can start a Rust build are not run again; each prints a `NOT RERUN: T0CL.5` line with
+#   the reason. A Rust tool that starts all the same is refused and fails the scenario.
 # @verify=T0CL.6 the nine-gate evaluator's retained-snapshot G3 and G5 rules
 #   (G3 `_accepted_wp_problems`, G5 `_conformance_gaps`, in
 #   `scripts/ci/nine_gate_evaluator.py` — the replacement for the
@@ -48,6 +52,8 @@
 # harness materialise it from the pin (`scripts/ci/fetch-design-pack.sh` then
 # `scripts/ci/install-design-pack-pin.sh`). T0CL.4-T0CL.6 fail clearly when it is absent, and
 # T0CL.1 fails for each accepted node when neither it nor the pinned bundle commit is available.
+#
+# T0CL.5 installs the pinned snapshot when none is installed: the verifier reads it in place.
 #
 # Offline: reads the committed plan, manifests, receipts, claims, pin and the installed snapshot;
 # runs the real checkers. No database, no compile, and no network but one fetch: the scenario-attest
@@ -68,10 +74,12 @@ esac
 python3 -I - "$scenario" <<'PY'
 from __future__ import annotations
 
+import concurrent.futures
 import datetime
 import hashlib
 import importlib.util
 import json
+import os
 import pathlib
 import re
 import shlex
@@ -727,6 +735,176 @@ def open_owner_problems(ledger: dict) -> list[str]:
     return found[:5] + ([f"... and {len(found) - 5} more owner problems"] if len(found) > 5 else [])
 
 
+# The command rows T0CL.5 does not run again, each with the reason: their recorded exit code is
+# taken on trust. Add a row only when its command cannot run offline.
+READS_LIVE_RECORD = "it reads the live service"
+READS_LIVE_SITE = "its proof harness reads the live site; the harness's other scenarios are in the scenario runs"
+NOT_RERUN = {
+    "DESIGN-PUBLISH-charter": READS_LIVE_RECORD,
+    "P0-charter": READS_LIVE_RECORD,
+    "PLATFORM-charter": READS_LIVE_RECORD,
+    "S00-charter": READS_LIVE_RECORD,
+    "S01-charter": READS_LIVE_RECORD,
+    "SPEC-V2-charter": READS_LIVE_RECORD,
+    "T0-charter": READS_LIVE_RECORD,
+    "DESIGN-PUBLISH-scenario-proof": READS_LIVE_SITE,
+    "P0-scenario-proof": READS_LIVE_SITE,
+}
+# Audit tests of tranche-0 projects that no proof harness calls whole: some of their tests judge
+# the project's own receipt and status, so they run here.
+UNCALLED_AUDITS = ("m0", "s00", "s01", "website_prospects")
+
+
+RUST_TOOLS = ("cargo", "cargo-nextest", "rustc")
+# In a shell line any mention counts; in Python only a command (a list or a call that starts with it).
+SHELL_RUST_RE = re.compile(r"\b(?:cargo|nextest|rustc)\b")
+PYTHON_RUST_RE = re.compile(r"""[\[(]\s*f?["'](?:\S*/)?(?:cargo|cargo-nextest|rustc)(?:["']|\s)""")
+
+
+def starts_rust(command: str, verifier, root: pathlib.Path = ROOT) -> str:
+    """Where a command can start a Rust tool: the command itself, or a script it uses."""
+    if SHELL_RUST_RE.search(command):
+        return "its command line"
+    scripts = verifier._command_script_paths(command)
+    for relative in [*scripts, *verifier._named_scripts(root, scripts)]:
+        source = root / relative
+        if not source.is_file():
+            continue
+        text = source.read_text(encoding="utf-8", errors="replace")
+        if relative.endswith(".py"):
+            if PYTHON_RUST_RE.search(text):
+                return relative
+        elif any(SHELL_RUST_RE.search(line) for line in text.splitlines() if not line.lstrip().startswith("#")):
+            return relative
+    return ""
+
+
+def not_rerun_reason(check: dict, verifier) -> str:
+    """Why T0CL.5 does not run this row again; empty when it does."""
+    reason = NOT_RERUN.get(str(check.get("id")), "")
+    if reason or not check.get("command"):
+        return reason
+    rust = starts_rust(str(check["command"]), verifier)
+    return f"it can start a Rust build ({rust}), and Rust is built in CI only" if rust else ""
+
+
+def refuse_rust_tools(folder: pathlib.Path) -> pathlib.Path:
+    """Put Rust tools that only refuse first in PATH; returns the log of refused calls."""
+    log = folder / "refused.log"
+    for tool in RUST_TOOLS:
+        stub = folder / tool
+        stub.write_text(
+            f'#!/bin/bash\necho "{tool} $*" >> "{log}"\necho "local Rust build refused" >&2\nexit 97\n',
+            encoding="utf-8",
+        )
+        stub.chmod(0o755)
+    os.environ["PATH"] = f"{folder}{os.pathsep}{os.environ.get('PATH', '')}"
+    return log
+
+
+def rerun_problems(key: str, receipt: dict, manifest: dict, execute, verifier) -> list[str]:
+    """Command rows whose recorded exit code is not what the command gives now."""
+    recorded = {str(row.get("id")): row for row in receipt.get("checks") or [] if isinstance(row, dict)}
+    found = []
+    for check in manifest.get("check") or []:
+        identifier, command = str(check.get("id")), check.get("command")
+        if not command or not_rerun_reason(check, verifier):
+            continue
+        if identifier not in recorded:
+            found.append(f"{key}: the receipt has no row for the command check {identifier}")
+            continue
+        code, detail = execute(command, key)
+        if recorded[identifier].get("exit") != code:
+            found.append(
+                f"{key}: {identifier} records exit {recorded[identifier].get('exit')!r}, the "
+                f"command exits {code} now ({detail[-200:]})"
+            )
+    return found
+
+
+def _rerun_controls(verifier) -> list[str]:
+    """The rerun refuses a forged exit code and a missing row, and never runs a Rust tool."""
+    manifest = {"check": [{"id": "C", "command": "x"}, {"id": "T0-charter", "command": "live"}]}
+    broken = []
+    for name, rows, code, refuse in (
+        ("a true pass", [{"id": "C", "exit": 0}], 0, False),
+        ("a true failure", [{"id": "C", "exit": 1}], 1, False),
+        ("a forged pass", [{"id": "C", "exit": 0, "stdout": "ok"}], 1, True),
+        ("a forged failure", [{"id": "C", "exit": 1}], 0, True),
+        ("no row", [], 0, True),
+    ):
+        found = rerun_problems("K", {"checks": rows}, manifest, lambda *_a, _c=code: (_c, ""), verifier)
+        if bool(found) != refuse:
+            broken.append(f"control: {name} was {'accepted' if refuse else 'refused'}")
+    # The fixtures only ask for a version: nothing is built even when this selection breaks.
+    ran: list[str] = []
+    rust = {"check": [{"id": "R", "command": "bash -c 'cargo --version'"}]}
+    rerun_problems("K", {"checks": [{"id": "R", "exit": 0}]}, rust, lambda command, _key: ran.append(command) or (0, ""), verifier)
+    if ran:
+        broken.append("control: a command row that starts a Rust tool was run")
+    with tempfile.TemporaryDirectory(prefix="t0cl5-rust-") as tmp:
+        root = pathlib.Path(tmp)
+        (root / "scripts").mkdir()
+        (root / "scripts/outer.sh").write_text("bash scripts/inner.sh\n", encoding="utf-8")
+        for name, text, command, expected in (
+            ("inner.sh", "cargo --version\n", "bash scripts/outer.sh", True),
+            ("inner.sh", "# cargo is not used here\ntrue\n", "bash scripts/outer.sh", False),
+            ("tool.py", 'import subprocess\nsubprocess.run(["cargo", "--version"])\n', "python3 -I scripts/tool.py", True),
+            ("tool.py", '"""No cargo."""\n', "python3 -I scripts/tool.py", False),
+        ):
+            (root / "scripts" / name).write_text(text, encoding="utf-8")
+            if bool(starts_rust(command, verifier, root)) != expected:
+                broken.append(f"control: {name} with {text.strip()!r} was read wrongly")
+    return broken
+
+
+def receipt_truth_problems(keys: list[str]) -> list[str]:
+    """Each receipt against the verifier's own computation, and its offline commands run again."""
+    sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+    import acceptance_receipt  # noqa: PLC0415
+
+    acceptance_receipt.ensure_design_pack(ROOT)
+    verifier = acceptance_receipt.load_verifier(ROOT)
+    installed = ROOT / "docs" / "design" / "data"
+    os.environ.pop("CONVEYOR_ALLOW_LOCAL_COMPILE", None)
+    stubs = tempfile.TemporaryDirectory(prefix="t0cl5-no-rust-")
+    refused = refuse_rust_tools(pathlib.Path(stubs.name))
+
+    def execute(command: str, key: str) -> tuple[int, str]:
+        _passed, detail, code, _stdout, _stderr = verifier.run_command(command, key, installed)
+        return code, detail
+
+    def judge(key: str) -> list[str]:
+        path = REWORK / f"{key}.json"
+        if not path.is_file():
+            return []  # already reported
+        receipt = json.loads(path.read_text(encoding="utf-8"))
+        problems = [f"{key}: {problem}" for problem in acceptance_receipt.receipt_problems(key, receipt)]
+        return problems + rerun_problems(key, receipt, load_manifest(key), execute, verifier)
+
+    def audit(name: str) -> list[str]:
+        done = run([sys.executable, "-I", f"scripts/ci/tests/test_audit_{name}.py"])
+        failed = re.findall(r"^(?:FAIL|ERROR): (\w+)", done.stderr, re.M)
+        return [f"test_audit_{name}.py exits {done.returncode}: {', '.join(failed)}"] if done.returncode else []
+
+    checks = [check for key in keys for check in load_manifest(key).get("check") or []]
+    declared = {str(check.get("id")) for check in checks}
+    found = _rerun_controls(verifier)
+    if found:
+        return found  # nothing is run on a selection that is not proven
+    found += [f"NOT_RERUN names {item}, which no tranche-0 manifest declares" for item in sorted(NOT_RERUN.keys() - declared)]
+    for check in checks:
+        reason = not_rerun_reason(check, verifier)
+        if reason:
+            print(f"NOT RERUN: T0CL.5 {check['id']}: {reason}", flush=True)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+        for problems in [*pool.map(judge, keys), *pool.map(audit, UNCALLED_AUDITS)]:
+            found += problems
+    if refused.is_file():
+        found.append(f"a rerun started a Rust tool, which was refused: {refused.read_text(encoding='utf-8').strip()}")
+    return found
+
+
 def scenario_t0cl5() -> None:
     snapshot_sha, pin_problems = pinned_snapshot_sha()
     for problem in pin_problems:
@@ -805,14 +983,16 @@ def scenario_t0cl5() -> None:
         )
     if SNAPSHOT != ROOT / "docs" / "design" / "data":
         problems += open_owner_problems(ledger)
+    problems += receipt_truth_problems(keys)
     for problem in problems:
         fail("T0CL.5", problem)
     if not problems:
         ok(
             "T0CL.5",
             f"claims.json carries project:<KEY> rows for all {len(keys)} tranche-0 projects at "
-            f"snapshot {snapshot_sha[:10]}, no closed-on-red finding, and "
-            "verify-claims.py --check exits 0",
+            f"snapshot {snapshot_sha[:10]}, no closed-on-red finding, verify-claims.py --check "
+            "exits 0, every receipt is what the verifier computes and every command row gives its "
+            "recorded exit code again, except the NOT RERUN rows named above",
         )
 
 
