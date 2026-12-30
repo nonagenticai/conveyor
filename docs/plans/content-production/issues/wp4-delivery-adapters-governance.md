@@ -225,7 +225,7 @@ Live issue #2944 is blocked by WP1 #2941, WP2 #2943 and WP3 #2942. Shared regist
 ## Out of scope
 - Editing the `websites` repository (private), the homepage build contract, the shared harness, hosting or cluster configuration; owning any renderer or site build.
 - A new email transport, bulk or automatic send, or consent capture (M4 owns consent and campaigns); sending without a current distinct-reviewer approval.
-- Video rendering or editing (M5V owns rendering under merqi D11; the SPEC_V2 D84 tension is recorded for an owner/SRO decision, AD5); any video-render action or output.
+- Video rendering or editing (M5V owns rendering under merqi D11; the owner settled the SPEC_V2 D84 tension for M5V on 2026-12-30, `M5V-VIDEO`); any video-render action or output.
 - Auto-merge; official leaderboard rank or submission; content tables beyond the optional measured `content_delivery` ledger; old-system shutdown/parity, 348-flow retirement, old-ledger import, 218-item parity and local compiling Cargo.
 
 ## Deployment prerequisite
@@ -234,7 +234,7 @@ No — the unit lands behind the repo gate; tests use transport doubles and fixt
 ## Open questions
 | # | Question | Owner | Default |
 |---|---|---|---|
-| 1 | Video authority: SPEC_V2 D84 (video/render deferred; needs a new owner decision) sits beside merqi D10/D11 (video in v1 via M5V). Which governs? | SRO / owner | CONTENT supplies video-input packs and hand-off only, exposes no render action; M5V renders under D11; record a dated reconciling decision (AD5) |
+| 1 | Video authority: SPEC_V2 D84 (video/render deferred; needs a new owner decision) sits beside merqi D10/D11 (video in v1 via M5V). Which governs? | SRO / owner | CONTENT supplies video-input packs and hand-off only, exposes no render action; **Answered 2026-12-30** (`M5V-VIDEO`): M5V renders under D11 |
 | 2 | Website renderer target: the `websites` repository (private), the homepage manifest contract, or both beside W1's seam? | solution-architect / SRO | Versioned adapter interface; v1 concrete adapter targets the `websites` repository per D12 ruling 5; homepage manifest contract kept as fixture precedent; W1 seam unchanged (AD3) |
 | 3 | Newsletter approval and recipient policy: one issue-level approval or per-batch/per-recipient, and where consent lives (M4)? | solution-architect / M4 | One distinct-reviewer approval per issue version over an approved recipient set; per-recipient existing `email.send`; suppression checked server-side; no auto or bulk send (AD4) |
 | 4 | Which repository/path/commit is the WP4 contract fixture? `nonagenticai/websites` default branch `lane/bootstrap@76186b9840c56d928077210fc43bf0cd9bdc56ea` has no manifest contract or site build script; `nonagenticai/nonagentic_homepage` `origin/main@92765fbd124eb23c296052b7fad7348a75ceb0f4` carries the front-matter manifest contract (`<!--build ... -->`, `scripts/assemble.py`) and build script (`scripts/build.py`, `make build` → committed `dist/`). | solution-architect / SRO | Pin the fixture to the homepage contract at `92765fbd124eb23c296052b7fad7348a75ceb0f4`, treat any renderer change as a harness request, and keep `websites` untouched until it has a renderer contract |

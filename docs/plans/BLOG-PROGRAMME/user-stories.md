@@ -48,5 +48,7 @@ other project.
 
 ## Acceptance
 
-The seven behavioural scenarios `BLOG-PROGRAMME.1, BLOG-PROGRAMME.2, BLOG-PROGRAMME.3, svc-32.1, svc-32.2, svc-32.3, svc-32.4` in
-`docs/plans/BLOG-PROGRAMME/acceptance-criteria.md` bind these stories to executable proof.
+The seven scenarios in `docs/plans/BLOG-PROGRAMME/acceptance-criteria.md` cover the stories only in part.
+svc-32.1 to svc-32.4 test parts of the project story: brief, render, one-PR publication and the refusal
+of retrieval verification for an unmerged pull request. BLOG-PROGRAMME.1 to .3 audit committed records.
+No scenario tests WP1 (CON-01), WP2 (RQ-08) or WP3 (RQ-13); the manifest lists them as open gaps.

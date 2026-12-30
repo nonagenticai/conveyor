@@ -49,8 +49,9 @@ providers `apps/server` (R-A01) and `crates/actions` (R-A05). The A3 plan record
 - **Workflows:** `blog.research`, `blog.divergent_authoring`, `blog.review`
   (`seed/processes/workflows/catalogue.yaml`).
 - **Model-backed register:** `docs/architecture/blog-programme/manifest.json` binds 8 models to
-  11 artefact files and 5 process artefacts; the live record holds 29 typed artefact rows
-  (14 approved, 15 superseded; phases a 1, b 17, c 9, e 2), all diagram kind.
+  11 artefact files and 5 process artefacts. On 2026-12-30 the live record holds 34 typed artefact
+  rows (19 approved, 15 superseded; phases a 4, b 17, c 10, d 1, e 2): 29 diagrams, 4 catalogs and
+  1 matrix.
 
 ## Integration
 

@@ -15,20 +15,19 @@ plateau: psa
 # CONTENT — Content production — WBS, scope baseline, registers and change control
 
 This document satisfies the `project-wbs`, `project-baseline` and `project-registers` outputs of
-the A3 plan. It records the live WBS read back from the record on 2026-12-28 and asserts no
-approved baseline.
+the A3 plan. It records the live WBS and baselines as read on 2026-12-30.
 
 ## 1. Status and authority
 
-- Live project: `development_projects` `01a289d0-b16c-77b5-adc0-faad7e8b5ead`, status `active`, version 2,
+- Live project: `development_projects` `01a289d0-b16c-77b5-adc0-faad7e8b5ead`, status `active`, version 3,
   tranche 0, ADM phase a, `measured_status` proposed.
 - Plan: `docs/plans/content-production.md` (`plan_status` planned); re-baseline:
   `docs/plans/architecture/a3-remediation-plan.json`.
-- `pm.get` returns `baselines: []` and `gates: []`.
+- `pm.get` returns 3 baselines and 19 gates.
 
 ## 2. WBS
 
-### 2.1 Live WBS (9 nodes: 9 phase, all open)
+### 2.1 Live WBS (15 nodes: 11 phase, 3 work package, 1 deliverable, all open)
 
 | Node | Kind | Title |
 |---|---|---|
@@ -41,10 +40,16 @@ approved baseline.
 | `01a2b632-10a7-7790-b4d1-28d89594b6ed` | phase | Phase f |
 | `01a2b632-10c0-77a2-bd56-36f0d6ca2d67` | phase | Phase g |
 | `01a2b632-10d9-7ab7-9a64-4fc6dda8ef94` | phase | Phase h |
+| `01a2c1aa-9f01-719d-be3d-dfb492a357ab` | phase | CONTENT — Architecture and contract (ADM a, psa) |
+| `01a2c1aa-a874-71ae-84ec-aba5798f56e9` | phase | CONTENT — Delivery and closure |
+| `01a2c1aa-dc87-74e7-8b2e-4390a6279365` | work package | CONTENT — architecture contract and scope baseline |
+| `01a2c1aa-c6a5-7058-acdd-09ce46c0fc08` | work package | CONTENT — Video/render deferred (CON-01) |
+| `01a2c1aa-f792-7039-b0e0-2c2b77882533` | work package | CONTENT — Every model call ledgered and budgeted (RQ-08) |
+| `01a2c1aa-b191-71b6-b68b-54a6a8a0d6f1` | deliverable | CONTENT — Content production: declared outputs and accepted evidence |
 
 Every node's `status` is `open`.
 
-### 2.2 A3 re-baseline WBS skeleton
+### 2.2 A3 re-baseline WBS skeleton (ids of the plan nodes)
 
 - Phases 412be2b6-15fc-5a9e-b0ab-660a15abe9ea and f1239628-b1cc-5057-afe0-ce8d373d3abd.
 - Work packages: `95abe964-c573-5ab7-82dc-0ce7861ac834` (output `CONTENT:architecture-design`, anchor #3896),
@@ -54,19 +59,24 @@ Every node's `status` is `open`.
 
 ## 3. Baseline
 
-No baseline is approved on the live record: `baselines.list` returns 0 rows. The scope baseline
-draft: capability C-12 Content production, requirements CON-01, RQ-08, 18 declared outputs,
-tranche 0. WBS, scope, schedule and cost baselines are all **not recorded**.
+Three baselines are approved and frozen on the live record, all taken on 2026-12-29:
+
+- scope `01a2c1c9-3930-746d-9149-c6aa50ff0577`
+- schedule `01a2c1c9-5864-797c-9329-a1e591cd3ccb`
+- cost `01a2c1c9-7797-7a81-b673-2cf0c87b3478`
+
+The A3 plan's scope for the project: capability C-12 Content production, requirements CON-01, RQ-08, 18
+declared outputs, tranche 0.
 
 ## 4. Registers
 
 | ID | Risk | Owner | Mitigation |
 |---|---|---|---|
-| R-CONTENT-1 | 4 mandatory artefact packages open (`CONTENT-artefact-standard` FAIL) | solution-architect | evidence the mandatory set through #3896 |
-| R-CONTENT-2 | No approved scope baseline, contract or Phase-G review | solution-architect | approve the contract and baseline via #3896 |
-| R-CONTENT-3 | WSJF value inputs are zero on the WBS (`CONTENT-wsjf` FAIL) | programme-manager | type the four WSJF inputs through the governed action |
-| R-CONTENT-4 | Scenario receipt recorded at design-pack snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8` | programme-manager | refresh `scripts/ci/scenario_runs.py --project CONTENT` at the merge SHA |
-| R-CONTENT-5 | CONTENT.1–3 CI evidence pins unrecorded | programme-manager | record pins when a CI run exists at the snapshot SHA |
+| R-CONTENT-1 | All 13 scenarios pass in tests when no content package is delivered to its channel | solution-architect | add a scenario that fails until one is |
+| R-CONTENT-2 | RQ-08 has no scenario and CON-01 only a partial one (`CONTENT-scope-coverage` FAIL) | solution-architect | add scenarios for the open gaps in the manifest |
+| R-CONTENT-3 | The snapshot of 2026-12-27 is older than the baselines, contract, review and WSJF inputs, so their checks FAIL | programme-manager | refresh the snapshot |
+| R-CONTENT-4 | Scenario receipt is older than the manifest and the harness (BCPC.2 exits 1) | programme-manager | re-record with `scripts/ci/scenario_runs.py --project CONTENT` and the final snapshot |
+| R-CONTENT-5 | The CI evidence pin binds only the files that it lists | programme-manager | record a new pin from a CI run when a listed file changes |
 
 | ID | Assumption | If false |
 |---|---|---|

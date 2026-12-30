@@ -251,7 +251,8 @@ in the roadmap's read model.
 ## 8. Surfaces
 
 There are exactly three ways a user reaches the conveyor; every other client consumes one of them
-(`docs/SPEC_V2.md` §0.3, D83).
+(`docs/SPEC_V2.md` §0.3, D83). Telegram stays beside them for approving work (`TELEGRAM-APPROVALS`,
+owner, 2026-12-30).
 
 | Surface | What it is | Contract |
 |---|---|---|
@@ -327,6 +328,7 @@ credential or private prompt is copied into this repository.
 - **Not the agent platform.** It is a separate product and an MCP consumer with no shared runtime
   and no shared decision store (`docs/SPEC_V2.md` §0.6, D81/D59).
 - **Not tenant provisioning** (`docs/SPEC_V2.md` §0.6) and **not video/render production**, which
-  stays deferred under D7 (`docs/SPEC_V2.md` §0.6, D84).
+  stays deferred under D7 (`docs/SPEC_V2.md` §0.6, D84), except in M5V (`M5V-VIDEO`, owner,
+  2026-12-30).
 - **No second store and no second workflow engine.** There is one record per fact and one engine
   (`docs/SPEC_V2.md` §5.8 non-goals, AP-11, AP-09).

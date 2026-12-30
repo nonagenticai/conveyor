@@ -8,7 +8,7 @@ review_date: 2027-01-15
 category: programme-governance
 programme: conveyor buildout
 related_project: M5V, CONTENT
-rationale: the owner's answer of 2026-12-30 that M5V makes videos, recorded with the question, the chosen option and the exact words; it settles D84 against merqi D10/D11 for M5V and leaves open which provider generates new footage.
+rationale: the owner's answer of 2026-12-30 that M5V makes videos, recorded with the question, the chosen option and the exact words; it settles D84 against merqi D11 for M5V; M5T's video tool and the provider for new footage are not decided here.
 ---
 
 # Owner decision — M5V makes videos (2026-12-30)
@@ -32,14 +32,21 @@ December ruling for M5V only; other projects still don't make video."
 
 ## 2. What it means
 
+The answer itself speaks of M5V only. The limit to M5V, and the rule for other projects, come from the
+option the owner was shown first.
+
 - **M5V renders.** It produces finished videos, as merqi `D11` set out. `docs/SPEC_V2.md` D84 is
   superseded for M5V only.
-- **CONTENT does not render.** It supplies video-input packs and the hand-off to M5V, and exposes no
-  render action. This settles D19 and open question 1 in `docs/plans/content-production.md`.
-- **Every other project** stays under D84: no video or render production.
+- **CONTENT does not render.** That was already the design in D19 of
+  `docs/plans/content-production.md`: it supplies video-input packs and the hand-off to M5V, and
+  exposes no render action. The answer leaves that design in place and settles its open question 1.
+- **Other projects** stay under D84, except for the point in section 3.
 
 ## 3. Not decided
 
-**Which provider generates new footage is open.** That includes the tenant providers named in merqi
-`D11` (the tenant's registered `video_gen` service). The reason is the one the owner gave: there is no
-local GPU service for video generation at the moment. No provider is chosen by this record.
+- **M5T's tool `media.generate_video`.** merqi `D10` (6 December) puts it in M5T's delivery, merqi `D11`
+  (7 December) keeps it there, and D84 (13 December) defers all video production. The question did not
+  name M5T, so this record does not say which of them applies to it.
+- **The provider for new footage.** merqi `D10` and `D11` use the tenant's registered `video_gen`
+  service. No provider is designated yet, and the owner notes that there is no local GPU service for
+  video generation at the moment. This record designates none and changes neither decision.

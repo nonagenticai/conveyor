@@ -14,57 +14,68 @@ plateau: psa
 
 # CONTENT — Content production — Closure review
 
-Completed from the live record snapshot read on 2026-12-28 (`docs/design/data/manifest.json`
-git_sha `0233ef455da561b144e34d4ec137709d4d5d0cf8`) and the committed acceptance receipt. No gate, approval or verdict is
-asserted that the record does not carry.
+Two readings, each with its date. **Snapshot** is `docs/design/data` (git_sha
+`0233ef455da561b144e34d4ec137709d4d5d0cf8`, generated 2026-12-27); the gate command reads it. **Live** is the
+live record, read on 2026-12-30. The snapshot is older than the approvals of 2026-12-29, so the gate
+command still reports them as missing. No gate, approval or verdict is asserted that the record does
+not carry.
 
 ## Project state
 
-| Fact | Value |
-|---|---|
-| Live project record | `development_projects` `01a289d0-b16c-77b5-adc0-faad7e8b5ead` — key `CONTENT`, status `active`, version 2, ADM phase `a`, tranche 0, `measured_status` proposed |
-| Plan | `docs/plans/content-production.md` (`plan_status` planned); re-baseline `docs/plans/architecture/a3-remediation-plan.json` |
-| Architecture contract | none — 0 live contracts |
-| Typed artefacts | 0 live rows; companion register `docs/architecture/content/manifest.json` (8 models, 11 artefacts, 4 processes) |
-| Compliance reviews | 0 (`architecture.reviews_list`) |
-| Baselines | 0 (`baselines.list`; `pm.get` `baselines: []`) |
-| WBS | 9 live nodes (all phase), all open |
-| Gate | `python3 scripts/verify-project.py --project CONTENT`: 29 checks, 12 failures, 0 paperwork findings |
+| Fact | Snapshot | Live |
+|---|---|---|
+| Project `01a289d0-b16c-77b5-adc0-faad7e8b5ead` | `active`, version 2 | `active`, version 3 |
+| ADM phase, tranche, `measured_status`, `plan_status` | a, 0, proposed, planned | the same |
+| Baselines | 0 | scope, schedule and cost approved 2026-12-29 |
+| Architecture contract `01a2b65b-43b6-71bf-8f16-218c7c3abf33` | draft `statement_of_architecture_work` | the same |
+| Delivery contract | none | `01a2c217-0120-7c92-8c8e-53ac0431f225`, live |
+| Compliance reviews | 0 | 1, `01a2c217-24f1-7f8f-a751-6b633042ebb8`, level `compliant` |
+| Typed artefacts | 0 | 4, the mandatory set, approved |
+| WBS | 9 phase nodes, all open | 15 nodes (11 phases, 3 work packages, 1 deliverable), all open |
+
+Plan: `docs/plans/content-production.md`; re-baseline `docs/plans/architecture/a3-remediation-plan.json`.
+Companion register: `docs/architecture/content/manifest.json` (8 models, 11 artefacts, 4 processes).
+Gate: `python3 scripts/verify-project.py --project CONTENT` on 2026-12-30 at `7a5d97c6b1`, on the
+snapshot: 7 of the 29 checks fail, exit 1. The command also counts the derived `gate` line, so it
+prints 30 checks and 8 failures.
 
 ## Gates met and not met
+
+The result of each check is from the gate command above, which reads the snapshot.
 
 | Gate | State | Evidence |
 |---|---|---|
 | Acceptance manifest | **met** | `acceptance/programme/CONTENT.toml` (29 checks, 13 scenarios, no scope row) |
-| Acceptance scenarios | **met (receipt)** | 13/13 passed, exit 0, `docs/evidence/rework/CONTENT/scenario-runs.json`; proof harness 13/13 ok at HEAD |
-| Paperwork findings | **none** | CONTENT.4–13 bound to the offline harnesses; CONTENT-plan runs `check-content-plan.py --definition` |
-| Closure package | **met (draft)** | `docs/plans/CONTENT/` 16 documents covering the 18 declared outputs |
+| Acceptance scenarios | **met** | proof harness 13 of 13 ok on 2026-12-30 at `7a5d97c6b1` |
+| CI evidence pin | **met** | CONTENT.1–11 and .13 PASS: their 26 Rust tests passed in merge_group run 52672690626 at `ccadabac0b` |
+| Scenario-run receipt | **NOT met** | `docs/evidence/rework/CONTENT/scenario-runs.json` records 13 of 13 passed, but the manifest and the proof harness changed after the recording; BCPC.2 exits 1. The receipt is re-recorded with the final snapshot |
+| Closure package | **met (draft)** | `docs/plans/CONTENT/`: 16 documents for the 18 declared outputs |
 | Waivers, PI cadence, product findings | **met** | `CONTENT-waivers`, `CONTENT-pi-cadence`, `CONTENT-product` PASS |
-| Approved scope baseline | **NOT met** | `CONTENT-baseline` FAIL — no project baseline |
-| Approved delivery contract | **NOT met** | `CONTENT-contract` FAIL — 0 live contracts |
-| Phase-G compliance review | **NOT met** | `CONTENT-review` FAIL — 0 reviews |
-| Mandatory artefacts | **NOT met** | `CONTENT-artefact-standard` FAIL — 4 mandatory artefact packages open |
-| Rework | **NOT met** | `CONTENT-rework` FAIL — 2 unresolved P0/P1 packages |
-| WBS accepted | **NOT met** | 9 live phase nodes open; the A3 work packages are the T0 anchors below |
-| WSJF inputs | **NOT met** | `CONTENT-wsjf` FAIL — no WBS deliverable carries the plan |
-| Demo credit | **NOT met** | `CONTENT-demo-credits` FAIL — no accepted deliverable |
-| Scope coverage | **NOT met** | `CONTENT-scope-coverage` FAIL — no approved frozen scope baseline on the live record, and no scope item is mapped: no scenario tests the whole subject of one |
-| CI evidence pins CONTENT.1–3 | **NOT met** | no CI evidence pin recorded at the design-pack snapshot SHA |
+| Artefact standard, rework | **met** | `CONTENT-artefact-standard`, `CONTENT-rework` PASS |
+| Approved scope baseline | **met live, not in the snapshot** | `CONTENT-baseline` FAIL; approved 2026-12-29 |
+| Approved delivery contract | **met live, not in the snapshot** | `CONTENT-contract` FAIL; approved 2026-12-29 |
+| Phase-G compliance review | **recorded live, not in the snapshot** | `CONTENT-review` FAIL; recorded 2026-12-29 while the work packages were open |
+| WSJF inputs | **set live, not in the snapshot** | `CONTENT-wsjf` FAIL; every live WBS node has the four inputs |
+| WBS accepted | **NOT met** | all live nodes are open; the three A3 work packages are listed below |
+| Demo credit | **NOT met** | `CONTENT-demo-credits` FAIL: no accepted deliverable |
+| Scope coverage | **NOT met** | `CONTENT-scope-coverage` FAIL: no scope item is mapped, because no scenario tests the whole subject of one; the snapshot has no baseline and the receipt is outdated |
+| Benefit measurement | **NOT met** | `CONTENT-benefit-measurement` FAIL: no benefit profile is bound to the project |
 
 ## Open items
 
-- **#3896** — WP0 architecture contract and scope baseline (`wp:95abe964-c573-5ab7-82dc-0ce7861ac834`), OPEN; absorbs the claimed slice `issue/3896-content-wp0-contract-baseline` @ `c9491467ab`.
-- **#3897** — WP1 Video/render deferred (CON-01) (`wp:ca41a0f6-a36f-5175-b795-5b0462f8a493`), OPEN; absorbs the claimed slice `issue/3897-content-wp1-video-render-deferred` @ `a235281a9c`.
-- **#3898** — WP2 Every model call ledgered and budgeted (RQ-08) (`wp:0fffd312-8f43-57a7-803b-d28da9d4a8e7`), OPEN.
-- Live WBS nodes all open: 9 phase nodes.
-- CONTENT.1–3 CI evidence pins unrecorded.
+The GitHub anchor issues are closed. Their work packages are open in the A3 plan and on the live record.
+
+- **#3896** — WP0 architecture contract and scope baseline (`wp:95abe964-c573-5ab7-82dc-0ce7861ac834`): work package open.
+- **#3897** — WP1 Video/render deferred (CON-01) (`wp:ca41a0f6-a36f-5175-b795-5b0462f8a493`): work package open; CONTENT.10 tests only a part of CON-01.
+- **#3898** — WP2 Every model call ledgered and budgeted (RQ-08) (`wp:0fffd312-8f43-57a7-803b-d28da9d4a8e7`): work package open; no scenario tests RQ-08.
+- The deliverable and the 11 phases are open.
+- The scenarios pass in tests; none shows a content package that was delivered to its channel.
 
 ## Recommendation
 
-**Do not close.** The live project row stays `active`. The first acts are #3896 (approve
-the scope baseline and the architecture contract and evidence the four mandatory artefacts), then
-the Phase-G compliance review, the WSJF inputs, the CI evidence pins for CONTENT.1–3 and a fresh
-scenario-run receipt at the merge SHA.
+**Do not close.** What remains: scenarios for the open gaps in the manifest, a refreshed snapshot, a
+scenario-run receipt recorded with it, acceptance of the work packages and the deliverable, a demo
+credit and a benefit profile.
 
 ## Sign-off
 
@@ -72,7 +83,7 @@ Roles only; no signature is manufactured here.
 
 | Role | Decision | Date | Reference |
 |---|---|---|---|
-| programme-manager (preparer) | prepared this review; does not approve | 2026-12-28 | this document |
+| programme-manager (preparer) | prepared this review; does not approve | 2026-12-28, corrected 2026-12-30 | this document |
 | Architecture Board (reviewer) | not recorded | — | board `CONTENT` |
 | SRO | not recorded | — | — |
 

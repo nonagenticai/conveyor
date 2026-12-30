@@ -26,7 +26,7 @@ video studio, and stills/audio/decks through the shared figure/asset plan.
 ## Business problem
 
 The live project row (`development_projects` `01a289d0-b16c-77b5-adc0-faad7e8b5ead`, key `CONTENT`, status `active`,
-version 2, tranche 0, ADM phase a) records the gate: a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter.
+version 3 on 2026-12-30, tranche 0, ADM phase a) records the gate: a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter.
 W1, BLOG-PROGRAMME, M4 and the merqi content rows each touch the content path only in part; one
 governed core serves every channel without forking or duplicating any existing row.
 
@@ -44,7 +44,7 @@ video-input and other-multimedia channel adapters.
 **Out:** the `websites` repository renderer, any homepage build-contract change, the shared
 harness, hosting or cluster edit; a rewrite of the blog programme; a generic template engine, CMS
 or raw HTML authoring; auto-merge, auto-send or auto-publish; official leaderboard rank;
-translation generation; video rendering (M5V owns it under D11); local compiling Cargo.
+translation generation; video rendering (M5V owns it under merqi D11); local compiling Cargo.
 
 ## Scope (A3 re-baseline, tranche 0)
 
@@ -62,6 +62,8 @@ SRO (closure).
 
 ## What this draft does not assert
 
-No live architecture contract, no typed artefact, no approved scope baseline and no compliance
-review exist on the live record: 0 contracts, 0 artefacts, 0 baselines, 0 reviews. This brief is
-draft version 1; its review by the SRO is to record.
+No work-package acceptance, no closure gate and no delivered content package. On 2026-12-30 the live
+record has approved baselines, four approved mandatory artefacts, a live delivery contract
+(`01a2c217-0120-7c92-8c8e-53ac0431f225`) and one Phase-G review, all of 2026-12-29; the
+`statement_of_architecture_work` contract (`01a2b65b-43b6-71bf-8f16-218c7c3abf33`) is an unapproved
+draft. This brief is draft version 1; its review by the SRO is to record.

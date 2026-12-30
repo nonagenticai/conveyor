@@ -100,7 +100,7 @@ use super::render;
 /// protocol. The model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned again
 /// for #4451: §0.6 and D84 carry the owner decision M5V-VIDEO, §0.3 and D83 carry
 /// TELEGRAM-APPROVALS (both 2026-12-30). The model is unchanged.
-pub const SPEC_V2_SHA256: &str = "a7dfc55211168876d3b4a237e33862b6268782b161485bdd09181253d6f28057";
+pub const SPEC_V2_SHA256: &str = "4ba449ab4aae716f045e84e380dc396f96c09d916260e361b6ea5bc4700d3b05";
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
 /// Every slice in the table except the ones not yet built: `T18` (the real V2 UI), which is

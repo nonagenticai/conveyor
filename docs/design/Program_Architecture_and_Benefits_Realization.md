@@ -86,7 +86,8 @@ platform — a separate product — powers the raisemytickets.com conversation a
 The conveyor owns no product runtime and no shared website harness (D81–D82).
 
 **Surfaces.** `apps/web` (Leptos), `apps/walk` (Bevy) and `/mcp` are the only user surfaces
-(D83); every other client consumes one of them.
+(D83); every other client consumes one of them. Telegram stays beside them for approving work
+(`TELEGRAM-APPROVALS`, owner, 2026-12-30).
 
 **Measurement.** Evals, benchmarks, hillclimb, the inference ledger and metering measure the
 configuration; C1 makes the loop standing — a baseline, a causal analysis, a versioned change and

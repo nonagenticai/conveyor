@@ -47,4 +47,4 @@ artefacts `driver_goal_objective`, `requirements_catalog`, `solution_concept` an
 - Channel specifics remain on W1, BLOG-PROGRAMME, M5A, M5T, M5V, M4 and M8; no umbrella merqi
   row exists; open issues are adopted or referenced, not duplicated.
 - No raw HTML authoring, no auto-send, no auto-merge, no official leaderboard rank, no video
-  rendering (M5V owns it under D11).
+  rendering (M5V owns it under merqi D11).
