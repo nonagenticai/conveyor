@@ -25,6 +25,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+import acceptance_receipt  # noqa: E402 — the one consistency rule for an own receipt
 T0_ID = "01a1d039-0d32-7734-98da-fb7f1e2386c7"
 MANIFEST = ROOT / "acceptance" / "programme" / "T0.toml"
 GATE_SCRIPT = ROOT / "scripts" / "check-t0-ad-gate.py"
@@ -354,20 +356,14 @@ class StatusTruthTests(unittest.TestCase):
         self.assertFalse(status_rule("active", False, True, False))
 
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
-        p1_pass = receipt.get("verdict") == "green" and receipt.get("failures") == []
-        # At the fresh snapshot 0233ef455d the receipt is honestly red: the fresh design data
-        # leaves T0's WBS nodes without WSJF inputs, keeps the open
-        # project_in_unauthorised_tranche:T0 package and the open standard artefact packages;
-        # the Phase-G review, the scope coverage and the capability check stay green.
-        self.assertEqual(receipt.get("verdict"), "red")
-        failures = " ".join(receipt.get("failures") or [])
-        self.assertTrue(failures, "the red receipt must record its remaining gaps")
-        self.assertFalse(
-            any("T0-review" in failure for failure in receipt["failures"]),
-            receipt["failures"],
+        # The verdict itself is not required: the receipt must be what the verifier computes. The
+        # CI wiring job has no design pack; there completeness and arithmetic are checked.
+        self.assertEqual(
+            acceptance_receipt.receipt_problems("T0", receipt, install=False), []
         )
-        self.assertIn("project_in_unauthorised_tranche:T0", failures)
-        self.assertIn("T0-wsjf", failures)
+        own = acceptance_receipt.own_failures("T0", receipt)
+        p1_pass = not own
+        self.assertNotIn("T0-review", own)
         self.assertTrue(
             receipt["snapshot"]["path"].startswith("docs/design/data"),
             receipt["snapshot"],
@@ -409,9 +405,6 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(gaps_recorded)
             self.assertTrue(meta.get("reopen_cost"))
             self.assertTrue(meta.get("reopen_decision_ref"))
-            self.assertNotIn("T0-review", failures)
-            self.assertIn("project_in_unauthorised_tranche:T0", failures)
-            self.assertIn("T0-wsjf", failures)
 
 
 PLAN = ROOT / "docs" / "plans" / "architecture" / "a3-remediation-plan.json"

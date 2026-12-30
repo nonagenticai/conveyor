@@ -21,11 +21,25 @@ running every command again would run the scenario from inside itself. The resul
   * a closed project row must not carry a failure of its own (see `own_failures`).
 
 There is no deadlock: `verify-project.py` writes what the replay computes, so a receipt is
-consistent directly after it is recorded, also when it is red. The order is: record the receipt
-(complete, red) → run the scenarios → record the receipt.
+consistent directly after it is recorded, also when it is red. The order that converges:
 
-A command check whose recorded exit and output were both rewritten is not detected here; the
-scenario that owns that behaviour runs the command itself.
+  1. record the receipt        `scripts/verify-project.py --project KEY`: complete, and red while
+                               the scenario runs are stale;
+  2. rebuild the claims        `scripts/verify-claims.py --build` (a PROVEN claim contradicts a red receipt);
+  3. run the scenarios         `scripts/ci/scenario_runs.py --project KEY`;
+  4. record the receipt        the scope coverage now reads the new runs;
+  5. record the receipt again  only a project with a check that runs its own proof harness
+                               (`KEY-scenario-proof`: T3, P0, DESIGN-PUBLISH, SPEC-V2);
+  6. rebuild the claims        then this script must exit 0.
+
+Step 5 is needed because that check runs in the middle of a recording, when the receipt on disk is
+still the previous one. In step 4 that is the receipt of step 1, which contradicts the new runs, so
+the check fails; in step 5 it is the receipt of step 4, which agrees with them. A further recording
+changes nothing. A change to a declared scenario file starts the order again.
+
+A receipt whose recorded exit code was rewritten is not detected here. T0CL.5
+(`scripts/ci/tests/t0_closeout_2026_12_29.sh`) runs the offline commands of tranche 0 again and
+compares; it names the rows it cannot run.
 
     acceptance_receipt.py --project KEY [--project KEY …]
 
@@ -37,6 +51,7 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -52,6 +67,7 @@ SCHEMA = "project-acceptance/v1"
 DERIVED_ROWS = frozenset({"gate", "closed-on-red"})
 # Snapshot checks that read the project's own scenario runs.
 RUN_CHECKS = frozenset({"scope_coverage", "scenario_runs"})
+GIT_SHA = re.compile(r"[0-9a-f]{40}")
 RED_CLAIM = "the acceptance receipt is red"
 
 
@@ -65,10 +81,14 @@ def load_verifier(root: Path = ROOT):
     return module
 
 
+def has_design_pack(root: Path = ROOT) -> bool:
+    pack = root / "docs" / "design"
+    return (pack / "docs" / "outputs.js").is_file() and (pack / "data" / "manifest.json").is_file()
+
+
 def ensure_design_pack(root: Path = ROOT) -> None:
     """Install the pinned design pack when the checkout has none (it is a build output)."""
-    pack = root / "docs" / "design"
-    if (pack / "docs" / "outputs.js").is_file() and (pack / "data" / "manifest.json").is_file():
+    if has_design_pack(root):
         return
     completed = subprocess.run(
         ["bash", str(root / "scripts" / "ci" / "install-design-pack-pin.sh")],
@@ -181,11 +201,13 @@ def _structure_problems(
         if receipt.get(field) != expected:
             problems.append(f"the receipt's {field} is {receipt.get(field)!r}, not {expected!r}")
     recorded = receipt.get("snapshot") or {}
-    for field in ("git_sha", "generated_at"):
-        if not installed.get(field) or recorded.get(field) != installed.get(field):
+    if not GIT_SHA.fullmatch(str(recorded.get("git_sha"))):
+        problems.append(f"the receipt's snapshot git_sha is {recorded.get('git_sha')!r}")
+    for field in installed.keys() & {"git_sha", "generated_at"}:  # the pin names no git_sha
+        if not installed[field] or recorded.get(field) != installed[field]:
             problems.append(
                 f"the receipt's snapshot {field} is {recorded.get(field)!r}, the installed "
-                f"design pack's is {installed.get(field)!r}"
+                f"design pack's is {installed[field]!r}"
             )
     try:
         moment = datetime.fromisoformat(str(receipt.get("generated_at")))
@@ -320,12 +342,24 @@ def _replay_problems(receipt: dict[str, Any], computed: dict[str, Any]) -> list[
     return sorted(problems)
 
 
-def receipt_problems(key: str, receipt: Any, *, root: Path = ROOT) -> list[str]:
-    """Every way the receipt disagrees with the manifest, the snapshot, the claim or the status."""
+def receipt_problems(
+    key: str, receipt: Any, *, root: Path = ROOT, install: bool = True
+) -> list[str]:
+    """Every way the receipt disagrees with the manifest, the snapshot, the claim or the status.
+
+    `install=False` is for a CI job that has no design pack and must not fetch one: without a pack
+    the receipt is then judged for completeness and its own arithmetic only, against the pin.
+    T0CL.5 (`scripts/ci/tests/t0_closeout_2026_12_29.sh`) always makes the full comparison.
+    """
     if not isinstance(receipt, dict):
         return ["the receipt is not a JSON object"]
-    ensure_design_pack(root)
     manifest = load_manifest(key, root)
+    if not install and not has_design_pack(root):
+        pin = json.loads(
+            (root / "docs" / "evidence" / "design-pack-snapshot-pin.json").read_text("utf-8")
+        )
+        return _structure_problems(key, receipt, manifest, {"generated_at": pin["generated_at"]})
+    ensure_design_pack(root)
     installed = json.loads(
         (root / "docs" / "design" / "data" / "manifest.json").read_text(encoding="utf-8")
     )

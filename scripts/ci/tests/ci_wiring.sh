@@ -138,8 +138,9 @@ bash scripts/ci/tests/blog_content_projects_closure_package.sh || fail=1
 # C-10 tranche-0 project, the scope map, the plan acceptance of its two work packages).
 bash scripts/ci/tests/blog_b023_acceptance_proof.sh || fail=1
 python3 -I scripts/ci/tests/test_audit_blog_b023.py || fail=1
-# conveyor#4451: M0's own benefit-measurement gate row on fixtures. Only this scenario: M0.2 needs
-# the design pack, and M0.1 (merqi_m0_registration.sh) has run in no CI job since #4578.
+# conveyor#4451: M0's definition set and its own benefit-measurement gate row on fixtures. M0.2 needs
+# the design pack.
+bash scripts/ci/tests/m0_acceptance_proof.sh M0.1 || fail=1
 bash scripts/ci/tests/m0_acceptance_proof.sh M0.G9 || fail=1
 # the plan acceptance of the T0 work packages (the audit test's PlanAcceptanceTests); the
 # BLOG-PROGRAMME/CONTENT PlanAcceptanceTests live in test_audit_blog_programme.py, which needs
@@ -148,6 +149,8 @@ python3 -I scripts/ci/tests/test_audit_t0.py || fail=1
 # conveyor#4451: the scope-cover check of verify-project.py on small fixture records
 # (@verify=CTR-4); needs no design pack, network or token.
 python3 -I scripts/ci/tests/test_ctr4.py || fail=1
+# #4451: the pack-free controls of the receipt rule; the rest needs the design pack (run by hand).
+python3 -I scripts/ci/tests/test_acceptance_receipt.py PackFreeControls || fail=1
 # conveyor#4451: every tranche-0 manifest keeps the checks G1 and G2 read (project_baseline, a
 # behavioural check, evidence_class); reads the plan and the manifests only. The other T0CL
 # scenarios need the design pack or the final receipts: scenario-attest runs them on the unit's PR.

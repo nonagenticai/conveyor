@@ -7,8 +7,10 @@ one. This file proves both, on the installed design-pack snapshot:
   ReceiptControls   the shared rule: a consistent green and a consistent red receipt pass for each
                     project; every altered receipt, and an altered scenario-runs.json, is refused.
   ScenarioControls  the scenario tests themselves use the rule and require no verdict.
+  PackFreeControls  the part that needs no design pack; ci_wiring.sh runs it on every pull request.
 
     python3 -I scripts/ci/tests/test_acceptance_receipt.py
+    python3 -I scripts/ci/tests/test_acceptance_receipt.py PackFreeControls
     python3 -I scripts/ci/tests/test_acceptance_receipt.py --matrix [KEY …]
 
 The second form runs every scenario test against every receipt of the matrix. It runs the real gate
@@ -27,6 +29,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -47,16 +50,44 @@ READERS = {
     "S00": ("s00", ("test_s00_1_declared_gate_is_discharged_by_an_executable_check", "test_s00_3_live_status_is_corrected_to_the_measured_state")),
     "S01": ("s01", ("test_s01_1_declared_gate_is_discharged_by_an_executable_check", "test_s01_3_live_status_is_corrected_to_the_measured_state")),
     "SPEC-V2": ("spec_v2", ("test_declared_gate_is_discharged_by_an_executable_check", "test_live_status_matches_measured_delivery")),
+    "T0": ("t0", ("test_live_status_matches_measured_delivery",)),
     "T13": ("t13", ("test_declared_gate_is_discharged_by_an_executable_check", "test_live_status_matches_measured_delivery")),
     "T2": ("t2", ("test_t2_1_capability_check_discharges_declared_gate", "test_t2_3_status_matches_measured_truth")),
     "T3": ("t3", ("test_t3_1_declared_gate_is_discharged_by_an_executable_check", "test_t3_3_live_status_matches_measured_delivery")),
     "WEBSITE-PROSPECTS": ("website_prospects", ("test_declared_gate_is_discharged_by_an_executable_check", "test_live_status_matches_measured_delivery")),
 }
-REAL_LOAD = ar.load_verifier
+COMPILED: dict[Path, types.CodeType] = {}
+SNAPSHOTS: dict[Path, object] = {}
+
+
+def fast_load(root: Path = ROOT):
+    """The real verifier, compiled once, with the installed snapshot read once for the whole run.
+
+    Each replay still gets its own module and its own snapshot object; only the parsed files are
+    shared, and the verifier does not change those.
+    """
+    path = root / "scripts" / "verify-project.py"
+    if path not in COMPILED:
+        COMPILED[path] = compile(path.read_bytes(), str(path), "exec")
+    module = types.ModuleType("verify_project_replay")
+    module.__file__ = str(path)
+    exec(COMPILED[path], module.__dict__)  # noqa: S102 — the repository's own verifier
+    read = module.Snapshot
+
+    def snapshot(path):
+        path = Path(path).resolve()
+        if path not in SNAPSHOTS:
+            SNAPSHOTS[path] = read(path)
+        shared = read.__new__(read)
+        shared.__dict__.update(SNAPSHOTS[path].__dict__)
+        return shared
+
+    module.Snapshot = snapshot
+    return module
 
 
 def verifier_with_passing_checks(root: Path = ROOT):
-    module = REAL_LOAD(root)
+    module = fast_load(root)
     for name in list(module.CHECKS):
         module.CHECKS[name] = lambda *_args: (True, "control: passes")
     return module
@@ -65,7 +96,7 @@ def verifier_with_passing_checks(root: Path = ROOT):
 class World:
     """One consistent receipt and the surroundings it is consistent with."""
 
-    def __init__(self, key: str, verdict: str) -> None:
+    def __init__(self, key: str, verdict: str, failing: str = "") -> None:
         self.key, self.verdict = key, verdict
         manifest = ar.load_manifest(key)
         committed = json.loads(
@@ -78,8 +109,8 @@ class World:
                 rows.append(
                     {
                         "id": identifier,
-                        "exit": 0,
-                        "detail": "exit 0",
+                        "exit": int(identifier == failing),
+                        "detail": f"exit {int(identifier == failing)}",
                         "stdout": (old.get(identifier) or {}).get("stdout") or "",
                         "stderr": "",
                     }
@@ -182,11 +213,16 @@ def world(key: str, verdict: str) -> World:
     return WORLDS[key, verdict]
 
 
-def setUpModule() -> None:
-    ar.ensure_design_pack()
+class PackBound(unittest.TestCase):
+    """Controls on the installed design pack."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        ar.ensure_design_pack()
+        cls.enterClassContext(mock.patch.object(ar, "load_verifier", fast_load))
 
 
-class ReceiptControls(unittest.TestCase):
+class ReceiptControls(PackBound):
     def test_a_consistent_receipt_passes_with_either_verdict(self) -> None:
         for key in READERS:
             for verdict in ("green", "red"):
@@ -239,27 +275,13 @@ class ReceiptControls(unittest.TestCase):
                 with mock.patch.object(subject, "_claim", lambda *_a, _row=row, **_k: _row):
                     self.assertTrue(subject.problems(subject.receipt))
 
-    def test_a_closed_row_refuses_an_own_failure_but_not_a_scenario_failure(self) -> None:
+    def test_a_closed_row_refuses_an_own_failure(self) -> None:
         closed = dict(ar.project_row("P0"), status="closed")
         with mock.patch.object(ar, "project_row", lambda *_a, **_k: closed):
             subject = world("P0", "red")
             self.assertTrue(
                 any("closed while" in p for p in subject.problems(subject.receipt))
             )
-        manifest = ar.load_manifest("P0")
-        rows = [
-            {"id": "P0-scope-coverage", "check": "scope_coverage", "result": "fail"},
-            {
-                "id": "P0-scenario-proof",
-                "command": "bash scripts/ci/tests/p0_programme_definition_proof.sh",
-                "result": "fail",
-            },
-            {"id": "gate", "result": "fail"},
-            {"id": "closed-on-red", "result": "fail"},
-        ]
-        self.assertEqual(ar.own_failures("P0", {"checks": rows}, manifest=manifest), [])
-        rows.append({"id": "P0-wsjf", "check": "wsjf", "result": "fail"})
-        self.assertEqual(ar.own_failures("P0", {"checks": rows}, manifest=manifest), ["P0-wsjf"])
 
     def _coverage_world(self, tmp: Path, change=None):
         """A tree whose scenario runs all pass at HEAD, then optionally one changed value."""
@@ -307,7 +329,7 @@ class ReceiptControls(unittest.TestCase):
             (tmp / "docs" / "evidence" / "rework").mkdir(parents=True)
 
             def load(root: Path = ROOT):
-                module = REAL_LOAD(root)
+                module = fast_load(root)
                 load_receipt = module._load_evidence_receipt
 
                 def redirected(snapshot, relative, label):
@@ -378,7 +400,7 @@ def outcome(module, method: str, subject: World, receipt: dict) -> list[str]:
     return [text for _case, text in result.failures + result.errors]
 
 
-class ScenarioControls(unittest.TestCase):
+class ScenarioControls(PackBound):
     def test_each_status_scenario_refuses_an_incomplete_green_receipt(self) -> None:
         for key, (name, methods) in READERS.items():
             with self.subTest(project=key, test=methods[-1]):
@@ -387,6 +409,84 @@ class ScenarioControls(unittest.TestCase):
                     load_audit(name), methods[-1], subject, subject.altered(drop_a_check)
                 )
                 self.assertTrue(any("lacks the manifest check" in text for text in texts), texts)
+
+    def test_an_active_row_does_not_excuse_a_failed_own_gate(self) -> None:
+        """The receipt is consistent and red, the row is active: the failed gate still refuses."""
+        for key, gate in (("S00", "S00-parity-gate"), ("S01", "S01-decision-record")):
+            with self.subTest(project=key):
+                self.assertEqual(ar.project_row(key)["status"], "active")
+                subject = World(key, "red", failing=gate)
+                self.assertEqual(subject.problems(subject.receipt), [])
+                name, methods = READERS[key]
+                module = load_audit(name)
+                texts = outcome(module, methods[-1], subject, subject.receipt)
+                self.assertTrue(any(f"'{gate}' unexpectedly found" in text for text in texts), texts)
+                healthy = world(key, "red")
+                self.assertEqual(outcome(module, methods[-1], healthy, healthy.receipt), [])
+
+
+class PackFreeControls(unittest.TestCase):
+    """No replay and no snapshot: `install=False` where no pack is installed."""
+
+    def test_a_scenario_failure_is_not_an_own_failure(self) -> None:
+        manifest = ar.load_manifest("P0")
+        rows = [
+            {"id": "P0-scope-coverage", "check": "scope_coverage", "result": "fail"},
+            {
+                "id": "P0-scenario-proof",
+                "command": "bash scripts/ci/tests/p0_programme_definition_proof.sh",
+                "result": "fail",
+            },
+            {"id": "gate", "result": "fail"},
+            {"id": "closed-on-red", "result": "fail"},
+        ]
+        self.assertEqual(ar.own_failures("P0", {"checks": rows}, manifest=manifest), [])
+        rows.append({"id": "P0-wsjf", "check": "wsjf", "result": "fail"})
+        self.assertEqual(ar.own_failures("P0", {"checks": rows}, manifest=manifest), ["P0-wsjf"])
+
+    def test_completeness_and_arithmetic_are_judged_without_a_pack(self) -> None:
+        manifest = ar.load_manifest("T0")
+        pin = json.loads(
+            (ROOT / "docs" / "evidence" / "design-pack-snapshot-pin.json").read_text("utf-8")
+        )
+        receipt = {
+            "schema": ar.SCHEMA,
+            "project": "T0",
+            "kind": "all",
+            "manifest": "acceptance/programme/T0.toml",
+            "gate": manifest["project"]["gate"],
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "snapshot": {"git_sha": "a" * 40, "generated_at": pin["generated_at"]},
+            "verdict": "green",
+            "failures": [],
+            "checks": [
+                {"id": name, "result": "pass", "command": check.get("command")}
+                for name, check in ar._manifest_checks(manifest)
+            ],
+        }
+
+        def red(document: dict) -> None:
+            fail_a_check(document)
+            document.update(verdict="red", failures=["T0-project (P0): control"])
+
+        def judged(change) -> list[str]:
+            document = copy.deepcopy(receipt)
+            change(document)
+            with mock.patch.object(ar, "has_design_pack", lambda *_a: False):
+                return ar.receipt_problems("T0", document, install=False)
+
+        self.assertEqual(judged(lambda _d: None), [])
+        self.assertEqual(judged(red), [])
+        for title, change in {
+            "one failed check": fail_a_check,
+            "one missing check": drop_a_check,
+            "red without failures": lambda d: (red(d), drop_the_failures(d)),
+            "red without a failed check": lambda d: d.update(verdict="red", failures=["x"]),
+            "another snapshot": lambda d: d["snapshot"].update(generated_at="2026-12-01T00:00:00Z"),
+            "no snapshot sha": lambda d: d["snapshot"].pop("git_sha"),
+        }.items():
+            with self.subTest(receipt=title):
+                self.assertTrue(judged(change))
 
     def test_each_reader_asserts_the_shared_rule(self) -> None:
         """The gate scenarios run their real gate script first, so here only their source is read."""
@@ -401,7 +501,7 @@ class ScenarioControls(unittest.TestCase):
                 with self.subTest(project=key, test=method):
                     self.assertRegex(
                         functions[method],
-                        r"self\.assertEqual\(acceptance_receipt\.receipt_problems\([^)]*, receipt\), \[\]\)",
+                        r"self\.assertEqual\(acceptance_receipt\.receipt_problems\([^)]*, receipt(, install=False)?\),? \[\]\)",
                     )
                     self.assertNotRegex(functions[method], r"""receipt(\.get\(|\[)['"]verdict""")
 
@@ -413,6 +513,7 @@ def matrix(selected: list[str]) -> int:
     receipt. Commands on a temporary directory always run.
     """
     ar.ensure_design_pack()
+    ar.load_verifier = fast_load
     real_run, seen = subprocess.run, {}
 
     def run_once(command, *args, **kwargs):

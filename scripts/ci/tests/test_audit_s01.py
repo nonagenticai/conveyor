@@ -342,7 +342,10 @@ class AuditS01(unittest.TestCase):
         readback = json.loads(STATUS_READBACK.read_text(encoding="utf-8"))
 
         self.assertEqual(acceptance_receipt.receipt_problems("S01", receipt), [])
-        p1_pass = not acceptance_receipt.own_failures("S01", receipt)
+        own = acceptance_receipt.own_failures("S01", receipt)
+        p1_pass = not own
+        # An active row does not excuse the project's own gate: its failure is refused always.
+        self.assertNotIn("S01-decision-record", own)
         p2_pass = (
             provenance.get("assertions", {}).get("problems") == []
             and bool(provenance.get("assertions", {}).get("every_s01_output_has_gate"))
