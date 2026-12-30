@@ -267,6 +267,19 @@ jobs:
               docs_only=true
             fi
           fi
+          # #4588: some docs and generated files are compiled into the binaries (`include_str!`), so
+          # changing one is a Rust change. The list is derived from the sources; no answer means yes.
+          if [ "$docs_only" = "true" ] || [ "$generated_only" = "true" ]; then
+            if ! rust_input="$(python3 scripts/ci/rust_inputs.py --range "$diff_range")"; then
+              echo "::warning title=classify::the Rust inputs could not be derived; running every gate"
+              rust_input=true
+            fi
+            if [ "$rust_input" != "false" ]; then
+              docs_only=false
+              generated_only=false
+              echo "generated_only=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
           if [ "$docs_only" = "true" ]; then
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
           fi
@@ -559,6 +572,11 @@ jobs:
 
       - name: local lane truth fixtures
         run: bash scripts/ci/tests/lane_truth.sh
+
+      - name: the Rust inputs under docs, and the MCP route through the gate (#4588)
+        run: |
+          python3 scripts/ci/tests/rust_inputs.py
+          bash scripts/ci/tests/mcp_gate.sh all
 
       - name: programme structure rules
         run: bash scripts/ci/tests/programme_structure_rules.sh
@@ -3126,6 +3144,21 @@ jobs:
             echo "::error title=pr-contract::${msg}"
             exit "$rc"
           fi
+      # #4588: a PR opened through an MCP tool never meets the local Bash hooks. This reads the
+      # rules only they carried: a draft, and a body that names no unit issue.
+      - name: the PR meets the rules a local hook would have read
+        if: ${{ !cancelled() && steps.in_flight.outputs.redundant != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${REPO}/pulls/${PR_NUMBER}" > "$RUNNER_TEMP/pr.json"
+          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" --jq '.[]' \
+            | jq -s . > "$RUNNER_TEMP/pr-commits.json"
+          python3 scripts/ci/pr_admission.py \
+            --pr "$RUNNER_TEMP/pr.json" --commits "$RUNNER_TEMP/pr-commits.json"
 
   # The REQUIRED context (classic protection on main; ruleset 27178695 adds the queue). It runs
   # no tests of its own: its job is to name the verdict for the fast gate, the archive build,
