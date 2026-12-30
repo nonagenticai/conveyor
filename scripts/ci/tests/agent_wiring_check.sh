@@ -20,11 +20,15 @@
 # scripts/ci/design-pack.sh, so scripts/ci/gate.sh and scripts/ci/gate-affected.sh run the same
 # self-test and the same tree check. R7 additionally requires every conversational role agent to
 # declare surfaces.show under a seeded read release grant and every allowed action to be granted.
+#
+# The tree check reads seed/tenant-tool-bindings.json; the self-test of the script that applies
+# that file to the tenant runs beside it. Offline: it calls a stand-in, never the cluster.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
 python3 -I scripts/check-agent-wiring.py --self-test
 python3 -I scripts/check-agent-wiring.py
+python3 -I scripts/ci/apply-tenant-tool-bindings.py --self-test
 echo "ok: CG-1.1 every repository-touching process agent declares tools.call and carries the coding grant"
 echo "ok: CNB-P2.2 process prose names implemented coding checks only"
 echo "ok: SEEDCLEAN.2.1 fixtures and tests name only served model aliases"

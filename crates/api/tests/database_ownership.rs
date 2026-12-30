@@ -134,8 +134,9 @@ fn the_listen_connection_never_uses_the_migration_owner() {
     assert_eq!(c.database_url_for(DatabaseConnection::Runtime), Ok(RUNTIME));
 }
 
-/// The server's rule and the rollout check are two programs. Both read this one set of cases, so
-/// neither can change its answer alone; the script's half runs in CI as its `--self-test`.
+/// The server's rule and the rollout check are two programs. Both read this one set of cases,
+/// so neither can change its answer on a listed case alone; a URL of another shape is not proven.
+/// The script's half runs in CI as its `--self-test`.
 // @verify=T13.CON07.7
 #[test]
 fn the_server_answers_every_shared_settings_case() {

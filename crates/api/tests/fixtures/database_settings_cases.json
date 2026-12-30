@@ -1,5 +1,5 @@
 {
-  "purpose": "One set of database settings and the start-up verdict on each (CON-07, conveyor#4074). The server's own rule (crates/api/tests/database_ownership.rs) and the rollout check (scripts/check-database-settings.py --self-test) both read it, so they cannot drift apart. A case changes the accepted settings below; null leaves a variable out; <default> is that variable's development default.",
+  "purpose": "One set of database settings and the start-up verdict on each (CON-07, conveyor#4074). The server's own rule (crates/api/tests/database_ownership.rs) and the rollout check (scripts/check-database-settings.py --self-test) both read it, so they agree on every case listed here; a URL of another shape is not proven. A case changes the accepted settings below; null leaves a variable out; <default> is that variable's development default.",
   "settings": {
     "DATABASE_URL": "postgres://app@pooler:6432/conveyor",
     "DATABASE_MIGRATE_URL": "postgres://owner@primary/conveyor",
@@ -32,6 +32,10 @@
     { "name": "a port in the query that is out of range", "change": { "DATABASE_URL": "postgres://app@pooler/conveyor?port=65536" }, "accepted": false },
     { "name": "a host address that is a name", "change": { "DATABASE_URL": "postgres://app@pooler/conveyor?hostaddr=pooler" }, "accepted": false },
     { "name": "a statement cache that is not a number", "change": { "DATABASE_URL": "postgres://app@pooler/conveyor?statement-cache-capacity=many" }, "accepted": false },
+    { "name": "a host address with an interface", "change": { "DATABASE_URL": "postgres://app@pooler/conveyor?hostaddr=fe80::1%25eth0" }, "accepted": false },
+    { "name": "a password that is not UTF-8", "change": { "DATABASE_URL": "postgres://app:caf%E9@pooler/conveyor" }, "accepted": false },
+    { "name": "a role without a host, the host in the query", "change": { "DATABASE_URL": "postgres://app@/conveyor?host=pooler" }, "accepted": false },
+    { "name": "a host with a space", "change": { "DATABASE_URL": "postgres://app@pool er/conveyor" }, "accepted": false },
     { "name": "another kind of database", "change": { "DATABASE_URL": "mysql://app@pooler/conveyor" }, "accepted": false },
     { "name": "not a URL", "change": { "DATABASE_URL": "conveyor" }, "accepted": false }
   ]

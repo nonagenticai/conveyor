@@ -8,7 +8,9 @@ rollout, from the settings themselves, and never prints a URL, host, database, r
 only equal / different / yes / no.
 
 The self-test reads crates/api/tests/fixtures/database_settings_cases.json. The server's own test
-(crates/api/tests/database_ownership.rs) reads the same file, so the two answers cannot drift apart.
+(crates/api/tests/database_ownership.rs) reads the same file, so the two agree
+on every case listed there. A URL of another shape may still get another answer from the server,
+whose parsers are sqlx and the Rust `url` crate.
 
 Input on stdin: the JSON of a Kubernetes Secret (`kubectl get secret <name> -o json`). Nothing is
 written and nothing is connected to.
@@ -63,6 +65,25 @@ def number(text: str, limit: int) -> None:
         raise ValueError("not a number in range")
 
 
+def address(text: str) -> None:
+    """An IP address as Rust parses one: without the interface that Python allows after a `%`."""
+    if "%" in text:
+        raise ValueError("an address with an interface")
+    ipaddress.ip_address(text)
+
+
+def check_authority(netloc: str) -> None:
+    """Refuse the hosts that the `url` crate refuses."""
+    host = netloc.rpartition("@")[2]
+    if host.startswith("["):
+        address(host[1:].partition("]")[0])
+    elif re.search(r"[\x00 <>\[\\\]^|]", host):
+        raise ValueError("a character that no host has")
+    elif netloc and not host.partition(":")[0]:
+        # `?host=` does not help: a role or a port without a host is no URL.
+        raise ValueError("a role or a port without a host")
+
+
 def check_parameters(pairs: list[tuple[str, str]]) -> None:
     """Refuse the values that make sqlx refuse the whole URL."""
     for key, value in pairs:
@@ -73,7 +94,7 @@ def check_parameters(pairs: list[tuple[str, str]]) -> None:
         if key == "statement-cache-capacity":
             number(value, 2**64 - 1)
         if key == "hostaddr":
-            ipaddress.ip_address(value)
+            address(value)
 
 
 def identity(url: str) -> dict[str, str | None] | None:
@@ -82,6 +103,9 @@ def identity(url: str) -> dict[str, str | None] | None:
         parts = urlsplit(url.strip())
         if parts.scheme not in ("postgres", "postgresql"):
             return None
+        check_authority(parts.netloc)
+        # Not used, but sqlx refuses a password that does not decode.
+        unquote(parts.password or "", errors="strict")
         # A blank value counts: `?dbname=` replaces the database in the path with nothing.
         pairs = parse_qsl(parts.query, keep_blank_values=True)
         check_parameters(pairs)
@@ -144,7 +168,7 @@ def self_test() -> int:
     defaults = development_defaults()
     shared = json.loads(CASES.read_text(encoding="utf-8"))
     # Everything a report may not repeat: each part of the shared URLs.
-    words = ("app@", "owner", "pooler", "primary", "billing", "conveyor", "://")
+    words = ("app@", "caf", "eth0", "owner", "pooler", "primary", "billing", "conveyor", "://")
     failed = 0
     for case in shared["cases"]:
         settings = {
