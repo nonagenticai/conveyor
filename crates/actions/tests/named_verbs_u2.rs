@@ -1148,3 +1148,57 @@ async fn a_retired_capability_returns_through_a_new_approval() {
     assert_eq!(status, 200, "{published}");
     assert_eq!(output(&published)["status"], "active", "{published}");
 }
+
+/// @verify=CAPST.9
+#[tokio::test]
+async fn an_active_capability_changes_through_a_draft() {
+    let fixture = fixture().await;
+    let (id, version) = draft_capability(&fixture.running, "capst_coverage").await;
+    let first = approve_gate(&fixture.running, "capabilities.publish", &id).await;
+    let (status, published) = publish_with(&fixture.running, &id, version, first).await;
+    assert_eq!(status, 200, "{published}");
+    let version = output(&published)["version"].as_i64().expect("version");
+
+    let (status, refused) = capability_verb(
+        &fixture.running,
+        "capabilities.update",
+        json!({"capability_id": id, "action_patterns": ["cards.*"]}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 422, "{refused}");
+    assert_eq!(
+        refused["errors"][0]["field"], "action_patterns",
+        "{refused}"
+    );
+    assert_eq!(
+        refused["errors"][0]["code"], "publication_required",
+        "{refused}"
+    );
+    assert_eq!(
+        stored(&fixture, "capst_coverage").await,
+        Some(("active".to_owned(), version)),
+        "the refused edit writes nothing"
+    );
+
+    let (status, edited) = capability_verb(
+        &fixture.running,
+        "capabilities.update",
+        json!({"capability_id": id, "status": "draft", "action_patterns": ["cards.*"]}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 200, "{edited}");
+    let version = output(&edited)["version"].as_i64().expect("version");
+    let (status, refused) = publish_with(&fixture.running, &id, version, first).await;
+    assert_eq!(status, 403, "{refused}");
+
+    let second = approve_gate(&fixture.running, "capabilities.publish", &id).await;
+    let (status, published) = publish_with(&fixture.running, &id, version, second).await;
+    assert_eq!(status, 200, "{published}");
+    assert_eq!(
+        output(&published)["action_patterns"],
+        json!(["cards.*"]),
+        "{published}"
+    );
+}

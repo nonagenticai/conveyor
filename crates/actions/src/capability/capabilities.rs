@@ -592,7 +592,8 @@ async fn capabilities_create(
 }
 
 /// Edit a capability; `If-Match` is required and a stale version writes nothing. An edit never
-/// makes a capability `active`; `capabilities.publish` does.
+/// makes a capability `active`; `capabilities.publish` does. While it is active only its parent
+/// and domain change in place; any other field needs `status: draft` and a new publication.
 #[crate::action(
     name = "capabilities.update",
     version = 1,

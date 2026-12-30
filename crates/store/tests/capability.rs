@@ -843,6 +843,124 @@ async fn a_store_create_or_edit_never_sets_active() {
     tx.commit().await.expect("commit");
 }
 
+/// An active row keeps what was approved: each such field changes through a draft. Its place in the
+/// catalogue (parent and domain) stays editable, and a repeated value is no change.
+/// @verify=CAPST.8
+#[tokio::test]
+async fn an_active_capability_keeps_its_approved_fields() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "capst-fields").await;
+    let tenant = tenant(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let parent = capability::create_capability_tx(&mut tx, tenant, &draft("parent"))
+        .await
+        .expect("create the parent");
+    let row = capability::create_capability_tx(
+        &mut tx,
+        tenant,
+        &NewCapability {
+            action_patterns: vec!["cards.create".to_owned()],
+            ..draft("approved_fields")
+        },
+    )
+    .await
+    .expect("create");
+    let active = capability::publish_capability_tx(&mut tx, tenant, row.id, row.version)
+        .await
+        .expect("publish");
+
+    let edits = [
+        (
+            "label",
+            CapabilityPatch {
+                label: Some("Another label".to_owned()),
+                ..CapabilityPatch::default()
+            },
+        ),
+        (
+            "description",
+            CapabilityPatch {
+                description: Some("Another description".to_owned()),
+                ..CapabilityPatch::default()
+            },
+        ),
+        (
+            "meta",
+            CapabilityPatch {
+                meta: Some(json!({"executor_required": false})),
+                ..CapabilityPatch::default()
+            },
+        ),
+        (
+            "action_patterns",
+            CapabilityPatch {
+                action_patterns: Some(vec!["cards.*".to_owned()]),
+                ..CapabilityPatch::default()
+            },
+        ),
+    ];
+    for (field, patch) in &edits {
+        // With no status, and with the status the row already has.
+        for status in [None, Some("active".to_owned())] {
+            let patch = CapabilityPatch {
+                status,
+                ..patch.clone()
+            };
+            let refused =
+                capability::update_capability_tx(&mut tx, tenant, row.id, active.version, &patch)
+                    .await
+                    .map(|record| record.version)
+                    .map_err(|error| error.to_string());
+            assert_eq!(
+                refused,
+                Err(format!(
+                    "{field} of an active capability changes through a draft and a new publication"
+                ))
+            );
+        }
+    }
+
+    // Filing the row elsewhere, with every approved value repeated, is allowed.
+    let filed = capability::update_capability_tx(
+        &mut tx,
+        tenant,
+        row.id,
+        active.version,
+        &CapabilityPatch {
+            label: Some(active.label.clone()),
+            description: Some(active.description.clone()),
+            parent_id: Some(parent.id),
+            domain_id: active.domain_id,
+            status: Some("active".to_owned()),
+            meta: Some(active.meta.clone()),
+            action_patterns: Some(active.action_patterns.clone()),
+        },
+    )
+    .await
+    .expect("a new parent");
+    assert_eq!(
+        (filed.status.as_str(), filed.parent_id),
+        ("active", Some(parent.id))
+    );
+
+    // The same edits in one draft.
+    let edited = capability::update_capability_tx(
+        &mut tx,
+        tenant,
+        row.id,
+        filed.version,
+        &CapabilityPatch {
+            action_patterns: Some(vec!["cards.*".to_owned()]),
+            ..status_patch("draft")
+        },
+    )
+    .await
+    .expect("an edit that returns the row to draft");
+    assert_eq!(edited.status, "draft");
+    assert_eq!(edited.action_patterns, ["cards.*"]);
+    tx.commit().await.expect("commit");
+}
+
 /// One capability by its code; the row must exist.
 async fn by_code(tx: &mut sqlx::PgConnection, tenant: TenantId, code: &str) -> CapabilityRecord {
     capability::get_capability_by_code_tx(tx, tenant, code)
