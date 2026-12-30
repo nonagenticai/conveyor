@@ -122,7 +122,7 @@ object: `grep -rn 'projectV2\|GitHub Project'` over `*.py`/`*.rs` returns nothin
   = exactly one PR `Closes #<n>`; slices are commits; hooks `block-unready-claim.py`
   (`issue/<n>-*` branch creation needs `board.py --contract N` ready), `block-unissued-pr.py`
   (head `issue/<n>-<slug>`, a `Closes` line, the four delivery headings), `block-ungated-pr.py`
-  (`gate-affected.sh` stamp), `block-over-cap-lane.py` (WIP cap 50), `block-unmerged-close.py`
+  (`gate-affected.sh` stamp), `block-over-cap-lane.py` (WIP cap one hundred), `block-unmerged-close.py`
   (unit closure needs a merged PR).
 - **Contracts:** `scripts/ci/issue_contract.py` (issue body: story, Gherkin `@verify`, INVEST,
   per-scenario DoD, `Package:` queue guard, Programme tranche resolution, hierarchy binding) and
