@@ -27,7 +27,9 @@ Name and handle for `CONTRIBUTORS.md` (default: your GitHub handle). Write "no c
 <!-- Unit work: carry the issue's four artefacts below. The required `checks` context runs
 scripts/ci/pr_contract.py over this body and the linked issue; a missing story, scenario, INVEST
 row or unfilled DoD evidence cell fails the PR. Copy them from the issue verbatim. A small fix may
-leave the artefacts empty. -->
+leave the artefacts empty. A PR that closes several issues repeats the four sections for each one, as
+`###` headings under its own `## #<n>: <title>`; every closed issue is checked.
+An urgent fix adds the line `Urgent-fix: <reason>` here and in the issue it closes. -->
 
 ## User story
 <As a …, I want …, so that ….>
@@ -81,7 +83,7 @@ never reads the `Result` cell as a command (#3561). -->
 - [ ] No second PR exists for this issue
 
 ## Resume
-- Branch: `issue/<n>-<slug>`
+- Branch: `<head branch>`
 - HEAD: `<sha>`
 - Next step: <exactly one, if this PR is not merged when the session ends>
 

@@ -560,6 +560,11 @@ jobs:
           python3 scripts/ci/tests/rust_inputs.py
           bash scripts/ci/tests/mcp_gate.sh all
 
+      - name: every issue a PR closes is judged, and only allowed branches target main
+        run: |
+          python3 -I scripts/ci/tests/test_pr_every_issue.py
+          python3 -I scripts/ci/tests/test_pr_route.py
+
       - name: programme structure rules
         run: bash scripts/ci/tests/programme_structure_rules.sh
 
@@ -3115,93 +3120,32 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          # ADR 0044: the hierarchy target / roll-up check reads the PR's own head and base refs
-          # through env (never interpolated into the script: untrusted input).
-          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
-          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
         run: |
           set -euo pipefail
-          work="$RUNNER_TEMP/pr-contract"
-          mkdir -p "$work"
-          # The event payload's body is captured when the event fires and a rerun replays it.
-          # Read the current body instead, so an edited PR satisfies the contract on a rerun
-          # without a code push (#1434). The digest makes the run self-describing: a verdict on
-          # one body cannot be mistaken for a verdict on another (#1675).
-          gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body > "$work/pr.md"
-          body_sha=$(sha256sum "$work/pr.md" | cut -c1-12)
-          echo "pr-contract: live body ${body_sha} ($(wc -c < "$work/pr.md") bytes) from PR #${PR_NUMBER}"
-          # The contract is the unit issue named by the PR's closing reference. A small fix
-          # names none and is not applicable: the template allows that, and the parser says so.
-          issue=$(sed -nE 's/.*[Cc]loses[[:space:]]+#([0-9]+).*/\1/p' "$work/pr.md" | head -1 || true)
-          # The files this PR adds or modifies (#2054): a scenario's tagged test must be one of
-          # them unless the body cites a successful recorded run. Without this list the gate
-          # cannot tell this change's evidence from an unrelated tag elsewhere in the tree — it
-          # certified two DoD rows on PR #2050 that way. Fetched before the Closes check so a
-          # docs-only PR naming no issue is still refused `docs_only_pr` (owner directive
-          # 2026-12-28; the local hook `.claude/hooks/block-docs-only-pr.py` refuses it first).
-          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/files" --jq '.[].filename' \
-            > "$work/changed.txt"
-          if [ -z "$issue" ]; then
-            set +e
-            out=$(python3 scripts/ci/pr_contract.py \
-              --pr-body "$work/pr.md" \
-              --issue-body "$work/pr.md" \
-              --tree "$GITHUB_WORKSPACE" \
-              --changed-files "$work/changed.txt" \
-              --head-ref "$PR_HEAD_REF" 2>&1)
-            rc=$?
-            set -e
-            printf '%s\n' "$out"
-            if [ "$rc" -ne 0 ]; then
-              {
-                echo "### pr-contract: a docs-only PR is refused (docs_only_pr)"
-                echo ""
-                echo '```'
-                printf '%s\n' "$out"
-                echo '```'
-              } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
-              msg=$(printf '%s' "$out" | tr '\n' ' ' | cut -c1-900)
-              msg=${msg//'%'/%25}
-              echo "::error title=pr-contract::${msg}"
-              exit "$rc"
-            fi
-            echo "no Closes #N in the PR body: the PR contract covers unit work; not applicable"
-            exit 0
-          fi
-          gh api "repos/${REPO}/issues/${issue}" --jq .body > "$work/issue.md"
-          gh api "repos/${REPO}/issues/${issue}" --jq '[.labels[].name]' > "$work/issue-labels.json"
-          created=$(gh api "repos/${REPO}/issues/${issue}" --jq .created_at | cut -c1-10)
-          # Every commit the PR carries, so a DoD row that recorded its evidence at an earlier
-          # commit stays valid after a later push that did not change the tested code. The old
-          # head-only rule was the largest recurring red (measured 2026-12-07: 3 of 10 open PRs).
-          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" --jq '.[].sha' \
-            > "$work/commits.txt"
+          # The event payload's body is captured when the event fires and a rerun replays it, so
+          # the live pull request is read instead (#1434), and its body digest is printed: a
+          # verdict on one body cannot be mistaken for a verdict on another (#1675).
+          # Every issue a merge would close, every changed file and every commit, read once
+          # (owner decision 2026-12-30: CI reads every issue a PR closes). A fact GitHub does not
+          # give, or gives in part, stops the job here; it is never read as "none".
+          python3 scripts/ci/pr_facts.py --repo "$REPO" --pr "$PR_NUMBER" --out "$RUNNER_TEMP/pr-facts.json"
           # The tree is the PR's checked-out code: every @verify id must bind a test this PR
           # changes, and every DoD row must name the command, a passing result and a SHA this PR
-          # carries.
+          # carries (any of its commits, not only the head).
           # #3561: keep the checker's output and its exit code, print it, and on a failure put
           # the gap list where the author looks — the job summary and an `::error::` annotation —
           # without swallowing the non-zero exit.
           set +e
           out=$(python3 scripts/ci/pr_contract.py \
-            --pr-body "$work/pr.md" \
-            --issue-body "$work/issue.md" \
-            --issue-number "$issue" \
-            --issue-created "$created" \
-            --issue-labels "$work/issue-labels.json" \
+            --facts "$RUNNER_TEMP/pr-facts.json" \
             --tree "$GITHUB_WORKSPACE" \
-            --changed-files "$work/changed.txt" \
-            --head-sha "${{ github.event.pull_request.head.sha }}" \
-            --commit-shas "$work/commits.txt" \
-            --head-ref "$PR_HEAD_REF" \
-            --base-ref "$PR_BASE_REF" \
             --record docs/design/data 2>&1)
           rc=$?
           set -e
           printf '%s\n' "$out"
           if [ "$rc" -ne 0 ]; then
             {
-              echo "### pr-contract: the PR body does not carry the issue's contract"
+              echo "### pr-contract: the PR does not carry the contract of every issue it closes"
               echo ""
               echo '```'
               printf '%s\n' "$out"
@@ -3213,20 +3157,14 @@ jobs:
             exit "$rc"
           fi
       # #4588: a PR opened through an MCP tool never meets the local Bash hooks. This reads the
-      # rules only they carried: a draft, and a body that names no unit issue.
+      # rules only they carried (a draft, a PR that closes no unit issue), and it is the one place
+      # that decides which head branch may target main. No facts file means no pass.
       - name: the PR meets the rules a local hook would have read
         if: ${{ !cancelled() && steps.in_flight.outputs.redundant != 'true' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          gh api "repos/${REPO}/pulls/${PR_NUMBER}" > "$RUNNER_TEMP/pr.json"
-          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" --jq '.[]' \
-            | jq -s . > "$RUNNER_TEMP/pr-commits.json"
-          python3 scripts/ci/pr_admission.py \
-            --pr "$RUNNER_TEMP/pr.json" --commits "$RUNNER_TEMP/pr-commits.json"
+          python3 scripts/ci/pr_admission.py --facts "$RUNNER_TEMP/pr-facts.json" \
+            | tee -a "${GITHUB_STEP_SUMMARY:-/dev/null}"
 
   # The REQUIRED context (classic protection on main; ruleset 27178695 adds the queue). It runs
   # no tests of its own: its job is to name the verdict for the fast gate, the archive build,

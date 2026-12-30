@@ -45,35 +45,50 @@ def gh_untouched():
     return not (SB / "gh-called").exists()
 
 
+BASE = {"draft": False, "body": "Closes #12", "user": {"login": "someone", "type": "User"},
+        "base": {"ref": "main"}, "head": {"ref": "wp/A-11111111-x", "sha": SHA, "repo": {"full_name": REPO}}}
+COMMITS = [{"sha": SHA, "commit": {"message": "#12 add: x"}}]
+
+
+def pr_facts(name, pr=None, closes=(12,), rows=COMMITS, permission=None):
+    """The file pr_facts.py writes. Which branch may target main is test_pr_route.py's subject."""
+    pull = {**BASE, **(pr or {})}
+    return dump(name, {"schema": "pr-facts/v1", "repo": REPO, "pull_request": pull, "commits": rows,
+                       "closing_issues": [{"number": n, "created_at": "2026-12-20T00:00:00Z", "body": ""} for n in closes],
+                       "changed_files": [], "closing_elsewhere": [], "branch_created_at": None,
+                       "author_permission": permission})
+
+
+def head(ref, repo=REPO):
+    return {"ref": ref, "sha": SHA, "repo": {"full_name": repo}}
+
+
 def scenario_1():
-    base = {"draft": False, "body": "Closes #12", "head": {"ref": "issue/12-x", "sha": SHA}}
-    commits = [{"sha": SHA, "commit": {"message": "#12 add: x"}}]
+    def admit(pr=None, **over):
+        return run(PY, "scripts/ci/pr_admission.py", "--facts", pr_facts("facts.json", pr, **over), env=no_gh_env)
 
-    def admit(pr=None, rows=commits):
-        return run(PY, "scripts/ci/pr_admission.py", "--pr", dump("pr.json", {**base, **(pr or {})}),
-                   "--commits", dump("commits.json", rows), env=no_gh_env)
-
+    small = {"body": "a typo", "head": head("fix/typo", "someone/conveyor")}
     code, out = admit()
     check("a ready PR that closes its unit is admitted", code == 0 and "::error" not in out, out)
     code, out = admit({"draft": True})
     check("a draft is refused", code == 1 and "draft_pr" in out, out)
-    code, out = admit({"body": "a change"})
+    code, out = admit({"body": "a change"}, closes=())
     check("a PR that names no unit issue is refused", code == 1 and "unit_reference_missing" in out, out)
-    code, out = admit({"body": "a typo", "head": {"ref": "fix/typo", "sha": SHA}})
-    check("a small fix from fix/<slug> needs no unit issue and says so (CONTRIBUTING.md)",
+    code, out = admit(small, closes=(), permission="read")
+    check("a small fix from a contributor's fix/<slug> needs no unit issue and says so (CONTRIBUTING.md)",
           code == 0 and "::notice" in out and "small fix" in out and "::error" not in out, out)
     check("CONTRIBUTING.md still documents that route",
           "Branch from `main` as `fix/<short-slug>`" in (ROOT / "CONTRIBUTING.md").read_text(), "route gone")
-    code, out = admit({"draft": True, "body": "a typo", "head": {"ref": "fix/typo", "sha": SHA}})
+    code, out = admit({"draft": True, **small}, closes=(), permission="read")
     check("a draft from fix/<slug> is still refused", code == 1 and "draft_pr" in out, out)
-    code, out = admit({"body": "a typo", "head": {"ref": "prefix/typo", "sha": SHA}})
+    code, out = admit({"body": "a typo", "head": head("prefix/typo", "someone/conveyor")}, closes=())
     check("another head name is not a small fix", code == 1 and "unit_reference_missing" in out, out)
-    for head in ("automation/issue-registry-1", "dependabot/cargo/x"):
-        code, out = admit({"body": "refresh", "head": {"ref": head, "sha": SHA}})
-        check(f"{head.split('/')[0]} heads are exempt", code == 0, out)
-    for head, marker in (("project/PLATFORM", "Rolls-up: project PLATFORM"), ("tranche/0-x", "Rolls-up: tranche 0")):
-        code, out = admit({"body": marker, "head": {"ref": head, "sha": SHA}})
-        check(f"a {head.split('/')[0]} roll-up is exempt", code == 0, out)
+    for ref, bot in (("automation/issue-registry-1", "nonagenticai-ci-bot[bot]"), ("dependabot/cargo/x", "dependabot[bot]")):
+        code, out = admit({"body": "refresh", "head": head(ref), "user": {"login": bot, "type": "Bot"}}, closes=())
+        check(f"{ref.split('/')[0]} heads are exempt", code == 0, out)
+    for ref, marker in (("project/PLATFORM", "Rolls-up: project PLATFORM"), ("tranche/0-x", "Rolls-up: tranche 0")):
+        code, out = admit({"body": marker, "head": head(ref)}, closes=())
+        check(f"a {ref.split('/')[0]} roll-up is exempt", code == 0, out)
     code, out = admit(rows=[{"sha": SHA, "commit": {"message": "wip%0A\r::error::x"}}])
     check("an unfinished subject is a notice and cannot inject a workflow command",
           code == 0 and "unfinished commit subject" in out and "\n::error" not in out, out)
@@ -83,7 +98,7 @@ def scenario_1():
 
 
 def admission_step():
-    """Run the workflow's own step with a `gh` stub: its exit code must be the admission verdict."""
+    """Run the workflow's own step on a facts file: its exit code must be the admission verdict."""
     workflow = (ROOT / ".github/workflows/ci-public.yml").read_text()
     job = re.split(r"\n  [\w-]+:\n", workflow.split("\n  pr-contract:\n", 1)[1])[0]
     found = [step for step in re.split(r"\n(?=      - )", job) if "scripts/ci/pr_admission.py" in step]
@@ -101,29 +116,21 @@ def admission_step():
             break
         lines.append(line[10:])
     script = "\n".join(lines)
-    stub = SB / "step-gh"
-    stub.mkdir()
-    (stub / "gh").write_text(f"""#!/usr/bin/env bash
-case "$*" in
-  *commits*) cat "{SB}/step-commit.json" ;;
-  *) cat "{SB}/step-pr.json" ;;
-esac
-""")
-    (stub / "gh").chmod(0o755)
-    dump("step-commit.json", {"sha": SHA, "commit": {"message": "#12 add: x"}})
-    env = {**os.environ, "PATH": f"{stub}:{os.environ['PATH']}", "RUNNER_TEMP": str(SB),
-           "REPO": REPO, "PR_NUMBER": "50"}
+    env = {**no_gh_env, "RUNNER_TEMP": str(SB)}
 
     def step(text, draft):
-        dump("step-pr.json", {"draft": draft, "body": "Closes #12", "head": {"ref": "issue/12-x", "sha": SHA}})
+        pr_facts("pr-facts.json", {"draft": draft})
         return run("bash", "-c", text, env=env)
 
     code, out = step(script, False)
     check("the step passes a ready PR", code == 0 and "pr-admission: admitted" in out, out)
     code, out = step(script, True)
     check("the step fails on a draft", code == 1 and "draft_pr" in out, out)
+    (SB / "pr-facts.json").unlink()
+    code, out = run("bash", "-c", script, env=env)
+    check("the step fails when the facts were never read", code != 0, out)
     call = "python3 scripts/ci/pr_admission.py"
-    mutant = script.replace(call, f"true || {call}")
+    mutant = script.replace("set -euo pipefail", "").replace(call, f"true || {call}")
     code, out = step(mutant, True)
     check("mutation control: a short-circuited call lets the draft through, so the case above can fail",
           mutant != script and code == 0, out)

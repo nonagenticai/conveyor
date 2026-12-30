@@ -8,7 +8,8 @@ Objects are GitHub's own, unchanged, so MCP tool output can be pasted in:
    "issue": <issue>,                      github_issues_get
    "open_units": [<issue>, ...],          github_issues_list (open, label `unit`), every page
    "open_units_complete": true,           set only after the last page was read
-   "issues": {"<n>": <issue>},            each blocker, and each issue an open PR closes
+   "issues": {"<n>": <issue>},            each blocker, each further issue the PR closes, and
+                                          each issue an open PR closes
    "pull_request": <pull request>,        github_pulls_get
    "changed_files": ["path", ...],        as many as `pull_request.changed_files` counts
    "commits": ["<sha>", ...],             as many as `pull_request.commits` counts
@@ -83,7 +84,7 @@ class Bundle:
             raise MissingFact(f"`{key}` must be a list of objects")
         return rows
 
-    def _issue_path(self, number: int) -> tuple[str, ...]:
+    def issue_path(self, number: int) -> tuple[str, ...]:
         """Where issue `number` lives: the unit itself under `issue`, any other under `issues`."""
         unit = self.data.get("issue")
         if isinstance(unit, dict) and unit.get("number") == number:
@@ -91,17 +92,21 @@ class Bundle:
         return ("issues", str(number))
 
     def issue_state(self, number: int) -> str:
-        return self.need(*self._issue_path(number), "state").lower()
+        return self.need(*self.issue_path(number), "state").lower()
 
     def issue_labels(self, number: int) -> list[str]:
-        return label_names(self.need(*self._issue_path(number), "labels", kind=list))
+        return label_names(self.need(*self.issue_path(number), "labels", kind=list))
 
     def issue(self, number: int | None = None) -> dict:
-        """The unit issue in the shape `board.py` reads."""
-        found = self.need("issue", "number", kind=int)
-        if number is not None and found != number:
-            raise MissingFact(f"the bundle carries issue #{found}, not #{number}")
-        return self.board_row(self.need("issue", kind=dict), "issue")
+        """The unit issue, or issue `number`, in the shape `board.py` reads."""
+        path = ("issue",) if number is None else self.issue_path(number)
+        unit = self.need("issue", "number", kind=int)
+        if path[0] == "issues" and str(number) not in (self.data.get("issues") or {}):
+            raise MissingFact(f"the bundle carries issue #{unit}, not #{number}")
+        row = self.need(*path, kind=dict)
+        if number is not None and row.get("number") != number:
+            raise MissingFact(f"`{'.'.join(path)}` is issue #{row.get('number')}, not #{number}")
+        return self.board_row(row, ".".join(path))
 
     def board_row(self, row: dict, where: str) -> dict:
         created = row.get("created_at") or row.get("createdAt")
