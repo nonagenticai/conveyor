@@ -6,8 +6,8 @@
 The project is a blog article (B-023, series origins, slug visual-management-visible-without-
 asking) registered as a project by the owner decision DEC-PROBES of 2026-12-27: tranche 0,
 capability C-10 Marketing, requirement RQ-13, nine declared outputs and two work packages on the
-A3 plan. This audit proves the registration and the plan acceptance of its two work packages on
-the repository state, and proves each rule on a negative fixture that must be refused.
+A3 plan. This audit proves the registration, the evidence its two work packages name and that
+their status claims no more than the design-pack snapshot, on the repository state, and proves each rule on a negative fixture that must be refused.
 
     python3 scripts/ci/tests/test_audit_blog_b023.py
     python3 scripts/ci/tests/test_audit_blog_b023.py RegistrationTests.test_b023_is_registered_as_a_c10_tranche_0_project
@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import importlib.util
 import json
 import tomllib
 import unittest
@@ -130,9 +131,19 @@ def registration_problems(plan: dict, trace: dict) -> list[str]:
     return problems
 
 
+def load_plan_acceptance():
+    """scripts/ci/plan_acceptance.py: does the design-pack snapshot support the plan's acceptances?"""
+    spec = importlib.util.spec_from_file_location(
+        "plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def plan_acceptance_problems(plan: dict, manifest: dict, receipt: dict, root: Path) -> list[str]:
-    """Every problem in the acceptance of the two work packages (plan, manifest, receipt)."""
-    problems: list[str] = []
+    """Every problem in the evidence and status of the two work packages (plan, manifest, receipt)."""
+    problems: list[str] = load_plan_acceptance().acceptance_problems(plan, root, {KEY})
     declared = [str(row.get("id") or "") for row in manifest.get("scenario") or []]
     if declared != [SCENARIO]:
         problems.append(f"the manifest declares scenarios {declared!r}, expected [{SCENARIO!r}]")
@@ -156,9 +167,6 @@ def plan_acceptance_problems(plan: dict, manifest: dict, receipt: dict, root: Pa
     for wp_id, output in WORK_PACKAGES.items():
         node = nodes.get(wp_id)
         if not node:
-            continue
-        if str(node.get("status") or "") != "accepted":
-            problems.append(f"work package {wp_id} status is {node.get('status')!r}, expected accepted")
             continue
         acceptance = node.get("acceptance")
         if not isinstance(acceptance, list) or not acceptance or not all(
@@ -319,8 +327,8 @@ class RegistrationTests(unittest.TestCase):
 
 
 class PlanAcceptanceTests(unittest.TestCase):
-    def test_work_packages_accepted_with_behavioural_evidence(self) -> None:
-        """The A3 plan records both BLOG-B-023 work packages accepted with their proof."""
+    def test_work_packages_carry_their_evidence_and_true_status(self) -> None:
+        """Both BLOG-B-023 work packages name their proof and claim no more than the snapshot."""
         plan = json.loads(PLAN.read_text(encoding="utf-8"))
         manifest = load_manifest()
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))

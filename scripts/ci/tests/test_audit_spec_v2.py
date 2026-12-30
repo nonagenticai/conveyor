@@ -379,7 +379,14 @@ class DeclaredGateTests(unittest.TestCase):
             self.assertEqual(node.get("outputs"), [expected["output"]], wp_id)
             self.assertEqual(node.get("requirements"), [expected["requirement"]], wp_id)
             self.assertEqual(node.get("scenarios"), [], wp_id)
-            self.assertIn(node.get("status"), ("open", "accepted"), wp_id)
+
+
+class PlanAcceptanceTests(unittest.TestCase):
+    def test_plan_claims_no_acceptance_the_snapshot_does_not_support(self) -> None:
+        """An accepted SPEC-V2 plan node needs an accepted row in the design-pack snapshot."""
+        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        rule = load_by_path("plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py")
+        self.assertEqual(rule.acceptance_problems(plan, ROOT, {"SPEC-V2"}), [])
 
 
 class OutputProvenanceTests(unittest.TestCase):

@@ -7,11 +7,13 @@ Run through the harness:
     bash scripts/ci/tests/remed_work_packages.sh all
 
 Each scenario prints `ok: REMED.n` on success and `FAIL: REMED.n` with its gaps on failure.
-Offline: reads the committed A3 plan only; no network, no clock, no database.
+Offline: reads the committed A3 plan and, for a node marked accepted, the design-pack snapshot;
+no network, no clock, no database.
 """
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import sys
 import uuid
@@ -37,6 +39,16 @@ SCENARIOS = {
 def ok(condition: bool, message: str, gaps: list[str]) -> None:
     if not condition:
         gaps.append(message)
+
+
+def load_plan_acceptance():
+    """scripts/ci/plan_acceptance.py: does the design-pack snapshot support the plan's acceptances?"""
+    spec = importlib.util.spec_from_file_location(
+        "plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def scenario(verify_id: str, plan: dict) -> list[str]:
@@ -75,6 +87,7 @@ def scenario(verify_id: str, plan: dict) -> list[str]:
            f"node {wp_id} lacks the RQ-01 requirement trace", gaps)
         ok(node.get("status") in ("open", "accepted"),
            f"node {wp_id} status is {node.get('status')!r}, expected open or accepted", gaps)
+        gaps.extend(load_plan_acceptance().acceptance_problems({"wbs_nodes": [node]}, ROOT))
     ok(wp_id in ((remed or {}).get("wbs") or {}).get("work_packages", []),
        f"REMED wbs.work_packages omits {wp_id}", gaps)
 
