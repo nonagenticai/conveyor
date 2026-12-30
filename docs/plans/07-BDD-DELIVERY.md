@@ -141,9 +141,9 @@ a second baseline.
    every scenario key and a run/step of the card, and a step must carry the key it is cited for;
    a waiver is recorded, never an edit. Automatic derivation records `executed` evidence only
    when a registered scenario executor's own runner attempt proves every scenario
-   (`media.run_gherkin`, `verify.command`); a bound `internal_agent` step's recorded scenario
-   keys are admitted in the automatic path as `asserted` evidence (owner amendment 2026-12-15,
-   conveyor#2691), with the `card_done` gate approval still the independent check.
+   (`media.run_gherkin`, `verify.command`); an agent step that only states that a scenario
+   passed is never evidence (owner ruling 2026-12-30, conveyor#4591, replacing the amendment of
+   2026-12-15, conveyor#2691), and the `card_done` gate approval is still the independent check.
 7. **Gate order** — DoR at run start → work → DoD at done; domain validator, typed 422, DB CHECK.
 8. **Issue contract** — the buildout's instance: one `## User story`, Gherkin per part with a
    `Verify:`, six INVEST rows with evidence, one DoD row per scenario.

@@ -1560,7 +1560,8 @@ async fn a_lone_agent_step_without_the_scenario_key_is_refused() {
 }
 
 /// A step that ran something else and only declares the scenario key is not evidence, whether the
-/// request cites the step or its run. A workflow's control-flow nodes are such steps too.
+/// request cites the step or its run. A workflow's control-flow and gate nodes are such steps
+/// too, and so is a process gate, which records an empty action.
 // @verify=RUNEXEC.5
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unrelated_action_step_that_declares_the_scenario_is_refused() {
@@ -1576,7 +1577,7 @@ async fn an_unrelated_action_step_that_declares_the_scenario_is_refused() {
         .expect("a ready work package starts");
     assert_eq!(run.status, 201, "{}", run.body);
     let run_id = text(output(&run.body), "id");
-    for action in ["cards.get", "condition", "loop"] {
+    for action in ["cards.get", "condition", "loop", "gate", ""] {
         let unrelated = support::work_package::record_step(
             &pg,
             &seeded,
@@ -1609,6 +1610,93 @@ async fn an_unrelated_action_step_that_declares_the_scenario_is_refused() {
         }
     }
     assert_eq!(card_done_gates(&pg, &seeded, &card).await, 0);
+}
+
+/// The step's own keys must carry the scenario key. A step that executed another scenario and a
+/// step recorded only under the `@verify` id prove nothing, although the run's plan, which the
+/// caller declares in `runs.create`, lists the scenario. A malformed id cites nothing.
+// @verify=RUNEXEC.9
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn only_a_step_that_carries_the_scenario_key_is_evidence() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("a ready spec is stored");
+    let run = create_run(&pg, &seeded, &card)
+        .await
+        .expect("a ready work package starts");
+    assert_eq!(run.status, 201, "{}", run.body);
+    let run_id = text(output(&run.body), "id");
+    let other = record_executed_step(&pg, &seeded, &card, &run_id, "the-second-part").await;
+    let step = record_executed_step(&pg, &seeded, &card, &run_id, "the-first-part").await;
+    let set_keys = async |keys: &[&str]| {
+        let keys: Vec<String> = keys.iter().map(|key| (*key).to_owned()).collect();
+        sqlx::query("UPDATE run_step SET scenario_keys = $3 WHERE tenant_id = $1 AND id = $2")
+            .bind(seeded.tenant_id)
+            .bind(Uuid::parse_str(&step).expect("the step id"))
+            .bind(keys)
+            .execute(&pg.super_pool)
+            .await
+            .expect("rewrite the step's keys");
+    };
+
+    // The step ran the first part, but its row names only the `@verify` id.
+    set_keys(&["V1"]).await;
+    for scenario in ["the-first-part", "V1"] {
+        for (cited, code) in [
+            (
+                json!({"scenario": scenario, "step_id": step}),
+                "gate_evidence_not_live",
+            ),
+            (
+                json!({"scenario": scenario, "step_id": other}),
+                "gate_evidence_not_live",
+            ),
+            (
+                json!({"scenario": scenario, "run_id": run_id}),
+                "gate_evidence_run_not_executed",
+            ),
+        ] {
+            let refused = request_scenario_gate(&pg, &seeded, &card, json!([cited]))
+                .await
+                .expect_err("no step carries the scenario key");
+            assert_eq!(refused.status, 422, "{cited}: {}", refused.detail);
+            assert_eq!(refused.code, code, "{cited}: {}", refused.detail);
+        }
+    }
+    let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect_err("the derivation needs the key as well");
+    assert_eq!(refused.code, "work_package_evidence_unmet");
+
+    // An id that is not a UUID names no row.
+    for id in [json!(7), json!("7"), json!("run-1")] {
+        for field in ["run_id", "step_id"] {
+            let mut cited = json!({"scenario": "the-first-part"});
+            cited[field] = id.clone();
+            let refused = request_scenario_gate(&pg, &seeded, &card, json!([cited]))
+                .await
+                .expect_err("a malformed id is refused");
+            assert!(
+                (400..500).contains(&refused.status),
+                "{field} {id}: {} {}",
+                refused.status,
+                refused.detail
+            );
+        }
+    }
+    assert_eq!(card_done_gates(&pg, &seeded, &card).await, 0);
+
+    // With the key on the step, the request may name the scenario by its `@verify` id.
+    set_keys(&["the-first-part"]).await;
+    let cited = json!([{"scenario": "V1", "step_id": step}]);
+    let requested = request_scenario_gate(&pg, &seeded, &card, cited)
+        .await
+        .expect("the step carries the key and executed the scenario");
+    assert_eq!(requested.status, 200, "{}", requested.body);
 }
 
 /// Per-scenario evidence is anchored to a card: a run-scoped request without `card_id` is a
@@ -1856,7 +1944,7 @@ async fn a_work_package_duplicate_is_not_born_in_a_done_lane() {
     assert_eq!(output(&copied.body)["list_id"], active);
 }
 
-// ── #2605: a bound agent step records its declared scenario key and closes the package ─────
+// ── #2605: a bound agent step records its declared scenario key, which is not proof ─────
 
 /// The feature the agent-evidence test authors: one scenario named `P1.1`, whose stable key is
 /// the name slug `p1-1` (the key a run plan and a step record).
@@ -2095,11 +2183,13 @@ async fn approval_evidence_and_source(
     .expect("the approval's derived evidence and source")
 }
 
-/// @verify=AG5.3 — a declared scenario key lands on the succeeded agent step and closes the
-/// work package through the explicit-citation path.
-/// @verify=AG6.3 — the existing explicit-citation path still passes (conveyor#2691).
+/// An agent step that only states that a scenario passed never counts as proof, whether the
+/// request cites the step, cites its run or names no evidence (owner ruling 2026-12-30). It
+/// replaces the 2026-12-15 amendment that AG5.3, AG6.1 and AG6.3 asserted (conveyor#2691). The
+/// declared key still lands on the succeeded step, and an executed step still closes the card.
+// @verify=RUNEXEC.7
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn agent_step_scenario_key_closes_package() {
+async fn an_agent_step_that_only_states_the_scenario_passed_is_refused() {
     let (pg, seeded) = fixture().await;
     let router = agent_router().await;
     support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
@@ -2118,7 +2208,6 @@ async fn agent_step_scenario_key_closes_package() {
         .await
         .expect("run.execute");
 
-    let card_id = Uuid::parse_str(&card).expect("the card id");
     let (status, run_plan, step_id, keys): (String, Vec<String>, Uuid, Vec<String>) = {
         let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
             .await
@@ -2149,143 +2238,103 @@ async fn agent_step_scenario_key_closes_package() {
         "the step records the scenario key its run declared"
     );
 
-    // The automatic evidence read keeps the step: it is a succeeded step of a succeeded run at
-    // the card's current spec version carrying a non-empty scenario_keys.
-    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
-        .await
-        .expect("scope");
-    let steps = conveyor_store::work_package_spec::succeeded_steps_for_card_tx(
-        &mut tx,
-        seeded.tenant,
-        card_id,
-    )
-    .await
-    .expect("the automatic evidence steps");
-    tx.commit().await.expect("commit");
-    assert_eq!(
-        steps.len(),
-        1,
-        "the agent step is the package's evidence: {steps:?}"
-    );
-    assert_eq!(steps[0].step_id, step_id);
-    assert_eq!(steps[0].scenario_keys, vec!["p1-1".to_owned()]);
+    for (cited, code) in [
+        (
+            json!([{"scenario": "p1-1", "step_id": step_id.to_string()}]),
+            "gate_evidence_step_not_executed",
+        ),
+        (
+            json!([{"scenario": "p1-1", "run_id": run.to_string()}]),
+            "gate_evidence_run_not_executed",
+        ),
+        (json!([]), "work_package_evidence_unmet"),
+    ] {
+        let refused = request_scenario_gate(&pg, &seeded, &card, cited)
+            .await
+            .expect_err("an agent step's statement is not proof");
+        assert_eq!(refused.status, 422, "{code}: {}", refused.detail);
+        assert_eq!(refused.code, code, "{}", refused.detail);
+        assert!(
+            refused
+                .detail
+                .contains("an agent step only states that the scenario passed"),
+            "{code}: the refusal says why an agent step does not count: {}",
+            refused.detail
+        );
+    }
+    assert_eq!(card_done_gates(&pg, &seeded, &card).await, 0);
 
-    // The product evidence writer resolves the citation through the same ownership predicate
-    // (`evidence_on_card_tx`), and the card closes through the approved card_done gate.
-    let requested = request_scenario_gate(
-        &pg,
-        &seeded,
-        &card,
-        json!([{"scenario": "p1-1", "step_id": step_id.to_string()}]),
-    )
-    .await
-    .expect("the product writer accepts the agent step as scenario evidence");
+    // The same card closes once a scenario executor has run the scenario, and the derived
+    // evidence names that step, not the agent's.
+    let executed = record_executed_step(&pg, &seeded, &card, &run.to_string(), "p1-1").await;
+    let requested = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect("the executed step is the package's evidence");
     assert_eq!(requested.status, 200, "{}", requested.body);
     let gate = text(output(&requested.body), "id");
+    let (evidence, source) = approval_evidence_and_source(&pg, &seeded, &gate).await;
+    assert_eq!(
+        evidence,
+        Some(json!([{"scenario": "p1-1", "step_id": executed}]))
+    );
+    assert_eq!(source.as_deref(), Some("executed"));
     approve(&pg, &seeded, &gate).await;
-    let spec = get_spec(&pg, &seeded, &card).await.expect("read the spec");
-    assert_eq!(spec.status, 200, "{}", spec.body);
-    let verified = dod_verified(&spec.body);
-    assert_eq!(verified.get("p1-1"), Some(&true), "{spec:?}");
     let moved = move_to_done(&pg, &seeded, &card, version, &done)
         .await
-        .expect("the agent step's declared key closes the work package");
+        .expect("an executed step closes the work package");
     assert_eq!(moved.status, 200, "{}", moved.body);
     assert_eq!(output(&moved.body)["list_id"], done);
 }
 
-/// @verify=AG6.1 — a bound agent step satisfies the automatic card_done evidence path.
-///
-/// SPEC_V2 §5.8 owner amendment 2026-12-15 (conveyor#2691): the automatic derivation admits a
-/// succeeded bound `internal_agent` step's recorded scenario key and classifies the evidence
-/// `asserted`, never `executed`, so the declaration is visible to the override metric.
+/// An approval given under the 2026-12-15 amendment stands: a stored gate that cites an agent
+/// step as `asserted` evidence is not re-judged and still closes its card.
+// @verify=RUNEXEC.8
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn agent_step_scenario_key_automatic_path() {
+async fn an_already_approved_gate_citing_an_agent_step_still_closes() {
     let (pg, seeded) = fixture().await;
-    let router = agent_router().await;
-    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     seed_delivery_card_type(&pg, &seeded).await;
     let (board, active, done) = board_and_lanes(&pg, &seeded).await;
     let (card, version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
-    put_agent_spec(&pg, &seeded, &card)
+    put_spec(&pg, &seeded, &card, ready_dor())
         .await
-        .expect("the work-package spec is stored");
-    let (capability, agent) = seed_evidence_agent(&pg, &seeded).await;
-    let (job, release) = seed_evidence_job(&pg, &seeded).await;
-    let binding = bind_evidence_agent(&pg, &seeded, job, release, agent, capability).await;
-    let run = start_scenario_agent_run(&pg, &seeded, &card, binding, Some(&["p1-1"])).await;
-
-    conveyor_actions::executor::execute_run(&pg.runtime, seeded.tenant, APP_KEY, run)
+        .expect("a ready spec is stored");
+    let run = create_run(&pg, &seeded, &card)
         .await
-        .expect("run.execute");
-
-    let (status, step_id, keys): (String, Uuid, Vec<String>) = {
-        let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
-            .await
-            .expect("scope");
-        let row: (String, Uuid, Vec<String>) = sqlx::query_as(
-            "SELECT r.status, s.id, s.scenario_keys
-               FROM run r
-               JOIN run_step s ON s.tenant_id = r.tenant_id AND s.run_id = r.id
-              WHERE r.tenant_id = $1 AND r.id = $2 AND s.position = 1 AND s.attempt = 1",
+        .expect("a ready work package starts");
+    assert_eq!(run.status, 201, "{}", run.body);
+    let run_id = text(output(&run.body), "id");
+    let mut evidence = Vec::new();
+    for key in ["the-first-part", "the-second-part"] {
+        let step = support::work_package::record_step(
+            &pg,
+            &seeded,
+            &run_id,
+            key,
+            "agent.run",
+            json!({"ok": true}),
         )
-        .bind(seeded.tenant.as_uuid())
-        .bind(run)
-        .fetch_one(&mut *tx)
-        .await
-        .expect("the finished run and its step");
-        tx.commit().await.expect("commit");
-        row
-    };
-    assert_eq!(status, "succeeded", "the bound agent run succeeds");
-    assert_eq!(
-        keys,
-        vec!["p1-1".to_owned()],
-        "the bound agent step records its declared scenario key"
-    );
+        .await;
+        evidence.push(json!({"scenario": key, "step_id": step.to_string()}));
+    }
+    approve_gate(
+        &pg,
+        &seeded,
+        &card,
+        json!({"evidence": evidence, "evidence_source": "asserted"}),
+    )
+    .await;
 
-    // No scenario_evidence citation: the automatic derivation is the only evidence source.
-    let requested = request_scenario_gate(&pg, &seeded, &card, json!([]))
-        .await
-        .expect("the automatic path admits the bound agent step's recorded key");
-    assert_eq!(requested.status, 200, "{}", requested.body);
-    let gate = text(output(&requested.body), "id");
-    let (evidence, source) = approval_evidence_and_source(&pg, &seeded, &gate).await;
-    let rows = evidence
-        .expect("the derived evidence is on the approval")
-        .as_array()
-        .cloned()
-        .expect("evidence is an array");
-    assert_eq!(rows.len(), 1, "{rows:?}");
-    assert_eq!(rows[0]["scenario"], json!("p1-1"));
-    assert_eq!(rows[0]["step_id"], json!(step_id.to_string()));
-    assert_eq!(
-        source.as_deref(),
-        Some("asserted"),
-        "a bound agent step's recorded key is asserted evidence, not executed"
-    );
-
-    // The DoD projection states the source, and the approved gate still lets the card move.
-    approve(&pg, &seeded, &gate).await;
     let spec = get_spec(&pg, &seeded, &card).await.expect("read the spec");
-    assert_eq!(spec.status, 200, "{}", spec.body);
-    assert_eq!(
-        output(&spec.body)["evidence_source"],
-        json!("asserted"),
-        "{}",
+    assert!(
+        dod_verified(&spec.body).values().all(|verified| *verified),
+        "a stored gate is not re-judged: {}",
         spec.body
     );
-    assert_eq!(
-        output(&spec.body)["dod"][0]["source"],
-        json!("asserted"),
-        "{}",
-        spec.body
-    );
+    assert_eq!(output(&spec.body)["evidence_source"], json!("asserted"));
     let moved = move_to_done(&pg, &seeded, &card, version, &done)
         .await
-        .expect("the approved gate lets the card move to done");
+        .expect("the approved gate still opens the done lane");
     assert_eq!(moved.status, 200, "{}", moved.body);
-    assert_eq!(output(&moved.body)["list_id"], done);
 }
 
 /// @verify=AG6.2 — a bound agent step that records no scenario key still fails closed.
@@ -2345,8 +2394,7 @@ async fn agent_step_without_scenario_key_fails_closed() {
     );
 }
 
-/// An `agent.run` step is admitted only when its run is bound to the `internal_agent` executor;
-/// an unbound run's declaration is not the bound agent step the owner amendment admits.
+/// An unbound run's agent step is refused as well: no agent step counts, bound or not.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_unbound_agent_step_does_not_prove_a_scenario() {
     let (pg, seeded) = fixture().await;
@@ -2379,7 +2427,7 @@ async fn an_unbound_agent_step_does_not_prove_a_scenario() {
 
     let refused = request_scenario_gate(&pg, &seeded, &card, json!([]))
         .await
-        .expect_err("an unbound agent step is not a bound agent step");
+        .expect_err("an unbound agent step's statement is not proof");
     assert_eq!(refused.status, 422, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_evidence_unmet");
     assert!(

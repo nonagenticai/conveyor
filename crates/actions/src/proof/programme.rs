@@ -59,7 +59,8 @@ use super::render;
 /// scope statement rescued verbatim into the document's title area; the model is unchanged,
 /// so this is a spec re-pin, not a model edit. Re-pinned at #2691 for the owner amendment of
 /// 2026-12-15 to §5.8 (the bound agent step's recorded scenario keys in the automatic
-/// `card_done` derivation, classified `asserted`). Re-pinned at #2718, whose §11.3 step 3
+/// `card_done` derivation, classified `asserted`; withdrawn by the owner ruling of 2026-12-30 at
+/// #4591, which re-pins it again). Re-pinned at #2718, whose §11.3 step 3
 /// aligns the schema-refusal sentence with AS-25 svc-25.2 (no `tool_call` row); the merged
 /// model is unchanged, so this remains a spec re-pin, not a model edit. Re-pinned over the
 /// #2787 C2 registration and at #2826 for the consolidated coding surface: the §10.4 and
@@ -98,7 +99,7 @@ use super::render;
 /// wording. Re-pinned again for #4146 (the five lineage-migration branches batched): §5.8 and
 /// §9.1 now state the 2026-12-27 work-package PR lineage (ADR 0043) beside the legacy unit
 /// protocol. The model is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "790c8f4ed0504de35e1e5a3e81bcee07b77e3640df363f1ba88312322eaf2c2c";
+pub const SPEC_V2_SHA256: &str = "d5d5bcdca9578a13d2f070f4846f77831b39a5893b7d503f4507f42effcb12e4";
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
 /// Every slice in the table except the ones not yet built: `T18` (the real V2 UI), which is

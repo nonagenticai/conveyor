@@ -856,13 +856,13 @@ async fn approvals_request(
         &input.scenario_evidence,
     )
     .await?;
-    // §5.8 (conveyor#1589, amended conveyor#2691 owner 2026-12-15): when the caller names no
+    // §5.8 (conveyor#1589; owner ruling 2026-12-30, conveyor#4591): when the caller names no
     // evidence, the card's own succeeded steps are the evidence. The derivation runs before
     // `require_typed`, so a `card_done` request with `require_evidence: true` is not refused
     // `gate_evidence_missing` on its way to being satisfied (or refused
     // `work_package_evidence_unmet`). A hand-typed list is an assertion; the derivation is
-    // `executed` only when every scenario came from a registered scenario executor's own runner
-    // attempt, and `asserted` when a bound agent step's recorded keys supplied it.
+    // always `executed`, because it admits only a registered scenario executor's own runner
+    // attempt.
     let mut evidence_source = if scenario.is_empty() {
         None
     } else {
@@ -876,11 +876,10 @@ async fn approvals_request(
         && waiver.is_none()
         && gate == CARD_DONE_GATE
         && let Some(card_id) = input.card_id
-        && let Some((derived, source)) =
-            derive_scenario_evidence(&mut *tx, ctx.tenant, card_id).await?
+        && let Some(derived) = derive_scenario_evidence(&mut *tx, ctx.tenant, card_id).await?
     {
         scenario = derived;
-        evidence_source = Some(source);
+        evidence_source = Some("executed");
     }
     // A waiver is stored only when the gate can hold one — a gate that requires evidence, or
     // the close gate's own reason — and nothing else supplies evidence. The source marker is
@@ -917,8 +916,8 @@ async fn approvals_request(
     }
     // The override metric reads this marker: `executed` evidence was derived from every
     // scenario proven by a registered scenario executor's own runner attempt; `asserted`
-    // evidence was supplied by a person (a hand-typed list or a stored waiver), or derived
-    // from a bound agent step's recorded scenario keys (owner amendment, 2026-12-15).
+    // evidence was supplied by a person (a hand-typed list or a stored waiver). A gate stored
+    // before the owner ruling of 2026-12-30 may also say `asserted` for an agent step.
     if let Some(source) = evidence_source {
         meta.insert(
             "evidence_source".to_owned(),
@@ -1538,7 +1537,7 @@ fn request_delivery_error(error: store::DeliveryStoreError, action: &str) -> Act
 /// step or a verified Lean certificate of **that same card**. Ownership is checked here, at
 /// request time, so a gate can never cite another card's run or proof and only discover it at
 /// the `done` move; the refusal names the scenario. A cited run or step must also have executed
-/// the scenario ([`cited_attempt_proves`]). The returned objects are `{scenario,
+/// the scenario ([`cited_attempt_proof`]). The returned objects are `{scenario,
 /// run_id}`, `{scenario, step_id}` or `{scenario, proof_id}` — exactly what
 /// [`crate::board::work_package_specs::verified_dod_tx`] verifies.
 async fn resolve_scenario_evidence(
@@ -1642,15 +1641,18 @@ async fn resolve_scenario_evidence(
                     ));
                 }
                 let cited = CitedAttempt::Run(run_id);
-                if !cited_attempt_proves(&mut *conn, tenant, card_id, resolved, cited).await? {
+                let proof =
+                    cited_attempt_proof(&mut *conn, tenant, card_id, resolved, cited).await?;
+                if proof != CitedProof::Executed {
                     return Err(ActionError::new(
                         422,
                         "gate_evidence_run_not_executed",
                         format!(
                             "scenario {scenario:?} names run {run_id}, which has no executed step \
                              for it: the run needs a succeeded scenario-executor step ({}) that \
-                             ran this card's scenario",
-                            crate::scenario_executor::action_names()
+                             ran this card's scenario{}",
+                            crate::scenario_executor::action_names(),
+                            proof.agent_note()
                         ),
                     ));
                 }
@@ -1680,15 +1682,18 @@ async fn resolve_scenario_evidence(
                     ));
                 }
                 let cited = CitedAttempt::Step(step_id);
-                if !cited_attempt_proves(&mut *conn, tenant, card_id, resolved, cited).await? {
+                let proof =
+                    cited_attempt_proof(&mut *conn, tenant, card_id, resolved, cited).await?;
+                if proof != CitedProof::Executed {
                     return Err(ActionError::new(
                         422,
                         "gate_evidence_step_not_executed",
                         format!(
                             "scenario {scenario:?} names step {step_id}, which declares the \
                              scenario but did not execute it: cite a scenario-executor step ({}) \
-                             that ran this card's scenario, or a bound agent step",
-                            crate::scenario_executor::action_names()
+                             that ran this card's scenario{}",
+                            crate::scenario_executor::action_names(),
+                            proof.agent_note()
                         ),
                     ));
                 }
@@ -1824,42 +1829,68 @@ enum CitedAttempt {
     Step(Uuid),
 }
 
+/// What a refusal adds when the only thing behind a scenario is an agent step.
+const AGENT_STATEMENT_NOTE: &str = "; an agent step only states that the scenario passed, and a \
+                                    statement is never proof (owner ruling 2026-12-30)";
+
+/// What a cited run or step shows for one scenario.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum CitedProof {
+    /// A registered scenario executor's own attempt ran it.
+    Executed,
+    /// Only an agent step says it passed.
+    AgentStatement,
+    /// Nothing ran it.
+    Nothing,
+}
+
+impl CitedProof {
+    /// The sentence a refusal adds for an agent step, or nothing.
+    fn agent_note(self) -> &'static str {
+        match self {
+            Self::AgentStatement => AGENT_STATEMENT_NOTE,
+            Self::Executed | Self::Nothing => "",
+        }
+    }
+}
+
 /// Whether a cited run or step executed `scenario` (SPEC_V2 §5.8, owner ruling 2026-12-30;
 /// conveyor#4591).
 ///
-/// A citation is judged by the same recognisers as the derivation, so naming a step by hand is
-/// never easier than letting the gate find it. A registered scenario executor's own attempt
-/// always counts. A bound agent step counts only when that step is cited: its key is a
-/// declaration the owner amendment of 2026-12-15 admits, while a run citation has to show an
-/// execution.
+/// A citation is judged by the same recogniser as the derivation, [`step_proves_scenario`], so
+/// naming a step by hand is never easier than letting the gate find it. Only the step's own keys
+/// count: the run's plan is the caller's input to `runs.create`. An agent step is told apart only
+/// so that the refusal can say why it does not count.
 ///
 /// Only new requests come here. The `done` move and the read models project stored gates through
 /// [`store::work_package_spec::verified_dod_tx`], so an approved gate is not re-judged.
-async fn cited_attempt_proves(
+async fn cited_attempt_proof(
     conn: &mut PgConnection,
     tenant: TenantId,
     card_id: Uuid,
     scenario: &conveyor_domain::work_package_spec::Scenario,
     cited: CitedAttempt,
-) -> Result<bool, ActionError> {
+) -> Result<CitedProof, ActionError> {
     let steps = store::work_package_spec::succeeded_steps_for_card_tx(&mut *conn, tenant, card_id)
         .await
         .map_err(|error| store_error(error, "approvals.request"))?;
+    let mut proof = CitedProof::Nothing;
     for step in &steps {
-        let (named, agent_counts) = match cited {
-            CitedAttempt::Run(run_id) => (step.run_id == run_id, false),
-            CitedAttempt::Step(step_id) => (step.step_id == step_id, true),
+        let named = match cited {
+            CitedAttempt::Run(run_id) => step.run_id == run_id,
+            CitedAttempt::Step(step_id) => step.step_id == step_id,
         };
         if !named || !step.scenario_keys.iter().any(|key| key == &scenario.key) {
             continue;
         }
-        if (agent_counts && bound_agent_step_proves_scenario(step, scenario))
-            || step_proves_scenario(&mut *conn, tenant, card_id, step, scenario).await?
-        {
-            return Ok(true);
+        if step_proves_scenario(&mut *conn, tenant, card_id, step, scenario).await? {
+            return Ok(CitedProof::Executed);
+        }
+        if step.action == conveyor_domain::process::AGENT_STEP_ACTION {
+            proof = CitedProof::AgentStatement;
         }
     }
-    Ok(false)
+    Ok(proof)
 }
 
 /// Derive one evidence object per acceptance scenario from the card's succeeded steps.
@@ -1869,16 +1900,15 @@ async fn cited_attempt_proves(
 /// is refused by name (`422 work_package_evidence_unmet`), so the close gate cannot open on a
 /// partial run.
 ///
-/// The returned source (SPEC_V2 §5.8, owner amendment 2026-12-15; conveyor#2691) is `executed`
-/// only when a registered scenario executor's own runner attempt proves every scenario. It is
-/// `asserted` when any scenario is admitted from a bound `internal_agent` `agent.run` step's
-/// recorded scenario keys: that key is a declaration, not an independently executed scenario
-/// verification. A runner-backed proof of the same scenario still wins over the declaration.
+/// Every returned object is `executed` evidence: a registered scenario executor's own runner
+/// attempt proves its scenario. An agent step that recorded the scenario key only states that it
+/// passed, so it is never evidence (SPEC_V2 §5.8, owner ruling 2026-12-30, conveyor#4591, which
+/// replaces the amendment of 2026-12-15, conveyor#2691); the refusal says so.
 async fn derive_scenario_evidence(
     conn: &mut PgConnection,
     tenant: TenantId,
     card_id: Uuid,
-) -> Result<Option<(Vec<Value>, &'static str)>, ActionError> {
+) -> Result<Option<Vec<Value>>, ActionError> {
     // §5.8 is the work package's rule. A card that merely holds a spec is not closed per
     // scenario, so there is nothing to derive and nothing to refuse when the request names no
     // evidence.
@@ -1912,62 +1942,46 @@ async fn derive_scenario_evidence(
         .map_err(|error| store_error(error, "approvals.request"))?;
     let mut evidence = Vec::with_capacity(scenarios.len());
     let mut missing = Vec::new();
-    let mut all_executed = true;
+    let mut agent_statement = false;
     for scenario in &scenarios {
-        let mut verified: Option<(Uuid, &'static str)> = None;
+        let mut proven_by = None;
+        let mut stated = false;
         for step in &steps {
             if !step.scenario_keys.iter().any(|key| key == &scenario.key) {
                 continue;
             }
             if step_proves_scenario(&mut *conn, tenant, card_id, step, scenario).await? {
-                verified = Some((step.step_id, "executed"));
+                proven_by = Some(step.step_id);
                 break;
             }
-            if verified.is_none() && bound_agent_step_proves_scenario(step, scenario) {
-                verified = Some((step.step_id, "asserted"));
-            }
+            stated |= step.action == conveyor_domain::process::AGENT_STEP_ACTION;
         }
-        match verified {
-            Some((step_id, source)) => {
-                if source != "executed" {
-                    all_executed = false;
-                }
+        match proven_by {
+            Some(step_id) => {
                 evidence.push(json!({ "scenario": scenario.key, "step_id": step_id }));
             }
-            None => missing.push(scenario.key.clone()),
+            None => {
+                agent_statement |= stated;
+                missing.push(scenario.key.clone());
+            }
         }
     }
     if !missing.is_empty() {
+        let note = if agent_statement {
+            AGENT_STATEMENT_NOTE
+        } else {
+            ""
+        };
         return Err(ActionError::new(
             422,
             "work_package_evidence_unmet",
             format!(
-                "the work package's scenario(s) {} have no succeeded step that proves them",
+                "the work package's scenario(s) {} have no succeeded step that proves them{note}",
                 missing.join(", ")
             ),
         ));
     }
-    let source = if all_executed { "executed" } else { "asserted" };
-    Ok(Some((evidence, source)))
-}
-
-/// Whether a succeeded step is a **bound** `internal_agent` step for `scenario`.
-///
-/// SPEC_V2 §5.8, owner amendment 2026-12-15 (conveyor#2691): a succeeded `agent.run` step of a
-/// succeeded run that is bound to the card's current spec version through a job binding on the
-/// `internal_agent` executor may contribute the scenario keys it recorded (`run_step.scenario_keys`,
-/// #2605). The recorded key is the agent step's declaration, not an independently executed
-/// scenario verification, so the derivation classifies it `asserted`, never `executed`. Every
-/// other declaring step still needs a registered scenario executor's runner attempt
-/// (`step_proves_scenario`); an unbound run or a workflow `agent.run` node is not this step.
-fn bound_agent_step_proves_scenario(
-    step: &store::work_package_spec::SucceededStep,
-    scenario: &conveyor_domain::work_package_spec::Scenario,
-) -> bool {
-    step.action == conveyor_domain::process::AGENT_STEP_ACTION
-        && step.run_executor_kind.as_deref() == Some(conveyor_domain::executor::INTERNAL_AGENT)
-        && step.run_job_binding_id.is_some()
-        && step.scenario_keys.iter().any(|key| key == &scenario.key)
+    Ok(Some(evidence))
 }
 
 /// Whether a succeeded step's declaration is enough **executed** evidence for `scenario`.
@@ -1977,9 +1991,8 @@ fn bound_agent_step_proves_scenario(
 /// action — a read-only `cards.get`, or a `publish.status` naming some other job — proves
 /// nothing. The step's action must be registered as a scenario executor, its output must name
 /// the job it dispatched, and that job's latest attempt must have succeeded carrying the
-/// executor's report. The owner amendment of 2026-12-15 (conveyor#2691) admits a bound
-/// `internal_agent` step's recorded keys separately as `asserted` evidence, never through this
-/// function.
+/// executor's report. Nothing else counts, an agent step's recorded keys included (owner ruling
+/// 2026-12-30, conveyor#4591).
 ///
 /// The attempt's **instruction** is what the pod was told to run, so it is also the binding
 /// (conveyor#1693): the instruction must name the executor's job kind, carry exactly this

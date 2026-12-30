@@ -851,35 +851,37 @@ evidence names a step, that step's `scenario_keys` carry the scenario, and an at
 work_package_evidence_unmet`). A waiver is an approval with a recorded reason; it is counted in the override metric and
 never edits a scenario. A step that verifies nothing is not evidence.
 
-**A citation must name an execution (owner ruling, 2026-12-30; conveyor#4591).** A work package is accepted only on a
-real recorded run of its scenarios. A gate request that cites a `step_id` is refused `422
-gate_evidence_step_not_executed` unless that step is a registered scenario executor's own succeeded attempt at this
-card's scenario, or a bound agent step as defined below. A request that cites a `run_id` is refused `422
-gate_evidence_run_not_executed` unless that run holds such an executor step for the scenario; a run with no steps, an
-agent step that repeats the run's plan, and a tool call prove nothing. A step of any other action that only declares the
-key is not evidence. The rule applies when a gate is requested; a gate that is already stored is not re-judged.
-Two limits remain: a bound agent step is still admitted although it only declares its scenario, and a package built by
-the delivery executor cannot cite its own test step (`coding_jobs.get`), so until the second PR of conveyor#4596 lands
-it can close only on other evidence or a waiver. The gate also still accepts a `proof_id` (conveyor#2679), while the
-nine-gate evaluator's G3 fails a scenario proven only by one, because a certificate is not a recorded run.
+**Only an execution is evidence (owner ruling, 2026-12-30; conveyor#4591).** A work package is accepted only on a
+real recorded run of its scenarios. One form of step counts: a **registered scenario executor's own runner attempt**
+(`media.run_gherkin`, `verify.command`), which binds the card and its selected scenario to a succeeded runner attempt
+carrying the executor's report. An agent step that only states that a scenario passed never counts, whether or not its
+run is bound to an executor; this replaces the owner amendment of 2026-12-15 (conveyor#2691), which admitted a bound
+agent step's recorded keys as `asserted` evidence. A run with no steps, a gate or control-flow step, a tool call, and a
+step of any other action that only declares the key prove nothing either.
 
-**The bound agent step and the evidence source (owner amendment, 2026-12-15; conveyor#2691).** The automatic
-`card_done` derivation admits a succeeded step in two forms and records which one supplied the evidence. A **registered
-scenario executor's own runner attempt** (`media.run_gherkin`, `verify.command`) binds the card and its selected
-scenario to a succeeded runner attempt carrying the executor's report; that evidence source is **`executed`**. A
-**bound agent step** — a succeeded `agent.run` step of a succeeded run pinned to the card's current spec version and
-bound through `job_binding_id` to the `internal_agent` executor — whose `run_step.scenario_keys` carry the scenario
-contributes that recorded key as **`asserted`** evidence, never `executed`: the key is the bound step's declaration,
-not an independent scenario verification. A step with no key, or any other step whose declaration has neither a runner
-attempt nor a bound agent step behind it, proves nothing. The gate's `meta.evidence_source` is `executed` only when
-every scenario was proven by a registered scenario executor's own runner attempt; if any scenario came from a bound
-agent step (or the evidence was supplied by a person or a waiver), it is `asserted` and counted as an asserted DoD in
-the override metric. The 2026-12-06 runner-invocation rule (#1589) continues to bind every other step and remains the
-definition of `executed` evidence. Independent verification remains: the bound agent step must have succeeded on a
-run created from an INVEST-ready spec at the card's current spec version under a job binding; the `card_done` gate
-still requires approval under §5.4/AP-03 (the executor never approves its own work, with dual control where required); a
-registered scenario executor's runner attempt still yields `executed` evidence and takes precedence over an agent
-declaration for the same scenario; and the explicit-citation path remains an assertion.
+The step's own `scenario_keys` must carry the scenario key (the name slug). A request may cite a scenario by its key or
+its `@verify` id, but a step recorded only under the `@verify` id proves nothing, and neither do the run's own
+`scenario_keys`: they are the plan the caller declared in `runs.create`.
+
+The rule is applied when a `card_done` gate is requested, in all three ways to supply run evidence:
+
+- A request that cites a `step_id` is refused `422 gate_evidence_step_not_executed` unless that step is such an attempt.
+- A request that cites a `run_id` is refused `422 gate_evidence_run_not_executed` unless that run holds such a step.
+- A request that cites nothing is derived from the card's succeeded steps and refused `422
+  work_package_evidence_unmet`, naming each scenario that no such step proves.
+
+Each refusal says so when an agent step's statement was all there was. A gate that is already stored is not re-judged,
+so an approval already given stands.
+
+**The evidence source.** The gate's `meta.evidence_source` is `executed` when the gate derived the evidence itself, and
+`asserted` when a person supplied it (a hand-typed citation or a waiver), which the override metric counts. A gate
+stored before 2026-12-30 may also say `asserted` for an agent step. The 2026-12-06 runner-invocation rule (#1589)
+remains the definition of `executed` evidence, and the `card_done` gate still requires approval under §5.4/AP-03.
+
+**Limits.** A package built by the delivery executor cannot cite its own test step (`coding_jobs.get`), so until the
+second PR of conveyor#4596 lands it can close only on other evidence or a waiver. The gate also still accepts a
+`proof_id` (conveyor#2679), while the nine-gate evaluator's G3 fails a scenario proven only by one, because a
+certificate is not a recorded run.
 
 **Gate order and refusal.** DoR at run start → work → DoD at done. The domain validator refuses first, the action
 returns the typed 422, and the database CHECK is the second door. The refusal codes are
