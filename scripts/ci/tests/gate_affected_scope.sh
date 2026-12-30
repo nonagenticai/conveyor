@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# End-to-end fixture for gate-affected.sh check 2b (#1678): the changed packages' own tests are
-# selected, the measured #1596 shape reds the gate locally, and a docs-only diff runs no test
-# target.
+# End-to-end fixture for gate-affected.sh: the diff's Rust surface needs the hosted compile/lint
+# verdict for exactly this HEAD, every other verdict state refuses, no case compiles Rust, and a
+# docs-only diff needs no verdict. The reusable ids are gate-hosted-verdict.1 (a green verdict at
+# this HEAD passes), .2 (missing, red, wrong-SHA and six more states refuse), .3 (affected packages
+# are named as not proved locally) and .4 (no compiling cargo or cargo-guard call in any case).
 #
-# The real gate script runs end-to-end in a throwaway git repository with the environment it
-# cannot have here (a cargo workspace, a Postgres, a full repo) replaced by stubs. The stub
-# cargo-guard models the demo package's test as the one assertion the fixture writes — source
-# value vs expected value — so a deliberately stale expectation genuinely fails the run. No
-# network, no compilation, no container.
+# The real gate script and the real scripts/ci/preflight_verdict.py run end-to-end in a throwaway
+# git repository with the environment they cannot have here (a cargo workspace, GitHub, a full
+# repo) replaced by stubs. The stub `gh` answers from one state file. The stub `cargo` and
+# `cargo-guard` record every call that is not `fmt` or `metadata`; the fixture fails if any case
+# left one. No network, no compilation, no container.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -39,6 +41,7 @@ mkdir -p "$REPO/scripts/ci/tests" "$REPO/scripts/proof" "$REPO/docs/design/scrip
   "$REPO/crates/demo/src" "$REPO/crates/demo/tests" "$REPO/crates/conveyor-actions/src" "$BIN"
 cp scripts/ci/gate-affected.sh "$REPO/scripts/ci/gate-affected.sh"
 cp scripts/ci/shard_s3_profile.py "$REPO/scripts/ci/shard_s3_profile.py"
+cp scripts/ci/preflight_verdict.py "$REPO/scripts/ci/preflight_verdict.py"
 # check 1b classifies the diff with the real `design` predicate (#3464), so the sandbox needs it.
 cp scripts/ci/classify_paths.py "$REPO/scripts/ci/classify_paths.py"
 # The gate writes its stamp on success (#2162); the sandbox must carry the writer it calls, or
@@ -72,7 +75,7 @@ printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/ci/walk-grounding-check.py"
 # below are synthetic. Stub both — this fixture proves the SELECTION, not the signature.
 printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/check-signoff.sh"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/tests/signoff.sh"
-# check 1c's lock writer: a stale lock on a served-spec surface must refuse before clippy/tests.
+# check 1c names the lock and leaves its proof to CI; a run of the lock writer here is a failure.
 printf '#!/usr/bin/env bash\nprintf "served-spec lock is STALE: fixture\\n" >&2\nexit 1\n' \
   > "$REPO/scripts/ci/served-spec-lock.sh"
 chmod +x "$REPO"/scripts/ci/*.sh "$REPO"/scripts/ci/tests/*.sh
@@ -94,40 +97,54 @@ chmod +x "$REPO/scripts/ci/affected.sh"
 cat > "$BIN/cargo" <<EOF
 #!/usr/bin/env bash
 case "\${1:-}" in
+  fmt|metadata) ;;
+  *) printf 'cargo %s\n' "\$*" >> "$SB/compile-calls" ;;
+esac
+case "\${1:-}" in
   metadata) printf '{"packages":[{"name":"demo-pkg","manifest_path":"$REPO/crates/demo/Cargo.toml","targets":[{"name":"demo","kind":["lib"],"src_path":"$REPO/crates/demo/src/lib.rs"},{"name":"value","kind":["test"],"src_path":"$REPO/crates/demo/tests/value.rs"}]},{"name":"conveyor-actions","manifest_path":"$REPO/crates/conveyor-actions/Cargo.toml"}]}\n' ;;
 esac
 exit 0
 EOF
 printf '[package]\nname = "conveyor-actions"\nversion = "0.0.0"\n' > "$REPO/crates/conveyor-actions/Cargo.toml"
 
-# cargo-guard: clippy passes; `test -p ...` models the demo package's one assertion.
+# cargo-guard: the gate must never call it. A call is recorded and succeeds, so a compile that
+# came back would be caught by the record and not by luck.
 cat > "$BIN/cargo-guard" <<EOF
 #!/usr/bin/env bash
-if [ "\${1:-}" = "--print-target" ]; then echo "$SB/target"; exit 0; fi
-if [ "\${1:-}" = "clippy" ]; then
-  shift
-  printf '%s\n' "\$*" >> "$SB/clippy-invocations"
-  exit 0
-fi
-if [ "\${1:-}" = "test" ]; then
-  shift
-  printf '%s\n' "\$*" >> "$SB/test-invocations"
-  python3 - "$REPO/crates/demo" <<'PY'
-import pathlib, re, sys
-demo = pathlib.Path(sys.argv[1])
-print("ran test file crates/demo/tests/value.rs")
-src = re.search(r"fn count\\(\\) -> usize \\{ (\\d+) \\}", (demo / "src/lib.rs").read_text())
-exp = re.search(r"assert_eq!\\(count\\(\\), (\\d+)\\);", (demo / "tests/value.rs").read_text())
-if not src or not exp or src.group(1) != exp.group(1):
-    print("test result: FAILED. 1 failed; 0 passed")
-    sys.exit(1)
-sys.exit(0)
-PY
-  exit \$?
-fi
+printf 'cargo-guard %s\n' "\$*" >> "$SB/compile-calls"
 exit 0
 EOF
-chmod +x "$BIN/cargo" "$BIN/cargo-guard"
+
+# gh: `run list` and `run view` answer from $SB/preflight-state for the SHA the gate asked about.
+cat > "$BIN/gh" <<EOF
+#!/usr/bin/env bash
+state="\$(cat "$SB/preflight-state" 2>/dev/null || echo green)"
+sha=""; prev=""
+for a in "\$@"; do [ "\$prev" = "--commit" ] && sha="\$a"; prev="\$a"; done
+run() { printf '{"databaseId":%s,"headSha":"%s","status":"%s","conclusion":"%s","url":"https://example.invalid/%s"}' "\$1" "\$2" "\$3" "\$4" "\$1"; }
+other=0000000000000000000000000000000000000000
+case "\$1 \$2" in
+  "run list")
+    printf '%s\n' "\$sha" >> "$SB/verdict-shas"
+    case "\$state" in
+      green|no-clippy) printf '[%s]\n' "\$(run 7 "\$sha" completed success)" ;;
+      missing) echo '[]' ;;
+      wrong-sha) printf '[%s]\n' "\$(run 7 "\$other" completed success)" ;;
+      red) printf '[%s]\n' "\$(run 7 "\$sha" completed failure)" ;;
+      red-after-green) printf '[%s,%s]\n' "\$(run 7 "\$sha" completed success)" "\$(run 8 "\$sha" completed failure)" ;;
+      running) printf '[%s]\n' "\$(run 7 "\$sha" in_progress '')" ;;
+      skipped) printf '[%s]\n' "\$(run 7 "\$sha" completed skipped)" ;;
+      cancelled) printf '[%s]\n' "\$(run 7 "\$sha" completed cancelled)" ;;
+      unreadable) echo 'HTTP 401: Bad credentials' >&2; exit 1 ;;
+    esac ;;
+  "run view")
+    step=success; [ "\$state" = no-clippy ] && step=skipped
+    printf '{"jobs":[{"conclusion":"success","steps":[{"name":"cargo clippy --all-targets -D warnings","conclusion":"%s"}]}]}\n' "\$step" ;;
+esac
+exit 0
+EOF
+chmod +x "$BIN/cargo" "$BIN/cargo-guard" "$BIN/gh"
+echo green > "$SB/preflight-state"
 
 # ── the sandbox repository: the #1596 shape, no removed const ───────────────────────────────
 git -C "$REPO" init -q -b main
@@ -151,73 +168,66 @@ git -C "$REPO" commit -q -m head
 # (gate-affected.sh:34-35), and the sandbox repo builds its own history — so a value set by the
 # caller (CI's checks-merge exports the merge_group base/head SHAs) would be applied to THESE
 # fixtures and check 1a would refuse on a branch the sandbox never had (#1885).
-#
-# The queue route is dropped for the same reason (#1939): checks-merge exports
-# MERGE_GATE_NEXTEST=1 and NEXTEST_BIN job-wide, and this fixture's subject is the LOCAL gate —
-# without the drop, check 2b takes the queue route and prints the nextest argv, so the assertion
-# reads a route it is not testing (measured on #1957's merge group, 2026-12-09).
 run_gate() { # $1 = the affected closure the stub returns
   printf '%s\n' "$1" > "$SB/affected.txt"
-  rm -f "$SB/test-invocations" "$SB/clippy-invocations" "$SB/design-pack-invocations" "$SB/check-docs-invocations"
-  ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
-      -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
-      GATE_LOCAL_NEXTEST=0 \
+  rm -f "$SB/design-pack-invocations" "$SB/check-docs-invocations" "$SB/verdict-shas"
+  ( cd "$REPO" && env -u BASE -u HEAD -u TEST_DATABASE_URL -u REDIS_URL \
       PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
-      TEST_DATABASE_URL="postgres://fixture/db" REDIS_URL="redis://fixture/redis" \
       bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
 
-run_gate_no_db() { # as run_gate, with no test Postgres in the environment
-  printf '%s\n' "$1" > "$SB/affected.txt"
-  rm -f "$SB/test-invocations" "$SB/design-pack-invocations" "$SB/check-docs-invocations"
-  ( cd "$REPO" && env -u BASE -u HEAD -u MERGE_GATE_NEXTEST -u NEXTEST_BIN \
-      -u GATE_AFFECTED_REMOTE -u GATE_FULL_REMOTE -u GATE_REMOTE_INNER \
-      GATE_LOCAL_NEXTEST=0 \
-      PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
-      env -u TEST_DATABASE_URL -u REDIS_URL bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
-}
-
 if [ "$MODE" = all ]; then
-# 1. the measured shape is selected through its package, and the test file runs.
+# 1. a Rust diff passes on the green verdict for exactly this HEAD, with no test Postgres.
 # @verify=affected-package-tests
-if run_gate "demo-pkg"; then ok "the consistent #1596 shape passes the gate"; else
-  bad "the consistent #1596 shape must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+# @verify=gate-hosted-verdict.1
+if run_gate "demo-pkg"; then ok "a Rust diff passes on a green hosted verdict"; else
+  bad "a Rust diff with a green hosted verdict must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
+head_sha="$(git -C "$REPO" rev-parse HEAD)"
+grep -q "preflight-verdict: PASS for $head_sha" "$SB/out.log" \
+  && [ "$(sort -u "$SB/verdict-shas")" = "$head_sha" ] \
+  && ok "check 1 asked for, and accepted, the verdict of exactly this HEAD" \
+  || bad "check 1 must ask for the verdict of exactly $head_sha"
 grep -q 'check 2: no changed numeric constant' "$SB/out.log" \
   && ok "the shape removes no const, so check 2 selects nothing (the measured miss)" \
   || bad "the shape must not trip check 2's constant selection"
-# @verify=GATEAFFECTED.2
-grep -q 'check 2b: demo-pkg; disk free' "$SB/out.log" \
-  && grep -q 'route: test -p demo-pkg --lib --tests -- --test-threads=1' "$SB/out.log" \
-  && ok "check 2b runs the affected package's tests" \
-  || bad "check 2b must run the affected package's tests"
 # @verify=GATEAFFECTED.1
-grep -qx -e '-p demo-pkg --lib --tests -- --test-threads=1' "$SB/test-invocations" 2>/dev/null \
-  && ok "the changed package's test target is among the selected tests" \
-  || bad "the changed package's test target was not selected"
-grep -q 'ran test file crates/demo/tests/value.rs' "$SB/out.log" \
-  && ok "the changed test file runs" || bad "the changed test file did not run"
+# @verify=GATEAFFECTED.2
+# @verify=gate-hosted-verdict.3
+grep -Eq "^check 2b: NOT PROVED HERE — no test ran for the affected packages: demo-pkg ?$" "$SB/out.log" \
+  && grep -qF "check 2b: the PR's required \`checks\` context decides them" "$SB/out.log" \
+  && ok "check 2b names the affected package as not proved locally and names the required context" \
+  || bad "check 2b must name demo-pkg as not proved locally and the required context"
 
-# 2. a deliberately stale expectation reds the gate before the PR.
+# 2. every other verdict state fails closed, names check 1 and writes no stamp.
 # @verify=affected-regression-1596
-printf 'assert_eq!(count(), 8);\n' > "$REPO/crates/demo/tests/value.rs"   # stale vs the source
-if run_gate "demo-pkg"; then bad "a stale expectation must red the gate"; else
-  ok "a stale expectation reds the gate"; fi
-grep -q 'test result: FAILED' "$SB/out.log" \
-  && ok "the failure surfaces from the package test run" \
-  || bad "the stale expectation must fail inside check 2b"
-grep -q 'gate-affected: REFUSED' "$SB/out.log" \
-  && ok "the gate refuses on the package test failure" \
-  || bad "the gate must refuse after a failed package test"
-printf 'assert_eq!(count(), 14);\n' > "$REPO/crates/demo/tests/value.rs"
-git -C "$REPO" checkout -q -- . 2>/dev/null || true
-
-# 2b-converse. A diff with a Rust surface and no test Postgres still refuses (#1762).
 # @verify=GATE2B-REFUSE
-if run_gate_no_db "demo-pkg"; then bad "a Rust-surface diff without the test Postgres must refuse"; else
-  ok "a Rust-surface diff without the test Postgres refuses"; fi
-grep -q 'REFUSED check 2b' "$SB/out.log" \
-  && ok "check 2b names its refusal when the Rust surface needs the test Postgres" \
-  || bad "check 2b must refuse a Rust-surface diff without the test Postgres"
+# @verify=gate-hosted-verdict.2
+stamp="$(git -C "$REPO" rev-parse --absolute-git-dir)/conveyor-gate-ok"
+refuses() { # <state> <text the refusal must carry>
+  local state="$1" want="$2"
+  echo "$state" > "$SB/preflight-state"
+  rm -f "$stamp"
+  if run_gate "demo-pkg"; then bad "verdict '$state' must refuse the gate"; else ok "verdict '$state' refuses the gate"; fi
+  grep -q 'gate-affected: REFUSED — failing: check 1: clippy verdict' "$SB/out.log" \
+    && grep -qF -- "$want" "$SB/out.log" \
+    && ok "verdict '$state' names check 1 and the reason" \
+    || { bad "verdict '$state' must name check 1 and '$want'"; tail -8 "$SB/out.log"; }
+  [ ! -e "$stamp" ] && ok "verdict '$state' writes no gate stamp" || bad "verdict '$state' wrote a gate stamp"
+  echo green > "$SB/preflight-state"
+}
+refuses missing 'no preflight.yml run for this commit'
+refuses wrong-sha 'runs exist only for 000000000000'
+refuses red 'concluded failure'
+refuses red-after-green 'run 8'
+refuses running 'is still in_progress'
+refuses skipped 'concluded skipped'
+refuses cancelled 'was cancelled'
+refuses no-clippy 'did not pass'
+refuses unreadable 'UNREADABLE'
+# Control: the stamp the refusals must not write is written on a pass.
+run_gate "demo-pkg" && [ -s "$stamp" ] \
+  && ok "control: a pass writes the gate stamp" || bad "control: a pass must write the gate stamp"
+# A docs-only diff needs no verdict: case 3 below runs with none.
 
 # 2b-skip. A CI-only diff has no Rust surface, so 2b skips with a named line and runs no test (#1762).
 # @verify=GATE2B-SKIP
@@ -228,14 +238,14 @@ printf 'name: ci\n' > "$REPO/.github/workflows/ci.yml"
 printf '# example\n' > "$REPO/scripts/ci/example.sh"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m ci-only
-if run_gate_no_db "demo-pkg"; then ok "a CI-only diff passes the gate without the test Postgres"; else
+if run_gate "demo-pkg"; then ok "a CI-only diff passes the gate without the test Postgres"; else
   bad "a CI-only diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
-grep -Fxq 'check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config; CI'"'"'s checks-shard runs the full suite' "$SB/out.log" \
-  && ok "check 2b names the skip and the shard that still covers it" \
+grep -Fxq 'check 2b: skipped — the diff changes no Rust source, manifest, build input, migration or nextest config' "$SB/out.log" \
+  && ok "check 2b names the skip" \
   || bad "check 2b must print the exact skip line on a CI-only diff"
-[ ! -s "$SB/test-invocations" ] \
-  && ok "a CI-only diff runs no package test target" \
-  || bad "a CI-only diff must run no package test target"
+[ ! -s "$SB/verdict-shas" ] \
+  && ok "a CI-only diff asks for no compile verdict" \
+  || bad "a CI-only diff must ask for no compile verdict"
 
 # 2c. A `.claude/`-only diff has no Rust surface: clippy does not run at all, and check 1 says so.
 # Measured 2026-12-10 on #2017: a `.claude/`-only lane selected 31 packages and spent 11+ minutes
@@ -248,18 +258,14 @@ printf -- '---\nname: example\ndescription: fixture\n---\n# example\n' \
   > "$REPO/.claude/skills/example/SKILL.md"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m skills-only
-rm -f "$SB/clippy-invocations"
 if run_gate "demo-pkg"; then ok "a skills-only diff passes the gate"; else
   bad "a skills-only diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
 grep -Fxq 'check 1: skipped — the diff changes no Rust source, manifest or build input (RUST_SURFACE empty)' "$SB/out.log" \
   && ok "check 1 names RUST_SURFACE as the skip reason" \
   || bad "check 1 must print the exact RUST_SURFACE skip line"
-[ ! -s "$SB/clippy-invocations" ] \
-  && ok "a skills-only diff runs no clippy" \
-  || bad "a skills-only diff must run no clippy"
-[ ! -s "$SB/test-invocations" ] \
-  && ok "a skills-only diff runs no package test target" \
-  || bad "a skills-only diff must run no package test target"
+[ ! -s "$SB/verdict-shas" ] \
+  && ok "a skills-only diff asks for no compile verdict" \
+  || bad "a skills-only diff must ask for no compile verdict"
 
 # 2d. A `.githooks/`-only diff (the repo early-gate and pre-push chain, #2847) has no Rust
 # surface either: without this, adding a hook made gate-affected select every package and try to
@@ -270,18 +276,14 @@ mkdir -p "$REPO/.githooks"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/.githooks/pre-push"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m hooks-only
-rm -f "$SB/clippy-invocations"
 if run_gate "demo-pkg"; then ok "a hooks-only diff passes the gate"; else
   bad "a hooks-only diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
 grep -Fxq 'check 1: skipped — the diff changes no Rust source, manifest or build input (RUST_SURFACE empty)' "$SB/out.log" \
   && ok "check 1 treats a hooks-only diff as no Rust surface" \
   || bad "check 1 must treat .githooks/ as CI config (RUST_SURFACE empty)"
-[ ! -s "$SB/clippy-invocations" ] \
-  && ok "a hooks-only diff runs no clippy" \
-  || bad "a hooks-only diff must run no clippy"
-[ ! -s "$SB/test-invocations" ] \
-  && ok "a hooks-only diff runs no package test target" \
-  || bad "a hooks-only diff must run no package test target"
+[ ! -s "$SB/verdict-shas" ] \
+  && ok "a hooks-only diff asks for no compile verdict" \
+  || bad "a hooks-only diff must ask for no compile verdict"
 
 # 2e. An acceptance-manifest-only diff has no Rust surface either: acceptance/programme/*.toml is
 # declarative verifier data, mapped by affected.py to no package and read by no crate. Counting
@@ -292,18 +294,14 @@ mkdir -p "$REPO/acceptance/programme"
 printf '[project]\nkey = "S00"\n' > "$REPO/acceptance/programme/S00.toml"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m acceptance-only
-rm -f "$SB/clippy-invocations"
 if run_gate "demo-pkg"; then ok "an acceptance-only diff passes the gate"; else
   bad "an acceptance-only diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
 grep -Fxq 'check 1: skipped — the diff changes no Rust source, manifest or build input (RUST_SURFACE empty)' "$SB/out.log" \
   && ok "check 1 treats an acceptance-only diff as no Rust surface" \
   || bad "check 1 must treat acceptance/ as non-Rust data (RUST_SURFACE empty)"
-[ ! -s "$SB/clippy-invocations" ] \
-  && ok "an acceptance-only diff runs no clippy" \
-  || bad "an acceptance-only diff must run no clippy"
-[ ! -s "$SB/test-invocations" ] \
-  && ok "an acceptance-only diff runs no package test target" \
-  || bad "an acceptance-only diff must run no package test target"
+[ ! -s "$SB/verdict-shas" ] \
+  && ok "an acceptance-only diff asks for no compile verdict" \
+  || bad "an acceptance-only diff must ask for no compile verdict"
 fi
 
 # 3. a docs-only diff runs no test target.
@@ -313,14 +311,16 @@ git -C "$REPO" checkout -q -b docs-only
 printf '# note\n' > "$REPO/README.md"
 git -C "$REPO" add README.md
 git -C "$REPO" commit -q -m docs
-if run_gate ""; then ok "a docs-only diff passes the gate"; else
+echo missing > "$SB/preflight-state"
+if run_gate ""; then ok "a docs-only diff passes the gate with no preflight run"; else
   bad "a docs-only diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
 grep -q 'check 2b: no Rust package is affected' "$SB/out.log" \
   && ok "the gate reports no affected Rust package" \
   || bad "the gate must report no affected Rust package"
-[ ! -s "$SB/test-invocations" ] \
-  && ok "no package test target runs on a docs-only diff" \
-  || bad "a docs-only diff must run no package test target"
+[ ! -s "$SB/verdict-shas" ] \
+  && ok "a docs-only diff asks for no compile verdict" \
+  || bad "a docs-only diff must ask for no compile verdict"
+echo green > "$SB/preflight-state"
 # check 1b (#3464): a diff with no design input skips by name and runs no design-pack command.
 grep -Fxq 'check 1b: skipped — the diff has no design input' "$SB/out.log" \
   && ok "check 1b names the skip on a non-design diff" \
@@ -439,8 +439,8 @@ grep -q 'gate-affected: OK' "$SB/out.log" \
   || ok "CISCRIPT.3 a failed closure does not stamp the gate OK"
 rm -f "$SB/affected_fail"
 
-# 3d. fail fast: a stale served-spec lock refuses at check 1c, BEFORE clippy and the test suite.
-# 2026-12-20: #3149 failed check 1c at 15235 s because the script kept running check 2b's suite.
+# 3d. a served-spec diff names the lock as unproved and never runs the lock writer; a red verdict
+# still stops the gate before checks 2 and 2b.
 # @verify=gate-fail-fast
 git -C "$REPO" checkout -q -b spec-stale origin/main
 mkdir -p "$REPO/crates/api/src"
@@ -448,30 +448,23 @@ printf 'pub fn changed_spec() {}\n' > "$REPO/crates/api/src/lib.rs"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m spec-stale
 if run_gate "demo-pkg"; then
-  bad "gate-fail-fast a stale served-spec lock must refuse the gate"
+  ok "gate-fail-fast a served-spec diff passes on the green verdict"
 else
-  ok "gate-fail-fast a stale served-spec lock refuses the gate"
+  bad "gate-fail-fast a served-spec diff must pass on the green verdict"; cat "$SB/out.log"
 fi
-grep -q 'FAILED check: check 1c: served-spec-lock' "$SB/out.log" \
-  && ok "gate-fail-fast the stale lock failure names check 1c" \
-  || bad "gate-fail-fast check 1c failure must name itself"
-grep -q 'gate-affected: REFUSED — failing: check 1c: served-spec-lock' "$SB/out.log" \
-  && ok "gate-fail-fast the refusal line names check 1c" \
-  || bad "gate-fail-fast refusal line must name check 1c"
-grep -q 'served-spec.lock.json is stale' "$SB/out.log" \
-  && ok "gate-fail-fast the refusal tells the author how to regenerate the lock" \
-  || bad "gate-fail-fast the stale-lock refusal must name the regenerated lock"
-[ ! -s "$SB/clippy-invocations" ] \
-  && ok "gate-fail-fast a stale lock stops before clippy" \
-  || bad "gate-fail-fast a stale lock must not run clippy"
-[ ! -s "$SB/test-invocations" ] \
-  && ok "gate-fail-fast a stale lock stops before checks 2 and 2b" \
-  || bad "gate-fail-fast a stale lock must not run the test suite"
-if grep -q 'check 2b:' "$SB/out.log"; then
-  bad "gate-fail-fast a stale lock must not reach check 2b"
-else
-  ok "gate-fail-fast a stale lock never reaches check 2b"
-fi
+grep -q 'check 1c: NOT PROVED HERE — served-spec.lock.json for crates/api/src/lib.rs' "$SB/out.log" \
+  && ok "gate-fail-fast check 1c says the lock is not proved here" \
+  || bad "gate-fail-fast check 1c must say the lock is not proved here"
+grep -q 'served-spec lock is STALE: fixture' "$SB/out.log" \
+  && bad "gate-fail-fast the lock writer must not run locally" \
+  || ok "gate-fail-fast the lock writer does not run locally"
+echo red > "$SB/preflight-state"
+if run_gate "demo-pkg"; then bad "gate-fail-fast a red verdict must refuse"; else
+  ok "gate-fail-fast a red verdict refuses"; fi
+grep -qE 'check 2b?:' "$SB/out.log" \
+  && bad "gate-fail-fast a red verdict must stop before checks 2 and 2b" \
+  || ok "gate-fail-fast a red verdict stops before checks 2 and 2b"
+echo green > "$SB/preflight-state"
 
 # 3d2. a test-only diff inside a served-spec crate does not trigger check 1c (#3332): the
 # served-spec lock writer is never invoked (it fails in this fixture) and the skip line is
@@ -507,27 +500,24 @@ else
   fail=1
 fi
 
-# 3e. check 2 narrows a changed constant to the matched test target, not the closure: the
-# changed-constant run invokes `cargo test -p demo-pkg --test value`, not the whole package set.
+# 3e. check 2 names the test file that still carries a changed constant's old value.
 # @verify=gate-matched-target
 git -C "$REPO" checkout -q -b const-change origin/main
 printf 'pub const MAX_CALLS: usize = 24;\npub fn count() -> usize { 8 }\n' > "$REPO/crates/demo/src/lib.rs"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m const-change
 if run_gate "demo-pkg"; then
-  ok "gate-matched-target a changed constant with a matching test passes when the test passes"
+  ok "gate-matched-target a changed constant with a matching test passes the gate"
 else
-  bad "gate-matched-target the changed-constant run must pass (see $SB/out.log)"; cat "$SB/out.log"
+  bad "gate-matched-target the changed-constant diff must pass (see $SB/out.log)"; cat "$SB/out.log"
 fi
 grep -q 'check 2: changed constants: MAX_CALLS 12' "$SB/out.log" \
   && ok "gate-matched-target check 2 extracts the changed constant's old value" \
   || bad "gate-matched-target check 2 must extract MAX_CALLS 12"
-grep -qx -e '-p demo-pkg --test value -- --test-threads=1' "$SB/test-invocations" 2>/dev/null \
-  && ok "gate-matched-target check 2 runs only the matched test target" \
-  || bad "gate-matched-target check 2 must run -p demo-pkg --test value (got: $(cat "$SB/test-invocations" 2>/dev/null))"
-grep -q 'route: test -p demo-pkg --test value -- --test-threads=1' "$SB/out.log" \
-  && ok "gate-matched-target the narrowed check 2 route is named in the log" \
-  || bad "gate-matched-target the narrowed check 2 route must be named"
+grep -q "check 2: NOT PROVED HERE — tests still carry an old value" "$SB/out.log" \
+  && grep -qx '    crates/demo/tests/value.rs' "$SB/out.log" \
+  && ok "gate-matched-target check 2 names the matching test file" \
+  || bad "gate-matched-target check 2 must name crates/demo/tests/value.rs"
 
 # 3f. an array literal that grows keeps its old numbers: no changed constant, no check 2 run.
 # @verify=gate-array-literal
@@ -604,6 +594,14 @@ if ( cd "$REPO" && env -u BASE -u HEAD PATH="$BIN:$PATH" bash scripts/ci/gate-af
 else
   bad "the gate script's self-test must pass (see $SB/selftest.log)"
   cat "$SB/selftest.log"
+fi
+
+# 5. across every case above, the gate made no compiling call (owner direction 2026-11-20).
+# @verify=gate-hosted-verdict.4
+if [ ! -s "$SB/compile-calls" ]; then
+  ok "no case compiled Rust: cargo ran only fmt and metadata, cargo-guard never ran"
+else
+  bad "the gate made a compiling call:"; sort "$SB/compile-calls" | uniq -c
 fi
 
 exit "$fail"
