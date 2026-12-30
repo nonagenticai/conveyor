@@ -54,10 +54,10 @@
       "detail": "FAIL: BOARDREPAIR.1 not proved: no recorded CI run covers crates/actions/tests/development_project.rs::charter_replay_repairs_a_missing_board_for_a_derived_uppercase_key"
     }
   ],
-  "recorded_at": "2026-12-30T05:29:10Z",
-  "source_sha": "65158fc9b7437431030c8d0a57cc09ec13ccb6e2",
+  "recorded_at": "2026-12-30T05:36:53Z",
+  "source_sha": "6bb0d72ec1602f4cbcd1a2f2c3c3c5f1f8529243",
   "scenario_files": {
-    "acceptance/programme/2013-THE-RESEARCHER-TOOL-SCHEMAS.toml": "sha256:0c72f26921e34c2de05cc006b823e1300bc3a34d30647b26d6083ee25a192658",
+    "acceptance/programme/2013-THE-RESEARCHER-TOOL-SCHEMAS.toml": "sha256:c7cab6f58c13c44b74fcd6cceda1e09e48015121f2ebcdd63985661178b5d656",
     "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63",
     "scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh": "sha256:3af18710c7a01a35de6a00071c13bcb7b451f38af7db85068f0d7b20a17d19ad"
   }
