@@ -3233,7 +3233,7 @@
       "scenario": "an incident is triaged with no cluster write",
       "service": "AS-30",
       "source": "docs/plans/architecture/services/AS-30-operations.md",
-      "source_sha256": "06730d5d667fadc54675d65599d80a69ec929c897b07ba025e2ee48e1ba51c94",
+      "source_sha256": "d1098cf0fc0e7316e965cf5e7eb7c29d194ad31d56b1afc4567377e404bfeaca",
       "steps": [
         {
           "kind": "Given",
@@ -3260,7 +3260,7 @@
       "scenario": "a destructive cluster write without its approval is refused",
       "service": "AS-30",
       "source": "docs/plans/architecture/services/AS-30-operations.md",
-      "source_sha256": "06730d5d667fadc54675d65599d80a69ec929c897b07ba025e2ee48e1ba51c94",
+      "source_sha256": "d1098cf0fc0e7316e965cf5e7eb7c29d194ad31d56b1afc4567377e404bfeaca",
       "steps": [
         {
           "kind": "Given",
@@ -3287,7 +3287,7 @@
       "scenario": "an incident resolves with one linked postmortem and a systemic finding opens one kata",
       "service": "AS-30",
       "source": "docs/plans/architecture/services/AS-30-operations.md",
-      "source_sha256": "06730d5d667fadc54675d65599d80a69ec929c897b07ba025e2ee48e1ba51c94",
+      "source_sha256": "d1098cf0fc0e7316e965cf5e7eb7c29d194ad31d56b1afc4567377e404bfeaca",
       "steps": [
         {
           "kind": "Given",
@@ -3314,7 +3314,7 @@
       "scenario": "cluster reads are broker-only and unconfigured clients fail closed",
       "service": "AS-30",
       "source": "docs/plans/architecture/services/AS-30-operations.md",
-      "source_sha256": "06730d5d667fadc54675d65599d80a69ec929c897b07ba025e2ee48e1ba51c94",
+      "source_sha256": "d1098cf0fc0e7316e965cf5e7eb7c29d194ad31d56b1afc4567377e404bfeaca",
       "steps": [
         {
           "kind": "Given",
@@ -5016,7 +5016,7 @@
     {
       "path": "docs/plans/architecture/services/AS-30-operations.md",
       "scenarios": 4,
-      "sha256": "06730d5d667fadc54675d65599d80a69ec929c897b07ba025e2ee48e1ba51c94"
+      "sha256": "d1098cf0fc0e7316e965cf5e7eb7c29d194ad31d56b1afc4567377e404bfeaca"
     },
     {
       "path": "docs/plans/architecture/services/AS-31-marketing-campaign-and-lead-intake.md",
