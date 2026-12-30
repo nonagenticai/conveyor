@@ -217,7 +217,8 @@ pub struct InvokeRequest {
     /// HTTP or MCP caller cannot name a secret the tenant's grant did not bind. When present,
     /// `invoke_external` opens THIS sealed tenant secret and sends it as the bearer instead
     /// of the destination action's own compiled-in `auth` name, or refuses the call by name; it
-    /// never tries another secret (`bound_credential`).
+    /// never tries another secret (`bound_credential`). An action whose handler sends no such
+    /// bearer (every in-process one) is refused when this is set, never run without it.
     pub credential_alias: Option<String>,
 }
 
@@ -2869,6 +2870,35 @@ pub async fn invoke_with_timeout(
         build,
         sources,
     };
+
+    // RQ-07: a binding's credential is sent exactly as named or the call is refused. A handler that
+    // never sends one would ignore the alias and use another secret, so it does not run.
+    if let Some(alias) = request.credential_alias.as_deref()
+        && let crate::resolve::ResolvedHandler::Compiled(handler) = &spec.handler
+        && !crate::bound_credential::carries_alias(handler)
+    {
+        // The refusal is made before this call claims its idempotency key, so it must not release
+        // a claim that another call may hold under the same key.
+        let unclaimed = InvokeRequest {
+            idempotency_key: None,
+            ..request.clone()
+        };
+        record_failure(
+            pool,
+            ctx.action,
+            spec.version,
+            &ctx.call(),
+            &input_hash,
+            &unclaimed,
+            "refused",
+            "refused",
+            0,
+            // No call was made: there is no upstream answer to classify.
+            None,
+        )
+        .await;
+        return Err(crate::bound_credential::not_carried(ctx.action, alias));
+    }
 
     // T13 (SPEC_V2 §11.3): the tool broker is dispatched here, on the pool, because it must
     // resolve the run's binding in a read-only transaction, call the destination through the

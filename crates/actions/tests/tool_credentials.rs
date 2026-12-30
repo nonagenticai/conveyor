@@ -434,3 +434,164 @@ async fn ledger_rows(pg: &support::Pg, tenant: TenantId) -> i64 {
         .await
         .expect("count the ledger rows")
 }
+
+/// Publish the embedded toolkits, including the internal ones.
+async fn publish(running: &support::Running) {
+    let (status, body) = running
+        .invoke("toolkits.publish", "dev:alice", json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "publish: {body}");
+}
+
+/// Bind `toolkit` to the run through the public action.
+async fn grant(
+    running: &support::Running,
+    run_id: Uuid,
+    toolkit: &str,
+    alias: Option<&str>,
+) -> (u16, Value) {
+    let mut input = json!({
+        "run_id": run_id,
+        "toolkit_key": toolkit,
+        "effect_ceiling": "read",
+    });
+    if let Some(alias) = alias {
+        input["credential_alias"] = json!(alias);
+    }
+    running
+        .invoke("tool_bindings.create", "dev:alice", input, None, None, None)
+        .await
+}
+
+/// RQ-07 — a toolkit whose tools run inside this service cannot use a credential a binding names,
+/// so the grant itself is refused by name and nothing is stored. The secret IS sealed: the refusal
+/// is about the toolkit, not about a missing secret. An external toolkit still takes the alias.
+// @verify=T13.RQ07.11
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_internal_toolkit_is_not_bound_with_a_credential_it_would_ignore() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seal(&pg, seeded.tenant, "svc.binding", "binding-token").await;
+    let run_id = seed_run(&pg, seeded.tenant).await;
+    let running = support::Running::start(&pg).await;
+    publish(&running).await;
+
+    for toolkit in ["ops", "media_production", "erp"] {
+        let (status, body) = grant(&running, run_id, toolkit, Some("svc.binding")).await;
+        assert_eq!(status, 422, "{toolkit} would ignore the alias: {body}");
+        let error = &body["errors"][0];
+        assert_eq!(error["field"], "credential_alias", "{body}");
+        assert_eq!(error["code"], "not_used_by_tool", "{body}");
+        let detail = error["detail"].as_str().unwrap_or_default();
+        assert!(
+            detail.contains(toolkit) && detail.contains("svc.binding"),
+            "the refusal names the toolkit and the alias: {body}"
+        );
+    }
+
+    // The empty string names no credential, and an external toolkit honours the alias.
+    let (status, body) = grant(&running, run_id, "erp", Some("")).await;
+    assert_eq!(status, 200, "no credential is named: {body}");
+    let (status, body) = grant(&running, run_id, "coding", Some("svc.binding")).await;
+    assert_eq!(status, 200, "an external toolkit takes the alias: {body}");
+    let stored: Vec<(String, Option<String>)> = sqlx::query_as(
+        "SELECT k.key, b.credential_alias
+           FROM tool_binding b JOIN toolkit k ON k.id = b.toolkit_id
+          WHERE b.tenant_id = $1 ORDER BY k.key",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the bindings");
+    assert_eq!(
+        stored,
+        [
+            ("coding".to_owned(), Some("svc.binding".to_owned())),
+            ("erp".to_owned(), None),
+        ],
+        "a refused grant stores nothing"
+    );
+
+    running.shutdown().await;
+}
+
+/// RQ-07 — a row that already names a credential on an internal toolkit (written before the grant
+/// refused it) is refused at the call, before the handler and without a `tool_call` row. An update
+/// cannot introduce an alias, but can still disable such a row and clear it, which repairs it.
+// @verify=T13.RQ07.12
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_stored_alias_on_an_internal_toolkit_is_refused_at_the_call_and_can_be_cleared() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    seal(&pg, seeded.tenant, "svc.binding", "binding-token").await;
+    let run_id = seed_run(&pg, seeded.tenant).await;
+    let running = support::Running::start(&pg).await;
+    publish(&running).await;
+    let (status, body) = grant(&running, run_id, "erp", None).await;
+    assert_eq!(status, 200, "bind without a credential: {body}");
+    let binding = body.get("output").unwrap_or(&body);
+    let id = binding["id"].clone();
+    let version = binding["version"].as_i64().expect("the binding's version");
+
+    let call = json!({"run_id": run_id, "tool": "erp.party_list", "input": {}});
+    let update = async |input: Value, version: i64| {
+        let version = version.to_string();
+        running
+            .invoke(
+                "tool_bindings.update",
+                "dev:alice",
+                input,
+                Some(&version),
+                None,
+                None,
+            )
+            .await
+    };
+
+    let (status, body) = update(
+        json!({"id": id, "credential_alias": "svc.binding"}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 422, "an update cannot introduce the alias: {body}");
+    assert_eq!(body["errors"][0]["code"], "not_used_by_tool", "{body}");
+
+    rebind(&pg, seeded.tenant, "svc.binding").await;
+    let (status, body) = running
+        .invoke("tools.call", "dev:alice", call.clone(), None, None, None)
+        .await;
+    assert_refused(&body, status, "svc.binding");
+    assert_eq!(body["errors"][0]["code"], "not_used_by_tool", "{body}");
+    assert!(!body.to_string().contains("binding-token"), "{body}");
+    assert_eq!(ledger_rows(&pg, seeded.tenant).await, 0, "nothing was run");
+    let outcomes: Vec<String> = sqlx::query_scalar(
+        "SELECT outcome FROM action_invocation
+          WHERE tenant_id = $1 AND action = 'erp.party_list'",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the handler's invocations");
+    assert_eq!(outcomes, ["refused"], "the refusal is recorded, not a run");
+
+    // The web form sends the stored alias back with every update; that must not block a disable.
+    let (status, body) = update(
+        json!({"id": id, "credential_alias": "svc.binding", "enabled": false}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 200, "the row can still be disabled: {body}");
+    let (status, body) = update(
+        json!({"id": id, "clear_credential_alias": true, "enabled": true}),
+        version + 1,
+    )
+    .await;
+    assert_eq!(status, 200, "clearing the alias repairs the row: {body}");
+    let (status, body) = running
+        .invoke("tools.call", "dev:alice", call, None, None, None)
+        .await;
+    assert_eq!(status, 200, "without an alias the tool runs: {body}");
+    assert_eq!(ledger_rows(&pg, seeded.tenant).await, 1);
+
+    running.shutdown().await;
+}

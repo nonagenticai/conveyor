@@ -129,6 +129,13 @@ minted licence token for a destination that may not receive one. Steps 2 to 4 ap
 without an alias. For `strata_rag` and `strata_ingest`, the alias `<service>.token` names the
 service's own credential: the sealed secret or, for the deployment URL, the minted licence token.
 
+A toolkit whose tools run inside conveyor (`ops`, `media_production`, `erp`, `youtube`, `research`)
+sends no such bearer: its handlers open the service credentials they need themselves. An alias there
+would name one secret while the work used another, so `tool_bindings.create` and
+`tool_bindings.update` refuse it (`422`, field `credential_alias`, code `not_used_by_tool`), and a
+call through a row that already carries one is refused `409 tool_not_ready`. Clearing the alias
+repairs the row.
+
 A licence-gated destination's refusal maps to `403 action-licence-refused` naming the required
 app key: `speech` for `tts`, `transcription` for `asr`, and `conveyor` for `image_gen`.
 

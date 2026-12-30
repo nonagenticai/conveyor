@@ -9,6 +9,12 @@
 //! The external-call engine asks here at the moment it selects the bearer, and the broker
 //! recognises the same refusal with [`is_refusal`]. There is no second check elsewhere that could
 //! reach a different answer.
+//!
+//! Only a handler that puts the secret on a request can keep that promise. A compiled in-process
+//! handler (the internal toolkits: `ops`, `media_production`, `erp`, `youtube`, `research`) never
+//! sees the alias and opens whatever service credential it needs itself. An alias there would name
+//! one secret while the work used another, so [`carries_alias`] says no, the engine refuses the
+//! call ([`not_carried`]) and `tool_bindings.create|update` refuse the grant.
 
 use conveyor_domain::TenantId;
 use conveyor_store as store;
@@ -19,7 +25,7 @@ use crate::integrations::strata_dependency::{
     StrataDependency, StrataService, TokenOrigin, resolve_actor, resolve_strata_destination,
 };
 use crate::invoke::{ActionError, bearer_and_source_from_secret, strata_dependency_action_error};
-use crate::spec::FieldError;
+use crate::spec::{FieldError, HandlerRef};
 
 /// The `errors[].field` every refusal here carries.
 const FIELD: &str = "credential_alias";
@@ -27,6 +33,8 @@ const FIELD: &str = "credential_alias";
 const NOT_READY: &str = "tool_not_ready";
 /// The secret exists and cannot be opened: an outage of the credential.
 const UNAVAILABLE: &str = "credential_unavailable";
+/// The `errors[].code` for an alias on a handler that never sends one.
+pub(crate) const NOT_CARRIED: &str = "not_used_by_tool";
 
 /// The credential an alias resolved to.
 pub(crate) struct BoundCredential {
@@ -132,6 +140,43 @@ pub(crate) async fn strata(
 pub(crate) fn is_refusal(error: &ActionError) -> bool {
     matches!(error.code, NOT_READY | UNAVAILABLE)
         && error.errors.iter().any(|error| error.field == FIELD)
+}
+
+/// Whether a call dispatched to `handler` sends the credential its binding names.
+///
+/// The match is exhaustive on purpose: a new kind of handler has to state its answer here.
+pub(crate) fn carries_alias(handler: &HandlerRef) -> bool {
+    match handler {
+        // `invoke_external` and `invoke_destination` send exactly the named secret or refuse.
+        HandlerRef::External { .. } | HandlerRef::ToolDestination => true,
+        HandlerRef::Internal(_)
+        | HandlerRef::Detached(_)
+        | HandlerRef::Workflow
+        | HandlerRef::Broker => false,
+    }
+}
+
+/// The refusal for a binding whose alias `action` would ignore.
+pub(crate) fn not_carried(action: &str, alias: &str) -> ActionError {
+    let reason = not_carried_reason(action);
+    ActionError::new(
+        409,
+        NOT_READY,
+        format!(
+            "{action}: the binding names credential_alias {alias:?} and {reason}. Nothing was \
+             run: clear tool_binding.credential_alias (tool_bindings.update with \
+             clear_credential_alias)"
+        ),
+    )
+    .with_errors(vec![field(NOT_CARRIED, format!("{alias:?}: {reason}"))])
+}
+
+/// Why an alias on `action` is refused, for the call and for the grant alike.
+pub(crate) fn not_carried_reason(action: &str) -> String {
+    format!(
+        "{action} runs inside this service, where it uses the service's own credentials and \
+         never the one a binding names"
+    )
 }
 
 fn refusal(action: &str, alias: &str, code: &str, reason: &str) -> ActionError {

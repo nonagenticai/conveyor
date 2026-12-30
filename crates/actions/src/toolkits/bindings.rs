@@ -9,6 +9,11 @@
 //! publishes, and `update` refuses a ceiling above the current one. The broker checks the same
 //! rank again at the call, so the action is not the only guard.
 //!
+//! A `credential_alias` is a promise that the toolkit's calls use exactly that sealed secret. A
+//! toolkit whose tools run inside this service cannot keep it, so naming an alias there is refused
+//! here (`422`, field `credential_alias`); the engine refuses the call again for a row that
+//! already carries one.
+//!
 //! `update` and `retire` require `If-Match` (or `_version`). A stale precondition is `412` with
 //! the current representation, the repository-wide CONTRACT §3 rule — not the `409` the issue's
 //! first draft named.
@@ -19,6 +24,7 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+use crate::bound_credential;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::{Effect, FieldError};
 use crate::views::{Page, PageIn};
@@ -168,6 +174,33 @@ fn current(row: &store::tool::BindingRow) -> Value {
     })
 }
 
+/// Refuse an alias that a tool of the toolkit would ignore.
+///
+/// A tool whose action this binary does not know is left to the call, which refuses it.
+fn require_alias_is_carried(
+    toolkit_key: &str,
+    tools: &[store::tool::ToolRow],
+    alias: &str,
+) -> Result<(), ActionError> {
+    let ignoring = tools.iter().find(|tool| {
+        crate::registry()
+            .get(&tool.handler_action)
+            .is_some_and(|spec| !bound_credential::carries_alias(&spec.handler))
+    });
+    match ignoring {
+        Some(tool) => Err(invalid(
+            "credential_alias",
+            bound_credential::NOT_CARRIED,
+            format!(
+                "the {toolkit_key} toolkit cannot use the credential {alias:?}: {}. Bind it \
+                 without credential_alias",
+                bound_credential::not_carried_reason(&tool.handler_action)
+            ),
+        )),
+        None => Ok(()),
+    }
+}
+
 /// The expected row version, or the `412` the contract requires.
 fn expected_version(ctx: &HandlerCtx, current: Value) -> Result<i64, ActionError> {
     crate::board::require_precondition_with(ctx, ctx.action, current)?;
@@ -269,6 +302,14 @@ async fn tool_bindings_create(
             tracing::error!(%error, "tool_bindings.create: read the toolkit's tools");
             ActionError::internal()
         })?;
+    // The empty string names no credential, as it does in `update`.
+    let credential_alias = input
+        .credential_alias
+        .as_deref()
+        .filter(|alias| !alias.is_empty());
+    if let Some(alias) = credential_alias {
+        require_alias_is_carried(&toolkit.key, &tools, alias)?;
+    }
     let strongest = tools
         .iter()
         .filter_map(|tool| Effect::parse(&tool.effect))
@@ -311,7 +352,7 @@ async fn tool_bindings_create(
             capability_agent_id: input.capability_agent_id,
             toolkit_id: toolkit.id,
             effect_ceiling: ceiling.as_str(),
-            credential_alias: input.credential_alias.as_deref(),
+            credential_alias,
             rate_limit_per_min: input.rate_limit_per_min,
             namespace: namespace.as_deref(),
         },
@@ -404,6 +445,19 @@ async fn tool_bindings_update(
             None => row.credential_alias.clone(),
         }
     };
+    // Only a newly named alias is judged: a row that already carries an unusable one can still be
+    // disabled or narrowed, and its calls are refused by the engine.
+    if let Some(alias) = credential.as_deref()
+        && credential != row.credential_alias
+    {
+        let tools = store::tool::tools_of(&mut *tx, ctx.tenant, row.toolkit_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "tool_bindings.update: read the toolkit's tools");
+                ActionError::internal()
+            })?;
+        require_alias_is_carried(&row.toolkit_key, &tools, alias)?;
+    }
     let updated = store::tool::update_binding(
         &mut *tx,
         ctx.tenant,
