@@ -442,12 +442,12 @@ check = "benefit_measurement"
 severity = "P1"
 description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"
 
-# G7 merge-SHA CI (close plan R2): the project's behavioural scenarios ran green in CI at
+# G7 merge-SHA CI (close plan R2): the filters named below ran green in CI at
 # the main merge SHA ccadabac0b9fcf760b311d175358786bdd0d6c0a (#4548); the recorded gate-evidence/v1
 # pin binds the test and source digests and verify-project --ci-evidence-pin validates it.
 [[check]]
 id = "GEMBA-WALK-ci-evidence-pin"
 kind = "command"
 severity = "P0"
-description = "the GEMBA-WALK behavioural scenarios GEMBAWALK.4 to GEMBAWALK.16 (walk_coverage, walk_gate_decision, the walk-world and walk-game Rust tests) ran green in CI at the main merge SHA ccadabac0b9f (run 52672690626) and the recorded gate-evidence/v1 pin binds their test and source digests"
+description = "the GEMBA-WALK behavioural scenarios GEMBAWALK.4, GEMBAWALK.5 and GEMBAWALK.9 to GEMBAWALK.16 (walk_coverage, walk_gate_decision, the walk-world and walk-game Rust tests) ran green in CI at the main merge SHA ccadabac0b9f (run 52672690626) and the recorded gate-evidence/v1 pin binds their test and source digests; GEMBAWALK.1 to GEMBAWALK.3 and GEMBAWALK.6 to GEMBAWALK.8 are not proven by this pin"
 command = "python3 -I scripts/verify-project.py --ci-evidence-pin GEMBA-WALK --check-id GEMBA-WALK-ci-evidence-pin --filter 'crates/walk-world/tests/nine_floor.rs::building_is_consistent' --filter 'crates/walk-world/tests/nine_floor.rs::stairs_connect_only_adjacent_floors' --filter 'crates/walk-world/tests/replay.rs::replay_is_deterministic' --filter 'crates/walk-world/tests/clock.rs::fixed_ticks_follow_elapsed_time' --filter 'crates/walk-world/tests/wasm_boundary.rs::wasm_json_roundtrip_matches_native' --filter 'crates/walk-game/tests/fixed_traversal.rs::game_stairs_follow_canonical_links_and_swept_landings' --filter 'crates/walk-game/tests/look_assets.rs::every_output_matches_its_committed_hash' --filter 'crates/walk-world/tests/command.rs::destructive_requires_approval' --filter 'scripts/ci/tests/walk_coverage.sh' --filter 'scripts/ci/tests/walk_gate_decision.sh' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a"

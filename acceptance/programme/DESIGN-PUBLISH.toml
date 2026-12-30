@@ -183,12 +183,12 @@ check = "benefit_measurement"
 severity = "P1"
 description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"
 
-# G7 merge-SHA CI (close plan R2): the project's behavioural scenarios ran green in CI at
+# G7 merge-SHA CI (close plan R2): the filters named below ran green in CI at
 # the main merge SHA ccadabac0b9fcf760b311d175358786bdd0d6c0a (#4548); the recorded gate-evidence/v1
 # pin binds the test and source digests and verify-project --ci-evidence-pin validates it.
 [[check]]
 id = "DESIGN-PUBLISH-ci-evidence-pin"
 kind = "command"
 severity = "P0"
-description = "the DESIGN-PUBLISH behavioural scenarios DESIGN-PUBLISH.1 to DESIGN-PUBLISH.3 (closure_gate, programme_close, close_gate) ran green in CI at the main merge SHA ccadabac0b9f (run 52672690626) and the recorded gate-evidence/v1 pin binds their test and source digests"
+description = "the project-closure Rust tests (closure_gate, programme_close, close_gate) ran green in CI at the main merge SHA ccadabac0b9f (run 52672690626) and the recorded gate-evidence/v1 pin binds their test and source digests; the DESIGN-PUBLISH.1 to DESIGN-PUBLISH.4 audit and live-read scenarios are not proven by this pin"
 command = "python3 -I scripts/verify-project.py --ci-evidence-pin DESIGN-PUBLISH --check-id DESIGN-PUBLISH-ci-evidence-pin --filter 'crates/actions/tests/closure_gate.rs::all_outputs_published_close_proceeds' --filter 'crates/actions/tests/closure_gate.rs::an_expected_output_blocks_close' --filter 'crates/actions/tests/closure_gate.rs::a_missing_closure_review_blocks_close' --filter 'crates/actions/tests/programme_close.rs::a_programme_project_closes_through_the_one_gate' --filter 'crates/actions/tests/close_gate.rs::a_rule_only_approved_closure_gate_is_superseded' --filter 'crates/actions/tests/close_gate.rs::a_human_decision_on_the_superseding_gate_closes' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a"

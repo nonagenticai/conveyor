@@ -98,7 +98,7 @@ check = "scope_coverage"
 severity = "P0"
 description = "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
 
-# G7 merge-SHA CI (close plan R2): the project's behavioural scenarios ran green in CI at
+# G7 merge-SHA CI (close plan R2): the filters named below ran green in CI at
 # the main merge SHA ccadabac0b9fcf760b311d175358786bdd0d6c0a (#4548); the recorded gate-evidence/v1
 # pin binds the test and source digests and verify-project --ci-evidence-pin validates it.
 # DATA-GOV.1 is pinned through the Rust test ARCHDATA.2 now runs: data_governance.sh was
@@ -107,7 +107,7 @@ description = "every baseline requirement and declared output maps to declared @
 id = "ARCH-DATA-ci-evidence-pin"
 kind = "command"
 severity = "P0"
-description = "the ARCH-DATA behavioural scenarios ran green in CI at the main merge SHA ccadabac0b9f (run 52672690626) and the recorded gate-evidence/v1 pin binds their test and source digests"
+description = "the ARCH-DATA filters behind ARCHDATA.1 to ARCHDATA.4 and the C1 baseline test ran green in CI at the main merge SHA ccadabac0b9f (run 52672690626) and the recorded gate-evidence/v1 pin binds their test and source digests; ARCHDATA.5 (tenant-table RLS) is not proven by this pin"
 command = "python3 -I scripts/verify-project.py --ci-evidence-pin ARCH-DATA --check-id ARCH-DATA-ci-evidence-pin --filter 'scripts/ci/tests/data_architecture_review.sh::DATA-REV.1' --filter 'crates/actions/tests/data_governance.rs::governance_rows_roundtrip_and_coverage_names_an_ungoverned_table' --filter 'scripts/ci/tests/arch_capability_catalogue.sh::CU1.2' --filter 'crates/api/tests/tenant_rollup.rs::rup_tenant_4_approved_request_provisions_tenant_first_user_and_once_token' --filter 'crates/actions/tests/c1.rs::c1_baseline_names_instrument_and_band' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a"
 
 [[scenario]]
