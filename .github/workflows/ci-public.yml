@@ -2501,6 +2501,12 @@ jobs:
             sleep 1
           done
           docker exec ci-doc-redis-private redis-cli ping
+      # It starts its own throwaway server, because db-roles.sql changes cluster-wide roles. It
+      # lives here and not in checks-fast, which starts no container; the image is already pulled.
+      - name: another service's user cannot connect to conveyor's database (#4126, t7-wp1.1)
+        env:
+          TEST_PG_IMAGE: ${{ env.PG_IMAGE }}
+        run: bash scripts/ci/tests/t7_db_ownership.sh t7-wp1.1
       - name: cargo test --doc
         run: cargo test --doc --locked
 

@@ -5,13 +5,15 @@
 #
 # Scenario t7-wp1.2 is proved by running the family, in crates/actions/tests/ops.rs:
 #   the_operations_family_opens_no_connection_of_its_own
-# t7-wp1.2-text is a supporting guard: it scans the source for a connection or a database driver.
+# Two supporting text guards live here, are offline and prove no behaviour:
+#   t7-wp1.1-text — ci-public.yml's checks-doc job, which owns a Postgres 19 image, runs t7-wp1.1
+#   t7-wp1.2-text — the Operations source opens no connection and depends on no database driver
 #
-# t7-wp1.1 runs against a real, throwaway Postgres 19 container (no published port, removed on
-# exit). Without Docker it FAILS: a check that did not run is not a pass. TEST_PG_IMAGE overrides
-# the image. Neither check compiles anything.
+# t7-wp1.1 is NOT offline: it runs against a real, throwaway Postgres 19 container (no published
+# port, removed on exit) and pulls the image when it is missing. Without Docker it FAILS: a check
+# that did not run is not a pass. TEST_PG_IMAGE overrides the image. Nothing here compiles.
 #
-# Usage: bash scripts/ci/tests/t7_db_ownership.sh [t7-wp1.1|t7-wp1.2-text]
+# Usage: bash scripts/ci/tests/t7_db_ownership.sh [t7-wp1.1|t7-wp1.1-text|t7-wp1.2-text]
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -19,11 +21,14 @@ die() { echo "FAIL: $*"; exit 1; }
 
 wp11() {
   local image="${TEST_PG_IMAGE:-}" i out db=conveyor_t7 other=other_service
-  command -v docker >/dev/null 2>&1 || die "t7-wp1.1 needs docker for a throwaway Postgres 19"
+  docker info >/dev/null 2>&1 || die "t7-wp1.1 needs a running Docker for a throwaway Postgres 19"
   if [ -z "$image" ]; then
     image=postgres:19
     docker image inspect "$image" >/dev/null 2>&1 || image=mirror.gcr.io/library/postgres:19
   fi
+  # A transient registry error must not read as a failed scenario; a lasting one still fails.
+  docker image inspect "$image" >/dev/null 2>&1 || bash scripts/ci/docker-pull-retry.sh "$image" \
+    || die "t7-wp1.1 cannot pull $image"
   container="t7-db-ownership-$$-$RANDOM"
   trap 'docker rm -f -v "$container" >/dev/null 2>&1 || true' EXIT
   docker run -d --rm --name "$container" --tmpfs /var/lib/postgresql \
@@ -61,6 +66,42 @@ wp11() {
           WHERE rolcanlogin AND has_database_privilege(rolname, current_database(), 'CONNECT')")"
   [ "$out" = "conveyor_migrate,conveyor_runtime,postgres" ] || die "t7-wp1.1 roles that can connect: $out"
   echo "ok: t7-wp1.1 another service's user is refused; conveyor_migrate and conveyor_runtime connect"
+}
+
+wp11_text() {
+  python3 -I - <<'PY'
+import re
+from pathlib import Path
+
+STEP = "        run: bash scripts/ci/tests/t7_db_ownership.sh t7-wp1.1\n"
+ROLLUP = Path("scripts/ci/tests/t7_work_packages.sh")
+OFFLINE = re.compile(r"^bash scripts/ci/tests/t7_db_ownership\.sh(?! t7-wp1\.[12]-text\b)", re.M)
+
+
+def errors(workflow, rollup):
+    job = re.search(r"^  checks-doc:\n(.*?)(?=^  [a-z][a-z-]*:\n)", workflow, re.M | re.S)
+    found = []
+    if job is None or job.group(1).count(STEP) != 1:
+        found.append("the checks-doc job does not run t7-wp1.1 exactly once")
+    if OFFLINE.search(rollup):
+        found.append(f"{ROLLUP} runs the container check in the container-free checks-fast job")
+    return found
+
+
+workflow = Path(".github/workflows/ci-public.yml").read_text(encoding="utf-8")
+rollup = ROLLUP.read_text(encoding="utf-8")
+if len(errors(workflow.replace(STEP, ""), rollup)) != 1:
+    raise SystemExit("FAIL: t7-wp1.1-text control: a removed CI step was not caught")
+for call in ("", " t7-wp1.1"):
+    if len(errors(workflow, f"{rollup}bash scripts/ci/tests/t7_db_ownership.sh{call} || fail=1\n")) != 1:
+        raise SystemExit("FAIL: t7-wp1.1-text control: a container check in the roll-up was not caught")
+found = errors(workflow, rollup)
+for e in found:
+    print(f"FAIL: t7-wp1.1-text {e}")
+if found:
+    raise SystemExit(1)
+print("ok: t7-wp1.1-text checks-doc runs t7-wp1.1; the offline roll-up starts no container")
+PY
 }
 
 wp12() {
@@ -107,8 +148,9 @@ PY
 }
 
 case "${1:-all}" in
-  all) wp12; wp11 ;;
+  all) wp11_text; wp12; wp11 ;;
   t7-wp1.1) wp11 ;;
+  t7-wp1.1-text) wp11_text ;;
   t7-wp1.2-text) wp12 ;;
   *) echo "t7_db_ownership: unknown scenario: $1" >&2; exit 2 ;;
 esac
