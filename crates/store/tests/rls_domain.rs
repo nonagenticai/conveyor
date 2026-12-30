@@ -255,3 +255,126 @@ async fn metric_thresholds_are_tenant_isolated() {
     .await;
     assert_eq!(n, 2, "the superuser sees both rows");
 }
+
+/// The tables with no forced row-level security. Each is platform data with its reason in
+/// `tenancy_allowlist` (docs/design/architecture/data-entities.json). `signup_approvals` is the
+/// one with a `tenant_id` column: the signup queue exists before its tenant does.
+const UNSCOPED_TABLES: [&str; 14] = [
+    "_sqlx_migrations",
+    "app_user",
+    "commercial_price",
+    "data_classification_class",
+    "data_retention_class",
+    "dependency_registry",
+    "gate_kind",
+    "host_registry",
+    "master_entity",
+    "platform_admin",
+    "signup_approvals",
+    "source_of_truth_matrix",
+    "tenant",
+    "worker_heartbeat",
+];
+
+/// Every table in `public` that the database does not isolate by tenant, with the reason: RLS is
+/// off, RLS is not forced on the owner, no policy scopes reads or writes to
+/// `app_current_tenant()`, or a policy open to the runtime role is unconditional.
+async fn tables_without_tenant_isolation(pool: &PgPool) -> Vec<(String, String)> {
+    sqlx::query_as(
+        "WITH policy AS (
+             SELECT polrelid, polcmd,
+                    coalesce(pg_get_expr(polqual, polrelid), '') AS reads,
+                    coalesce(pg_get_expr(polwithcheck, polrelid), '') AS writes,
+                    polpermissive
+                      AND (polroles = '{0}'
+                           OR 'conveyor_runtime'::regrole::oid = ANY (polroles)) AS for_runtime
+               FROM pg_policy
+         ), judged AS (
+             SELECT c.relname::text AS name,
+                    CASE
+                      WHEN NOT c.relrowsecurity THEN 'row-level security is off'
+                      WHEN NOT c.relforcerowsecurity THEN 'row-level security is not forced'
+                      WHEN NOT EXISTS (
+                             SELECT 1 FROM policy p
+                              WHERE p.polrelid = c.oid AND p.for_runtime
+                                AND p.polcmd IN ('*', 'r')
+                                AND p.reads = '(tenant_id = app_current_tenant())')
+                        THEN 'no policy scopes reads to the tenant'
+                      WHEN NOT EXISTS (
+                             SELECT 1 FROM policy p
+                              WHERE p.polrelid = c.oid AND p.for_runtime
+                                AND p.polcmd IN ('*', 'a')
+                                AND p.writes = '(tenant_id = app_current_tenant())')
+                        THEN 'no policy scopes writes to the tenant'
+                      WHEN EXISTS (
+                             SELECT 1 FROM policy p
+                              WHERE p.polrelid = c.oid AND p.for_runtime
+                                AND 'true' IN (p.reads, p.writes))
+                        THEN 'a policy admits every row'
+                    END AS reason
+               FROM pg_class c
+              WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
+         )
+         SELECT name, reason FROM judged WHERE reason IS NOT NULL ORDER BY name COLLATE \"C\"",
+    )
+    .fetch_all(pool)
+    .await
+    .expect("read the row-level security catalogue")
+}
+
+/// The whole schema, not a list of tables: a new table is isolated by tenant or this names it.
+/// Four planted tables, each with one defect, prove that the catalogue query can see a gap.
+// @verify=T11-RQ14.4
+#[tokio::test]
+async fn every_table_forces_tenant_row_level_security_or_is_listed_as_platform_data() {
+    let db = support::TestDb::fresh().await;
+
+    let unscoped: Vec<String> = tables_without_tenant_isolation(&db.super_pool)
+        .await
+        .into_iter()
+        .map(|(name, _)| name)
+        .collect();
+    assert_eq!(
+        unscoped, UNSCOPED_TABLES,
+        "a table is missing forced tenant isolation, or a listed one no longer needs its entry"
+    );
+
+    // The control: the same query names each planted table and says what it lacks.
+    sqlx::raw_sql(
+        "CREATE TABLE planted_a_off (tenant_id uuid NOT NULL);
+         CREATE TABLE planted_b_unforced (tenant_id uuid NOT NULL);
+         ALTER TABLE planted_b_unforced ENABLE ROW LEVEL SECURITY;
+         CREATE POLICY tenant_isolation ON planted_b_unforced
+             USING (tenant_id = app_current_tenant())
+             WITH CHECK (tenant_id = app_current_tenant());
+         CREATE TABLE planted_c_no_policy (tenant_id uuid NOT NULL);
+         ALTER TABLE planted_c_no_policy ENABLE ROW LEVEL SECURITY;
+         ALTER TABLE planted_c_no_policy FORCE ROW LEVEL SECURITY;
+         CREATE TABLE planted_d_open (tenant_id uuid NOT NULL);
+         ALTER TABLE planted_d_open ENABLE ROW LEVEL SECURITY;
+         ALTER TABLE planted_d_open FORCE ROW LEVEL SECURITY;
+         CREATE POLICY tenant_isolation ON planted_d_open
+             USING (tenant_id = app_current_tenant())
+             WITH CHECK (tenant_id = app_current_tenant());
+         CREATE POLICY everyone ON planted_d_open FOR SELECT USING (true);",
+    )
+    .execute(&db.super_pool)
+    .await
+    .expect("plant four tables without tenant isolation");
+    let planted: Vec<(String, String)> = tables_without_tenant_isolation(&db.super_pool)
+        .await
+        .into_iter()
+        .filter(|(name, _)| name.starts_with("planted_"))
+        .collect();
+    let expected = [
+        ("planted_a_off", "row-level security is off"),
+        ("planted_b_unforced", "row-level security is not forced"),
+        (
+            "planted_c_no_policy",
+            "no policy scopes reads to the tenant",
+        ),
+        ("planted_d_open", "a policy admits every row"),
+    ]
+    .map(|(name, reason)| (name.to_owned(), reason.to_owned()));
+    assert_eq!(planted, expected);
+}
