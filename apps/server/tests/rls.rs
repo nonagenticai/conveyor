@@ -269,6 +269,7 @@ async fn dev_state(db: &common::TestDb) -> AppState {
         record: Default::default(),
         readiness: Default::default(),
         metrics: Metrics::install(),
+        memory: Default::default(),
     }
 }
 
