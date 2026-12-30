@@ -1,17 +1,20 @@
 #!/usr/bin/env bash
 # T7 WP0 (conveyor#4125, wp:ee8087e1) — the Operations architecture contract and scope baseline.
 #
-# @verify=t7-wp0.1 — the contract's action and effect table equals the registered ops.* family
-# @verify=t7-wp0.2 — the contract's data table covers every table the family's own SQL names, and each one is created by a migration
 # @verify=t7-wp0.3 — the live scope baseline is approved and contains every T7 work package, and a live delivery contract is approved
 #
-# t7-wp0.1 and .2 are offline (no network, database or compile) and carry mutation controls.
+# Scenarios t7-wp0.1 and t7-wp0.2 are proved by running the engine, in crates/actions/tests/ops.rs:
+#   the_running_registry_matches_the_operations_contract
+#   the_incident_lifecycle_writes_only_the_contract_tables
+# The two -text checks here only compare text (contract, source, actions.json, migrations). They
+# are fast supporting guards, not proof: a docs-only change does not select the Rust tests.
+#
 # t7-wp0.3 judges the live record, so it is never part of the offline run. Save the three reads
 # with the operator CLI, then run it:
 #   baselines.list, architecture.contracts_list, wbs.list   (input {"project_id": "<T7 id>"})
 #   bash scripts/ci/tests/t7_architecture_contract.sh t7-wp0.3 <baselines> <contracts> <wbs>
 #
-# Usage: bash scripts/ci/tests/t7_architecture_contract.sh [t7-wp0.1|t7-wp0.2]
+# Usage: bash scripts/ci/tests/t7_architecture_contract.sh [t7-wp0.1-text|t7-wp0.2-text]
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -113,7 +116,7 @@ def wp01():
     published = {a for a in json.loads(ACTIONS.read_text(encoding="utf-8"))["actions"] if a.startswith("ops.")}
     if published != set(registered(code)):
         errors.append(f"actions.json and the source differ: {sorted(published ^ set(registered(code)))}")
-    finish("t7-wp0.1", errors, f"the contract, the source and actions.json agree on {len(published)} ops.* actions and their effects")
+    finish("t7-wp0.1-text", errors, f"the contract, the source and actions.json agree on {len(published)} ops.* actions and their effects")
 
 
 def wp02():
@@ -121,7 +124,7 @@ def wp02():
     migrations = "\n".join(p.read_text(encoding="utf-8") for p in sorted(Path("migrations").glob("*.sql")))
     control("an undeclared table", data_errors(text, code + '\n"SELECT 1 FROM shadow_store"', migrations), "shadow_store")
     control("an uncreated table", data_errors(text.replace("| `card` |", "| `no_such_table` |"), code, migrations), "no_such_table")
-    finish("t7-wp0.2", data_errors(text, code, migrations), "every table the family uses is declared and created by a migration")
+    finish("t7-wp0.2-text", data_errors(text, code, migrations), "every table the family uses is declared and created by a migration")
 
 
 def wp03(paths):
@@ -150,9 +153,9 @@ args = sys.argv[1:]
 if not args:
     wp01()
     wp02()
-elif args == ["t7-wp0.1"]:
+elif args == ["t7-wp0.1-text"]:
     wp01()
-elif args == ["t7-wp0.2"]:
+elif args == ["t7-wp0.2-text"]:
     wp02()
 elif args[0] == "t7-wp0.3":
     wp03(args[1:])

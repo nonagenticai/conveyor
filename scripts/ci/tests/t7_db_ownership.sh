@@ -2,13 +2,16 @@
 # T7 WP1 (conveyor#4126, wp:87cca2a4) — one service = one database = one database user (CON-07).
 #
 # @verify=t7-wp1.1 — after scripts/db-roles.sql another service's user cannot connect to the conveyor database, and conveyor's own two roles still can
-# @verify=t7-wp1.2 — the Operations code opens no database connection of its own: it uses only the engine's transaction
+#
+# Scenario t7-wp1.2 is proved by running the family, in crates/actions/tests/ops.rs:
+#   the_operations_family_opens_no_connection_of_its_own
+# t7-wp1.2-text is a supporting guard: it scans the source for a connection or a database driver.
 #
 # t7-wp1.1 runs against a real, throwaway Postgres 19 container (no published port, removed on
 # exit). Without Docker it FAILS: a check that did not run is not a pass. TEST_PG_IMAGE overrides
-# the image. t7-wp1.2 is a source scan with mutation controls. Neither compiles anything.
+# the image. Neither check compiles anything.
 #
-# Usage: bash scripts/ci/tests/t7_db_ownership.sh [t7-wp1.1|t7-wp1.2]
+# Usage: bash scripts/ci/tests/t7_db_ownership.sh [t7-wp1.1|t7-wp1.2-text]
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -89,23 +92,23 @@ def drivers(manifests):
 sources = {str(p): p.read_text(encoding="utf-8") for r in ROOTS for p in sorted(Path(r).rglob("*.rs"))}
 manifests = {p: Path(p).read_text(encoding="utf-8") for p in CLIENTS}
 if any(not any(p.startswith(r) for p in sources) for r in ROOTS):
-    raise SystemExit("FAIL: t7-wp1.2 an Operations source root is empty")
+    raise SystemExit("FAIL: t7-wp1.2-text an Operations source root is empty")
 if not scan({"x.rs": 'let pool = PgPool::connect("postgres://other/db").await?;'}):
-    raise SystemExit("FAIL: t7-wp1.2 control: a second connection was not detected")
+    raise SystemExit("FAIL: t7-wp1.2-text control: a second connection was not detected")
 if not drivers({"x": '[dependencies]\nsqlx = "0.8"\n'}):
-    raise SystemExit("FAIL: t7-wp1.2 control: a database driver was not detected")
+    raise SystemExit("FAIL: t7-wp1.2-text control: a database driver was not detected")
 errors = scan(sources) + drivers(manifests)
 for e in errors:
-    print(f"FAIL: t7-wp1.2 {e}")
+    print(f"FAIL: t7-wp1.2-text {e}")
 if errors:
     raise SystemExit(1)
-print(f"ok: t7-wp1.2 {len(sources)} Operations source files open no database connection")
+print(f"ok: t7-wp1.2-text {len(sources)} Operations source files open no database connection")
 PY
 }
 
 case "${1:-all}" in
   all) wp12; wp11 ;;
   t7-wp1.1) wp11 ;;
-  t7-wp1.2) wp12 ;;
+  t7-wp1.2-text) wp12 ;;
   *) echo "t7_db_ownership: unknown scenario: $1" >&2; exit 2 ;;
 esac

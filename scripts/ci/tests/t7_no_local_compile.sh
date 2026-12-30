@@ -2,18 +2,21 @@
 # T7 WP2 (conveyor#4127, wp:f639bea9) — no local Rust compilation (CON-08), for Operations.
 #
 # @verify=t7-wp2.1 — T7's acceptance commands and the commit gate over T7's Rust source start no local compiler
-# @verify=t7-wp2.2 — a push of any T7 work-package branch starts the GitHub-hosted preflight compile
-# @verify=t7-wp2.3 — no T7 source or contract sends a reader to a local compile route
+#
+# Scenario t7-wp2.2 (a T7 push compiles on GitHub) is proved by the recorded preflight runs of the
+# T7 branches, not here. Two supporting text guards live here and prove no behaviour:
+#   t7-wp2.2-text — preflight.yml's push triggers match the T7 branch names
+#   t7-wp2.3-text — no T7 source or contract sends a reader to a local compile route
 #
 # t7-wp2.1 RUNS the commands with trapped `cargo`, `rustc`, `cargo-nextest` and `cargo-guard` first
 # on PATH. The trap passes the non-compiling subcommands (fmt, metadata, --version) through and
-# records and refuses everything else. Every scenario carries a control that must be caught.
+# records and refuses everything else. Every check carries a control that must be caught.
 #
 # Out of scope: scripts/ci/gate-affected.sh still has a local compile route. That is the
 # repository-wide half of CON-08 and is delivered by another project's work package.
 #
 # Offline; no network, database or compile.
-# Usage: bash scripts/ci/tests/t7_no_local_compile.sh [t7-wp2.1|t7-wp2.2|t7-wp2.3]
+# Usage: bash scripts/ci/tests/t7_no_local_compile.sh [t7-wp2.1|t7-wp2.2-text|t7-wp2.3-text]
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -91,7 +94,7 @@ def wp21():
     commands = {row["command"]: {} for row in manifest["scenario"]}
     commands.update({row["command"]: {} for row in manifest["check"] if row["id"] == "T7-ops-gate"})
     commands["bash scripts/ci/tests/t7_architecture_contract.sh"] = {}
-    commands["bash scripts/ci/tests/t7_db_ownership.sh t7-wp1.2"] = {}
+    commands["bash scripts/ci/tests/t7_db_ownership.sh t7-wp1.2-text"] = {}
     commands["bash scripts/ci/early-gate.sh"] = {
         "EARLY_GATE_FILES": " ".join(str(p) for p in sorted(Path(T7_RUST[0]).glob("*.rs")))}
     errors = []
@@ -121,9 +124,9 @@ def route_errors(text):
 def wp22():
     text = PREFLIGHT.read_text(encoding="utf-8")
     if len(route_errors(text.replace(", 'wp/**'", ""))) != len(BRANCHES):
-        fail("t7-wp2.2", ["control: a removed wp/** trigger was not caught"])
-    fail("t7-wp2.2", route_errors(text))
-    print(f"ok: t7-wp2.2 a push of each of the {len(BRANCHES)} T7 branches starts the hosted preflight compile")
+        fail("t7-wp2.2-text", ["control: a removed wp/** trigger was not caught"])
+    fail("t7-wp2.2-text", route_errors(text))
+    print(f"ok: t7-wp2.2-text a push of each of the {len(BRANCHES)} T7 branches starts the hosted preflight compile")
 
 
 def local_routes(sources):
@@ -133,7 +136,7 @@ def local_routes(sources):
 
 def wp23():
     if len(local_routes({"x": "//! `rbuild -- test -p x`\n/// cargo test -p x\n// cargo fmt"})) != 2:
-        fail("t7-wp2.3", ["control: a local compile instruction was not caught"])
+        fail("t7-wp2.3-text", ["control: a local compile instruction was not caught"])
     paths = [p for root in T7_RUST for p in sorted(Path(root).rglob("*.rs"))]
     paths += [p for root in T7_TESTS for p in sorted(Path(root).glob("ops*.rs"))]
     errors = local_routes({str(p): p.read_text(encoding="utf-8") for p in paths})
@@ -142,11 +145,11 @@ def wp23():
     text = " ".join(CONTRACT.read_text(encoding="utf-8").split())
     if "The commands name test targets; they run in `ci-public.yml`, never on a local machine (CON-08)." not in text:
         errors.append(f"{CONTRACT} does not say where its Verify commands run")
-    fail("t7-wp2.3", errors)
-    print(f"ok: t7-wp2.3 {len(paths)} T7 Rust files and the contract name no local compile route")
+    fail("t7-wp2.3-text", errors)
+    print(f"ok: t7-wp2.3-text {len(paths)} T7 Rust files and the contract name no local compile route")
 
 
-SCENARIOS = {"t7-wp2.1": wp21, "t7-wp2.2": wp22, "t7-wp2.3": wp23}
+SCENARIOS = {"t7-wp2.1": wp21, "t7-wp2.2-text": wp22, "t7-wp2.3-text": wp23}
 args = sys.argv[1:]
 if args and args[0] not in SCENARIOS:
     print(f"t7_no_local_compile: unknown scenario: {args[0]}", file=sys.stderr)

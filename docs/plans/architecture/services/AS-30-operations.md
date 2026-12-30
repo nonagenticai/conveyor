@@ -27,8 +27,9 @@ Provider: `apps/server` (R-A01), `crates/actions` (R-A05). Source:
 
 ## Architecture contract
 
-The contract T7 is built and reviewed against. `scripts/ci/tests/t7_architecture_contract.sh`
-compares both tables with the source, so a change to the family without a change here is refused.
+The contract T7 is built and reviewed against. Two tests in `crates/actions/tests/ops.rs` hold it to
+the running engine: `the_running_registry_matches_the_operations_contract` and
+`the_incident_lifecycle_writes_only_the_contract_tables`.
 
 **Boundary.** T7 owns the `ops.*` family, the incident lifecycle on the incident card's `meta`, and
 the clients `crates/ops` (cluster API, GitHub) and `crates/host` (registered-host agent). It does
@@ -42,12 +43,14 @@ not own tool bindings (T13), the approval engine (AS-12) or the kata lifecycle (
 | write | `ops.incident`, `ops.postmortem`, `ops.resolve`, `ops.triage` |
 | destructive | `ops.host_restart_unit`, `ops.k8s_flag_flip`, `ops.k8s_restart`, `ops.k8s_rollback`, `ops.k8s_scale`, `ops.mitigate` |
 
-**Data.** T7 adds no second store. These are the tables the family's own code depends on.
+**Data.** T7 adds no second store. These are the family's own tables, beside the engine's ledger
+and outbox (`action_invocation`, `audit_event`, `event`).
 
 | Table | Use |
 |---|---|
 | `card` | the incident and its lifecycle timestamps (`meta`) |
 | `governed_asset` | the one linked postmortem |
+| `revision` | the postmortem's first revision, written with it |
 | `approval` | the gate a destructive action names |
 | `procedure` | the published runbook a triage cites |
 | `host_registry` | the only source of a host destination |
@@ -58,7 +61,8 @@ not own tool bindings (T13), the approval engine (AS-12) or the kata lifecycle (
 transaction as `conveyor_runtime`, on conveyor's own database. It opens no connection of its own,
 and neither client crate depends on a database driver. The schema owner `conveyor_migrate` and the
 request role `conveyor_runtime` belong to conveyor alone. `scripts/db-roles.sql` revokes `CONNECT`
-from `PUBLIC`, so another service's user is refused. Proof: `scripts/ci/tests/t7_db_ownership.sh`.
+from `PUBLIC`, so another service's user is refused. Proof: `scripts/ci/tests/t7_db_ownership.sh`
+and `the_operations_family_opens_no_connection_of_its_own` in `crates/actions/tests/ops.rs`.
 
 **No local Rust compilation (CON-08).** A push of a T7 branch compiles and lints on GitHub through
 `preflight.yml`. T7's acceptance commands and the commit gate start no local compiler. Proof:
