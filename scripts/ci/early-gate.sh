@@ -639,6 +639,8 @@ fixture_runs() {
       any_changed \
         'scripts/check-tranche-exit.py' \
         'scripts/tranche_exit_gate.py' \
+        'scripts/standing_projects.py' \
+        'docs/plans/architecture/standing-projects.json' \
         'scripts/programme-record.py' \
         'governance/conformance.json' \
         'governance/standards-coverage.json' \

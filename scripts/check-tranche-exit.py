@@ -16,6 +16,10 @@ Pass `--expect-sha <fresh-head-sha>` to require the snapshot manifest's `git_sha
 explicit expected head (for example `$(git rev-parse origin/main)` at the moment of review); a
 snapshot built at another sha is refused.
 
+This check reads receipts, not project status: it never required a member to be closed. A member
+declared standing in `docs/plans/architecture/standing-projects.json` must also have its delivered
+work packages accepted (`scripts/standing_projects.py`); it is reported "standing, not closed".
+
 The shared implementation lives in `scripts/tranche_exit_gate.py`; `scripts/programme-record.py`
 runs this gate before a passing `tranches.review` (`continue`/`close`) or a `tranches.authorise`
 write.
@@ -74,7 +78,9 @@ def judge(
     programme = load_json(snapshot / "programme.json")
     if not isinstance(programme, dict):
         fail(f"{snapshot / 'programme.json'} is not a JSON object")
-    return gate.judge_snapshot_docs(manifest, programme, evidence_dir, tranche, expect_sha)
+    return gate.judge_snapshot_docs(
+        manifest, programme, evidence_dir, tranche, expect_sha, snapshot=snapshot
+    )
 
 
 def print_report(report: dict[str, Any]) -> None:
@@ -83,6 +89,9 @@ def print_report(report: dict[str, Any]) -> None:
         print(f"  {row['key']:<10} {row['state']:<8} {row['reason']}")
     if report["ready"]:
         print(f"tranche {report['tranche']} exit criteria hold: every member is green and fresh")
+        for row in report["members"]:
+            if "standing" in row:
+                print(f"  {row['key']} is {row['standing']['label']}")
     else:
         print(f"tranche {report['tranche']} is NOT ready to continue:")
         for line in report["blocking"]:

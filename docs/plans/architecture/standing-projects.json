@@ -1,0 +1,17 @@
+{
+  "schema": "standing-projects/v1",
+  "projects": [
+    {
+      "key": "PLATFORM",
+      "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
+      "tranche": 0,
+      "decision": {
+        "id": "PLATFORM-STANDING",
+        "date": "2026-12-30",
+        "decided_by": "programme-owner",
+        "record": "docs/plans/architecture/owner-decisions-2026-12-30.md"
+      },
+      "ongoing_packages": []
+    }
+  ]
+}

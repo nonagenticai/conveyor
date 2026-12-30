@@ -64,7 +64,9 @@ control. Never sign the decision.
    manifest must carry a non-empty `git_sha` equal to `<fresh-head-sha>` and a non-empty
    `generated_at`, and every member project of the tranche must have an acceptance receipt
    whose `snapshot.git_sha` is that head, whose `verdict` is `green` and whose `checks` carry
-   at least one passing check. A red, stale, malformed, checkless or missing member exits 1
+   at least one passing check. A member declared in
+   `docs/plans/architecture/standing-projects.json` must also have every delivered work package
+   accepted; it is reported "standing, not closed". A red, stale, malformed, checkless or missing member exits 1
    and **refuses** the passing review/authorisation — record `pause` instead (it authorises
    nothing). The programme-record write path enforces this precondition for those acts: pass
    `--gate-snapshot <fresh> --gate-head-sha <fresh-head-sha>` and the write is invoked only

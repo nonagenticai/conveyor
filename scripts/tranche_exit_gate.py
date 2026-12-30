@@ -20,6 +20,10 @@ A member with no receipt, an unreadable/malformed receipt, a stale receipt, a re
 green receipt with no passing check is not green. Malformed shapes are reported as named red
 members; they never raise.
 
+A member declared in `docs/plans/architecture/standing-projects.json` stays open by an owner
+decision. It owes the same receipt and, on top, the package rule of `scripts/standing_projects.py`.
+A declaration that cannot be trusted refuses every exit.
+
 Also resolves a tranche number from a snapshot's `msp.json` for the act gate: by the tranche
 id (`tranches.review` input `id`) or by the review id (`tranches.authorise` input `review_id`).
 """
@@ -27,8 +31,13 @@ id (`tranches.review` input `id`) or by the review id (`tranches.authorise` inpu
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any, Callable
+
+if str(Path(__file__).resolve().parent) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+import standing_projects  # noqa: E402
 
 SCHEMA = "tranche-exit/v1"
 GATED_REVIEW_DECISIONS = ("continue", "close")
@@ -160,8 +169,13 @@ def judge_members(
             else:
                 row.update(state="red", reason=reason)
         rows.append(row)
+    return _verdict(rows, head, manifest_problems_list)
+
+
+def _verdict(rows: list[dict[str, Any]], head: str, problems: list[str]) -> dict[str, Any]:
+    """The tranche verdict over judged member rows."""
     bad = [row for row in rows if row["state"] != "green"]
-    blocking = list(manifest_problems_list)
+    blocking = list(problems)
     blocking.extend(f"{row['key']}: {row['state']} — {row['reason']}" for row in bad)
     if not rows:
         blocking.append("the tranche has no members in the snapshot")
@@ -169,9 +183,29 @@ def judge_members(
         "schema": SCHEMA,
         "snapshot_sha": head,
         "members": rows,
-        "ready": bool(rows) and not bad and not manifest_problems_list,
+        "ready": bool(rows) and not bad and not problems,
         "blocking": blocking,
     }
+
+
+def _apply_standing(
+    row: dict[str, Any], entry: dict[str, Any], project: dict[str, Any], snapshot: Path | None
+) -> None:
+    """Add the standing-project rule to a member row; it can refuse a green row, never lift one."""
+    standing = standing_projects.judge(entry, project, snapshot)
+    row["standing"] = standing
+    reasons = list(standing["problems"])
+    if row["state"] != "green":
+        reasons.insert(0, f"receipt {row['state']}: {row['reason']}")
+    elif reasons:
+        row["state"] = "red"
+    else:
+        ongoing = ", ".join(standing["ongoing_titles"]) or "none"
+        reasons = [
+            f"{len(standing['delivered'])} delivered package(s) accepted; ongoing service work: "
+            f"{ongoing}; {row['reason']}"
+        ]
+    row["reason"] = f"{standing['label']} — " + "; ".join(reasons)
 
 
 def judge_snapshot_docs(
@@ -180,8 +214,13 @@ def judge_snapshot_docs(
     evidence_dir: Path,
     tranche: int,
     expect_sha: str | None = None,
+    snapshot: Path | None = None,
 ) -> dict[str, Any]:
-    """Judge a tranche from snapshot documents and an evidence directory."""
+    """Judge a tranche from snapshot documents and an evidence directory.
+
+    `snapshot` is the directory the documents came from. A declared standing member needs it for
+    its work packages and is refused without it.
+    """
     problems = manifest_problems(manifest, expect_sha)
     head = (
         str(manifest.get("git_sha") or "").strip()
@@ -200,13 +239,26 @@ def judge_snapshot_docs(
     def missing(key: str) -> str:
         return f"no receipt at {receipt_label(evidence, key)}"
 
-    report = judge_members(
-        members(projects or [], tranche),
-        head,
-        receipt_for,
-        missing,
-        problems,
-    )
+    try:
+        declared = standing_projects.load_declaration()
+    except standing_projects.DeclarationError as error:
+        declared = {}
+        problems.append(f"the standing-project declaration is refused: {error}")
+    member_rows = members(projects or [], tranche)
+    by_key = {str(project.get("key")): project for project in member_rows}
+    for project in projects or []:
+        key = str(project.get("key")) if isinstance(project, dict) else ""
+        # Either side moving the project to another tranche would drop the package rule.
+        if key in declared and (declared[key]["tranche"] == tranche) != (key in by_key):
+            problems.append(
+                f"{key} is declared standing in tranche {declared[key]['tranche']}, "
+                "but the live row names another tranche"
+            )
+    report = judge_members(member_rows, head, receipt_for, missing, problems)
+    for row in report["members"]:
+        if row["key"] in declared:
+            _apply_standing(row, declared[row["key"]], by_key[row["key"]], snapshot)
+    report = _verdict(report["members"], head, problems)
     report["tranche"] = tranche
     return report
 
@@ -220,7 +272,9 @@ def judge_snapshot(
     """Judge a tranche from a snapshot directory and an evidence directory."""
     manifest = json.loads((snapshot / "manifest.json").read_text(encoding="utf-8"))
     programme = json.loads((snapshot / "programme.json").read_text(encoding="utf-8"))
-    return judge_snapshot_docs(manifest, programme, evidence_dir, tranche, expect_sha)
+    return judge_snapshot_docs(
+        manifest, programme, evidence_dir, tranche, expect_sha, snapshot=Path(snapshot)
+    )
 
 
 def resolve_tranche_number(
