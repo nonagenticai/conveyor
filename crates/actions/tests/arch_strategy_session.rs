@@ -1,8 +1,10 @@
 //! The `strategy-architect` role as a machine session: it holds exactly the actions its playbook
-//! declares, authors the strategy chain with them and cannot approve (conveyor#3162).
+//! declares, authors the strategy chain and an architecture artefact with them, and cannot approve
+//! that artefact, which a second person then can (conveyor#3162).
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::arch;
 use crate::support;
 
 use conveyor_actions::{ActionError, Authority, InvokeRequest, Precondition, invoke, registry};
@@ -29,13 +31,13 @@ fn declared_actions() -> BTreeSet<String> {
         .collect()
 }
 
-struct Session {
-    pg: support::Pg,
-    seeded: support::Seeded,
+struct Session<'a> {
+    pg: &'a support::Pg,
+    seeded: &'a support::Seeded,
     grants: BTreeMap<String, bool>,
 }
 
-impl Session {
+impl Session<'_> {
     async fn invoke(
         &self,
         action: &str,
@@ -117,13 +119,10 @@ async fn crm_board(running: &support::Running) -> (Value, Value) {
 /// @verify=ARCHPK.14
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_strategy_architect_session_authors_and_cannot_approve() {
-    let pg = support::Pg::fresh().await;
-    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
-    conveyor_store::seed::seed_catalogue(&pg.owner, Some("dev-a"))
-        .await
-        .expect("the production catalogue seed");
-    let running = support::Running::start(&pg).await;
-    let (board_id, list_id) = crm_board(&running).await;
+    let f = arch::fixture().await;
+    arch::tailor(&f, json!({}), json!({})).await;
+    let (pg, seeded) = (&f.pg, &f.seeded);
+    let (board_id, list_id) = crm_board(&f.running).await;
     let programme_id: Uuid = sqlx::query_scalar(
         "INSERT INTO programme (tenant_id, name, owner_user_id)
          VALUES ($1, 'Strategy session', $2) RETURNING id",
@@ -250,9 +249,43 @@ async fn the_strategy_architect_session_authors_and_cannot_approve() {
         .await;
     assert_eq!(link["to_id"], capability["id"], "{link}");
 
-    // The approval surface: refused at the grant, before any row is looked up.
+    // Its own complete artefact: the session may not approve it, and it stays a draft.
+    let project = arch::project(&f.running, "architecture").await;
+    let type_id = arch::type_id(&f.running, "stakeholder_map").await;
+    let mut input = arch::artifact_extra(&f, &project, "stakeholder_map", "matrix", type_id).await;
+    input["phase_code"] = json!("a");
+    input["plateau"] = json!("psa");
+    input["artifact_kind"] = json!("matrix");
+    input["title"] = json!("Strategy session stakeholders");
+    let artefact = session
+        .author("architecture.artifacts_create", input, None)
+        .await;
+    let id = arch::id_of(&artefact);
+    let refused = session
+        .invoke(
+            "architecture.artifacts_approve",
+            json!({ "id": id }),
+            artefact["version"].as_i64(),
+        )
+        .await
+        .expect_err("the session approved its own artefact");
+    assert_eq!(
+        (refused.status, refused.code),
+        (403, "action-forbidden"),
+        "{}",
+        refused.detail
+    );
+    let read = session
+        .author("architecture.artifacts_get", json!({ "id": id }), None)
+        .await;
+    assert_eq!(read["status"], "draft", "{read}");
+    // The same row is ready for approval: another person approves it unchanged.
+    let approved = arch::approve_artifact(&f, &id).await;
+    assert_eq!(approved["status"], "approved", "{approved}");
+
+    // The other approval actions are refused at the grant, before any row is looked up, so the
+    // id names nothing.
     for action in [
-        "architecture.artifacts_approve",
         "architecture.contracts_approve",
         "architecture.board_decide",
         "approvals.decide",

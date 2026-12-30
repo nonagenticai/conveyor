@@ -1,5 +1,5 @@
-//! The seeded architecture roles hold the preliminary architecture actions they own, and nothing
-//! more (conveyor#3156).
+//! Each of 17 preliminary architecture actions is held by exactly the seeded roles that own it
+//! (conveyor#3156). The other `architecture.*` actions are not judged here.
 //!
 //! The seeded job definitions are run through the release parser, and each action is judged by the
 //! rule the tool broker applies to a run: the release grants the operation, and the grant's

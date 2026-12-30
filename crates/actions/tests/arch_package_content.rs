@@ -87,6 +87,9 @@ fn escalation_targets(role_text: &str) -> Vec<String> {
         .collect()
 }
 
+/// A target is the owner or a job of the tenant's catalogue. A draft job counts: the seed holds
+/// `architecture_board` as a draft.
+///
 /// @verify=ARCHPK.9
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn every_escalation_target_of_an_architecture_role_is_a_real_job() {
@@ -155,6 +158,9 @@ fn cells(entries: &Value) -> BTreeMap<(String, String), Value> {
     cells
 }
 
+/// The artefacts are recorded as delivered; each contract gets the enacting action its approval
+/// needs, which the delivered text lacks.
+///
 /// @verify=ARCHPK.10
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_delivered_phase_a_and_technology_content_is_recorded_and_approved() {
@@ -352,6 +358,9 @@ fn edges(stored: &Stored, graph: &ModelSnapshot, kind: &str) -> BTreeMap<String,
     edges
 }
 
+/// The derivation and the realizing element are read from the stored model. The evidence paths are
+/// read from the delivered file, and one existing path per principle is enough.
+///
 /// @verify=ARCHPK.11
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn every_principle_has_a_derivation_and_an_existing_realization() {
