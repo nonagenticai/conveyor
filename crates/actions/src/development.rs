@@ -1398,10 +1398,16 @@ async fn development_projects_charter(
             // project key, so the read is the unique index and cannot race the insert: two
             // first-time charters with one key serialise on the project insert itself.
             //
-            // The read takes the key verbatim, before `Code` judges it: a key the charter itself
-            // derived (`store::project::derive_key`) is uppercase, which `Code` refuses, so
-            // parsing first left every derived-key project unable to replay. `Code` still
-            // governs a key that names no project — the only case in which one is minted.
+            // The key is read as given when it is a `Code` or has the shape the charter itself
+            // derives (`store::project::derive_key` writes uppercase, which `Code` refuses), so a
+            // derived-key project can replay. Any other key is refused before the read. `Code`
+            // still governs a key that names no project: the only case in which one is minted.
+            let parsed = conveyor_domain::Code::parse(raw)
+                .map_err(|error| invalid("key", "invalid_value", error.to_string()));
+            let parsed = match parsed {
+                Err(error) if !store::project::is_derived_key_shape(raw) => return Err(error),
+                other => other,
+            };
             let key = raw.to_owned();
             if let Some(project) = store::project::get_project_by_key_tx(&mut *tx, ctx.tenant, &key)
                 .await
@@ -1440,6 +1446,15 @@ async fn development_projects_charter(
                 }
                 if issue_ref.is_some() && existing.issue_ref != issue_ref {
                     mismatched.push("issue_ref");
+                }
+                // The fields that judge the work are written once, so a replay that restates one
+                // differently is another charter. An omitted gate set restates nothing. The title
+                // is not compared: a project's name is editable after its charter.
+                if existing.acceptance_command != acceptance {
+                    mismatched.push("acceptance_command");
+                }
+                if input.gate_set.is_some() && existing.gate_set != gate_set {
+                    mismatched.push("gate_set");
                 }
                 let (existing_programme, existing_tranche, existing_parent): (
                     Option<Uuid>,
@@ -1508,13 +1523,15 @@ async fn development_projects_charter(
                 // board is left untouched, so a tenant without a template is unaffected; a
                 // project with no board and no template keeps replaying as before rather than
                 // refusing — the replay names the same row and returns it.
+                // A closed or archived project takes no new work, so it is not given a board.
                 let boards = store::board::list_boards_tx(&mut *tx, ctx.tenant, project.id)
                     .await
                     .map_err(|error| {
                         tracing::error!(%error, "read the chartered project's boards");
                         ActionError::internal()
                     })?;
-                if boards.is_empty() {
+                let takes_work = !matches!(project.status.as_str(), "closed" | "archived");
+                if boards.is_empty() && takes_work {
                     match crate::board::projects::insert_board_from_template(
                         &mut *tx, &ctx, project.id, None,
                     )
@@ -1533,9 +1550,7 @@ async fn development_projects_charter(
                 }
                 return Ok(HandlerOutput::ok(policy_from_row(&existing)));
             }
-            conveyor_domain::Code::parse(raw)
-                .map_err(|error| invalid("key", "invalid_value", error.to_string()))?
-                .to_string()
+            parsed?.to_string()
         }
         None => store::project::derive_project_key_tx(&mut *tx, ctx.tenant, title)
             .await
