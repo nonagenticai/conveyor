@@ -1076,7 +1076,7 @@ def multiplicity_gaps(
                     Gap(
                         "duplicate_work_package_pr",
                         f"PR #{other.get('number')} ({other.get('head_ref')}) already delivers "
-                        f"work package {wp_id}",
+                        f"work package {wp_id}; combine the two: put this work on that PR's branch",
                     )
                 )
     branch = parse_branch(_string(pr.get("head_ref")))

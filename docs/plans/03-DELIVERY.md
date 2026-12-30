@@ -148,6 +148,19 @@ as one opened with `gh`.
   beforehand, so read the issues that carry the line.
 - **A `fix/` branch in this repository is refused**, whoever opened it. Sessions also act under a
   maintainer's account, so an author name does not prove a person.
+- **A batch reaches `main` as a tranche roll-up**, not from a new `issue/` branch:
+  1. Merge current `main` into `tranche/<n>-<slug>`.
+  2. Land each unit as commits on its `project/<KEY>` branch, after a green `preflight.yml` run at
+     its exact head.
+  3. Open one PR per project, `project/<KEY>` → `tranche/<n>-<slug>`, with `Rolls-up: project <KEY>`
+     and `Closes #<n>` plus a `## #<n>` part for every issue. Squash-merge it when it is green. The
+     project must be complete (`project_incomplete`).
+  4. Open one PR `tranche/<n>-<slug>` → `main` with `Rolls-up: tranche <n>`. Repeat `Closes #<n>` and
+     the parts: GitHub closes an issue only from a PR into `main`. Enqueue it with
+     `gh pr merge <n> --auto`. Every project of the tranche must be complete (`tranche_incomplete`),
+     so a part of a tranche cannot reach `main` this way.
+- **Two open PRs never deliver one work package.** Each is refused `duplicate_work_package_pr`, and
+  the message names the other PR. Combine them: move the work to one branch.
 - **A name proves nothing.** "batch" in a branch name exempts no head from the unit reference, and it
   exempts a docs-only PR only when the PR closes at least two issues.
 

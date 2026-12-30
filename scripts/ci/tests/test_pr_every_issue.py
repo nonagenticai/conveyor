@@ -161,7 +161,7 @@ def scenario_1():
     known = {f"{api}/pulls": [other], f"{api}/issues/3": issue(3), f"{api}/issues/4": issue(4, ("unit", f"wp:{WP}"))}
     code, out = judge("Closes #1\n\n" + single, [mine], known=known)
     check("a later issue of another open PR counts for the one-PR rule",
-          code == 1 and "duplicate_work_package_pr" in out and "#60" in out, out)
+          code == 1 and "duplicate_work_package_pr" in out and "PR #60 (issue/3-y)" in out and "combine the two" in out, out)
     code, out = judge("Closes #1\n\n" + single, [mine], known=known, **early)
     check("but not against a PR from before the start (measured: PR #4516)", code == 0, out)
     code, out = judge(both.replace("| FIX.1 |", "| OTHER |"), [issue(1), issue(2)], **early)
