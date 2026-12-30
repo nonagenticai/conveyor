@@ -2100,6 +2100,9 @@ pub async fn precheck(
              interruption; a caller cannot name it",
         ));
     }
+    // A decision in a person's name is taken by that person: the copilot takes none, and MCP
+    // carries neither a closure decision nor a change of policy or rights.
+    crate::person_decision::enforce(pool, tenant, request, spec.name.as_ref(), &input).await?;
     Ok(Prechecked {
         spec,
         input,
