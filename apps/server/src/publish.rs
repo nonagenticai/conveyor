@@ -138,8 +138,9 @@ pub async fn run(pool: &PgPool, tenant: TenantId, payload: &Value) -> Result<(),
     // re-publishes it, a pack without one publishes an empty registry. The committed
     // committed issue registry was retired in conveyor#4369 (the app reads GitHub live).
     let issues = pack_root.join("data/issues.json");
-    // The rework register is optional: a pack that carries one re-publishes it unchanged, a pack
-    // that does not publishes none. Its absence is honest, never a job failure.
+    // The rework register is optional: the snapshot attaches the image's register only when it is
+    // of the same commit and time, and otherwise publishes none. Its absence is honest, never a
+    // job failure: the pack build derives the register of the published rows.
     let conformance = pack_root.join("data/rework.json");
     let conformance = conformance.is_file().then_some(conformance);
     // #1158: the pack is deterministic — `generated_at` is the newest published document's

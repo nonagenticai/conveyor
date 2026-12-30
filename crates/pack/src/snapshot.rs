@@ -77,8 +77,8 @@ pub struct SnapshotArgs {
     pub generated_at: Option<String>,
     /// The optional issue registry input (`issues.json`); absence publishes an empty registry.
     pub issues: PathBuf,
-    /// The committed rework register (`schema: "conveyor-rework/v1"`). Absent means the pack
-    /// publishes no `rework` section and writes no `rework.json`.
+    /// The rework register (`schema: "conveyor-rework/v1"`). Absent, or another snapshot's, means
+    /// the pack publishes no `rework` section and writes no `rework.json`.
     pub conformance: Option<PathBuf>,
     /// Linked from every studio page.
     pub feedback_url: String,
@@ -259,7 +259,12 @@ pub async fn run_with_pool(
     let feedback = feedback_issues(&issues);
     // The rework register is a file input like the issue registry, but the flag is explicit:
     // an unreadable register or a wrong schema is refused, never silently omitted.
-    let rework = args.conformance.as_deref().map(read_rework).transpose()?;
+    // A register of another snapshot is left out: its packages describe other rows.
+    let rework = rework_of_snapshot(
+        args.conformance.as_deref().map(read_rework).transpose()?,
+        &git_sha,
+        &generated_at,
+    );
 
     std::fs::create_dir_all(&args.out)?;
 
@@ -1205,6 +1210,33 @@ fn read_rework(path: &Path) -> Result<Value, SnapshotError> {
     Ok(value)
 }
 
+/// The register, when it belongs to the snapshot being written: same commit, same time.
+///
+/// The image ships the register of the pack it was built from, while its publishers read fresh
+/// rows. Attaching that register would publish another snapshot's packages as this one's, so it
+/// is left out and the pack build derives this snapshot's own
+/// (`scripts/derive_rework_register.py --ensure`). Every producer uses this one check.
+pub(crate) fn rework_of_snapshot(
+    rework: Option<Value>,
+    git_sha: &str,
+    generated_at: &str,
+) -> Option<Value> {
+    rework.filter(|register| {
+        let field = |name: &str| register.get(name).and_then(Value::as_str);
+        let same = field("git_sha") == Some(git_sha) && field("generated_at") == Some(generated_at);
+        if !same {
+            tracing::warn!(
+                register_git_sha = field("git_sha").unwrap_or("none"),
+                register_generated_at = field("generated_at").unwrap_or("none"),
+                snapshot_git_sha = git_sha,
+                snapshot_generated_at = generated_at,
+                "the rework register is another snapshot's; it is left out"
+            );
+        }
+        same
+    })
+}
+
 pub(crate) fn feedback_issues(issues: &Value) -> Vec<Value> {
     issues
         .get("issues")
@@ -1332,6 +1364,32 @@ mod private_ref_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// @verify=RWR.6 — only the snapshot's own register is attached.
+    #[test]
+    fn a_register_of_another_snapshot_is_left_out() {
+        let register = |sha: &str, time: &str| {
+            let mut own = json!({"schema": REWORK_SCHEMA, "packages": []});
+            own["git_sha"] = json!(sha);
+            own["generated_at"] = json!(time);
+            own
+        };
+        let (sha, time) = ("abc123", "2026-12-30T00:00:00+00:00");
+        let own = register(sha, time);
+        assert_eq!(
+            rework_of_snapshot(Some(own.clone()), sha, time),
+            Some(own),
+            "the snapshot's own register is kept unchanged"
+        );
+        for foreign in [
+            register("def456", time),
+            register(sha, "2026-12-29T00:00:00+00:00"),
+            json!({"schema": REWORK_SCHEMA, "packages": []}),
+        ] {
+            assert_eq!(rework_of_snapshot(Some(foreign), sha, time), None);
+        }
+        assert_eq!(rework_of_snapshot(None, sha, time), None);
+    }
 
     fn empty_data() -> store::snapshot::SnapshotData {
         let empty = serde_json::json!({});

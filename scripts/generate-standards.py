@@ -51,6 +51,9 @@ import types
 from pathlib import Path
 from typing import Any, Iterable
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rework_register import RegisterError, check_register, load as load_document  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 STANDARD_PATH = ROOT / "seed" / "output-standard.json"
 PROGRAMME_SEED_PATH = ROOT / "seed" / "programme.json"
@@ -3377,11 +3380,13 @@ def load_register(snapshot_dir: Path) -> dict[str, Any] | None:
 
     A live publish writes `rework.json` beside the snapshot; the committed pack writes the same
     document as `rework.js`. `--check` must use it, or every artefact renders without
-    `package_published` and a reproducible record can never be verified.
+    `package_published` and a reproducible record can never be verified. A register of another
+    snapshot, or one changed after it was derived, raises `RegisterError`: the record would name
+    packages that are not this snapshot's.
     """
     json_path = snapshot_dir / "rework.json"
     if json_path.is_file():
-        return json.loads(json_path.read_text(encoding="utf-8"))
+        return read_checked_register(json_path, snapshot_dir)
     js_path = snapshot_dir / "rework.js"
     if not js_path.is_file():
         return None
@@ -3392,7 +3397,15 @@ def load_register(snapshot_dir: Path) -> dict[str, Any] | None:
     payload = text[match.end():].strip()
     if payload.endswith(";"):
         payload = payload[:-1]
-    return json.loads(payload)
+    register = json.loads(payload)
+    check_register(register, snapshot_dir, js_path)
+    return register
+
+
+def read_checked_register(path: Path, snapshot_dir: Path) -> dict[str, Any]:
+    register = load_document(path)
+    check_register(register, snapshot_dir, path)
+    return register
 
 
 def write_outputs(
@@ -3501,9 +3514,9 @@ def check(
     # publish writes `rework.json`; the committed pack writes `rework.js`.
     try:
         register = load_register(snapshot_dir)
-    except (OSError, ValueError, json.JSONDecodeError) as error:
+    except (OSError, ValueError, RegisterError) as error:
         print(
-            f"generate-standards: the register beside {snapshot_dir} does not parse: {error}",
+            f"generate-standards: the register beside {snapshot_dir} cannot be used: {error}",
             file=sys.stderr,
         )
         return 1
@@ -5321,7 +5334,11 @@ def main() -> int:
         )
     register = None
     if args.register:
-        register = json.loads(args.register.read_text(encoding="utf-8"))
+        try:
+            register = read_checked_register(args.register, args.snapshot)
+        except RegisterError as error:
+            print(f"generate-standards: --register: {error}", file=sys.stderr)
+            return 1
     document, findings = generate(
         std, snapshot, args.outputs_dir, register, args.html_out, covered_keys, declared_phases
     )

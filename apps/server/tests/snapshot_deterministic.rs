@@ -527,7 +527,8 @@ async fn the_rework_register_rides_the_conformance_flag() {
         &register_path,
         serde_json::to_string(&json!({
             "schema": "conveyor-rework/v1",
-            "generated_at": "2026-11-20T00:00:00Z",
+            "generated_at": "2026-11-12T00:00:00Z",
+            "git_sha": "0123456789abcdef0123456789abcdef01234567",
             "programmes": [{
                 "key": "conveyor",
                 "verdict": "rework",
@@ -658,6 +659,44 @@ async fn the_rework_register_rides_the_conformance_flag() {
         "the register's free text is visibly masked: {}",
         document["rework"]["programmes"][0]["reason"]
     );
+
+    // (e) @verify=RWR.7 — the image's register is of the commit and time it was built from. A
+    // snapshot of any other commit or time publishes none, and says nothing about packages.
+    for (git_sha, generated_at) in [
+        ("f".repeat(40), "2026-11-12T00:00:00Z"),
+        (
+            "0123456789abcdef0123456789abcdef01234567".to_owned(),
+            "2026-11-13T00:00:00Z",
+        ),
+    ] {
+        let out = dir.join(format!("foreign-{}", Uuid::now_v7()));
+        run_with_pool(
+            &db.runtime,
+            SnapshotArgs {
+                out: out.clone(),
+                git_sha: Some(git_sha),
+                generated_at: Some(generated_at.to_owned()),
+                ..with_register.clone()
+            },
+        )
+        .await
+        .expect("a foreign register is left out, not an error");
+        assert!(
+            !out.join("rework.json").exists(),
+            "another snapshot's register is not written"
+        );
+        let js = std::fs::read_to_string(out.join("snapshot.js")).expect("snapshot.js");
+        let document: Value = serde_json::from_str(
+            js.strip_prefix("window.CONVEYOR_SNAPSHOT = ")
+                .and_then(|rest| rest.strip_suffix(";\n"))
+                .expect("the wrapper's shape"),
+        )
+        .expect("snapshot json");
+        assert!(
+            document.get("rework").is_none(),
+            "the wrapper carries no other snapshot's register"
+        );
+    }
 
     // A register that is not `conveyor-rework/v1` is refused, naming the expected schema.
     let bad_path = dir.join("bad-conformance.json");
@@ -851,8 +890,29 @@ async fn the_live_view_and_the_cli_write_the_same_bytes() {
     let issues: Value = serde_json::from_str(issues_json).expect("issues json");
     // The rework register rides both producers: the wrapper's `rework` section is part of the
     // byte-for-byte parity the live route and the CLI must keep.
+    // It is attached only when it names this snapshot's commit and time, so read the time first.
+    let feedback = "https://example.test/feedback";
+    let git_sha = "0123456789abcdef0123456789abcdef01234567";
+    let build_time = "2026-11-27T12:00:00Z";
+    let generated_at = conveyor_pack::live::site_view(
+        &db.runtime,
+        conveyor_pack::live::SiteArgs {
+            tenant,
+            tenant_slug: "snap-live",
+            issues: issues.clone(),
+            rework: None,
+            feedback_url: feedback,
+            git_sha,
+            build_time,
+        },
+    )
+    .await
+    .expect("the live view without a register")
+    .generated_at;
     let rework = json!({
         "schema": "conveyor-rework/v1",
+        "git_sha": git_sha,
+        "generated_at": generated_at,
         "programmes": [{"key": "conveyor", "verdict": "rework"}],
     });
     let rework_path = dir.join("conformance.json");
@@ -861,9 +921,6 @@ async fn the_live_view_and_the_cli_write_the_same_bytes() {
         serde_json::to_string(&rework).expect("register json"),
     )
     .expect("write the register");
-    let feedback = "https://example.test/feedback";
-    let git_sha = "0123456789abcdef0123456789abcdef01234567";
-    let build_time = "2026-11-27T12:00:00Z";
 
     let view = conveyor_pack::live::site_view(
         &db.runtime,
@@ -910,6 +967,10 @@ async fn the_live_view_and_the_cli_write_the_same_bytes() {
         std::fs::read(dir.join("snapshot.js")).expect("snapshot.js"),
         view.snapshot_js.as_bytes(),
         "the CLI and the live route write one snapshot"
+    );
+    assert!(
+        view.snapshot_js.contains("\"verdict\":\"rework\""),
+        "the snapshot's own register is in the wrapper"
     );
     assert!(
         view.snapshot_js

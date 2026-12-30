@@ -43,6 +43,10 @@ import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from derive_rework_register import publish_beside  # noqa: E402
+from rework_register import RegisterError  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 FACTORY = ROOT / "scripts" / "rework-project.py"
 CHECKER = ROOT / "scripts" / "rework-content-check.py"
@@ -428,8 +432,8 @@ def crash_detail(log: Path, code: int) -> str:
 def fresh_snapshot(sha: str, label: str) -> tuple[Path | None, str | None]:
     """Take a post-run snapshot so the receipt sees what the last write put in the record.
 
-    The verifier derives its whole package register from the snapshot it is handed
-    (`verify-project.py` shells the conformance audit against it), so a receipt rendered from a
+    The verifier reads the package register beside the snapshot it is handed, so this writes one
+    derived from the same rows. A receipt rendered from a
     pre-run snapshot reports the previous state with full confidence — and a tranche run would
     judge member *n* on a snapshot taken before members 1..n-1 wrote. The factory needs the same
     two variables.
@@ -467,6 +471,10 @@ def fresh_snapshot(sha: str, label: str) -> tuple[Path | None, str | None]:
         return None, "the post-run snapshot failed: " + (
             completed.stderr.strip() or completed.stdout.strip()
         )[:300]
+    try:
+        publish_beside(directory / "data")
+    except RegisterError as error:
+        return None, f"the post-run snapshot's rework register failed: {error}"
     return directory / "data", None
 
 

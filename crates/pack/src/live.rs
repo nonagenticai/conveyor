@@ -27,8 +27,8 @@ use uuid::Uuid;
 
 use crate::outputs::{PublishOutputsError, render_output_index, render_output_page};
 use crate::snapshot::{
-    SnapshotError, SnapshotHeader, feedback_issues, issue_registry_hash, redact_text, section_json,
-    snapshot_generated_at, snapshot_js,
+    SnapshotError, SnapshotHeader, feedback_issues, issue_registry_hash, redact_text,
+    rework_of_snapshot, section_json, snapshot_generated_at, snapshot_js,
 };
 
 /// The clock an empty tenant reports: a constant, so the bytes never depend on the request time.
@@ -155,10 +155,11 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
         &generated_at,
     );
     // The rework register is a commit-time artefact like the issue registry: it is carried into
-    // the wrapper from `args`, and omitted from it when the image has no register.
+    // the wrapper from `args`, and omitted from it when the image has none of this snapshot.
+    let rework = rework_of_snapshot(args.rework, args.git_sha, &generated_at);
     let snapshot_js = snapshot_js(
         &data,
-        args.rework.as_ref(),
+        rework.as_ref(),
         Some(&register),
         SnapshotHeader {
             tenant: args.tenant_slug,
