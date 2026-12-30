@@ -35,6 +35,10 @@ scenario="${1:-}"
 fail=0
 
 check_ref1() {
+  # The live check of the same reports needs the live record; here only its offline self-test runs.
+  if ! python3 -I scripts/ci/p_series_live_check.py --self-test; then
+    fail=1
+  fi
   if ! python3 -I - <<'PY'
 import json
 import re

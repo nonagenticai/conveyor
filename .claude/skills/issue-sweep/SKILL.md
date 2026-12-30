@@ -13,6 +13,12 @@ Run it from the repo root. It costs no CI run: every command below is `gh`/`git`
 
 ## Collect
 
+**MCP route (preferred when the conveyor MCP is connected):**
+`mcp__conveyor__github_issues_list`, `mcp__conveyor__github_issues_get`,
+`mcp__conveyor__github_pulls_list`, `mcp__conveyor__github_branches_list` and
+`mcp__conveyor__github_commits_get` give the same facts. Call only these read tools here: the sweep
+writes nothing on either route. The commands are the fallback:
+
 ```bash
 git fetch origin --prune
 git ls-remote --heads origin | sed 's#refs/heads/##' | awk '{print $2}' | sort
