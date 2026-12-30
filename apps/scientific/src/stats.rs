@@ -390,125 +390,6 @@ pub fn trend(points: &[TimeSeriesPoint], test: TrendTest) -> Trend {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The clamp is not cosmetic: an unbounded `n_bootstrap` would size an allocation from a
-    /// caller-supplied number. The seeded PRNG makes "clamped to the contract maximum" observable
-    /// without a timing assertion.
-    #[test]
-    fn an_unbounded_bootstrap_count_is_clamped_to_the_contract_maximum() {
-        let values = [1.0, 2.0, 3.0, 4.0, 5.0];
-        let at_max = confidence_interval(&values, 0.95, IntervalMethod::Bootstrap, MAX_BOOTSTRAP);
-        let past_max = confidence_interval(&values, 0.95, IntervalMethod::Bootstrap, u32::MAX);
-        assert_eq!(past_max.ci_lower, at_max.ci_lower);
-        assert_eq!(past_max.ci_upper, at_max.ci_upper);
-    }
-
-    #[test]
-    fn the_standard_normal_quantile_is_where_it_should_be() {
-        assert!((z_critical(0.95) - 1.959_963_984_5).abs() < 1e-9);
-        assert!((z_critical(0.99) - 2.575_829_303_5).abs() < 1e-9);
-    }
-
-    #[test]
-    fn a_reference_meta_analysis_matches_a_hand_computation() {
-        // Two studies, equal standard errors: the pooled estimate is the plain average and the
-        // fixed-effects standard error is se / sqrt(2).
-        let studies = vec![
-            Study {
-                effect_size: 0.5,
-                standard_error: 0.25,
-                sample_size: 100,
-            },
-            Study {
-                effect_size: 1.0,
-                standard_error: 0.25,
-                sample_size: 100,
-            },
-        ];
-        let fixed = meta_analysis(&studies, false, 0.95);
-        assert!((fixed.pooled_effect - 0.75).abs() < 1e-9);
-        assert!((fixed.pooled_se - 0.25 / 2f64.sqrt()).abs() < 1e-6);
-        // Q = Σ wi (yi − pooled)² = 2 * 16 * 0.0625 = 2.0
-        assert!((fixed.heterogeneity_q - 2.0).abs() < 1e-6);
-        // I² = (Q − (k−1)) / Q = (2 − 1) / 2
-        assert!((fixed.heterogeneity_i_squared - 0.5).abs() < 1e-6);
-    }
-
-    #[test]
-    fn a_homogeneous_pair_has_zero_heterogeneity() {
-        let studies = vec![
-            Study {
-                effect_size: 0.4,
-                standard_error: 0.2,
-                sample_size: 50,
-            },
-            Study {
-                effect_size: 0.4,
-                standard_error: 0.2,
-                sample_size: 50,
-            },
-        ];
-        let fixed = meta_analysis(&studies, false, 0.95);
-        assert_eq!(fixed.heterogeneity_q, 0.0);
-        assert_eq!(fixed.heterogeneity_i_squared, 0.0);
-        assert!((fixed.pooled_effect - 0.4).abs() < 1e-9);
-    }
-
-    #[test]
-    fn the_normal_interval_contains_the_mean() {
-        let ci = confidence_interval(
-            &[1.0, 2.0, 3.0, 4.0, 5.0],
-            0.95,
-            IntervalMethod::Normal,
-            1000,
-        );
-        assert!((ci.mean - 3.0).abs() < 1e-9);
-        assert!(ci.ci_lower < 3.0 && ci.ci_upper > 3.0);
-    }
-
-    #[test]
-    fn the_bootstrap_is_reproducible() {
-        let values = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0];
-        let a = confidence_interval(&values, 0.95, IntervalMethod::Bootstrap, 2000);
-        let b = confidence_interval(&values, 0.95, IntervalMethod::Bootstrap, 2000);
-        assert_eq!(a, b);
-        assert!(a.ci_lower < a.mean && a.mean < a.ci_upper);
-    }
-
-    #[test]
-    fn a_monotone_series_has_an_increasing_trend() {
-        let points: Vec<TimeSeriesPoint> = (0..20)
-            .map(|i| TimeSeriesPoint {
-                timestamp: i as f64,
-                value: i as f64,
-            })
-            .collect();
-        let mk = trend(&points, TrendTest::MannKendall);
-        assert_eq!(mk.trend, "increasing");
-        assert!(mk.p_value < 0.05);
-        assert_eq!(mk.slope, Some(1.0));
-
-        let lr = trend(&points, TrendTest::LinearRegression);
-        assert_eq!(lr.trend, "increasing");
-        assert_eq!(lr.slope, Some(1.0));
-        assert_eq!(lr.intercept, Some(0.0));
-    }
-
-    #[test]
-    fn a_flat_series_has_no_trend() {
-        let points: Vec<TimeSeriesPoint> = (0..20)
-            .map(|i| TimeSeriesPoint {
-                timestamp: i as f64,
-                value: 5.0,
-            })
-            .collect();
-        assert_eq!(trend(&points, TrendTest::MannKendall).trend, "no_trend");
-    }
-}
-
 // ── R20-H — evidence-synthesis depth ────────────────────────────────────────────────────
 
 /// REML estimate of the between-study variance `tau^2` (iterative fixed point).
@@ -1202,4 +1083,123 @@ pub fn ceaf(samples: &[EconomicSample], thresholds: &[f64]) -> Vec<(f64, Option<
             }
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The clamp is not cosmetic: an unbounded `n_bootstrap` would size an allocation from a
+    /// caller-supplied number. The seeded PRNG makes "clamped to the contract maximum" observable
+    /// without a timing assertion.
+    #[test]
+    fn an_unbounded_bootstrap_count_is_clamped_to_the_contract_maximum() {
+        let values = [1.0, 2.0, 3.0, 4.0, 5.0];
+        let at_max = confidence_interval(&values, 0.95, IntervalMethod::Bootstrap, MAX_BOOTSTRAP);
+        let past_max = confidence_interval(&values, 0.95, IntervalMethod::Bootstrap, u32::MAX);
+        assert_eq!(past_max.ci_lower, at_max.ci_lower);
+        assert_eq!(past_max.ci_upper, at_max.ci_upper);
+    }
+
+    #[test]
+    fn the_standard_normal_quantile_is_where_it_should_be() {
+        assert!((z_critical(0.95) - 1.959_963_984_5).abs() < 1e-9);
+        assert!((z_critical(0.99) - 2.575_829_303_5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_reference_meta_analysis_matches_a_hand_computation() {
+        // Two studies, equal standard errors: the pooled estimate is the plain average and the
+        // fixed-effects standard error is se / sqrt(2).
+        let studies = vec![
+            Study {
+                effect_size: 0.5,
+                standard_error: 0.25,
+                sample_size: 100,
+            },
+            Study {
+                effect_size: 1.0,
+                standard_error: 0.25,
+                sample_size: 100,
+            },
+        ];
+        let fixed = meta_analysis(&studies, false, 0.95);
+        assert!((fixed.pooled_effect - 0.75).abs() < 1e-9);
+        assert!((fixed.pooled_se - 0.25 / 2f64.sqrt()).abs() < 1e-6);
+        // Q = Σ wi (yi − pooled)² = 2 * 16 * 0.0625 = 2.0
+        assert!((fixed.heterogeneity_q - 2.0).abs() < 1e-6);
+        // I² = (Q − (k−1)) / Q = (2 − 1) / 2
+        assert!((fixed.heterogeneity_i_squared - 0.5).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_homogeneous_pair_has_zero_heterogeneity() {
+        let studies = vec![
+            Study {
+                effect_size: 0.4,
+                standard_error: 0.2,
+                sample_size: 50,
+            },
+            Study {
+                effect_size: 0.4,
+                standard_error: 0.2,
+                sample_size: 50,
+            },
+        ];
+        let fixed = meta_analysis(&studies, false, 0.95);
+        assert_eq!(fixed.heterogeneity_q, 0.0);
+        assert_eq!(fixed.heterogeneity_i_squared, 0.0);
+        assert!((fixed.pooled_effect - 0.4).abs() < 1e-9);
+    }
+
+    #[test]
+    fn the_normal_interval_contains_the_mean() {
+        let ci = confidence_interval(
+            &[1.0, 2.0, 3.0, 4.0, 5.0],
+            0.95,
+            IntervalMethod::Normal,
+            1000,
+        );
+        assert!((ci.mean - 3.0).abs() < 1e-9);
+        assert!(ci.ci_lower < 3.0 && ci.ci_upper > 3.0);
+    }
+
+    #[test]
+    fn the_bootstrap_is_reproducible() {
+        let values = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0];
+        let a = confidence_interval(&values, 0.95, IntervalMethod::Bootstrap, 2000);
+        let b = confidence_interval(&values, 0.95, IntervalMethod::Bootstrap, 2000);
+        assert_eq!(a, b);
+        assert!(a.ci_lower < a.mean && a.mean < a.ci_upper);
+    }
+
+    #[test]
+    fn a_monotone_series_has_an_increasing_trend() {
+        let points: Vec<TimeSeriesPoint> = (0..20)
+            .map(|i| TimeSeriesPoint {
+                timestamp: i as f64,
+                value: i as f64,
+            })
+            .collect();
+        let mk = trend(&points, TrendTest::MannKendall);
+        assert_eq!(mk.trend, "increasing");
+        assert!(mk.p_value < 0.05);
+        assert_eq!(mk.slope, Some(1.0));
+
+        let lr = trend(&points, TrendTest::LinearRegression);
+        assert_eq!(lr.trend, "increasing");
+        assert_eq!(lr.slope, Some(1.0));
+        assert_eq!(lr.intercept, Some(0.0));
+    }
+
+    #[test]
+    fn a_flat_series_has_no_trend() {
+        let points: Vec<TimeSeriesPoint> = (0..20)
+            .map(|i| TimeSeriesPoint {
+                timestamp: i as f64,
+                value: 5.0,
+            })
+            .collect();
+        assert_eq!(trend(&points, TrendTest::MannKendall).trend, "no_trend");
+    }
 }

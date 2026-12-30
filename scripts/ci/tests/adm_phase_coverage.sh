@@ -334,7 +334,7 @@ if tag == "ADMC.1":
         must_contain(blob, needle, "ADM-PHASE-ARTEFACTS.json phase_d")
     # Version and image grounding: the stated standard must exist in the source file it cites.
     grounding = [
-        ("rust-toolchain.toml", "1.100.0"),
+        ("rust-toolchain.toml", "1.101.0"),
         ("Cargo.toml", "0.8.9"),
         ("Cargo.toml", "1.53.3"),
         ("Cargo.toml", "0.9.0"),
@@ -349,7 +349,7 @@ if tag == "ADMC.1":
         ("Dockerfile", "0.3.11"),
         ("Dockerfile", "0.2.130"),
         ("Dockerfile", "version_123"),
-        ("Dockerfile", "1.100.0"),
+        ("Dockerfile", "1.101.0"),
         ("crates/walk-world/Cargo.toml", "0.20.1"),
         ("docs/decisions/0001-ui-stack.md", "Leptos"),
         ("docs/decisions/0027-bevy-game-ui.md", "Bevy-only"),
@@ -458,7 +458,7 @@ if tag == "ADMC.1":
     negative_fixture(bogus_type, "ADMC.1 unseeded artifact_type_key technology_baseline", "artifact_type_key 'technology_baseline' is not in the seeded standard")
     negative_fixture(bogus_kind, "ADMC.1 baseline element with an out-of-profile kind", "kind 'database' is not a Technology profile kind")
     negative_fixture(tamper_version, "ADMC.1 tampered TS-02 version axum 9.9.9", "version token '9.9.9' does not occur")
-    negative_fixture(wrong_source_path, "ADMC.1 TS-01 wrong existing source docs/SPEC_V2.md", "version token '1.100.0' does not occur")
+    negative_fixture(wrong_source_path, "ADMC.1 TS-01 wrong existing source docs/SPEC_V2.md", "version token '1.101.0' does not occur")
     negative_fixture(missing_source_path, "ADMC.1 TS-01 nonexistent source path", "docs/NO-SUCH-FILE.md")
     negative_fixture(tamper_baseline_version, "ADMC.1 tampered TECH-B-03 version 0.8.8-pg19", "version token '0.8.8-pg19' does not occur")
     negative_fixture(wrong_baseline_source, "ADMC.1 TECH-B-01 wrong source rust-toolchain.toml", "TECH-B-01: named item is not stated")
