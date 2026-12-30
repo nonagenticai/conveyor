@@ -1917,9 +1917,17 @@ pub async fn review_tranche_tx(
     // one of the four §8.3 classes or carries no document_id is repaired by the same decision
     // under a fresh approved gate, rather than refused as a second review. A complete review
     // stays immutable (the duplicate check below still refuses a second decision).
+    //
+    // Only a review of the tranche's current authorisation counts, here and in the duplicate
+    // check below (docs/plans/programme-remediation-2026-12-25.md, R4: an earlier review is kept
+    // as history and a reopened tranche gets a real one). Every authorisation sets
+    // `authorised_at` — a predecessor's `continue` as well as `tranche.reopen` — so a review
+    // older than it judged an earlier round. A row without `authorised_at` was not authorised
+    // again (a tranche returned to `planned` included), so all its reviews still count.
     let existing_sql = format!(
         "SELECT {TRANCHE_REVIEW_COLUMNS} FROM programme_tranche_review
           WHERE tenant_id = $1 AND tranche_id = $2 AND decision = $3
+            AND ($4::timestamptz IS NULL OR reviewed_at >= $4)
           ORDER BY reviewed_at, id
           LIMIT 1
           FOR UPDATE"
@@ -1928,6 +1936,7 @@ pub async fn review_tranche_tx(
         .bind(tenant.as_uuid())
         .bind(id)
         .bind(decision)
+        .bind(reviewed.authorised_at)
         .fetch_optional(&mut *conn)
         .await?;
     if let Some(existing) = existing
@@ -1972,6 +1981,7 @@ pub async fn review_tranche_tx(
         "SELECT EXISTS (
             SELECT 1 FROM programme_tranche_review
              WHERE tenant_id = $1 AND tranche_id = $2
+               AND ($5::timestamptz IS NULL OR reviewed_at >= $5)
                AND NOT (decision = 'pause' AND $3 = 'in_review')
                AND NOT (decision = 'stop' AND $4 = 'close')
         )",
@@ -1980,6 +1990,7 @@ pub async fn review_tranche_tx(
     .bind(id)
     .bind(&reviewed.state)
     .bind(decision)
+    .bind(reviewed.authorised_at)
     .fetch_one(&mut *conn)
     .await?;
     if already {
