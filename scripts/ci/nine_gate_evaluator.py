@@ -61,6 +61,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -297,6 +298,209 @@ def _evidence_problems(node: dict[str, Any], repo_root: Path) -> list[str]:
     return problems
 
 
+# ── Verified DoD-row evidence (SPEC_V2 §5.8) ───────────────────────────────────────────────
+#
+# The engine projects a work-package DoD row from the approved `card_done` gate's evidence
+# (crates/store/src/work_package_spec.rs `verified_dod_tx`, projected by
+# crates/actions/src/board/work_package_specs.rs `dod_out` into work.json
+# `cards[].spec.dod[].evidence`). An evidence object verifies one scenario only when it names
+# the scenario and carries exactly one of a `run_id`, a `step_id` or a `proof_id` that belongs
+# to the card — the shapes `resolve_scenario_evidence` writes in
+# crates/actions/src/control/approvals.rs. `_evidence_values` reads string path fields only, so
+# a verified row carrying that object used to read as "carries no evidence". The DoD-row check
+# below accepts the engine shape only when its reference resolves against the snapshot's runs
+# and run steps; the WBS-node evidence path check (`_evidence_problems`) is unchanged.
+
+
+def _scenario_keys_match(keys: Any, scenario_key: str, verify: str) -> bool:
+    recorded = {str(key).strip() for key in (keys or []) if str(key).strip()}
+    return bool((scenario_key and scenario_key in recorded) or (verify and verify in recorded))
+
+
+def _is_uuid(value: str) -> bool:
+    try:
+        uuid.UUID(value)
+    except (ValueError, AttributeError, TypeError):
+        return False
+    return True
+
+
+def _run_reference_problems(
+    reference: str,
+    scenario_key: str,
+    verify: str,
+    card_id: Any,
+    label: str,
+    runs: list[dict[str, Any]],
+) -> list[str]:
+    """Why a DoD-row `run_id` reference is not a genuine succeeded run of this card."""
+    run = next((row for row in runs if str(row.get("id")) == reference), None)
+    if run is None:
+        return [
+            f"the DoD row for scenario {label!r} names run {reference!r} that is not in the "
+            "snapshot's runs"
+        ]
+    status = str(run.get("status") or "").strip().lower()
+    if status != "succeeded":
+        return [
+            f"the DoD row for scenario {label!r} names run {reference!r} whose status is "
+            f"{status or 'missing'}, not succeeded"
+        ]
+    if card_id is None or str(run.get("card_id")) != str(card_id):
+        return [
+            f"the DoD row for scenario {label!r} names run {reference!r} that belongs to "
+            f"card {run.get('card_id')!r}, not this node's card {card_id!r}"
+        ]
+    if not _scenario_keys_match(run.get("scenario_keys"), scenario_key, verify):
+        return [
+            f"the DoD row for scenario {label!r} names run {reference!r} whose "
+            f"scenario_keys do not carry {label!r}"
+        ]
+    return []
+
+
+def _step_reference_problems(
+    reference: str,
+    scenario_key: str,
+    verify: str,
+    card_id: Any,
+    label: str,
+    runs: list[dict[str, Any]],
+    run_steps: list[dict[str, Any]],
+) -> list[str]:
+    """Why a DoD-row `step_id` reference is not a genuine succeeded step of this card."""
+    step = next((row for row in run_steps if str(row.get("id")) == reference), None)
+    if step is None:
+        return [
+            f"the DoD row for scenario {label!r} names step {reference!r} that is not in the "
+            "snapshot's run steps"
+        ]
+    status = str(step.get("status") or "").strip().lower()
+    if status not in {"succeeded", "passed", "ok"}:
+        return [
+            f"the DoD row for scenario {label!r} names step {reference!r} whose status is "
+            f"{status or 'missing'}, not succeeded"
+        ]
+    run_id = str(step.get("run_id") or "")
+    run = next((row for row in runs if str(row.get("id")) == run_id), None)
+    if run is None:
+        return [
+            f"the DoD row for scenario {label!r} names step {reference!r} whose run "
+            f"{run_id!r} is not in the snapshot's runs"
+        ]
+    run_status = str(run.get("status") or "").strip().lower()
+    if run_status != "succeeded":
+        return [
+            f"the DoD row for scenario {label!r} names step {reference!r} whose run "
+            f"{run_id!r} has status {run_status or 'missing'}, not succeeded"
+        ]
+    if card_id is None or str(run.get("card_id")) != str(card_id):
+        return [
+            f"the DoD row for scenario {label!r} names step {reference!r} whose run "
+            f"{run_id!r} belongs to card {run.get('card_id')!r}, not this node's card "
+            f"{card_id!r}"
+        ]
+    if not _scenario_keys_match(step.get("scenario_keys"), scenario_key, verify):
+        return [
+            f"the DoD row for scenario {label!r} names step {reference!r} whose "
+            f"scenario_keys do not carry {label!r}"
+        ]
+    return []
+
+
+def _execution_evidence_problems(
+    item: dict[str, Any],
+    scenario_key: str,
+    verify: str,
+    card_id: Any,
+    label: str,
+    runs: list[dict[str, Any]],
+    run_steps: list[dict[str, Any]],
+) -> list[str]:
+    """Why one engine DoD evidence object is not genuine evidence for `label`."""
+    cited = item.get("scenario", item.get("scenario_id"))
+    cited_text = str(cited).strip() if cited is not None else ""
+    if cited_text and cited_text not in {scenario_key, verify}:
+        return [
+            f"the DoD row for scenario {label!r} cites evidence for scenario "
+            f"{cited_text!r}, not {label!r}"
+        ]
+    has_proof = "proof_id" in item
+    has_step = "step_id" in item
+    has_run = "run_id" in item
+    if has_proof and (has_step or has_run):
+        return [
+            f"the DoD row for scenario {label!r} names proof_id together with run_id or "
+            "step_id; a proof_id is exclusive"
+        ]
+    # A cited step is authoritative even when the object also names its run, and a proof_id
+    # is exclusive: mirror `evidence_on_card_tx`'s precedence.
+    if has_step:
+        field = "step_id"
+    elif has_proof:
+        field = "proof_id"
+    elif has_run:
+        field = "run_id"
+    else:
+        return [f"the DoD row for scenario {label!r} carries no run_id, step_id or proof_id"]
+    raw_id = item.get(field)
+    reference = str(raw_id).strip() if isinstance(raw_id, str) else ""
+    if not reference:
+        return [f"the DoD row for scenario {label!r} carries an empty {field}"]
+    if field == "proof_id":
+        # The design snapshot carries no proof rows (proofs.json has certificates without row
+        # ids or facts), so a proof_id is accepted on its UUID shape: the engine verified
+        # ownership at the gate.
+        if not _is_uuid(reference):
+            return [
+                f"the DoD row for scenario {label!r} names proof_id {reference!r} that is "
+                "not a UUID"
+            ]
+        return []
+    if field == "step_id":
+        return _step_reference_problems(
+            reference, scenario_key, verify, card_id, label, runs, run_steps
+        )
+    return _run_reference_problems(reference, scenario_key, verify, card_id, label, runs)
+
+
+def _dod_row_evidence_problems(
+    evidence: Any,
+    scenario_key: str,
+    verify: str,
+    card_id: Any,
+    label: str,
+    runs: list[dict[str, Any]],
+    run_steps: list[dict[str, Any]],
+) -> list[str]:
+    """Why a verified DoD row carries no genuine evidence.
+
+    A non-empty string path stays evidence (the long-standing shape); otherwise an engine
+    execution-evidence object must resolve to a genuine run or step of this card that carries
+    the scenario (or a UUID proof_id). A mixed list passes when any item is genuine.
+    """
+    if _evidence_values(evidence):
+        return []
+    items = evidence if isinstance(evidence, list) else [evidence]
+    references = [
+        item
+        for item in items
+        if isinstance(item, dict)
+        and any(field in item for field in ("run_id", "step_id", "proof_id"))
+    ]
+    if not references:
+        return [f"the DoD row for scenario {label!r} carries no evidence"]
+    unresolved: list[str] = []
+    for item in references:
+        item_problems = _execution_evidence_problems(
+            item, scenario_key, verify, card_id, label, runs, run_steps
+        )
+        if not item_problems:
+            return []
+        unresolved.extend(item_problems)
+    return list(dict.fromkeys(unresolved))
+
+
 def _verification_problems(node: dict[str, Any], work_doc: dict[str, Any] | None) -> list[str]:
     """Why an accepted WBS work_package has no verified scenario run or per-scenario DoD."""
     if str(node.get("kind") or "").strip().lower() != "work_package":
@@ -352,8 +556,12 @@ def _verification_problems(node: dict[str, Any], work_doc: dict[str, Any] | None
             continue
         if not row.get("verified"):
             problems.append(f"the DoD row for scenario {label!r} is not verified")
-        elif not _evidence_values(row.get("evidence")):
-            problems.append(f"the DoD row for scenario {label!r} carries no evidence")
+        else:
+            problems.extend(
+                _dod_row_evidence_problems(
+                    row.get("evidence"), key, verify, card_id, label, runs, run_steps
+                )
+            )
     return problems
 
 
