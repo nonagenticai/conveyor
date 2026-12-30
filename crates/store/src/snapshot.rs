@@ -3326,128 +3326,25 @@ fn retain_ids(value: &mut Value, key: &str, ids: &HashSet<String>) {
 
 /// The card types whose text the public pack may carry (#4599).
 ///
-/// This is an allow-list: a type that is not named here is private, including one a tenant or a
+/// The list is a file because the stored-pack check reads the same one; there is no second copy.
+/// It is an allow-list: a type that is not named here is private, including one a tenant or a
 /// later seed adds. Add a type only after reviewing what people write in its title. Types whose
 /// title names a person, a customer or a conversation do not belong here.
-const PUBLIC_CARD_TYPES: &[&str] = &[
-    "architecture_baseline_harvest",
-    "architecture_epic",
-    "architecture_refactoring",
-    "architecture_spike",
-    "architecture_subtask",
-    "architecture_task",
-    "bdd_test_development",
-    "bdd_test_evaluation",
-    "bdd_test_improvement",
-    "benchmark",
-    "blog_article",
-    "bug_analysis",
-    "change_decision_development",
-    "change_impact_analysis",
-    "change_principle_development",
-    "change_requirement_development",
-    "change_risk_analysis",
-    "choice_option_development",
-    "coach",
-    "code_duplication_analysis",
-    "code_quality_analysis",
-    "code_smell_refactoring",
-    "consistency_analysis",
-    "decision_development",
-    "decoupling_refactoring",
-    "delivery",
-    "dependency_refactoring",
-    "design_packaging",
-    "development_bug_fix",
-    "development_chore",
-    "development_feature_new",
-    "development_feature_update",
-    "development_iac_security_patch",
-    "development_poc",
-    "development_security_patch",
-    "development_source_security_patch",
-    "diagram_design",
-    "domain_analysis",
-    "feasibility_study",
-    "function_class_reallocation",
-    "future_state_analysis",
-    "gap_analysis",
-    "incident",
-    "library_refactoring",
-    "narrative_design",
-    "optimization_refactoring",
-    "phase_coverage_check",
-    "plateau_planning_analysis",
-    "principle_development",
-    "project_closure",
-    "project_phase_closure",
-    "project_phase_start",
-    "project_setup",
-    "project_start_request_analysis",
-    "prototype_experiment",
-    "re_engineering",
-    "release_planning",
-    "requirement_development",
-    "research_spike",
-    "rewrite_cutover_readiness",
-    "rewrite_parity_qa",
-    "rewrite_plan",
-    "rewrite_slice",
-    "security_analysis",
-    "structure_analysis",
-    "tdd_test_development",
-    "tdd_test_evaluation",
-    "tdd_test_improvement",
-    "technology_landscape_survey",
-    "test_development",
-    "test_process_evaluation",
-    "testing_evaluation",
-    "testing_execution",
-    "testing_plan",
-    "testing_strategy",
-    "video_project",
-];
+const PUBLIC_CARD_TYPES: &str = include_str!("public_card_types.txt");
 
 /// The approval gates whose `meta` the public pack may carry (#4599). `meta` is free-form: it can
 /// hold a requester's description and an action's whole input. A gate not named here publishes
 /// its state and decisions, never its metadata.
-const PUBLIC_APPROVAL_GATES: &[&str] = &[
-    "architecture.phases_advance",
-    "architecture_board",
-    "authoring.review",
-    "baseline",
-    "benefits.realise",
-    "board",
-    "cadences.demo",
-    "card_done",
-    "cards.archive",
-    "change",
-    "charter",
-    "closure",
-    "coach.ask",
-    "coach.escalation",
-    "coach.kata",
-    "deploy",
-    "design_board",
-    "documents.publish",
-    "human_approval",
-    "meeting_minutes",
-    "meetings.minutes_publish",
-    "merge",
-    "ops.k8s_restart",
-    "ops.mitigate",
-    "ops.restart",
-    "procedures.publish",
-    "programme.release",
-    "projects.close",
-    "review",
-    "t19_live_gate_mcp",
-    "t19_live_gate_web",
-    "t19_live_gate_web_v2",
-    "tranche.reopen",
-    "tranche.resume",
-    "tranches.review",
-];
+const PUBLIC_APPROVAL_GATES: &str = include_str!("public_approval_gates.txt");
+
+/// The publication rule the pack stamps on every row file. `scripts/ci/check-public-pack.py`
+/// refuses a stored pack without it, so a file written before the rule cannot be published again.
+pub const PUBLIC_PROJECTION: &str = "public-projection/v1";
+
+/// Whether `name` is a line of an allow-list file; `#` starts a comment line.
+fn listed(list: &str, name: &str) -> bool {
+    !name.starts_with('#') && !name.is_empty() && list.lines().any(|line| line == name)
+}
 
 /// Replace every card the pack may not describe with a structural row, and return their ids.
 ///
@@ -3468,7 +3365,7 @@ fn withhold_cards(
 ) -> HashSet<String> {
     let public_types: HashSet<String> = ids_where(card_types, "code", |code| {
         code.as_str()
-            .is_some_and(|code| PUBLIC_CARD_TYPES.contains(&code))
+            .is_some_and(|code| listed(PUBLIC_CARD_TYPES, code))
     });
     let coach_types: HashSet<String> =
         ids_where(card_types, "code", |code| code.as_str() == Some("coach"));
@@ -3544,7 +3441,7 @@ fn withhold_approval_meta(
 ) {
     for row in approvals.as_array_mut().into_iter().flatten() {
         let gate = row.get("gate").and_then(Value::as_str).unwrap_or_default();
-        let public = PUBLIC_APPROVAL_GATES.contains(&gate)
+        let public = listed(PUBLIC_APPROVAL_GATES, gate)
             && !names_any(row, withheld_cards)
             && !names_any(row, withheld_runs)
             && (!gate.starts_with("cards.") || names_any(row, public_cards));

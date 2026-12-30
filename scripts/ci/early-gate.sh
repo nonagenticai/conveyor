@@ -763,7 +763,12 @@ fixture_runs() {
     public_projection)
       any_changed \
         'crates/store/src/snapshot.rs' \
+        'crates/store/src/public_card_types.txt' \
+        'crates/store/src/public_approval_gates.txt' \
         'scripts/ci/check-public-projection.py' \
+        'scripts/ci/check-public-pack.py' \
+        'docs/design/scripts/publish-data.sh' \
+        '.github/workflows/design-pack-publish.yml' \
         'scripts/ci/public-projection.lock.json' \
         'scripts/ci/tests/public_projection.sh' \
         'scripts/ci/early-gate.sh' ;;

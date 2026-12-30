@@ -112,6 +112,10 @@ if [ "$data_only" = 1 ]; then
   # were copied in.
   "$conveyor" snapshot --manifest-only --out "$tmp/data"
 
+  # The stored-pack check (#4599): the binary may predate the publication rule, so the files it
+  # wrote are read back and refused here, before a bundle carries them.
+  python3 -I "$root/scripts/ci/check-public-pack.py" --data "$tmp/data"
+
   # The bundle's own gate, the rules check-data.cjs enforces on a data directory: the manifest
   # parses, names every file with its sha256 and byte length, every listed file is present and
   # matches, and no file under the directory is unlisted.
@@ -366,6 +370,8 @@ test -f "$tmp/docs/standards/index.html" || {
 #     `$tmp/data`; rehash the pack as it now stands so the installed manifest covers every file.
 #     Nothing is regenerated, and no database is read.
 "$conveyor" snapshot --manifest-only --out "$tmp/data"
+# The stored-pack check (#4599), on the files as they are installed.
+python3 -I "$root/scripts/ci/check-public-pack.py" --data "$tmp/data"
 # `actions.json` is the installed action-registry dump (build-coverage's input), not a snapshot
 # output: the snapshot never produces it, so `--delete` would destroy the registry the coverage
 # check below reads. It is refreshed by `conveyor admin actions dump`, a separate step, exactly

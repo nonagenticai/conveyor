@@ -1129,5 +1129,11 @@ async fn the_rendered_bundle_carries_no_withheld_text() {
         work.contains("Programme chore title"),
         "a programme card keeps its title"
     );
+    // The stored-pack check recognises a filtered file by this stamp (PUBPROJ.6).
+    for name in ["work.json", "programme.json", "msp.json", "ops.json"] {
+        let text = std::fs::read_to_string(dir.join(name)).expect("a row file");
+        let value: Value = serde_json::from_str(&text).expect("row file json");
+        assert_eq!(value["public_projection"], "public-projection/v1", "{name}");
+    }
     std::fs::remove_dir_all(&dir).expect("remove the snapshot dir");
 }
