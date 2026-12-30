@@ -439,7 +439,10 @@ fn plan_approval_error(error: store::ApprovalStoreError, action: &str) -> Action
             ActionError::new(
                 409,
                 "requester_cannot_decide",
-                format!("{action:?}: the person who opened the plan's gate cannot decide it"),
+                format!(
+                    "{action:?}: whoever prepared the plan or opened its gate cannot decide it; \
+                     a different authorised person must"
+                ),
             )
         }
         store::ApprovalStoreError::Illegal(error) => {
@@ -6548,6 +6551,34 @@ async fn require_meeting_type_key(
     Ok(Some(key))
 }
 
+/// Record who created a PI plan, so its gate can refuse them.
+///
+/// The engine's own `audit_event` for a create names no row (the input carries no id), so this
+/// one does. `store::spine::pi_plan_preparers_tx` reads it beside the engine's
+/// `cadences.update` rows, which is why the resource type is the engine's spelling.
+async fn record_pi_plan_author(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    cadence_id: Uuid,
+) -> Result<(), ActionError> {
+    let mut entry = store::audit::AuditEntry::service(ctx.action, "ok");
+    entry.actor_id = Some(ctx.actor_id);
+    entry.actor_kind = match ctx.actor_kind.as_str() {
+        "agent" => "agent".to_owned(),
+        "service" => "service".to_owned(),
+        _ => "user".to_owned(),
+    };
+    entry.resource_type = Some("cadences".to_owned());
+    entry.resource_id = Some(cadence_id);
+    entry.request_id = ctx.request_id.clone();
+    store::audit::record(&mut *conn, ctx.tenant, &entry)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, action = ctx.action, "record the PI plan's author");
+            ActionError::internal()
+        })
+}
+
 /// Create a cadence row.
 #[crate::action(
     name = "cadences.create",
@@ -6632,6 +6663,9 @@ async fn cadences_create(
     )
     .await
     .map_err(|error| spine_error(error, ctx.action))?;
+    if record.kind == "pi" {
+        record_pi_plan_author(&mut *tx, &ctx, record.id).await?;
+    }
     emit_spine_event(&mut *tx, &ctx, "programme_cadence", record.id, "created").await?;
     Ok(HandlerOutput::created(cadence_out(&record)).with_etag(etag_of(record.version)))
 }
@@ -6968,10 +7002,22 @@ async fn cadences_approve_plan(
             &current.state,
         )));
     }
-    let approval =
-        store::spine::open_pi_plan_approval_tx(&mut *tx, ctx.tenant, input.cadence_id, None)
+    // With no author on record, nothing shows that a direct approver is somebody else. The
+    // approver then counts as the gate's requester, so the decision needs a gate that another
+    // principal opened. The refusal rolls the gate back.
+    let approving = matches!(kind, DecisionKind::Approve | DecisionKind::Delegate);
+    let author_unknown = approving
+        && !store::spine::pi_plan_author_recorded_tx(&mut *tx, ctx.tenant, input.cadence_id)
             .await
             .map_err(|error| spine_error(error, ctx.action))?;
+    let approval = store::spine::open_pi_plan_approval_tx(
+        &mut *tx,
+        ctx.tenant,
+        input.cadence_id,
+        author_unknown.then_some(ctx.actor_id),
+    )
+    .await
+    .map_err(|error| spine_error(error, ctx.action))?;
     let (decided_by_kind, via) = match delegation_ref {
         Some(reference) => (
             DeciderKind::Rule,

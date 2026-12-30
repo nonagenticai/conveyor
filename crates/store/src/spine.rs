@@ -5022,6 +5022,71 @@ pub async fn pi_plan_human_approval_tx(
     .await?)
 }
 
+/// Everyone on record as having prepared a PI plan: the actors who created the cadence or
+/// edited it.
+///
+/// The cadence row names no author, so the append-only `audit_event` is the record. The engine
+/// writes the `cadences.update` row (its input names the cadence) and `cadences.create` writes
+/// its own, each in the transaction of the write it describes.
+pub async fn pi_plan_preparers_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    cadence_id: Uuid,
+) -> Result<Vec<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT DISTINCT actor_id FROM audit_event
+          WHERE tenant_id = $1 AND resource_type = 'cadences' AND resource_id = $2
+            AND action IN ('cadences.create', 'cadences.update')
+            AND status = 'ok' AND actor_id IS NOT NULL",
+    )
+    .bind(tenant.as_uuid())
+    .bind(cadence_id)
+    .fetch_all(&mut *conn)
+    .await
+}
+
+/// Whether the plan's creator is on record. False for a plan created before `cadences.create`
+/// wrote its row, or inserted without the action; a later edit names the editor, not the creator.
+pub async fn pi_plan_author_recorded_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    cadence_id: Uuid,
+) -> Result<bool, PlanStoreError> {
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM audit_event
+              WHERE tenant_id = $1 AND resource_type = 'cadences' AND resource_id = $2
+                AND action = 'cadences.create' AND status = 'ok' AND actor_id IS NOT NULL)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(cadence_id)
+    .fetch_one(&mut *conn)
+    .await?)
+}
+
+/// [`pi_plan_preparers_tx`] for the plan an approval gates; empty for every other gate.
+///
+/// Both decision writers (`approval::record_decision_tx` and the meeting's item close) read
+/// this, so no door lets a plan's preparer decide it.
+pub async fn pi_plan_preparers_for_approval_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<Vec<Uuid>, sqlx::Error> {
+    let target: Option<Option<String>> = sqlx::query_scalar(
+        "SELECT meta->>'target' FROM approval WHERE tenant_id = $1 AND id = $2 AND gate = $3",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .bind(PI_PLAN_APPROVAL_GATE)
+    .fetch_optional(&mut *conn)
+    .await?;
+    match target.flatten().and_then(|raw| Uuid::parse_str(&raw).ok()) {
+        Some(cadence_id) => pi_plan_preparers_tx(conn, tenant, cadence_id).await,
+        None => Ok(Vec::new()),
+    }
+}
+
 /// Open — or return — the pending gate for a PI plan.
 ///
 /// The cadence row is locked first, so two requesters serialise and the second sees the first's

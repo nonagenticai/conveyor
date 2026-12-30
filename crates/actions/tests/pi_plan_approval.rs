@@ -7,11 +7,15 @@
 //! pending, rejected or machine-approved plan. An approved plan drafts exactly once, and the
 //! WIP bound still caps it.
 //!
+//! T10-RQ06.4 — whoever prepared the plan cannot approve it, on any door. The tests at the end of
+//! this file create the plan through `cadences.create`, so its author is on record; the raw-SQL
+//! fixture above them has no recorded author.
+//!
 //! `cargo test -p conveyor-actions --test pi_plan_approval`.
 
 use crate::support;
 
-use conveyor_actions::{Authority, InvokeOutcome, InvokeRequest, invoke, registry};
+use conveyor_actions::{Authority, InvokeOutcome, InvokeRequest, Precondition, invoke, registry};
 use conveyor_auth::Role;
 use conveyor_domain::TenantId;
 use conveyor_store::begin_scoped;
@@ -667,4 +671,232 @@ async fn a_service_decision_cannot_approve_a_plan() {
         .await
         .expect("the person's approval materialises the plan");
     assert_eq!(materialised.cards.len(), 2);
+}
+
+/// A PI plan created through `cadences.create` by `author`, on the fixture's programme and board.
+async fn prepared_plan(pg: &support::Pg, base: &Fixture, author: Uuid) -> Fixture {
+    let (programme, meta): (Uuid, Value) =
+        sqlx::query_as("SELECT programme_id, meta FROM programme_cadence WHERE id = $1")
+            .bind(base.cadence)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the fixture's cadence");
+    let tranche: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number)
+         VALUES ($1, $2, 1) RETURNING id",
+    )
+    .bind(base.tenant_id)
+    .bind(programme)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the tranche");
+    let created = invoke(
+        &pg.runtime,
+        registry(),
+        base.tenant,
+        request(
+            author,
+            "user",
+            Authority::Role,
+            "cadences.create",
+            json!({
+                "programme_id": programme,
+                "kind": "pi",
+                "period": "PI 2",
+                "tranche_id": tranche,
+                "starts_on": "2027-01-04",
+                "ends_on": "2027-02-12",
+                "meta": meta,
+            }),
+        ),
+    )
+    .await
+    .expect("create the PI plan");
+    assert_eq!(created.status, 201, "{}", created.body);
+    let cadence = created.body["output"]["id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .unwrap_or_else(|| panic!("no cadence id: {}", created.body));
+    Fixture {
+        tenant: base.tenant,
+        tenant_id: base.tenant_id,
+        cadence,
+        project: base.project,
+    }
+}
+
+/// Everything a refused decision must leave alone: the cadence's state and version, the number
+/// of gates on the plan, and the number of decisions on them.
+async fn plan_facts(pg: &support::Pg, f: &Fixture) -> (String, i64, i64, i64) {
+    sqlx::query_as(
+        "SELECT c.state, c.version,
+                (SELECT count(*) FROM approval a
+                  WHERE a.tenant_id = c.tenant_id AND a.meta->>'target' = c.id::text),
+                (SELECT count(*) FROM approval_decision d
+                   JOIN approval a ON a.id = d.approval_id
+                  WHERE a.tenant_id = c.tenant_id AND a.meta->>'target' = c.id::text)
+           FROM programme_cadence c WHERE c.id = $1",
+    )
+    .bind(f.cadence)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("read the plan's facts")
+}
+
+/// `actor`'s approval is refused with the existing code and changes nothing.
+async fn assert_cannot_approve(pg: &support::Pg, f: &Fixture, actor: Uuid) {
+    let before = plan_facts(pg, f).await;
+    let refused = decide_plan(pg, f, actor, "user", Authority::Role, "approve")
+        .await
+        .expect_err("this person cannot approve the plan");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(
+        refused.code, "requester_cannot_decide",
+        "{}",
+        refused.detail
+    );
+    assert_eq!(plan_facts(pg, f).await, before, "the plan is unchanged");
+    let materialised = materialise(pg, f).await;
+    assert!(
+        matches!(&materialised, Err(PlanStoreError::PiPlanNotApproved)),
+        "a refused approval approves nothing: {materialised:?}"
+    );
+}
+
+/// T10-RQ06.4 — with no earlier request, the preparer's approval is refused; another authorised
+/// person's is accepted.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_preparer_cannot_approve_the_plan_directly() {
+    let (pg, seeded, base) = tenant_fixture().await;
+    let f = prepared_plan(&pg, &base, seeded.user_id).await;
+    let reviewer = support::reviewer_id(&pg).await;
+
+    assert_cannot_approve(&pg, &f, seeded.user_id).await;
+
+    let approved = decide_plan(&pg, &f, reviewer, "user", Authority::Role, "approve")
+        .await
+        .expect("another authorised person approves the plan");
+    assert_eq!(approved.status, 200, "{}", approved.body);
+    assert_eq!(approved.body["output"]["status"], json!("approved"));
+    let materialised = materialise(&pg, &f)
+        .await
+        .expect("the approved plan materialises");
+    assert_eq!(materialised.cards.len(), 2, "one draft per backlog row");
+}
+
+/// T10-RQ06.4 — asking for the approval first does not help the preparer, whoever asks, and the
+/// generic `approvals.decide` door refuses them too.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_preparer_cannot_approve_the_plan_after_a_request() {
+    let (pg, seeded, base) = tenant_fixture().await;
+    let reviewer = support::reviewer_id(&pg).await;
+    // The reviewer prepares; alice opens the gate, so `requested_by` is not the preparer.
+    let f = prepared_plan(&pg, &base, reviewer).await;
+    let approval = request_approval(&pg, &seeded, &f).await;
+
+    assert_cannot_approve(&pg, &f, reviewer).await;
+
+    let before = plan_facts(&pg, &f).await;
+    let refused = invoke(
+        &pg.runtime,
+        registry(),
+        f.tenant,
+        request(
+            reviewer,
+            "user",
+            Authority::Role,
+            "approvals.decide",
+            json!({ "approval_id": approval, "decision": "approve" }),
+        ),
+    )
+    .await
+    .expect_err("the generic door refuses the preparer");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(plan_facts(&pg, &f).await, before, "the plan is unchanged");
+    assert_eq!(approval_status(&pg, approval).await, "pending");
+}
+
+/// T10-RQ06.4 — the preparer who asked for the approval is refused, and somebody else decides
+/// that same gate.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn another_person_approves_the_plan_its_preparer_requested() {
+    let (pg, seeded, base) = tenant_fixture().await;
+    let f = prepared_plan(&pg, &base, seeded.user_id).await;
+    let reviewer = support::reviewer_id(&pg).await;
+    let approval = request_approval(&pg, &seeded, &f).await;
+
+    assert_cannot_approve(&pg, &f, seeded.user_id).await;
+
+    decide_plan(&pg, &f, reviewer, "user", Authority::Role, "approve")
+        .await
+        .expect("another authorised person approves the plan");
+    assert_eq!(approval_status(&pg, approval).await, "approved");
+}
+
+/// T10-RQ06.4 — editing the plan is preparing it: the editor cannot approve their own version.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_person_who_edited_the_plan_cannot_approve_it() {
+    let (pg, seeded, base) = tenant_fixture().await;
+    let f = prepared_plan(&pg, &base, seeded.user_id).await;
+    let reviewer = support::reviewer_id(&pg).await;
+    let (_, version, _, _) = plan_facts(&pg, &f).await;
+    let mut edit = request(
+        reviewer,
+        "user",
+        Authority::Role,
+        "cadences.update",
+        json!({ "id": f.cadence, "ends_on": "2027-02-19" }),
+    );
+    edit.precondition = Some(Precondition::Version(version));
+    let edited = invoke(&pg.runtime, registry(), f.tenant, edit)
+        .await
+        .expect("the reviewer edits the plan");
+    assert_eq!(edited.status, 200, "{}", edited.body);
+
+    assert_cannot_approve(&pg, &f, reviewer).await;
+}
+
+/// T10-RQ06.4 — a delegation does not turn the preparer into somebody else: a rule run by the
+/// identity that created the plan is refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_delegated_rule_cannot_approve_the_plan_it_prepared() {
+    let (pg, seeded, base) = tenant_fixture().await;
+    let f = prepared_plan(&pg, &base, seeded.user_id).await;
+    let delegation = published_delegation(&pg, &seeded).await;
+    let before = plan_facts(&pg, &f).await;
+
+    let refused = decide_plan_delegated(
+        &pg,
+        &f,
+        seeded.user_id,
+        "agent",
+        Authority::Internal,
+        "approve",
+        delegation,
+    )
+    .await
+    .expect_err("the rule prepared the plan it wants to approve");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(
+        refused.code, "requester_cannot_decide",
+        "{}",
+        refused.detail
+    );
+    assert_eq!(plan_facts(&pg, &f).await, before, "the plan is unchanged");
+}
+
+/// T10-RQ06.4 — a plan with no recorded author cannot be approved in one step, because nothing
+/// shows the approver is not its author. Once somebody else has asked, it can.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_plan_with_no_recorded_author_needs_a_second_person() {
+    let (pg, seeded, f) = tenant_fixture().await;
+    let reviewer = support::reviewer_id(&pg).await;
+
+    assert_cannot_approve(&pg, &f, reviewer).await;
+
+    let approval = request_approval(&pg, &seeded, &f).await;
+    decide_plan(&pg, &f, reviewer, "user", Authority::Role, "approve")
+        .await
+        .expect("two people took part: one asked, the other approved");
+    assert_eq!(approval_status(&pg, approval).await, "approved");
 }

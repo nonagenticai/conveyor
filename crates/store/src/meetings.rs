@@ -2694,6 +2694,14 @@ pub async fn close_item_tx(
                 .into(),
         });
     }
+    // A PI plan's preparers hold the requester position on its gate, as in
+    // `approval::record_decision_tx`.
+    let preparers = match &gate {
+        Some(gate) => {
+            crate::spine::pi_plan_preparers_for_approval_tx(&mut *conn, tenant, gate.id).await?
+        }
+        None => Vec::new(),
+    };
     // P4 (§5.4, ledger v1-w4b-4): self-approval is never allowed. The lane removed the
     // permission reader deliberately — no decision path may turn a stored row into a
     // permission — so the meeting excludes the requester's seat here unconditionally, and the
@@ -2719,7 +2727,11 @@ pub async fn close_item_tx(
             continue;
         }
         let excluded = match &gate {
-            Some(gate) => participant_excluded(position, seat, gate, self_approval_allowed),
+            Some(gate) => {
+                participant_excluded(position, seat, gate, self_approval_allowed)
+                    || (position.participant_kind == "app_user"
+                        && preparers.contains(&position.participant_id))
+            }
             None => false,
         };
         if excluded {

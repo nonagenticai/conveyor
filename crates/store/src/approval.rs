@@ -1860,7 +1860,13 @@ pub async fn record_decision_tx(
         }
         _ => None,
     };
-    let requester_is_approver = requested_by == Some(decision.approver_id);
+    // Whoever prepared a PI plan takes the requester position on its gate, whoever opened it:
+    // `cadences.approve_plan` opens the gate itself when nobody requested it, so `requested_by`
+    // alone would let a preparer approve their own plan.
+    let requester_is_approver = requested_by == Some(decision.approver_id)
+        || crate::spine::pi_plan_preparers_for_approval_tx(&mut *conn, tenant, approval_id)
+            .await?
+            .contains(&decision.approver_id);
     let starter_is_approver = run_starter == Some(decision.approver_id);
     match decide_separation(
         implementer == Some(decision.approver_id),
