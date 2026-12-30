@@ -79,7 +79,8 @@ python3 -I scripts/decide-gates.py --approval-id <ID> --gate documents.publish \
 - It reads the gate first and refuses its own request, a missing requester, another gate name, kind
   or target, and a gate that is not pending.
 - `--delegation-ref` is required, so the server records `rule`. A decision recorded as anything
-  else is reported as `misrecorded` with a non-zero exit.
+  else is reported as `misrecorded` with a non-zero exit. It never falls back to deciding without
+  one, and it stops with `needs_human` when the server accepts only a person.
 - HTTP 200 with a pending gate is `pending`, not approved. A lost answer is read back, and is
   `unknown` if the decision is not visible.
 - **It cannot tell whether the same agent run requested the gate.** The record stores accounts, not

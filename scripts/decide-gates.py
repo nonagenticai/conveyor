@@ -44,7 +44,9 @@ writes `decisions/v1`; its tenant defaults to `nonagentic`. The tenant is sent a
 
 Receipt states: `approved` (or `decided` for a reject) only when the gate itself reads so;
 `pending` when the decision is recorded but the gate still waits for others; `unknown` when
-the answer was lost and the read-back does not show the decision; `misrecorded`; `refused`.
+the answer was lost and the read-back does not show the decision; `needs_human` when the
+server accepts only a person; `misrecorded`; `refused`. The tool posts once per gate and never
+retries without the delegation: that would record this agent as the human the gate asks for.
 Only `approved` and `decided` exit 0.
 
 Environment for the live transport: CONVEYOR_SSH_KEY, CONVEYOR_HOST (the operator path to
@@ -99,6 +101,13 @@ NO_DELEGATION = (
 )
 # The request may have been applied although no usable answer came back.
 AMBIGUOUS_STATUSES = (0, 500, 502, 503, 504)
+# The server's refusals that mean "only a person may decide this".
+HUMAN_ONLY_CODES = (
+    "human_only_gate",
+    "executor_gate_requires_human",
+    "card_done_human_required",
+    "human_decision_required",
+)
 REAUTHOR_SCHEMAS = ("reauthor-receipt/v1", "reauthor-receipt/v2")
 
 
@@ -499,8 +508,9 @@ def settle(
         return {}
 
     if status != 200 and status not in AMBIGUOUS_STATUSES:
+        human_only = any(code in json.dumps(body) for code in HUMAN_ONLY_CODES)
         return {
-            "state": "refused",
+            "state": "needs_human" if human_only else "refused",
             "reason": f"approvals.decide answered {status}: "
             f"{json.dumps(body, sort_keys=True)[:400]}",
         }

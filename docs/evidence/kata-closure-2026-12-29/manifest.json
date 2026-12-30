@@ -71,9 +71,9 @@
  "approver_tool": "scripts/decide-gates.py",
  "files": [
   {
-   "bytes": 5878,
+   "bytes": 5996,
    "path": "README.md",
-   "sha256": "d533dc8f3fbded4518b1265f653d9995e4627bd849b24603bb7c456c95abad07"
+   "sha256": "8ba976755a2d0b54cab5e4a8b60d9900d4255bee25215391054aaa8a30d8ac56"
   },
   {
    "bytes": 9094,

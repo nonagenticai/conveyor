@@ -316,6 +316,52 @@ class DecideGatesTests(unittest.TestCase):
 
         self.assertEqual(self.one(HumanServer())["state"], "misrecorded")
 
+    def test_h2_human_only_gate_stops_without_a_fallback(self) -> None:
+        class HumanOnly(FakeClient):
+            code = "human_only_gate"
+
+            def decide(self, approval_id, decision, note, delegation_ref=None):
+                super().decide(approval_id, decision, note, delegation_ref)
+                return 403, {"code": self.code, "detail": "must be decided by a human"}
+
+        for code in DG.HUMAN_ONLY_CODES:
+            with self.subTest(code):
+                client = HumanOnly()
+                client.code = code
+                self.assertEqual(self.one(client)["state"], "needs_human")
+                batch_client = HumanOnly()
+                batch = DG.decide_batch(
+                    batch_client,
+                    ENTRIES[:1],
+                    approver_user_id=DG.APPROVER_USER_ID,
+                    approver_username=DG.APPROVER_USERNAME,
+                    delegation_ref=REF,
+                )
+                self.assertEqual((batch["items"], batch["failed"][0]["state"]), ([], "needs_human"))
+                for calls in (client.calls, batch_client.calls):
+                    self.assertEqual([c["delegation_ref"] for c in calls], [REF], "one post, delegated")
+
+    def test_h2_no_answer_makes_the_tool_post_without_the_delegation(self) -> None:
+        for status in (0, 400, 403, 409, 422, 429, 500, 503):
+            with self.subTest(status):
+                bodies = []
+
+                def http(method, url, *, token=None, body=None, form=None, tenant=None, timeout=30):
+                    if form is not None:
+                        return 200, {"access_token": "fixture-token", "expires_in": 300}
+                    if "approvals.list" in url:
+                        return 200, {"output": {"items": list(FakeClient().gates.values())}}
+                    bodies.append(body["input"])
+                    return status, {"detail": "invalid delegation_ref"}
+
+                live = DG.LiveClient(
+                    base_url="https://example.invalid", tenant="kata",
+                    auth_url="https://example.invalid/token", client_id=DG.APPROVER_CLIENT_ID,
+                    username=DG.APPROVER_USERNAME, secret_reader=lambda field: "x", http=http,
+                )
+                self.assertNotIn(self.one(live)["state"], ("approved", "decided"))
+                self.assertEqual([b.get("delegation_ref") for b in bodies], [REF])
+
     def test_h2_evidence_says_an_ai_agent_decided(self) -> None:
         for name in ("README.md", "SUMMARY.md"):
             text = " ".join((EVID / name).read_text(encoding="utf-8").split())
@@ -475,6 +521,7 @@ class DecideGatesTests(unittest.TestCase):
 
             for answer, state in (
                 ((409, {"detail": "conflict"}), "refused"),
+                ((403, {"code": "human_only_gate"}), "needs_human"),
                 ((0, {"detail": "transport: timed out"}), "unknown"),
                 ((200, {"status": "pending", "decided_by_kind": "rule"}), "pending"),
                 ((200, {"status": "approved", "decided_by_kind": "human"}), "misrecorded"),
