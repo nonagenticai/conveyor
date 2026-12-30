@@ -6,8 +6,8 @@ A pull request opened through an MCP tool never meets the Bash `PreToolUse` hook
 work-package lineage, and `policy` reads the sign-off. This adds what was left:
 
   refused   `draft_pr`               a draft (block-pr-flags.py)
-  refused   `unit_reference_missing` no `Closes #N` (block-unissued-pr.py); automation, roll-up and
-                                     batch heads are exempt
+  refused   `unit_reference_missing` no `Closes #N` (block-unissued-pr.py); automation heads and
+                                     `project/` and `tranche/` roll-ups are exempt
   notice    `fix/` head, no unit     the small-fix route of CONTRIBUTING.md needs no unit issue
   notice    unfinished subjects      `wip`/`fixup!` commits (block-unfinished-push.py); the queue
                                      squashes them and a repair would need a force push
@@ -33,13 +33,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pr_contract  # noqa: E402
 
 AUTOMATION_HEADS = ("automation/", "dependabot/")
+ROLL_UP_HEADS = ("project/", "tranche/")
 SMALL_FIX_HEAD = "fix/"
 # The subjects scripts/ci/push-check.sh refuses.
 UNFINISHED_RE = re.compile(r"^(?:(?:wip|tmp|temp|partial|checkpoint)(?![A-Za-z0-9_])|fixup!|amend!)", re.I)
 
 
 def exempt_head(ref: str) -> bool:
-    return ref.startswith(AUTOMATION_HEADS) or pr_contract.is_batch_branch(ref)
+    return ref.startswith(AUTOMATION_HEADS + ROLL_UP_HEADS)
 
 
 def admission(pr: dict, commits: list) -> tuple[list[str], list[str]]:
