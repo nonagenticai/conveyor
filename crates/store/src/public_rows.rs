@@ -38,11 +38,28 @@ pub(crate) fn listed(list: &str, name: &str) -> bool {
     !name.starts_with('#') && !name.is_empty() && list.lines().any(|line| line == name)
 }
 
-/// The cards a public surface may describe, and the projects whose work it may not.
+/// The ids written inside `text`, in their hyphenated form.
+pub(crate) fn ids_in(text: &str) -> impl Iterator<Item = Uuid> + '_ {
+    let bytes = text.as_bytes();
+    (8..bytes.len())
+        .filter(|&dash| bytes[dash] == b'-')
+        .filter_map(move |dash| {
+            let id = bytes.get(dash - 8..dash + 28)?;
+            if id[13] != b'-' || id[18] != b'-' || id[23] != b'-' {
+                return None;
+            }
+            Uuid::parse_str(std::str::from_utf8(id).ok()?).ok()
+        })
+}
+
+/// The cards a public surface may describe, and the projects and records it may not.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PublicScope {
     cards: HashSet<Uuid>,
+    withheld_cards: HashSet<Uuid>,
     customer_projects: HashSet<Uuid>,
+    lead_projects: HashSet<Uuid>,
+    customer_records: HashSet<Uuid>,
 }
 
 impl PublicScope {
@@ -51,10 +68,34 @@ impl PublicScope {
         self.cards.contains(&id)
     }
 
-    /// Whether the project is a standalone one the record ties to a customer. Its row is public;
-    /// the work on it is not.
+    /// Whether the project is a standalone one the record ties to a customer. No public surface
+    /// carries its row or anything of it.
     pub fn is_customer_project(&self, id: Uuid) -> bool {
         self.customer_projects.contains(&id)
+    }
+
+    /// Every standalone project the record ties to a customer.
+    pub fn customer_projects(&self) -> impl Iterator<Item = Uuid> + '_ {
+        self.customer_projects.iter().copied()
+    }
+
+    /// Whether the project is one of a programme that holds a lead or another customer tie. Its
+    /// row and its plan are public. Its other rows are public only with a link to that plan.
+    pub fn is_lead_project(&self, id: Uuid) -> bool {
+        self.lead_projects.contains(&id)
+    }
+
+    /// The customer records themselves: enquiries, opportunities, deals, proposals, contracts and
+    /// the documents that hold them.
+    pub fn customer_records(&self) -> impl Iterator<Item = Uuid> + '_ {
+        self.customer_records.iter().copied()
+    }
+
+    /// Whether the id is one whose mention makes a text private.
+    fn withholds(&self, id: Uuid) -> bool {
+        self.withheld_cards.contains(&id)
+            || self.customer_projects.contains(&id)
+            || self.customer_records.contains(&id)
     }
 }
 
@@ -70,25 +111,67 @@ struct ScopeCard {
     project_status: String,
     in_programme: bool,
     is_test: bool,
+    in_plan: bool,
+    published_text: String,
 }
 
 /// Decide what the tenant's public surfaces may describe.
 ///
-/// A standalone project is public (owner decision 2026-11-21), except for the work on one that
-/// the record ties to a customer: a CRM project, a sales pipeline, a customer contract (one with
-/// no party on file counts), a CRM or lead card, or a child of such a project. `lead.capture` makes
-/// a standalone project of its own, so one lead makes that whole project private.
+/// The record ties a project to a customer by a CRM type, a sales pipeline, a customer contract
+/// (one with no party on file counts) or its commitment, a delivery row, a proposal or contract
+/// document, a CRM or lead card, or a parent project that has such a tie.
 ///
-/// A card is described only when its type is in [`PUBLIC_CARD_TYPES`] and its project is in the
-/// public portfolio and is not customer work. Two references carry a title across cards, so they
-/// are followed too: a coach card is named after the card it interrupted, and a child card is
-/// authored under its parent. A coach card that names no described card is withheld: nothing here
-/// can tell what its title repeats.
+/// - A tied project outside a programme is withheld whole. `lead.capture` makes a standalone
+///   project of its own, so one lead makes that project private. Any other standalone project is
+///   public (owner decision 2026-11-21).
+/// - A tied project of a programme keeps its row and its plan public. Its cards are described only
+///   when a plan node of the project names them; [`withheld_documents_tx`] and the snapshot apply
+///   the same test to its other rows.
+///
+/// A card is described only when its type is in [`PUBLIC_CARD_TYPES`], its project is in the
+/// public portfolio, and its published text names no withheld id. Two references carry a title
+/// across cards, so they are followed too: a coach card is named after the card it interrupted,
+/// and a child card is authored under its parent. A coach card that names no described card is
+/// withheld: nothing here can tell what its title repeats.
 pub async fn scope_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<PublicScope, sqlx::Error> {
-    let customer_projects: Vec<Uuid> = sqlx::query_scalar(
+    let customer_records: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT document_id FROM sales_proposal WHERE tenant_id = $1
+         UNION SELECT document_id FROM sales_contract WHERE tenant_id = $1
+         UNION SELECT document_id FROM sales_proposal_acceptance WHERE tenant_id = $1
+         UNION SELECT document_id FROM sales_contract_acceptance WHERE tenant_id = $1
+         UNION SELECT document_id FROM sales_step
+                WHERE tenant_id = $1 AND document_id IS NOT NULL
+         UNION SELECT proposal_document_id FROM deal
+                WHERE tenant_id = $1 AND proposal_document_id IS NOT NULL
+         UNION SELECT contract_document_id FROM deal
+                WHERE tenant_id = $1 AND contract_document_id IS NOT NULL
+         UNION SELECT k.document_id FROM erp_contract k LEFT JOIN erp_party y ON y.id = k.party_id
+                WHERE k.tenant_id = $1 AND k.document_id IS NOT NULL
+                  AND COALESCE(y.kind, 'customer') = 'customer'
+         UNION SELECT k.id FROM erp_contract k LEFT JOIN erp_party y ON y.id = k.party_id
+                WHERE k.tenant_id = $1 AND COALESCE(y.kind, 'customer') = 'customer'
+         UNION SELECT id FROM erp_party WHERE tenant_id = $1 AND kind = 'customer'
+         UNION SELECT id FROM opportunity WHERE tenant_id = $1
+         UNION SELECT id FROM deal WHERE tenant_id = $1
+         UNION SELECT id FROM sales_proposal WHERE tenant_id = $1
+         UNION SELECT id FROM sales_contract WHERE tenant_id = $1
+         UNION SELECT id FROM sales_quote WHERE tenant_id = $1
+         UNION SELECT id FROM lead WHERE tenant_id = $1
+         UNION SELECT id FROM company WHERE tenant_id = $1
+         UNION SELECT id FROM contact WHERE tenant_id = $1
+         UNION SELECT id FROM lead_capture WHERE tenant_id = $1
+         UNION SELECT id FROM lead_qualification WHERE tenant_id = $1
+         UNION SELECT id FROM lead_handover WHERE tenant_id = $1
+         UNION SELECT id FROM sdr_conversation_export WHERE tenant_id = $1
+         UNION SELECT conversation_id FROM sdr_conversation_export WHERE tenant_id = $1",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await?;
+    let tied: Vec<(Uuid, bool)> = sqlx::query_as(
         "WITH RECURSIVE customer AS (
              SELECT p.id FROM project p
               WHERE p.tenant_id = $1
@@ -99,8 +182,21 @@ pub async fn scope_tx(
                                    AND p.id IN (s.project_id, b.project_id))
                      OR EXISTS (SELECT 1 FROM erp_contract k
                                   LEFT JOIN erp_party y ON y.id = k.party_id
-                                 WHERE k.tenant_id = p.tenant_id AND k.project_id = p.id
+                                  LEFT JOIN erp_commitment m ON m.contract_id = k.id
+                                  LEFT JOIN wbs_node n ON n.id = m.wbs_node_id
+                                 WHERE k.tenant_id = p.tenant_id
+                                   AND p.id IN (k.project_id, m.project_id, n.project_id)
                                    AND COALESCE(y.kind, 'customer') = 'customer')
+                     OR EXISTS (SELECT 1 FROM erp_delivery v
+                                  LEFT JOIN project_deliverable e
+                                         ON e.id = v.project_deliverable_id
+                                 WHERE v.tenant_id = p.tenant_id
+                                   AND p.id IN (v.project_id, e.project_id))
+                     OR EXISTS (SELECT 1 FROM document d
+                                  LEFT JOIN card c ON c.id = d.card_id
+                                  LEFT JOIN board b ON b.id = c.board_id
+                                 WHERE d.tenant_id = p.tenant_id AND d.id = ANY($3)
+                                   AND p.id IN (d.project_id, b.project_id))
                      OR EXISTS (SELECT 1 FROM board b
                                   JOIN card c ON c.board_id = b.id
                                   JOIN card_type ct ON ct.id = c.card_type_id
@@ -110,40 +206,68 @@ pub async fn scope_tx(
              SELECT p.id FROM project p JOIN customer ON p.parent_project_id = customer.id
               WHERE p.tenant_id = $1
          )
-         SELECT p.id FROM project p JOIN customer ON customer.id = p.id
-          WHERE p.programme_id IS NULL",
+         SELECT p.id, p.programme_id IS NOT NULL
+           FROM project p JOIN customer ON customer.id = p.id",
     )
     .bind(tenant.as_uuid())
     .bind(crate::lead_handover::LEAD_CARD_TYPES)
+    .bind(&customer_records)
     .fetch_all(&mut *conn)
     .await?;
-    let customer_projects: HashSet<Uuid> = customer_projects.into_iter().collect();
+    let chosen = |in_programme: bool| {
+        tied.iter()
+            .filter(|(_, bound)| *bound == in_programme)
+            .map(|(id, _)| *id)
+            .collect::<HashSet<Uuid>>()
+    };
+    let mut scope = PublicScope {
+        customer_projects: chosen(false),
+        lead_projects: chosen(true),
+        customer_records: customer_records.into_iter().collect(),
+        ..PublicScope::default()
+    };
+    // `published_text` is what the snapshot publishes of a card, no more: a private column that
+    // names a lead does not make the card's own title private.
     let cards: Vec<ScopeCard> = sqlx::query_as(
         "SELECT c.id, t.code AS type_code, c.parent_card_id AS parent_id,
                 c.meta ->> 'interrupted_card_id' AS interrupted_id,
                 p.id AS project_id, p.key AS project_key, p.status AS project_status,
                 p.programme_id IS NOT NULL AS in_programme,
-                (p.meta -> 'test_row') IS NOT DISTINCT FROM 'true'::jsonb AS is_test
+                (p.meta -> 'test_row') IS NOT DISTINCT FROM 'true'::jsonb AS is_test,
+                (p.id = ANY($2) AND EXISTS (
+                    SELECT 1 FROM wbs_node n
+                     WHERE n.tenant_id = c.tenant_id AND n.project_id = p.id
+                       AND (n.card_id = c.id OR n.id = c.wbs_node_id))) AS in_plan,
+                concat_ws(' ', c.name, c.meta ->> 'unit_key', c.meta ->> 'rework_key',
+                          c.meta ->> 'rule', c.meta ->> 'severity', c.meta ->> 'issue',
+                          c.meta ->> 'process_key', c.meta ->> 'plan', s.story_persona,
+                          s.story_action, s.story_benefit, s.feature, s.dor::text)
+                    AS published_text
            FROM card c
            JOIN card_type t ON t.id = c.card_type_id AND t.tenant_id = c.tenant_id
            JOIN board b ON b.id = c.board_id AND b.tenant_id = c.tenant_id
            JOIN project p ON p.id = b.project_id AND p.tenant_id = b.tenant_id
+           LEFT JOIN work_package_spec s ON s.card_id = c.id AND s.tenant_id = c.tenant_id
           WHERE c.tenant_id = $1",
     )
     .bind(tenant.as_uuid())
+    .bind(scope.lead_projects.iter().copied().collect::<Vec<Uuid>>())
     .fetch_all(&mut *conn)
     .await?;
 
-    let mut described: HashMap<Uuid, &ScopeCard> = cards
-        .iter()
-        .filter(|card| {
-            listed(PUBLIC_CARD_TYPES, &card.type_code)
-                && crate::snapshot::in_portfolio(card.in_programme, &card.project_status)
-                && crate::snapshot::test_project_reason(&card.project_key, card.is_test).is_none()
-                && !customer_projects.contains(&card.project_id)
-        })
-        .map(|card| (card.id, card))
-        .collect();
+    let mut described: HashMap<Uuid, &ScopeCard> = HashMap::new();
+    for card in &cards {
+        if listed(PUBLIC_CARD_TYPES, &card.type_code)
+            && crate::snapshot::in_portfolio(card.in_programme, &card.project_status)
+            && crate::snapshot::test_project_reason(&card.project_key, card.is_test).is_none()
+            && !scope.is_customer_project(card.project_id)
+            && (card.in_plan || !scope.is_lead_project(card.project_id))
+        {
+            described.insert(card.id, card);
+        } else {
+            scope.withheld_cards.insert(card.id);
+        }
+    }
     // Each pass removes at least one card, so the loop ends.
     loop {
         let hidden: Vec<Uuid> = described
@@ -154,7 +278,8 @@ pub async fn scope_tx(
                     None => card.type_code != "coach",
                 };
                 let parent_public = card.parent_id.is_none_or(|id| described.contains_key(&id));
-                !(source_public && parent_public)
+                let names_private = ids_in(&card.published_text).any(|id| scope.withholds(id));
+                !(source_public && parent_public) || names_private
             })
             .map(|card| card.id)
             .collect();
@@ -163,59 +288,99 @@ pub async fn scope_tx(
         }
         for id in hidden {
             described.remove(&id);
+            scope.withheld_cards.insert(id);
         }
     }
-    Ok(PublicScope {
-        cards: described.into_keys().collect(),
-        customer_projects,
-    })
+    scope.cards = described.into_keys().collect();
+    Ok(scope)
 }
 
 /// The projects and cards a document hangs from: its own and those of the one it is attached to.
 #[derive(sqlx::FromRow)]
 struct DocumentOwners {
     id: Uuid,
+    parent_id: Option<Uuid>,
     project_id: Option<Uuid>,
     parent_project_id: Option<Uuid>,
     card_id: Option<Uuid>,
     parent_card_id: Option<Uuid>,
+    category: Option<String>,
+    parent_category: Option<String>,
 }
 
-/// Which of the given documents hang from work [`scope_tx`] withholds, directly or through the
-/// document they are attached to.
+/// Which of the given documents a public surface may not carry, for themselves or for the
+/// document they are attached to: a customer's proposal or contract, whatever it hangs from; a
+/// document of a customer project or of a card that is not described; and in a project that holds
+/// leads, a document that is neither a registered output of the project (its category is in the
+/// output standard) nor a described card's, and one whose text names a withheld id.
 pub async fn withheld_documents_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     ids: &[Uuid],
 ) -> Result<HashSet<Uuid>, sqlx::Error> {
+    if ids.is_empty() {
+        return Ok(HashSet::new());
+    }
     let owned: Vec<DocumentOwners> = sqlx::query_as(
-        "SELECT d.id, d.project_id, p.project_id AS parent_project_id,
-                d.card_id, p.card_id AS parent_card_id
+        "SELECT d.id, d.parent_document_id AS parent_id, d.project_id,
+                p.project_id AS parent_project_id, d.card_id, p.card_id AS parent_card_id,
+                d.category, p.category AS parent_category
            FROM document d
            LEFT JOIN document p ON p.id = d.parent_document_id AND p.tenant_id = d.tenant_id
-          WHERE d.tenant_id = $1 AND d.id = ANY($2)
-            AND num_nonnulls(d.project_id, p.project_id, d.card_id, p.card_id) > 0",
+          WHERE d.tenant_id = $1 AND d.id = ANY($2)",
     )
     .bind(tenant.as_uuid())
     .bind(ids)
     .fetch_all(&mut *conn)
     .await?;
-    if owned.is_empty() {
-        return Ok(HashSet::new());
-    }
     let scope = scope_tx(&mut *conn, tenant).await?;
-    let customer = |id: Option<Uuid>| id.is_some_and(|id| scope.is_customer_project(id));
-    let private = |id: Option<Uuid>| id.is_some_and(|id| !scope.describes_card(id));
-    Ok(owned
-        .iter()
-        .filter(|row| {
-            customer(row.project_id)
-                || customer(row.parent_project_id)
-                || private(row.card_id)
-                || private(row.parent_card_id)
-        })
-        .map(|row| row.id)
-        .collect())
+    let mut withheld = HashSet::new();
+    let mut beside_leads: Vec<Uuid> = Vec::new();
+    for row in &owned {
+        let mut documents = [Some(row.id), row.parent_id].into_iter().flatten();
+        let projects = [row.project_id, row.parent_project_id];
+        let cards = [row.card_id, row.parent_card_id];
+        let of_customer = documents.any(|id| scope.customer_records.contains(&id))
+            || projects
+                .iter()
+                .flatten()
+                .any(|id| scope.is_customer_project(*id))
+            || cards.iter().flatten().any(|id| !scope.describes_card(*id));
+        let of_leads = projects
+            .iter()
+            .flatten()
+            .any(|id| scope.is_lead_project(*id));
+        // A card that is not described was refused above, so any card left is in the plan.
+        let in_plan = || {
+            row.card_id.or(row.parent_card_id).is_some()
+                || [&row.category, &row.parent_category]
+                    .into_iter()
+                    .flatten()
+                    .any(|name| conveyor_domain::output_standard::canonical_category(name).is_ok())
+        };
+        if of_customer || (of_leads && !in_plan()) {
+            withheld.insert(row.id);
+        } else if of_leads {
+            beside_leads.push(row.id);
+        }
+    }
+    if !beside_leads.is_empty() {
+        let texts: Vec<(Uuid, String)> = sqlx::query_as(
+            "SELECT id, concat_ws(' ', title, unit, body, meta::text) FROM document
+              WHERE tenant_id = $1 AND id = ANY($2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(&beside_leads)
+        .fetch_all(&mut *conn)
+        .await?;
+        withheld.extend(
+            texts
+                .iter()
+                .filter(|(_, text)| ids_in(text).any(|id| scope.withholds(id)))
+                .map(|(id, _)| *id),
+        );
+    }
+    Ok(withheld)
 }
 
 /// The rows one built view shows.
@@ -229,7 +394,7 @@ pub struct PublicRows {
     pub attachments: Vec<Uuid>,
     /// Every project the snapshot shows.
     pub projects: Vec<Uuid>,
-    /// Those of `projects` whose work the snapshot describes: all but the customer projects.
+    /// Those of `projects` whose work the snapshot describes in full: all but the lead projects.
     pub described_projects: Vec<Uuid>,
     /// Every programme-bound project the outputs index draws from. It is not a subset of
     /// `projects`: the snapshot leaves test rows out and the index does not.
@@ -386,8 +551,8 @@ pub async fn check_tx(
     if *shown == PublicRows::default() {
         return Ok(check);
     }
-    // What the view describes and the rule withholds now: a project that became customer work, a
-    // card whose text stopped being public, a document of either.
+    // What the view describes and the rule withholds now: a project that became customer work or
+    // took in its first lead, a card whose text stopped being public, a document of either.
     let scope = scope_tx(&mut *conn, tenant).await?;
     let documents: Vec<Uuid> = shown
         .documents
@@ -398,7 +563,7 @@ pub async fn check_tx(
     let withheld = shown
         .described_projects
         .iter()
-        .filter(|id| scope.is_customer_project(**id))
+        .filter(|id| scope.is_customer_project(**id) || scope.is_lead_project(**id))
         .count()
         + cards
             .iter()

@@ -9,8 +9,9 @@ structural by its shape (a timestamp, a status, a count) passes. A name ending i
 `scripts/ci/public-projection.lock.json` lists it. Any other name can carry what a person typed, so
 it must be recorded for that query in the same file.
 
-A column or JSON key published under another name is recorded as `source AS name`, also when the new
-name is structural, so a renamed `description` is a new name to review.
+A column or JSON key published under another name, or inside any expression, is recorded as
+`source AS name`, once for each column the expression reads. That holds when the new name is
+structural or already reviewed, so `upper(description) AS status` is a new entry to review.
 
 It reads names, not meaning: it cannot see what a reviewed JSON column holds, or text that Rust code
 builds without SQL.
@@ -48,7 +49,13 @@ FUNCTION = re.compile(r"(?m)^(?:pub(?:\([a-z]+\))? )?(?:async )?fn ([a-z_0-9]+)"
 CONSTANT = re.compile(r'(?m)^(?:pub(?:\([a-z]+\))? )?const ([A-Z_]+): &str\s*=\s*"((?:[^"\\]|\\.)*)"', re.S)
 LITERAL = re.compile(r'r#"(?P<raw>.*?)"#|"(?P<plain>(?:[^"\\]|\\.)*)"', re.S)
 BINDING = re.compile(r"\blet\s+(?:mut\s+)?([a-z_][a-z0-9_]*)|\bfn\s+([a-z_][a-z0-9_]*)")
-TOKEN = re.compile(r"'(?:[^']|'')*'|\"[^\"]*\"|[A-Za-z_][A-Za-z0-9_]*|::|->>|->|[^\s]")
+TOKEN = re.compile(r"'(?:[^']|'')*'|\"[^\"]*\"|[A-Za-z_][A-Za-z0-9_]*|::|->>|->|#>>|#>|[^\s]")
+ARROWS = {"->", "->>", "#>", "#>>"}
+KEYWORDS = set(
+    "SELECT DISTINCT FROM WHERE AND OR NOT IS NULL TRUE FALSE CASE WHEN THEN ELSE END IN ANY ALL"
+    " EXISTS AS LIKE ILIKE BETWEEN FILTER OVER PARTITION BY ORDER ASC DESC INTERVAL CAST ARRAY"
+    " COLLATE AT TIME ZONE ON USING WITHIN GROUP LATERAL".split()
+)
 WORD = re.compile(r'^(?:[A-Za-z_][A-Za-z0-9_]*|"[^"]*")$')
 
 
@@ -99,21 +106,53 @@ def output_name(item: list[str]) -> str | None:
     return None
 
 
-def renamed(value: list[str], name: str) -> str | None:
-    """What to review when `value` is one column, or one JSON key, published as `name`."""
-    while len(value) > 2 and value[-2] == "::":
-        value = value[:-2]
-    if len(value) >= 3 and value[-2] in {"->", "->>"} and value[-1].startswith("'"):
-        source = value[-1].strip("'")
-    elif len(value) == 1 or (len(value) == 3 and value[1] == "."):
-        source = value[-1].strip('"')
-        if not WORD.match(value[-1]) or source.upper() in {"NULL", "TRUE", "FALSE"}:
-            return None
-    else:
-        return None
-    if source == name or STRUCTURAL.match(source):
-        return None
-    return source if IDENTIFIER.match(source) else f"{source} AS {name}"
+def sources(value: list[str], derived: set[str]) -> list[str]:
+    """The columns and JSON keys an expression reads. A sub-select and a JSON object inside it are
+    skipped, because `projected` reads those as queries and pairs of their own."""
+    found: list[str] = []
+    index = 0
+    while index < len(value):
+        token, after = value[index], value[index + 1 : index + 2]
+        before = value[index - 1] if index else ""
+        upper = token.upper()
+        if token == "(" and after and after[0].upper() == "SELECT":
+            index = closing(value, index)
+        elif upper in {"JSONB_BUILD_OBJECT", "JSON_BUILD_OBJECT"}:
+            index = closing(value, index + 1)
+        elif upper == "ORDER" and after and after[0].upper() == "BY":
+            depth = 0
+            while index < len(value) and depth >= 0:
+                depth += (value[index] == "(") - (value[index] == ")")
+                index += 1
+            index -= 1
+        elif token in ARROWS and after and after[0].startswith("'"):
+            # The key is what is published, not the object it is taken from.
+            if found:
+                found.pop()
+            found.append(after[0].strip("'"))
+            index += 1
+        elif (
+            WORD.match(token)
+            and after != ["("]
+            and after != ["."]
+            and before != "::"
+            and before.upper() != "AS"
+            and upper not in KEYWORDS
+            and token not in derived
+        ):
+            found.append(token.strip('"'))
+        index += 1
+    return found
+
+
+def renamed(value: list[str], name: str | None, derived: set[str]) -> set[str]:
+    """What to review when `value`, a column or an expression, is published as `name`."""
+    names = {name} if name else set()
+    for source in sources(value, derived):
+        if source == name or STRUCTURAL.match(source):
+            continue
+        names.add(source if IDENTIFIER.match(source) or name is None else f"{source} AS {name}")
+    return names
 
 
 def projected(sql: str) -> tuple[set[str], list[str]]:
@@ -146,18 +185,15 @@ def projected(sql: str) -> tuple[set[str], list[str]]:
                 if item and item[-1] == "*" and (len(item) == 1 or item[-2] == "."):
                     whole.append("SELECT " + "".join(item))
                 name = output_name(item)
-                if name:
-                    names.add(name)
-                    if len(item) > 2 and item[-2].upper() == "AS":
-                        names.add(renamed(item[:-2], name) or name)
+                aliased = len(item) > 2 and item[-2].upper() == "AS"
+                names |= renamed(item[:-2] if aliased else item, name, derived)
         elif upper in {"JSONB_BUILD_OBJECT", "JSON_BUILD_OBJECT"}:
             end = closing(tokens, index + 1)
             pairs = split_items(tokens[index + 2 : end])
             for item, value in zip(pairs[::2], [*pairs[1::2], []]):
                 if len(item) == 1 and item[0].startswith("'"):
                     name = item[0].strip("'")
-                    names.add(name)
-                    names.add(renamed(value, name) or name)
+                    names |= renamed(value, name, derived)
                 elif item:
                     whole.append("a JSON key that is not a literal: " + "".join(item))
         elif upper in {"TO_JSONB", "TO_JSON", "ROW_TO_JSON"}:

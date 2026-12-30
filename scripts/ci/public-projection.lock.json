@@ -24,8 +24,10 @@
     "card_type_id",
     "change_item_id",
     "ci_run_id",
+    "contract_document_id",
     "contract_id",
     "control_id",
+    "conversation_id",
     "deliverable_id",
     "department_id",
     "document_id",
@@ -45,6 +47,7 @@
     "owner_job_id",
     "owner_user_id",
     "parent_card_id",
+    "parent_document_id",
     "parent_id",
     "parent_project_id",
     "parent_run_id",
@@ -58,10 +61,12 @@
     "project_id",
     "project_type_id",
     "prompt_id",
+    "proposal_document_id",
     "raised_by_job_id",
     "register_item_id",
     "release_id",
     "review_id",
+    "reviewer_id",
     "run_id",
     "runbook_procedure_id",
     "step_id",
@@ -447,9 +452,12 @@
     "governance_gates": [
       "approved",
       "decided",
+      "decided AS status",
       "gate",
       "refused",
-      "rejected"
+      "refused AS status",
+      "rejected",
+      "rejected AS status"
     ],
     "incidents": [
       "key AS runbook_key",
@@ -464,19 +472,40 @@
     ],
     "inference::usage_rows_for_bucket_tx": [
       "bucket",
+      "cache_status AS hits",
+      "cache_status AS misses",
+      "cache_status AS unknown",
+      "cache_status AS writes",
       "calls",
       "department",
       "hits",
+      "input_usd_per_1m AS row_cost",
       "misses",
+      "model AS row_cost",
+      "name AS department",
       "non_token_units",
+      "non_token_units AS units",
+      "output_usd_per_1m AS row_cost",
+      "param_TOOL_CALL_PRICE AS tool_cost_usd",
       "param_bucket AS bucket",
       "param_tool_bucket AS bucket",
       "price_unit",
+      "price_unit AS unit",
+      "price_unit AS units",
       "row_cost",
+      "row_cost AS cost_usd",
+      "row_cost AS priced_calls",
+      "row_cost AS unit",
+      "row_cost AS units",
+      "row_cost AS unpriced_calls",
       "unit",
+      "unit AS non_token_units",
       "unit AS price_unit",
+      "unit AS row_cost",
       "units",
       "unknown",
+      "usage_units AS non_token_units",
+      "usage_units AS row_cost",
       "writes"
     ],
     "inference_by_caller": [
@@ -485,14 +514,28 @@
     ],
     "inference_by_model": [
       "cache_hits",
+      "cache_status AS cache_hits",
       "calls",
       "model"
     ],
     "inference_totals": [
       "cache_status",
+      "cache_status AS cache_hit_calls",
+      "cache_status AS cache_miss_calls",
+      "cache_status AS cache_write_calls",
+      "cache_status AS unknown_cache_calls",
       "calls",
+      "cost",
+      "input_usd_per_1m AS row_cost",
+      "model AS row_cost",
       "outcome",
-      "row_cost"
+      "outcome AS non_ok_calls",
+      "output_usd_per_1m AS row_cost",
+      "row_cost",
+      "row_cost AS cost_usd",
+      "row_cost AS unpriced_calls",
+      "unit AS row_cost",
+      "usage_units AS row_cost"
     ],
     "lessons": [
       "evidence",
@@ -659,6 +702,8 @@
     ],
     "provenance": [
       "documents",
+      "source_commit AS unrecorded",
+      "source_commit AS with_source_commit",
       "unrecorded",
       "with_source_commit"
     ],
@@ -668,7 +713,17 @@
       "key AS project_key",
       "project_key",
       "project_status",
+      "test_row",
       "type_code"
+    ],
+    "public_rows::withheld_documents_tx": [
+      "body",
+      "category",
+      "category AS parent_category",
+      "meta",
+      "parent_category",
+      "title",
+      "unit"
     ],
     "register_items": [
       "baseline_ref",
@@ -708,6 +763,7 @@
       "timezone"
     ],
     "secrets": [
+      "scope AS scopes",
       "scopes"
     ],
     "specs": [
@@ -754,7 +810,9 @@
       "baseline_ref",
       "entry_criteria",
       "exit_criteria",
-      "name"
+      "gate AS authorisation_approval_approved",
+      "name",
+      "target AS authorisation_approval_approved"
     ],
     "value_stream_budgets": [
       "amount_cents",
