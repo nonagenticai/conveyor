@@ -12,16 +12,18 @@
 # ledger (`docs/evidence/closure-open-items.json`) is checked against the offline issue registry
 # first and the offline owners supplement
 # (`docs/evidence/closure-open-owners.json`, for owner units newer than the registry snapshot)
-# second: every `issue:<n>` carrier must resolve OPEN; the 16 distinct P1 items are carried by
-# five distinct OPEN unit issues; and the server-side close gate's delivery path is witnessed
+# second: every `issue:<n>` carrier must resolve OPEN; 12 of the 16 distinct P1 items are carried by
+# four distinct OPEN unit issues and the four T9 items are recorded as delivered (#3067); and the server-side close gate's delivery path is witnessed
 # statically in the Rust close test (the compile verdict is preflight). A carrier CLOSED in the
 # registry or absent from both sources is refused.
 #
 # @verify=CLO.1 — no open item is carried by a closed issue: the ledger check exits 0 on the real
 #                 ledger + registry, every issue:<n> carrier resolves OPEN, and a temp ledger
 #                 carrying a CLOSED issue is refused (exit 1), naming it.
-# @verify=CLO.2 — each P1 grouping is owned by an open unit: the 16 exact (P1) item texts each
-#                 resolve to one of five distinct OPEN unit issues, none to a closed carrier.
+# @verify=CLO.2 — each P1 grouping is owned by an open unit: 12 of the 16 exact (P1) item texts
+#                 each resolve to one of four distinct OPEN unit issues, none to a closed carrier;
+#                 the four T9 items carry a delivered record (#3067), checked in full by
+#                 closure_t9_board_contracts.sh.
 # @verify=CLO.3 — the closure gate gets past the open-items assertion: a new Rust test in
 #                 crates/actions/tests/programme_close.rs proves the refusal then the clean
 #                 close, and assert_project_can_close calls the open-items assertion.
@@ -185,9 +187,9 @@ PY
 }
 
 clo2() {
-  # The 16 exact `(P1)` item texts must each be carried by one of 5 distinct OPEN unit issues in
-  # the registry (or the owners supplement for units newer than the registry snapshot), and none
-  # by a closed carrier.
+  # 12 of the 16 exact `(P1)` item texts must each be carried by one of 4 distinct OPEN unit issues
+  # in the registry (or the owners supplement for units newer than the registry snapshot), and none
+  # by a closed carrier. The four T9 items are delivered: each must carry a `historical:` record.
   if python3 -I - "$ledger" "$registry" "$owners" <<'PY'
 import json
 import os
@@ -213,9 +215,9 @@ groups = {
     "T10": ["v1-p83-1", "v1-p83-2", "v1-p83-3", "v1-p83-4", "v1-p83-5"],
     "T2": ["v1-t2-3", "v1-t2-6"],
     "T4": ["v1-p6-2", "v1-p6-4", "v1-p6-5"],
-    "T9": ["v1-p81-4", "v1-p81-5", "v1-w2a-3", "v1-w2a-4"],
     "S07": ["Artefact standard (P1)", "Lessons (P1)"],
 }
+delivered = ["v1-p81-4", "v1-p81-5", "v1-w2a-3", "v1-w2a-4"]
 p1_texts = {}
 for row in ledger.get("reviews", []):
     for item in row.get("items", []):
@@ -267,8 +269,15 @@ for group, tokens in groups.items():
         problems.append(f"{group}: expected one open unit carrier, got {sorted(numbers)}")
     else:
         group_numbers[group] = next(iter(numbers))
-if len(set(group_numbers.values())) != 5:
-    problems.append(f"expected 5 distinct OPEN unit carriers, got {sorted(set(group_numbers.values()))}")
+for token in delivered:
+    carriers = [c for text, found in p1_texts.items() if token in text for c in found]
+    if not carriers:
+        problems.append(f"{token}: no (P1) item names it")
+    for carrier in carriers:
+        if not (isinstance(carrier, str) and carrier.startswith("historical:") and token in carrier):
+            problems.append(f"{token}: carrier {carrier!r} is not a delivered record")
+if len(set(group_numbers.values())) != 4:
+    problems.append(f"expected 4 distinct OPEN unit carriers, got {sorted(set(group_numbers.values()))}")
 
 # The strict `(P1,` package item is owned by the catch-all open unit.
 s03_texts = {}
@@ -290,12 +299,12 @@ for text, carriers in s03_texts.items():
 if problems:
     print("\n".join(problems[:20]))
     raise SystemExit(1)
-print(f"5 distinct OPEN unit carriers: {group_numbers}")
+print(f"4 distinct OPEN unit carriers: {group_numbers}; delivered: {delivered}")
 PY
   then
-    ok "CLO.2 the 16 exact P1 item texts are carried by 5 distinct OPEN unit issues (and none by a closed carrier)"
+    ok "CLO.2 12 exact P1 item texts are carried by 4 distinct OPEN unit issues, and the 4 T9 items are recorded as delivered"
   else
-    bad "CLO.2 the P1 item texts are not carried by 5 distinct OPEN unit issues"
+    bad "CLO.2 a P1 item text has neither an OPEN unit issue nor a delivered record"
   fi
 }
 
