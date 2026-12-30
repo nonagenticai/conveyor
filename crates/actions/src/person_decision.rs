@@ -30,12 +30,14 @@ use crate::invoke::{ActionError, Authority, InvokeRequest};
 pub const REFUSED: &str = "person_decision_required";
 
 /// Actions that record a decision, or change who may decide, in the caller's own name.
-pub const PERSON_DECISIONS: [&str; 83] = [
+pub const PERSON_DECISIONS: [&str; 84] = [
     // Approvals, reviews and sign-offs.
     "approvals.decide",
     "eval_findings.decide",
     "eval_results.label",
     "eval_signoffs.decide",
+    // It can approve a pull request; a plain remark goes through `github.pulls_comment`.
+    "github.pulls_review",
     "kata.adopt",
     "lessons.promote",
     "lessons.review",
@@ -552,6 +554,7 @@ mod tests {
                 "eval_runs.regrade",
                 "eval_runs.start",
                 "media.verify_recording",
+                "media.verify_selectors",
                 "proofs.record",
                 "runs.resume",
                 "verify.command",
@@ -572,6 +575,7 @@ mod tests {
                 "deal.close",
                 "epics.transition",
                 "erp.contract_close",
+                "github.issues_close",
                 "kata.close",
                 "meetings.close",
                 "positions.close",
