@@ -12,8 +12,8 @@
 # on PATH. The trap passes the non-compiling subcommands (fmt, metadata, --version) through and
 # records and refuses everything else. Every check carries a control that must be caught.
 #
-# Out of scope: scripts/ci/gate-affected.sh still has a local compile route. That is the
-# repository-wide half of CON-08 and is delivered by another project's work package.
+# Out of scope: scripts/ci/gate-affected.sh, the repository-wide half of CON-08. conveyor#4588
+# removes its local compile route (gate-hosted-verdict.1 to .4 in gate_affected_scope.sh).
 #
 # Offline; no network, database or compile.
 # Usage: bash scripts/ci/tests/t7_no_local_compile.sh [t7-wp2.1|t7-wp2.2-text|t7-wp2.3-text]
