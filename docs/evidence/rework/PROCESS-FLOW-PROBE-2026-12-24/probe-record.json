@@ -1,0 +1,261 @@
+{
+  "schema": "process-flow-probe-record/1",
+  "captured_at": "2026-12-30T04:14:22Z",
+  "capture_method": "read-only query of the run and run_step rows; documents.get and documents.download for the five documents",
+  "project": {
+    "key": "PROCESS-FLOW-PROBE-2026-12-24",
+    "id": "01a2a547-a99a-763f-a2d9-bb6c7374b275",
+    "evidence_class": "document"
+  },
+  "summary": {
+    "runs": 3,
+    "succeeded": 1,
+    "failed": 2,
+    "documents": 5
+  },
+  "runs": [
+    {
+      "id": "01a2a547-b540-7197-a0d8-899fe5790d43",
+      "process_id": "01a28b5d-1679-7a25-966e-650770e36700",
+      "process_key": "project_start_request_analysis.READY",
+      "process_version": 3,
+      "card_id": "01a2a547-ada7-79cc-a74d-5b679b87a5d6",
+      "status": "failed",
+      "error_class": "process_step_failed",
+      "error_message": "step 1 (agent) failed: process.judge_rejected: the judge rejected the step output",
+      "started_at": "2026-12-23T23:41:06Z",
+      "finished_at": "2026-12-23T23:41:54Z",
+      "steps": [
+        {
+          "id": "01a2a547-b728-768f-8485-edd336bbcad5",
+          "position": 1,
+          "attempt": 1,
+          "action": "agent.run",
+          "status": "failed",
+          "error": "process.judge_rejected: the judge rejected the step output",
+          "agent_output": "The agent.run step cannot proceed because no allowed actions are available in the current capability configuration. The capability \"project_management\" specifies `allowed actions: none`, meaning there are no tools I can call to execute this step.\n\n**Result:** Step 1 (agent.run) cannot be completed — no permitted actions are available to perform the readying/ready phase. Stopping as instructed.",
+          "tool_calls": [],
+          "judge": {
+            "decision": "reject",
+            "score": 0.6296,
+            "criteria": [
+              "brief_unchanged",
+              "scope_is_stated",
+              "answer_is_the_analysis"
+            ],
+            "reason": ""
+          },
+          "output": null
+        },
+        {
+          "id": "01a2a548-104b-755e-bd9f-98b13d28157f",
+          "position": 1,
+          "attempt": 2,
+          "action": "agent.run",
+          "status": "failed",
+          "error": "process.judge_rejected: the judge rejected the step output",
+          "agent_output": "I'm unable to complete this step. The capability \"Project management\" for this executor has no allowed actions configured, so I cannot call any tool to perform the `agent.run` action. This step cannot proceed without the necessary tool access being provisioned.",
+          "tool_calls": [],
+          "judge": {
+            "decision": "reject",
+            "score": 0.4518,
+            "criteria": [
+              "brief_unchanged",
+              "scope_is_stated",
+              "answer_is_the_analysis"
+            ],
+            "reason": ""
+          },
+          "output": null
+        },
+        {
+          "id": "01a2a547-b742-7b78-8d57-755ad74f6d4d",
+          "position": 2,
+          "attempt": 1,
+          "action": "cards.move",
+          "status": "skipped",
+          "error": null,
+          "agent_output": null,
+          "tool_calls": null,
+          "judge": null,
+          "output": {}
+        }
+      ]
+    },
+    {
+      "id": "01a2a548-597b-71f7-9470-17544da4469d",
+      "process_id": "01a2a322-4b5e-7863-85d5-c4c15f6f27d2",
+      "process_key": "merqi.demo_package.assemble.process",
+      "process_version": 1,
+      "card_id": "01a2a548-448a-721e-b3b3-ee78d14887d5",
+      "status": "succeeded",
+      "error_class": null,
+      "error_message": null,
+      "started_at": "2026-12-23T23:41:50Z",
+      "finished_at": "2026-12-23T23:41:59Z",
+      "steps": [
+        {
+          "id": "01a2a548-5c12-7480-a3d9-0781ea71b578",
+          "position": 1,
+          "attempt": 1,
+          "action": "produce.package",
+          "status": "succeeded",
+          "error": null,
+          "agent_output": null,
+          "tool_calls": null,
+          "judge": {
+            "decision": "accept",
+            "score": 1.0,
+            "criteria": [
+              "the manifest, delivery manifest and zip document ids and hashes are recorded"
+            ],
+            "reason": "checker `non_empty`"
+          },
+          "output": {
+            "scan_findings": 0,
+            "zip_size_bytes": 152,
+            "zip_document_id": "01a2a548-75aa-70a3-87bd-d335268f70c0",
+            "zip_content_hash": "da222fb6d408fc76d0cdcc8964386c256208210705574f627d0ddad609e5c69c",
+            "index_document_id": "01a2a548-7572-71ba-90b4-1c8c2d34d597",
+            "index_content_hash": "042f76f27b9a473c668b98de733777fb1f17ba7303d3ca63dd2d111d3ef02576",
+            "delivery_source_hash": "bbda7997ffd55e19383199ba95af19663eda30c1cce56cc522502e199ebc7bc7",
+            "manifest_document_id": "01a2a548-7502-7241-9d04-5ffdfe5fc090",
+            "manifest_content_hash": "2a49a80aaa9f92ca4b4b06c919a36d394a1df0a1e8f8cb9458538fb54d00b97d",
+            "delivery_manifest_document_id": "01a2a548-7682-737e-a405-7e7098f22716"
+          }
+        }
+      ]
+    },
+    {
+      "id": "01a2a548-c67a-78ab-832b-4a2a0ea7fd89",
+      "process_id": "01a249d2-ce63-78eb-9076-e2b25b3ef080",
+      "process_key": "cap.kanban_coach.handle_error.v2",
+      "process_version": 4,
+      "card_id": "01a2a548-bdc9-70d3-9473-fd107e153265",
+      "status": "failed",
+      "error_class": "process_step_failed",
+      "error_message": "step 2 (computed) failed: coach.not_triaged: a remedy follows a triage; none has been recorded",
+      "started_at": "2026-12-23T23:42:16Z",
+      "finished_at": "2026-12-23T23:43:32Z",
+      "steps": [
+        {
+          "id": "01a2a548-c8b2-786b-9ee4-7d43b7d9e6f6",
+          "position": 1,
+          "attempt": 1,
+          "action": "agent.run",
+          "status": "succeeded",
+          "error": null,
+          "agent_output": "The `coach.triage` call was refused — the system escalated the decision to `project_decision` with a handover action, indicating this interruption requires a project-level decision rather than a coach-level triage. The gate is unavailable for this class assignment, so I cannot complete the triage at this level.\n\n**Summary:** I read the interrupted card \"Project start request analysis\" and found it structurally empty (no description, no documents, no job binding) with a flow_error comment from a failed run. I attempted to triage it as a `conveyor_defect` with 0.85 confidence, but the system refused the action and escalated it to a `project_decision` requiring handover. The triage could not be completed at the coach level.",
+          "tool_calls": [
+            {
+              "name": "cards.get",
+              "is_error": false
+            },
+            {
+              "name": "documents.list",
+              "is_error": false
+            },
+            {
+              "name": "coach.triage",
+              "is_error": true
+            }
+          ],
+          "judge": {
+            "decision": "accept",
+            "score": 1.0,
+            "criteria": [
+              "the_triage_names_one_closed_class"
+            ],
+            "reason": "checker `non_empty`"
+          },
+          "output": null
+        },
+        {
+          "id": "01a2a548-c8ea-70b0-9ed0-366866fd5e12",
+          "position": 2,
+          "attempt": 1,
+          "action": "coach.remedy",
+          "status": "failed",
+          "error": "coach.not_triaged: a remedy follows a triage; none has been recorded",
+          "agent_output": null,
+          "tool_calls": null,
+          "judge": null,
+          "output": null
+        }
+      ]
+    }
+  ],
+  "documents": [
+    {
+      "id": "01a2a548-4c91-70ef-a077-ccf0ead35901",
+      "title": "Probe corpus 2",
+      "category": null,
+      "size_bytes": 49,
+      "content_hash": "bbff6f3d1bb860a61e6fccebd5579da68edabd5ba19469044d5800857c7a4c74",
+      "content_base64": "eyJzZWxlY3RvcnMiOiBbeyJpZCI6ICJzMSIsICJzdGF0dXMiOiAicHJvdmVuIn1dfQ=="
+    },
+    {
+      "id": "01a2a548-7502-7241-9d04-5ffdfe5fc090",
+      "title": "process-probe-2 package manifest",
+      "category": "package-manifest",
+      "size_bytes": 1076,
+      "content_hash": "2a49a80aaa9f92ca4b4b06c919a36d394a1df0a1e8f8cb9458538fb54d00b97d",
+      "content_withheld": "the bytes carry a deployment host address; the hash was recomputed from the downloaded bytes at capture"
+    },
+    {
+      "id": "01a2a548-7572-71ba-90b4-1c8c2d34d597",
+      "title": "process-probe-2 package index",
+      "category": "package-index",
+      "size_bytes": 723,
+      "content_hash": "042f76f27b9a473c668b98de733777fb1f17ba7303d3ca63dd2d111d3ef02576",
+      "content_withheld": "the bytes carry a deployment host address; the hash was recomputed from the downloaded bytes at capture"
+    },
+    {
+      "id": "01a2a548-75aa-70a3-87bd-d335268f70c0",
+      "title": "process-probe-2 package archive",
+      "category": "package-archive",
+      "size_bytes": 152,
+      "content_hash": "da222fb6d408fc76d0cdcc8964386c256208210705574f627d0ddad609e5c69c",
+      "content_base64": "UEsDBBQAAAAAAAAAIQAFoiJbGAAAABgAAAAPAAAAcHJvYmUvcmVhZG1lLm1kIyBQcm9iZQoKUHJvY2VzcyBwcm9iZS4KUEsBAhQAFAAAAAAAAAAhAAWiIlsYAAAAGAAAAA8AAAAAAAAAAAAAAAAAAAAAAHByb2JlL3JlYWRtZS5tZFBLBQYAAAAAAQABAD0AAABFAAAAAAA="
+    },
+    {
+      "id": "01a2a548-7682-737e-a405-7e7098f22716",
+      "title": "process-probe-2 delivery manifest",
+      "category": "delivery-manifest",
+      "size_bytes": 1406,
+      "content_hash": "392ccba340d306532eca90f4e9cfb0542e0e7638051b218068eef702f12c8e03",
+      "content_base64": "eyJzY2hlbWEiOiJjb252ZXlvci5kZWxpdmVyeS8xIiwidGl0bGUiOiJwcm9jZXNzLXByb2JlLTIgZGVsaXZlcnkgbWFuaWZlc3QiLCJub3RlcyI6IlBhY2thZ2UgcHJvY2Vzcy1wcm9iZS0yIHZlcnNpb24gMC4xLjAiLCJjcmVhdGVkX2F0IjoiMjAyNi0xMi0yM1QyMzo0MTo1OS4yOTg0NTgyMDMrMDA6MDAiLCJlbnRyaWVzIjpbeyJkb2N1bWVudF9pZCI6IjAxYTJhNTQ4LTRjOTEtNzBlZi1hMDc3LWNjZjBlYWQzNTkwMSIsInRpdGxlIjoiUHJvYmUgY29ycHVzIDIiLCJraW5kIjoiZG9jdW1lbnQiLCJjYXRlZ29yeSI6bnVsbCwiY29udGVudF90eXBlIjoiYXBwbGljYXRpb24vanNvbiIsInNpemVfYnl0ZXMiOjQ5LCJjb250ZW50X2hhc2giOiJiYmZmNmYzZDFiYjg2MGE2MWU2ZmNjZWJkNTU3OWRhNjhlZGFiZDViYTE5NDY5MDQ0ZDU4MDA4NTdjN2E0Yzc0Iiwic3RhdHVzIjoiYWN0aXZlIn0seyJkb2N1bWVudF9pZCI6IjAxYTJhNTQ4LTc1MDItNzI0MS05ZDA0LTVmZmRmZTVmYzA5MCIsInRpdGxlIjoicHJvY2Vzcy1wcm9iZS0yIHBhY2thZ2UgbWFuaWZlc3QiLCJraW5kIjoiZXhwb3J0IiwiY2F0ZWdvcnkiOiJwYWNrYWdlLW1hbmlmZXN0IiwiY29udGVudF90eXBlIjoiYXBwbGljYXRpb24vanNvbiIsInNpemVfYnl0ZXMiOjEwNzYsImNvbnRlbnRfaGFzaCI6IjJhNDlhODBhYWE5ZjkyY2E0YjRiMDZjOTE5YTM2ZDM5NGExZGYwYTFlOGY4Y2I5NDU4NTM4ZmI1NGQwMGI5N2QiLCJzdGF0dXMiOiJhY3RpdmUifSx7ImRvY3VtZW50X2lkIjoiMDFhMmE1NDgtNzU3Mi03MWJhLTkwYjQtMWM4YzJkMzRkNTk3IiwidGl0bGUiOiJwcm9jZXNzLXByb2JlLTIgcGFja2FnZSBpbmRleCIsImtpbmQiOiJleHBvcnQiLCJjYXRlZ29yeSI6InBhY2thZ2UtaW5kZXgiLCJjb250ZW50X3R5cGUiOiJ0ZXh0L21hcmtkb3duIiwic2l6ZV9ieXRlcyI6NzIzLCJjb250ZW50X2hhc2giOiIwNDJmNzZmMjdiOWE0NzNjNjY4Yjk4ZGU3MzM3NzdmYjFmMTdiYTczMDNkM2NhNjNkZDJkMTExZDNlZjAyNTc2Iiwic3RhdHVzIjoiYWN0aXZlIn0seyJkb2N1bWVudF9pZCI6IjAxYTJhNTQ4LTc1YWEtNzBhMy04N2JkLWQzMzUyNjhmNzBjMCIsInRpdGxlIjoicHJvY2Vzcy1wcm9iZS0yIHBhY2thZ2UgYXJjaGl2ZSIsImtpbmQiOiJleHBvcnQiLCJjYXRlZ29yeSI6InBhY2thZ2UtYXJjaGl2ZSIsImNvbnRlbnRfdHlwZSI6ImFwcGxpY2F0aW9uL3ppcCIsInNpemVfYnl0ZXMiOjE1MiwiY29udGVudF9oYXNoIjoiZGEyMjJmYjZkNDA4ZmM3NmQwY2RjYzg5NjQzODZjMjU2MjA4MjEwNzA1NTc0ZjYyN2QwZGRhZDYwOWU1YzY5YyIsInN0YXR1cyI6ImFjdGl2ZSJ9XSwic291cmNlX2hhc2giOiJiYmRhNzk5N2ZmZDU1ZTE5MzgzMTk5YmE5NWFmMTk2NjNlZGEzMGMxY2NlNTZjYzUyMjUwMmUxOTllYmM3YmM3In0="
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "run_id": "01a2a547-b540-7197-a0d8-899fe5790d43",
+      "status": "open",
+      "error": "process.judge_rejected",
+      "later_failures": 5,
+      "text": "Both attempts of the project-start analysis answered that the project_management capability has no allowed actions; the judge rejected both and the run failed. No start analysis was produced."
+    },
+    {
+      "id": "F2",
+      "run_id": "01a2a548-c67a-78ab-832b-4a2a0ea7fd89",
+      "status": "open",
+      "error": "coach.not_triaged",
+      "later_failures": 16,
+      "text": "The coach agent's coach.triage call returned an error, its step was still accepted by the non_empty checker, and the next step, coach.remedy, failed because no triage was recorded."
+    },
+    {
+      "id": "F3",
+      "run_id": "01a2a548-597b-71f7-9470-17544da4469d",
+      "status": "noted",
+      "error": null,
+      "later_failures": null,
+      "text": "The assembled package is synthetic. Its film, its one proven selector, its e2e result (passed) and its readiness (ready) are literals typed into the run input; none of them is a measurement."
+    }
+  ],
+  "limits": [
+    "The probe delivered no product code and no feature.",
+    "The successful run shows that the assembly process ran once and stored five documents (one input corpus, four outputs); it does not show that a real demo package is ready.",
+    "later_failures counts failed runs of the same process with the same error created after the probe and up to captured_at."
+  ]
+}
