@@ -528,7 +528,7 @@ classify_fixture() { # <workflow> <dir> -> the GITHUB_OUTPUT lines for a chained
   classify_script "$wf" "$dir/classify.sh" || return 1
   rm -rf "$dir/repo"
   mkdir -p "$dir/repo/scripts/ci"
-  cp scripts/ci/classify_paths.py scripts/ci/service-images-affected.py "$dir/repo/scripts/ci/"
+  cp scripts/ci/classify_paths.py scripts/ci/rust_inputs.py scripts/ci/service-images-affected.py "$dir/repo/scripts/ci/"
   (
     cd "$dir/repo"
     git init -q
@@ -582,7 +582,7 @@ mq_docs_fixture() { # <dir> <case> -> GITHUB_OUTPUT lines
   classify_script "$workflow" "$dir/classify.sh" || return 1
   rm -rf "$dir/repo"
   mkdir -p "$dir/repo/scripts/ci"
-  cp scripts/ci/classify_paths.py scripts/ci/service-images-affected.py \
+  cp scripts/ci/classify_paths.py scripts/ci/rust_inputs.py scripts/ci/service-images-affected.py \
      scripts/ci/affected.py scripts/ci/shard_packages.py "$dir/repo/scripts/ci/"
   # Match the outer repository's pinned toolchain so cargo metadata works in the minimal env.
   cp rust-toolchain.toml "$dir/repo/rust-toolchain.toml"
@@ -1381,7 +1381,7 @@ def run_classify_fixture(
         shutil.rmtree(work)
     scripts_dir = work / "scripts" / "ci"
     scripts_dir.mkdir(parents=True)
-    for script in ("classify_paths.py", "service-images-affected.py", "affected.py", "shard_packages.py"):
+    for script in ("classify_paths.py", "rust_inputs.py", "service-images-affected.py", "affected.py", "shard_packages.py"):
         shutil.copy2(Path("scripts/ci") / script, scripts_dir / script)
     (work / "classify.sh").write_text(extract_step_script(wftext, "classify"), encoding="utf-8")
     env = {
