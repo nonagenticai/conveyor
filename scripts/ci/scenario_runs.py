@@ -28,9 +28,12 @@ Refusals (no command, unknown scenario, non-repository command, missing script, 
 snapshot or source sha, escaping receipt path) exit 2 and write nothing.
 
 The receipt binds the tree at HEAD: `scenario_files` carries `sha256:<hex>` for the acceptance
-manifest, every script the manifest's `[[check]]`/`[[scenario]]` command rows invoke and every
-script the recorded runs invoke — the exact set `verify-project._scenario_files_problems`
-requires — and `source_sha` is `git rev-parse HEAD` unless `--source-sha` names it. The
+manifest, every script the manifest's `[[check]]`/`[[scenario]]` command rows invoke, every
+script the recorded runs invoke — the set `verify-project._scenario_files_problems` requires —
+and every repository script those shell scripts name outside a comment, through further shell
+scripts too (the audit test a proof harness runs, a helper it calls; see `_named_scripts`). The
+verifier checks the digest of every listed entry, so a changed helper makes the receipt stale.
+`source_sha` is `git rev-parse HEAD` unless `--source-sha` names it. The
 `snapshot.git_sha` is the installed design-data manifest's `git_sha`
 (`docs/design/data/manifest.json`) unless `--snapshot-sha` names it.
 
@@ -239,13 +242,47 @@ def _digest(path: Path) -> str:
     return "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+# A repository script path in a shell script: bare, or after `./`, `$ROOT/` or `${ROOT}/`.
+SCRIPT_REFERENCE_RE = re.compile(
+    r"(?<![\w./-])(?:\./|\$\{?\w+\}?/)?"
+    r"((?:docs/design/)?scripts/[\w./-]+\.(?:sh|py|cjs|mjs|js))(?![\w/-])"
+)
+
+
+def _named_scripts(root: Path, start: list[str]) -> list[str]:
+    """Every existing repository script the shell scripts in `start` name, transitively.
+
+    A proof harness keeps its real work in other files: `P0.4|shell|scripts/…/live_read.sh|…` in a
+    dispatch table, `bash scripts/…`, `source "$ROOT/scripts/…"`. A path named outside a comment
+    line counts, however the script then uses it: a script that is only read is an input as well.
+    Only shell scripts are followed; a Python or node file is bound, not searched. A path put
+    together at run time from parts is not found.
+    """
+    found: list[str] = []
+    queue = [item for item in start if item.endswith(".sh")]
+    while queue:
+        source = root / queue.pop(0)
+        for line in source.read_text(encoding="utf-8").splitlines():
+            if line.lstrip().startswith("#"):
+                continue
+            for relative in SCRIPT_REFERENCE_RE.findall(line):
+                if relative in start or relative in found or ".." in Path(relative).parts:
+                    continue
+                if not (root / relative).is_file():
+                    continue
+                found.append(relative)
+                if relative.endswith(".sh"):
+                    queue.append(relative)
+    return found
+
+
 def _scenario_files(
     root: Path,
     manifest: dict,
     manifest_relative: str,
     runs: list[dict],
 ) -> dict[str, str]:
-    """The HEAD content binding: manifest + manifest command scripts + run command scripts."""
+    """The HEAD content binding: the manifest, the command scripts and the scripts they name."""
     reader = _load_verify_project(root)
     required: list[str] = [manifest_relative]
     for script, _source in reader._manifest_command_scripts(manifest):  # noqa: SLF001
@@ -268,6 +305,8 @@ def _scenario_files(
                 "(the verifier refuses a receipt whose scenario_files omits it)"
             )
         files[relative] = _digest(target)
+    for relative in _named_scripts(root, required):
+        files[relative] = _digest(root / relative)
     return files
 
 

@@ -458,10 +458,55 @@ def scenario_srp4() -> None:
         passed, message = check_scenario_runs(base)
         if passed or "FIX.1" not in message:
             fail(f"SRP.4 a failed run was not refused naming the scenario key: passed={passed} {message}")
+    # (d) a script the proof harness only names (a dispatch-table row, a sourced file, and the
+    # helper that file calls) is bound; a file named in a comment, or not at all, is not.
+    with tempfile.TemporaryDirectory(prefix="srp4-helper-") as tmp:
+        base = pathlib.Path(tmp)
+        srp3_fixture(base)
+        tests = base / "scripts" / "ci" / "tests"
+        harness = base / HARNESS_REL
+        harness.write_text(
+            HARNESS_BODY.replace(
+                "fail=0\n",
+                "fail=0\n"
+                "# scripts/ci/tests/only_a_comment.sh\n"
+                "ROOT=.\n"
+                'source "$ROOT/scripts/ci/tests/sourced.sh"\n'
+                'rows=("FIX.1|shell|scripts/ci/tests/row_helper.sh|x")\n',
+                1,
+            ),
+            encoding="utf-8",
+        )
+        (tests / "sourced.sh").write_text(
+            "python3 -I scripts/ci/tests/deep.py >/dev/null\n", encoding="utf-8"
+        )
+        for name in ("row_helper.sh", "deep.py", "only_a_comment.sh", "unrelated.sh"):
+            (tests / name).write_text("# fixture\n", encoding="utf-8")
+        if run_producer(base).returncode != 0:
+            fail("SRP.4 the fixture with helpers did not produce a receipt")
+        for name, bound in (
+            ("only_a_comment.sh", False),
+            ("unrelated.sh", False),
+            ("row_helper.sh", True),
+            ("sourced.sh", True),
+            ("deep.py", True),
+        ):
+            target = tests / name
+            before = target.read_text(encoding="utf-8")
+            target.write_text(before + "# changed\n", encoding="utf-8")
+            passed, message = check_scenario_runs(base)
+            target.write_text(before, encoding="utf-8")
+            if bound and (passed or f"since the receipt was recorded: scripts/ci/tests/{name}" not in message):
+                fail(f"SRP.4 the changed helper {name} did not make the receipt stale: {message}")
+            if not bound and not passed:
+                fail(f"SRP.4 the unrelated file {name} made the receipt stale: {message}")
+        if not check_scenario_runs(base)[0]:
+            fail("SRP.4 the restored helpers did not make the receipt valid again")
     ok(
         "SRP.4",
-        "a mutated scenario script, a stale snapshot git_sha and a failed run are each refused "
-        "by check_scenario_runs naming the script, the staleness and the scenario key",
+        "a mutated scenario script, a changed helper that script names, a stale snapshot git_sha "
+        "and a failed run are each refused by check_scenario_runs naming the cause; a file named "
+        "only in a comment, or nowhere, does not make the receipt stale",
     )
 
 
