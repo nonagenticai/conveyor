@@ -991,7 +991,8 @@ async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
     let alone = project("ALONE", false, json!({})).await;
     let test_row = project("TESTROW", true, json!({"test_row": true})).await;
     let card_type: Uuid = sqlx::query_scalar(
-        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'checked', 'Checked')
+        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'delivery', 'Delivery')
+         ON CONFLICT (tenant_id, code) DO UPDATE SET label = excluded.label
          RETURNING id",
     )
     .bind(owner)

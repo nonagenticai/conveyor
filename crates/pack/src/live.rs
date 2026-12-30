@@ -248,6 +248,7 @@ fn shown_rows(
             .map(|(id, _)| id)
             .collect(),
         programme_projects: projects.iter().map(|project| project.id).collect(),
+        // A row without a type or a board is a withheld card: it shows no text to withdraw.
         cards: rows(&data.work, "cards")
             .filter_map(|(id, row)| {
                 let field = |key: &str| row.get(key)?.as_str()?.parse().ok();
