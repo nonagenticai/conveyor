@@ -10,6 +10,8 @@ use crate::support;
 
 use std::sync::{Arc, Mutex};
 
+use conveyor_actions::process::judge::agent_checker_verdict;
+use conveyor_domain::procedure::CheckerRule;
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
 use support::LayaStub;
@@ -252,6 +254,10 @@ async fn seal_laya_token(pg: &support::Pg, seeded: &support::Seeded) {
 }
 
 async fn publish_laya_sop(running: &support::Running) -> String {
+    publish_sop(running, json!({"kind": "laya", "max_rejects": 2})).await
+}
+
+async fn publish_sop(running: &support::Running, inspection: Value) -> String {
     let (status, body) = running
         .invoke(
             "procedures.create",
@@ -260,7 +266,7 @@ async fn publish_laya_sop(running: &support::Running) -> String {
                 "key": "judge.agent",
                 "title": "SOP judge.agent",
                 "acceptance_criteria": ["the step's output is complete"],
-                "inspection": {"kind": "laya", "max_rejects": 2},
+                "inspection": inspection,
                 "outputs": [],
             }),
             None,
@@ -440,4 +446,137 @@ async fn an_agent_step_reruns_a_judge_reject_with_the_reason() {
     let (state, error_class) = run_status(&pg, &seeded, &run).await;
     assert_eq!(state, "failed");
     assert_eq!(error_class.as_deref(), Some("process_step_failed"));
+}
+
+/// A router whose first turn calls `cards.get`, which the seeded executor may not call, and whose
+/// next turn answers in text — the shape of a coach triage that was refused (#4594).
+async fn refused_tool_router() -> String {
+    let app = axum::Router::new().route(
+        "/api/chat/completions",
+        axum::routing::post(|axum::Json(body): axum::Json<Value>| async move {
+            let answered = body["messages"]
+                .as_array()
+                .is_some_and(|messages| messages.iter().any(|message| message["role"] == "tool"));
+            let message = if answered {
+                json!({"role": "assistant", "content": "The call was refused, so I stopped."})
+            } else {
+                json!({
+                    "role": "assistant",
+                    "content": Value::Null,
+                    "tool_calls": [{
+                        "id": "call-1",
+                        "type": "function",
+                        "function": {"name": "cards.get", "arguments": "{}"}
+                    }]
+                })
+            };
+            axum::Json(json!({
+                "id": "chatcmpl-refused-tool",
+                "choices": [{"index": 0, "message": message, "finish_reason": "stop"}],
+                "usage": {"total_tokens": 3}
+            }))
+        }),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    base
+}
+
+/// @verify=AGCHK.1 — the step that stopped on a refused tool is the one that is rejected, and the
+/// record names the tool.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_checker_rejects_an_agent_step_that_stopped_on_a_refused_tool() {
+    let _env = LAYA_ENV.lock().await;
+    let (pg, running, seeded) = fixture().await;
+    let router = refused_tool_router().await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    let card = board_card_and_lane(&running).await;
+    let (capability, agent) = seed_agent(&pg, &seeded).await;
+    let sop = publish_sop(
+        &running,
+        json!({"kind": "checker", "rule": "tools_accepted"}),
+    )
+    .await;
+    let run = published_and_started(&pg, &seeded, &running, &sop, capability, agent, &card).await;
+
+    execute(&pg, &seeded, &run, 1, 1).await;
+
+    let (status, _, error) = step_row(&pg, &seeded, &run, 1, 1).await.expect("attempt 1");
+    assert_eq!(status, "failed", "{error:?}");
+    let error = error.expect("the rejected attempt carries its reason");
+    assert!(
+        error.starts_with("process.judge_rejected:") && error.contains("`cards.get`"),
+        "the record names the refused tool: {error}"
+    );
+    assert_eq!(
+        live_jobs(&pg, &seeded, &run, 1, 2).await,
+        1,
+        "the reject queues the agent's rerun"
+    );
+}
+
+/// An `agent.run` output with one tool call per `(action, is_error)`.
+fn agent_output(answer: &str, calls: &[(&str, bool)]) -> Value {
+    let calls: Vec<Value> = calls
+        .iter()
+        .map(|(name, is_error)| json!({"id": "call", "name": name, "is_error": is_error}))
+        .collect();
+    json!({"output": answer, "turns": 2, "tool_calls": calls})
+}
+
+/// @verify=AGCHK.2 — an error the agent recovered from is not a reject.
+#[test]
+fn a_checker_accepts_an_agent_step_that_recovered_from_a_tool_error() {
+    for calls in [
+        &[("cards.get", true), ("cards.get", false)][..],
+        &[("cards.get", false)][..],
+        &[][..],
+    ] {
+        let verdict =
+            agent_checker_verdict(CheckerRule::ToolsAccepted, &agent_output("triaged", calls));
+        assert!(verdict.accepted, "{calls:?}: {}", verdict.reason);
+    }
+}
+
+/// @verify=AGCHK.3 — a blank answer is not an output; `always` still accepts anything.
+#[test]
+fn a_checker_rejects_a_blank_agent_answer() {
+    let blank = agent_output("  ", &[("cards.get", false)]);
+    assert!(!agent_checker_verdict(CheckerRule::NonEmpty, &blank).accepted);
+    assert!(!agent_checker_verdict(CheckerRule::ToolsAccepted, &blank).accepted);
+    assert!(agent_checker_verdict(CheckerRule::Always, &blank).accepted);
+}
+
+/// @verify=AGCHK.4 — a step that already wrote is not rerun: the coach's triage is recorded, so a
+/// second attempt would be refused `coach.already_triaged` and the remedy would never run.
+#[test]
+fn a_checker_never_reruns_an_agent_step_that_already_wrote() {
+    for calls in [
+        &[("coach.triage", false), ("cards.get", true)][..],
+        // A tool this build does not know cannot be shown to be read-only.
+        &[("vendor.unknown", false), ("cards.get", true)][..],
+    ] {
+        for answer in ["triaged", " "] {
+            let verdict =
+                agent_checker_verdict(CheckerRule::ToolsAccepted, &agent_output(answer, calls));
+            assert!(verdict.accepted, "{calls:?}: {}", verdict.reason);
+        }
+    }
+    let refused = agent_output(
+        "I stopped.",
+        &[("cards.get", false), ("coach.triage", true)],
+    );
+    assert!(!agent_checker_verdict(CheckerRule::ToolsAccepted, &refused).accepted);
+}
+
+/// @verify=AGCHK.5 — a step whose SOP keeps `non_empty` may report a refusal as its result.
+#[test]
+fn a_non_empty_checker_accepts_an_agent_that_reports_a_refusal() {
+    let report = agent_output("The card is not readable: 403.", &[("cards.get", true)]);
+    assert!(agent_checker_verdict(CheckerRule::NonEmpty, &report).accepted);
 }
