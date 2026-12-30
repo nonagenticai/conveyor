@@ -4712,10 +4712,27 @@ async fn development_projects_sync_github(
     )
     .map_err(|error| crate::blog::github_failure(action, error))?;
 
-    // Check runs are read for every distinct PR head SHA and the default branch head. GitHub
-    // returns the same check-run id more than once across commits; dedupe by its id.
+    // Check runs are read for the newest PR heads (the pre-pagination one-page window) and every
+    // open PR head, bounded to 100 distinct head SHAs so paginating the pull list (conveyor#4557)
+    // does not multiply the per-SHA fan-out past #4437's 240 s timeout. GitHub returns the same
+    // check-run id more than once across commits; dedupe by its id.
+    const CHECK_RUN_HEAD_LIMIT: usize = 100;
     let mut shas: BTreeSet<String> = BTreeSet::new();
+    for pull in pulls
+        .iter()
+        .filter(|pull| pull.state.eq_ignore_ascii_case("open"))
+    {
+        if shas.len() >= CHECK_RUN_HEAD_LIMIT {
+            break;
+        }
+        if !pull.head_sha.trim().is_empty() {
+            shas.insert(pull.head_sha.clone());
+        }
+    }
     for pull in &pulls {
+        if shas.len() >= CHECK_RUN_HEAD_LIMIT {
+            break;
+        }
         if !pull.head_sha.trim().is_empty() {
             shas.insert(pull.head_sha.clone());
         }

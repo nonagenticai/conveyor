@@ -30,7 +30,7 @@ pub struct AppState {
     /// The live public design view, built from Postgres and held for a few seconds.
     pub design: std::sync::Arc<crate::design::DesignCache>,
     /// The live issue registry: GitHub, held for 30 s, serving `/api/issues` and the pack's
-    /// `design/data/issues.json`.
+    /// `design/data/issues.json` (served live from GitHub).
     pub issues: std::sync::Arc<crate::issues::IssuesCache>,
     /// The live standards record (#1022): the publisher's rolling ref, held for 30 s, serving the
     /// pack's `design/data/standards.{json,js}`.

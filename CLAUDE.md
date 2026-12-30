@@ -5,7 +5,7 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
 
 **Work is claimed by a GitHub issue, never by conversation or by a branch you create first.**
 
-**Project PR lineage — owner direction 2026-12-28 (supersedes ADR 0043's work-package PR rule).**
+**Project PR lineage — owner direction 2026-12-28 (supersedes ADR 0043's work-package PR rule, introduced under owner direction 2026-12-27; ADR 0044, accepted 2026-12-29, supersedes ADR 0043 where they conflict).**
 New work is a **project = one PR** — one project is delivered by exactly one non-draft PR; its
 work packages are commits (or nested issues) inside that PR, never their own PR. Read
 `docs/decisions/0043-work-package-pr-lineage.md`, `docs/plans/work-package-pr-lineage.md` and

@@ -7,7 +7,7 @@
 #   credit action can credit, and PLATFORM's verdict is green.
 #
 # The snapshot and the live writes are operator-only; CI asserts the committed receipt and the
-# two rules it rests on (the audit's demo filter and the verifier's matching filter).
+# verifier's matching filter.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -54,8 +54,6 @@ show(
 sys.exit(0 if ok else 1)
 PY
 
-grep -Fq 'node.get("kind") != "deliverable"' scripts/audit-programme-conformance.py \
-  || { echo "FAIL the audit's demo rule no longer filters deliverables" >&2; exit 1; }
 grep -Fq 'node.get("kind") == "deliverable"' scripts/verify-project.py \
   || { echo "FAIL the verifier's demo check does not filter deliverables" >&2; exit 1; }
 

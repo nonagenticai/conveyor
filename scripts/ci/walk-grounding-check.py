@@ -579,6 +579,8 @@ def check_evidence(args: argparse.Namespace) -> int:
     origin = target.get("origin") if isinstance(target, dict) else None
     if not isinstance(origin, str) or not origin:
         findings.append("the record names no target origin; a run without its target is not evidence")
+    if record.get("complete") is not True:
+        findings.append("the record is incomplete: the corpus stopped before its end")
     rows = record.get("scenarios")
     if not isinstance(rows, list):
         print("walk-grounding: the walk evidence has no scenarios list", file=sys.stderr)

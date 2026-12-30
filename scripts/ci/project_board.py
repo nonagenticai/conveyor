@@ -351,14 +351,16 @@ def _owner(
 
 
 def _acceptance(
-    node: dict[str, Any], item: dict[str, Any]
+    node: dict[str, Any], item: dict[str, Any], project: dict[str, Any] | None = None
 ) -> tuple[str | None, dict[str, Any]]:
     """Acceptance from the record WBS node and the PR scenario evidence; never invented.
 
     When the WBS node declares a scenario list, the count is taken over that list only: the
     total is its length and the evidence is the number of its ids the delivery PR evidences
     (a PR carrying extra scenarios from another unit does not inflate either number). When the
-    node declares no scenarios, the delivery PR's own scenario ids and total are used.
+    node declares no scenarios, the delivery PR's own scenario ids and total are used. A project
+    whose plan row declares `scenario_status: "no behavioural scenario yet"` carries an explicit
+    NOT PROVEN acceptance text instead of an empty field.
     """
     statement = node.get("acceptance")
     if isinstance(statement, list):
@@ -398,6 +400,10 @@ def _acceptance(
         sources.append("wbs_node.scenarios" if node_scenarios else "delivery_pr.scenarios")
     if node_scenarios and not statement_text:
         parts.append(", ".join(node_scenarios))
+    unproven = str((project or {}).get("scenario_status") or "") == "no behavioural scenario yet"
+    if unproven and not node_scenarios:
+        parts.append("NOT PROVEN: no behavioural scenario yet")
+        sources.append("project.scenario_status")
     text = "; ".join(parts)
     if len(text) > MAX_TEXT_FIELD:
         text = text[: MAX_TEXT_FIELD - 1] + "…"
@@ -434,7 +440,7 @@ def _enrich_board(
         delivery = item.get("delivery") if isinstance(item.get("delivery"), dict) else {}
         pr = prs_by_number.get(_int_value(delivery.get("pr_number")))
         owner, owner_source = _owner(node, project, pr)
-        acceptance, acceptance_detail = _acceptance(node, item)
+        acceptance, acceptance_detail = _acceptance(node, item, project)
         pr_url = _pr_url(pr, repo)
         merged_fields = dict(item.get("fields") or {})
         merged_fields.update({"PR link": pr_url, "Owner": owner, "Acceptance": acceptance})

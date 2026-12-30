@@ -374,7 +374,6 @@ class Runner:
                 "--out", str(directory / "data"),
                 "--outputs-dir", str(directory / "docs"),
                 "--git-sha", self.head,
-                "--issues", "docs/design/data/issues.json",
                 "--database-url", database,
             ],
             cwd=ROOT,

@@ -56,6 +56,7 @@ import copy
 import json
 import re
 import sys
+import tempfile
 import tomllib
 import traceback
 from pathlib import Path
@@ -627,7 +628,7 @@ def check_mvdoc4():
         row = next(c for c in bad["checks"] if c.get("id") == "M5V.1")
         row["result"] = "pass"
         row["exit"] = 0
-        row["ci_evidence_pin"] = {"path": "docs/evidence/rework/M5V/ci-evidence.json"}
+        row["ci_evidence_pin"] = {"path": "docs/evidence/rework/M5V/ci-evidence-missing.json"}
         expect_refused(
             "fabricated pin",
             m5v_receipt_problems(ROOT, bad, snapshot, gate_checks),
@@ -660,18 +661,21 @@ def check_mvdoc4():
             refused,
             "live clause is not marked live-pending",
         )
-        # A receipt that claims a pass with no CI pin file must be refused.
+        # A receipt that claims a pass with no CI pin file must be refused. The branch records
+        # the real docs/evidence/rework/M5V/ci-evidence.json pin, so this arm runs against an
+        # empty root that holds no pin file: the refusal reason is unchanged.
         bad = copy.deepcopy(receipt)
         row = next(c for c in bad["checks"] if c.get("id") == "M5V.4")
         row["result"] = "pass"
         row["exit"] = 0
         row["detail"] = "exit 0"
-        expect_refused(
-            "pass with no CI pin file",
-            m5v_receipt_problems(ROOT, bad, snapshot, gate_checks),
-            refused,
-            "no CI evidence pin file",
-        )
+        with tempfile.TemporaryDirectory(prefix="mvdoc4-nopin-") as tmp:
+            expect_refused(
+                "pass with no CI pin file",
+                m5v_receipt_problems(Path(tmp), bad, snapshot, gate_checks),
+                refused,
+                "no CI evidence pin file",
+            )
     base_doc = read_text(ALL_DOCS[0][0])
     if base_doc is not None:
         expect_refused(

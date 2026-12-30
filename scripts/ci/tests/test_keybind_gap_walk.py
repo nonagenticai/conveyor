@@ -166,7 +166,7 @@ def check_p311(bwc, wgc) -> None:
                 ]
                 return {
                     "path": "walk-evidence.json",
-                    "mode": "job",
+                    "mode": "job", "complete": True,
                     "baseline_sha": baseline,
                     "target": {"origin": "https://walk.example", "identity": "deployed Keycloak login"},
                     "rows": {bwc.canonical_scenario_key(row["scenario"]): row for row in rows},
@@ -368,7 +368,7 @@ def check_p321(bwc) -> None:
             },
             "evidence": {
                 "record": "walk-evidence.json",
-                "mode": "job",
+                "mode": "job", "complete": True,
                 "baseline_sha": baseline,
                 "target": {"origin": "https://walk.example"},
                 "counts": {
@@ -443,7 +443,7 @@ def check_p321(bwc) -> None:
             ]
             evidence = {
                 "path": "walk-evidence.json",
-                "mode": "job",
+                "mode": "job", "complete": True,
                 "baseline_sha": baseline,
                 "target": {"origin": "https://walk.example", "identity": "deployed Keycloak login"},
                 "rows": {

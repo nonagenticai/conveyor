@@ -31,7 +31,7 @@ control. Never sign the decision.
 | Tranche rows, baselines, reviews | `docs/SPEC_V2.md` §8.3 |
 | Issue programme fields | `docs/plans/03-DELIVERY.md` § "Issue content contract" |
 | Live register | `seed/programme-definition.json`, `docs/design/data/programme.json` |
-| Instruments | `scripts/build-coverage.py --check`, `scripts/audit-programme-conformance.py`, `scripts/check-tranche-exit.py`, `scripts/ci/board.py` |
+| Instruments | `scripts/build-coverage.py --check`, `scripts/check-tranche-exit.py`, `scripts/ci/board.py` |
 | Queue truth | `issue-sweep` (read it; do not duplicate it) |
 | Owner decision | 2026-11-25 — tranches 4–13 are authorised by retrospective reviews: **nine reviews now (4–12), tranche 13 when T12 delivers**, each recording continue/pause/stop and authorising the next, the last tranche closing terminally. **No consolidated review, no re-plan.** |
 

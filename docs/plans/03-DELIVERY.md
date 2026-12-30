@@ -157,7 +157,7 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
   delivery is the WBS `work_package` node delivered as one PR on `wp/<project-key>-<wp8>-<slug>`
   from an anchor issue (`work-package` + `wp:<uuid>`), targeting its `project/<KEY>` branch
   (ADR 0044, § Integration branch policy), with tasks as commits or nested `task`
-  issues (`docs/decisions/0043-work-package-pr-lineage.md`,
+  issues on that single integration branch (`docs/decisions/0043-work-package-pr-lineage.md`,
   `docs/plans/work-package-pr-lineage.md`). The 2026-12-01 issue-shaped delivery work package
   above and the one-issue rule in this section remain the legacy protocol for in-flight
   pre-2026-12-27 lanes only.
@@ -179,7 +179,7 @@ line per absorbed unit. "One plan = one issue" is the same rule at plan granular
   Config/Harness/Tool rows of the `## References` table, minus markdown documents and the shared
   automation roots (`.github/`, `.claude/`, `.githooks/`, `.ci/`, `docs/`) and the shared gate
   runner entry points (`scripts/ci/gate.sh`, `scripts/ci/gate-affected.sh`,
-  `scripts/ci/gate-remote-runner.sh`, `scripts/ci/preflight-affected-tests.sh`) every unit cites —
+  `scripts/ci/preflight-affected-tests.sh`) every unit cites —
   the contract doc and the gate command are references, not scope (conveyor#3564). The measured
   failure this prevents: 237 units created against 244 closed in the seven days to 2026-12-01 —
   the queue at equilibrium, not draining.
@@ -396,8 +396,8 @@ blocker that had closed. `reap-stale-claims.sh` cannot see any of it: a claim is
 
 A `unit` issue's GitHub state is a record the programme reads, so it may not close without
 protocol evidence (owner decisions 2026-12-22; forward-only from **2026-12-22**). The gate is
-`scripts/ci/issue_integrity.py`, run by `.github/workflows/issue-integrity.yml` on the `closed`
-event; it leaves non-`unit` issues (rollups, programme issues) untouched.
+`scripts/ci/issue_integrity.py --issue N --event closed`, run by the session that closes the unit;
+it leaves non-`unit` issues (rollups, programme issues) untouched.
 
 - **completed** is valid with a merged closing PR (`Closes`/`Fixes`/`Resolves #N` in a merged PR
   body, a merged `closedByPullRequestsReferences` entry, or a `scripts/proof/adopted.json`
@@ -410,6 +410,22 @@ event; it leaves non-`unit` issues (rollups, programme issues) untouched.
   `PRODUCED_GATE_SINCE`, `PROGRAMME_VALUES_SINCE`, `story_required`) are applied with
   `issue_contract.contract_gaps(...)`; remaining DoD/scenario-contract gaps make the closure
   premature. Earlier merged deliveries are exempt.
+- **Proven live** (owner decision 2026-12-28; closures from that date, for `unit` issues and
+  `work-package` anchors). `Closes #N` closes the issue at the merge, before the deploy, but the work
+  is not done until its merge commit is contained in a live version on which the complete live corpus
+  passed. Work merged into `project/<KEY>` is judged by the roll-up commit that brought it to `main`
+  and is "not on main yet" before that. Evidence other than a closing PR (adoption, `record`,
+  `already`, `covered by`, `supersede`) counts only when the PR it names is proven; a `duplicate`,
+  a decision and an issue closed as not planned have nothing to prove.
+  - `python3 scripts/ci/walk_live.py proof --repo nonagenticai/conveyor --sha <merge>` answers it from
+    the record `walk-live.yml` publishes, and asks GitHub whether the run named there is a
+    `walk-live.yml` run on `main` whose corpus passed and which published that version, with that
+    version's full number of scenarios. Missing, incomplete or unreadable is not proven.
+  - `issue_integrity.py --issue N --event closed` prints `NOT DONE` with the reason and exits 1, also
+    with `--apply`; the nine-gate evaluator fails G7. Neither reopens or comments.
+  - `merge-flow.yml` runs `issue_integrity.py --unproven-closures` every 15 minutes: every issue closed
+    for more than 3 hours and not proven live stands in the one tracking issue labelled
+    `closed-not-proven-live`. A merge that deploys nothing is proven by the next green live run.
 - **NOT_PLANNED** is valid ONLY with an explicit recorded disposition in the title, body or
   comments. The accepted case-insensitive patterns are: `duplicate of #N`, `superseded by #N`,
   `replaced by #N`, `owner decision`, `decision #N`, `not planned because ... #N` (within 240
@@ -649,18 +665,9 @@ gate.
   the final ready-lane head — the full gate once, not per push. The Rust compile/lint verdict is
   the repo's `preflight.yml` (open question default: `gate-affected.sh` stays the diff-scoped
   pre-PR gate; its internal local compile route is the recorded contradiction with the 2026-11-20
-  direction, raised in #2847's PR). On m4, `GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh` runs the same gate
-  on m1 over tailnet (private cargo target, ephemeral PostgreSQL 19 + Redis, one gate at a time)
-  and writes the local `conveyor-gate-ok` stamp on success; self-test modes stay local. The
-  variable (and `--host`) also accepts a comma-separated host list — `GATE_AFFECTED_REMOTE=m1,m4`
-  runs the gate on whichever of m1 and m4 has a free gate lock (each host keeps one gate at a time,
-  so two gates run concurrently; a busy host falls through to the next, a verdict is never retried
-  on another host, exit 75 when all hosts stay busy, exit 69 when none is reachable). On m4,
-  `GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh` (or `bash scripts/ci/gate-remote-full.sh --host m1`)
-  runs the full gate on m1 over tailnet with host PostgreSQL 19 + two Redis instances, bounded
-  concurrency, required betterleaks 2.0.3 and one gate at a time, returning its exact exit code,
-  and a host list (`GATE_FULL_REMOTE=m1,m4 bash scripts/ci/gate.sh`, or `--host m1,m4`) applies the
-  same pool selection as the affected gate; the local Docker path stays the default.
+  direction, raised in #2847's PR). Both gates run locally — the local Docker path stays the
+  default and its secret scan requires `betterleaks 2.0.3`; the remote gate wrappers were removed
+  in conveyor#4369.
 
 - **Gate-affected order and fail-fast (measured 2026-12-20).** `gate-affected.sh` runs its checks
   cheapest-first and **fails fast**: once a check fails, no later check runs (previously a stale
@@ -714,7 +721,7 @@ a verdict in a comment alone is advice.
 | `scenario_attest.py` | the PR (`scenario-attest` job, a need of `checks`) | `unit_scenario_unverified` — a `@verify` id whose proof route produced no passing result at the head: `test:rust`/`test:web` absent, skipped or failed in the JUnit; `harness`/`script` not executed, non-zero or timed out; a `harness` route whose harness is classified `source-seam` or `receipt-read` (`scripts/ci/harness_kinds.py`, overrides in `scripts/ci/harness-kinds.json`) refused for a UI (`test:web`/e2e-tagged) or `live:`/`produced:` scenario unless an executed web JUnit case carrying the tag at the head or an allow-listed produced record at the head attests it (`offline-behavioural` and `executed` harnesses keep proving scenarios); `produced` at another commit, with no allow-listed producer (`scenario-attest`, `lean-model`, `web`, `acceptance`, `release`), with no open `acceptance-blocked-by` gate (a DoR gap on units created on/after 2026-12-16), or missing without one; a `test:web` row with no web JUnit at the same head (then `deferred`, counted, never passed, and allowed only when the issue declares an `acceptance-blocked-by` gate; otherwise `unit_scenario_unverified`); the job uploads its `unit-verification/v1` record named with the head sha, `producer: scenario-attest` | 1 unverified |
 | `scripts/ci/check-ignored-tests.py` + `scripts/ci/tests/ignored_tests_honesty.sh` | CI gate and any session | a new `#[ignore]` in a Rust test with no linked issue/unit reference (`#N`, `issue/N`, `unit N`) and no owner/marker declaration in `scripts/ci/ignored-tests.json`; reports all 41 current occurrences in 14 files (32 attributes, 9 doc-comment mentions) with file/owner and makes `proof_bridge_witnesses.rs` (12) and `search_eval.rs` (1) explicit | 1 unreferenced |
 | `scripts/ci/tests/web_no_fixture.sh` | every destination-screen check and `scripts/ci/tests/evidence_honesty.sh` | a destination screen rendering a lowercase fixture binding, a static/const dataset, a `data-fixture=` attribute, a fixture include payload, or a row-shaped `json!` literal | 1 fixture |
-| `scripts/ci/tests/test_closure_live_receipts.sh` + `scripts/ci/receipt_status.py` | `ci-public.yml` closure live receipts | a receipt line recording GATED/NOT-RUN/UNPROVEN/NEEDS-LIVE as proof of a scenario (a later measured row for the same id supersedes an earlier GATED row; an exercised receipt passes) | 1 GATED/missing; a GATED row passes only when its id is listed in `docs/evidence/gated-receipt-waivers.json` with an issue OPEN in `docs/design/data/issues.json`; closed/unknown/unreadable/unwaived fails closed | 1 GATED/missing |
+| `scripts/ci/tests/test_closure_live_receipts.sh` + `scripts/ci/receipt_status.py` | `ci-public.yml` closure live receipts | a receipt line recording GATED/NOT-RUN/UNPROVEN/NEEDS-LIVE as proof of a scenario (a later measured row for the same id supersedes an earlier GATED row; an exercised receipt passes) | 1 GATED/missing; a GATED row passes only when its id is listed in `docs/evidence/gated-receipt-waivers.json` with an issue OPEN in the embedded issue registry of `docs/design/data/programme.json`; closed/unknown/unreadable/unwaived fails closed | 1 GATED/missing |
 | `acceptance_producer.py` | the post-merge acceptance job at main's sha, over every unit merged in a bounded lookback window (48 h default, or `--since-sha`/`--since`) | closes every deferred `produced` row and every gated `test:web` row with an `acceptance` producer record at that sha only when its named gate actually ran (closed issue + merged closing PR + recorded successful acceptance result); closure alone keeps the row deferred and names it stale in the machine-readable board report, uploaded artifact and job summary — a deferral is never permanent | 0 (reports stale deferrals) |
 | `ready_repair.py --issue N` | when a unit is not ready | nothing — it prints the derived repair and the human items; it never writes to GitHub | 1 gaps |
 
@@ -1089,9 +1096,9 @@ row); when the blocker lands, the owner of that issue flips it to `status:ready`
 ⭐ **The programme's live delivery record is #435** (label `programme`): one generated table of
 every project — status, tranche, what blocks it, its units — served by the live read model within
 30 s (the old bot workflow was retired in #1082/#1083; a scheduled refresh of the build-time
-fallback was restored by #3041 and lands through one auto-merged pull request). The committed
-`docs/design/data/issues.json`, generated by `scripts/fetch-issues.sh`, is the build-time
-fallback. The same rows download as `https://conveyor.nonagentic.ai/design/data/programme.json`
+fallback was restored by #3041 and lands through one auto-merged pull request). The retired build-time registry
+(`docs/design/data/issues.json`, generated by `scripts/fetch-issues.sh`) was archived in
+conveyor#4369; the snapshot carries its embedded issue registry. The same rows download as `https://conveyor.nonagentic.ai/design/data/programme.json`
 and `…/programme.csv`. Status there is the delivery unit rows (`development_project`), so a row
 that disagrees with the labels is a recorded fact to reconcile from GitHub, never a second truth
 to maintain by hand.

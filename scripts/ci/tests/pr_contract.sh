@@ -678,9 +678,8 @@ else
   bad "T2 expected exit 1 naming cjs-binding.1, got exit $rc: $out"
 fi
 
-# T3 — a tag inside a proof's fixture STRING is data, not a declaration: check-console.cjs carries
-# `@verify=SPEC.1` in its own fixtures, and counting it would make SPEC.1 ambiguous with
-# crates/store/tests/snapshot_scope.rs.
+# T3 — a tag inside a proof's fixture STRING is data, not a declaration: a checker carrying
+# `@verify=SPEC.1` in its own fixtures would make SPEC.1 ambiguous with its real test file.
 fixture_tree="$tmp/fixture-tree"
 mkdir -p "$fixture_tree/docs/design/scripts"
 printf '%s\n' 'const spec = "@verify=cjs-binding.1";' >"$fixture_tree/docs/design/scripts/check-bar.cjs"
@@ -1218,6 +1217,8 @@ if 'EVENT_ACTION: ${{ github.event.action }}' not in checks_block:
     problems.append("the checks aggregate does not read github.event.action")
 if "EVENT_ACTION:-" not in checks_block or '"edited"' not in checks_block:
     problems.append("the checks aggregate has no body-edit branch")
+if "scripts/ci/pr_checks_verdict.py --mode" not in checks_block:
+    problems.append("the checks aggregate does not hold a body edit to the real suite (#4353)")
 if "PR_CONTRACT_RESULT" not in checks_block:
     problems.append("the checks aggregate does not read the pr-contract result")
 pr_contract_block = text.split("  pr-contract:\n", 1)[1].split("  checks:\n", 1)[0]

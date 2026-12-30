@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "source": "docs/design/game.html — the nine-level F table (ids, labels, zone titles); docs/evidence/walk-census.json — the 56 routes and their home rooms",
+  "source": "the retired studio game mock — the nine-level F table (ids, labels, zone titles); docs/evidence/walk-census.json — the 56 routes and their home rooms",
   "floors": [
     { "id": "B3", "index": 0, "label": "Basement −3", "title": "Hardware intelligence" },
     { "id": "B2", "index": 1, "label": "Basement −2", "title": "Cluster intelligence" },

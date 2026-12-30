@@ -5,14 +5,13 @@
 # @verify=TEXIT.2 a deliberately stale receipt or invalid/other-head snapshot manifest exits 1
 # @verify=TEXIT.3 a red, checkless-green, malformed or missing member exits 1 and names the member
 # @verify=TEXIT.4 a passing tranche review/authorisation act is refused when the gate exits 1 and recorded when it exits 0
-# @verify=TEXIT.5 the conformance audit reports P0 tranche_exit_unmet for a recorded review over red/stale/malformed/checkless/missing members and none when green and fresh
 # @verify=TEXIT.6 the programme-manager skill names the exit-check precondition and its refusal
 # @verify=TEXIT.7 a missing-receipt reason names a repo-relative path, never a checkout or home path
 #
 # Offline: builds throwaway snapshots, receipt directories and a fake programme-record transport
 # under a temp directory; no network, no live record and no compilation.
 #
-# Usage: bash scripts/ci/tests/tranche_exit_gate.sh [TEXIT.1|TEXIT.2|TEXIT.3|TEXIT.4|TEXIT.5|TEXIT.6|TEXIT.7|all]
+# Usage: bash scripts/ci/tests/tranche_exit_gate.sh [TEXIT.1|TEXIT.2|TEXIT.3|TEXIT.4|TEXIT.6|TEXIT.7|all]
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
@@ -20,9 +19,9 @@ cd "$ROOT" || exit 1
 
 only="${1:-all}"
 case "$only" in
-  all|TEXIT.1|TEXIT.2|TEXIT.3|TEXIT.4|TEXIT.5|TEXIT.6|TEXIT.7) ;;
+  all|TEXIT.1|TEXIT.2|TEXIT.3|TEXIT.4|TEXIT.6|TEXIT.7) ;;
   *)
-    echo "usage: bash scripts/ci/tests/tranche_exit_gate.sh [TEXIT.1|TEXIT.2|TEXIT.3|TEXIT.4|TEXIT.5|TEXIT.6|TEXIT.7|all]" >&2
+    echo "usage: bash scripts/ci/tests/tranche_exit_gate.sh [TEXIT.1|TEXIT.2|TEXIT.3|TEXIT.4|TEXIT.6|TEXIT.7|all]" >&2
     exit 2
     ;;
 esac
@@ -421,147 +420,6 @@ def case_texit_4() -> None:
     print("passing review/authorisation refuse on an unmet or stale exit and record on a green exit")
 
 
-def audit_gaps(snap: Path, evidence: Path, out: Path) -> list[dict]:
-    proc = run(
-        [
-            sys.executable,
-            "-I",
-            str(ROOT / "scripts" / "audit-programme-conformance.py"),
-            "--snapshot",
-            str(snap),
-            "--seed-dir",
-            str(ROOT / "seed"),
-            "--standard",
-            str(ROOT / "governance" / "conformance.json"),
-            "--repo-root",
-            str(ROOT),
-            "--out",
-            str(out),
-            "--report",
-            "--evidence-dir",
-            str(evidence),
-        ]
-    )
-    no_traceback(proc)
-    report_path = out / "conformance-gap-register.json"
-    assert report_path.is_file(), f"no audit report (exit {proc.returncode}): {proc.stdout}{proc.stderr}"
-    return json.loads(report_path.read_text(encoding="utf-8")).get("gaps", [])
-
-
-def case_texit_5() -> None:
-    audit_root = BASE / "audit"
-    snap = snapshot(audit_root)
-    write(
-        snap / "programme.json",
-        {
-            "programme": [{"id": "pg1", "name": "gate fixture", "status": "active"}],
-            "projects": [
-                {
-                    "id": "pA",
-                    "key": "A",
-                    "programme_id": "pg1",
-                    "status": "active",
-                    "created_at": "2026-12-25T00:00:00Z",
-                    "meta": {"tranche": 4},
-                }
-            ],
-        },
-    )
-    write(snap / "artefacts.json", {"governed_assets": [], "documents": []})
-    write(
-        snap / "architecture.json",
-        {
-            "profiles": [],
-            "standard": [],
-            "artifacts": [],
-            "links": [],
-            "contracts": [],
-            "compliance_reviews": [],
-            "waivers": [],
-            "board": [],
-        },
-    )
-    write(snap / "coverage.json", {"projects": []})
-    (audit_root / "docs").mkdir(parents=True, exist_ok=True)
-    (audit_root / "docs" / "outputs.js").write_text(
-        "window.CONVEYOR_OUTPUTS = null;\n", encoding="utf-8"
-    )
-
-    def live_a(evidence: Path, name: str) -> list[dict]:
-        gaps = audit_gaps(snap, evidence, BASE / f"out-{name}")
-        return [gap for gap in gaps if gap.get("rule") == "tranche_exit_unmet"]
-
-    green = BASE / "ev-green"
-    receipt(green, "A")
-    assert live_a(green, "green") == [], "green-and-fresh produced a tranche_exit_unmet gap"
-
-    for name, build in (
-        ("stale", lambda ev: receipt(ev, "A", sha=OLD)),
-        ("red", lambda ev: receipt(ev, "A", verdict="red")),
-        ("checkless", lambda ev: receipt(ev, "A", checks=[])),
-        ("malformed", lambda ev: receipt(ev, "A", snapshot_value="not-an-object", checks=[])),
-        ("nosha", lambda ev: receipt(ev, "A", sha="")),
-    ):
-        evidence = BASE / f"ev-{name}"
-        build(evidence)
-        found = live_a(evidence, name)
-        assert found, f"{name} receipt produced no tranche_exit_unmet gap"
-        assert any(
-            gap.get("severity") == "P0" and gap.get("subject") == "tranche 4 review"
-            for gap in found
-        ), found
-
-    missing = BASE / "ev-missing"
-    missing.mkdir(parents=True, exist_ok=True)
-    assert live_a(missing, "missing"), "missing receipt produced no tranche_exit_unmet gap"
-
-    # A snapshot manifest with no generated_at is refused by the audit too, never a crash.
-    nogen_root = BASE / "audit-nogen"
-    nogen_snap = snapshot(nogen_root, generated_at=None)
-    write(
-        nogen_snap / "programme.json",
-        {
-            "programme": [{"id": "pg1", "name": "gate fixture", "status": "active"}],
-            "projects": [
-                {
-                    "id": "pA",
-                    "key": "A",
-                    "programme_id": "pg1",
-                    "status": "active",
-                    "created_at": "2026-12-25T00:00:00Z",
-                    "meta": {"tranche": 4},
-                }
-            ],
-        },
-    )
-    write(nogen_snap / "artefacts.json", {"governed_assets": [], "documents": []})
-    write(
-        nogen_snap / "architecture.json",
-        {
-            "profiles": [],
-            "standard": [],
-            "artifacts": [],
-            "links": [],
-            "contracts": [],
-            "compliance_reviews": [],
-            "waivers": [],
-            "board": [],
-        },
-    )
-    write(nogen_snap / "coverage.json", {"projects": []})
-    (nogen_root / "docs").mkdir(parents=True, exist_ok=True)
-    (nogen_root / "docs" / "outputs.js").write_text(
-        "window.CONVEYOR_OUTPUTS = null;\n", encoding="utf-8"
-    )
-    nogen_gaps = [
-        gap
-        for gap in audit_gaps(nogen_snap, green, BASE / "out-nogen")
-        if gap.get("rule") == "tranche_exit_unmet"
-    ]
-    assert nogen_gaps, "a manifest without generated_at produced no tranche_exit_unmet gap"
-    print("the conformance audit flags an unmet exit as P0 and passes a green fresh one")
-
-
 def case_texit_6() -> None:
     skill = (ROOT / ".claude" / "skills" / "programme-manager" / "SKILL.md").read_text(
         encoding="utf-8"
@@ -608,7 +466,6 @@ CASE_FUNCTIONS = {
     "TEXIT.2": case_texit_2,
     "TEXIT.3": case_texit_3,
     "TEXIT.4": case_texit_4,
-    "TEXIT.5": case_texit_5,
     "TEXIT.6": case_texit_6,
     "TEXIT.7": case_texit_7,
 }
@@ -643,9 +500,6 @@ fi
 if wants TEXIT.4; then
   run_case TEXIT.4 "a passing tranche review/authorisation is refused when the gate exits 1 and recorded when it exits 0"
 fi
-if wants TEXIT.5; then
-  run_case TEXIT.5 "the conformance audit reports P0 tranche_exit_unmet for a recorded review over red/stale/malformed/checkless/missing members and none when green and fresh"
-fi
 if wants TEXIT.6; then
   run_case TEXIT.6 "the programme-manager skill names the exit-check precondition and its refusal"
 fi
@@ -658,7 +512,7 @@ if [ "$fail" -ne 0 ]; then
   exit 1
 fi
 if [ "$only" = "all" ]; then
-  echo "tranche_exit_gate: OK — 7 scenarios"
+  echo "tranche_exit_gate: OK — 6 scenarios"
 else
   echo "tranche_exit_gate: OK — $only"
 fi

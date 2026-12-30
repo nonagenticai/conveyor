@@ -20,11 +20,6 @@
  * backfilled from the snapshot manifest by `scripts/normalize-outputs-provenance.py` during the
  * full pack build.
  *
- * It also holds the Build Control page's pure classification (#1568): `control.js` is loaded
- * with no DOM, and the fixtures prove a cancelled check run is not a failure, the latest run per
- * check name wins, and a snapshot older than its threshold is stale. The browser-level render
- * of the same fixtures is `check-v2.cjs`.
- *
  * Run: node docs/design/scripts/check-outputs.cjs [--require-provenance]
  *          [--allow-unrecorded-commit] [--pack <dir>]
  *      node docs/design/scripts/check-outputs.cjs --self-test
@@ -33,7 +28,6 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
-const vm = require("node:vm");
 
 const root = path.resolve(__dirname, "..");
 
@@ -164,108 +158,6 @@ function committedPages(base = root) {
     .readdirSync(docsDir)
     .filter((name) => /^output-.*\.html$/.test(name))
     .sort();
-}
-
-/**
- * Load `window.ControlPack` with no DOM. The module's classification, summary and freshness
- * functions are pure; `page()` (the only DOM consumer) is never called here.
- */
-function loadControl() {
-  const file = path.join(root, "control.js");
-  const sandbox = { window: {} };
-  vm.runInNewContext(fs.readFileSync(file, "utf8"), sandbox, { filename: file });
-  return sandbox.window.ControlPack || null;
-}
-
-/** The #1568 fixtures: a cancelled run beside a green run, and a snapshot past its threshold. */
-function controlCases() {
-  const cases = [];
-  let control = null;
-  try {
-    control = loadControl();
-  } catch (error) {
-    cases.push([`the control page module loads (${error.message}): refused`, false]);
-  }
-  if (!control) {
-    cases.push(["the control page module loads", false]);
-    return cases;
-  }
-  cases.push([
-    "control: a cancelled run is classified cancelled, not failure: accepted",
-    control.classify({ status: "completed", conclusion: "cancelled" }) === "cancelled",
-  ]);
-  const cancelledOnly = control.summarise([
-    {
-      name: "label-contract",
-      kind: "check",
-      status: "completed",
-      conclusion: "cancelled",
-      completed_at: "2026-12-04T18:07:00Z",
-      id: 1,
-    },
-    {
-      name: "checks",
-      kind: "check",
-      status: "completed",
-      conclusion: "success",
-      completed_at: "2026-12-04T18:20:00Z",
-      id: 2,
-    },
-  ]);
-  cases.push([
-    "control: a cancelled-only pull request is not counted as a failure: accepted",
-    cancelledOnly.counts.failure === 0 && cancelledOnly.state === "cancelled",
-    JSON.stringify({ state: cancelledOnly.state, counts: cancelledOnly.counts }),
-  ]);
-  const superseded = control.summarise([
-    {
-      name: "label-contract",
-      kind: "check",
-      status: "completed",
-      conclusion: "cancelled",
-      completed_at: "2026-12-04T18:07:00Z",
-      id: 1,
-    },
-    {
-      name: "label-contract",
-      kind: "check",
-      status: "completed",
-      conclusion: "success",
-      completed_at: "2026-12-04T18:20:00Z",
-      id: 2,
-    },
-  ]);
-  cases.push([
-    "control: the latest run per check name wins: accepted",
-    superseded.state === "success" && superseded.counts.failure === 0,
-    JSON.stringify(superseded.counts),
-  ]);
-  const now = Date.parse("2026-12-04T00:00:00Z");
-  const stale = control.freshness(
-    { measured_at: "2020-01-01T00:00:00Z", stale_after_seconds: 21600 },
-    now,
-  );
-  cases.push([
-    "control: a snapshot older than its threshold is stale: accepted",
-    stale.stale === true && /d$/.test(stale.text),
-    JSON.stringify(stale),
-  ]);
-  const fresh = control.freshness(
-    { measured_at: "2026-12-03T23:00:00Z", stale_after_seconds: 21600 },
-    now,
-  );
-  cases.push([
-    "control: a fresh snapshot is not stale: accepted",
-    fresh.stale === false && /h$/.test(fresh.text),
-    JSON.stringify(fresh),
-  ]);
-  const unread = control.freshness({ measured_at: null }, now);
-  cases.push([
-    "control: an absent measurement is unknown, not fresh: accepted",
-    unread.stale === null && unread.text === "unknown age",
-    JSON.stringify(unread),
-  ]);
-  return cases;
 }
 
 function selfTest() {
@@ -416,8 +308,6 @@ function selfTest() {
     entry({ gate: "g-1", commit: null }),
     [],
   );
-  // #1568: the Build Control page's own fixtures — a cancelled check and a stale snapshot.
-  cases.push(...controlCases());
   let passed = 0;
   for (const [label, ok, detail] of cases) {
     if (ok) passed += 1;
