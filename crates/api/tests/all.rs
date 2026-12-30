@@ -208,6 +208,8 @@ mod race_move;
 mod rbac_policy;
 #[path = "readiness_probe.rs"]
 mod readiness_probe;
+#[path = "record_cache.rs"]
+mod record_cache;
 #[path = "reports_match_sql.rs"]
 mod reports_match_sql;
 #[path = "repositories_crud.rs"]

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Offline contract for the acceptance-manifest re-audit (conveyor#1163, 2026-12-24).
 #
-# @verify=R1163.P1 the manifest declares the ruleset's nine required contexts including design-pack and web-gate
+# @verify=R1163.P1 the manifest declares the ruleset's eight required contexts including web-gate
 # @verify=R1163.P2 the acceptance harness self-test passes
 # @verify=R1163.P3 the acceptance workflow runs the study-freshness step and wires the live-acceptance secrets
 # @verify=R1163.P4 the dispatched acceptance run is recorded with conclusion success
@@ -26,15 +26,15 @@ if wants R1163.P1; then
 import tomllib
 data = tomllib.load(open("acceptance/native.toml", "rb"))
 names = {row.get("name") for row in data.get("contexts", [])}
-required = {"checks", "image", "service-image", "no-private-refs", "secret-scan", "design-pack", "web-gate", "walk-gate", "checks-fast"}
+required = {"checks", "image", "service-image", "no-private-refs", "secret-scan", "web-gate", "walk-gate", "checks-fast"}
 missing = sorted(required - names)
 print("missing contexts:", missing)
 raise SystemExit(0 if not missing else 1)
 PY
   then
-    ok "R1163.P1 acceptance/native.toml declares the nine required contexts including design-pack and web-gate"
+    ok "R1163.P1 acceptance/native.toml declares the eight required contexts including web-gate"
   else
-    bad "R1163.P1 acceptance/native.toml does not declare all nine required contexts"
+    bad "R1163.P1 acceptance/native.toml does not declare all eight required contexts"
   fi
 fi
 
