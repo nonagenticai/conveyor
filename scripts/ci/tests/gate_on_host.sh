@@ -126,7 +126,9 @@ for name in side design-pack-live design-pack-data; do
   g checkout -qb "$name" origin/main && g commit -q --allow-empty -m "$name" && g push -q origin "$name"
 done
 SIDE_SHA="$(g rev-parse side)" LIVE_SHA="$(g rev-parse design-pack-live)" DATA_SHA="$(g rev-parse design-pack-data)"
-g checkout -qb topic origin/main && echo two >"$W/repo/subject" && g commit -qam two && g push -q origin topic
+g checkout -qb deep origin/main && g commit -q --allow-empty -m deep1 && g commit -q --allow-empty -m deep2 && g push -q origin deep
+# Two commits as well, so that a clone of depth 1 lacks the one in between.
+g checkout -qb topic origin/main && g commit -q --allow-empty -m between && echo two >"$W/repo/subject" && g commit -qam two && g push -q origin topic
 HEAD_SHA="$(g rev-parse HEAD)" MAIN_SHA="$(g rev-parse origin/main)"
 STAMP="$W/repo/.git/conveyor-gate-ok"
 
@@ -138,9 +140,11 @@ fresh() { # two idle machines and a clean checkout at the pushed commit
 }
 on() { cat >"$W/hosts/$1/behaviour"; }
 gate_env=(HOME="$W/home" TMPDIR="$W/tmp" PATH="$W/bin:$PATH" GATE_HOST_WAIT=0 GATE_HOST_POLL=0)
-run() { # [VAR=value...]; the exit code lands in RC
+run() { run_in "$W/repo" "$@"; }
+run_in() { # <checkout> [VAR=value...]; the exit code lands in RC
+  local dir="$1"; shift
   RC=0
-  (cd "$W/repo" && env -u GATE_HOSTS_FILE -u XDG_CONFIG_HOME -u BASE "${gate_env[@]}" GATE_HOSTS=alpha,beta "$@" \
+  (cd "$dir" && env -u GATE_HOSTS_FILE -u XDG_CONFIG_HOME -u BASE "${gate_env[@]}" GATE_HOSTS=alpha,beta "$@" \
     bash scripts/ci/gate-on-host.sh) >"$W/out" 2>&1 || RC=$?
 }
 stamped() { cut -d' ' -f1 "$STAMP" 2>/dev/null || true; }
@@ -226,6 +230,27 @@ exit_codes() {
   fresh; echo "sleep 60" | on alpha; run GATE_HOST_MAX_SECONDS=5
   check "a gate that never ends" "$RC/$(ran_on)/$(stamped)" "69/alpha /"; clean alpha
 }
+# What counts is whether the history to send is there, not whether git calls the clone shallow.
+incomplete_history() {
+  local clone="$W/clone"
+  lacking() { # <what>
+    check "$1: marked shallow" "$(git -C "$clone" rev-parse --is-shallow-repository)" true
+    check "$1: refused without contact" "$RC/$(cat "$W/ssh.log" 2>/dev/null)" "2/"; has "$1: says why" "git fetch --unshallow"
+  }
+  fresh; git clone -q --depth 1 --branch topic "file://$W/project.git" "$clone"
+  run_in "$clone"; lacking "an incomplete head"; rm -rf -- "$clone"
+  fresh; git clone -q --branch topic "file://$W/project.git" "$clone"; echo "$HEAD_SHA" >"$clone/.git/shallow"
+  check "only marked: marked shallow" "$(git -C "$clone" rev-parse --is-shallow-repository)" true
+  run_in "$clone"; check "only marked: the gate runs" "$RC/$(ran_on)" "0/alpha "
+  rm -rf -- "$clone"; git clone -q --single-branch --branch topic "file://$W/project.git" "$clone"
+  git -C "$clone" fetch -q --depth 1 origin deep:deep side:side
+  fresh; run_in "$clone" BASE=deep; lacking "an incomplete base"
+  # An origin whose main is the branch this clone has only the tip of.
+  git clone -q --bare "$W/project.git" "$W/ahead.git"; git -C "$W/ahead.git" update-ref refs/heads/main refs/heads/deep
+  git -C "$clone" remote set-url origin "file://$W/ahead.git"
+  fresh; run_in "$clone" BASE=HEAD; lacking "an incomplete main"
+  rm -rf -- "$clone" "$W/ahead.git"
+}
 exact_commit() {
   local judged="$W/hosts/alpha/judged"
   echo scratch >"$W/repo/untracked"; run; rm "$W/repo/untracked"
@@ -242,9 +267,7 @@ exact_commit() {
   g remote set-url origin "$W/project.git"
   check "the origin address" "$RC/$(sed -n 's/^origin=//p' "$judged")" "0/https://github.com/owner/project.git"
   check "its credential on a build machine" "$(grep '^alpha' "$W/ssh.log" | grep -c s3cret)" 0
-  fresh; rm -rf -- "$W/shallow"; git clone -q --depth 1 --branch topic "file://$W/project.git" "$W/shallow"
-  RC=0; (cd "$W/shallow" && env "${gate_env[@]}" GATE_HOSTS=alpha bash scripts/ci/gate-on-host.sh) >"$W/out" 2>&1 || RC=$?
-  check "a shallow clone" "$RC/$(cat "$W/ssh.log" 2>/dev/null)" "2/"; has "says why" "git fetch --unshallow"
+  incomplete_history
   fresh; echo edited >"$W/repo/subject"; run
   check "uncommitted change" "$RC/$(cat "$W/ssh.log" 2>/dev/null)" "2/"; has "says why" "uncommitted"
   fresh; g commit -q --allow-empty -m unpushed; run
@@ -259,6 +282,7 @@ stamp_rule() {
   rm "$W/hosts/alpha/behaviour"; run; check "a pass again" "$RC/$(stamped)" "0/$HEAD_SHA"
   touch "$W/hosts/alpha/down" "$W/hosts/beta/down"; run
   check "unreachable after an earlier pass" "$RC/$(stamped)" "69/"
+  fresh; run; run GATE_HOSTS=-x; check "a wrong setting after an earlier pass" "$RC/$(stamped)" "2/"
   fresh; mkdir -p "$STAMP/x"; run; check "a stamp that cannot be removed" "$RC/$(ran_on)" "2/"; rm -rf -- "$STAMP"
   fresh; echo 'echo "$BASE 1 x" >.git/conveyor-gate-ok' | on alpha; run
   check "the machine stamped another commit" "$RC/$(stamped)" "1/"; has "says so" "NOT A PASS"

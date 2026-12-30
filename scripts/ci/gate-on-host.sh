@@ -28,11 +28,12 @@ set -uo pipefail
 say() { echo "gate-on-host: $*"; }
 refuse() { say "REFUSED — $*" >&2; exit 2; }
 
-case "${1:-}" in
-  "") ;;
-  -h|--help) sed -n '2,25p' "$0"; exit 0 ;;
-  *) refuse "unknown argument: $1 (see --help)" ;;
-esac
+case "${1:-}" in -h|--help) sed -n '2,/^set -/{/^#/p;}' "$0"; exit 0 ;; esac
+ROOT="$(git rev-parse --show-toplevel)" || refuse "not in a git checkout"
+cd "$ROOT" || exit 2
+# A run starts without a stamp: red, no verdict or a refusal must not leave an earlier pass standing.
+rm -f "$(git rev-parse --absolute-git-dir)/conveyor-gate-ok" || refuse "cannot remove the stamp of an earlier run"
+[ "$#" -eq 0 ] || refuse "unknown argument: $1 (see --help)"
 
 WAIT="${GATE_HOST_WAIT:-600}" POLL="${GATE_HOST_POLL:-15}" MAX_SECONDS="${GATE_HOST_MAX_SECONDS:-5400}"
 for number in "$WAIT" "$POLL" "$MAX_SECONDS"; do
@@ -62,13 +63,6 @@ if [ "${#HOSTS[@]}" -eq 0 ]; then
 fi
 
 # ── the commit ───────────────────────────────────────────────────────────────────────────────
-ROOT="$(git rev-parse --show-toplevel)" || refuse "not in a git checkout"
-cd "$ROOT" || exit 2
-# A run starts without a stamp: red, no verdict or a refusal must not leave an earlier pass standing.
-rm -f "$(git rev-parse --absolute-git-dir)/conveyor-gate-ok" || refuse "cannot remove the stamp of an earlier run"
-if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
-  refuse "this clone is shallow, so its history cannot be sent; run: git fetch --unshallow"
-fi
 RUNNER="$ROOT/scripts/ci/gate-on-host-runner.sh"
 [ -r "$RUNNER" ] || refuse "$RUNNER is missing"
 GITDIR="$(git rev-parse --absolute-git-dir)"
@@ -235,6 +229,9 @@ finish() { # <rc> <stamped> <refused>
 # ── the pool ─────────────────────────────────────────────────────────────────────────────────
 : >"$LOG" || refuse "cannot write $LOG"
 prepare_transfer || refuse "cannot prepare the transfer"
+# Ask for the history itself: a clone can be marked shallow and still hold all of what is sent.
+git --git-dir="$TMP/send.git" rev-list "$HEAD_SHA" "$BASE_SHA" "$MAIN_SHA" >/dev/null 2>>"$LOG" \
+  || refuse "this clone lacks part of the history to send (a shallow clone?); run: git fetch --unshallow"
 total="${#HOSTS[@]}"
 STATE=()
 for host in "${HOSTS[@]}"; do STATE+=(new); done
