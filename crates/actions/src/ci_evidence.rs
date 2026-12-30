@@ -927,7 +927,7 @@ const MANIFESTS: &str = "acceptance/programme";
 /// What the default branch must have had when the project branch last took it: the producer, the
 /// name of the tested files, and full test runs for pull requests into a project branch.
 const FLOOR: [&str; 3] = [
-    "scripts/ci/pr_route.py",
+    "scripts/ci/rollup_scenarios.py",
     "scripts/ci/scenario_attest_main.py",
     "scripts/ci/tested_tree.sh",
 ];

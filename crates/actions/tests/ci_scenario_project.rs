@@ -118,7 +118,7 @@ impl Ci {
             ".github/workflows/scenario-attest-main.yml",
             ".github/workflows/web.yml",
             "acceptance/programme/T0.toml",
-            "scripts/ci/pr_route.py",
+            "scripts/ci/rollup_scenarios.py",
             "scripts/ci/scenario-evidence-review.json",
             "scripts/ci/scenario_attest_main.py",
             "scripts/ci/tested_tree.sh",
@@ -538,7 +538,7 @@ async fn a_project_branch_with_its_own_ci_files_is_refused() {
 async fn a_project_branch_on_older_rules_must_take_main_first() {
     let merged = Merged::new().await;
     for path in [
-        "scripts/ci/pr_route.py",
+        "scripts/ci/rollup_scenarios.py",
         "scripts/ci/scenario_attest_main.py",
         "scripts/ci/tested_tree.sh",
     ] {
