@@ -79,6 +79,13 @@ pub(crate) fn authoring_error(error: AuthoringStoreError, action: &str) -> Actio
                 "the payload may not carry {key:?}: a chat or document can never change authority"
             ),
         ),
+        AuthoringStoreError::Illegal(AuthoringError::VideoStep { step }) => invalid(
+            "payload",
+            "video_step_forbidden",
+            format!(
+                "the procedure may not carry the step {step:?}: only the M5V studio makes videos"
+            ),
+        ),
         AuthoringStoreError::Illegal(AuthoringError::KindForbidden { kind }) => invalid(
             "kind",
             "asset_kind_forbidden",

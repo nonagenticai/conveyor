@@ -2074,3 +2074,140 @@ async fn the_authoring_pipeline_cannot_publish_self_review_or_skip_dependencies(
     .expect("the non-draft count");
     assert_eq!(not_draft, 0);
 }
+
+/// @verify=T17.NOVIDEO — SPEC_V2 D84 and the owner decision of 2026-12-30: only M5V makes videos.
+/// Tenant authoring refuses a video asset and a procedure with a video or render step, by name,
+/// when it is stored and again when it is published.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn authoring_refuses_a_video_asset_and_a_video_step() {
+    // Every refused action exists: a renamed action would otherwise slip past the rule.
+    for action in conveyor_store::authoring::VIDEO_ACTIONS {
+        assert!(
+            registry().get(action).is_some(),
+            "{action} is not a registered action"
+        );
+    }
+
+    let (pg, seeded) = fixture().await;
+    let intake = intake(&pg, &seeded).await;
+    let video_procedure = json!({
+        "title": "Launch film",
+        "acceptance_criteria": ["the film exists"],
+        "inspection": {"kind": "checker", "rule": "non_empty"},
+        "steps": [{"action": "media.compile_video", "outputs": ["job_id"]}],
+    });
+
+    for (kind, payload, field, code, named) in [
+        (
+            "video",
+            json!({"title": "Launch film"}),
+            "kind",
+            "asset_kind_forbidden",
+            "video",
+        ),
+        (
+            "render",
+            json!({"title": "Launch film"}),
+            "kind",
+            "asset_kind_forbidden",
+            "render",
+        ),
+        (
+            "procedure",
+            video_procedure.clone(),
+            "payload",
+            "video_step_forbidden",
+            "media.compile_video",
+        ),
+        (
+            "procedure",
+            json!({"title": "Film", "steps": [{"kind": "render", "name": "final cut"}]}),
+            "payload",
+            "video_step_forbidden",
+            "render",
+        ),
+        (
+            "procedure",
+            json!({"title": "Film", "steps": [{"kind": "video"}]}),
+            "payload",
+            "video_step_forbidden",
+            "video",
+        ),
+        (
+            "procedure",
+            json!({"title": "Film", "action_text": "studio.render_start"}),
+            "payload",
+            "video_step_forbidden",
+            "studio.render_start",
+        ),
+    ] {
+        let refused = draft(&pg, &seeded, intake, kind, "launch-film", payload, &[])
+            .await
+            .expect_err("a video asset or step is refused at the draft");
+        assert_eq!(refused.status, 422, "{}", refused.detail);
+        assert_eq!(refused.errors.len(), 1, "{:?}", refused.errors);
+        assert_eq!(refused.errors[0].field, field, "{:?}", refused.errors);
+        assert_eq!(refused.errors[0].code, code, "{:?}", refused.errors);
+        assert!(
+            refused.errors[0].detail.contains(&format!("{named:?}")),
+            "the refusal names {named}: {:?}",
+            refused.errors
+        );
+    }
+    let stored: i64 = sqlx::query_scalar("SELECT count(*) FROM authoring_asset")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the assets");
+    assert_eq!(stored, 0, "a refused draft stores nothing");
+
+    // A still, a document and a step about video that makes none are allowed.
+    let asset = reviewed_asset_id(
+        &pg,
+        &seeded,
+        intake,
+        "procedure",
+        "launch-page",
+        json!({
+            "title": "Launch page",
+            "description": "Write the page and hand the video brief to the studio.",
+            "acceptance_criteria": ["the page exists"],
+            "inspection": {"kind": "checker", "rule": "non_empty"},
+            "outputs": ["result.summary"],
+            "steps": [
+                {"action": "media.render_html"},
+                {"action": "content.video_input_pack"},
+            ],
+        }),
+    )
+    .await;
+
+    // An asset reviewed before the rule existed carries the step past the draft: the release
+    // refuses it.
+    sqlx::query("UPDATE authoring_asset SET payload = $2 WHERE id = $1")
+        .bind(asset)
+        .bind(&video_procedure)
+        .execute(&pg.super_pool)
+        .await
+        .expect("plant an older payload");
+    let refused = publish_asset(&pg, &seeded, asset)
+        .await
+        .expect_err("a reviewed video procedure does not publish");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.errors[0].code, "video_step_forbidden");
+    assert!(
+        refused.errors[0].detail.contains("media.compile_video"),
+        "{:?}",
+        refused.errors
+    );
+    let (status, target_id, _, _) = asset_state(&pg, seeded.tenant_id, asset).await;
+    assert_eq!(status, "reviewed", "the asset is not published");
+    assert!(target_id.is_none(), "no owning row was recorded");
+    let procedures: i64 =
+        sqlx::query_scalar("SELECT count(*) FROM procedure WHERE tenant_id = $1 AND key = $2")
+            .bind(seeded.tenant_id)
+            .bind("launch-page")
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("count the procedures");
+    assert_eq!(procedures, 0, "no procedure was released");
+}

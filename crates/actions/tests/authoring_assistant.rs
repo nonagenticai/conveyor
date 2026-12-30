@@ -1104,6 +1104,50 @@ async fn classify_drops_unknown_keys_and_absent_quotes() {
     assert_eq!(model.hits(), 1);
 }
 
+/// RQ-08: classifying a brief is one model call, and the inference ledger holds exactly that call,
+/// naming the tenant that asked and the model that answered.
+// @verify=T17.LEDGER
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn classify_leaves_one_ledger_row_naming_tenant_and_model() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let intake = create_intake(&pg, &seeded, "We need an operations department.").await;
+    let model = ModelStub::start(&json!({"candidates": []}).to_string()).await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &model.base, None).await;
+
+    // Every tenant's rows, so a call booked to the wrong tenant cannot hide.
+    let ledger = || async {
+        sqlx::query_as::<_, (Uuid, String, Option<String>, String, i32, i32)>(
+            "SELECT tenant_id, model, served_model, outcome, prompt_tokens, completion_tokens
+               FROM inference_call",
+        )
+        .fetch_all(&pg.super_pool)
+        .await
+        .expect("read the inference ledger")
+    };
+    assert!(ledger().await.is_empty(), "the ledger starts empty");
+
+    let classified = call(
+        &pg,
+        &seeded,
+        "authoring.classify",
+        json!({"intake_id": intake}),
+    )
+    .await
+    .expect("authoring.classify");
+    assert_eq!(classified.status, 200, "{}", classified.body);
+    assert_eq!(model.hits(), 1, "one classification is one model call");
+
+    let rows = ledger().await;
+    assert_eq!(rows.len(), 1, "one model call is one ledger row: {rows:?}");
+    let (tenant, requested, served, outcome, prompt_tokens, completion_tokens) = &rows[0];
+    assert_eq!(*tenant, seeded.tenant_id);
+    assert!(!requested.trim().is_empty(), "{rows:?}");
+    assert_eq!(served.as_deref(), Some("stub-model"), "{rows:?}");
+    assert_eq!(outcome, "ok");
+    assert_eq!((*prompt_tokens, *completion_tokens), (10, 5));
+}
+
 // @verify=AIA.3.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn proposal_accept_drafts_and_never_publishes() {

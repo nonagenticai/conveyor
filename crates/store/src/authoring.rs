@@ -66,6 +66,24 @@ pub const FORBIDDEN_PAYLOAD_KEYS: [&str; 4] = [
     "self_approval",
 ];
 
+/// The actions whose result is a video. Only M5V makes videos (SPEC_V2 D84; owner decision
+/// `M5V-VIDEO`, 2026-12-30), through its own `studio.*` project, so no authored procedure may
+/// carry one as a step. Renders of documents, decks, charts and stills are not video.
+pub const VIDEO_ACTIONS: [&str; 9] = [
+    "decks.animate",
+    "media.compile_video",
+    "media.generate_video",
+    "media.mux_video",
+    "media.produce_video",
+    "media.record_browser",
+    "media.render_segment",
+    "media.render_timeline",
+    "produce.render",
+];
+
+/// The step kinds an authored procedure may not declare, whatever action the step names.
+const VIDEO_STEP_KINDS: [&str; 2] = ["video", "render"];
+
 /// The columns every asset read returns.
 const ASSET_COLUMNS: &str = "id, intake_id, kind, key, payload, depends_on, status, \
     review_approval_id, published_at, published_meeting_type_id, published_target_id, \
@@ -155,6 +173,12 @@ pub enum AuthoringError {
     PayloadForbidden {
         /// The offending top-level key.
         key: &'static str,
+    },
+    /// A procedure step that makes or renders a video (SPEC_V2 D84).
+    #[error("the procedure may not carry the step {step:?}: only the M5V studio makes videos")]
+    VideoStep {
+        /// The refused action or step kind.
+        step: String,
     },
     /// A kind outside §5.7's asset matrix.
     #[error("{kind:?} is not an authoring asset kind")]
@@ -294,6 +318,48 @@ fn is_unique_violation(error: &sqlx::Error, constraint: &str) -> bool {
         .is_some_and(|name| name == constraint)
 }
 
+/// The first video or render step a payload carries: an object at any depth whose `action` or
+/// `action_text` makes a video, or an entry of a `steps` array declared as a video step.
+fn video_step(value: &Value) -> Option<String> {
+    let spelled = |entry: &Value, key: &str| {
+        entry
+            .get(key)
+            .and_then(Value::as_str)
+            .map(|text| text.trim().to_ascii_lowercase())
+    };
+    match value {
+        Value::Object(fields) => {
+            for key in ["action", "action_text"] {
+                if let Some(action) = spelled(value, key)
+                    && (VIDEO_ACTIONS.contains(&action.as_str()) || action.starts_with("studio."))
+                {
+                    return Some(action);
+                }
+            }
+            if let Some(Value::Array(steps)) = fields.get("steps") {
+                for step in steps {
+                    if let Some(kind) = spelled(step, "kind")
+                        && VIDEO_STEP_KINDS.contains(&kind.as_str())
+                    {
+                        return Some(kind);
+                    }
+                }
+            }
+            fields.values().find_map(video_step)
+        }
+        Value::Array(items) => items.iter().find_map(video_step),
+        _ => None,
+    }
+}
+
+/// Refuse an authored procedure that makes or renders a video.
+fn refuse_video_step(kind: &str, payload: &Value) -> Result<(), AuthoringError> {
+    match video_step(payload) {
+        Some(step) if kind == "procedure" => Err(AuthoringError::VideoStep { step }),
+        _ => Ok(()),
+    }
+}
+
 /// Apply §5.7's dependency rule: every cited id is a published asset of `tenant`.
 ///
 /// A row being drafted cannot appear here (its id is assigned by the INSERT), so "a different
@@ -422,6 +488,7 @@ pub async fn asset_draft_tx(
             return Err(AuthoringError::PayloadForbidden { key: forbidden }.into());
         }
     }
+    refuse_video_step(kind, payload)?;
     let intake_status: Option<String> =
         sqlx::query_scalar("SELECT status FROM authoring_intake WHERE tenant_id = $1 AND id = $2")
             .bind(tenant.as_uuid())
@@ -1540,6 +1607,8 @@ pub async fn asset_publish_tx(
         .into());
     }
     ensure_dependencies_published(&mut *conn, tenant, &current.depends_on).await?;
+    // A draft stored before this rule existed is refused at the release.
+    refuse_video_step(&current.kind, &current.payload)?;
 
     // The owning aggregate is written in THIS transaction, before the asset flips to published:
     // an owning-write failure rolls the whole transaction back and leaves the asset `reviewed`
