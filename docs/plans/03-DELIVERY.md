@@ -855,8 +855,9 @@ gh pr create --base main --head issue/N-<slug> \
   selection), on a hosted runner with the pinned toolchain, on
   the same events as `checks-fast`) runs before the shards, and both `checks-shard` and
   `checks-merge` wait on it; `checks-fast` (the always-on static gate, run on `pull_request` and
-  `merge_group`) carries clippy, audit, the remaining contract fixtures, `check-skills.py` and
-  the guard tests; package-partitioned `checks-shard` legs (`scripts/ci/shard_packages.py`) run
+  `merge_group`) carries audit, the remaining contract fixtures, `check-skills.py` and
+  the guard tests; `checks-lint` (#4584, the same events, in parallel) carries clippy and the
+  served-spec lock and is read by `checks`; package-partitioned `checks-shard` legs (`scripts/ci/shard_packages.py`) run
   on `pull_request` and `merge_group` from the fail-closed affected plan (`affected:N` legs or
   `full` four shards), weighted by measured nextest runtime from run 50806429469 (shards
   3237/3237/3294/3236, max/min 1.02; a cheap `shard-plan` marker names the plan); `checks-doc`
@@ -952,14 +953,14 @@ gh pr create --base main --head issue/N-<slug> \
 - **One validation per merged tree (#2684).** On a push to `main`, `classify` runs
   `scripts/ci/merge_proven.py` for that exact SHA (fail-closed: only a successful `merge_group`
   `ci` run at the SHA with `checks`/`checks-merge`/shards, `policy`, `secret-scan`,
-  `no-private-refs`, `checks-fast` green (skipped only on the generated-only queue path where the
-  job is path-skipped), `image` and `service-image` green or skipped (the queue skips both at job
+  `no-private-refs`, `checks-fast` and `checks-lint` green (skipped only on the generated-only
+  queue path where the jobs are path-skipped), `image` and `service-image` green or skipped (the queue skips both at job
   level by design, #2674/#2844 closed; a red, cancelled or missing job is not proven),
   `design-pack`/`design-precheck` green
   or path-skipped, plus the same-SHA `merge_group` `web` and `walk` runs with their `web-gate`
   and `walk-gate` jobs green — all nine classic required contexts). `merge_proven=true` skips
-  `checks-fast`, `policy`, `design-pack`, `design-precheck`, `secret-scan` and `no-private-refs`
-  on that push, and skips the heavy `web` and `walk` suites too (their `web-gate` and
+  `checks-fast`, `checks-lint`, `policy`, `design-pack`, `design-precheck`, `secret-scan` and
+  `no-private-refs` on that push, and skips the heavy `web` and `walk` suites too (their `web-gate` and
   `walk-gate` gates pass on the same-SHA merge-group proof); `merge-verdict` remains the
   independent second opinion and `checks` names it. An unproven or direct push runs every gate;
   `lean-model` is never skipped by `merge_proven`. `checks-fast` also runs on `merge_group`, so

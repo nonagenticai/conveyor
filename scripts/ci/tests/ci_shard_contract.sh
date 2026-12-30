@@ -139,6 +139,7 @@ build_cache_condition, _ = job_condition("checks-build-cache")
 doc_condition, doc_end = job_condition("checks-doc")
 merge_condition, _merge_end = job_condition("checks-merge")
 checks_fast_condition, _ = job_condition("checks-fast")
+checks_lint_condition, _ = job_condition("checks-lint")
 checks_early_condition, _ = job_condition("checks-early")
 policy_condition, _ = job_condition("policy")
 design_precheck_condition, _ = job_condition("design-precheck")
@@ -273,6 +274,7 @@ if not block:
             "checks-build-cache": build_cache_condition,
             "checks-merge": merge_condition,
             "checks-fast": checks_fast_condition,
+            "checks-lint": checks_lint_condition,
             "checks-early": checks_early_condition,
             "policy": policy_condition,
             "design-precheck": design_precheck_condition,
@@ -496,6 +498,13 @@ CASES = [
     # service-image publish; service-image skips when that publish matrix is non-empty (#2938).
     # CI-COST.3.
     ("checks-fast", "a push still selects checks-fast", False, "false", "false", "push", True),
+    ("checks-lint", "a code pull request selects checks-lint", False, "false", "false", "pull_request", True),
+    ("checks-lint", "a merge_group selects checks-lint", False, "false", "false", "merge_group", True),
+    ("checks-lint", "a workflow_dispatch selects checks-lint", False, "false", "false", "workflow_dispatch", True),
+    ("checks-lint", "an unproven push selects checks-lint", False, "false", "false", "push", True),
+    ("checks-lint", "a docs-only pull request skips checks-lint", False, "true", "false", "pull_request", False),
+    ("checks-lint", "a generated-only merge_group skips checks-lint", False, "false", "true", "merge_group", False),
+    ("checks-lint", "a generated-only push selects checks-lint", False, "false", "true", "push", True),
     ("policy", "a push still selects policy", False, "false", "false", "push", True),
     ("design-pack", "a push to main still selects design-pack", False, "false", "false", "push", True),
     ("image", "a push still selects image", False, "false", "false", "push", True),
@@ -673,6 +682,7 @@ conditions = {
     "checks-doc": doc_condition,
     "checks-merge": merge_condition,
     "checks-fast": checks_fast_condition,
+    "checks-lint": checks_lint_condition,
     "checks-early": checks_early_condition,
     "policy": policy_condition,
     "design-precheck": design_precheck_condition,
@@ -783,7 +793,7 @@ else:
 
 # #2684 P2: a push main with merge_proven=true skips the six proven gate jobs; an unproven
 # push (merge_proven false) keeps them; lean-model is never gated on merge_proven.
-for job in ("checks-early", "checks-fast", "policy", "design-pack", "secret-scan", "no-private-refs"):
+for job in ("checks-early", "checks-fast", "checks-lint", "policy", "design-pack", "secret-scan", "no-private-refs"):
     proven = evaluate(conditions[job], base_case(**{"needs.classify.outputs.merge_proven": "true"}))
     unproven = evaluate(conditions[job], base_case())
     if proven is not False or unproven is not True:
@@ -968,6 +978,7 @@ run_case() {
 BASE=(
   EARLY_RESULT=success
   FAST_RESULT=success
+  LINT_RESULT=success
   VERIFY_KEY_RESULT=skipped
   BUILD_RESULT=success
   BUILD_CACHE_RESULT=skipped
@@ -1107,6 +1118,9 @@ run_case 1 "a proven push whose policy failed is still red" "policy" \
   "${BASE[@]}" EVENT_NAME=push MERGE_PROVEN=true PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped POLICY_RESULT=failure
 run_case 1 "an unproven push with a skipped policy is red" "policy" \
   "${BASE[@]}" EVENT_NAME=push MERGE_PROVEN=false PR_CONTRACT_RESULT=skipped SCENARIO_RESULT=skipped POLICY_RESULT=skipped
+# #4584: the full checks-lint matrix and its mutation control are checks_lint_split.sh CLINT.2.
+run_case 1 "a failed lint job is red and named" "checks-lint finished 'failure'" \
+  "${BASE[@]}" SHARD_RESULT=success LINT_RESULT=failure
 run_case 1 "a failed fast gate is red" "checks-fast" \
   "${BASE[@]}" FAST_RESULT=failure
 # #2804: checks names a failed checks-early, before the classify short-circuit; a skipped
@@ -1529,10 +1543,12 @@ for needle in (
 checks_needs = re.search(r"(?m)^    needs:\s*\[([^\]]*)\]", "\n".join(checks))
 if checks_needs is None:
     fail("checks has no needs line")
-for need in ("checks-build", "checks-build-cache", "checks-shard", "checks-doc"):
+for need in ("checks-lint", "checks-build", "checks-build-cache", "checks-shard", "checks-doc"):
     if need not in checks_needs.group(1):
         fail(f"checks aggregate does not need {need}")
 for needle in (
+    "LINT_RESULT: ${{ needs.checks-lint.result }}",
+    "checks-lint finished",
     "BUILD_RESULT: ${{ needs.checks-build.result }}",
     "BUILD_CACHE_RESULT: ${{ needs.checks-build-cache.result }}",
     "SHARD_RESULT: ${{ needs.checks-shard.result }}",

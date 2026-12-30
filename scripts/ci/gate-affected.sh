@@ -1712,7 +1712,7 @@ run_package_tests() {
 }
 
 # ── 1c. the served-spec lock matches the document the built binary emits ─────────────────────
-# CI's `checks-fast` job regenerates the lock from the built binary and fails when the committed
+# CI's `checks-lint` job regenerates the lock from the built binary and fails when the committed
 # file differs (#1396). Before this check a schema change passed the local gate and reded only in
 # CI (the 2026-11-30 shape; #2164/#2173 and #2192/#2197 needed a local build). The same script and
 # flags run on both sides — scripts/ci/served-spec-lock.sh is the one source.

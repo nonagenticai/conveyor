@@ -5,7 +5,7 @@
 #
 # @verify=LOCKW.1  a stale lock is refused and the changed/added/removed operation is named
 #                  (delegated to `served-spec-lock.sh --self-test`, which drives a stub binary).
-# @verify=LOCKW.2  `checks-fast` calls the shared script and carries no inline lock command; the
+# @verify=LOCKW.2  `checks-lint` calls the shared script and carries no inline lock command; the
 #                  stale-lock artifact is uploaded; both local gates call the same script; the
 #                  fixture is in the design-pack list (one source, CI and local).
 # @verify=LOCKW.3  the command writes from a provided binary and invokes no compiler.
@@ -24,34 +24,34 @@ else
   bad "the script self-test did not pass (a current lock must pass and a stale one must be refused)"
 fi
 
-# LOCKW.2: the required PR job calls the shared script, not an inline command.
+# LOCKW.2: the lint job (read by the required `checks`) calls the shared script, not an inline command.
 # The end sentinel is the next job's header, not the old standalone `dco:` job: #2470 (the CI
 # consolidation) moved dco into the `policy` job, and a missing sentinel captures to EOF — a path
 # whose size makes `printf … | grep -q` take SIGPIPE under `pipefail` and read as a false miss.
-job="$(awk '/^  checks-fast:/{f=1; next} f && /^  [A-Za-z0-9_-]+:$/ {exit} f' .github/workflows/ci-public.yml)"
-if [ -n "$job" ]; then ok; else bad "the checks-fast job was not found in ci-public.yml"; fi
+job="$(awk '/^  checks-lint:/{f=1; next} f && /^  [A-Za-z0-9_-]+:$/ {exit} f' .github/workflows/ci-public.yml)"
+if [ -n "$job" ]; then ok; else bad "the checks-lint job was not found in ci-public.yml"; fi
 
 if printf '%s\n' "$job" | grep -q 'scripts/ci/served-spec-lock.sh'; then
   ok
 else
-  bad "checks-fast does not call the shared script"
+  bad "checks-lint does not call the shared script"
 fi
 
 code="$(printf '%s\n' "$job" | grep -vE '^[[:space:]]*#')"
 case "$code" in
-  *--check-lock* | *--write-lock*) bad "checks-fast carries an inline lock command, not the shared script" ;;
+  *--check-lock* | *--write-lock*) bad "checks-lint carries an inline lock command, not the shared script" ;;
   *) ok ;;
 esac
 
 if printf '%s\n' "$job" | grep -q 'name: served-spec-lock'; then
   ok
 else
-  bad "checks-fast does not upload the regenerated lock as the served-spec-lock artifact"
+  bad "checks-lint does not upload the regenerated lock as the served-spec-lock artifact"
 fi
 if printf '%s\n' "$job" | grep -q 'upload-artifact'; then
   ok
 else
-  bad "checks-fast has no upload-artifact step"
+  bad "checks-lint has no upload-artifact step"
 fi
 
 # LOCKW.2: one source — both local gates call the same file, and the fixture is in the list.

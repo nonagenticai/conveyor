@@ -351,7 +351,7 @@ proven_gaps() { # <workflow> -> missing parts, one per line
     || out+="classify has no merge_proven output"$'\n'
   grep -q 'checks-fast finished .* on the merge queue' "$wf" \
     || out+="checks does not require checks-fast on merge_group"$'\n'
-  for g in checks-fast policy design-pack design-precheck secret-scan no-private-refs; do
+  for g in checks-fast checks-lint policy design-pack design-precheck secret-scan no-private-refs; do
     grep -q "^    if:.*merge_proven == 'true'" <<<"$(job_block "$g" "$wf")" \
       || out+="$g has no merge-proven push skip"$'\n'
   done
@@ -1958,7 +1958,10 @@ def eval_gh_expr(value: str | None, ctx: dict):
 def cache_gaps(ci_text: str) -> list[str]:
     gaps = []
     contexts = cache_contexts()
-    for job in ("checks-fast", "checks-build", "checks-doc"):
+    # #4584: checks-fast compiles nothing; a save from it would take the key checks-lint restores.
+    if "Swatinem/rust-cache@" in "\n".join(job_block(ci_text, "checks-fast")):
+        gaps.append("checks-fast carries a rust-cache step but compiles nothing")
+    for job in ("checks-lint", "checks-build", "checks-doc"):
         try:
             block = job_block(ci_text, job)
         except ValueError as exc:
@@ -2035,7 +2038,9 @@ else:
          "save-if: ${{ github.ref == 'refs/heads/main' }}",
          "save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'merge_group' }}"),
     ):
-        mutant = wf_text.replace(old, new, 1)
+        # Mutate a job the check reads (the first match in the file may be another job).
+        head, mark, tail = wf_text.partition("\n  checks-lint:\n")
+        mutant = head + mark + tail.replace(old, new, 1)
         if mutant == wf_text or not cache_gaps(mutant):
             print(f"FAIL: CI-LATENCY.7 mutation control did not refuse {label}")
             failures.append("CI-LATENCY.7")
