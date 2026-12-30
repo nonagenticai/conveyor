@@ -21,7 +21,8 @@ or source file changes.
 Modes:
   --self-test  assert every manifest gate clause maps to named existing tests, every named test
                exists in its named file, and the manifest binds this check (no cargo)
-  --run        run the named tests via cargo and write the content-bound evidence JSON
+  --run        run the named tests via cargo and write the content-bound evidence JSON; refused
+               with exit 3 off a GitHub-hosted runner (CON-08: no local Rust compilation)
   --check      validate the content-bound evidence against the current tree (no cargo)
 
 Dependency-free (standard library only).
@@ -33,6 +34,7 @@ import argparse
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -150,23 +152,51 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
     ),
 }
 
-#: the file-qualified test filters a recorded run must carry, in order.
-TESTS: tuple[str, ...] = tuple(
-    f"{path}::{name}"
-    for clause in CLAUSES.values()
-    for path, name in clause
+#: the project's own requirements and the named tests that prove them on the ingestion path.
+#: They run and are recorded with the gate; they are not clauses of the manifest gate.
+REQUIREMENTS: dict[str, tuple[tuple[str, str], ...]] = {
+    "CON-07": (
+        (
+            "crates/actions/tests/sop_ingestion.rs",
+            "an_ontology_reaches_strata_by_its_api_and_never_a_conveyor_table",
+        ),
+    ),
+    "RQ-07": (
+        (
+            "crates/actions/tests/sop_ingestion.rs",
+            "an_unregistered_converter_refuses_the_sop_before_anything_is_recorded",
+        ),
+        (
+            "crates/actions/tests/sop_ingestion.rs",
+            "an_unusable_converter_credential_is_never_dropped",
+        ),
+        (
+            "crates/actions/tests/sop_ingestion.rs",
+            "an_ontology_import_refuses_on_each_missing_dependency",
+        ),
+    ),
+}
+
+#: every (test file, test name) the gate runs: the clauses first, then the requirements.
+ENTRIES: tuple[tuple[str, str], ...] = tuple(
+    entry for group in (*CLAUSES.values(), *REQUIREMENTS.values()) for entry in group
 )
+
+#: the file-qualified test filters a recorded run must carry, in order.
+TESTS: tuple[str, ...] = tuple(f"{path}::{name}" for path, name in ENTRIES)
 
 #: every test file the gate names, in first-seen order, plus the shared Rust test support module.
 SUPPORT_FILE = "crates/actions/tests/support/mod.rs"
 TEST_FILES: tuple[str, ...] = tuple(
     dict.fromkeys(
-        [path for path, _ in sum(CLAUSES.values(), ())] + [SUPPORT_FILE]
+        [path for path, _ in ENTRIES] + [SUPPORT_FILE]
     )
 )
 
 #: the tested source files (the procedure/process implementation the named tests cover).
 SOURCE_FILES: tuple[str, ...] = (
+    "crates/actions/src/integrations/convert.rs",
+    "crates/actions/src/integrations/strata_dependency.rs",
     "crates/actions/src/procedure/ingest.rs",
     "crates/actions/src/procedure/convert/bpmn.rs",
     "crates/actions/src/procedure/convert/drawio.rs",
@@ -194,9 +224,8 @@ SOURCE_FILES: tuple[str, ...] = (
 def target_tests() -> dict[str, tuple[str, ...]]:
     """The named tests grouped by cargo integration-test target, in first-seen order."""
     grouped: dict[str, list[str]] = {}
-    for entries in CLAUSES.values():
-        for path, name in entries:
-            grouped.setdefault(Path(path).stem, []).append(name)
+    for path, name in ENTRIES:
+        grouped.setdefault(Path(path).stem, []).append(name)
     return {target: tuple(names) for target, names in grouped.items()}
 
 
@@ -252,7 +281,7 @@ def mapping_problems() -> list[str]:
             problems.append(f"clause {clause!r} is not a clause of the manifest gate")
     seen: dict[str, str] = {}
     sources: dict[str, set[str]] = {}
-    for clause, entries in CLAUSES.items():
+    for clause, entries in (*CLAUSES.items(), *REQUIREMENTS.items()):
         if not entries:
             problems.append(f"clause {clause!r} maps to no test")
         for path, name in entries:
@@ -298,13 +327,65 @@ def self_test() -> int:
             print(f"t16-sop-gate: {problem}", file=sys.stderr)
         return 1
     print(
-        f"t16-sop-gate: {len(CLAUSES)} clauses and {len(TESTS)} tests are mapped and bound"
+        f"t16-sop-gate: {len(CLAUSES)} clauses, {len(REQUIREMENTS)} requirements and "
+        f"{len(TESTS)} tests are mapped and bound"
     )
     return 0
 
 
+#: `--run` was asked to compile Rust on hardware the owner excluded (CON-08).
+LOCAL_COMPILE_REFUSED = 3
+
+
+def local_compile_refusal(environ=None) -> str | None:
+    """Why this host may not compile, or None on a GitHub-hosted Actions runner.
+
+    `RUNNER_ENVIRONMENT` is GitHub's own `github-hosted` / `self-hosted` marker: a self-hosted
+    runner is local hardware too, so `GITHUB_ACTIONS` alone is not enough.
+    """
+    environ = os.environ if environ is None else environ
+    if environ.get("GITHUB_ACTIONS") != "true":
+        return "this is not a GitHub Actions job"
+    if environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+        return f"the runner is {environ.get('RUNNER_ENVIRONMENT') or 'unidentified'}, not github-hosted"
+    return None
+
+
+def runner_provenance(environ=None) -> dict[str, str]:
+    """Which hosted run compiled and executed the tests; audit metadata, like `commit`."""
+    environ = os.environ if environ is None else environ
+    return {
+        "environment": environ.get("RUNNER_ENVIRONMENT", ""),
+        "repository": environ.get("GITHUB_REPOSITORY", ""),
+        "workflow": environ.get("GITHUB_WORKFLOW", ""),
+        "run_id": environ.get("GITHUB_RUN_ID", ""),
+        "run_attempt": environ.get("GITHUB_RUN_ATTEMPT", ""),
+    }
+
+
+def failure_report(stdout: str, stderr: str) -> str:
+    """What failed and why: cargo's `failures:` section, or the tail when it did not get there.
+
+    The test output is on stdout and the compiler's on stderr, so a shared tail showed only the
+    compiler lines and hid every panic message.
+    """
+    _, marker, failures = stdout.partition("\nfailures:\n")
+    if marker:
+        return (marker + failures).strip()[:20000]
+    return "\n".join((stdout + stderr).strip().splitlines()[-40:])
+
+
 def run(evidence_path: Path = EVIDENCE) -> int:
     """Run the named tests via cargo and write the content-bound evidence JSON."""
+    refusal = local_compile_refusal()
+    if refusal is not None:
+        print(
+            f"t16-sop-gate: --run refused: {refusal}; Rust is never compiled locally (CON-08). "
+            "Record the evidence with: gh workflow run gate-evidence.yml --ref <branch> "
+            "-f run_rust_gates=true -f run_walk_gate=false",
+            file=sys.stderr,
+        )
+        return LOCAL_COMPILE_REFUSED
     if self_test() != 0:
         return 1
     commands: list[list[str]] = []
@@ -356,14 +437,10 @@ def run(evidence_path: Path = EVIDENCE) -> int:
         }
         passed_by_target[target] = passed
         if completed.returncode != 0:
-            print("\n".join((completed.stdout + completed.stderr).strip().splitlines()[-20:]), file=sys.stderr)
+            print(failure_report(completed.stdout, completed.stderr), file=sys.stderr)
     passed_refs = [
         f"{path}::{name}"
-        for path, name in (
-            (entry_path, entry_name)
-            for entries in CLAUSES.values()
-            for entry_path, entry_name in entries
-        )
+        for path, name in ENTRIES
         if name in passed_by_target.get(Path(path).stem, set())
     ]
     output = "".join(outputs)
@@ -379,6 +456,7 @@ def run(evidence_path: Path = EVIDENCE) -> int:
         "test_files": test_file_digests(),
         "source_files": source_file_digests(),
         "output_digest": evidence_lib.output_digest(output),
+        "runner": runner_provenance(),
         "ran_at": datetime.now(timezone.utc).isoformat(),
     }
     evidence_lib.write_evidence(evidence_path, evidence)
