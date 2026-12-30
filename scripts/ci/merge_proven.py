@@ -2,8 +2,8 @@
 """merge_proven.py — is a merged SHA proven by a green merge-queue run at that exact SHA?
 
 Push-main gating (#2684): when the merge queue proved the merged tree, a push to `main` skips
-the gate jobs it already ran (`checks-fast`, `checks-lint`, `policy`, `secret-scan`, `no-private-refs`) and
-only builds/publishes. This helper is the fail-closed
+the gate jobs it already ran (`checks-fast`, `checks-lint`, `policy`, `secret-scan`,
+`no-private-refs`) and only builds/publishes. This helper is the fail-closed
 lookup behind `classify`'s `merge_proven` output: it prints `true` ONLY when every classic
 required context on `main` is green at `--sha` in the `merge_group` runs at that head SHA:
 
@@ -22,8 +22,8 @@ required context on `main` is green at `--sha` in the `merge_group` runs at that
     live in the `ci` run; the #2794 hole measured 2026-12-16).
 
 The live required set is the classic branch protection on `main` (eight contexts after
-conveyor#4578 drops design-pack, applied to protection with that merge; ruleset 27178695 contributes only the
-merge queue).
+conveyor#4578 drops design-pack, applied to protection with that merge; ruleset 27178695
+contributes only the merge queue).
 
 Anything absent, red, at another SHA, or unreadable prints `false`. Exit 0 for both answers;
 exit 2 only for an unreadable run (the caller treats that as false).

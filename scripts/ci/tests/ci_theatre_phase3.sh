@@ -206,6 +206,26 @@ if [ "$want" = all ] || [ "$want" = cut3.3 ]; then
   if [ ! -f archive/ci-theatre/.github/workflows/design-pack-publish.yml ]; then
     echo "FAIL: archive counterpart missing for design-pack-publish.yml" >&2; f=1
   fi
+  # The pack ref is public and served by the production pods: every scan of the pack must run in
+  # the publish step, after the last file is written and before the commit that is pushed.
+  if ! python3 -I - <<'PY'
+text = open(".github/workflows/publish-pack.yml", encoding="utf-8").read()
+order = [
+    "scripts/ci/control_snapshot.py --out",
+    "cp docs/design/data/rework.json docs/evidence/rework-register.json",
+    "node docs/design/scripts/check-data.cjs",
+    "node docs/design/scripts/check-docs.cjs",
+    "node docs/design/scripts/check-outputs.cjs",
+    "commit=$(bash scripts/ci/build-design-pack-ref.sh",
+    "if git push",
+]
+code = "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("#"))
+at = [code.find(item) for item in order]
+raise SystemExit(0 if -1 not in at and at == sorted(at) else 1)
+PY
+  then
+    echo "FAIL: publish-pack.yml does not scan the pack between its last write and the push" >&2; f=1
+  fi
   if [ ! -f archive/ci-theatre/scripts/ci/tests/design_pack_publish_guard.sh ]; then
     echo "FAIL: archive counterpart missing for design_pack_publish_guard.sh" >&2; f=1
   fi

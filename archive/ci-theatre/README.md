@@ -50,7 +50,7 @@ the 11 DATA/PRECHECK `check-*.cjs` checkers.
 
 ## Phase 3 — verify-key, design data gates and the gate-laden pack publisher (#4578)
 
-126 files. The `verify-key`, `design-precheck`, `design-pack-build`, `design-data` and `design-pack`
+125 files. The `verify-key`, `design-precheck`, `design-pack-build`, `design-data` and `design-pack`
 jobs and the 525-command DATA list left the PR and queue path. Archived here: harnesses whose only
 runner was that list or the `verify-key` job, and fixtures that assert the removed wiring.
 
@@ -93,7 +93,7 @@ runner was that list or the `verify-key` job, and fixtures that assert the remov
   `model_artefacts_processless_sop.sh`, `model_artefacts_spec_v2_uml.sh`,
   `model_artefacts_stale_process.sh`, `msp_plan_documents.sh`,
   `out_catalogue_edges.sh`, `p_series_refactor_reports.sh`, `package_c_review.sh`,
-  `phase_g_compliance_coverage.sh`, `plateau_profile_extension.sh`,
+  `phase_g_compliance_coverage.sh`,
   `preliminary_agent_roles.sh`, `principles_page_successor.sh`, `programme_surface_truth.sh`,
   `projectless_artefact_links.sh`, `r04_catalogue_adoption.sh`,
   `rework_live_inputs_evidence.sh`, `rework_owner_decisions_evidence.sh`,

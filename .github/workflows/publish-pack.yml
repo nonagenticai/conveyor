@@ -7,7 +7,8 @@
 # the PR pin all start from that ref (scripts/ci/fetch-design-pack.sh). Without a writer the served
 # pack, including the app's build-control reading (docs/design/docs/control.json), freezes. The
 # earlier publisher ran the 525-command data list first and stopped publishing whenever a document
-# check went red; this one builds the pack, runs the core invariants and publishes.
+# check went red; this one builds the pack, runs the core invariants and the leak and integrity
+# scans of what it is about to publish, and publishes.
 #
 # The database-derived half (data/ and its generated docs/ pages) comes from the owner's bundle:
 # docs/design/scripts/publish-data.sh --data-only writes it, the owner pushes it to
@@ -141,6 +142,18 @@ jobs:
             GH_TOKEN="${GITHUB_TOKEN}" GITHUB_REPOSITORY="${GITHUB_REPOSITORY}" \
               SOURCE_SHA="${GITHUB_SHA}" \
               python3 scripts/ci/control_snapshot.py --out docs/design/docs/control.json
+            # The bundle's data/ half carries the current rework register, but the evidence copy
+            # still comes from the previous live ref. docs/design/scripts/publish-data.sh copies
+            # the bundle's register into place, and check-data compares the two; do the same here.
+            if [ -f docs/design/data/rework.json ]; then
+              cp docs/design/data/rework.json docs/evidence/rework-register.json
+            fi
+            # This ref is public and the production pods serve it. Nothing is pushed until the
+            # snapshot, the pages and the output index pass their scans (emails, credential-shaped
+            # strings, private addresses, home paths, manifest hashes, missing pages).
+            node docs/design/scripts/check-data.cjs
+            node docs/design/scripts/check-docs.cjs
+            node docs/design/scripts/check-outputs.cjs
             commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack-live: from ${GITHUB_SHA}")
             # A force-update of this one ref is atomic: a reader sees the old pack or the new one,
             # and a failed generation above never reaches this step, so the previous ref stands.
