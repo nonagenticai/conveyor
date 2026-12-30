@@ -367,6 +367,9 @@ wanted = sys.argv[1]
 for number, scenario in enumerate((scenario_1, scenario_2, scenario_3, scenario_4), 1):
     if wanted in ("all", f"MCPGATE.{number}"):
         print(f"── MCPGATE.{number}")
+        before = failed
         scenario()
+        if failed == before:
+            print(f"ok: MCPGATE.{number}")
 print("mcp_gate: FAILED" if failed else "mcp_gate: all cases passed")
 sys.exit(1 if failed else 0)
