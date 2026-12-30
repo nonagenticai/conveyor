@@ -20,7 +20,7 @@ module or crate proves nothing. A run document's own `tests_passed` is not enoug
 
 `test_proof_problems` and `receipt_problems` are the strict offline readers of a pin and of a
 `wp-test-evidence/v1` receipt, for a check that rests on one named test. They read format, names and
-digests; a file written by hand can satisfy both. `evidence_review.py` compares a file with its run.
+digests; a file written by hand can satisfy both, so they do not show that the run is genuine.
 
 The offline run document is a JSON object:
 

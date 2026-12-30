@@ -22,9 +22,8 @@
 #   - that the code is unchanged since. Only the files that a pin lists are bound, and for a receipt
 #     only the test file. The `ok` line says how many files under crates/, apps/, migrations/ and
 #     seed/, and Cargo files, differ from the commit in the file.
-# The file is a reading aid. A reviewer compares it once with GitHub and HEAD:
-#   python3 -I scripts/ci/evidence_review.py <evidence file>
-# The proof authority is conveyor's own record of each commit on main (#4598, #4596), not this script.
+# The file is a reading aid, and an `ok` proves no scenario. A T0 scenario is proven only once conveyor's
+# own record of commits on main holds its pass; on 2026-12-30 that route was not on main (#4596, #4598).
 #
 # Usage: bash scripts/ci/tests/t0_model_contracts_proof.sh [<scenario-id> ...]   (default: all)
 #   Prints `ok: <id> ...` or `FAIL: <id> ...` for each scenario. Exits 0 when all pass, 1 when one
@@ -116,8 +115,8 @@ def consistent(name: str) -> str:
     )
     changed = len(run.stdout.splitlines()) if run.returncode == 0 else "an unknown number of"
     return (
-        f"did not run here: evidence file {name} is consistent; the run itself is checked by the reviewer "
-        f"and by conveyor; {changed} code files differ from its commit {commit[:12]}"
+        f"did not run here: the format, names and digests in evidence file {name} are consistent; this does "
+        f"not show that the run is genuine; {changed} code files differ from its commit {commit[:12]}"
     )
 
 

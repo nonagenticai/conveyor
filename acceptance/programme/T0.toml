@@ -140,8 +140,9 @@ command = "python3 -I scripts/check-t0-ad-gate.py --self-test"
 # scripts/ci/tests/t0_model_contracts_proof.sh, exits 0 only when the CI evidence pin below or a
 # named-test receipt is a consistent record of a pass of exactly that test; otherwise it exits 1 and
 # says so. It works offline: exit 0 shows the format, names and digests of that file, not that the
-# run exists on GitHub or that the code is unchanged since. A reviewer checks those once with
-# scripts/ci/evidence_review.py; the proof authority is conveyor's own record (#4598, #4596).
+# run exists on GitHub or that the code is unchanged since. So exit 0 proves no scenario. A T0
+# scenario is proven only once conveyor's own record of commits on main holds its pass; on 2026-12-30
+# that route was not on main (#4596, #4598).
 
 # G7 merge-SHA CI. The pin docs/evidence/rework/T0/ci-evidence.json was recorded for the dropped
 # svc ids; DI-2 is the only scenario below whose test it lists. This check accepts it, but the

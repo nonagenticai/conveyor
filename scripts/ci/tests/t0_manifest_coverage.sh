@@ -7,7 +7,7 @@
 # Today it is empty: T0-scope-coverage must fail on exactly the named gaps.
 #
 # @verify=T0M.1 — the T0 manifest declares exactly the 19 scenarios with their Rust test, live work package and command, exactly the expected check ids, a pin description that claims only the tests its filters name, no scope row for an item that is tested only in part, and every such item, DI-4 and the dropped ids by name under a fixed heading; the plan and the manifest carry exactly the 37 items this harness lists; the SF-1 description states no count and says that some actions have no declared status; every description and every open gap text is the pinned one in fixtures/t0_manifest_texts.json; every tampered copy is refused for its own reason
-# @verify=T0M.2 — a Rust scenario command exits 0 only when the CI evidence pin or a named-test receipt is a consistent record of a pass of exactly this test, on the test file git holds at the commit in the file, and its ok line says that the run itself is not checked; a test that is only defined, ignored, missing or changed since, an inconsistent pin and a receipt that is malformed or records anything but one pass are refused; an unknown id exits 2
+# @verify=T0M.2 — a Rust scenario command exits 0 only when the CI evidence pin or a named-test receipt is a consistent record of a pass of exactly this test, on the test file git holds at the commit in the file, and its ok line says that this does not show that the run is genuine; a test that is only defined, ignored, missing or changed since, an inconsistent pin and a receipt that is malformed or records anything but one pass are refused; an unknown id exits 2
 # @verify=T0M.3 — verify-project.py:check_scope_coverage fails for T0 on exactly the open gaps on a fixture record that carries them, passes on a fixture copy that maps them, and then fails naming the item or the scenario when a scope row or a run is removed
 # @verify=T0M.4 — these inconsistent evidence files are refused for every Rust scenario: a pin that lists every test and its current digest over output without their PASS lines, a pin or receipt with a wrong or missing commit or a changed test file, and a receipt of ignored, absent, self-skipped or failed tests or of another repository; a consistent pin and a consistent receipt on the same files are accepted, also when written by hand as here, so acceptance does not show that a run exists
 #
@@ -681,8 +681,8 @@ def scenario_t0m2() -> None:
             return subprocess.run(["bash", PROOF, sid], cwd=base, capture_output=True, text=True)
 
         for label, files, code, said in (
-            ("a recorded pass in the pin", {PIN: pin()}, tested_text, "evidence file ci-evidence.json is consistent; the run itself is checked by the reviewer and by conveyor; 0 code files differ"),
-            ("a recorded pass in the receipt", {RECEIPT: receipt()}, tested_text, "evidence file wp-test-evidence.json is consistent; the run itself is checked by the reviewer and by conveyor; 0 code files differ"),
+            ("a recorded pass in the pin", {PIN: pin()}, tested_text, "evidence file ci-evidence.json are consistent; this does not show that the run is genuine; 0 code files differ"),
+            ("a recorded pass in the receipt", {RECEIPT: receipt()}, tested_text, "evidence file wp-test-evidence.json are consistent; this does not show that the run is genuine; 0 code files differ"),
             ("a receipt before a code change", {RECEIPT: receipt()}, "// changed\n", "; 1 code files differ"),
         ):
             run = attempt(files, code=code)
