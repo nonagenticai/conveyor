@@ -61,6 +61,9 @@
 # @verify=ci-flow.service-image-push.4 merge_group skips service-image at job level
 # @verify=ci-followup.classify.2 — an owned diff emits the full eight-shard plan (no affected selection)
 # @verify=ci-followup.classify.3 — classify emits the full eight-shard defaults even when the diff metadata is unusable
+# @verify=MQLAT-RES.3 — the shard contract passes, the eight-leg matrix is unchanged, the per-shard
+#                        setup runs in parallel and the merge_group peak concurrency stays within the
+#                        Free org's 20-job cap (checks-build starts at classify; #4509)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -474,14 +477,16 @@ CASES = [
         "success",
         "failure",
     ),
+    # #4509: checks-build no longer waits on each cheap gate; it starts at classify's verdict,
+    # and the gates still skip `checks-shard` (cases above) and red `checks-merge`/`checks`.
     (
         "checks-build",
-        "a failed checks-early skips checks-build",
+        "a failed checks-early still selects checks-build (the shards gate on it)",
         False,
         "false",
         "false",
         "pull_request",
-        False,
+        True,
         "success",
         "success",
         "success",
@@ -1271,6 +1276,26 @@ def active(block: list[str]) -> str:
 
 
 build = job_block("checks-build")
+# #4509: the compile starts at classify's verdict, not after the cheap gates. Measured
+# 2026-12-29 on runs 52543024166 / 52549267396: policy 94–250 s + checks-early 45–50 s +
+# no-private-refs 42–67 s + design-precheck 75 s pushed checks-build start out by 94–257 s.
+build_needs = next(
+    (line.strip() for line in build if line.strip().startswith("needs:")), ""
+)
+if build_needs != "needs: [classify]":
+    fail(f"checks-build must need classify only (#4509), found {build_needs!r}")
+build_condition_text = next(
+    (line.strip() for line in build if line.strip().startswith("if:")), ""
+)
+for clause in (
+    "needs.policy.result",
+    "needs.no-private-refs.result",
+    "needs.design-precheck.result",
+    "needs.checks-early.result",
+    "needs.shard-plan.result",
+):
+    if clause in build_condition_text:
+        fail(f"checks-build condition still waits on {clause} (#4509)")
 shard = job_block("checks-shard")
 doc = job_block("checks-doc")
 merge = job_block("checks-merge")
@@ -1321,16 +1346,27 @@ for needle in (
     "--tests \"$RUNNER_TEMP/nextest-list.json\"",
     "--weights scripts/ci/shard_runtimes.json",
     "--of 8 --out shard-plan.json",
-    "--archive-file nextest-archive.tar.zst --message-format json",
+    # #4509: the shard list comes from the binaries just built in this job (a cargo
+    # fingerprint check), not from extracting the 1.47 GB archive a second time.
+    "nextest list --locked --workspace --profile ci",
+    "--message-format json > \"$RUNNER_TEMP/nextest-list.json\"",
     "name: shard-plan",
 ):
     if needle not in build_code:
         fail(f"checks-build lacks {needle!r}")
+if "nextest list \\\n            --archive-file" in build_code:
+    fail("checks-build still extracts the archive to list tests (#4509)")
 upload_start = next((i for i, line in enumerate(build) if "upload the nextest archive" in line), None)
 if upload_start is None:
     fail("checks-build has no archive upload step")
 upload_text = active(build[upload_start : upload_start + 12])
-for needle in ("name: nextest-archive", "path: nextest-archive.tar.zst", "retention-days: 1"):
+for needle in (
+    "name: nextest-archive",
+    "path: nextest-archive.tar.zst",
+    "retention-days: 1",
+    # #4509: the archive is already Zstandard-compressed; store it (no Zlib) for faster upload.
+    "compression-level: 0",
+):
     if needle not in upload_text:
         fail(f"archive upload step lacks {needle!r}")
 if build_code.count("name: nextest-archive") != 1:
@@ -1385,6 +1421,51 @@ if "nextest run" not in shard_code:
     fail("checks-shard does not run nextest against the archive")
 if 'matrix: ${{ fromJSON(needs.classify.outputs.shard_matrix) }}' not in shard_code:
     fail("checks-shard matrix is not from classify")
+
+# #4509: the per-shard fixed setup runs in the background/parallel instead of four serial
+# steps (media 17.6 s + Postgres/Redis 15.6 s + RustFS 11.2 s + archive download 39 s,
+# measured run 52543024166). The service setup script is written and launched in the start
+# step, overlaps the toolchain and downloads, and is awaited before `disk account (before
+# the suite)`; the old serial media/RustFS steps are gone. The matrix stays eight legs.
+if "start-shard-services.sh" not in shard_code or "nohup" not in shard_code:
+    fail("checks-shard does not launch the shard services setup in the background (#4509)")
+if "wait for shard services and media prerequisites" not in shard_code:
+    fail("checks-shard does not wait for the background services setup (#4509)")
+if "- name: install media test prerequisites" in shard_code:
+    fail("checks-shard still runs the media install as a serial step (#4509)")
+if "- name: start RustFS" in shard_code:
+    fail("checks-shard still runs RustFS as a separate serial step (#4509)")
+for needle in (
+    "apt-get install -y --no-install-recommends ffmpeg",
+    "RUSTFS_SSE_S3_MASTER_KEY",
+    "docker-pull-retry.sh \"$PG_IMAGE\" \"$REDIS_IMAGE\"",
+    "docker-pull-retry.sh \"$RUSTFS_IMAGE\"",
+    "docker run -d --rm --name ci-rustfs",
+):
+    if needle not in shard_code:
+        fail(f"checks-shard parallel setup lacks {needle!r} (#4509)")
+shard_step_names = [
+    line.strip()
+    for line in shard
+    if line.lstrip().startswith("- name:")
+]
+wait_at = next(
+    (i for i, name in enumerate(shard_step_names) if "wait for shard services" in name), None
+)
+run_at = next(
+    (i for i, name in enumerate(shard_step_names) if name.startswith("- name: nextest run")),
+    None,
+)
+if wait_at is None or run_at is None or wait_at > run_at:
+    fail("checks-shard does not await the shard services before the suite runs (#4509)")
+# A leg-count or setup change must stay within the Free org's 20 concurrent-job cap: the
+# eight archive legs are the only matrix; the setup changes add no job and no leg (measured
+# peak concurrent jobs in run 52543024166 = 10, run 52549267396 = 9; the 26-min shard-3 wait
+# in 52549267396 came from other org workflows filling the shared cap, not from this job).
+if matrix.get("shard") != [1, 2, 3, 4, 5, 6, 7, 8]:
+    fail("checks-shard leg count changed away from the eight-leg matrix (#4509)")
+if "matrix:" in shard_code and shard_code.count("  matrix:") > 1:
+    fail("checks-shard added a second matrix (#4509)")
 # shard8.2: no doctest step in checks-shard.
 if "--doc" in shard_code or "doctest" in shard_code.lower():
     fail("checks-shard still carries a doctest step")
@@ -1701,5 +1782,6 @@ if [ "$fail" -eq 0 ]; then
   echo "ok: ci-flow.early-format.5 checks names a failed checks-early and tolerates its legitimate skip"
   echo "ok: CI-LATENCY.5 doctests run in checks-doc with Postgres/Redis; checks-shard has no doctest step; checks-merge and checks require it"
   echo "ok: CI-LATENCY.1 docs-only merge_group skips shards and doctests with the valid docs-only marker while every required context reports"
+  echo "ok: MQLAT-RES.3 the shard contract passes, the eight-leg matrix is unchanged, the per-shard setup runs in parallel and the merge_group peak concurrency stays within the Free org's 20-job cap"
 fi
 echo "ci_shard_contract: passed"
