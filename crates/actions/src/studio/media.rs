@@ -17,6 +17,7 @@
 
 use std::collections::BTreeMap;
 
+use rust_decimal::Decimal;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -475,7 +476,8 @@ pub struct MediaGenerateOut {
     timeout_ms = 1_500_000,
     effect = "spend",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    captures_usage = true
 )]
 async fn studio_media_generate(
     tx: &mut PgConnection,
@@ -511,6 +513,15 @@ async fn studio_media_generate(
                 },
             )
             .await?;
+            ledger_generation_tx(
+                &mut *tx,
+                &ctx,
+                "image_gen",
+                "image",
+                Some(Decimal::ONE),
+                generated.duration_ms,
+            )
+            .await;
             let (width, height) = image_dimensions(generated.image_size);
             let studio = studio_meta(
                 "image_gen",
@@ -551,6 +562,7 @@ async fn studio_media_generate(
             }
             let prompt = require_prompt(input.prompt.as_deref())?;
             let params: VideoParams = parse_params(input.params, "video")?;
+            let started = std::time::Instant::now();
             let generated = generate_video(
                 &mut *tx,
                 ctx.clone(),
@@ -563,6 +575,15 @@ async fn studio_media_generate(
                 },
             )
             .await?;
+            ledger_generation_tx(
+                &mut *tx,
+                &ctx,
+                "video_gen",
+                "second",
+                params.duration_seconds.map(Decimal::from),
+                u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
+            )
+            .await;
             let studio = studio_meta(
                 "video_gen",
                 json!({
@@ -611,6 +632,7 @@ async fn studio_media_generate(
                     "must be between 0.5 and 2.0",
                 ));
             }
+            let characters = Decimal::from(text.chars().count() as u64);
             let generated = super::providers::generate_speech(
                 &mut *tx,
                 &ctx,
@@ -624,6 +646,15 @@ async fn studio_media_generate(
                 },
             )
             .await?;
+            ledger_generation_tx(
+                &mut *tx,
+                &ctx,
+                "tts",
+                "character",
+                Some(characters),
+                generated.duration_ms,
+            )
+            .await;
             let studio = studio_meta("tts", json!({"duration_ms": generated.duration_ms}));
             let (created, _version) = create_from_bytes(
                 &mut *tx,
@@ -655,6 +686,50 @@ async fn studio_media_generate(
         document_id: document_id.to_string(),
         job_id: None,
     }))
+}
+
+/// Write the generation's `inference_call` row (RQ-08).
+///
+/// The engine captures a row only for the external calls it makes itself; this handler calls the
+/// model host through [`super::providers`], so it writes the same row the engine would. Like the
+/// engine's capture it never fails a call that already succeeded.
+async fn ledger_generation_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    surface: &str,
+    unit: &str,
+    units: Option<Decimal>,
+    latency_ms: u64,
+) {
+    let Some(usage) = ctx.usage.as_ref() else {
+        return;
+    };
+    let call = store::inference::NewInferenceCall {
+        action_invocation_id: None,
+        trace_id: None,
+        correlation_id: usage.correlation_id.as_deref(),
+        caller_kind: usage.caller_kind.as_str(),
+        run_id: usage.run_id,
+        run_step_id: usage.run_step_id,
+        conversation_turn_id: usage.conversation_turn_id,
+        eval_run_id: usage.eval_run_id,
+        prompt_ref: usage.prompt_ref.as_deref(),
+        prompt_version: usage.prompt_version.as_deref(),
+        prompt_sha256: usage.prompt_sha256.as_deref(),
+        call_role: usage.call_role.as_deref(),
+        model: surface,
+        served_model: None,
+        usage: None,
+        cache_status: "unknown",
+        usage_unit: Some(unit),
+        usage_units: units,
+        latency_ms: i32::try_from(latency_ms).unwrap_or(i32::MAX),
+        outcome: "ok",
+    };
+    let captured = store::inference::capture_and_maybe_audit_tx(&mut *tx, ctx.tenant, &call).await;
+    if !captured.recorded {
+        tracing::warn!(error = ?captured.error, surface, "studio.media_generate: ledger capture failed");
+    }
 }
 
 /// The largest title the bin stores.
