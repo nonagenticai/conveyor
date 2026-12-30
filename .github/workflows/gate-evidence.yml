@@ -28,6 +28,11 @@ on:
         type: boolean
         required: false
         default: true
+      wp_tests:
+        description: "Run only these tests of a work package: <package>/<lib or test target>/<test path>, space separated"
+        type: string
+        required: false
+        default: ""
 
 concurrency:
   group: gate-evidence-${{ github.ref }}
@@ -152,6 +157,116 @@ jobs:
             if [ "$rc" -ne 0 ]; then status=1; fi
           done
           exit "$status"
+
+  # A work package's own tests, executed at the dispatched ref and recorded by name. preflight.yml
+  # runs no test, so this is the run a `wp/**` branch cites before its project PR opens.
+  work-package-tests:
+    if: ${{ !github.event.repository.private && github.event_name == 'workflow_dispatch' && inputs.wp_tests != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+      CARGO_BUILD_JOBS: "4"
+      TEST_DATABASE_URL: postgres://postgres:postgres@127.0.0.1:5432/postgres
+      REDIS_URL: redis://127.0.0.1:6379/
+      TEST_REDIS_PRIVATE_URL: redis://127.0.0.1:6380/
+      # Public images, named once (the same pattern as ci-public.yml's checks-shard).
+      PG_IMAGE: mirror.gcr.io/library/postgres:19
+      REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Rust toolchain follows rust-toolchain.toml
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: checks
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          env-vars: |
+            CARGO_PROFILE_DEV_DEBUG
+            CARGO_PROFILE_TEST_DEBUG
+
+      - name: start Postgres 19 and Redis (the real-Postgres tests)
+        run: |
+          set -euo pipefail
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
+          docker run -d --rm --name ci-pg \
+            -e POSTGRES_PASSWORD=postgres \
+            --shm-size=1g \
+            -p 127.0.0.1:5432:5432 \
+            "$PG_IMAGE" -c fsync=off -c max_connections=300
+          docker run -d --name ci-redis \
+            --tmpfs /data -p 127.0.0.1:6379:6379 \
+            "$REDIS_IMAGE"
+          docker run -d --name ci-redis-private \
+            --tmpfs /data -p 127.0.0.1:6380:6379 \
+            "$REDIS_IMAGE"
+          for _ in $(seq 1 60); do
+            docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres
+          for _ in $(seq 1 60); do
+            docker exec ci-redis redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-redis redis-cli ping
+          for _ in $(seq 1 60); do
+            docker exec ci-redis-private redis-cli ping >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec ci-redis-private redis-cli ping
+
+      - name: the test-name parser refuses what it cannot run
+        run: python3 -I scripts/ci/wp_test_evidence.py --self-test
+
+      - name: run the named tests
+        env:
+          WP_TESTS: ${{ inputs.wp_tests }}
+        run: python3 -I scripts/ci/wp_test_evidence.py --tests "$WP_TESTS" --out "$RUNNER_TEMP/wp-test-evidence.json"
+
+      # The same tests over the source of the baseline: the new ones must fail there. The step
+      # records what each did; it is green whatever they report, the receipt is the evidence.
+      - name: run the new tests over the baseline source
+        if: always()
+        run: |
+          set -euo pipefail
+          git fetch --depth 1 origin 20484e5425f6cc4e7d19584f985b81fb679ac072
+          git restore --source FETCH_HEAD -- crates/store/src crates/actions/src
+          set +e
+          python3 -I scripts/ci/wp_test_evidence.py --out "$RUNNER_TEMP/baseline-evidence.json" --tests "
+            conveyor-actions/integration/internal_agent_runtime::a_run_without_a_capability_starts
+            conveyor-actions/integration/internal_agent_runtime::a_bound_executor_works_on_a_published_capability
+            conveyor-actions/integration/process_step_agents::step_agents_belong_to_published_capabilities
+            conveyor-actions/integration/named_verbs_u2::new_work_follows_the_new_publication
+            conveyor-actions/integration/named_verbs_u2::a_publication_names_its_approval
+            conveyor-actions/integration/named_verbs_u2::an_approval_names_the_version_it_covers
+            conveyor-store/integration/capability::a_run_starts_on_a_published_capability
+            conveyor-store/integration/capability::the_patterns_stay_fixed_during_a_run
+            conveyor-store/integration/capability::a_repeated_seed_keeps_the_tenants_text"
+          echo "baseline exit=$?"
+          exit 0
+
+      - name: upload the receipt
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wp-test-evidence
+          path: |
+            ${{ runner.temp }}/wp-test-evidence.json
+            ${{ runner.temp }}/baseline-evidence.json
+          if-no-files-found: warn
 
   gate-evidence-walk:
     if: ${{ !github.event.repository.private && ((github.event_name == 'workflow_dispatch' && inputs.run_walk_gate) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gate-evidence]'))) }}
