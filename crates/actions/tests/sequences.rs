@@ -107,7 +107,7 @@ async fn capture_lead(
     .await
     .unwrap_or_else(|error| panic!("lead.capture refused: {} — {}", error.code, error.detail));
     assert_eq!(outcome.status, 201, "{}", outcome.body);
-    uuid_of(output(&outcome), "card_id")
+    crate::lead_capture::lead_card(pg, &outcome.body).await
 }
 
 async fn create_sequence(

@@ -4,8 +4,12 @@
 //! `lead.capture` holds an enquiry over a soft limit instead of refusing it. A held enquiry is a
 //! `lead_held_enquiry` row, never a card: everything downstream starts from a card or its event,
 //! so nothing can run for it. `lead.held_list` shows the undecided ones and `lead.held_decide`
-//! lets a person release them (they become leads) or dismiss them (address and content are
-//! erased). Undecided enquiries are never deleted automatically.
+//! releases them (they become leads) or dismisses them (address and content are erased).
+//! Undecided enquiries are never deleted automatically.
+//!
+//! A held message is a stranger's text. Machine channels and unattended runs can neither read nor
+//! decide held enquiries, and a copilot can only propose a decision for a person to approve, so
+//! an instruction inside a message cannot release or erase anything.
 //!
 //! The soft limits are tenant settings (`tenant.settings -> lead_intake`). The held ceilings are
 //! constants: they protect the database, not a tenant's workload.
@@ -23,9 +27,8 @@ use uuid::Uuid;
 
 use crate::board::{invalid, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
-use crate::lead::{Enquiry, EnquiryContent, lock_intake, record_enquiry};
+use crate::lead::{Enquiry, EnquiryContent, lock_intake, lock_intake_shared, record_enquiry};
 use crate::spec::HandlerOutput;
-use crate::views::PageIn;
 
 /// The `tenant.settings` key that holds the soft limits.
 pub const LEAD_INTAKE_SETTINGS_KEY: &str = "lead_intake";
@@ -83,6 +86,49 @@ pub fn parse_intake_limits(tenant_settings: &Value) -> IntakeLimits {
     }
 }
 
+/// Check `lead_intake` before `tenants.update_settings` stores it, so a mistake is reported to the
+/// person who made it. Reading still falls back to the defaults for rows stored earlier.
+pub fn validate_intake_settings(tenant_settings: &Value) -> Result<(), ActionError> {
+    let Some(config) = tenant_settings.get(LEAD_INTAKE_SETTINGS_KEY) else {
+        return Ok(());
+    };
+    let Some(config) = config.as_object() else {
+        return Err(invalid(
+            "settings.lead_intake",
+            "invalid_type",
+            "must be a JSON object",
+        ));
+    };
+    for (key, value) in config {
+        let field = format!("settings.lead_intake.{key}");
+        if !["per_address_daily", "per_source_daily", "per_tenant_daily"].contains(&key.as_str()) {
+            return Err(invalid(&field, "unknown_field", "is not an intake limit"));
+        }
+        if !value
+            .as_i64()
+            .is_some_and(|limit| (1..=MAX_DAILY_LIMIT).contains(&limit))
+        {
+            return Err(invalid(
+                &field,
+                "invalid_value",
+                format!("must be a whole number from 1 to {MAX_DAILY_LIMIT}"),
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn require_person(ctx: &HandlerCtx) -> Result<(), ActionError> {
+    if ctx.actor_kind == "user" {
+        return Ok(());
+    }
+    Err(ActionError::new(
+        403,
+        "person_required",
+        "held enquiries are read and decided by a person",
+    ))
+}
+
 pub(crate) async fn intake_limits_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -133,13 +179,6 @@ pub(crate) async fn limit_reached_tx(
     })
 }
 
-/// A stored held enquiry: its id, when it was received, and whether it was already held.
-pub(crate) struct Held {
-    pub id: Uuid,
-    pub created_at: DateTime<Utc>,
-    pub already_held: bool,
-}
-
 /// Find an undecided held enquiry with identical content.
 pub(crate) async fn find_identical_held_tx(
     tx: &mut PgConnection,
@@ -147,9 +186,9 @@ pub(crate) async fn find_identical_held_tx(
     enquiry: &Enquiry,
     content_sha256: &str,
     action: &str,
-) -> Result<Option<Held>, ActionError> {
-    let row: Option<(Uuid, DateTime<Utc>)> = sqlx::query_as(
-        "SELECT id, created_at
+) -> Result<Option<Uuid>, ActionError> {
+    sqlx::query_scalar(
+        "SELECT id
            FROM lead_held_enquiry
           WHERE tenant_id = $1 AND source = $2 AND status = 'held' AND content_sha256 = $3
           ORDER BY id
@@ -160,12 +199,7 @@ pub(crate) async fn find_identical_held_tx(
     .bind(content_sha256)
     .fetch_optional(&mut *tx)
     .await
-    .map_err(|error| store_error(error, action))?;
-    Ok(row.map(|(id, created_at)| Held {
-        id,
-        created_at,
-        already_held: true,
-    }))
+    .map_err(|error| store_error(error, action))
 }
 
 /// Hold one enquiry for review, or refuse it at the ceiling. The caller holds the intake lock.
@@ -179,7 +213,7 @@ pub(crate) async fn hold_enquiry_tx(
     content_sha256: &str,
     reason: &str,
     action: &str,
-) -> Result<Held, ActionError> {
+) -> Result<Uuid, ActionError> {
     let (source, total): (i64, i64) = sqlx::query_as(
         "SELECT count(*) FILTER (WHERE source = $2), count(*)
            FROM lead_held_enquiry
@@ -204,11 +238,11 @@ pub(crate) async fn hold_enquiry_tx(
         ));
     }
     let content = serde_json::to_value(&enquiry.content).map_err(|_| ActionError::internal())?;
-    let (id, created_at): (Uuid, DateTime<Utc>) = sqlx::query_as(
+    sqlx::query_scalar(
         "INSERT INTO lead_held_enquiry
              (tenant_id, source, reason, address, content, content_sha256)
          VALUES ($1, $2, $3, $4, $5, $6)
-         RETURNING id, created_at",
+         RETURNING id",
     )
     .bind(tenant.as_uuid())
     .bind(&enquiry.source)
@@ -218,12 +252,32 @@ pub(crate) async fn hold_enquiry_tx(
     .bind(content_sha256)
     .fetch_one(&mut *tx)
     .await
-    .map_err(|error| store_error(error, action))?;
-    Ok(Held {
-        id,
-        created_at,
-        already_held: false,
-    })
+    .map_err(|error| store_error(error, action))
+}
+
+/// The order of the held list.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum HeldOrder {
+    /// The longest waiting first.
+    #[default]
+    Oldest,
+    /// The latest first, to reach real enquiries behind a flood.
+    Newest,
+}
+
+/// `lead.held_list` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct HeldListIn {
+    /// The cursor from the previous page of the same order; absent for the first page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<String>,
+    /// Page size, default 50, max 200.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u32>,
+    /// `oldest` or `newest` first; default `oldest`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub order: Option<HeldOrder>,
 }
 
 /// One undecided held enquiry.
@@ -248,7 +302,7 @@ pub struct HeldEnquiryOut {
 /// `lead.held_list` output.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct HeldEnquiriesOut {
-    /// The undecided enquiries, oldest first.
+    /// The undecided enquiries, in the order asked for.
     pub items: Vec<HeldEnquiryOut>,
     /// The cursor for the next page, if there is one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -261,7 +315,7 @@ pub struct HeldEnquiriesOut {
     pub limits: IntakeLimits,
 }
 
-/// List the enquiries held for review, oldest first.
+/// List the enquiries held for review. Only a person may read them.
 #[crate::action(
     name = "lead.held_list",
     version = 1,
@@ -276,9 +330,11 @@ pub struct HeldEnquiriesOut {
 async fn lead_held_list(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
-    input: PageIn,
+    input: HeldListIn,
 ) -> Result<HandlerOutput<HeldEnquiriesOut>, ActionError> {
     let action = "lead.held_list";
+    require_person(&ctx)?;
+    lock_intake_shared(&mut *tx, ctx.tenant, action).await?;
     let limit = store::actions::clamp_limit(input.limit);
     let after = match input.cursor.as_deref() {
         None => None,
@@ -293,13 +349,15 @@ async fn lead_held_list(
     let mut rows: Vec<(Uuid, String, String, Value, String, DateTime<Utc>)> = sqlx::query_as(
         "SELECT id, address, source, content, reason, created_at
            FROM lead_held_enquiry
-          WHERE tenant_id = $1 AND status = 'held' AND ($2::uuid IS NULL OR id > $2)
-          ORDER BY id
+          WHERE tenant_id = $1 AND status = 'held'
+            AND ($2::uuid IS NULL OR CASE WHEN $4 THEN id < $2 ELSE id > $2 END)
+          ORDER BY CASE WHEN $4 THEN id END DESC, id
           LIMIT $3",
     )
     .bind(ctx.tenant.as_uuid())
     .bind(after)
     .bind(limit + 1)
+    .bind(input.order.unwrap_or_default() == HeldOrder::Newest)
     .fetch_all(&mut *tx)
     .await
     .map_err(|error| store_error(error, action))?;
@@ -363,8 +421,10 @@ pub struct HeldDecideIn {
 pub struct HeldDecidedOut {
     /// The held enquiry id.
     pub id: Uuid,
-    /// `released` or `dismissed`.
+    /// What the enquiry is now: `released` or `dismissed`.
     pub status: String,
+    /// `true` when it was decided before this call; this call then changed nothing for it.
+    pub already_decided: bool,
     /// The lead card a released enquiry is on.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub card_id: Option<Uuid>,
@@ -373,11 +433,14 @@ pub struct HeldDecidedOut {
 /// `lead.held_decide` output.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct HeldDecideOut {
-    /// The decided enquiries. Repeating the same decision returns the first result.
+    /// One result per enquiry. An enquiry that was already decided keeps its first decision.
     pub items: Vec<HeldDecidedOut>,
 }
 
 /// Release held enquiries as leads, or dismiss them. Only a person may decide.
+///
+/// `proposal_required`: in a copilot chat the actor is the person who is chatting, while the
+/// decision may come from a held message the model just read. The person must see it first.
 #[crate::action(
     name = "lead.held_decide",
     version = 1,
@@ -387,7 +450,8 @@ pub struct HeldDecideOut {
     timeout_ms = 30000,
     effect = "write",
     confirm = "none",
-    tenancy = "tenant"
+    tenancy = "tenant",
+    proposal_required = true
 )]
 async fn lead_held_decide(
     tx: &mut PgConnection,
@@ -395,13 +459,7 @@ async fn lead_held_decide(
     input: HeldDecideIn,
 ) -> Result<HandlerOutput<HeldDecideOut>, ActionError> {
     let action = "lead.held_decide";
-    if ctx.actor_kind != "user" {
-        return Err(ActionError::new(
-            403,
-            "person_required",
-            "only a person may release or dismiss a held enquiry",
-        ));
-    }
+    require_person(&ctx)?;
     // Ordered and unique, so an enquiry named twice is decided once and older ones come first.
     let ids: BTreeSet<Uuid> = input.ids.iter().copied().collect();
     if ids.is_empty() || ids.len() > MAX_DECISION_IDS {
@@ -425,11 +483,12 @@ async fn lead_held_decide(
             address: Option<String>,
             source: String,
             content: Option<Value>,
+            content_sha256: Option<String>,
             card_id: Option<Uuid>,
             created_at: DateTime<Utc>,
         }
         let row: Row = sqlx::query_as(
-            "SELECT status, address, source, content, card_id, created_at
+            "SELECT status, address, source, content, content_sha256, card_id, created_at
                FROM lead_held_enquiry
               WHERE tenant_id = $1 AND id = $2",
         )
@@ -439,25 +498,21 @@ async fn lead_held_decide(
         .await
         .map_err(|error| store_error(error, action))?
         .ok_or_else(|| ActionError::resource_not_found("such held enquiry"))?;
-        if row.status == wanted {
+        if row.status != "held" {
             items.push(HeldDecidedOut {
                 id,
                 status: row.status,
+                already_decided: true,
                 card_id: row.card_id,
             });
             continue;
         }
-        if row.status != "held" {
-            return Err(ActionError::new(
-                409,
-                "enquiry_already_decided",
-                format!("held enquiry {id} was already {}", row.status),
-            ));
-        }
         let card_id = match input.decision {
             HeldDecision::Dismiss => None,
             HeldDecision::Release => {
-                let (Some(address), Some(content)) = (row.address, row.content) else {
+                let (Some(address), Some(content), Some(content_sha256)) =
+                    (row.address, row.content, row.content_sha256)
+                else {
                     return Err(ActionError::internal());
                 };
                 let content: EnquiryContent =
@@ -467,9 +522,10 @@ async fn lead_held_decide(
                     source: row.source,
                     content,
                 };
+                let released = Some((id, row.created_at));
                 let recorded =
-                    record_enquiry(&mut *tx, &ctx, enquiry, Some((id, row.created_at))).await?;
-                Some(recorded.card.card.id)
+                    record_enquiry(&mut *tx, &ctx, &enquiry, &content_sha256, released).await?;
+                Some(recorded.card_id)
             }
         };
         sqlx::query(
@@ -489,8 +545,16 @@ async fn lead_held_decide(
         items.push(HeldDecidedOut {
             id,
             status: wanted.to_owned(),
+            already_decided: false,
             card_id,
         });
     }
+    // A list read with an idempotency key (the copilot always sends one) is stored for replay with
+    // the addresses and messages in it. The lock makes every such copy visible here.
+    sqlx::query("DELETE FROM idempotency_key WHERE tenant_id = $1 AND scope = 'lead.held_list'")
+        .bind(ctx.tenant.as_uuid())
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| store_error(error, action))?;
     Ok(HandlerOutput::ok(HeldDecideOut { items }))
 }

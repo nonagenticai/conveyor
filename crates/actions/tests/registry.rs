@@ -2444,6 +2444,9 @@ fn no_eval_signoff_or_answer_key_action_is_machine_reachable() {
         "departments.create",
         "webhooks.create",
         "boards.set_member",
+        // #4595: a stranger's unreviewed text, and the decision about it.
+        "lead.held_list",
+        "lead.held_decide",
         "secrets.get",
         "tenants.update_settings",
         "schedules.upsert",

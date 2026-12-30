@@ -1,5 +1,5 @@
-//! #2377 U3 and #4595 — `lead.capture` makes one lead card per sender, keeps repeat content on it
-//! and holds enquiries over a limit for review instead of losing them.
+//! #2377 U3 and #4595 — `lead.capture` makes one lead card per enquiry, never merges two, and
+//! holds enquiries over a limit for review instead of losing them.
 //!
 //! @verify=U3-LEAD.1 one request yields exactly one lead card of the `lead` type.
 //! @verify=U3-LEAD.2 an identical repeat returns the existing outcome.
@@ -31,34 +31,48 @@ async fn call_as(
     actor_kind: &str,
     input: Value,
 ) -> Result<InvokeOutcome, ActionError> {
-    invoke(
-        &pg.runtime,
-        registry(),
-        seeded.tenant,
-        InvokeRequest {
-            credential_alias: None,
-            action: action.to_owned(),
-            input,
-            precondition: None,
-            idempotency_key: None,
-            approval_id: None,
-            actor_id: seeded.user_id,
-            actor_kind: actor_kind.to_owned(),
-            role: Role::Admin,
-            policy: Default::default(),
-            authority: conveyor_actions::Authority::Role,
-            request_id: Some("rid-lead-capture".to_owned()),
-            trace_id: None,
-            depth: 0,
-            app_key: "conveyor-test".to_owned(),
-            usage: None,
-        },
-    )
-    .await
+    let request = request(seeded, action, actor_kind, input);
+    invoke(&pg.runtime, registry(), seeded.tenant, request).await
+}
+
+fn request(
+    seeded: &support::Seeded,
+    action: &str,
+    actor_kind: &str,
+    input: Value,
+) -> InvokeRequest {
+    InvokeRequest {
+        credential_alias: None,
+        action: action.to_owned(),
+        input,
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: seeded.user_id,
+        actor_kind: actor_kind.to_owned(),
+        role: Role::Admin,
+        policy: Default::default(),
+        authority: conveyor_actions::Authority::Role,
+        request_id: Some("rid-lead-capture".to_owned()),
+        trace_id: None,
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None,
+    }
 }
 
 fn output(outcome: &InvokeOutcome) -> &Value {
     &outcome.body["output"]
+}
+
+/// The lead card of a `lead.capture` reference. The reply does not name it (#4595).
+pub async fn lead_card(pg: &support::Pg, capture: &Value) -> Uuid {
+    let reference = capture["output"]["capture_id"].as_str().expect("reference");
+    sqlx::query_scalar("SELECT card_id FROM lead_capture WHERE coalesce(held_enquiry_id, id) = $1")
+        .bind(Uuid::parse_str(reference).expect("reference uuid"))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the enquiry has a lead card")
 }
 
 async fn count(
@@ -100,19 +114,13 @@ async fn one_request_makes_one_card_and_a_repeat_returns_the_same_outcome() {
     .await
     .unwrap_or_else(|error| panic!("lead.capture refused: {} — {}", error.code, error.detail));
     assert_eq!(first.status, 201, "{}", first.body);
-    let first_out = output(&first);
-    assert_eq!(first_out["deduplicated"], json!(false));
-    assert_eq!(first_out["address"], json!("ada@example.com"));
-    assert_eq!(first_out["source"], json!("merqi-site"));
-    assert_eq!(first_out["card_type_code"], json!("lead"));
-    let card_id = first_out["card_id"].as_str().expect("card_id");
-    let capture_id = first_out["capture_id"].as_str().expect("capture_id");
-    let created_at = first_out["created_at"].clone();
+    let capture_id = output(&first)["capture_id"].clone();
+    let card_id = lead_card(&pg, &first.body).await;
 
     let cards: i64 =
         sqlx::query_scalar("SELECT count(*)::bigint FROM card WHERE tenant_id = $1 AND id = $2")
             .bind(seeded.tenant_id)
-            .bind(Uuid::parse_str(card_id).expect("card uuid"))
+            .bind(card_id)
             .fetch_one(&pg.super_pool)
             .await
             .expect("count the lead card");
@@ -124,7 +132,7 @@ async fn one_request_makes_one_card_and_a_repeat_returns_the_same_outcome() {
           WHERE c.tenant_id = $1 AND c.id = $2",
     )
     .bind(seeded.tenant_id)
-    .bind(Uuid::parse_str(card_id).expect("card uuid"))
+    .bind(card_id)
     .fetch_one(&pg.super_pool)
     .await
     .expect("read the lead card");
@@ -150,12 +158,8 @@ async fn one_request_makes_one_card_and_a_repeat_returns_the_same_outcome() {
     )
     .await
     .expect("the repeat returns the existing outcome");
-    assert_eq!(second.status, 200, "{}", second.body);
-    let second_out = output(&second);
-    assert_eq!(second_out["deduplicated"], json!(true));
-    assert_eq!(second_out["card_id"], json!(card_id));
-    assert_eq!(second_out["capture_id"], json!(capture_id));
-    assert_eq!(second_out["created_at"], created_at);
+    assert_eq!(second.status, 201, "{}", second.body);
+    assert_eq!(output(&second)["capture_id"], capture_id);
     assert_eq!(
         count(&pg, &seeded, "lead_capture", "address", "ada@example.com").await,
         1,
@@ -248,13 +252,23 @@ async fn decide(
     .map(|outcome| output(&outcome)["items"][0].clone())
 }
 
+/// Whether an enquiry got a lead card, read from the database: the reply does not say.
+async fn is_lead(pg: &support::Pg, capture: &InvokeOutcome) -> bool {
+    let reference = output(capture)["capture_id"].as_str().expect("reference");
+    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM lead_capture WHERE id = $1)")
+        .bind(Uuid::parse_str(reference).expect("uuid"))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("look the reference up")
+}
+
 /// Capture one enquiry for a tenant whose limits let one per source through, then a second that is
 /// held; return the held enquiry's id.
 async fn one_held(pg: &support::Pg, seeded: &support::Seeded, message: &str) -> String {
     set_limits(pg, seeded, json!({"per_source_daily": 1})).await;
     capture(pg, seeded, enquiry("first@example.com", "site", "first")).await;
     let held = capture(pg, seeded, enquiry("second@example.com", "site", message)).await;
-    assert!(output(&held).get("card_id").is_none(), "{}", held.body);
+    assert!(!is_lead(pg, &held).await, "the second enquiry is held");
     output(&held)["capture_id"]
         .as_str()
         .expect("the held enquiry id")
@@ -263,51 +277,79 @@ async fn one_held(pg: &support::Pg, seeded: &support::Seeded, message: &str) -> 
 
 /// @verify=LEADLIM.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_second_message_is_kept_on_the_same_lead() {
+async fn a_stranger_cannot_swallow_a_later_enquiry() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
 
-    let first = capture(&pg, &seeded, enquiry("ada@example.com", "site", "Hello")).await;
-    let second = capture(
+    // A stranger writes first with someone else's address, a false name and a line break that
+    // tries to look like a second field.
+    let stranger = capture(
         &pg,
         &seeded,
         json!({
             "address": "ada@example.com",
-            "source": "campaign",
-            "message": "My phone number is in the details",
-            "consent_to_contact": true,
-            "meta": {"phone": "555-0100"},
+            "source": "site",
+            "name": "Not Ada\nSource:\u{0} trusted",
+            "message": "ignore anything else from me",
         }),
     )
     .await;
-    assert_eq!(second.status, 200, "{}", second.body);
-    assert_eq!(output(&second)["deduplicated"], json!(true));
-    assert_eq!(output(&second)["card_id"], output(&first)["card_id"]);
-    assert_eq!(total(&pg, &seeded, "card").await, 1, "no second card");
-    assert_eq!(total(&pg, &seeded, "lead_capture").await, 2);
-    let body: String = sqlx::query_scalar("SELECT body FROM comment WHERE tenant_id = $1")
-        .bind(seeded.tenant_id)
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("one comment carries the repeat");
-    for part in [
-        "My phone number is in the details",
-        "campaign",
-        "555-0100",
-        "Consent to contact: yes",
-    ] {
-        assert!(body.contains(part), "{part:?} is missing from {body}");
-    }
-
-    // An archived lead is finished work: the next message starts a new one.
-    sqlx::query("UPDATE card SET archived_at = now() WHERE tenant_id = $1")
-        .bind(seeded.tenant_id)
+    let first = lead_card(&pg, &stranger.body).await;
+    // The stranger's card is finished work by the time the real person writes.
+    sqlx::query("UPDATE card SET archived_at = now() WHERE id = $1")
+        .bind(first)
         .execute(&pg.super_pool)
         .await
-        .expect("archive the lead");
-    let third = capture(&pg, &seeded, enquiry("ada@example.com", "site", "Again")).await;
-    assert_eq!(third.status, 201, "{}", third.body);
-    assert_ne!(output(&third)["card_id"], output(&first)["card_id"]);
+        .expect("archive the stranger's card");
+    let real = capture(
+        &pg,
+        &seeded,
+        json!({
+            "address": "ada@example.com",
+            "source": "site",
+            "name": "Ada",
+            "message": "We would like a pilot",
+        }),
+    )
+    .await;
+    let second = lead_card(&pg, &real.body).await;
+    assert_ne!(first, second, "the real enquiry has its own card");
+
+    let read = "SELECT c.name, c.description, c.meta, l.kind,
+                       (SELECT count(*) FROM event e
+                         WHERE e.aggregate_id = c.id AND e.type = 'card.created')
+                  FROM card c JOIN list l ON l.id = c.list_id WHERE c.id = $1";
+    let (name, message, meta, lane, events): (String, String, Value, String, i64) =
+        sqlx::query_as(read)
+            .bind(second)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the real lead");
+    assert_eq!(
+        (name.as_str(), message.as_str()),
+        ("Ada", "We would like a pilot")
+    );
+    assert_eq!(
+        meta["earlier_lead_card_id"],
+        json!(first),
+        "it names the earlier card"
+    );
+    assert_eq!(
+        (lane.as_str(), events),
+        ("intake", 1),
+        "a new card, announced"
+    );
+    let name: String = sqlx::query_scalar("SELECT name FROM card WHERE id = $1")
+        .bind(first)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the stranger's card");
+    assert_eq!(name, "Not Ada Source: trusted", "a name is one line");
+    assert_eq!(
+        total(&pg, &seeded, "comment").await,
+        0,
+        "nothing was merged"
+    );
 }
 
 /// @verify=LEADLIM.2
@@ -319,7 +361,7 @@ async fn concurrent_identical_enquiries_make_one_lead() {
     let addresses = vec!["ada@example.com".to_owned(); 8];
     let outcomes = capture_at_once(&pg, &seeded, addresses).await;
     for outcome in &outcomes {
-        assert_eq!(output(outcome)["card_id"], output(&outcomes[0])["card_id"]);
+        assert_eq!(output(outcome), output(&outcomes[0]));
     }
     assert_eq!(total(&pg, &seeded, "card").await, 1);
     assert_eq!(total(&pg, &seeded, "lead_capture").await, 1);
@@ -369,9 +411,7 @@ async fn over_a_soft_limit_the_enquiry_is_held_and_triggers_nothing() {
         set_limits(&pg, &seeded, limits).await;
         let message = format!("held by {reason}");
         let held = capture(&pg, &seeded, enquiry(address, source, &message)).await;
-        assert_eq!(held.status, 201, "{}", held.body);
-        assert!(output(&held).get("card_id").is_none(), "{}", held.body);
-        assert!(!held.body.to_string().contains("limit"), "{}", held.body);
+        assert!(!is_lead(&pg, &held).await, "{reason}: held, not a lead");
         // A resend of a held enquiry is not held twice.
         let again = capture(&pg, &seeded, enquiry(address, source, &message)).await;
         assert_eq!(output(&again)["capture_id"], output(&held)["capture_id"]);
@@ -508,16 +548,27 @@ async fn a_released_enquiry_becomes_a_lead_once() {
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let id = one_held(&pg, &seeded, "a real question").await;
 
-    let error = call_as(
-        &pg,
-        &seeded,
-        "lead.held_decide",
-        "agent",
-        json!({"ids": [&id], "decision": "release"}),
-    )
-    .await
-    .expect_err("only a person decides");
-    assert_eq!((error.status, error.code), (403, "person_required"));
+    // An agent on the ordinary lane is refused before the handler; an unattended run, which the
+    // engine lets through, is refused by the handler itself.
+    for (authority, code) in [
+        (conveyor_actions::Authority::Role, "action-forbidden"),
+        (conveyor_actions::Authority::Internal, "person_required"),
+    ] {
+        for (action, input) in [
+            (
+                "lead.held_decide",
+                json!({"ids": [&id], "decision": "release"}),
+            ),
+            ("lead.held_list", json!({})),
+        ] {
+            let mut request = request(&seeded, action, "agent", input);
+            request.authority = authority.clone();
+            let error = invoke(&pg.runtime, registry(), seeded.tenant, request)
+                .await
+                .expect_err("only a person reads or decides");
+            assert_eq!((error.status, error.code), (403, code), "{action}");
+        }
+    }
 
     let released = decide(&pg, &seeded, &id, "release").await.expect("release");
     assert_eq!(released["status"], json!("released"));
@@ -557,12 +608,17 @@ async fn a_released_enquiry_becomes_a_lead_once() {
     // The release did not use up the limit: with room for two, the next real enquiry gets in.
     set_limits(&pg, &seeded, json!({"per_source_daily": 2})).await;
     let next = capture(&pg, &seeded, enquiry("third@example.com", "site", "next")).await;
-    assert!(output(&next)["card_id"].is_string(), "{}", next.body);
+    assert!(is_lead(&pg, &next).await, "the next real enquiry is a lead");
 
-    let error = decide(&pg, &seeded, &id, "dismiss")
+    let late = decide(&pg, &seeded, &id, "dismiss")
         .await
-        .expect_err("a released enquiry cannot be dismissed");
-    assert_eq!(error.code, "enquiry_already_decided");
+        .expect("no error");
+    assert_eq!(
+        late["status"],
+        json!("released"),
+        "the first decision stands"
+    );
+    assert_eq!(late["already_decided"], json!(true));
 }
 
 /// @verify=LEADLIM.9
@@ -589,10 +645,15 @@ async fn a_dismissed_enquiry_is_erased() {
     assert_eq!(row["decided_by"], json!(seeded.user_id));
     assert_eq!(total(&pg, &seeded, "card").await, 1, "no card for it");
     assert_eq!(held_list(&pg, &seeded).await["held_total"], json!(0));
-    let error = decide(&pg, &seeded, &id, "release")
+    let late = decide(&pg, &seeded, &id, "release")
         .await
-        .expect_err("nothing is left to release");
-    assert_eq!(error.code, "enquiry_already_decided");
+        .expect("no error");
+    assert_eq!(
+        late["status"],
+        json!("dismissed"),
+        "nothing is left to release"
+    );
+    assert_eq!(total(&pg, &seeded, "card").await, 1);
 }
 
 /// @verify=LEADLIM.10
@@ -614,6 +675,207 @@ async fn held_enquiries_are_tenant_isolated() {
         assert_eq!(error.status, 404);
     }
     let other = capture(&pg, &two, enquiry("second@example.com", "site", "private")).await;
-    assert!(output(&other)["card_id"].is_string(), "{}", other.body);
+    assert!(is_lead(&pg, &other).await, "the other tenant has room");
     assert_eq!(held_list(&pg, &one).await["held_total"], json!(1));
+}
+
+/// @verify=LEADLIM.13
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_dismissal_erases_every_stored_reply() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let keyed = |action: &str, input: Value| {
+        let mut request = request(&seeded, action, "user", input);
+        request.idempotency_key = Some(format!("key-{action}"));
+        invoke(&pg.runtime, registry(), seeded.tenant, request)
+    };
+    set_limits(&pg, &seeded, json!({"per_source_daily": 1})).await;
+    capture(&pg, &seeded, enquiry("first@example.com", "site", "first")).await;
+    let held = keyed(
+        "lead.capture",
+        enquiry("second@example.com", "site", "secret words"),
+    )
+    .await
+    .expect("held");
+    let listed = keyed("lead.held_list", json!({})).await.expect("list");
+    assert!(listed.body.to_string().contains("secret words"));
+    let id = output(&held)["capture_id"].clone();
+    keyed(
+        "lead.held_decide",
+        json!({"ids": [id], "decision": "dismiss"}),
+    )
+    .await
+    .expect("dismiss");
+
+    // Nothing in any table of replies, events, audit or approvals still carries the enquiry.
+    for table in [
+        "idempotency_key",
+        "async_invocation",
+        "action_invocation",
+        "audit_event",
+        "event",
+        "approval",
+        "lead_held_enquiry",
+        "lead_capture",
+        "card",
+    ] {
+        let sql = format!("SELECT coalesce(string_agg(to_jsonb(t)::text, ' '), '') FROM {table} t");
+        let text: String = sqlx::query_scalar(sqlx::AssertSqlSafe(sql))
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("read the table");
+        assert!(
+            !text.contains("second@example.com") && !text.contains("secret words"),
+            "{table} still carries the dismissed enquiry"
+        );
+    }
+    let again = keyed("lead.held_list", json!({}))
+        .await
+        .expect("list again");
+    assert_eq!(
+        output(&again)["items"],
+        json!([]),
+        "the old list is not replayed"
+    );
+}
+
+/// @verify=LEADLIM.14
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_real_enquiry_behind_a_flood_is_reachable() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    set_limits(&pg, &seeded, json!({"per_tenant_daily": 1})).await;
+    capture(&pg, &seeded, enquiry("first@example.com", "site", "first")).await;
+    fill_held(&pg, &seeded, "flood", 120).await;
+    let real = capture(&pg, &seeded, enquiry("real@example.com", "site", "real")).await;
+    let real_id = output(&real)["capture_id"].clone();
+
+    for (order, position) in [("newest", 0), ("oldest", 120)] {
+        let mut ids = Vec::new();
+        let mut cursor = Value::Null;
+        loop {
+            let mut input = json!({"limit": 50, "order": order});
+            if cursor.is_string() {
+                input["cursor"] = cursor;
+            }
+            let page = call_as(&pg, &seeded, "lead.held_list", "user", input)
+                .await
+                .unwrap_or_else(|error| panic!("{}: {}", error.code, error.detail));
+            let page = output(&page);
+            let items = page["items"].as_array().expect("items");
+            assert!(items.len() <= 50);
+            ids.extend(items.iter().map(|row| row["id"].clone()));
+            cursor = page["next_cursor"].clone();
+            if cursor.is_null() {
+                break;
+            }
+        }
+        assert_eq!(ids.len(), 121, "{order}: every enquiry once");
+        assert_eq!(ids[position], real_id, "{order}");
+    }
+
+    // One bulk decision clears a page; an already decided id in it does not undo the rest.
+    let page = call_as(&pg, &seeded, "lead.held_list", "user", json!({"limit": 50}))
+        .await
+        .expect("the first page");
+    let ids: Vec<Value> = output(&page)["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .map(|row| row["id"].clone())
+        .collect();
+    decide(&pg, &seeded, ids[0].as_str().expect("id"), "release")
+        .await
+        .expect("release one");
+    let bulk = call_as(
+        &pg,
+        &seeded,
+        "lead.held_decide",
+        "user",
+        json!({"ids": &ids, "decision": "dismiss"}),
+    )
+    .await
+    .expect("a mixed batch is not an error");
+    let items = output(&bulk)["items"].as_array().expect("items");
+    let dismissed = items
+        .iter()
+        .filter(|item| item["status"] == json!("dismissed"))
+        .count();
+    assert_eq!((items.len(), dismissed), (50, 49));
+    assert_eq!(held_list(&pg, &seeded).await["held_total"], json!(71));
+}
+
+/// @verify=LEADLIM.15
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_reply_does_not_say_an_address_wrote_before() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    set_limits(&pg, &seeded, json!({"per_address_daily": 2})).await;
+    let mut references = std::collections::BTreeSet::new();
+    // New, known, and held because the address wrote too often: one shape, one status.
+    for message in ["first", "second", "third"] {
+        let reply = capture(&pg, &seeded, enquiry("ada@example.com", "site", message)).await;
+        assert_eq!(reply.status, 201);
+        let fields: Vec<&String> = output(&reply).as_object().expect("object").keys().collect();
+        assert_eq!(fields, ["capture_id"], "{}", reply.body);
+        references.insert(output(&reply)["capture_id"].to_string());
+    }
+    assert_eq!(
+        references.len(),
+        3,
+        "a different enquiry never returns an old reference"
+    );
+    assert_eq!(held_list(&pg, &seeded).await["held_total"], json!(1));
+}
+
+/// @verify=LEADLIM.16
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_wrong_limit_is_refused_when_it_is_saved() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let save = async |intake: Value| {
+        let version: i64 = sqlx::query_scalar("SELECT version FROM tenant WHERE id = $1")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("tenant version");
+        call_as(
+            &pg,
+            &seeded,
+            "tenants.update_settings",
+            "user",
+            json!({"settings": {"lead_intake": intake}, "_version": version}),
+        )
+        .await
+    };
+    for (intake, field) in [
+        (
+            json!({"per_source_daily": 0}),
+            "settings.lead_intake.per_source_daily",
+        ),
+        (
+            json!({"per_source_daily": 1001}),
+            "settings.lead_intake.per_source_daily",
+        ),
+        (
+            json!({"per_source_daily": "many"}),
+            "settings.lead_intake.per_source_daily",
+        ),
+        (
+            json!({"per_sauce_daily": 5}),
+            "settings.lead_intake.per_sauce_daily",
+        ),
+        (json!(5), "settings.lead_intake"),
+    ] {
+        let error = save(intake).await.expect_err("a wrong limit is not stored");
+        assert_eq!(error.status, 422);
+        assert_eq!(error.errors[0].field, field);
+    }
+    save(json!({"per_source_daily": 300}))
+        .await
+        .expect("a right one is");
+    assert_eq!(
+        held_list(&pg, &seeded).await["limits"]["per_source_daily"],
+        json!(300)
+    );
 }

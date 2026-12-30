@@ -1,7 +1,8 @@
 //! Sales pipeline & SDR — the served M3 sales records and the conversational SDR surface.
 //!
 //! Every panel reads a real registry action through the one action client: `lead.held_list` shows
-//! the enquiries held for review with `lead.held_decide` as their two decisions, `sdr.policy_get`
+//! the enquiries held for review, a page at a time and either order, with `lead.held_decide` for the
+//! selected ones, `sdr.policy_get`
 //! and `lead.handover_list` render the tenant's rows directly, the ICP profiles panel surfaces the
 //! tenant's evidence-backed ICP profiles (`strategy.icp_list` / `strategy.icp_get`) with a
 //! cross-link to the strategy room, and the record lookup invokes the served get reads
@@ -11,6 +12,8 @@
 //! get read). Each read is gated by the caller's manifest: an absent action names itself, an
 //! empty result is the empty state, a 5xx is the shared error panel with a retry, and a 4xx
 //! refusal is the server's own sentence verbatim. No fixture row is rendered.
+
+use std::collections::BTreeSet;
 
 use leptos::prelude::*;
 use leptos_router::components::A;
@@ -126,17 +129,24 @@ async fn load_handovers(ctx: AppCtx) -> Result<Vec<Value>, ApiError> {
     Ok(rows(&invocation.output))
 }
 
-async fn load_held_enquiries(ctx: AppCtx) -> Result<Value, ApiError> {
+/// One decision names at most 50 enquiries, so one page is one decision.
+const HELD_PAGE: u32 = 50;
+
+async fn load_held_enquiries(
+    ctx: AppCtx,
+    order: String,
+    cursor: Option<String>,
+) -> Result<Value, ApiError> {
     if !ctx.has_action("lead.held_list") {
         return Ok(Value::Null);
     }
+    let mut input = json!({ "limit": HELD_PAGE, "order": order });
+    if let Some(cursor) = cursor {
+        input["cursor"] = json!(cursor);
+    }
     let client = ctx.client();
     let invocation = client
-        .invoke(
-            "lead.held_list",
-            json!({ "limit": 50 }),
-            InvokeOptions::default(),
-        )
+        .invoke("lead.held_list", input, InvokeOptions::default())
         .await?;
     Ok(invocation.output)
 }
@@ -187,19 +197,31 @@ fn HeldEnquiriesPanel() -> impl IntoView {
     let refresh = RwSignal::new(0_u32);
     let busy = RwSignal::new(false);
     let refusal = RwSignal::new(None::<String>);
+    let order = RwSignal::new("oldest".to_owned());
+    // The cursors that led here; empty on the first page.
+    let pages = RwSignal::new(Vec::<String>::new());
+    let selected = RwSignal::new(BTreeSet::<String>::new());
     let held = LocalResource::new(move || {
         let _tenant = ctx.tenant.get();
         let _ = refresh.get();
-        async move { load_held_enquiries(ctx).await }
+        let order = order.get();
+        let cursor = pages.with(|pages| pages.last().cloned());
+        async move { load_held_enquiries(ctx, order, cursor).await }
     });
     let retry = Callback::new(move |_| refresh.update(|count| *count += 1));
-    let decide = move |id: String, decision: &'static str| {
+    let first_page = move || {
+        selected.set(BTreeSet::new());
+        pages.set(Vec::new());
+    };
+    let decide = move |decision: &'static str| {
+        let ids = selected.get_untracked();
+        if ids.is_empty() {
+            return;
+        }
         if decision == "dismiss" {
-            let confirmed = web_sys::window().is_some_and(|window| {
-                window
-                    .confirm_with_message("Erase this enquiry? It cannot be brought back.")
-                    .unwrap_or(false)
-            });
+            let question = format!("Erase {} selected? They cannot be brought back.", ids.len());
+            let confirmed = web_sys::window()
+                .is_some_and(|window| window.confirm_with_message(&question).unwrap_or(false));
             if !confirmed {
                 return;
             }
@@ -208,17 +230,30 @@ fn HeldEnquiriesPanel() -> impl IntoView {
         refusal.set(None);
         let client = ctx.client();
         leptos::task::spawn_local(async move {
-            let input = json!({ "ids": [id], "decision": decision });
-            if let Err(error) = client
+            let input = json!({ "ids": ids, "decision": decision });
+            match client
                 .invoke("lead.held_decide", input, InvokeOptions::default())
                 .await
             {
-                refusal.set(Some(refusal_text(&error)));
+                Ok(invocation) => {
+                    let earlier = rows(&invocation.output)
+                        .iter()
+                        .filter(|row| row["already_decided"] == json!(true))
+                        .count();
+                    if earlier > 0 {
+                        refusal.set(Some(format!(
+                            "{earlier} had already been decided and kept that decision."
+                        )));
+                    }
+                    first_page();
+                }
+                Err(error) => refusal.set(Some(refusal_text(&error))),
             }
             busy.set(false);
             refresh.update(|count| *count += 1);
         });
     };
+    let idle = move || busy.get() || selected.with(BTreeSet::is_empty);
 
     view! {
         <section class="panel" style="margin-top:12px" data-testid="sales-held">
@@ -250,7 +285,7 @@ fn HeldEnquiriesPanel() -> impl IntoView {
                     Some(Ok(output)) => output,
                 };
                 let items = rows(&output);
-                if items.is_empty() {
+                if items.is_empty() && pages.with_untracked(Vec::is_empty) {
                     return view! {
                         <div data-testid="sales-held-empty">
                             <Empty message="No enquiry is waiting for review.".to_owned()/>
@@ -258,60 +293,141 @@ fn HeldEnquiriesPanel() -> impl IntoView {
                     }
                     .into_any();
                 }
+                let page_ids: BTreeSet<String> =
+                    items.iter().map(|row| field_text(row, "id")).collect();
+                let all_ids = page_ids.clone();
+                let next = output
+                    .get("next_cursor")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned);
+                let last_page = next.is_none();
+                let may_decide = ctx.has_action("lead.held_decide");
                 view! {
                     <p class="muted" data-testid="sales-held-total">
                         {format!(
-                            "{} waiting, oldest first. These arrived over a daily limit, so nothing has been done with them yet. Release one to make it a lead, or dismiss it to erase it.",
+                            "{} waiting. These arrived over a daily limit, so nothing has been done with them yet. Release the real ones to make them leads, or dismiss the rest to erase them.",
                             field_text(&output, "held_total"),
                         )}
                     </p>
+                    <div class="formrow" style="flex-wrap:wrap;align-items:flex-end">
+                        <label class="filter">
+                            <span>"Order"</span>
+                            <select
+                                data-testid="sales-held-order"
+                                prop:value=move || order.get()
+                                on:change=move |event| {
+                                    first_page();
+                                    order.set(select_value(&event));
+                                }
+                            >
+                                <option value="oldest" selected=move || order.get() == "oldest">"Oldest first"</option>
+                                <option value="newest" selected=move || order.get() == "newest">"Newest first"</option>
+                            </select>
+                        </label>
+                        <button
+                            type="button"
+                            class="btn"
+                            data-testid="sales-held-first"
+                            disabled=move || pages.with(Vec::is_empty)
+                            on:click=move |_| first_page()
+                        >
+                            "First page"
+                        </button>
+                        <button
+                            type="button"
+                            class="btn"
+                            data-testid="sales-held-next"
+                            disabled=last_page
+                            on:click=move |_| {
+                                if let Some(next) = next.clone() {
+                                    selected.set(BTreeSet::new());
+                                    pages.update(|pages| pages.push(next));
+                                }
+                            }
+                        >
+                            "Next page"
+                        </button>
+                        {may_decide.then(|| view! {
+                            <button
+                                type="button"
+                                class="btn"
+                                data-testid="sales-held-release"
+                                disabled=idle
+                                on:click=move |_| decide("release")
+                            >
+                                {move || format!("Release {} selected", selected.with(BTreeSet::len))}
+                            </button>
+                            <button
+                                type="button"
+                                class="btn"
+                                data-testid="sales-held-dismiss"
+                                disabled=idle
+                                on:click=move |_| decide("dismiss")
+                            >
+                                {move || format!("Dismiss {} selected", selected.with(BTreeSet::len))}
+                            </button>
+                        })}
+                    </div>
                     <div class="tablewrap">
                         <table class="table" data-testid="sales-held-table">
                             <thead>
                                 <tr>
+                                    <th>
+                                        <input
+                                            type="checkbox"
+                                            aria-label="Select every enquiry on this page"
+                                            data-testid="sales-held-select-all"
+                                            prop:checked=move || {
+                                                selected.with(|selected| !selected.is_empty() && *selected == all_ids)
+                                            }
+                                            on:change=move |event| selected.set(
+                                                if event_target_checked(&event) {
+                                                    page_ids.clone()
+                                                } else {
+                                                    BTreeSet::new()
+                                                },
+                                            )
+                                        />
+                                    </th>
                                     <th>"Name"</th>
                                     <th>"Address"</th>
                                     <th>"Message"</th>
                                     <th>"Source"</th>
                                     <th>"Held because"</th>
                                     <th>"Received"</th>
-                                    <th>"Decision"</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 {items.iter().map(|row| {
-                                    let release_id = field_text(row, "id");
-                                    let dismiss_id = release_id.clone();
+                                    let id = field_text(row, "id");
+                                    let checked_id = id.clone();
+                                    let name = field_text(row, "name");
                                     view! {
                                         <tr>
-                                            <td>{field_text(row, "name")}</td>
+                                            <td>
+                                                <input
+                                                    type="checkbox"
+                                                    aria-label=format!("Select the enquiry from {name}")
+                                                    data-testid="sales-held-select"
+                                                    prop:checked=move || selected.with(|selected| selected.contains(&checked_id))
+                                                    on:change=move |event| {
+                                                        let checked = event_target_checked(&event);
+                                                        selected.update(|selected| {
+                                                            if checked {
+                                                                selected.insert(id.clone());
+                                                            } else {
+                                                                selected.remove(&id);
+                                                            }
+                                                        });
+                                                    }
+                                                />
+                                            </td>
+                                            <td>{name}</td>
                                             <td>{field_text(row, "address")}</td>
                                             <td>{field_text(row, "message")}</td>
                                             <td>{field_text(row, "source")}</td>
                                             <td>{held_reason(row)}</td>
                                             <td class="muted mono">{field_text(row, "created_at")}</td>
-                                            <td>
-                                                {ctx.has_action("lead.held_decide").then(|| view! {
-                                                    <button
-                                                        type="button"
-                                                        class="btn"
-                                                        data-testid="sales-held-release"
-                                                        disabled=move || busy.get()
-                                                        on:click=move |_| decide(release_id.clone(), "release")
-                                                    >
-                                                        "Release"
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        class="btn"
-                                                        data-testid="sales-held-dismiss"
-                                                        disabled=move || busy.get()
-                                                        on:click=move |_| decide(dismiss_id.clone(), "dismiss")
-                                                    >
-                                                        "Dismiss"
-                                                    </button>
-                                                })}
-                                            </td>
                                         </tr>
                                     }
                                 }).collect_view()}

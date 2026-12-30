@@ -3,59 +3,92 @@
 **Issue:** #4595 · **Code:** `crates/actions/src/lead.rs`, `crates/actions/src/lead_held.rs` ·
 **Schema:** `migrations/0339_lead_held_enquiry.sql` · **Screen:** Sales (`/sales`)
 
-A limit decides what an enquiry *triggers*, never whether it is recorded. The one exception is the
-ceiling that protects the database, and there the sender is told that nothing was recorded.
+A daily limit decides what an enquiry *triggers*, not whether it is recorded. Two cases are still
+refused, and the sender is told: the review list is full, or a field is too large.
 
 ## What happens to an enquiry
 
 | Enquiry | Result |
 |---|---|
-| First from an address | A lead card in the intake lane, with its event and webhooks |
-| Identical content again within 24 hours | Nothing new; the first record is returned |
-| Different content from the same address within 24 hours | Added to the same lead as a comment |
-| Over a soft limit | Held for review: no card, comment, event, webhook or process run |
-| Over a soft limit, and the held list is full | Refused with `429 enquiry_not_recorded` |
+| New content, under the limits | Its own lead card in the intake lane, with its event and webhooks |
+| Identical content again within 24 hours | Nothing new; the first reference is returned |
+| Over a daily limit | Held for review: no card, event, webhook or process run |
+| Over a daily limit, and the review list is full | Refused with `429 enquiry_not_recorded`; nothing is stored |
 | Message over 10,000 characters, name over 200, or details over 16 KiB | Refused with `422`, naming the field |
 
-A repeat goes to the newest lead from that address that is not archived and is on the board the
-caller named, if it named one. Otherwise a new lead is made.
+**Two enquiries are never merged.** Anyone can type anyone's address, so an address does not show
+that two enquiries come from one person. If they were merged, a stranger who writes first with a
+false name could bury the real person's message in a card nobody reads again. Instead each enquiry
+has its own card and its own `card.created` event, and the card's `earlier_lead_card_id` names the
+newest earlier card from that address. A person decides whether they belong together.
+
+A name is one line: line breaks and control characters become a space, so a name cannot imitate
+another field.
 
 ## The limits
 
 | Limit | Default | Where it is set | Why |
 |---|---|---|---|
-| Per address, 24 hours | 5 | `lead_intake.per_address_daily` | A correction and a few additions are normal. The address is not verified, so going over it never refuses: someone else may be using it |
-| Per source, 24 hours | 100 | `lead_intake.per_source_daily` | About what one person can triage in a day |
+| Per address, 24 hours | 5 | `lead_intake.per_address_daily` | Room for a correction and a few additions. Over it the enquiry is held, because someone else may be using the address |
+| Per source, 24 hours | 100 | `lead_intake.per_source_daily` | Five times the old limit. An estimate, not a measurement: no enquiry volume or review time has been measured |
 | Per tenant, 24 hours | 200 | `lead_intake.per_tenant_daily` | The source name comes from the caller, so a new name must not reset the protection |
-| Held and undecided, per source | 1,000 | constant | One flooded form cannot block the others |
-| Held and undecided, per tenant | 2,500 | constant | Bounds the table: about 140 MB if every enquiry is the maximum size |
+| Held and undecided, per source | 1,000 | constant | One flooded form cannot take the whole review list |
+| Held and undecided, per tenant | 2,500 | constant | Bounds this table: about 140 MB if every enquiry has the maximum size |
 
-The three soft limits are tenant settings (`tenants.update_settings`, key `lead_intake`), each from
-1 to 1,000. A missing or invalid value uses the default. Raise `per_source_daily` before a campaign.
-`tenants.update_settings` replaces the whole settings document, so send the other keys too.
+The three daily limits are tenant settings (`tenants.update_settings`, key `lead_intake`), each a
+whole number from 1 to 1,000. A wrong value or an unknown name is refused when it is saved; a wrong
+value stored earlier is read as the default. `tenants.update_settings` replaces the whole settings
+document, so send the other keys too. Raise `per_source_daily` before a campaign.
 
 ## Reviewing held enquiries
 
-The Sales screen lists them, oldest first, with **Release** and **Dismiss**. The same is available
-as `lead.held_list` and `lead.held_decide`. Only a person can decide.
+The Sales screen lists them 50 at a time, oldest or newest first, with a selection that is released
+or dismissed together. After a flood, newest first and the next page reach the real enquiries.
+The actions are `lead.held_list` and `lead.held_decide` (1 to 50 ids).
 
 - **Release** makes the enquiry a normal lead, with the time it was received in `received_at`. It
   does not count towards the day's limits.
-- **Dismiss** erases the address and the content. The row keeps the source, the reason, who decided
-  and when. It cannot be undone.
+- **Dismiss** erases the address, name, message and details from the held row and from every stored
+  reply, in one transaction. The row keeps the source, the reason, who decided and when. It cannot
+  be undone. It does not reach a database backup, or a copilot answer that already quoted the text.
+- An enquiry that was already decided keeps its first decision and does not stop the others.
 
-Nothing held is deleted automatically.
+**Who can decide.** A held message is a stranger's text and may be written to steer a model.
+
+| Caller | Read the list | Decide |
+|---|---|---|
+| A signed-in person on the screen or the API | yes | yes |
+| The copilot, for the person chatting | yes | no: it opens a proposal, and the decision runs only after approval |
+| A machine channel (MCP and other connectors), whatever is granted | no | no |
+| An unattended run | no | no |
+
+Who may approve a copilot proposal follows the tenant's approval rules; this change does not
+restrict it further.
+
+**Stored copies.** `lead.capture` and `lead.held_decide` reply with ids only. `lead.held_list` does
+carry the text, so it always answers directly (never through a stored asynchronous reply), and each
+decision deletes the tenant's stored replies of that list.
+
+**Retention: open owner question.** Nothing held is deleted automatically today. Proposed default:
+dismiss an undecided enquiry after 90 days, with a notice on the screen from day 60.
+
+## What the sender's website learns
+
+`lead.capture` answers `201` with one field, `capture_id`, for a new lead, a held enquiry and an
+identical resend alike. It does not name a card, a limit or an earlier enquiry. Two narrow signals
+remain:
+
+- the same reference comes back to someone who sends exactly the same content again;
+- while the review list is full, an address over its own daily limit is refused while a new address
+  may still be recorded.
 
 ## What a website connector must do
 
 - Set `source` itself; never take it from the visitor.
-- Show the sender "received" for any success. When the reply has no `card_id` the enquiry is
-  recorded but not yet a lead; do not tell the sender it is held.
-- Show the `enquiry_not_recorded` text as it is. It names no limit.
+- Show the sender "received" for any success, and the `enquiry_not_recorded` text as it is.
 - Put a per-visitor check (for example a challenge page) in front of the form. The server sees no
-  visitor identity, so on its own it cannot tell one hostile sender with many addresses from many
-  real people. Such a sender can still fill the held list, after which enquiries over a soft limit
-  are refused until a person clears it.
+  visitor identity, so one hostile sender with many addresses can still fill the review list, after
+  which every enquiry over a daily limit is refused until a person clears it.
 
 Enquiries created with `cards.create`, as the connector in #2125 does today, pass none of these
 limits.
