@@ -14,8 +14,8 @@
 # Capability per process = its family code. The two processes v4 does not spell as `cap.<family>.<fn>`
 # take the capability their v4 flow names:
 #   - `ask_fr`    → `kanban_coach`.  R311 (George 2026-10-19, G4): the coach decides to engage the user
-#                   "(ask_fr)"; `ask_fr` is reached only through the coach's ask path (§4.6, R303, U0),
-#                   and it asks one question on the card the coach is working.
+#                   "(ask_fr)". Since conveyor#4593 the coach opens its ask as one approval and
+#                   starts no `ask_fr` run; the process stays for a caller that starts it by key.
 #   - `kata.open` → `kata`.  SPEC D20 (amended 2026-11-09) names `kata` one of the three system
 #                   capabilities (`project_management`, `kanban_coach`, `kata`); `kata.open` is that
 #                   capability's own flow — the coach escalates to it (R344 (3)) but does not own it.
@@ -1381,9 +1381,9 @@ sops:
           and proposes, never acts.
       - name: one_ask_per_entry
         text: >-
-          An ask goes through ask_fr, and there is no second ask on the same entry across R303,
-          R286, U0 and the coach; an ask that cannot run because ask_fr is unreachable is a block
-          (E25).
+          An ask opens one approval on the interrupted card, or joins the one already open there,
+          and starts no run; there is no second ask on the same entry across R303, R286, U0 and the
+          coach. The card starts no new run while the ask is open.
       - name: only_the_admitted_coach_acts
         text: >-
           The list entry and the wait=True caller chain travel in the contract and are never
@@ -1416,8 +1416,8 @@ sops:
       - name: the_answer_is_recorded_and_the_caller_applies
         text: >-
           The decision is recorded as the approval and one closing comment marks the answer; the
-          flow applies nothing else — the caller (sub.block_ask, the coach, or PM's unblock)
-          decides what the answer means for the card.
+          flow applies nothing else — the caller (sub.block_ask or PM's unblock) decides what the
+          answer means for the card.
     inspection: {kind: laya, threshold: 0.7, max_rejects: 2}
     outputs: []
   # A gate and a call carry no quality question of their own: the human decision IS the
