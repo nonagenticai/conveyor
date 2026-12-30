@@ -204,6 +204,106 @@ async fn the_fourteen_domain_tables_isolate_runtime_owner_and_superuser() {
     tx.rollback().await.expect("roll back");
 }
 
+/// The tenant tables of data governance (0210, 0211), each with an insert of one row for tenant
+/// `$1` labelled `$2`. A threshold hangs off the labelled rule, so the rule comes first.
+const DATA_GOVERNANCE_TABLES: [(&str, &str); 6] = [
+    (
+        "data_asset_ownership",
+        "INSERT INTO data_asset_ownership (tenant_id, scope_kind, scope_name, owner, steward)
+         VALUES ($1, 'table', $2, 'owner', 'steward')",
+    ),
+    (
+        "data_classification",
+        "INSERT INTO data_classification (tenant_id, table_name, classification)
+         VALUES ($1, $2, 'internal')",
+    ),
+    (
+        "data_retention_policy",
+        "INSERT INTO data_retention_policy
+             (tenant_id, policy, subject_kind, subject_name, retention_class, enforcing_path,
+              evidence)
+         VALUES ($1, 'keep', 'table', $2, 'permanent', 'none', 'none')",
+    ),
+    (
+        "data_quality_rule",
+        "INSERT INTO data_quality_rule (tenant_id, key, kind, target_table, owner)
+         VALUES ($1, $2, 'row_count', 'project', 'owner')",
+    ),
+    (
+        "data_quality_threshold",
+        "INSERT INTO data_quality_threshold
+             (tenant_id, rule_id, version, comparison, threshold_value)
+         VALUES ($1, (SELECT id FROM data_quality_rule WHERE key = $2), 1, 'lte', 0)",
+    ),
+    (
+        "data_incident",
+        "INSERT INTO data_incident (tenant_id, title, owner) VALUES ($1, $2, 'owner')",
+    ),
+];
+
+/// Two tenants each govern their own data: neither reads or writes the other's ownership,
+/// classification, retention, quality or incident rows.
+// @verify=C2.ISO
+#[tokio::test]
+async fn data_governance_tables_are_tenant_isolated() {
+    let db = support::TestDb::fresh().await;
+    let a = support::seed_tenant(&db.super_pool, "governance-a").await;
+    let b = support::seed_tenant(&db.super_pool, "governance-b").await;
+    let own = [(a.tenant, "governed_a"), (b.tenant, "governed_b")];
+
+    for (table, insert) in DATA_GOVERNANCE_TABLES {
+        for (tenant, label) in own {
+            sqlx::query(insert)
+                .bind(tenant)
+                .bind(label)
+                .execute(&db.super_pool)
+                .await
+                .unwrap_or_else(|error| panic!("seed {table} for {label}: {error}"));
+        }
+    }
+
+    for (table, insert) in DATA_GOVERNANCE_TABLES {
+        let tenants = format!("SELECT DISTINCT tenant_id FROM {table} ORDER BY tenant_id");
+        for ((tenant, label), (other, _)) in [(own[0], own[1]), (own[1], own[0])] {
+            let scope = TenantId::from_uuid(tenant).expect("non-nil");
+            let mut tx = begin_scoped(&db.runtime, scope).await.expect("scope");
+            let seen: Vec<Uuid> = sqlx::query_scalar(AssertSqlSafe(tenants.clone()))
+                .fetch_all(&mut *tx)
+                .await
+                .expect("read scoped");
+            assert_eq!(seen, vec![tenant], "{label} sees only its own {table} rows");
+
+            // The label is the writer's own, so the tenant is the only thing wrong with the row.
+            let forged = sqlx::query(insert)
+                .bind(other)
+                .bind(label)
+                .execute(&mut *tx)
+                .await
+                .expect_err("a forged tenant_id must be refused");
+            assert_eq!(
+                forged.as_database_error().and_then(|error| error.code()),
+                Some("42501".into()),
+                "{table}: the row-level security policy refuses the write: {forged}"
+            );
+            tx.rollback().await.expect("roll back");
+        }
+
+        let n = count(&db.owner, format!("SELECT count(*) FROM {table}")).await;
+        assert_eq!(
+            n, 0,
+            "the owner without a scope sees no {table} row (FORCE)"
+        );
+        // The positive control: both tenants' rows are there.
+        let mut both = vec![a.tenant, b.tenant];
+        both.sort();
+        let seen: Vec<Uuid> = sqlx::query_scalar(AssertSqlSafe(tenants))
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("read as superuser");
+        assert_eq!(seen, both, "the superuser sees both tenants' {table} rows");
+    }
+}
+
 /// T11 — the C0–C5 threshold configuration is tenant-isolated by the same policy as the domain.
 #[tokio::test]
 async fn metric_thresholds_are_tenant_isolated() {

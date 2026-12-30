@@ -147,6 +147,85 @@ fn passes(comparison: &str, measured: f64, threshold: f64) -> bool {
     }
 }
 
+/// Whether a new threshold loosens the current one: it accepts a value the current one rejects.
+fn loosens((comparison, value): (&str, f64), (current_comparison, current): (&str, f64)) -> bool {
+    let within = match (comparison, current_comparison) {
+        // One accepted value: the current threshold must accept it too.
+        ("eq", _) => passes(current_comparison, value, current),
+        // The current threshold rejects one value: the new one must reject it as well.
+        (_, "ne") => !passes(comparison, current, value),
+        ("lt" | "lte", "lt" | "lte") => {
+            value < current
+                || (value == current && (comparison == "lt" || current_comparison == "lte"))
+        }
+        ("gt" | "gte", "gt" | "gte") => {
+            value > current
+                || (value == current && (comparison == "gt" || current_comparison == "gte"))
+        }
+        _ => false,
+    };
+    !within
+}
+
+/// Refuse a looser threshold that has no measured evidence, before anything is written.
+///
+/// The rule is `metrics.threshold_update`'s: the evidence is measured here, never taken from the
+/// caller. The caller names the recorded breach, and the rule must still measure as breached
+/// against the threshold in force.
+async fn require_loosening_evidence(
+    conn: &mut PgConnection,
+    ctx: &HandlerCtx,
+    rule: &QualityRuleRecord,
+    same_target: bool,
+    evidence_incident_id: Option<Uuid>,
+) -> Result<(), ActionError> {
+    let (Some(version), Some(comparison), Some(threshold_value)) = (
+        rule.threshold_version,
+        rule.comparison.as_deref(),
+        rule.threshold_value,
+    ) else {
+        return Ok(());
+    };
+    let unmeasured = |reason: &str| {
+        ActionError::new(
+            409,
+            "threshold_unmeasured",
+            format!(
+                "{}: the new threshold of {:?} is looser than version {version} \
+                 ({comparison} {threshold_value}), and {reason}; loosening a threshold requires \
+                 measured evidence",
+                ctx.action, rule.key
+            ),
+        )
+    };
+    let Some(incident_id) = evidence_incident_id else {
+        return Err(unmeasured("threshold.evidence_incident_id names no breach"));
+    };
+    let incident = store::data_quality::get_incident_tx(&mut *conn, ctx.tenant, incident_id)
+        .await
+        .map_err(|error| dq_error(error, ctx.action))?
+        .ok_or_else(|| ActionError::resource_not_found(&format!("data incident {incident_id}")))?;
+    if incident.rule_id != Some(rule.id) || incident.kind != "quality_breach" {
+        return Err(unmeasured(
+            "the named incident is not a breach of this rule",
+        ));
+    }
+    if !same_target {
+        return Err(unmeasured(
+            "the named breach was measured on another target",
+        ));
+    }
+    let measured = store::data_quality::measure_rule_tx(&mut *conn, ctx.tenant, rule)
+        .await
+        .map_err(|error| dq_error(error, ctx.action))?;
+    if passes(comparison, measured, threshold_value) {
+        return Err(unmeasured(&format!(
+            "the rule now measures {measured}, which passes"
+        )));
+    }
+    Ok(())
+}
+
 // ── shapes ──────────────────────────────────────────────────────────────────────────────
 
 /// A rule's latest threshold version as the reads return it.
@@ -205,6 +284,10 @@ pub struct QualityThresholdIn {
     /// Optional note on this version.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub note: Option<String>,
+    /// The recorded breach incident of this rule; required when the new threshold accepts a
+    /// value the current version rejects.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence_incident_id: Option<Uuid>,
 }
 
 /// `data.quality_rule_set`'s input. An existing rule is updated by key; the threshold, when
@@ -554,10 +637,37 @@ async fn data_quality_rule_set(
                 .map(str::trim)
                 .unwrap_or_default()
                 .to_owned();
-            Some((comparison, threshold.value, note))
+            Some((
+                comparison,
+                threshold.value,
+                note,
+                threshold.evidence_incident_id,
+            ))
         }
         None => None,
     };
+
+    // RQ-09: the check runs before the upsert, so a refusal leaves the rule and its threshold as
+    // they were. Only a version that really loosened keeps the evidence reference.
+    let mut loosening_evidence = None;
+    if let Some((comparison, value, _, evidence_incident_id)) = &threshold
+        && let Some(current) = store::data_quality::lock_rule_by_key_tx(&mut *tx, ctx.tenant, &key)
+            .await
+            .map_err(|error| dq_error(error, action))?
+        && let (Some(current_comparison), Some(current_value)) =
+            (current.comparison.as_deref(), current.threshold_value)
+        && loosens(
+            (comparison.as_str(), *value),
+            (current_comparison, current_value),
+        )
+    {
+        let same_target = current.kind == kind
+            && current.target_table == target_table
+            && current.target_column == target_column;
+        require_loosening_evidence(&mut *tx, &ctx, &current, same_target, *evidence_incident_id)
+            .await?;
+        loosening_evidence = *evidence_incident_id;
+    }
 
     let rule = store::data_quality::upsert_rule_tx(
         &mut *tx,
@@ -577,7 +687,7 @@ async fn data_quality_rule_set(
     .await
     .map_err(|error| dq_error(error, action))?;
 
-    if let Some((comparison, value, note)) = threshold {
+    if let Some((comparison, value, note, _)) = threshold {
         store::data_quality::insert_threshold_tx(
             &mut *tx,
             ctx.tenant,
@@ -585,6 +695,7 @@ async fn data_quality_rule_set(
             &comparison,
             value,
             &note,
+            loosening_evidence,
             Some(ctx.actor_id),
         )
         .await
@@ -1125,5 +1236,37 @@ mod tests {
         assert!(valid_rule_key("project_repo_url_not_null"));
         assert!(!valid_rule_key("Bad Key"));
         assert!(!valid_rule_key(""));
+    }
+
+    #[test]
+    fn a_threshold_loosens_when_it_accepts_a_value_the_current_one_rejects() {
+        for (new, current) in [
+            (("lte", 5.0), ("lte", 0.0)),
+            (("lte", 1.0), ("lt", 1.0)),
+            (("gte", 1.0), ("gte", 5.0)),
+            (("gte", 5.0), ("gt", 5.0)),
+            (("gte", 0.0), ("lte", 0.0)),
+            (("eq", 3.0), ("lte", 0.0)),
+            (("lte", 0.0), ("eq", 0.0)),
+            (("ne", 1.0), ("lte", 0.0)),
+            (("lte", 5.0), ("ne", 3.0)),
+            (("ne", 2.0), ("ne", 3.0)),
+        ] {
+            assert!(loosens(new, current), "{new:?} loosens {current:?}");
+        }
+        for (new, current) in [
+            (("lte", 0.0), ("lte", 0.0)),
+            (("lte", 0.0), ("lte", 5.0)),
+            (("lt", 1.0), ("lte", 1.0)),
+            (("gte", 6.0), ("gte", 5.0)),
+            (("eq", 0.0), ("lte", 0.0)),
+            (("lt", 3.0), ("ne", 3.0)),
+            (("ne", 3.0), ("ne", 3.0)),
+        ] {
+            assert!(
+                !loosens(new, current),
+                "{new:?} does not loosen {current:?}"
+            );
+        }
     }
 }

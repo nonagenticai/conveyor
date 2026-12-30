@@ -85,6 +85,7 @@ migration file, and records the block's files here.
 | `lane/c1-delivery-charter-workspace` | `0338`–`0338` | `0338_run_started_by.sql` (`run.started_by`, the run's starter so a run-scoped delivery gate refuses their decision, conveyor#4371 Batch B finding 3; reserved above Batch A's `0333`–`0337`) |
 | `msp3-campaign-anchors` | `0340`–`0340` | `0340_campaign_anchor_guard.sql` (trigger on `campaign`: a new row needs its programme and project and neither can be removed; rows from before `0281` stay usable, RQ-13/MSP-3; `0339` is held by `issue/4595-enquiry-limits`) |
 | `issue/4451-t0-closeout` (RQ04.1) | `0341`–`0341` | `0341_requirement_type.sql` (`governed_asset.requirement_type`, the four requirement types of SPEC_V2 §8.1; `0339` is held by `issue/4595-enquiry-limits` and `0340` by the campaign-anchor lane) |
+| `issue/4451-t0-closeout` (C2.LOOSEN) | `0342`–`0342` | `0342_data_quality_threshold_evidence.sql` (`data_quality_threshold.evidence_incident_id`, the breach that justified a looser threshold) |
 
-Merged through `0331_tranche_reopen.sql`. The latest migration is `0341_requirement_type.sql`;
-the next free number is `0342`.
+Merged through `0331_tranche_reopen.sql`. The latest migration is `0342_data_quality_threshold_evidence.sql`;
+the next free number is `0343`.

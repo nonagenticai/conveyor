@@ -374,7 +374,8 @@ async fn data_gov_3_rule_measured_read_time_and_breach_names_recorded_incident()
         "one open incident per rule breach"
     );
 
-    // A threshold change is a new version (never an edit); version 2 passes value 2.
+    // A threshold change is a new version (never an edit); version 2 passes value 2. It is
+    // looser than version 1, so it names the breach measured above (RQ-09, C2.LOOSEN).
     let (status, body) = running
         .invoke(
             "data.quality_rule_set",
@@ -385,7 +386,11 @@ async fn data_gov_3_rule_measured_read_time_and_breach_names_recorded_incident()
                 "target_table": "project",
                 "target_column": "repo_url",
                 "owner": "conveyor-operations-data-owner",
-                "threshold": {"comparison": "lte", "value": 5.0}
+                "threshold": {
+                    "comparison": "lte",
+                    "value": 5.0,
+                    "evidence_incident_id": incident_id
+                }
             }),
             None,
             None,
@@ -631,4 +636,136 @@ async fn data_gov_4_systemic_breach_closes_linking_kata_and_adds_no_metric_table
         ],
         "the unit adds no data metric/measure table"
     );
+}
+
+/// Store one threshold version for the loosening test's rule.
+async fn set_threshold(running: &support::Running, threshold: Value) -> (u16, Value) {
+    running
+        .invoke(
+            "data.quality_rule_set",
+            "dev:alice",
+            json!({
+                "key": "project_repo_url_not_null",
+                "kind": "not_null",
+                "target_table": "project",
+                "target_column": "repo_url",
+                "owner": "conveyor-operations-data-owner",
+                "threshold": threshold,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+/// @verify=C2.LOOSEN — a looser threshold with no measured evidence is refused by name and the
+/// version in force stays; the same change is stored, with its reference, once a breach is
+/// recorded and still measured.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_threshold_is_not_loosened_without_measured_evidence() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let _project = seed_project(&pg, &seeded, None).await;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = set_threshold(&running, json!({"comparison": "lte", "value": 0.0})).await;
+    assert_eq!(status, 200, "the first version needs no evidence: {body}");
+    let rule_id = output(&body)["id"].as_str().expect("rule id").to_owned();
+
+    // The measurement breaches and records the incident a loosening must name.
+    let (status, body) = running
+        .invoke(
+            "data.quality_rule_measure",
+            "dev:alice",
+            json!({"rule_id": rule_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let measured = &output(&body)["measures"][0];
+    assert_eq!(measured["breached"], true, "{measured}");
+    let incident_id = measured["incident_id"]
+        .as_str()
+        .expect("incident")
+        .to_owned();
+
+    // A breach nobody tied to this rule is no evidence for it.
+    let (status, body) = running
+        .invoke(
+            "data.incident_open",
+            "dev:alice",
+            json!({"title": "unrelated", "owner": "conveyor-operations-data-owner"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let unrelated = output(&body)["id"].as_str().expect("incident").to_owned();
+
+    let assert_refused = |status: u16, body: &Value| {
+        assert_eq!(status, 409, "{body}");
+        assert_eq!(body["type"], "threshold_unmeasured", "{body}");
+        assert!(
+            body["detail"]
+                .as_str()
+                .is_some_and(|detail| detail.contains("project_repo_url_not_null")),
+            "the refusal names the rule: {body}"
+        );
+    };
+    for looser in [
+        json!({"comparison": "lte", "value": 5.0}),
+        json!({"comparison": "gte", "value": 0.0}),
+        json!({"comparison": "lte", "value": 5.0, "evidence_incident_id": unrelated}),
+    ] {
+        let (status, body) = set_threshold(&running, looser).await;
+        assert_refused(status, &body);
+    }
+    let versions = || async {
+        sqlx::query_as::<_, (i64, String, f64, Option<Uuid>)>(
+            "SELECT version, comparison, threshold_value, evidence_incident_id
+               FROM data_quality_threshold WHERE tenant_id = $1 ORDER BY version",
+        )
+        .bind(seeded.tenant_id)
+        .fetch_all(&pg.super_pool)
+        .await
+        .expect("threshold versions")
+    };
+    assert_eq!(
+        versions().await,
+        vec![(1, "lte".to_owned(), 0.0, None)],
+        "version 1 stays in force"
+    );
+
+    // With the recorded breach, and the rule still breached, the change is a measured one.
+    let (status, body) = set_threshold(
+        &running,
+        json!({"comparison": "lte", "value": 5.0, "evidence_incident_id": incident_id}),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["threshold_version"], 2, "{body}");
+    let evidence = Uuid::parse_str(&incident_id).expect("incident uuid");
+    assert_eq!(
+        versions().await[1],
+        (2, "lte".to_owned(), 5.0, Some(evidence)),
+        "the version keeps the evidence it was loosened on"
+    );
+
+    // Tightening needs none. An old incident does not carry a second loosening while the rule
+    // measures within the threshold in force.
+    let (status, body) = set_threshold(&running, json!({"comparison": "lte", "value": 3.0})).await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = set_threshold(
+        &running,
+        json!({"comparison": "lte", "value": 9.0, "evidence_incident_id": incident_id}),
+    )
+    .await;
+    assert_refused(status, &body);
+    assert_eq!(versions().await.len(), 3);
+
+    running.shutdown().await;
 }

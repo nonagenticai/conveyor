@@ -185,6 +185,21 @@ pub async fn get_rule_by_key_tx(
     Ok(row)
 }
 
+/// One rule by tenant key, its row locked first so the threshold version read here is still the
+/// latest when the caller appends the next one.
+pub async fn lock_rule_by_key_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    key: &str,
+) -> Result<Option<QualityRuleRecord>, DataQualityStoreError> {
+    sqlx::query("SELECT id FROM data_quality_rule WHERE tenant_id = $1 AND key = $2 FOR UPDATE")
+        .bind(tenant.as_uuid())
+        .bind(key)
+        .execute(&mut *conn)
+        .await?;
+    get_rule_by_key_tx(conn, tenant, key).await
+}
+
 /// Insert or update the rule keyed by `(tenant, key)` and return it with its latest threshold.
 pub async fn upsert_rule_tx(
     conn: &mut PgConnection,
@@ -226,7 +241,8 @@ pub async fn upsert_rule_tx(
 }
 
 /// Append the next threshold version of a rule (the `metric_threshold` pattern: an edit is a
-/// new row, never an update).
+/// new row, never an update). `evidence_incident_id` is the breach that justified a looser one.
+#[allow(clippy::too_many_arguments)]
 pub async fn insert_threshold_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -234,11 +250,13 @@ pub async fn insert_threshold_tx(
     comparison: &str,
     threshold_value: f64,
     note: &str,
+    evidence_incident_id: Option<Uuid>,
     actor: Option<Uuid>,
 ) -> Result<ThresholdRecord, DataQualityStoreError> {
     let sql = "INSERT INTO data_quality_threshold \
-                   (tenant_id, rule_id, version, comparison, threshold_value, note, created_by) \
-               SELECT $1, $2, coalesce(max(version), 0) + 1, $3, $4, $5, $6 \
+                   (tenant_id, rule_id, version, comparison, threshold_value, note, created_by, \
+                    evidence_incident_id) \
+               SELECT $1, $2, coalesce(max(version), 0) + 1, $3, $4, $5, $6, $7 \
                  FROM data_quality_threshold \
                 WHERE tenant_id = $1 AND rule_id = $2 \
                RETURNING id, rule_id, version, comparison, threshold_value, note, created_at";
@@ -249,6 +267,7 @@ pub async fn insert_threshold_tx(
         .bind(threshold_value)
         .bind(note)
         .bind(actor)
+        .bind(evidence_incident_id)
         .fetch_one(&mut *conn)
         .await
         .map_err(|error| match error {

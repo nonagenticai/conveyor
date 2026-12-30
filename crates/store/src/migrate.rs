@@ -1314,6 +1314,9 @@ mod tests {
                 // SPEC_V2 §8.1: a requirement carries one of four types; older rows stay
                 // unclassified (0341_requirement_type.sql).
                 (341, "requirement type".to_owned()),
+                // RQ-09: a loosened data quality threshold names its evidence
+                // (0342_data_quality_threshold_evidence.sql).
+                (342, "data quality threshold evidence".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
