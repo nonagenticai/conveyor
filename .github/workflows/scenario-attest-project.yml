@@ -1,0 +1,79 @@
+# scenario-attest-project — which acceptance scenarios ran and passed on a merge into a project
+# branch (#4596).
+#
+# A work package merges into project/<KEY> without a merge queue. The results come from the merged
+# pull request, when it tested exactly the merged files. Everything else is as in
+# scenario-attest-main.yml, and the rules are in scripts/ci/scenario_attest_main.py.
+#
+# conveyor accepts a project branch only when the main commit it holds has this file, so keep its
+# name.
+name: scenario-attest-project
+
+on:
+  push:
+    branches: ['project/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scenario-attest-project-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  scenario-attest-project:
+    # conveyor finds the job of a commit by this name.
+    name: Scenario attestation (project) ${{ matrix.commit }}
+    needs: project-commits
+    if: ${{ needs.project-commits.outputs.commits != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        commit: ${{ fromJSON(needs.project-commits.outputs.commits) }}
+    permissions:
+      contents: read
+      # Reads the pull request's run and downloads its test results.
+      actions: read
+      # Finds the pull request that a commit merged.
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ matrix.commit }}
+          # The review list and the manifests are compared with those of main.
+          fetch-depth: 0
+          persist-credentials: false
+      - name: check the producer's own rules
+        run: bash scripts/ci/tests/scenario_attest_main.sh
+      - name: record which scenarios ran and passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ matrix.commit }}
+          OUT: ${{ runner.temp }}/scenario-attestation.json
+        run: python3 scripts/ci/scenario_attest_main.py --commit "$COMMIT" --wait 600 --out "$OUT"
+      - name: upload the record
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scenario-attestation-${{ matrix.commit }}
+          path: ${{ runner.temp }}/scenario-attestation.json
+          if-no-files-found: ignore
+          retention-days: 90
+
+  project-commits:
+    name: Commits of the push (project)
+    if: ${{ !github.event.repository.private && startsWith(github.ref, 'refs/heads/project/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      commits: ${{ steps.push.outputs.commits }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: list the commits of the push
+        id: push
+        run: python3 scripts/ci/scenario_attest_main.py --commits "$GITHUB_OUTPUT"

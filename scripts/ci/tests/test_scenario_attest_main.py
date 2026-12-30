@@ -407,17 +407,20 @@ class ATMAIN_2(Case):
         subprocess.run([*git, "init", "-q"], check=True)
         subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "x"], check=True)
         head = subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
+        event = self.root / "event.json"
         for commit, pushed in ((COMMIT, COMMIT), (head, COMMIT), (COMMIT, head)):
+            event.write_text(json.dumps({"ref": "refs/heads/main", "before": "0" * 40, "after": pushed}))
             done = subprocess.run(
                 [sys.executable, str(ROOT / "scripts/ci/scenario_attest_main.py"), "--repo", REPO,
                  "--commit", commit, "--root", str(self.root), "--out", str(out)],
                 env={"PATH": "/usr/bin:/bin", "GITHUB_EVENT_NAME": "push",
-                     "GITHUB_REF": "refs/heads/main", "GITHUB_SHA": pushed},
+                     "GITHUB_REF": "refs/heads/main", "GITHUB_SHA": pushed,
+                     "GITHUB_EVENT_PATH": str(event)},
                 capture_output=True, text=True, check=False,
             )
             with self.subTest(commit=commit, pushed=pushed):
                 self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
-                self.assertIn("not at the pushed commit", done.stdout)
+                self.assertRegex(done.stdout, "not at the pushed commit|did not come with this push")
                 self.assertFalse(out.exists())
 
 
@@ -1002,7 +1005,7 @@ class PullStub(Stub):
         return super().json(path)
 
 
-class ATMAIN_19(InGit):
+class CIATT_6(InGit):
     """A merge into a project branch is recorded from its own pull request, tested as merged."""
 
     NEW = "scripts/ci/tests/test_new.py::Rule"
@@ -1174,6 +1177,170 @@ class ATMAIN_19(InGit):
         api = self.merged(lambda: self.manifest({"X.1": ""}, key="THIRD"))
         with self.assertRaisesRegex(main.Refused, "X.1 was added for another project or work package"):
             self.record_of(api)
+
+    def test_the_project_branches_have_a_workflow_of_their_own(self) -> None:
+        ATMAIN_8().check(
+            main.PROJECT_PRODUCER, "'project/**'", "startsWith(github.ref, 'refs/heads/project/')",
+            [("actions", "read"), ("contents", "read"), ("pull-requests", "read")],
+        )
+
+
+class CIATT_5(InGit):
+    """Every commit of a push gets its own record, and nobody can choose another commit."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.git("checkout", "-q", "main")
+        self.write(main.PROJECT_PRODUCER, "on: push\n")
+        self.commit()
+        self.before = self.git("rev-parse", "HEAD")
+
+    def push(self, count: int, ref: str = "refs/heads/main") -> list[str]:
+        """`count` new commits, and the event of the push that brought them."""
+        out = []
+        for _ in range(count):
+            self.commit()
+            out.append(self.git("rev-parse", "HEAD"))
+        self.event(self.before, ref)
+        return out
+
+    def event(self, before: str, ref: str = "refs/heads/main", **change) -> dict:
+        self.sent = {"ref": ref, "before": before, "after": self.git("rev-parse", "HEAD"), **change}
+        return self.sent
+
+    def run_main(self, *args: str, **change) -> subprocess.CompletedProcess:
+        path = self.root.parent / f"{self.root.name}-event.json"
+        path.write_text(json.dumps(self.sent), encoding="utf-8")
+        self.addCleanup(path.unlink, missing_ok=True)
+        return subprocess.run(
+            [sys.executable, "-I", str(ROOT / "scripts/ci/scenario_attest_main.py"), "--repo", REPO,
+             "--root", str(self.root), *args],
+            env={"PATH": "/usr/bin:/bin", "GITHUB_EVENT_NAME": "push", "GITHUB_REF": self.sent["ref"],
+                 "GITHUB_SHA": str(self.sent["after"]), "GITHUB_EVENT_PATH": str(path), **change},
+            capture_output=True, text=True, check=False,
+        )
+
+    def listed(self, **change) -> list[str]:
+        output = self.root.parent / f"{self.root.name}-output"
+        self.addCleanup(output.unlink, missing_ok=True)
+        output.unlink(missing_ok=True)
+        done = self.run_main("--commits", str(output), **change)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.said = done.stdout
+        return json.loads(output.read_text().removeprefix("commits="))
+
+    def test_the_commits_come_from_the_push_event(self) -> None:
+        for count in (1, 3, main.MAX_PUSH):
+            with self.subTest(count):
+                self.before = self.git("rev-parse", "HEAD")
+                self.assertEqual(self.listed_after(count), self.pushed)
+
+    def listed_after(self, count: int) -> list[str]:
+        self.pushed = self.push(count)
+        return self.listed()
+
+    def test_a_push_of_too_many_or_replaced_commits_gives_none(self) -> None:
+        self.push(main.MAX_PUSH + 1)
+        self.assertEqual(self.listed(), [])
+        self.assertIn(f"more than {main.MAX_PUSH}", self.said)
+        gone = self.git("rev-parse", "HEAD")
+        self.git("checkout", "-q", "-B", "main", self.before)
+        self.commit()
+        self.event(gone)
+        self.assertEqual(self.listed(), [])
+        self.assertIn("the push replaced", self.said)
+        self.event("b" * 40)
+        self.assertEqual(self.listed(), [])
+
+    def test_a_new_branch_gives_only_its_newest_commit(self) -> None:
+        last = self.push(3, "refs/heads/project/DEMO")[-1]
+        self.event("0" * 40, "refs/heads/project/DEMO")
+        self.assertEqual(self.listed(), [last])
+
+    def test_a_project_branch_that_takes_main_lists_only_its_own_commits(self) -> None:
+        self.git("checkout", "-q", "-b", "project/DEMO")
+        own = self.push(1, "refs/heads/project/DEMO")[0]
+        self.git("checkout", "-q", "main")
+        self.commit()
+        self.commit()
+        self.git("checkout", "-q", "project/DEMO")
+        self.git("merge", "-q", "--no-ff", "-m", "take main", "main")
+        taken = self.git("rev-parse", "HEAD")
+        self.commit()
+        merged = self.git("rev-parse", "HEAD")
+        self.event(own, "refs/heads/project/DEMO")
+        self.assertEqual(self.listed(), [taken, merged])
+
+    def test_a_commit_from_before_this_workflow_is_left_out(self) -> None:
+        self.git("checkout", "-q", "--orphan", "older")
+        (self.root / main.PROJECT_PRODUCER).unlink()
+        self.commit()
+        start = self.git("rev-parse", "HEAD")
+        self.commit()
+        old = self.git("rev-parse", "HEAD")
+        self.write(main.PROJECT_PRODUCER, "on: push\n")
+        self.commit()
+        self.event(start)
+        self.assertEqual(self.listed(), [self.sent["after"]])
+        self.assertIn(old, self.said)
+
+    def test_only_a_commit_of_the_push_is_recorded(self) -> None:
+        self.push(3)
+        out = self.root.parent / f"{self.root.name}-record.json"
+        for commit in (self.before, self.git("rev-parse", "pr")):
+            self.git("checkout", "-q", commit)
+            done = self.run_main("--commit", commit, "--out", str(out))
+            with self.subTest(commit):
+                self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+                self.assertIn("did not come with this push", done.stdout)
+                self.assertFalse(out.exists())
+
+    def test_the_event_must_be_that_of_this_run(self) -> None:
+        self.push(1)
+        for change in (
+            {"GITHUB_EVENT_NAME": "workflow_dispatch"}, {"GITHUB_EVENT_NAME": "pull_request"},
+            {"GITHUB_REF": "refs/heads/issue/1-x"}, {"GITHUB_REF": "refs/heads/project/DEMO"},
+            {"GITHUB_SHA": self.before}, {"GITHUB_EVENT_PATH": "/nowhere"},
+        ):
+            with self.subTest(change):
+                self.assertEqual(self.run_main("--commits", "/dev/null", **change).returncode, 1)
+        for change in ({"before": None}, {"before": self.before[:12]}, {"after": "0" * 40}):
+            with self.subTest(change):
+                sent = {**self.sent, **change}
+                self.assertRaises(main.Refused, main.pushed, self.root, sent)
+
+    def test_each_commit_has_its_own_queue_run_and_result(self) -> None:
+        """Three commits in one push, of which the second one's tests failed."""
+        first, second, third = self.push(3)
+        self.assertEqual(main.pushed(self.root, self.sent), [first, second, third])
+        for commit, conclusion in ((first, "success"), (second, "failure"), (third, "success")):
+            api = Stub(case("board::moves_a_card"))
+            api.runs["ci-public.yml"] = [
+                {**api.run(100, main.CI_WORKFLOW), "head_sha": commit, "conclusion": conclusion}
+            ]
+            for row in api.files[100]:
+                row["workflow_run"]["head_sha"] = commit
+            with self.subTest(conclusion=conclusion, commit=commit):
+                if conclusion == "failure":
+                    with self.assertRaisesRegex(main.NoRecord, f"for {commit} concluded 'failure'"):
+                        main.build(api, self.root, REPO, commit, {})
+                    continue
+                record = main.build(api, self.root, REPO, commit, {})
+                self.assertEqual(record["commit"], commit)
+                self.assertEqual([source["run_id"] for source in record["sources"]], [100])
+
+    def test_the_workflows_give_each_commit_a_job_and_a_file_of_its_own(self) -> None:
+        for path, kind in ((main.PRODUCER, "main"), (main.PROJECT_PRODUCER, "project")):
+            text = (ROOT / path).read_text(encoding="utf-8")
+            for part in (
+                f"name: Scenario attestation ({kind}) ${{{{ matrix.commit }}}}\n",
+                f"commit: ${{{{ fromJSON(needs.{kind}-commits.outputs.commits) }}}}\n", "fail-fast: false\n",
+                "ref: ${{ matrix.commit }}\n", "name: scenario-attestation-${{ matrix.commit }}\n",
+                '--commit "$COMMIT"', '--commits "$GITHUB_OUTPUT"',
+            ):
+                with self.subTest(path, part=part):
+                    self.assertEqual(text.count(part), 1)
+            self.assertNotIn("inputs", re.sub(r"(?m)^\s*#.*$", "", text))
 
 
 class ATMAIN_11(InGit):
@@ -1540,19 +1707,20 @@ class ATMAIN_7(Case):
 
 
 class ATMAIN_8(unittest.TestCase):
-    """The workflow has read access only and runs only on main and the project branches."""
+    """The workflow has read access only and runs only on main."""
 
     def test_the_workflow_file(self) -> None:
-        text = (ROOT / main.PRODUCER).read_text(encoding="utf-8")
+        self.check(main.PRODUCER, "main", "github.ref == 'refs/heads/main'", [("actions", "read"), ("contents", "read")])
+
+    def check(self, workflow: str, branches: str, condition: str, allowed: list[tuple[str, str]]) -> str:
+        text = (ROOT / workflow).read_text(encoding="utf-8")
         code = "\n".join(line.split(" #")[0].rstrip() for line in text.splitlines()
                          if not line.lstrip().startswith("#"))
         trigger = re.search(r"(?ms)^on:\n(.*?)^\S", code).group(1)
-        self.assertEqual(trigger.split(), ["push:", "branches:", "[main,", "'project/**']"])
-        self.assertIn(
-            "(github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/project/'))", code
-        )
+        self.assertEqual(trigger.split(), ["push:", "branches:", f"[{branches}]"])
+        self.assertIn(condition, code)
         grants = re.findall(r"(?m)^\s+([\w-]+): (read|write|none)$", code)
-        self.assertEqual(sorted(set(grants)), [("actions", "read"), ("contents", "read"), ("pull-requests", "read")])
+        self.assertEqual(sorted(set(grants)), allowed)
         self.assertNotIn("secrets.", code)
         self.assertNotIn("continue-on-error", code)
         self.assertNotIn("|| true", code)
@@ -1560,16 +1728,19 @@ class ATMAIN_8(unittest.TestCase):
             self.assertRegex(used, r"@[0-9a-f]{40}$")
         self.assertIn("persist-credentials: false", code)
         self.assertIn("scripts/ci/scenario_attest_main.py", code)
+        return code
 
 
 class ATMAIN_17(Case):
     """Every time limit fits inside the job's, and stops what a test started."""
 
     def test_the_limits_fit_the_job(self) -> None:
-        text = (ROOT / main.PRODUCER).read_text(encoding="utf-8")
-        job = int(re.search(r"timeout-minutes: (\d+)", text).group(1)) * 60
-        wait = int(re.search(r"--wait (\d+)", text).group(1))
-        self.assertLessEqual(wait + main.EXEC_BUDGET + 5 * 60, job)
+        for path in (main.PRODUCER, main.PROJECT_PRODUCER):
+            text = (ROOT / path).read_text(encoding="utf-8")
+            job = int(re.search(r"timeout-minutes: (\d+)", text).group(1)) * 60
+            wait = int(re.search(r"--wait (\d+)", text).group(1))
+            with self.subTest(path):
+                self.assertLessEqual(wait + main.EXEC_BUDGET + 5 * 60, job)
 
     def limited(self, name: str, value: object) -> None:
         self.addCleanup(setattr, main, name, getattr(main, name))

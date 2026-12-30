@@ -35,6 +35,8 @@ use uuid::Uuid;
 
 #[path = "ci_scenario_project.rs"]
 mod project;
+#[path = "ci_scenario_push.rs"]
+mod push;
 
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 const OTHER_COMMIT: &str = "89abcdef0123456789abcdef0123456789abcdef";
@@ -42,6 +44,7 @@ const REPO: &str = "acme/widgets";
 const REPO_ID: u64 = 4242;
 const PRODUCER: &str = ".github/workflows/scenario-attest-main.yml";
 const TESTS: &str = ".github/workflows/ci-public.yml";
+const PROJECT_PRODUCER: &str = ".github/workflows/scenario-attest-project.yml";
 const PRODUCER_RUN: u64 = 900;
 const TEST_RUN: u64 = 800;
 const ARTIFACT: u64 = 700;
@@ -67,6 +70,15 @@ struct Ci {
     /// How many commits the default branch is ahead.
     ahead_by: Value,
     runs: Vec<Value>,
+    /// The workflow file under which GitHub lists `runs`, and the commit it names them after.
+    producer: &'static str,
+    pushed: &'static str,
+    /// How that commit compares with [`COMMIT`], when it is a later one.
+    brought: &'static str,
+    /// Runs of other workflows.
+    other_runs: Vec<Value>,
+    /// How many more artifacts of the asked name GitHub has than it shows.
+    unlisted: usize,
     jobs: Vec<Value>,
     test_jobs: Vec<Value>,
     /// How many jobs GitHub says the test run has.
@@ -114,7 +126,12 @@ impl Ci {
             compare: "ahead",
             ahead_by: json!(20),
             runs: vec![run(PRODUCER_RUN, PRODUCER, "push", "main")],
-            jobs: vec![job("Scenario attestation (main)")],
+            producer: PRODUCER,
+            pushed: COMMIT,
+            brought: "ahead",
+            other_runs: Vec::new(),
+            unlisted: 0,
+            jobs: vec![job(&format!("Scenario attestation (main) {COMMIT}"))],
             test_jobs: vec![job("checks-shard (1)"), job("checks-shard (2)")],
             test_jobs_total: 2,
             results: json!({
@@ -126,7 +143,9 @@ impl Ci {
                 "name": format!("scenario-attestation-{COMMIT}"),
                 "expired": false,
                 "size_in_bytes": 1000,
-                "workflow_run": {"id": PRODUCER_RUN, "head_sha": COMMIT},
+                "workflow_run": {
+                    "id": PRODUCER_RUN, "head_sha": COMMIT, "head_branch": "main",
+                },
             })],
             test_runs: vec![run(TEST_RUN, TESTS, "merge_group", QUEUE_BRANCH)],
             record: json!({
@@ -285,10 +304,18 @@ async fn answer(State(hub): State<Shared>, uri: Uri, headers: HeaderMap) -> Resp
         ci.repository.clone()
     } else if rest.starts_with("/commits/") {
         json!({"sha": ci.resolved})
+    } else if rest == format!("/compare/{COMMIT}...{}", push::LATER) {
+        json!({"status": ci.brought, "ahead_by": 1})
     } else if rest.starts_with("/compare/") {
         json!({"status": ci.compare, "ahead_by": ci.ahead_by})
-    } else if rest == "/actions/workflows/scenario-attest-main.yml/runs" {
-        json!({"total_count": ci.runs.len(), "workflow_runs": ci.runs})
+    } else if let Some(file) = rest
+        .strip_prefix("/actions/workflows/")
+        .and_then(|rest| rest.strip_suffix("/runs"))
+    {
+        let asked = uri.query().unwrap_or_default();
+        let here = ci.producer.ends_with(file) && asked.contains(ci.pushed);
+        let runs: &[Value] = if here { &ci.runs } else { &[] };
+        json!({"total_count": runs.len(), "workflow_runs": runs})
     } else if rest == format!("/actions/artifacts/{RESULTS}") {
         ci.results.clone()
     } else if rest.starts_with(&format!("/actions/runs/{TEST_RUN}/attempts/")) {
@@ -298,14 +325,20 @@ async fn answer(State(hub): State<Shared>, uri: Uri, headers: HeaderMap) -> Resp
     } else if rest.ends_with("/artifacts") {
         let stated = ci.digest.clone().unwrap_or_else(|| digest(&ci.bytes()));
         let mut artifacts = ci.artifacts.clone();
+        if rest != "/actions/artifacts" {
+            // The list of one run does not have the files of the other.
+            artifacts.retain(|artifact| artifact["workflow_run"]["id"] != push::OTHER_RUN);
+        }
         for artifact in &mut artifacts {
             artifact["digest"] = json!(stated);
         }
-        json!({"total_count": artifacts.len(), "artifacts": artifacts})
+        json!({"total_count": artifacts.len() + ci.unlisted, "artifacts": artifacts})
     } else {
         let found = ci
             .test_runs
             .iter()
+            .chain(&ci.runs)
+            .chain(&ci.other_runs)
             .find(|run| rest == format!("/actions/runs/{}", run["id"]));
         match found {
             Some(run) => run.clone(),
@@ -1588,6 +1621,7 @@ async fn a_failed_or_cancelled_run_is_refused() {
     world
         .refuses("ci_evidence_run_missing", "no producer run", |ci| {
             ci.runs.clear();
+            ci.artifacts.clear();
         })
         .await;
 }
@@ -2130,6 +2164,7 @@ async fn a_stored_proof_for_something_else_is_not_evidence() {
     for (field, value) in [
         ("schema", json!("something/v1")),
         ("workflow", json!(TESTS)),
+        ("ci_run_commit", json!(&COMMIT[..12])),
         ("artifact_digest", json!("sha256:short")),
         ("ci_run_id", json!(0)),
         ("ci_run_attempt", json!(0)),

@@ -2,11 +2,11 @@
 //! `ci.scenario_attestation` — a card's scenarios, proven by tests that CI ran on the default
 //! branch or on the card's project branch (SPEC_V2 §5.8, conveyor#4596).
 //!
-//! A scenario whose test runs in CI has no runner job of its own. The producer workflow
-//! ([`record::WORKFLOW`]) writes one record per commit of the default branch: which `@verify` ids
-//! had a test that really ran, and whether it passed. This action reads that record for one card
-//! and stores what it found as its step's output. A step proves every scenario it names or none. The close gate then judges the stored output
-//! ([`judge_tx`]) and never calls GitHub.
+//! A scenario whose test runs in CI has no runner job of its own. A producer workflow
+//! ([`record::MAIN`], [`record::PROJECT`]) writes one record per commit of a push: which `@verify`
+//! ids had a test that really ran, and whether it passed. This action reads that record for one
+//! card and stores what it found as its step's output. A step proves every scenario it names or
+//! none. The close gate then judges the stored output ([`judge_tx`]) and never calls GitHub.
 //!
 //! The caller chooses only the commit. The card, the scenarios, the work package and the
 //! repository all come from the step this action runs in, so a workflow cannot point it at
@@ -76,9 +76,23 @@ mod record {
     use serde_json::Value;
 
     pub const SCHEMA: &str = "scenario-attestation/v1";
-    pub const WORKFLOW: &str = ".github/workflows/scenario-attest-main.yml";
-    pub const WORKFLOW_FILE: &str = "scenario-attest-main.yml";
-    pub const JOB: &str = "Scenario attestation (main)";
+    /// The workflow that writes the records of one kind of branch, and the name of its job. The
+    /// job for a commit has that commit after its name.
+    pub struct Producer {
+        pub workflow: &'static str,
+        pub job: &'static str,
+    }
+
+    /// The producer for the default branch.
+    pub const MAIN: Producer = Producer {
+        workflow: ".github/workflows/scenario-attest-main.yml",
+        job: "Scenario attestation (main)",
+    };
+    /// The producer for the project branches.
+    pub const PROJECT: Producer = Producer {
+        workflow: ".github/workflows/scenario-attest-project.yml",
+        job: "Scenario attestation (project)",
+    };
     pub const FILE: &str = "scenario-attestation.json";
     /// The run that executed the tests; a record without it proves nothing.
     pub const TEST_WORKFLOW: &str = ".github/workflows/ci-public.yml";
@@ -207,12 +221,14 @@ pub struct ScenarioAttestationOut {
     /// How the commit got on its project branch; absent for a commit on the default branch.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project_merge: Option<ProjectMerge>,
-    /// The producer's workflow file.
+    /// The producer's workflow file: the one for the default branch, or for project branches.
     pub workflow: String,
     /// The producer's GitHub Actions run id.
     pub ci_run_id: u64,
     /// The producer run's attempt.
     pub ci_run_attempt: u64,
+    /// The newest commit of the push that started that run: the tested commit, or a later one.
+    pub ci_run_commit: String,
     /// When that attempt started.
     pub ci_run_started_at: DateTime<Utc>,
     /// The artifact that holds the record.
@@ -763,33 +779,42 @@ async fn read_ci(
         Some(project_merge(github, repo, repo_id, default_branch, subject, commit).await?)
     };
 
-    let branch = project_merge
+    let (branch, writer) = project_merge
         .as_ref()
-        .map_or(default_branch, |merge| merge.branch.as_str());
-    let producer = producer_run(github, repo, repo_id, branch, commit).await?;
+        .map_or((default_branch, &record::MAIN), |merge| {
+            (merge.branch.as_str(), &record::PROJECT)
+        });
+    let (producer, pushed) = producer_run(github, repo, repo_id, branch, writer, commit).await?;
     let jobs = jobs_of(github, repo, producer.run_id, producer.run_attempt).await?;
+    let own_job = format!("{} {commit}", writer.job);
+    // The first version of the producer recorded only the newest commit, in a job without its name.
+    let first_version = project_merge.is_none() && pushed == commit;
     let named: Vec<&Value> = jobs
         .iter()
-        .filter(|job| text(job, "/name") == record::JOB)
+        .filter(|job| {
+            let name = text(job, "/name");
+            name == own_job || (first_version && name == writer.job)
+        })
         .collect();
     if !matches!(named.as_slice(), [job] if text(job, "/conclusion") == "success") {
         return Err(refused(
             "ci_evidence_job_not_successful",
             format!(
-                "run {} has no successful job {:?}",
-                producer.run_id,
-                record::JOB
+                "run {} has no successful job {own_job:?}: a commit that was not part of that \
+                 push has no record in it",
+                producer.run_id
             ),
         )
         .into());
     }
-    ran_after_spec(&producer, &jobs, subject.spec_written_at)?;
-    let (artifact_id, artifact_digest, bytes) = download(github, repo, &producer, commit).await?;
+    ran_after_spec(&producer, &jobs, subject.spec_written_at, writer)?;
+    let (artifact_id, artifact_digest, bytes) =
+        download(github, repo, &producer, &pushed, commit).await?;
     let record = parse(&bytes)?;
     if record.schema != record::SCHEMA
         || record.repository.id != repo_id
         || record.commit != commit
-        || record.producer.workflow != record::WORKFLOW
+        || record.producer.workflow != writer.workflow
         || record.producer.run_id != producer.run_id
         || record.producer.run_attempt != producer.run_attempt
         || record
@@ -851,14 +876,13 @@ async fn read_ci(
                 format!(
                     "run {} was run again after the record was made: run all jobs of the {} run \
                      again too",
-                    source.run_id,
-                    record::WORKFLOW
+                    source.run_id, writer.workflow
                 ),
             )
             .into());
         }
         let jobs = jobs_of(github, repo, now.run_id, now.run_attempt).await?;
-        ran_after_spec(&now, &jobs, subject.spec_written_at)?;
+        ran_after_spec(&now, &jobs, subject.spec_written_at, writer)?;
         if artifacts.is_empty() {
             return Err(refused(
                 "ci_evidence_source_refused",
@@ -895,6 +919,7 @@ async fn read_ci(
         workflow: producer.workflow,
         ci_run_id: producer.run_id,
         ci_run_attempt: producer.run_attempt,
+        ci_run_commit: pushed,
         ci_run_started_at: producer.started_at,
         artifact_id,
         artifact_digest,
@@ -921,14 +946,20 @@ fn on_branch(compared: &Value) -> bool {
 // ── the project branch ──────────────────────────────────────────────────────────────────────
 
 /// The workflows a proof rests on.
-const WORKFLOWS: [&str; 3] = ["ci-public.yml", "scenario-attest-main.yml", "web.yml"];
+const WORKFLOWS: [&str; 4] = [
+    "ci-public.yml",
+    "scenario-attest-main.yml",
+    "scenario-attest-project.yml",
+    "web.yml",
+];
 const REVIEW_LIST: &str = "scripts/ci/scenario-evidence-review.json";
 const MANIFESTS: &str = "acceptance/programme";
-/// What the default branch must have had when the project branch last took it: the producer, the
-/// name of the tested files, and full test runs for pull requests into a project branch.
+/// What the default branch must have had when the project branch last took it: the producer that
+/// records every commit of a push to a project branch, the name of the tested files, and full test
+/// runs for pull requests into a project branch.
 const FLOOR: [&str; 3] = [
+    ".github/workflows/scenario-attest-project.yml",
     "scripts/ci/rollup_scenarios.py",
-    "scripts/ci/scenario_attest_main.py",
     "scripts/ci/tested_tree.sh",
 ];
 /// What to do when a pull request was tested or merged on an older project branch.
@@ -1224,7 +1255,7 @@ async fn newest_test_run(
                  all jobs of the {} run again",
                 merge.head,
                 used.run_id,
-                record::WORKFLOW
+                record::PROJECT.workflow
             ),
         )
         .into());
@@ -1326,6 +1357,7 @@ fn ran_after_spec(
     run: &AttestationSource,
     jobs: &[Value],
     spec_written_at: DateTime<Utc>,
+    writer: &record::Producer,
 ) -> Result<(), ActionError> {
     if run.started_at <= spec_written_at {
         return Err(refused(
@@ -1338,7 +1370,7 @@ fn ran_after_spec(
                 run.workflow,
                 run.started_at.to_rfc3339(),
                 spec_written_at.to_rfc3339(),
-                record::WORKFLOW
+                writer.workflow
             ),
         ));
     }
@@ -1355,7 +1387,7 @@ fn ran_after_spec(
                 text(job, "/name"),
                 run.run_id,
                 run.run_attempt,
-                record::WORKFLOW
+                writer.workflow
             ),
         ));
     }
@@ -1572,22 +1604,65 @@ impl ExpectedRun<'_> {
     }
 }
 
-/// The producer's run for `commit`. Every run it has for the commit must have succeeded, so a
-/// later failure is never hidden by an earlier success.
+/// The producer's run that recorded `commit`, and the newest commit of the push that started it.
+///
+/// A push can bring several commits. GitHub names its run after the newest one, so the run of an
+/// earlier commit is found by the name of its record. Every run the producer has for that push must
+/// have succeeded, so a later failure is never hidden by an earlier success.
 async fn producer_run(
     github: &GitHub,
     repo: &RepoRef,
     repo_id: u64,
     branch: &str,
+    writer: &record::Producer,
     commit: &str,
-) -> Result<AttestationSource, Stop> {
+) -> Result<(AttestationSource, String), Stop> {
+    let mut pushed = commit.to_owned();
+    let mut runs = producer_runs(github, repo, writer, commit).await?;
+    if runs.is_empty() {
+        pushed = pushed_with(github, repo, branch, writer, commit).await?;
+        runs = producer_runs(github, repo, writer, &pushed).await?;
+    }
+    let expected = ExpectedRun {
+        workflow: writer.workflow,
+        event: "push",
+        commit: &pushed,
+        repo_id,
+    };
+    let mut newest: Option<AttestationSource> = None;
+    for run in &runs {
+        let run = expected.check(run, |ran_on| ran_on == branch)?;
+        if newest.as_ref().is_none_or(|seen| seen.run_id < run.run_id) {
+            newest = Some(run);
+        }
+    }
+    let newest = newest.ok_or_else(|| no_record(writer, commit))?;
+    Ok((newest, pushed))
+}
+
+fn no_record(writer: &record::Producer, commit: &str) -> ActionError {
+    refused(
+        "ci_evidence_run_missing",
+        format!(
+            "{} has no record of commit {commit}. If its run for that push has not finished, try \
+             again afterwards; if it has, a notice in that run says why there is no record",
+            writer.workflow
+        ),
+    )
+}
+
+/// The runs of a producer that GitHub names after `commit`.
+async fn producer_runs(
+    github: &GitHub,
+    repo: &RepoRef,
+    writer: &record::Producer,
+    commit: &str,
+) -> Result<Vec<Value>, Stop> {
+    let file = writer.workflow.rsplit('/').next().unwrap_or_default();
     let listed = read(
         github,
         repo,
-        &format!(
-            "/actions/workflows/{}/runs?head_sha={commit}&per_page=100",
-            record::WORKFLOW_FILE
-        ),
+        &format!("/actions/workflows/{file}/runs?head_sha={commit}&per_page=100"),
         "workflow",
     )
     .await?;
@@ -1599,26 +1674,69 @@ async fn producer_run(
         )
         .into());
     }
-    let expected = ExpectedRun {
-        workflow: record::WORKFLOW,
-        event: "push",
-        commit,
-        repo_id,
-    };
-    let mut newest: Option<AttestationSource> = None;
-    for run in runs {
-        let run = expected.check(run, |ran_on| ran_on == branch)?;
-        if newest.as_ref().is_none_or(|seen| seen.run_id < run.run_id) {
-            newest = Some(run);
-        }
-    }
-    newest.ok_or_else(|| {
-        refused(
-            "ci_evidence_run_missing",
-            format!("{} has no run for commit {commit}", record::WORKFLOW),
+    Ok(runs.to_vec())
+}
+
+/// The newest commit of the push to `branch` with which `commit` arrived.
+///
+/// Any workflow can upload a file under a record's name, so a file only counts when it is from a
+/// run of this producer on this branch, and that run's commit holds `commit`.
+async fn pushed_with(
+    github: &GitHub,
+    repo: &RepoRef,
+    branch: &str,
+    writer: &record::Producer,
+    commit: &str,
+) -> Result<String, Stop> {
+    let name = record::artifact(commit);
+    let listed = read(
+        github,
+        repo,
+        &format!("/actions/artifacts?name={name}&per_page=100"),
+        "repository",
+    )
+    .await?;
+    let artifacts = items(&listed, "/artifacts");
+    if number(&listed, "/total_count") > artifacts.len() as u64 {
+        return Err(refused(
+            "ci_evidence_run_refused",
+            format!("more files are named {name} than one page holds"),
         )
-        .into()
-    })
+        .into());
+    }
+    let mut run_ids: Vec<u64> = artifacts
+        .iter()
+        .filter(|artifact| text(artifact, "/name") == name)
+        .filter(|artifact| text(artifact, "/workflow_run/head_branch") == branch)
+        .map(|artifact| number(artifact, "/workflow_run/id"))
+        .collect();
+    run_ids.sort_unstable();
+    run_ids.dedup();
+    for run_id in run_ids.into_iter().rev() {
+        let run = read(github, repo, &format!("/actions/runs/{run_id}"), "run").await?;
+        if text(&run, "/path") != writer.workflow {
+            continue;
+        }
+        let pushed = text(&run, "/head_sha");
+        if full_sha(pushed) {
+            let ahead = read(
+                github,
+                repo,
+                &format!("/compare/{commit}...{pushed}"),
+                "compare",
+            )
+            .await?;
+            if on_branch(&ahead) {
+                return Ok(pushed.to_owned());
+            }
+        }
+        return Err(refused(
+            "ci_evidence_run_refused",
+            format!("the push that started run {run_id} did not bring commit {commit}"),
+        )
+        .into());
+    }
+    Err(no_record(writer, commit).into())
 }
 
 // ── the artifact ────────────────────────────────────────────────────────────────────────────
@@ -1628,6 +1746,7 @@ async fn download(
     github: &GitHub,
     repo: &RepoRef,
     run: &AttestationSource,
+    pushed: &str,
     commit: &str,
 ) -> Result<(u64, String, Vec<u8>), Stop> {
     let name = record::artifact(commit);
@@ -1664,7 +1783,7 @@ async fn download(
     let digest = text(artifact, "/digest");
     if id == 0
         || number(artifact, "/workflow_run/id") != run.run_id
-        || text(artifact, "/workflow_run/head_sha") != commit
+        || text(artifact, "/workflow_run/head_sha") != pushed
         || number(artifact, "/size_in_bytes") > record::MAX_ARCHIVE as u64
         || !sha256_digest(digest)
     {
@@ -1867,8 +1986,14 @@ pub(crate) async fn judge_tx(
     let Ok(proof) = serde_json::from_value::<ScenarioAttestationOut>(output) else {
         return Ok(Verdict::NoRecord);
     };
+    let writer = if proof.project_merge.is_some() {
+        &record::PROJECT
+    } else {
+        &record::MAIN
+    };
     let complete = proof.schema == OUTPUT_SCHEMA
-        && proof.workflow == record::WORKFLOW
+        && proof.workflow == writer.workflow
+        && full_sha(&proof.ci_run_commit)
         && full_sha(&proof.commit)
         && sha256_digest(&proof.artifact_digest)
         && proof.github_repository_id > 0
