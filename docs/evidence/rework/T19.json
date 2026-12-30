@@ -179,15 +179,15 @@
         "source_files": {},
         "test_files": {
           "crates/api/tests/approval_dual.rs": "sha256:5d6f3f540ac737882b43653c9f1799077cbaf3fd1553de1b5d3666bbd524527d",
-          "crates/api/tests/meetings_agenda.rs": "sha256:3a53db1c8551171a7693e6eaf9f2149e9d7dcf8027b3e8a39b896afaad0e087d",
+          "crates/api/tests/meetings_agenda.rs": "sha256:b42655ae8116dbf08960e6db4b299d8cdb0c77c31601f2fbe211794ad37b6d4a",
           "crates/api/tests/meetings_attendance.rs": "sha256:3cd8f4119dbbbd6b2735c349c9dc87f33e096e902d21cc71e2efba02232703fc",
           "crates/api/tests/meetings_binding.rs": "sha256:b176b442db266c7f56d40540e944488a4fb1799aaf63e63633e1811dcaa1b23f",
           "crates/api/tests/meetings_console.rs": "sha256:be45d480703fbda136aacc01766c385619d3e21cb10730eafdda18ec8913f070",
-          "crates/api/tests/meetings_decision.rs": "sha256:6e34355627d5c872a88cb8f089bb68c84a3c4049478a03109c5abffe336f5e6d",
+          "crates/api/tests/meetings_decision.rs": "sha256:1a44c79ec9c718d74552b3d3b1262c2850a9729524668f8de40900e90b6ff4d6",
           "crates/api/tests/meetings_human_seat.rs": "sha256:0bbdd3d15f193aa7706b4f774adfeb40084a5d9377618996b466a7ff4f918d95",
           "crates/api/tests/meetings_metering.rs": "sha256:856c52f7b61496265974610398ddbe1884f25940e41d416f683c3949616c1575",
           "crates/api/tests/meetings_outcomes.rs": "sha256:feb60e9dbf3e26120d55bf957e1d7b3a66926020bde1bac90a3bc7cc693e1ccc",
-          "crates/api/tests/meetings_policy.rs": "sha256:2ebaba6b4d11201c636b5c16856c45e985011986f614374cac0cb47e42178d24"
+          "crates/api/tests/meetings_policy.rs": "sha256:3982b649bad706ce01cb0a6dc0f3a77eb121c303e885defff326558d8910b3b1"
         },
         "tests_passed": [
           "crates/api/tests/meetings_policy.rs::a_meeting_is_a_card_with_its_dod",
@@ -302,7 +302,7 @@
     "gate (P0): the gate check 'T19-wsjf' did not pass; the gate check 'T19-artefact-standard' did not pass; the gate check 'T19-rework' did not pass"
   ],
   "gate": "the meeting is a card plus a typed record: an agenda item that decides names one approval, each qualifying seat records one position, close_item derives the item's outcome by arithmetic over the positions and the linked approval's stricter policy (quorum, required departments, dual control, evidence, conflict exclusion), an observer never counts, a human who requested the gate is always excluded (P4), a quorum miss defers with reason inquorate, an item with no outcome cannot close, and no transcript or chat is a decision; the eight meetings suites and the web room spec pass",
-  "generated_at": "2026-12-30T03:27:09.939542+00:00",
+  "generated_at": "2026-12-30T07:16:42.410854+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T19.toml",
   "name": "Decision forums (meetings)",

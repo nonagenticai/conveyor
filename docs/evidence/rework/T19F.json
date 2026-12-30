@@ -184,7 +184,7 @@
         "test_files": {
           "crates/api/tests/meetings_authoring.rs": "sha256:bc0ec1b3fb9735687a1b8553f1231751b11dadb673ab9c73bc6da0f48a578b4f",
           "crates/api/tests/meetings_binding.rs": "sha256:b176b442db266c7f56d40540e944488a4fb1799aaf63e63633e1811dcaa1b23f",
-          "crates/api/tests/meetings_policy.rs": "sha256:2ebaba6b4d11201c636b5c16856c45e985011986f614374cac0cb47e42178d24",
+          "crates/api/tests/meetings_policy.rs": "sha256:3982b649bad706ce01cb0a6dc0f3a77eb121c303e885defff326558d8910b3b1",
           "docs/plans/T19F/closure-review.md": "sha256:dd4939811ea3d4e865cb3ba55190904f161a22d7d210f821934a3eafb04c61e0"
         },
         "tests_passed": [
@@ -241,7 +241,7 @@
     "gate (P0): the gate check 'T19F-wsjf' did not pass; the gate check 'T19F-artefact-standard' did not pass; the gate check 'T19F-rework' did not pass; the gate check 'T19F-live-gate' did not pass"
   ],
   "gate": "A policy change is authored through the tenant's authoring route and published as a new immutable meeting_type version while an in-flight meeting keeps its pinned version; a board subject decision is taken in a board sitting with one approval_decision row per qualifying seat carrying via='meeting'; a cadence row names its meeting type and materialises exactly one meeting; the direct architecture.board_decide path is unchanged; and the project's closure review defers closure to the tranche-6 review.",
-  "generated_at": "2026-12-30T03:28:59.602837+00:00",
+  "generated_at": "2026-12-30T07:18:11.330549+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T19F.toml",
   "name": "Decision-forum governance (follow-on)",
