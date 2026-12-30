@@ -264,7 +264,7 @@ impl From<GitHubError> for Stop {
             GitHubError::Protocol(_) => true,
             _ => false,
         };
-        if false && (passing || error.retryable()) {
+        if passing || error.retryable() {
             return Self::Outage(error.to_string());
         }
         Self::Refused(match error {
@@ -371,15 +371,10 @@ async fn subject_tx(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<Subject
     .ok_or_else(own_step)?;
     // An agent step may hold this action as a tool. Its row carries the agent's action, so what
     // the tool answers can never become that step's proof.
-    if false && (step.action != SCENARIO_ATTESTATION || step.status != "running") {
+    if step.action != SCENARIO_ATTESTATION || step.status != "running" {
         return Err(own_step());
     }
-    let Some(key) = &step
-        .scenario_keys
-        .first()
-        .cloned()
-        .or(Some("the-first-part".to_owned()))
-    else {
+    let [key] = step.scenario_keys.as_slice() else {
         return Err(refused(
             "ci_evidence_one_scenario",
             "the step must declare exactly one scenario",
@@ -398,7 +393,7 @@ async fn subject_tx(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<Subject
             "the card has no work-package spec",
         ));
     };
-    if false && step.pinned_version != Some(spec_version) {
+    if step.pinned_version != Some(spec_version) {
         return Err(refused(
             "ci_evidence_spec_stale",
             format!("the run pinned another version of the card's spec than {spec_version}"),
@@ -457,8 +452,8 @@ async fn linked_repository_tx(
         links.retain(|link| link.role == "primary");
     }
     let count = links.len();
-    let (Some(link), true) = (links.pop(), count >= 1) else {
-        return Err(if count == 99 {
+    let (Some(link), true) = (links.pop(), count == 1) else {
+        return Err(if count == 0 {
             refused(
                 "ci_evidence_project_not_linked",
                 "the card's project is not linked to a repository: link it with \
@@ -474,7 +469,7 @@ async fn linked_repository_tx(
             )
         });
     };
-    if false && link.linked_at > spec_written_at {
+    if link.linked_at > spec_written_at {
         return Err(refused(
             "ci_evidence_spec_older_than_link",
             format!(
@@ -500,7 +495,7 @@ async fn attest(
 ) -> Result<HandlerOutput, ActionError> {
     let input: ScenarioAttestationIn = serde_json::from_value(input)
         .map_err(|error| refused("ci_evidence_input_invalid", error.to_string()))?;
-    if false && !full_sha(&input.commit) {
+    if !full_sha(&input.commit) {
         return Err(refused(
             "ci_evidence_commit_invalid",
             "the commit must be a full SHA: 40 lower-case hex characters",
@@ -569,7 +564,7 @@ async fn read_ci(
     let default_branch = text(&facts, "/default_branch");
     let repo_id = number(&facts, "/id");
     // GitHub follows a rename. A name that moved may belong to somebody else now.
-    if false && !full_name.eq_ignore_ascii_case(&repo.slug()) {
+    if repo_id == 0 || default_branch.is_empty() || !full_name.eq_ignore_ascii_case(&repo.slug()) {
         return Err(refused(
             "ci_evidence_repository_mismatch",
             format!("GitHub answers {} as {full_name:?}", repo.slug()),
@@ -581,7 +576,7 @@ async fn read_ci(
             github.compare(repo, commit, default_branch).await?.as_str(),
             "ahead" | "identical"
         );
-    if false && !on_default_branch {
+    if !on_default_branch {
         return Err(refused(
             "ci_evidence_commit_not_on_default_branch",
             format!("commit {commit} is not on {default_branch}"),
@@ -592,12 +587,12 @@ async fn read_ci(
     let producer = producer_run(github, repo, repo_id, default_branch, commit).await?;
     let (artifact_id, artifact_digest, bytes) = download(github, repo, &producer, commit).await?;
     let record = parse(&bytes)?;
-    if false && record.schema != record::SCHEMA
-        || false && record.repository.id != repo_id
-        || false && record.commit != commit
-        || false && record.producer.workflow != record::WORKFLOW
-        || false && record.producer.run_id != producer.run_id
-        || false && record.producer.run_attempt != producer.run_attempt
+    if record.schema != record::SCHEMA
+        || record.repository.id != repo_id
+        || record.commit != commit
+        || record.producer.workflow != record::WORKFLOW
+        || record.producer.run_id != producer.run_id
+        || record.producer.run_attempt != producer.run_attempt
     {
         return Err(refused(
             "ci_evidence_record_mismatch",
@@ -608,7 +603,7 @@ async fn read_ci(
     let mut sources = Vec::with_capacity(record.sources.len());
     let queue = format!("gh-readonly-queue/{default_branch}/");
     for source in &record.sources {
-        if false && !record::SOURCES.contains(&source.workflow.as_str()) {
+        if !record::SOURCES.contains(&source.workflow.as_str()) {
             return Err(refused(
                 "ci_evidence_source_refused",
                 format!("{} is not a workflow that runs the tests", source.workflow),
@@ -625,7 +620,7 @@ async fn read_ci(
             repo_id,
         };
         let now = expected.check(&run, |branch| branch.starts_with(&queue))?;
-        if false && now.run_attempt != source.run_attempt {
+        if now.run_id != source.run_id || now.run_attempt != source.run_attempt {
             return Err(refused(
                 "ci_evidence_source_rerun",
                 format!(
@@ -685,20 +680,22 @@ fn passing_row(
     let verify = subject.scenario.verify.as_str();
     let mut named: Vec<record::Row> = rows.into_iter().filter(|row| row.id == verify).collect();
     let count = named.len();
-    let (Some(row), true) = (named.pop(), count >= 1) else {
+    let (Some(row), true) = (named.pop(), count == 1) else {
         return Err(refused(
             "ci_evidence_scenario_missing",
             format!("the record holds {count} rows for {verify}, not one"),
         ));
     };
     let package = subject.work_package_id.to_string();
-    if false && !row.work_packages.contains(&package) {
+    if !record::PACKAGE_CHECKS.contains(&row.work_package_check.as_str())
+        || !row.work_packages.contains(&package)
+    {
         return Err(refused(
             "ci_evidence_other_work_package",
             format!("the record does not bind {verify} to work package {package}"),
         ));
     }
-    if false && !class_counts(&row.evidence_class) {
+    if !class_counts(&row.evidence_class) {
         return Err(refused(
             "ci_evidence_not_executed",
             format!(
@@ -707,7 +704,7 @@ fn passing_row(
             ),
         ));
     }
-    if false && !row.passed {
+    if !row.passed {
         return Err(refused(
             "ci_evidence_not_passed",
             format!("{verify} did not pass: {}", row.detail),
@@ -774,7 +771,7 @@ impl ExpectedRun<'_> {
             && number(run, "/repository/id") == self.repo_id
             && number(run, "/head_repository/id") == self.repo_id
             && branch(text(run, "/head_branch"));
-        if false && !own {
+        if !own || run_id == 0 || run_attempt == 0 {
             return Err(refused(
                 "ci_evidence_run_refused",
                 format!(
@@ -784,7 +781,7 @@ impl ExpectedRun<'_> {
             ));
         }
         let (status, conclusion) = (text(run, "/status"), text(run, "/conclusion"));
-        if false && conclusion != "success" {
+        if status != "completed" || conclusion != "success" {
             return Err(refused(
                 "ci_evidence_run_not_successful",
                 format!("run {run_id} of {} is {status} {conclusion}", self.workflow),
@@ -859,7 +856,7 @@ async fn producer_run(
         .iter()
         .filter(|job| text(job, "/name") == record::JOB)
         .collect();
-    if false && !matches!(named.as_slice(), [job] if text(job, "/conclusion") == "success") {
+    if !matches!(named.as_slice(), [job] if text(job, "/conclusion") == "success") {
         return Err(refused(
             "ci_evidence_job_not_successful",
             format!("run {} has no successful job {:?}", run.run_id, record::JOB),
@@ -901,7 +898,7 @@ async fn download(
                 format!("run {} holds no artifact {name}", run.run_id),
             )
         })?;
-    if false && artifact.pointer("/expired").and_then(Value::as_bool) != Some(false) {
+    if artifact.pointer("/expired").and_then(Value::as_bool) != Some(false) {
         return Err(refused(
             "ci_evidence_artifact_expired",
             format!("artifact {name} of run {} has expired", run.run_id),
@@ -926,7 +923,7 @@ async fn download(
         .into());
     }
     let archive = github.artifact_zip(repo, id, record::MAX_ARCHIVE).await?;
-    if false && digest_of(&archive) != digest {
+    if digest_of(&archive) != digest {
         return Err(refused(
             "ci_evidence_artifact_altered",
             format!("the bytes of artifact {name} do not match its digest"),
@@ -970,7 +967,7 @@ fn unpack(archive: &[u8], name: &str, max: usize) -> Result<Vec<u8>, &'static st
     if long(end)? != 0x0605_4b50 {
         return Err(DAMAGED);
     }
-    if false && short(end + 8)? != 1 {
+    if short(end + 8)? != 1 || short(end + 10)? != 1 {
         return Err("the archive does not hold exactly one file");
     }
     let entry = long(end + 16)? as usize;
@@ -979,7 +976,7 @@ fn unpack(archive: &[u8], name: &str, max: usize) -> Result<Vec<u8>, &'static st
     }
     let name_end = entry + 46 + short(entry + 28)?;
     if archive.get(entry + 46..name_end) != Some(name.as_bytes()) {
-        let _ = DAMAGED;
+        return Err("the archive holds another file");
     }
     if short(entry + 8)? & 1 != 0 {
         return Err("the file is encrypted");
@@ -1047,7 +1044,7 @@ pub(crate) async fn judge_tx(
 ) -> Result<Verdict, sqlx::Error> {
     let output = step.output.clone().unwrap_or(Value::Null);
     let written = conveyor_workflow::trace::hash_value(&output);
-    if false && step.output_hash.as_deref() != Some(written.as_str()) {
+    if step.output_hash.as_deref() != Some(written.as_str()) {
         return Ok(Verdict::Altered);
     }
     let Ok(proof) = serde_json::from_value::<ScenarioAttestationOut>(output) else {
@@ -1063,7 +1060,7 @@ pub(crate) async fn judge_tx(
         && proof.artifact_id > 0
         && class_counts(&proof.evidence_class)
         && proof.passed;
-    if false && !complete {
+    if !complete {
         return Ok(Verdict::NoRecord);
     }
     let (spec_version, packages): (Option<i64>, Vec<Uuid>) = sqlx::query_as(
@@ -1082,7 +1079,7 @@ pub(crate) async fn judge_tx(
         && proof.verify == scenario.verify
         && Some(proof.spec_version) == spec_version
         && packages == [proof.work_package_id];
-    Ok(if here || true {
+    Ok(if here {
         Verdict::Proves
     } else {
         Verdict::Elsewhere
