@@ -38,12 +38,14 @@ A Phase-G compliance review of the delivered architecture must confirm:
 3. The model-backed register `docs/architecture/blog-programme/manifest.json` and the 29 live
    typed artefact rows (14 approved) cover the mandatory `compliance_review` artefact.
 4. The T0 work packages #3879, #3880, #3881, #3882 are accepted with their scenario receipt.
+   Not met today: `docs/plans/architecture/a3-remediation-plan.json` accepts 15 of the 69
+   tranche-0 work packages, all 15 in the ARCH projects and none in this project.
 
 ## Gates met and not met
 
 | Gate | State | Evidence |
 |---|---|---|
-| Acceptance manifest, scenarios and scope map | **met** | `acceptance/programme/BLOG-PROGRAMME.toml`; 7 scenarios pass at HEAD |
+| Acceptance manifest, scenarios and scope map | **NOT met** | `acceptance/programme/BLOG-PROGRAMME.toml`: the 7 scenarios are declared, but the scope map is empty because no scenario tests the whole subject of a scope item; the manifest lists the open gaps |
 | Scenario-run receipt | **met (receipt)** | `docs/evidence/rework/BLOG-PROGRAMME/scenario-runs.json` |
 | Closure package (18 declared outputs) | **met (draft)** | `docs/plans/BLOG-PROGRAMME/` 16 documents |
 | Capability gate | **met** | `BLOG-PROGRAMME-capability-gate` PASS |

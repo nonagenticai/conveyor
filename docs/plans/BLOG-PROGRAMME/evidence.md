@@ -18,7 +18,7 @@ plateau: hld
 
 | Artefact | Path | What it records |
 |---|---|---|
-| Acceptance manifest | `acceptance/programme/BLOG-PROGRAMME.toml` | evidence_class behavioural; 13 checks; 7 scenarios; 22 scope rows |
+| Acceptance manifest | `acceptance/programme/BLOG-PROGRAMME.toml` | evidence_class behavioural; 13 checks; 7 scenarios; no scope row, the open gaps are listed |
 | Proof harness | `scripts/ci/tests/blog_content_projects_acceptance_proof.sh` | the 7 scenario proofs (unit tests, Rust test definitions, harness filters) |
 | Scenario-run receipt | `docs/evidence/rework/BLOG-PROGRAMME/scenario-runs.json` | scenario-runs/v1 at design-pack snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8`; every scenario passed |
 | Manifest-coverage fixture | `scripts/ci/tests/blog_content_manifest_coverage.sh` | BCMC.1–3 |
@@ -44,5 +44,6 @@ plateau: hld
 
 The receipt snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8` is the design-pack data pin the receipt was generated
 against; the live record has no approved scope baseline, so `scope_coverage` stays red until the
-baseline is approved and the receipt is refreshed at the merge SHA. The P2 provenance gap stays
+baseline is approved, the receipt is refreshed at the merge SHA and scenarios test the open gaps that
+the manifest lists. The P2 provenance gap stays
 OPEN.

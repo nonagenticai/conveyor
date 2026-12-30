@@ -35,7 +35,7 @@ asserted that the record does not carry.
 
 | Gate | State | Evidence |
 |---|---|---|
-| Acceptance manifest | **met** | `acceptance/programme/CONTENT.toml` (29 checks, 13 scenarios, 21 scope rows) |
+| Acceptance manifest | **met** | `acceptance/programme/CONTENT.toml` (29 checks, 13 scenarios, no scope row) |
 | Acceptance scenarios | **met (receipt)** | 13/13 passed, exit 0, `docs/evidence/rework/CONTENT/scenario-runs.json`; proof harness 13/13 ok at HEAD |
 | Paperwork findings | **none** | CONTENT.4–13 bound to the offline harnesses; CONTENT-plan runs `check-content-plan.py --definition` |
 | Closure package | **met (draft)** | `docs/plans/CONTENT/` 16 documents covering the 18 declared outputs |
@@ -48,7 +48,7 @@ asserted that the record does not carry.
 | WBS accepted | **NOT met** | 9 live phase nodes open; the A3 work packages are the T0 anchors below |
 | WSJF inputs | **NOT met** | `CONTENT-wsjf` FAIL — no WBS deliverable carries the plan |
 | Demo credit | **NOT met** | `CONTENT-demo-credits` FAIL — no accepted deliverable |
-| Scope coverage | **NOT met** | `CONTENT-scope-coverage` FAIL — no approved frozen scope baseline on the live record |
+| Scope coverage | **NOT met** | `CONTENT-scope-coverage` FAIL — no approved frozen scope baseline on the live record, and no scope item is mapped: no scenario tests the whole subject of one |
 | CI evidence pins CONTENT.1–3 | **NOT met** | no CI evidence pin recorded at the design-pack snapshot SHA |
 
 ## Open items

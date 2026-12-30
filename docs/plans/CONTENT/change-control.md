@@ -28,7 +28,7 @@ approved scope baseline; the change gate is not reachable until #3896 records th
 | Scope baseline draft: requirements CON-01, RQ-08, deliverable `724327ce-b3e2-56ed-83fc-be2c8f937d8f`, 18 declared outputs | A3 plan project `01a289d0-b16c-77b5-adc0-faad7e8b5ead` | draft; approval pending #3896 |
 | Tranche-15 exit text names CONTENT | absorbed slice #3896 (`seed/programme-definition.json`) | merged into the carrier branch |
 | CONTENT.10 bound to `content_wp4.sh contentwp4.10` | absorbed slice #3897 | merged into the carrier branch; kept in the manifest and proof harness |
-| CONTENT.4–13 bound to offline harnesses; evidence_class behavioural; scope map | this delivery | in the carrier branch |
+| CONTENT.4–13 bound to offline harnesses; evidence_class behavioural; scope map left empty, open gaps named | this delivery | in the carrier branch |
 
 ## Control
 
