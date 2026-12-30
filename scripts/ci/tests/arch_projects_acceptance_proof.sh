@@ -28,7 +28,7 @@
 # @verify=ARCHMODEL.2 the published mirror binds the model revision by content hash
 # @verify=ARCHMODEL.3 strategy sets and campaigns join the programme and project by tenant-composite keys
 # @verify=ARCHMODEL.4 benefits.trace reads the motivation-to-benefit path as a tenant read
-# @verify=ARCHMODEL.5 the strategy-architect allowlist holds the machine-grantable actions incl. strategy.claim.approve
+# @verify=ARCHMODEL.5 the strategy-architect allowlist holds only machine-grantable actions and not strategy.claim.approve
 # @verify=ARCHMODEL.6 a model element traces to the operational record it governs (requirements catalog trace links)
 #
 # Usage: bash scripts/ci/tests/arch_projects_acceptance_proof.sh [<scenario-id>]
@@ -66,7 +66,7 @@ ROWS=(
   "ARCHMODEL.2|harness|arch_programme_model_bindings.sh:CU6.1|the published mirror binds the model revision by content hash"
   "ARCHMODEL.3|harness|arch_strategy_join.sh:CU4.1|strategy sets and campaigns join the programme and project by tenant-composite keys"
   "ARCHMODEL.4|harness|arch_benefits_trace.sh:CU5.1|benefits.trace reads the motivation-to-benefit path as a tenant read"
-  "ARCHMODEL.5|harness|arch_strategy_architect.sh:CU7.1|the strategy-architect allowlist holds the machine-grantable actions incl. strategy.claim.approve"
+  "ARCHMODEL.5|harness|arch_strategy_architect.sh:CU7.1|the strategy-architect allowlist holds only machine-grantable actions and not strategy.claim.approve"
   "ARCHMODEL.6|harness|arch_trace_ends.sh:CU2.1|a model element traces to the operational record it governs (requirements catalog trace links)"
 )
 

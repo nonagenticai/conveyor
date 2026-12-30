@@ -26,7 +26,7 @@ scenario descriptions — they add no capability beyond C-18, RQ-04 and RQ-12.
 | US-2 | RQ-04 | ARCHMODEL.2 | As a programme architect, I want the published mirror to bind the model revision by content hash, so that the committed mirror and the live published revision cannot drift. |
 | US-3 | RQ-12 | ARCHMODEL.3 | As a programme manager, I want strategy sets and campaigns to join the programme and project by tenant-composite keys, so that strategy anchors are tenant-scoped and referentially enforced. |
 | US-4 | RQ-12 | ARCHMODEL.4 | As a benefits manager, I want `benefits.trace` to read the motivation-to-benefit path as a tenant read, so that a benefit names the model elements that realise it. |
-| US-5 | RQ-12 | ARCHMODEL.5 | As an agent session, I want the `strategy-architect` allowlist to hold the machine-grantable actions including `strategy.claim.approve`, so that model authoring is bounded by a declared allowlist. |
+| US-5 | RQ-12 | ARCHMODEL.5 | As an agent session, I want the `strategy-architect` allowlist to hold only machine-grantable actions and not `strategy.claim.approve`, so that model authoring is bounded by a declared allowlist. |
 | US-6 | RQ-04 | ARCHMODEL.6 | As a programme architect, I want a model element to trace to the operational record it governs, so that requirements catalog trace links are validated in both directions. |
 
 ## Notes on the scenario inventory
