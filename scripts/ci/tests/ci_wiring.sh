@@ -2070,7 +2070,13 @@ if not latency_skill_gaps(ci_flow_skill, queue_ops_skill.replace("checks-doc", "
     failures.append("CI-LATENCY.8")
 
 # ── walk-forkguard.1: the live corpus reaches the self-hosted pool only from main ───────────
-OPERATOR_SECRETS = ("WALK_API_TOKEN", "WALK_LOGIN_JSON", "CONVEYOR_SSH_KEY", "CONVEYOR_HOST")
+OPERATOR_SECRETS = (
+    "WALK_API_TOKEN",
+    "WALK_LOGIN_JSON",
+    "CONVEYOR_CI_SSH_KEY",
+    "CONVEYOR_CI_KNOWN_HOSTS",
+    "CONVEYOR_CI_HOST",
+)
 
 
 def walk_live_guard_gaps(live: str, premerge: str) -> list[str]:
@@ -2114,6 +2120,51 @@ for label, old, new in (
     if mutant == walk_live_text or not walk_live_guard_gaps(mutant, walk_text):
         print(f"FAIL: walk-forkguard.1 mutation control did not refuse {label}")
         failures.append("walk-forkguard.1")
+
+
+# ── cikey: CI holds a restricted key, never the operator's (conveyor#4637) ──────────────────
+# @verify=cikey.1 — the corpus job uses the restricted login with a pinned host key.
+# @verify=cikey.2 — no workflow reads the operator key; one that does is refused.
+def restricted_key_gaps(live: str) -> list[str]:
+    """cikey.1: the corpus uses the restricted login, with the host key pinned."""
+    block = "\n".join(job_block(live, "walk-corpus"))
+    gaps = [
+        f"walk-corpus does not read secrets.{name}"
+        for name in ("CONVEYOR_CI_SSH_KEY", "CONVEYOR_CI_KNOWN_HOSTS", "CONVEYOR_CI_HOST")
+        if f"secrets.{name}" not in block
+    ]
+    for needle in ("StrictHostKeyChecking=yes", "UserKnownHostsFile=$WALK_KNOWN_HOSTS_FILE"):
+        if needle not in block:
+            gaps.append(f"walk-corpus does not set {needle}")
+    if "ACCEPT_NEW" in block:
+        gaps.append("walk-corpus trusts a host key on first contact")
+    return gaps
+
+
+def operator_key_gaps(workflows: dict[str, str]) -> list[str]:
+    """cikey.2: no workflow reads the operator key or its login."""
+    return [
+        f"{name} reads secrets.{secret}, the operator's administrator login"
+        for name, text in sorted(workflows.items())
+        for secret in ("CONVEYOR_SSH_KEY", "CONVEYOR_HOST")
+        if re.search(rf"secrets\s*(?:\.\s*|\[\s*['\"]){secret}\b", text)
+    ]
+
+
+report("cikey.1", restricted_key_gaps(walk_live_text),
+       "the live corpus uses the restricted login with a pinned host key")
+for old, new in (("secrets.CONVEYOR_CI_SSH_KEY", "secrets.CONVEYOR_SSH_KEY"),
+                 ("StrictHostKeyChecking=yes", "StrictHostKeyChecking=accept-new")):
+    if not restricted_key_gaps(walk_live_text.replace(old, new)):
+        print(f"FAIL: cikey.1 mutation control accepted {new}")
+        failures.append("cikey.1")
+
+workflow_texts = {p.name: p.read_text(encoding="utf-8") for p in Path(".github/workflows").glob("*.y*ml")}
+report("cikey.2", operator_key_gaps(workflow_texts), "no workflow reads the operator key")
+for expression in ("secrets.CONVEYOR_SSH_KEY", "secrets['CONVEYOR_SSH_KEY']"):
+    if not operator_key_gaps({"mutant.yml": f"KEY: ${{{{ {expression} }}}}"}):
+        print(f"FAIL: cikey.2 mutation control accepted {expression}")
+        failures.append("cikey.2")
 
 
 # ── walk-live-fixtures.1: the live-corpus fixtures run on every pull request ────────────────
