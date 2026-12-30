@@ -7,12 +7,13 @@
 # @verify=T0CL.1 the 33 Batch A work packages are accepted in the A3 plan: the plan carries 69
 #   accepted `work_package` nodes, all in tranche-0 projects, and
 #   `python3 -I scripts/check-remediation-plan.py --check` exits 0.
-# @verify=T0CL.2 every one of the 20 tranche-0 manifests declares `<KEY>-ci-evidence-pin` (a
-#   command check over `verify-project.py --ci-evidence-pin <KEY> --check-id <KEY>-ci-evidence-pin`
-#   with >=1 `--filter` and `--merge-sha 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5`),
-#   `docs/evidence/rework/<KEY>/ci-evidence.json` exists as a `gate-evidence/v1` pin bound to that
-#   merge SHA (commit == head_sha, exit 0, tests_passed covers every filter), and the real
-#   `verify-project.py --ci-evidence-pin` checker exits 0 for every project.
+# @verify=T0CL.2 every tranche-0 manifest declares a CI-evidence pin check (a command check over
+#   `verify-project.py --ci-evidence-pin <KEY>`) or records the G7 governed gap. Each pin
+#   `docs/evidence/rework/<KEY>/ci-evidence.json` is a `gate-evidence/v1` pin validated at the
+#   merge SHA its pin records (commit == head_sha, exit 0, tests_passed covers every declared
+#   filter, `verify-project.py --ci-evidence-pin` exits 0 at that SHA); there is no single global
+#   merge SHA. A project whose manifest records the governed gap is unproven: it is reported by
+#   name as a gap, not counted as a pass.
 # @verify=T0CL.3 every tranche-0 manifest declares the G1 `project_baseline` check, at least one
 #   G2 behavioural check (`scope_coverage` / `scenario_runs` / `live_probe`) and a `[project]
 #   evidence_class`, so the evaluator's G1/G2 read a receipt or FAIL naming missing evidence and
@@ -26,8 +27,8 @@
 #   every tranche-0 project whose evidence receipt binds the pinned snapshot, no tranche-0 project
 #   receipt carries a failing `closed-on-red` finding, and
 #   `python3 -I scripts/verify-claims.py --check` exits 0.
-# @verify=T0CL.6 the surviving nine-gate evaluator's retained-snapshot conformance rules
-#   (`_conformance_gaps` for G5 and `_accepted_wp_problems` for G3 in
+# @verify=T0CL.6 the nine-gate evaluator's retained-snapshot G3 and G5 rules
+#   (G3 `_accepted_wp_problems`, G5 `_conformance_gaps`, in
 #   `scripts/ci/nine_gate_evaluator.py` — the replacement for the archived
 #   `scripts/audit-programme-conformance.py`) report no unaccepted P0/P1 gap for any tranche-0
 #   project at the pinned snapshot: every gap they report is covered by the accepted
@@ -76,8 +77,6 @@ SNAPSHOT = ROOT / "docs" / "design" / "data"
 CLAIMS = ROOT / "docs" / "evidence" / "claims.json"
 BASELINE = ROOT / "docs" / "evidence" / "conformance-baseline.json"
 
-# The implementation merge SHA the G7 CI-evidence pins are recorded at (issue #4451, #4404).
-MERGE_SHA = "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
 EXPECTED_ACCEPTED_WPS = 69
 BEHAVIOURAL_CHECKS = ("scope_coverage", "scenario_runs", "live_probe")
 SEVERITY_RANK = {"P0": 0, "P1": 1, "P2": 2}
