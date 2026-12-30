@@ -3,11 +3,15 @@
 # The project delivered #2013 through PR #2288 on 2026-12-11. No A3 plan entry exists for it: the
 # requirement ids and the WBS below were authored on 2026-12-30 from #2013 and #4583.
 #
-# Two kinds of proof, kept apart. The [[scenario]] commands are offline: they show that the named
-# Rust test is defined and not ignored and that the source invariant it rests on holds. They do not
-# run the Rust test. `2013-ci-evidence` is the record of the run: it binds a successful CI run at a
-# main SHA that executed the two TOOLSCHEMA tests to the current file digests. BOARDREPAIR.1 has no
-# such pin until its own merge SHA has a successful run.
+# How a scenario is proved. Each [[scenario]] command passes only when docs/evidence/rework/<KEY>/
+# ci-evidence.json records a successful CI run that executed the scenario's Rust test, with that
+# test's own PASS line, on the files as they are now. The command runs no Rust test itself.
+#
+# Recorded today: TOOLSCHEMA.1 and TOOLSCHEMA.2, from a run at main ccadabac0b. TOOLSCHEMA.3,
+# TOOLSCHEMA.4 and BOARDREPAIR.1 rest on tests #4583 adds, so they fail until a run at its merge
+# SHA is pinned. That pin replaces this one and covers all four tests; the check below then also
+# passes `--merge-sha <that merge>`, because a snapshot that contains this manifest has a later
+# git_sha than any run recorded before it.
 
 [project]
 key = "2013-THE-RESEARCHER-TOOL-SCHEMAS"
@@ -93,8 +97,8 @@ description = "the share of researcher tools carrying the closed action schema i
 id = "2013-ci-evidence"
 kind = "command"
 severity = "P0"
-description = "a successful CI run at a main SHA executed the two TOOLSCHEMA tests on the current files"
-command = "python3 -I scripts/verify-project.py --ci-evidence-pin 2013-THE-RESEARCHER-TOOL-SCHEMAS --check-id 2013-ci-evidence --filter 'crates/actions/tests/blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas' --filter 'crates/actions/tests/blog_evidence.rs::executor_refuses_a_tool_outside_the_research_surface'"
+description = "a successful CI run executed the four tests behind the five scenarios on the current files"
+command = "python3 -I scripts/verify-project.py --ci-evidence-pin 2013-THE-RESEARCHER-TOOL-SCHEMAS --check-id 2013-ci-evidence --filter 'crates/actions/tests/blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas' --filter 'crates/actions/tests/agent_run.rs::the_executor_refuses_a_tool_outside_the_research_surface' --filter 'crates/actions/tests/research_evidence.rs::every_researcher_action_accepts_a_valid_input_and_refuses_a_malformed_one' --filter 'crates/actions/tests/development_project.rs::charter_replay_repairs_a_missing_board_for_a_derived_uppercase_key'"
 
 [[scenario]]
 id = "TOOLSCHEMA.1"
@@ -111,13 +115,13 @@ command = "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh TOO
 [[scenario]]
 id = "TOOLSCHEMA.3"
 surface = "code"
-description = "a tool name outside the seven is refused before dispatch"
+description = "the executor refuses a tool outside the seven and dispatches nothing"
 command = "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh TOOLSCHEMA.3"
 
 [[scenario]]
 id = "TOOLSCHEMA.4"
 surface = "code"
-description = "the actions deserialize the same shared input structs"
+description = "every research action accepts a valid input and refuses an unknown field, a missing member and a wrongly typed member"
 command = "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh TOOLSCHEMA.4"
 
 [[scenario]]

@@ -1,131 +1,235 @@
 #!/usr/bin/env bash
 # conveyor — acceptance proof harness of project 2013-THE-RESEARCHER-TOOL-SCHEMAS (#4583).
 #
-# The project delivered #2013 through PR #2288: the researcher's seven tool schemas are the
-# registered actions' own closed input schemas. One row per [[scenario]] of
-# acceptance/programme/2013-THE-RESEARCHER-TOOL-SCHEMAS.toml.
-#
-# What an `ok` line here means, and what it does not. Each row asserts that the named Rust test
-# is defined and not #[ignore]d, and reads the source invariant the scenario rests on. It does
-# NOT run the Rust test: no compile, no network, no database. The tests execute in preflight.yml
-# and ci-public; a CI-evidence pin at a merge SHA is the record of that execution.
+# An `ok` line means: the committed CI-evidence pin records a successful CI run that executed this
+# scenario's Rust test, the recorded output holds that test's own PASS line, and neither the test
+# file nor the files it covers have changed since. This script runs no Rust test and compiles
+# nothing. A scenario whose test has no such record FAILS here; it is not proved.
 #
 # @verify=TOOLSCHEMA.1 every researcher tool carries its registered action's input schema
 # @verify=TOOLSCHEMA.2 the seven schemas are closed objects
-# @verify=TOOLSCHEMA.3 a tool name outside the seven is refused before dispatch
-# @verify=TOOLSCHEMA.4 the actions deserialize the same shared input structs
-# BOARDREPAIR.1 a charter replay on a derived uppercase key heals the missing board (its @verify tag
-#   is on the Rust test, because a changed scenario binds exactly one tagged test)
+# TOOLSCHEMA.3, TOOLSCHEMA.4 and BOARDREPAIR.1 carry their @verify tag on the Rust test itself: a
+# changed scenario binds exactly one tagged file.
 #
 # Usage: bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh [<scenario-id>]
+#        bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh --controls
+#   --controls builds a fixture tree whose pin covers every scenario, then breaks the subject of
+#   each scenario in turn and requires that scenario to fail.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
-only="${1:-}"
-fail=0
-ok() { echo "ok: $1 ${2:-}"; }
-bad() { echo "FAIL: $1 ${2:-}"; fail=1; }
+python3 -I - "$@" <<'PY'
+from __future__ import annotations
 
-EVIDENCE_TEST="crates/actions/tests/blog_evidence.rs"
-CHARTER_TEST="crates/actions/tests/development_project.rs"
-
-# id|test file|test fn|source invariant|description
-ROWS=(
-  "TOOLSCHEMA.1|$EVIDENCE_TEST|researcher_tool_schemas_are_the_registered_input_schemas|projected|every researcher tool carries its registered action's input schema"
-  "TOOLSCHEMA.2|$EVIDENCE_TEST|researcher_tool_schemas_are_the_registered_input_schemas|closed|the seven schemas are closed objects"
-  "TOOLSCHEMA.3|$EVIDENCE_TEST|executor_refuses_a_tool_outside_the_research_surface|gated|a tool name outside the seven is refused before dispatch"
-  "TOOLSCHEMA.4|$EVIDENCE_TEST|researcher_tool_schemas_are_the_registered_input_schemas|shared|the actions deserialize the same shared input structs"
-  "BOARDREPAIR.1|$CHARTER_TEST|charter_replay_repairs_a_missing_board_for_a_derived_uppercase_key|replayed|a charter replay on a derived uppercase key heals the missing board"
-)
-
-not_ignored() { # <file> <fn-name>: exit 0 when the test is not #[ignore]d
-  python3 -I - "$1" "$2" <<'PY'
-import importlib.util, sys
+import importlib.util
+import json
+import shutil
+import sys
+import tempfile
 from pathlib import Path
-path, name = sys.argv[1], sys.argv[2]
-script = Path("scripts/ci/gate_evidence.py").resolve()
-spec = importlib.util.spec_from_file_location("gate_evidence", script)
-module = importlib.util.module_from_spec(spec)
+
 sys.dont_write_bytecode = True
-spec.loader.exec_module(module)
-source = Path(path).read_text(encoding="utf-8")
-if module.rust_test_ignored(source, name):
-    raise SystemExit(1)
-PY
+ROOT = Path.cwd()
+KEY = "2013-THE-RESEARCHER-TOOL-SCHEMAS"
+CHECK = "2013-ci-evidence"
+PIN = f"docs/evidence/rework/{KEY}/ci-evidence.json"
+NAME = "researcher_tool_schemas_acceptance_proof"
+
+TESTS = "crates/actions/tests/"
+TOOLS = "crates/workflow/src/blog_research.rs"
+INPUTS = "crates/domain/src/research_evidence.rs"
+ACTIONS = "crates/actions/src/integrations/research_evidence.rs"
+EXECUTOR = "crates/actions/src/workflow/agent.rs"
+CHARTER = "crates/actions/src/development.rs"
+SCHEMA_TEST = TESTS + "blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas"
+
+# id -> (the Rust test that exercises it, the files it covers, what it shows)
+SCENARIOS = {
+    "TOOLSCHEMA.1": (
+        SCHEMA_TEST,
+        [TOOLS, INPUTS],
+        "every researcher tool carries its registered action's input schema",
+    ),
+    "TOOLSCHEMA.2": (SCHEMA_TEST, [TOOLS, INPUTS], "the seven schemas are closed objects"),
+    "TOOLSCHEMA.3": (
+        TESTS + "agent_run.rs::the_executor_refuses_a_tool_outside_the_research_surface",
+        [EXECUTOR, TOOLS],
+        "the executor refuses a tool outside the surface and dispatches nothing",
+    ),
+    "TOOLSCHEMA.4": (
+        TESTS
+        + "research_evidence.rs::"
+        + "every_researcher_action_accepts_a_valid_input_and_refuses_a_malformed_one",
+        [ACTIONS, INPUTS],
+        "every research action accepts a valid input and refuses a malformed one",
+    ),
+    "BOARDREPAIR.1": (
+        TESTS
+        + "development_project.rs::"
+        + "charter_replay_repairs_a_missing_board_for_a_derived_uppercase_key",
+        [CHARTER],
+        "a charter replay on a derived uppercase key heals the missing board",
+    ),
 }
 
-source_invariant() { # <invariant>: exit 0 when the committed source holds it
-  python3 -I - "$1" <<'PY'
-import re, sys
-from pathlib import Path
 
-invariant = sys.argv[1]
-workflow = Path("crates/workflow/src/blog_research.rs").read_text(encoding="utf-8")
-domain = Path("crates/domain/src/research_evidence.rs").read_text(encoding="utf-8")
-actions = Path("crates/actions/src/integrations/research_evidence.rs").read_text(encoding="utf-8")
+def load(name: str, relative: str):
+    spec = importlib.util.spec_from_file_location(name, ROOT / relative)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
-def need(condition, message):
-    if not condition:
-        raise SystemExit(message)
+verifier = load("verify_project", "scripts/verify-project.py")
+producer = load("ci_evidence_pin", "scripts/ci/ci_evidence_pin.py")
 
 
-surface = re.search(r"pub const RESEARCH_TOOLS: \[&str; 7\] = \[(.*?)\];", workflow, re.S)
-need(surface, "RESEARCH_TOOLS is not a seven-name array")
-names = re.findall(r'"([^"]+)"', surface.group(1))
-need(len(set(names)) == 7, f"RESEARCH_TOOLS names {len(set(names))} distinct tools, not 7")
-body = workflow.split("fn tool_parameters(", 1)[1].split("\nfn ", 1)[0]
-arms = dict(re.findall(r'"([^"]+)" => schemars::schema_for!\((\w+)\)', body))
+def problems(identifier: str, root: Path) -> list[str]:
+    """Why the pin in `root` does not prove the scenario; empty when it does."""
+    test, subjects, _ = SCENARIOS[identifier]
+    path = root / PIN
+    if not path.is_file():
+        return [f"no CI run is recorded at {PIN}"]
+    pin = json.loads(path.read_text(encoding="utf-8"))
+    if test not in (pin.get("filters") or []):
+        return [f"not proved: no recorded CI run covers {test}"]
+    found = verifier.ci_evidence_pin_problems(
+        pin, path, root=root, required_filters=[test], project_key=KEY, check_id=CHECK
+    )
+    if producer.passed_filters(str(pin.get("stdout") or ""), [test], root) != [test]:
+        found.append("the recorded output holds no PASS line for the test")
+    unbound = [item for item in subjects if item not in (pin.get("source_files") or {})]
+    if unbound:
+        found.append("the pin does not bind " + ", ".join(unbound))
+    return found
 
-if invariant == "projected":
-    need(set(arms) == set(names), f"schema_for! arms {sorted(arms)} are not the surface {sorted(names)}")
-elif invariant == "closed":
-    for struct in arms.values():
-        found = re.search(rf"((?:#\[[^\n]*\]\n)+)pub struct {struct}\b", domain)
-        need(found, f"{struct} is not defined in conveyor-domain")
-        need("deny_unknown_fields" in found.group(1), f"{struct} accepts unknown fields")
-elif invariant == "gated":
-    agent = Path("crates/actions/src/workflow/agent.rs").read_text(encoding="utf-8")
-    need(len(re.findall(r"\btool_permitted\(", agent)) >= 2, "tool_permitted has no caller in the executor")
-elif invariant == "shared":
-    need(set(arms) == set(names), "the projection does not cover the surface")
-    for struct in arms.values():
-        need(not re.search(rf"\bstruct {struct}\b", actions), f"the actions crate redefines {struct}")
-        need(re.search(rf"\binput: {struct}\b", actions), f"no research action takes {struct}")
-elif invariant == "replayed":
-    charter = Path("crates/actions/src/development.rs").read_text(encoding="utf-8")
-    block = charter.split("let key = match input.key.as_deref() {", 1)[1]
-    read, parse = block.find("get_project_by_key_tx"), block.find("Code::parse")
-    need(0 <= read < parse, "the charter parses the key before it looks the project up")
-else:
-    raise SystemExit(f"unknown invariant {invariant}")
+
+def prove(identifiers: list[str]) -> int:
+    failed = 0
+    for identifier in identifiers:
+        test, _, shows = SCENARIOS[identifier]
+        found = problems(identifier, ROOT)
+        if found:
+            failed += 1
+            print(f"FAIL: {identifier} {'; '.join(found)}")
+        else:
+            run = json.loads((ROOT / PIN).read_text(encoding="utf-8"))["run_id"]
+            print(f"ok: {identifier} {shows} — {test} passed in CI run {run}")
+    if failed:
+        print(f"{NAME}: {failed} of {len(identifiers)} not proved", file=sys.stderr)
+        return 1
+    print(f"{NAME}: {len(identifiers)} ok")
+    return 0
+
+
+GATE = "if tool_permitted(&allowed, &call.name) {"
+HEAL = "if boards.is_empty() && takes_work {"
+# (the scenario that must fail, what is broken, the file, the text, its replacement)
+MUTATIONS = [
+    ("TOOLSCHEMA.3", "the gate is negated", EXECUTOR, GATE, GATE.replace("if ", "if !")),
+    ("TOOLSCHEMA.3", "the gate is bypassed", EXECUTOR, GATE, GATE.replace("if ", "if true || ")),
+    ("TOOLSCHEMA.3", "the gate is commented out", EXECUTOR, GATE, "if true { // " + GATE),
+    (
+        "TOOLSCHEMA.1",
+        "a tool's parameters are a permissive object",
+        TOOLS,
+        '"parameters": tool_parameters(name)',
+        '"parameters": {"type": "object", "properties": {}}',
+    ),
+    (
+        "TOOLSCHEMA.2",
+        "the inputs accept unknown fields",
+        INPUTS,
+        "#[serde(deny_unknown_fields)]\n",
+        "",
+    ),
+    (
+        "TOOLSCHEMA.4",
+        "an action ignores its input type",
+        ACTIONS,
+        "input: PapersSearchIn",
+        "input: serde_json::Value",
+    ),
+    ("BOARDREPAIR.1", "board repair is disabled", CHARTER, HEAL, "if false {"),
+]
+
+
+def controls() -> int:
+    tests = sorted({row[0] for row in SCENARIOS.values()})
+    subjects = sorted({item for row in SCENARIOS.values() for item in row[1]})
+    sha = "f" * 40
+    log = "\n".join(
+        f"PASS [   0.1s] ( {index}/{len(tests)}) fixture::integration "
+        f"{Path(test.split('::')[0]).stem}::{test.split('::')[1]}"
+        for index, test in enumerate(tests, start=1)
+    )
+    failed = 0
+    with tempfile.TemporaryDirectory(prefix="toolschema-controls-") as scratch:
+        base = Path(scratch) / "base"
+        for relative in {test.split("::")[0] for test in tests} | set(subjects):
+            (base / relative).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(ROOT / relative, base / relative)
+
+        def pin(stdout: str) -> dict:
+            run = {
+                "run_id": "fixture",
+                "head_sha": sha,
+                "conclusion": "success",
+                "tests_passed": tests,
+                "stdout": stdout,
+            }
+            document, refused = producer.build_pin(
+                project=KEY,
+                check_id=CHECK,
+                merge_sha=sha,
+                filters=tests,
+                run=run,
+                tree_root=base,
+                source_files=subjects,
+                ran_at="",
+            )
+            if document is None:
+                raise SystemExit(f"{NAME}: the fixture pin was refused: {refused}")
+            return document
+
+        def write(document: dict) -> None:
+            (base / PIN).parent.mkdir(parents=True, exist_ok=True)
+            (base / PIN).write_text(json.dumps(document), encoding="utf-8")
+
+        def expect(label: str, identifier: str, must_fail: bool) -> None:
+            nonlocal failed
+            found = problems(identifier, base)
+            good = bool(found) is must_fail
+            failed += 0 if good else 1
+            print(f"{'control ok' if good else 'CONTROL FAILED'}: {identifier} {label}: "
+                  f"{found[0] if found else 'proved'}")
+
+        for identifier, (test, _, _) in SCENARIOS.items():
+            write(pin(log))
+            expect("the unbroken subject", identifier, False)
+            write(pin("\n".join(line for line in log.splitlines() if test.split("::")[1] not in line)))
+            expect("the PASS line is missing", identifier, True)
+        write(pin(log))
+        for identifier, label, relative, text, broken in MUTATIONS:
+            target = base / relative
+            original = target.read_text(encoding="utf-8")
+            if text not in original:
+                failed += 1
+                print(f"CONTROL FAILED: {identifier} {label}: {relative} has no {text!r}")
+                continue
+            target.write_text(original.replace(text, broken), encoding="utf-8")
+            expect(label, identifier, True)
+            target.write_text(original, encoding="utf-8")
+    print(f"{NAME}: controls {'FAILED' if failed else 'ok'}")
+    return 1 if failed else 0
+
+
+arguments = sys.argv[1:]
+if arguments == ["--controls"]:
+    raise SystemExit(controls())
+if len(arguments) > 1 or (arguments and arguments[0] not in SCENARIOS):
+    print(f"{NAME}: unknown scenario: {' '.join(arguments)}", file=sys.stderr)
+    raise SystemExit(2)
+raise SystemExit(prove(arguments or list(SCENARIOS)))
 PY
-}
-
-matched=0
-for row in "${ROWS[@]}"; do
-  IFS='|' read -r id file fn invariant desc <<<"$row"
-  if [ -n "$only" ] && [ "$only" != "$id" ]; then
-    continue
-  fi
-  matched=1
-  if ! grep -Eq "(async )?fn ${fn}\(" "$file"; then
-    bad "$id" "$file does not define $fn"
-  elif ! not_ignored "$file" "$fn"; then
-    bad "$id" "$file::$fn is #[ignore]d (an ignored test proves nothing)"
-  elif ! why="$(source_invariant "$invariant" 2>&1)"; then
-    bad "$id" "$invariant: $why"
-  else
-    ok "$id" "$desc — $file::$fn is defined and un-ignored; source invariant '$invariant' holds"
-  fi
-done
-
-if [ -n "$only" ] && [ "$matched" -eq 0 ]; then
-  echo "researcher_tool_schemas_acceptance_proof: unknown scenario: $only" >&2
-  exit 2
-fi
-if [ "$fail" -ne 0 ]; then
-  echo "researcher_tool_schemas_acceptance_proof: FAILED" >&2
-  exit 1
-fi
-echo "researcher_tool_schemas_acceptance_proof: ${only:-all ${#ROWS[@]} scenarios} ok"
