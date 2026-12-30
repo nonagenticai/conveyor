@@ -23,6 +23,7 @@ use chrono::{DateTime, Utc};
 use sqlx::PgPool;
 use uuid::Uuid;
 
+use crate::billing::metering::{UNLIMITED_TOKEN_BUDGET_CAP, licence_budget_cap};
 use crate::db::{bundles, dependencies};
 
 /// `DEFAULT_PLAN_CODE`: the request body's default plan preference (the route applies it).
@@ -434,11 +435,12 @@ fn owed_metering(plan: &PlanCandidateRow, context: &RequestContext<'_>) -> Strin
             "token_budget={token_budget_override} (override; plan: {})",
             py_opt_i32(plan.token_budget_monthly)
         ));
-    } else if plan.token_budget_monthly.is_some_and(|budget| budget >= 0) {
-        parts.push(format!(
-            "token_budget={}",
-            py_opt_i32(plan.token_budget_monthly)
-        ));
+    } else if let Some(cap) = licence_budget_cap(&plan.code, plan.token_budget_monthly) {
+        parts.push(if cap == UNLIMITED_TOKEN_BUDGET_CAP {
+            "token_budget=unlimited".to_owned()
+        } else {
+            format!("token_budget={cap}")
+        });
     }
     if let Some(quota_override) = context.quota_override {
         parts.push(format!(
@@ -449,7 +451,7 @@ fn owed_metering(plan: &PlanCandidateRow, context: &RequestContext<'_>) -> Strin
         parts.push(format!("quota={}", py_opt_i32(plan.quota_monthly)));
     }
     if parts.is_empty() {
-        "nothing owed (unlimited plan)".to_owned()
+        "nothing owed".to_owned()
     } else {
         parts.join(", ")
     }

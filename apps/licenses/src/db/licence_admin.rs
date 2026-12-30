@@ -158,6 +158,7 @@ pub async fn get_license(
 pub struct LiveBudgetRow {
     pub tenant_id: Uuid,
     pub token_budget_override: Option<i32>,
+    pub plan_code: String,
     pub plan_token_budget_monthly: Option<i32>,
     /// `tenants.budget_currency`; `Some` means a MONEY tenant, which owes no token budget.
     pub budget_currency: Option<String>,
@@ -175,6 +176,7 @@ pub async fn live_budget_for_push(
     sqlx::query_as(
         "SELECT l.tenant_id,
                 l.token_budget_override,
+                p.code AS plan_code,
                 p.token_budget_monthly AS plan_token_budget_monthly,
                 t.budget_currency::text
            FROM license l
@@ -300,6 +302,7 @@ pub struct LivePlanMeteringRow {
     pub app_name: Option<String>,
     pub token_budget_override: Option<i32>,
     pub quota_override: Option<i32>,
+    pub plan_code: String,
     pub plan_token_budget_monthly: Option<i32>,
     pub plan_quota_monthly: Option<i32>,
     pub budget_currency: Option<String>,
@@ -315,6 +318,7 @@ pub async fn live_plan_metering_for_push(
                 a.name AS app_name,
                 l.token_budget_override,
                 l.quota_override,
+                p.code AS plan_code,
                 p.token_budget_monthly AS plan_token_budget_monthly,
                 p.quota_monthly AS plan_quota_monthly,
                 t.budget_currency::text
