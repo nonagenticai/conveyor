@@ -3280,7 +3280,7 @@
       "status": "draft — prepared package content (no live row, no approval, no content_hash)",
       "entries": [
         {
-          "axis_a": "TS-01",
+          "axis_a": "TS-01 ",
           "axis_b": "",
           "position": 0,
           "value": {

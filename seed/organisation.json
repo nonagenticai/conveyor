@@ -768,6 +768,10 @@
           {
             "op": "architecture.waivers_list",
             "max_side_effect": "read"
+          },
+          {
+            "op": "architecture.board_decide",
+            "max_side_effect": "write"
           }
         ],
         "binding": "toolkit strata@2 · ceiling read · credential strata_rag.tenant",

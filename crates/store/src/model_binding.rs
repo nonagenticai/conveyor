@@ -49,7 +49,6 @@ pub async fn active_capabilities_tx(
         "SELECT id, code AS key, label
            FROM capability
           WHERE tenant_id = $1 AND status = 'active'
-            AND meta->>'catalogue_id' = 'business'
           ORDER BY code, id",
     )
     .bind(tenant.as_uuid())

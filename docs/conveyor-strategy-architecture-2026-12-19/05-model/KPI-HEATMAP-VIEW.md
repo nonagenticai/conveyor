@@ -249,7 +249,7 @@ The derivation links all 12 goals and all 24 active services — 41 goal↔servi
 
 | Goal | Goal name (`01-prior/02` §3.4) | Serving business services (via capability) | Capabilities | Service metric per goal |
 |---|---|---|---|---|
-| `GO-01` | GO-01 Auditable decisions (B1) | `BS-02`, `BS-04`, `BS-05`, `BS-06`, `BS-16`, `BS-18`, `BS-19`, `BS-21`, `BS-22` | `C-02`, `C-04`, `C-05`, `C-06`, `C-16`, `C-18`, `C-19`, `C-21`, `C-22` | GAP — service metric per goal not yet authored |
+| `GO-01` | GO-01 Auditable decisions (B1) | `BS-02`, `BS-05`, `BS-06`, `BS-16`, `BS-18`, `BS-19`, `BS-21`, `BS-22` | `C-02`, `C-04`, `C-05`, `C-06`, `C-16`, `C-18`, `C-19`, `C-21`, `C-22` | GAP — service metric per goal not yet authored |
 | `GO-02` | GO-02 One model, one store; jobs not code paths (B5, B6) | `BS-22` | `C-22` | GAP — service metric per goal not yet authored |
 | `GO-03` | GO-03 Governed delivery-item completion | `BS-04`, `BS-09`, `BS-23` | `C-04`, `C-09`, `C-23` | GAP — service metric per goal not yet authored |
 | `GO-04` | GO-04 Benefits realised against frozen baselines | `BS-03`, `BS-20`, `BS-21` | `C-03`, `C-20`, `C-21` | GAP — service metric per goal not yet authored |

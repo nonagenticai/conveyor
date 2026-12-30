@@ -3393,15 +3393,6 @@
       }
     },
     {
-      "key": "rel-142",
-      "kind": "realization",
-      "source": "out-04",
-      "target": "go-01",
-      "meta": {
-        "source": "01-prior/02-strategy-motivation-analysis.md §4 chain 1 (VS-01 realizes OUT-04 and OUT-04 realizes GO-01); 00-decisions/02-capability-catalogue-decision.md §3b (OUT-04 → GO-01); DECISION-REGISTER.md §2b GAP-08 (keep both edges)"
-      }
-    },
-    {
       "key": "rel-143",
       "kind": "realization",
       "source": "out-04",
