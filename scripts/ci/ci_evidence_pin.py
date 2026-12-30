@@ -262,11 +262,99 @@ def build_pin(
     return pin, []
 
 
-def fetch_run_document(repo: str, run_id: str, filters: list[str] | None = None) -> dict:
+# One nextest PASS line: `PASS [ 4.446s] ( 458/1216) <binary> <test-path>`. The log line
+# carries a job/step/timestamp prefix, so the pattern is searched, never anchored.
+NEXTEST_PASS_RE = re.compile(
+    r"\bPASS\b\s*\[[^\]]*\]\s*\(\s*\d+/\d+\)\s+(\S+)\s+(\S+)"
+)
+
+
+def nextest_passed_paths(stdout: str) -> list[str]:
+    """The test path of every nextest PASS line in a CI log (`module::test`)."""
+    paths: list[str] = []
+    for line in str(stdout or "").splitlines():
+        match = NEXTEST_PASS_RE.search(line)
+        if match:
+            paths.append(match.group(2))
+    return paths
+
+
+def filter_module_roots(required: str, tree_root: Path | None) -> list[str]:
+    """Module-path roots a filter names, or [] when the filter is not a Rust target.
+
+    A `.rs` file filter names its own module root (`crates/actions/tests/studio_media.rs` →
+    `studio_media`; nextest prints `studio_media::<test>`). A directory filter names the module
+    roots of the `.rs` test files it holds (`crates/produce/tests/` → every file stem there).
+    """
+    if required.endswith("/"):
+        if tree_root is None:
+            return []
+        root = Path(tree_root).resolve()
+        directory = (root / required).resolve()
+        try:
+            directory.relative_to(root)
+        except ValueError:
+            return []
+        if not directory.is_dir():
+            return []
+        return sorted({path.stem for path in directory.glob("*.rs")})
+    if required.endswith(".rs"):
+        return [Path(required).stem]
+    return []
+
+
+def passed_filters(
+    stdout: str, filters: list[str] | None, tree_root: Path | None = None
+) -> list[str]:
+    """The filters a CI log proves passed.
+
+    * a `path::test` node filter matches a nextest PASS test path equal to `test` or ending
+      `::test` (the node filter stays exact);
+    * a `.rs` file filter matches a nextest PASS test path under its module root
+      (`<stem>::…`), never a substring of another module (`integrations::registry::…`);
+    * a directory filter matches a nextest PASS test path under the module root of any `.rs`
+      test file the directory holds;
+    * any other filter (a non-Rust spec) keeps the substring rule: its basename on a line that
+      carries PASS, passed or ok.
+    """
+    lines = str(stdout or "").splitlines()
+    paths = nextest_passed_paths(stdout)
+    passed: list[str] = []
+    for required in filters or []:
+        if "::" in required:
+            name = required.split("::", 1)[1]
+            if any(path == name or path.endswith("::" + name) for path in paths):
+                passed.append(required)
+            continue
+        if required.endswith("/") or required.endswith(".rs"):
+            # A Rust target filter is matched only through its module roots; with no tree
+            # root (or no such directory) a directory filter proves nothing.
+            roots = filter_module_roots(required, tree_root)
+            if any(
+                path == root or path.startswith(root + "::")
+                for path in paths
+                for root in roots
+            ):
+                passed.append(required)
+            continue
+        name = Path(required).name
+        if name and any(
+            name in line and re.search(r"\b(PASS|passed|ok)\b", line) for line in lines
+        ):
+            passed.append(required)
+    return passed
+
+
+def fetch_run_document(
+    repo: str,
+    run_id: str,
+    filters: list[str] | None = None,
+    tree_root: Path | None = None,
+) -> dict:
     """Read one GitHub Actions run and its log through `gh` (live path).
 
-    `tests_passed` names only the filters whose target appears on a passing log line; a
-    filter the log does not show as passed is left out, so validation refuses it.
+    `tests_passed` names only the filters the log proves passed (`passed_filters`); a filter
+    the log does not show as passed is left out, so validation refuses it.
     """
     metadata = subprocess.run(
         ["gh", "api", f"repos/{repo}/actions/runs/{run_id}"],
@@ -296,15 +384,7 @@ def fetch_run_document(repo: str, run_id: str, filters: list[str] | None = None)
             f"{(log.stderr or log.stdout).strip()[:300]}"
         )
     stdout = log.stdout or ""
-    lines = stdout.splitlines()
-    passed: list[str] = []
-    for required in filters or []:
-        name = required.split("::", 1)[1] if "::" in required else Path(required).name
-        if any(
-            name and name in line and re.search(r"\b(PASS|passed|ok)\b", line)
-            for line in lines
-        ):
-            passed.append(required)
+    passed = passed_filters(stdout, filters, tree_root)
     return {
         "run_id": str(doc.get("id") or run_id),
         "head_sha": str(doc.get("head_sha") or ""),
@@ -384,7 +464,9 @@ def main(argv: list[str] | None = None) -> int:
             return 2
     elif args.repo and args.run_id:
         try:
-            run = fetch_run_document(args.repo, args.run_id, list(args.filters))
+            run = fetch_run_document(
+                args.repo, args.run_id, list(args.filters), tree_root
+            )
         except (RuntimeError, subprocess.TimeoutExpired, json.JSONDecodeError) as error:
             print(f"ci_evidence_pin: live run read failed: {error}", file=sys.stderr)
             return 2

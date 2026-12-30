@@ -56,6 +56,8 @@ bash scripts/ci/tests/scenario_runs_producer.sh || fail=1
 bash scripts/ci/tests/walk_game_touch_grep.sh || fail=1
 # #4305: the G1–G9 nine-gate evaluator fixture (close plan B8) — composed checkers over a fixture.
 bash scripts/ci/tests/nine_gate_evaluator.sh || fail=1
+# #4515: the owner decisions of 2026-12-29 record and its offline harness (ODR29.1–ODR29.4).
+bash scripts/ci/tests/owner_decisions_2026_12_29.sh || fail=1
 bash scripts/ci/tests/work_package_ci_budget.sh || fail=1
 grep -q 'python3 -I scripts/check-skills.py --check' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run check-skills in a CI step"; fail=1; }
@@ -118,6 +120,10 @@ bash scripts/ci/tests/svc_closure_batch.sh || fail=1
 # proofs and re-probed receipt, the T11 risk rows, the seven projects' WSJF inputs, the T19 links
 # and the verified T4 epic and T19 review).
 bash scripts/ci/tests/svc_unproven_gaps.sh || fail=1
+# conveyor#4490: the B4 CI-evidence pins for CONTENT, M4, M8 and W1 validate at the pinned
+# snapshot merge SHA for every --ci-evidence-pin check their manifests declare, and the claims
+# ledger's project probes name their manifests' current gate checks (B4/B7).
+bash scripts/ci/tests/evidence_receipts.sh || fail=1
 # conveyor (T0 delivery #4339): the BLOG-PROGRAMME and CONTENT acceptance-manifest backfill —
 # the manifests, their offline proof harness and the scope_coverage pass on a fixture snapshot.
 bash scripts/ci/tests/blog_content_manifest_coverage.sh || fail=1
