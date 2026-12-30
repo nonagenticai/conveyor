@@ -194,7 +194,8 @@ async fn create_update_transition_write_exactly_three_revisions() {
             .content
             .as_object()
             .expect("the snapshot is an object");
-        assert_eq!(content.len(), 14, "the full 14-key snapshot: {content:?}");
+        assert_eq!(content.len(), 15, "the full 15-key snapshot: {content:?}");
+        assert_eq!(content["requirement_type"], json!("condition"));
     }
     assert_eq!(first.seq, 1);
     assert_eq!(first.content["status"], json!("draft"));
@@ -203,7 +204,7 @@ async fn create_update_transition_write_exactly_three_revisions() {
     assert_eq!(last.content["status"], json!("in_review"));
     assert_eq!(last.content["title"], json!("An updated requirement title"));
 
-    // `compare 1..3`: both documents are the same 14-key snapshot, so the only `added`
+    // `compare 1..3`: both documents are the same 15-key snapshot, so the only `added`
     // element is the criterion the edit introduced — matched by id (`acceptance.a1`), never
     // a whole-array replacement — and the status change is reported as a changed field.
     let change = diff(&first.content, &last.content);
