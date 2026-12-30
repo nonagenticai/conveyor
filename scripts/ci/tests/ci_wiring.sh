@@ -143,6 +143,9 @@ python3 -I scripts/ci/tests/test_audit_blog_b023.py || fail=1
 # BLOG-PROGRAMME/CONTENT PlanAcceptanceTests live in test_audit_blog_programme.py, which needs
 # the design pack and is run whole-file by the gate-evidence truth fixture (PINREFRESH.1).
 python3 -I scripts/ci/tests/test_audit_t0.py || fail=1
+# one project's own record against the rules the product enforces (contract scope, ADM phases,
+# delivery items, benefit baseline); the manifests of C1 and M1-M5V, S02 and S03 cite its tests.
+python3 -I scripts/ci/tests/test_project_record_rules.py || fail=1
 # conveyor#4421 / #4443 (batch with #4414): the service-image publish cache harness and the
 # one-dependency-bot harness — both scenarios (@verify svcimgcache.1/.2, depbot.1) run here so
 # the PR's CI actually executes them.
