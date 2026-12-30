@@ -1,0 +1,200 @@
+# TEMPORARY (#915) — the release-profile A/B. This file is removed before any PR.
+#
+# Hosted-runner speed varies 35-40 % on identical input, so the arms are PAIRED: every job builds
+# every arm on one runner, in a different order per job, and only within-job ratios are compared.
+# Third-party crates are compiled once per job at the baseline profile (untimed), so each timed
+# build is the workspace-only compile the image job pays after its cached dependency layer.
+name: measure-release-profile
+
+on:
+  push:
+    branches: ['issue/915-release-profile']
+    paths: ['.github/workflows/measure-release-profile.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: measure-release-profile
+  cancel-in-progress: false
+
+jobs:
+  ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      # Two slots at most: the merge queue shares the organisation's concurrent-job limit.
+      max-parallel: 2
+      matrix:
+        include:
+          - { rep: 1, order: "base o2 o1 cgu64" }
+          - { rep: 2, order: "cgu64 o1 o2 base" }
+          - { rep: 3, order: "o1 base cgu64 o2" }
+    env:
+      ORDER: ${{ matrix.order }}
+      REP: ${{ matrix.rep }}
+      CARGO_TERM_COLOR: never
+      APP_ENV: development
+      CONVEYOR_DEV_AUTH: "1"
+      BIND_ADDR: 127.0.0.1:8930
+      CONVEYOR_DEPLOYED_DIGEST: sha256:serving
+      # The fixed test key web.yml uses; never a deployment secret.
+      CONVEYOR_SECRET_KEK: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      CONVEYOR_S3_BACKEND: memory
+      GITHUB_READ_TOKEN: test-github-read-token
+      PG_IMAGE: mirror.gcr.io/library/postgres:19
+      REDIS_IMAGE: mirror.gcr.io/library/redis:8.10.1-alpine
+      DATABASE_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
+      DATABASE_MIGRATE_URL: postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:55432/conveyor_e2e
+      DATABASE_LISTEN_URL: postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:55432/conveyor_e2e
+      REDIS_URL: redis://127.0.0.1:56379/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: toolchain and runner facts
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc -vV
+          nproc
+          grep -m1 'model name' /proc/cpuinfo
+          free -g
+          df -h /
+
+      - name: third-party crates once, at the baseline profile (untimed)
+        run: |
+          set -euo pipefail
+          # The Dockerfile's placeholder layer, in its own directory: the registry crates' artifacts
+          # land in the shared target dir, and the real members (another path) are never mistaken
+          # for the placeholders.
+          ph="$RUNNER_TEMP/placeholder"
+          mkdir -p "$ph"
+          cp --parents Cargo.toml Cargo.lock rust-toolchain.toml crates/*/Cargo.toml \
+            crates/walk-world/traversal/Cargo.toml apps/*/Cargo.toml "$ph/"
+          cd "$ph"
+          for manifest in crates/*/Cargo.toml crates/walk-world/traversal/Cargo.toml apps/*/Cargo.toml; do
+            dir="$(dirname "$manifest")"
+            mkdir -p "$dir/src"
+            printf '// dependency-layer placeholder\n' > "$dir/src/lib.rs"
+            printf 'fn main() {}\n' > "$dir/src/main.rs"
+          done
+          CARGO_TARGET_DIR="$GITHUB_WORKSPACE/target" cargo build --release --locked -p conveyor-server
+
+      - name: timed workspace compile, every arm on this runner
+        run: |
+          set -euo pipefail
+          mkdir -p out bins
+          for arm in $ORDER; do
+            cfg=()
+            case "$arm" in
+              base) ;;
+              # Workspace members only: `package."*"` keeps every third-party crate at 3.
+              o2) cfg=(--config 'profile.release.opt-level=2' --config 'profile.release.package."*".opt-level=3') ;;
+              o1) cfg=(--config 'profile.release.opt-level=1' --config 'profile.release.package."*".opt-level=3') ;;
+              cgu64)
+                for c in server api actions store domain; do
+                  cfg+=(--config "profile.release.package.conveyor-$c.codegen-units=64")
+                done ;;
+              *) echo "unknown arm $arm" >&2; exit 2 ;;
+            esac
+            log="out/build-$arm.log"
+            start="$(date +%s.%N)"
+            cargo build --release --locked -p conveyor-server --timings "${cfg[@]}" 2>&1 | tee "$log"
+            end="$(date +%s.%N)"
+            cp target/release/conveyor "bins/$arm"
+            cp target/cargo-timings/cargo-timing.html "out/timing-$arm.html"
+            own="$(grep -c 'Compiling conveyor-' "$log" || true)"
+            all="$(grep -c ' Compiling ' "$log" || true)"
+            # third_party must be 0 or the arm also paid for dependencies and is not comparable.
+            echo "RESULT build rep=$REP arm=$arm seconds=$(echo "$end - $start" | bc) workspace=$own third_party=$((all - own)) bytes=$(stat -c %s "bins/$arm")" | tee -a out/results.txt
+          done
+          sha256sum bins/* | tee -a out/results.txt
+
+      # Kept so a failed runtime step can be repeated without paying the compiles again.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-profile-bins-${{ matrix.rep }}
+          path: bins/
+          retention-days: 3
+
+      - name: k6 (load.yml's pinned tarball)
+        env:
+          K6_VERSION: v2.4.0
+          K6_SHA256: 5a5ecf23529ccf93135bc7e5b0c1cd5126ecf5f2672e22eed1556a0ab74abb87
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          curl -fsSL --proto '=https' --tlsv1.2 --retry 5 --retry-delay 5 --retry-all-errors -o "$tmp/k6.tar.gz" \
+            "https://github.com/grafana/k6/releases/download/${K6_VERSION}/k6-${K6_VERSION}-linux-amd64.tar.gz"
+          echo "${K6_SHA256}  $tmp/k6.tar.gz" | sha256sum -c -
+          tar -xzf "$tmp/k6.tar.gz" -C "$tmp" --strip-components=1 "k6-${K6_VERSION}-linux-amd64/k6"
+          sudo install -m 0755 "$tmp/k6" /usr/local/bin/k6
+
+      - name: runtime, the S05 1,000-card board load on every arm
+        run: |
+          set -euo pipefail
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
+          docker run -d --rm --name m-pg -e POSTGRES_PASSWORD=postgres --shm-size=1g \
+            -p 127.0.0.1:55432:5432 "$PG_IMAGE" -c fsync=off -c max_connections=300
+          docker run -d --rm --name m-redis --tmpfs /data -p 127.0.0.1:56379:6379 "$REDIS_IMAGE"
+          for _ in $(seq 1 60); do
+            docker exec m-pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
+            sleep 1
+          done
+          docker exec m-pg psql -U postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE conveyor_e2e"
+          docker exec -i m-pg psql -U postgres -d conveyor_e2e -v ON_ERROR_STOP=1 < scripts/db-roles.sql
+          ./bins/base migrate --dev-seed
+          tenant="$(docker exec m-pg psql -U postgres -d conveyor_e2e -tAc "select id from tenant where slug='dev-a'")"
+          ./bins/base admin import board --file tests/fixtures/board/v1-1000.json --tenant "$tenant" > out/import.json
+          board="$(jq -r .board_id out/import.json)"
+          docker exec m-pg psql -U postgres -d conveyor_e2e -c 'VACUUM ANALYZE'
+
+          # user+system CPU seconds of one process: the load is a fixed 20 rps, so CPU spent on the
+          # same requests is the sensitive number; the latency percentiles are the S05 budget.
+          cpu() { awk -v hz="$(getconf CLK_TCK)" '{sub(/^.*\) /,""); print ($12+$13)/hz}' "/proc/$1/stat"; }
+          read -r -a arms <<<"$ORDER"
+          for round in 1 2 3; do
+            # Rotate the starting arm per round so no arm always runs first.
+            for i in "${!arms[@]}"; do
+              arm="${arms[$(( (i + round - 1) % ${#arms[@]} ))]}"
+              "./bins/$arm" serve > "out/serve-$arm-$round.log" 2>&1 &
+              pid=$!
+              ready=""
+              for _ in $(seq 1 60); do
+                if curl -sf -H 'authorization: Bearer dev:alice' http://127.0.0.1:8930/health/ready >/dev/null; then ready=1; break; fi
+                sleep 1
+              done
+              if [ -z "$ready" ]; then tail -50 "out/serve-$arm-$round.log"; exit 1; fi
+              before="$(cpu "$pid")"
+              rc=0
+              k6 run --quiet --no-color --summary-export "out/k6-$arm-$round.json" \
+                -e BASE_URL=http://127.0.0.1:8930 -e BOARD_ID="$board" -e DEV_AUTH_TOKEN=dev:alice \
+                tests/load/board.js > "out/k6-$arm-$round.log" 2>&1 || rc=$?
+              after="$(cpu "$pid")"
+              kill "$pid"; wait "$pid" || true
+              q='.metrics["http_req_duration{name:board_cards}"]'
+              echo "RESULT load rep=$REP round=$round arm=$arm k6_exit=$rc med_ms=$(jq -r "${q}.med" "out/k6-$arm-$round.json") p95_ms=$(jq -r "${q}[\"p(95)\"]" "out/k6-$arm-$round.json") walk_max_ms=$(jq -r '.metrics.five_page_ms.max' "out/k6-$arm-$round.json") cpu_s=$(echo "$after - $before" | bc)" | tee -a out/results.txt
+            done
+          done
+          for arm in "${arms[@]}"; do
+            start="$(date +%s.%N)"
+            for _ in $(seq 1 20); do "./bins/$arm" --print-openapi > /dev/null; done
+            end="$(date +%s.%N)"
+            echo "RESULT openapi rep=$REP arm=$arm seconds_per_20=$(echo "$end - $start" | bc)" | tee -a out/results.txt
+          done
+
+      - name: results
+        if: ${{ always() }}
+        run: |
+          cat out/results.txt
+          { echo '```'; cat out/results.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: release-profile-${{ matrix.rep }}
+          path: out/
+          retention-days: 14
