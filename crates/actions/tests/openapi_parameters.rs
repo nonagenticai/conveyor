@@ -21,6 +21,18 @@
 //!
 //! @verify=OAPAR.6
 //! Scenario: a value reaches no log line, error or ledger row
+//!
+//! @verify=OAPAR.11
+//! Scenario: a path begins with a slash before it can be published
+//!
+//! @verify=OAPAR.12
+//! Scenario: the called address stays on the registered origin
+//!
+//! @verify=OAPAR.13
+//! Scenario: a path parameter without a placement is not published
+//!
+//! @verify=OAPAR.14
+//! Scenario: a redirect to another origin never carries a credential
 
 use std::sync::{Arc, Mutex};
 
@@ -565,6 +577,223 @@ async fn a_redirect_to_another_origin_is_not_followed() {
         .map(|request| request.line)
         .collect();
     assert_eq!(lines, ["POST /from HTTP/1.1", "POST /to HTTP/1.1"]);
+}
+
+/// `GET` without parameters.
+fn plain_get() -> Value {
+    json!({"get": {"operationId": "call", "responses": {"200": {"description": "ok"}}}})
+}
+
+/// `tool_authoring.draft` for one `GET {path}`.
+async fn draft(fixture: &Fixture, key: &str, path: &str) -> (u16, Value) {
+    fixture
+        .invoke(
+            "tool_authoring.draft",
+            "dev:alice",
+            json!({
+                "key": key,
+                "title": key,
+                "source": {"kind": "openapi", "key": key, "base_url": "https://api.example.com"},
+                "operations": [{
+                    "key": "call",
+                    "method": "GET",
+                    "path": path,
+                    "input_schema": {
+                        "type": "object", "properties": {}, "additionalProperties": false
+                    }
+                }]
+            }),
+        )
+        .await
+}
+
+/// Gives a stored draft's one operation the path an earlier version could have stored.
+async fn store_draft_path(fixture: &Fixture, draft_id: &str, path: &str) {
+    let changed = sqlx::query(
+        "UPDATE governed_asset SET meta = jsonb_set(meta, '{operations,0,path}', $2)
+          WHERE id = $1 AND kind = 'tool_draft'",
+    )
+    .bind(Uuid::parse_str(draft_id).expect("a uuid"))
+    .bind(json!(path))
+    .execute(&fixture.pg.super_pool)
+    .await
+    .expect("store the path");
+    assert_eq!(changed.rows_affected(), 1);
+}
+
+/// Whether the draft validates, the fields its findings name, and how publishing it is answered.
+async fn verdict(fixture: &Fixture, draft_id: &str) -> (bool, Vec<String>, u16, String) {
+    let (status, report) = fixture
+        .invoke(
+            "tool_authoring.validate",
+            "dev:alice",
+            json!({"draft_id": draft_id}),
+        )
+        .await;
+    assert_eq!(status, 200, "{report}");
+    let fields = report["findings"]
+        .as_array()
+        .expect("the findings")
+        .iter()
+        .map(|finding| finding["field"].as_str().unwrap_or_default().to_owned())
+        .collect();
+    let (status, refused) = fixture
+        .invoke("tools.publish", "dev:alice", json!({"draft_id": draft_id}))
+        .await;
+    let code = refused["errors"][0]["code"].as_str().unwrap_or_default();
+    (report["valid"] == true, fields, status, code.to_owned())
+}
+
+#[tokio::test]
+async fn a_path_begins_with_a_slash_before_it_can_be_published() {
+    let fixture = Fixture::new().await;
+
+    let mut imports = Vec::new();
+    for (key, path, item) in [
+        ("plain", "things", plain_get()),
+        ("placed", "things/{id}", lookup("/")["paths"]["/"].clone()),
+    ] {
+        let (status, answer) = fixture
+            .invoke(
+                "toolkits.import_openapi",
+                "dev:alice",
+                json!({
+                    "key": key,
+                    "title": key,
+                    "document": document(path, item),
+                    "base_url": "https://api.example.com",
+                }),
+            )
+            .await;
+        imports.push((status, answer["errors"][0]["code"].clone()));
+    }
+    let (drafted, _) = draft(&fixture, "written", "things").await;
+
+    let (status, earlier) = draft(&fixture, "earlier", "/things").await;
+    assert_eq!(status, 201, "{earlier}");
+    assert_eq!(earlier["valid"], true, "{earlier}");
+    let earlier = earlier["draft_id"].as_str().expect("the draft id");
+    store_draft_path(&fixture, earlier, "things").await;
+
+    let refused = (422, json!("openapi_parameter_unsupported"));
+    assert_eq!(
+        (imports, drafted, verdict(&fixture, earlier).await),
+        (
+            vec![refused.clone(), refused],
+            422,
+            (
+                false,
+                vec!["path".to_owned()],
+                422,
+                "path_invalid".to_owned()
+            )
+        )
+    );
+}
+
+#[tokio::test]
+async fn the_called_address_stays_on_the_registered_origin() {
+    let fixture = Fixture::new().await;
+    let other = Wire::start(None).await;
+    let port = other.base.rsplit(':').next().expect("a port").to_owned();
+
+    let mut answers = Vec::new();
+    for (toolkit, spec, input) in [
+        ("kept", document("/things", plain_get()), json!({})),
+        ("kept_placed", lookup("/things/{id}"), json!({"id": "a"})),
+    ] {
+        let tool = Tool::publish(&fixture, toolkit, spec, "http://127.0.0.1").await;
+        // A row an earlier version published.
+        sqlx::query(
+            "UPDATE tool SET destination =
+                 jsonb_set(destination, '{path}', to_jsonb($2 || (destination ->> 'path')))
+              WHERE toolkit_id = $1",
+        )
+        .bind(tool.toolkit_id)
+        .bind(format!(":{port}"))
+        .execute(&fixture.pg.super_pool)
+        .await
+        .expect("store the path");
+        let (status, answer) = tool.call(input).await;
+        answers.push((toolkit, status, answer["code"].clone()));
+    }
+    assert_eq!(other.take().len(), 0, "the other origin: {answers:?}");
+    assert_eq!(answers[0].1, 403, "{answers:?}");
+    assert_eq!(answers[1].1, 422, "{answers:?}");
+
+    // The same tools on their own origin are called.
+    let home = Wire::start(None).await;
+    let base = format!("{}/v2", home.base);
+    let tool = Tool::publish(&fixture, "home", document("/things", plain_get()), &base).await;
+    let (status, answer) = tool.call(json!({})).await;
+    assert_eq!(status, 200, "{answer}");
+    assert_eq!(home.one().line, "GET /v2/things HTTP/1.1");
+}
+
+#[tokio::test]
+async fn a_path_parameter_without_a_placement_is_not_published() {
+    let fixture = Fixture::new().await;
+    let mut verdicts = Vec::new();
+    for (key, path) in [("one", "/items/{id}"), ("open", "/items/{id")] {
+        let (status, written) = draft(&fixture, key, path).await;
+        assert_eq!(status, 201, "{written}");
+        let id = written["draft_id"].as_str().expect("the draft id");
+        verdicts.push(verdict(&fixture, id).await);
+    }
+    let refused = (
+        false,
+        vec!["path".to_owned()],
+        422,
+        "path_invalid".to_owned(),
+    );
+    assert_eq!(verdicts, [refused.clone(), refused]);
+}
+
+#[tokio::test]
+async fn a_redirect_to_another_origin_never_carries_a_credential() {
+    const TOKEN: &str = "destination-token";
+    let fixture = Fixture::new().await;
+    crate::support::seal_tenant_secret(&fixture.pg, fixture.tenant, "destination.token", TOKEN)
+        .await;
+    let bearer = format!("Bearer {TOKEN}");
+    let elsewhere = Wire::start(None).await;
+
+    // Another port, and another name of the same machine.
+    let away = Wire::start(Some(format!("{}/to", elsewhere.base))).await;
+    let renamed = Wire::start(Some("http://localhost:9/to".to_owned())).await;
+    let home = Wire::start(Some("/to".to_owned())).await;
+    for (toolkit, wire, expected) in [
+        ("away", &away, 502),
+        ("renamed", &renamed, 502),
+        ("home", &home, 200),
+    ] {
+        for (kind, spec, input) in [
+            ("plain", document("/from", plain_get()), json!({})),
+            ("placed", lookup("/from/{id}"), json!({"id": "a"})),
+        ] {
+            let name = format!("{toolkit}_{kind}");
+            let tool = Tool::publish(&fixture, &name, spec, &wire.base).await;
+            sqlx::query("UPDATE tool_binding SET credential_alias = $2 WHERE run_id = $1")
+                .bind(tool.run_id)
+                .bind("destination.token")
+                .execute(&fixture.pg.super_pool)
+                .await
+                .expect("name the credential");
+            let (status, answer) = tool.call(input).await;
+            assert_eq!(status, expected, "{name}: {answer}");
+            let received = wire.take();
+            // The registered origin gets the credential, and the redirect target inside it too.
+            assert_eq!(
+                received.len(),
+                if expected == 200 { 2 } else { 1 },
+                "{name}"
+            );
+            for request in received {
+                assert_eq!(request.header("authorization"), [bearer.as_str()], "{name}");
+            }
+            assert_eq!(elsewhere.take().len(), 0, "{name}: the other origin");
+        }
+    }
 }
 
 /// Keeps every log field at the level the service runs with (`info`).

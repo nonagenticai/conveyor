@@ -538,4 +538,44 @@ mod tests {
             "{changes:?}"
         );
     }
+
+    #[test]
+    fn a_service_document_expands_within_a_fixed_bound_or_is_refused() {
+        let document = |leaf: usize| {
+            let mut schemas = serde_json::Map::new();
+            for level in 0..6 {
+                let next = json!({"$ref": format!("#/components/schemas/L{}", level + 1)});
+                schemas.insert(
+                    format!("L{level}"),
+                    json!({"type": "object", "properties": {"a": next, "b": next, "c": next, "d": next}}),
+                );
+            }
+            schemas.insert(
+                "L6".to_owned(),
+                json!({"type": "string", "description": "d".repeat(leaf)}),
+            );
+            let document = json!({
+                "openapi": "3.0.3",
+                "info": {"title": "Levels", "version": "1.0.0"},
+                "paths": {"/x": {"post": {
+                    "operationId": "levels.read",
+                    "requestBody": {"content": {"application/json": {
+                        "schema": {"$ref": "#/components/schemas/L0"}
+                    }}},
+                    "responses": {"200": {"description": "ok"}}
+                }}},
+                "components": {"schemas": schemas}
+            });
+            serde_json::to_vec(&document).expect("a document")
+        };
+        let refused = discover("levels", &document(20 * 1024), &[])
+            .err()
+            .map(|error| error.to_string())
+            .unwrap_or_default();
+        assert!(refused.contains("expands to more than"), "{refused:?}");
+        assert_eq!(
+            discover("levels", &document(8), &[]).expect("parse").len(),
+            1
+        );
+    }
 }

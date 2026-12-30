@@ -3403,4 +3403,45 @@ mod tests {
             );
         }
     }
+
+    /// Runs in a process of its own, so a stack that runs out ends that process and not this one.
+    ///
+    /// @verify=OAPAR.9
+    #[test]
+    fn a_long_chain_of_references_is_answered() {
+        const CHILD: &str = "CONVEYOR_TEST_REFERENCE_CHAIN";
+        const NAME: &str = "tool_authoring::tests::a_long_chain_of_references_is_answered";
+        const LINKS: usize = 50_000;
+        if std::env::var_os(CHILD).is_none() {
+            let child = std::process::Command::new(std::env::current_exe().expect("this binary"))
+                .args(["--exact", NAME])
+                .env(CHILD, "1")
+                .output()
+                .expect("start the child");
+            let printed = String::from_utf8_lossy(&child.stdout);
+            assert!(
+                child.status.success() && printed.contains("1 passed"),
+                "the child ended with {}: {printed}",
+                child.status
+            );
+            return;
+        }
+        // The stack of a server worker.
+        std::thread::Builder::new()
+            .stack_size(2 * 1024 * 1024)
+            .spawn(|| {
+                let mut schemas = serde_json::Map::new();
+                for link in 0..LINKS {
+                    let next = format!("#/components/schemas/S{}", link + 1);
+                    schemas.insert(format!("S{link}"), json!({"allOf": [{"$ref": next}]}));
+                }
+                schemas.insert(format!("S{LINKS}"), json!({"type": "string"}));
+                let body = json!({"$ref": "#/components/schemas/S0"});
+                let document = one_operation("3.1.0", body, json!({"schemas": schemas}));
+                assert_eq!(refusal(&document), "openapi_unresolved_ref");
+            })
+            .expect("start the thread")
+            .join()
+            .expect("the document is answered");
+    }
 }

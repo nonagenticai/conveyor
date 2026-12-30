@@ -64,7 +64,7 @@ impl Stub {
 /// One tenant, the shared server and a run that can be bound.
 pub(crate) struct Fixture {
     pub(crate) pg: support::Pg,
-    tenant: TenantId,
+    pub(crate) tenant: TenantId,
     pub(crate) tenant_id: Uuid,
     running: support::Running,
     reviewer: String,
