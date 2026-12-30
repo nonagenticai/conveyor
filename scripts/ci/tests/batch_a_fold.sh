@@ -115,16 +115,16 @@ for path in list(root.glob("crates/**/*.rs")) + list(root.glob("scripts/**/*.sh"
         problems.append(f"conflict marker in {path.relative_to(root)}")
 actions = json.loads((root / "docs/design/data/actions.json").read_text())["actions"]
 families = {name.split(".", 1)[0] for name in actions}
-if len(actions) != 1548 or len(families) != 224:
-    problems.append(f"actions.json is {len(actions)} actions / {len(families)} families, expected 1548 / 224")
+if len(actions) != 1550 or len(families) != 224:
+    problems.append(f"actions.json is {len(actions)} actions / {len(families)} families, expected 1550 / 224")
 registry = (root / "crates/actions/tests/registry.rs").read_text()
-if 'const EXPECTED: [&str; 1548] = [' not in registry:
-    problems.append("registry.rs EXPECTED count is not 1548")
-if 'assert_eq!((internal, external), (1443, 105));' not in registry:
-    problems.append("registry.rs internal/external split is not 1443/105")
+if 'const EXPECTED: [&str; 1550] = [' not in registry:
+    problems.append("registry.rs EXPECTED count is not 1550")
+if 'assert_eq!((internal, external), (1445, 105));' not in registry:
+    problems.append("registry.rs internal/external split is not 1445/105")
 api = (root / "crates/api/src/lib.rs").read_text()
-if "registry.len(),\n            1548," not in api:
-    problems.append("crates/api/src/lib.rs registry count is not 1548")
+if "registry.len(),\n            1550," not in api:
+    problems.append("crates/api/src/lib.rs registry count is not 1550")
 if problems:
     for problem in problems:
         print("batch_a_fold:", problem, file=sys.stderr)
@@ -208,11 +208,11 @@ def manifest(count):
         "x-action-count": count,
     }
 expected = hashlib.sha256(
-    json.dumps(manifest(1548), sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
+    json.dumps(manifest(1550), sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()
 ).hexdigest()
 lock = json.loads((root / "served-spec.lock.json").read_text())["operations"]
 if lock.get("GET /api/actions") != expected:
-    print("batch_a_fold: served-spec.lock GET /api/actions does not hold the 1,548-action hash", file=sys.stderr)
+    print("batch_a_fold: served-spec.lock GET /api/actions does not hold the 1,550-action hash", file=sys.stderr)
     sys.exit(1)
 claims = json.loads((root / "docs/evidence/claims.json").read_text())
 if len(claims.get("rows", [])) != 4002:

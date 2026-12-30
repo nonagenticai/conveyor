@@ -1608,7 +1608,9 @@ class WriteProofs(unittest.TestCase):
             # authoring.promote_source and tenant_services.slot_sync_replay: 685 writes,
             # one publish, 47 destructive, 32 spend, two send.
             # @verify=WRITEPROOF.1 — the write-run proofs promote the measured write set.
-            {"write": 685, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
+            # Re-measured 2026-12-30: the row of #4595's lead.held_decide states its declared write
+            # effect, like every other bound action without a recorded run: 686 writes.
+            {"write": 686, "publish": 1, "destructive": 47, "spend": 32, "send": 2},
             "the measured write set changed without a re-measure",
         )
         # Two real bindings, so the fixture proves the measured set is covered by executions.
