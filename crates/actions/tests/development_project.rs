@@ -865,6 +865,82 @@ async fn the_implementer_cannot_decide_its_own_merge_gate() {
     assert_eq!(decided["status"], json!("approved"));
 }
 
+/// @verify=T6-WP4.1 — RQ-06 on the last gate: the implementer who opened the deploy gate cannot
+/// decide it, the refusal writes no decision, and a different principal can.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_implementer_cannot_decide_its_own_deploy_gate() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let reviewer = support::reviewer_id(&pg).await;
+    let implementer = coder(&pg, alice.tenant).await;
+
+    let dev = merged(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        implementer,
+        reviewer,
+        "rq06",
+    )
+    .await;
+    record(
+        &pg,
+        alice.tenant,
+        implementer,
+        &dev,
+        "rollback_plan",
+        json!({
+            "prior_digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888",
+            "method": "flux: pin the previous digest",
+            "tested": true,
+            "backward_compatible": true,
+            "evidence": ["staging rollback exercised; /health 200 at the prior digest"],
+        }),
+    )
+    .await;
+    let deploy_gate = gate(
+        &pg,
+        alice.tenant,
+        implementer,
+        "development_projects.deploy_gate",
+        &dev,
+    )
+    .await;
+    let approval_id = deploy_gate["approval_id"]
+        .as_str()
+        .expect("a deploy approval id")
+        .to_owned();
+
+    let refusal = refused(
+        &pg,
+        alice.tenant,
+        implementer,
+        "approvals.decide",
+        json!({"approval_id": approval_id, "decision": "approve"}),
+    )
+    .await;
+    assert_eq!(refusal.status, 403, "{}", refusal.detail);
+    assert_eq!(refusal.code, "implementer_cannot_decide");
+
+    let mut tx = store::begin_scoped(&pg.owner, alice.tenant)
+        .await
+        .expect("scope the gate read");
+    let (status, decisions): (String, i64) = sqlx::query_as(
+        "SELECT a.status, (SELECT count(*) FROM approval_decision d WHERE d.approval_id = a.id)
+           FROM approval a WHERE a.id = $1",
+    )
+    .bind(Uuid::parse_str(&approval_id).expect("a uuid"))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("read the gate");
+    tx.commit().await.expect("commit");
+    assert_eq!(status, "pending");
+    assert_eq!(decisions, 0, "the refusal wrote no decision");
+
+    let decided = decide(&pg, alice.tenant, alice.user_id, &approval_id).await;
+    assert_eq!(decided["status"], json!("approved"));
+}
+
 /// D77 (SW8) — when the implementer is the tenant's only human and the merge gate's policy allows
 /// self-approval, the implementer decides its own merge gate and the decision records the override.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
