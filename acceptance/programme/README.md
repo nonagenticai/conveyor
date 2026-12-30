@@ -14,7 +14,6 @@ with no `gate_checks` fails with "the gate names no executable checks". A `[[all
 refused as a finding (ADR 0012): no deferral or residual is a disposition. A project closes
 only on a green manifest at a named snapshot.
 
-`scope_covers_open_packages` fails, naming the packages, when an open or accepted work package is
-not in the latest approved scope baseline. The other way to cover a package is an approved change
-against that baseline that lists it (id, or unique title) in its impact block:
-`"impact": {"scope": {"adds": ["<work package id>"]}}`. Prose that mentions a package does not count.
+`scope_covers_open_packages` fails, naming the packages, when the latest approved scope baseline does
+not list an open or accepted work package. An approved change is not enough by itself: take and
+approve a new scope baseline after it.

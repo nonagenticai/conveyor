@@ -475,30 +475,14 @@ def _latest_scope_baseline(
     return latest, ""
 
 
-def _change_adds(change: dict[str, Any]) -> set[str]:
-    """What a change declares it adds: the strings in `meta.impact.scope.adds`."""
-    value: Any = change
-    for field in ("meta", "impact", "scope", "adds"):
-        value = value.get(field) if isinstance(value, dict) else None
-    if not isinstance(value, list):
-        return set()
-    return {item.strip() for item in value if isinstance(item, str) and item.strip()}
-
-
 def check_scope_covers_open_packages(
     snapshot: Snapshot, key: str, params: dict[str, Any]
 ) -> tuple[bool, str]:
-    """Every open or accepted work package is in the approved scope, by name.
+    """The latest approved scope baseline lists every open or accepted work package.
 
     `project_baseline` passes any frozen approved baseline and never reads its WBS list: T0's
-    baseline 01a1ff47-5043 listed none of its four packages and still passed. Here a package
-    is covered only when it is
-      * a `work_package` in the latest approved scope baseline's frozen `wbs`, or
-      * added by a change whose `baseline_ref` is that baseline, whose own `change` gate is
-        approved (the register row's `status` is never an approval), and whose
-        `meta.impact.scope.adds` lists the package's id, or its title when that is unique in
-        the project. Prose is not read: a change that accepts, records or merely mentions a
-        package was approved for another purpose.
+    baseline 01a1ff47-5043 listed none of its four packages and still passed. An approved
+    change does not cover a package by itself; the approved baseline taken after it does.
     Missing or unreadable data fails.
     """
     project_id = snapshot.project(key).get("id")
@@ -528,42 +512,21 @@ def check_scope_covers_open_packages(
     listed = {
         str(node.get("id"))
         for node in baseline["snapshot"]["wbs"]
-        if isinstance(node, dict) and node.get("kind") == "work_package" and node.get("id")
+        if isinstance(node, dict) and node.get("id")
     }
-    approved_changes = {
-        str((approval.get("meta") or {}).get("change_id"))
-        for approval in snapshot.approvals(project_id, "change")
-        if approval.get("status") == "approved"
-    }
-    added: set[str] = set()
-    for item in snapshot.msp.get("register_items") or []:
-        if (
-            isinstance(item, dict)
-            and item.get("kind") == "change"
-            and item.get("project_id") == project_id
-            and item.get("baseline_ref") == baseline["id"]
-            and str(item.get("id")) in approved_changes
-        ):
-            added |= _change_adds(item)
-    titles = [str(node.get("title") or "").strip() for node in packages]
-    in_baseline = by_change = 0
-    uncovered: list[str] = []
-    for node, title in zip(packages, titles):
-        if str(node["id"]) in listed:
-            in_baseline += 1
-        elif str(node["id"]) in added or (title in added and titles.count(title) == 1):
-            by_change += 1
-        else:
-            uncovered.append(f"{node['id']} ({title or 'untitled'}, {node.get('status')})")
+    uncovered = [
+        f"{node['id']} ({node.get('title') or 'untitled'}, {node.get('status')})"
+        for node in packages
+        if str(node["id"]) not in listed
+    ]
     if uncovered:
         return False, (
-            f"{len(uncovered)} of {len(packages)} work package(s) are in neither the latest "
-            f"approved scope baseline {baseline['id']} nor an approved change that adds them "
-            "(`meta.impact.scope.adds`): " + "; ".join(uncovered)
+            f"{len(uncovered)} of {len(packages)} work package(s) are not in the latest approved "
+            f"scope baseline {baseline['id']}: " + "; ".join(uncovered)
         )
     return True, (
-        f"{len(packages)} open or accepted work package(s) covered: {in_baseline} by scope "
-        f"baseline {baseline['id']}, {by_change} by an approved change that adds them"
+        f"scope baseline {baseline['id']} lists all {len(packages)} open or accepted "
+        "work package(s)"
     )
 
 

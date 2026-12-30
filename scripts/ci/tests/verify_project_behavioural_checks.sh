@@ -11,7 +11,7 @@
 # @verify=VPB.7 omitting a required command script or manifest checker script is refused
 # @verify=VPB.8 a correct receipt passes at HEAD with no ancestry requirement
 # @verify=B6A.4 the G9 per-project benefit_measurement gate passes only on a measured post-transition benefit bound to the project (#4290), or a held baseline under the D9 maintained-benefit rule (fresh post reading + documented declaration); a bare post_value==baseline is refused
-# @verify=CTR-4 every open or accepted work package is in the latest approved scope baseline or added by an approved change made for it
+# @verify=CTR-4 every open or accepted work package is in the latest approved scope baseline
 #
 # Offline: builds temporary snapshots, manifests and receipts; runs the real verifier functions.
 # Usage: bash scripts/ci/tests/verify_project_behavioural_checks.sh [VPB.1|...|VPB.8|B6A.4|CTR-4]
@@ -1259,28 +1259,24 @@ def scenario_ctr4() -> None:
             **fields,
         }
 
-    def change(scope, **fields) -> dict:
-        return {
-            "id": change_id,
-            "project_id": "project-1",
-            "kind": "change",
-            "status": "approved",
-            "baseline_ref": old_id,
-            "title": "Change the scope",
-            "body": "",
-            "meta": {"impact": {"scope": scope}},
-            **fields,
-        }
-
-    def gate(**fields) -> dict:
-        return {
-            "id": "approval-1",
-            "project_id": "project-1",
-            "gate": "change",
-            "status": "approved",
-            "meta": {"change_id": change_id},
-            **fields,
-        }
+    # An approved change that names every package, and its approved gate.
+    change = {
+        "id": "change-1",
+        "project_id": "project-1",
+        "kind": "change",
+        "status": "approved",
+        "baseline_ref": old_id,
+        "title": "Add Package 1, Package 2, Package 3 and Package 4 to the scope",
+        "body": "Adds wp-1, wp-2, wp-3 and wp-4.",
+        "meta": {"impact": {"scope": "adds wp-1, wp-2, wp-3 and wp-4"}},
+    }
+    change_gate = {
+        "id": "approval-1",
+        "project_id": "project-1",
+        "gate": "change",
+        "status": "approved",
+        "meta": {"change_id": "change-1"},
+    }
 
     deliverable = {"id": "out-1", "kind": "deliverable", "title": "The model", "status": "open"}
     four = [package(number) for number in range(1, 5)]
@@ -1288,7 +1284,6 @@ def scenario_ctr4() -> None:
     # packages; the second lists all four.
     old = baseline(old_id, 1, [deliverable])
     new = baseline(new_id, 30, [deliverable, *four])
-    adds_all = change({"adds": ["wp-1", "wp-2", "wp-3", "Package 4"]})
 
     def record(nodes=four, baselines=(old,), changes=(), approvals=()) -> tuple[dict, dict]:
         return (
@@ -1322,20 +1317,20 @@ def scenario_ctr4() -> None:
             ("4 open or accepted",),
         ),
         (
-            "added by an approved change",
-            record(changes=(adds_all,), approvals=(gate(),)),
+            "an approved change followed by a new approved baseline",
+            record(baselines=(old, new), changes=(change,), approvals=(change_gate,)),
             True,
-            ("4 by an approved change",),
+            (new_id,),
         ),
         ("T0 before its new baseline", record(), False, ("4 of 4", old_id, *every)),
         (
-            "one package in neither",
+            "one package the baseline does not list",
             record(nodes=[*four, package(5)], baselines=(old, new)),
             False,
             ("1 of 5", "wp-5"),
         ),
         (
-            "an accepted package in neither",
+            "an accepted package the baseline does not list",
             record(nodes=[*four, package(5, status="accepted")], baselines=(new,)),
             False,
             ("wp-5", "accepted"),
@@ -1359,56 +1354,10 @@ def scenario_ctr4() -> None:
             every,
         ),
         (
-            "a change approved to accept the packages, naming each of them",
-            record(
-                changes=(
-                    change(
-                        "Accept wp-1, wp-2, wp-3 and wp-4; no new scope is added",
-                        title="Accept Package 1, Package 2, Package 3 and Package 4",
-                    ),
-                ),
-                approvals=(gate(),),
-            ),
+            "an approved change with no new baseline after it",
+            record(changes=(change,), approvals=(change_gate,)),
             False,
-            every,
-        ),
-        (
-            "a change that adds a different package",
-            record(changes=(change({"adds": ["wp-9"]}),), approvals=(gate(),)),
-            False,
-            every,
-        ),
-        (
-            "an adding change whose gate is pending, though its row says approved",
-            record(changes=(adds_all,), approvals=(gate(status="pending"),)),
-            False,
-            every,
-        ),
-        (
-            "an adding change whose approval decided another change",
-            record(changes=(adds_all,), approvals=(gate(meta={"change_id": "change-2"}),)),
-            False,
-            every,
-        ),
-        (
-            "an adding change against a superseded baseline",
-            record(
-                baselines=(old, baseline(new_id, 30, [deliverable])),
-                changes=(adds_all,),
-                approvals=(gate(),),
-            ),
-            False,
-            every,
-        ),
-        (
-            "a title two packages share",
-            record(
-                nodes=[package(1, title="Same"), package(2, title="Same")],
-                changes=(change({"adds": ["Same"]}),),
-                approvals=(gate(),),
-            ),
-            False,
-            ("wp-1", "wp-2"),
+            (old_id, *every),
         ),
         ("no baseline", record(baselines=()), False, ("no approved scope baseline",)),
         (
