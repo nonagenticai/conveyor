@@ -4,6 +4,7 @@
 
 import { el } from "../dom.js";
 import { streamSse } from "../api/events.js";
+import { startReads } from "./reads.js";
 import { detailUnavailable } from "./unavailable.js";
 
 /** The way back from a detail. */
@@ -187,51 +188,47 @@ function plan(ctx) {
   body.append(el("p", { class: "loading", role: "status", text: "Loading…" }));
 
   async function loadProjects() {
-    try {
-      const projects = rows(await ctx.api.request("/api/projects?limit=200"));
-      body.replaceChildren();
-      if (projects.length === 0) {
-        body.append(el("div", { class: "empty" }, el("p", { text: "No project in this tenant yet." })));
-        return;
-      }
-      const node = el("table", { class: "table", "data-testid": "plan-projects" });
-      node.append(
-        el("thead", {}, el("tr", {},
-          el("th", { text: "Key" }),
-          el("th", { text: "Project" }),
-          el("th", { text: "Status" }),
-          el("th", {}),
-        )),
-      );
-      const tbody = el("tbody");
-      for (const project of projects) {
-        const id = text(project, "id");
-        tbody.append(
-          el("tr", {},
-            el("td", { text: text(project, "key") }),
-            el("td", { text: text(project, "name") }),
-            el("td", { text: text(project, "status") }),
-            el("td", {}, el("button", {
-              class: "button ghost",
-              type: "button",
-              text: "Open",
-              onClick: () => {
-                // #1031: a failed detail load is shown, not an unhandled rejection.
-                void loadDetail(id).catch((error) =>
-                  detail.replaceChildren(ctx.shell.problemPanel(error)),
-                );
-              },
-            })),
-          ),
-        );
-      }
-      node.append(tbody);
-      body.append(node);
-    } catch (error) {
-      body.replaceChildren(ctx.shell.problemPanel(error));
+    const projects = rows(await ctx.api.request("/api/projects?limit=200"));
+    body.replaceChildren();
+    if (projects.length === 0) {
+      body.append(el("div", { class: "empty" }, el("p", { text: "No project in this tenant yet." })));
+      return;
     }
+    const node = el("table", { class: "table", "data-testid": "plan-projects" });
+    node.append(
+      el("thead", {}, el("tr", {},
+        el("th", { text: "Key" }),
+        el("th", { text: "Project" }),
+        el("th", { text: "Status" }),
+        el("th", {}),
+      )),
+    );
+    const tbody = el("tbody");
+    for (const project of projects) {
+      const id = text(project, "id");
+      tbody.append(
+        el("tr", {},
+          el("td", { text: text(project, "key") }),
+          el("td", { text: text(project, "name") }),
+          el("td", { text: text(project, "status") }),
+          el("td", {}, el("button", {
+            class: "button ghost",
+            type: "button",
+            text: "Open",
+            onClick: () => {
+              // #1031: a failed detail load is shown, not an unhandled rejection.
+              void loadDetail(id).catch((error) =>
+                detail.replaceChildren(ctx.shell.problemPanel(error)),
+              );
+            },
+          })),
+        ),
+      );
+    }
+    node.append(tbody);
+    body.append(node);
   }
-  void loadProjects();
+  startReads(section, loadProjects, (error) => body.replaceChildren(ctx.shell.problemPanel(error)));
   return { element: section, title: "Plan" };
 }
 
@@ -532,29 +529,27 @@ function board(ctx, id) {
     applyBoard(view, page);
   }
 
-  // Direct `.then` on the reads: a refusal lands in the page on the next microtask, before the
-  // shell's own render tick, so the caller never sees a page without its error.
-  fetchBoard().then(
-    ([view, page]) => {
-      applyBoard(view, page);
-      subscribe(ctx, section, `board:${id}`, () => {
-        // #1031: a refetch triggered by a frame is caught and shown once.
-        void load().catch(() => {
-          if (!section.querySelector("[data-live-error]")) {
-            section.append(
-              el("p", {
-                class: "field-hint",
-                "data-live-error": "1",
-                text: "Live updates could not refresh this screen; reload for the latest state.",
-              }),
-            );
-          }
-        });
+  async function start() {
+    await load();
+    // The user left while the board loaded: a page that has gone opens no event stream.
+    if (!section.isConnected) return;
+    subscribe(ctx, section, `board:${id}`, () => {
+      // #1031: a refetch triggered by a frame is caught and shown once.
+      void load().catch(() => {
+        if (!section.querySelector("[data-live-error]")) {
+          section.append(
+            el("p", {
+              class: "field-hint",
+              "data-live-error": "1",
+              text: "Live updates could not refresh this screen; reload for the latest state.",
+            }),
+          );
+        }
       });
-    },
-    (error) => {
-      detailUnavailable(section, { back: BACK, title: "Board", reason: ctx.shell.problemPanel(error) });
-    },
-  );
+    });
+  }
+  startReads(section, start, (error) => {
+    detailUnavailable(section, { back: BACK, title: "Board", reason: ctx.shell.problemPanel(error) });
+  });
   return { element: section, title: "Board" };
 }

@@ -4,6 +4,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { allText, findButton, makeCtx } from "./test-dom.js";
 import { render as renderPortfolio } from "./portfolio.js";
@@ -348,3 +349,160 @@ test("board detail keeps its h1 and shows a problem when a board read rejects", 
   assert.ok(problems(element).length > 0, "the error renders in a .problem region");
   assert.ok(allText(element).includes("board read failed"));
 });
+
+// ── the settled marker, late loads and the event stream ──────────────────────────────────────
+
+/** @param {any} element */
+const reads = (element) => element.getAttribute("data-reads");
+
+/** Every page that mounts before its reads: how to render it and an answer it can show. */
+const PAGES = /** @type {const} */ ([
+  { route: "/", render: renderPortfolio, actions: ["programmes.list"], row: { app: "/" }, answer: { items: [PROGRAMME] } },
+  { route: "/portfolio", render: renderPortfolio, actions: ["programmes.list"], answer: { items: [PROGRAMME] } },
+  { route: "/portfolio/:programme_id", render: renderPortfolio, actions: ["programmes.get"], params: { programme_id: "programme-1" }, answer: PROGRAMME },
+  { route: "/meetings", render: renderMeetings, actions: ["meetings.list", "meetings.type_list"], answer: { items: [] } },
+  { route: "/meetings/:id", render: renderMeetings, actions: ["meetings.get"], params: { id: "m-1" }, answer: MEETING },
+  { route: "/execution", render: renderExecution, actions: ["runs.list", "presence.list"], answer: { items: [RUN] } },
+  { route: "/plan", render: renderPlan, actions: [], answer: { items: [PROJECT] } },
+  { route: "/board/:board_id", render: renderPlan, actions: [], params: { board_id: BOARD_ID }, answer: { board: { id: BOARD_ID, name: "S1 board" }, items: [] } },
+]);
+
+/** Render a page whose every read answers `pending`. */
+function mount(page, pending) {
+  const ctx = ctxFor(page.actions, () => pending.promise.then((output) => ({ output })));
+  ctx.api.request = () => pending.promise;
+  ctx.api.auth = { headers: () => ({}) };
+  ctx.auth = { tenant: "tenant-1" };
+  if (page.params) ctx.params = page.params;
+  if (page.row) ctx.row = page.row;
+  return { ctx, view: page.render(ctx) };
+}
+
+for (const page of PAGES) {
+  test(`${page.route} settles only after its reads succeed`, async () => {
+    const pending = deferred();
+    const { element } = mount(page, pending).view;
+    await flush();
+    assert.equal(reads(element), "loading", "a pending read is not settled");
+    pending.resolve(page.answer);
+    await flush();
+    assert.equal(reads(element), "settled");
+    assert.equal(problems(element).length, 0);
+    assert.doesNotMatch(allText(element), /Loading/, "no loading state is left");
+  });
+
+  test(`${page.route} settles with its problem shown when a read fails`, async () => {
+    const pending = deferred();
+    const { element } = mount(page, pending).view;
+    pending.reject(new Error("read refused"));
+    await flush();
+    assert.equal(reads(element), "settled");
+    assert.ok(problems(element).length > 0);
+    assert.doesNotMatch(allText(element), /Loading/, "no loading state is left");
+  });
+
+  test(`${page.route} shows a problem when the answer cannot be rendered`, async () => {
+    const pending = deferred();
+    const { element } = mount(page, pending).view;
+    // Reading any field throws, as a render error would; `then` must stay readable.
+    pending.resolve(new Proxy({}, {
+      get(_, key) {
+        if (key === "then") return undefined;
+        throw new Error("unrenderable answer");
+      },
+    }));
+    await flush();
+    assert.equal(reads(element), "settled");
+    assert.ok(allText(element).includes("unrenderable answer"));
+    assert.doesNotMatch(allText(element), /Loading/, "no loading state is left");
+  });
+
+  test(`${page.route}: the live scenario waits for the settled reads before it judges`, () => {
+    const feature = readFileSync(new URL("../../features/portfolio.feature", import.meta.url), "utf8");
+    const scenario = feature.split(/^\s*@route=/m).find((part) => part.startsWith(`${page.route}\n`)) ?? "";
+    const wait = scenario.indexOf('I wait for "[data-reads=settled]"');
+    assert.ok(wait > 0, "the scenario waits for the settled marker");
+    const verdict = scenario.search(/I click|I expect no/);
+    assert.ok(verdict > wait, "the verdict comes after the wait");
+  });
+}
+
+test("execution does not settle while one of its two reads is pending", async () => {
+  const runs = deferred();
+  const presence = deferred();
+  const ctx = ctxFor(["runs.list", "presence.list"], (name) =>
+    name === "runs.list" ? runs.promise : presence.promise,
+  );
+  const { element } = renderExecution(ctx);
+  runs.reject(new Error("runs refused"));
+  await flush();
+  assert.equal(reads(element), "loading");
+  presence.resolve({ output: { items: [] } });
+  await flush();
+  assert.equal(reads(element), "settled");
+});
+
+test("the portfolio room does not settle before the selected portfolio's members are read", async () => {
+  const members = deferred();
+  const ctx = ctxFor(["portfolios.list", "portfolio.in_flight"], (name) =>
+    name === "portfolios.list" ? { output: { items: [{ id: "p-1", name: "Core", key: "CORE" }] } } : members.promise,
+  );
+  const { element } = renderPortfolio(ctx);
+  await flush();
+  assert.equal(reads(element), "loading");
+  members.reject(new Error("members refused"));
+  await flush();
+  assert.equal(reads(element), "settled");
+  assert.ok(problems(element).length > 0);
+});
+
+test("a detail without its grant is settled at once", () => {
+  for (const page of PAGES.filter((item) => item.route === "/portfolio/:programme_id" || item.route === "/meetings/:id")) {
+    const { element } = mount({ ...page, actions: [] }, deferred()).view;
+    assert.equal(reads(element), "settled", page.route);
+  }
+});
+
+for (const [route, name] of [["/portfolio/:programme_id", "S1 programme"], ["/meetings/:id", "S1 steering meeting"]]) {
+  const page = PAGES.find((item) => item.route === route);
+
+  test(`${route} names the document only while it is mounted`, async () => {
+    for (const [connected, expected] of /** @type {const} */ ([[true, `${name} · Gemba Walk`], [false, "Plan · Gemba Walk"]])) {
+      const pending = deferred();
+      const { view } = mount(page, pending);
+      /** @type {any} */ (view.element).isConnected = connected;
+      document.title = "Plan · Gemba Walk";
+      pending.resolve(page?.answer);
+      await flush();
+      assert.equal(document.title, expected);
+      assert.equal(view.title, name, "a shell that has not mounted the view yet reads the loaded name");
+    }
+  });
+}
+
+for (const route of ["/execution", "/board/:board_id"]) {
+  const page = PAGES.find((item) => item.route === route);
+
+  test(`${route} opens its event stream only while it is mounted`, async (t) => {
+    /** @type {string[]} */
+    const opened = [];
+    t.mock.method(globalThis, "fetch", async (url) => {
+      opened.push(String(url));
+      throw new Error("no stream in this test");
+    });
+    // The stream's reconnect and teardown timers must not keep this process alive.
+    t.mock.timers.enable({ apis: ["setInterval"] });
+    for (const [connected, streams] of /** @type {const} */ ([[false, 0], [true, 1]])) {
+      const pending = deferred();
+      const element = /** @type {any} */ (mount(page, pending).view.element);
+      element.isConnected = connected;
+      pending.resolve(page?.answer);
+      await flush();
+      const count = opened.length;
+      // Stop the stream before judging: a failing test must not leave its retry loop running.
+      element.isConnected = false;
+      t.mock.timers.tick(1000);
+      assert.equal(count, streams, `${connected ? "mounted" : "left"}: ${opened.join(", ")}`);
+    }
+  });
+}

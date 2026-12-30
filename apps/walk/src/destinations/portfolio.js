@@ -4,6 +4,7 @@
 
 import { el, clear } from "../dom.js";
 import { ProblemError, problemLine } from "../api/problem.js";
+import { retitle, settle, startReads } from "./reads.js";
 import { detailUnavailable, notGranted } from "./unavailable.js";
 
 /** The way back from a detail. */
@@ -35,6 +36,7 @@ function detail(ctx, id) {
 
   // #1049: the detail read is gated like its list.
   if (!ctx.hasAction("programmes.get")) {
+    settle(section);
     return detailUnavailable(section, { back: BACK, title: "Programme", reason: notGranted("programmes.get") });
   }
   // #4582: mount the page and its heading synchronously; the read fills the body when it lands.
@@ -46,51 +48,48 @@ function detail(ctx, id) {
     body,
   );
   body.append(el("p", { class: "loading", role: "status", text: "Loading…" }));
+  const view = { element: section, title: "Programme" };
 
   async function load() {
-    try {
-      const result = await ctx.api.invoke("programmes.get", { id });
-      const programme = /** @type {Programme} */ (result.output);
-      heading.textContent = programme.name;
-      if (typeof document !== "undefined") {
-        document.title = `${programme.name} · Gemba Walk`;
-      }
-      clear(body);
+    const result = await ctx.api.invoke("programmes.get", { id });
+    const programme = /** @type {Programme} */ (result.output);
+    heading.textContent = programme.name;
+    retitle(view, programme.name);
+    clear(body);
+    body.append(
+      el("dl", { class: "facts" },
+        el("dt", { text: "Status" }), el("dd", { text: programme.status }),
+        el("dt", { text: "Owner" }), el("dd", { text: programme.owner_user_id ?? "—" }),
+        el("dt", { text: "Version" }), el("dd", { text: String(programme.version) }),
+        el("dt", { text: "Updated" }), el("dd", { text: programme.updated_at }),
+      ),
+    );
+    if (ctx.hasAction("programmes.update")) {
       body.append(
-        el("dl", { class: "facts" },
-          el("dt", { text: "Status" }), el("dd", { text: programme.status }),
-          el("dt", { text: "Owner" }), el("dd", { text: programme.owner_user_id ?? "—" }),
-          el("dt", { text: "Version" }), el("dd", { text: String(programme.version) }),
-          el("dt", { text: "Updated" }), el("dd", { text: programme.updated_at }),
-        ),
+        el("button", {
+          class: "button",
+          type: "button",
+          text: "Edit",
+          onClick: () =>
+            ctx.shell.openAction("programmes.update", {
+              title: `Edit ${programme.name}`,
+              initial: {
+                id: programme.id,
+                name: programme.name,
+                status: programme.status,
+                owner_user_id: programme.owner_user_id ?? undefined,
+              },
+              ifMatch: programme.version,
+              onDone: () => ctx.navigate(`/portfolio/${programme.id}`),
+            }),
+        }),
       );
-      if (ctx.hasAction("programmes.update")) {
-        body.append(
-          el("button", {
-            class: "button",
-            type: "button",
-            text: "Edit",
-            onClick: () =>
-              ctx.shell.openAction("programmes.update", {
-                title: `Edit ${programme.name}`,
-                initial: {
-                  id: programme.id,
-                  name: programme.name,
-                  status: programme.status,
-                  owner_user_id: programme.owner_user_id ?? undefined,
-                },
-                ifMatch: programme.version,
-                onDone: () => ctx.navigate(`/portfolio/${programme.id}`),
-              }),
-          }),
-        );
-      }
-    } catch (error) {
-      detailUnavailable(section, { back: BACK, title: "Programme", reason: ctx.shell.problemPanel(error) });
     }
   }
-  void load();
-  return { element: section, title: "Programme" };
+  startReads(section, load, (error) => {
+    detailUnavailable(section, { back: BACK, title: "Programme", reason: ctx.shell.problemPanel(error) });
+  });
+  return view;
 }
 
 /** @param {any} ctx @param {boolean} entrance */
@@ -372,6 +371,6 @@ function list(ctx, entrance) {
   }
 
   // #4582: the section and its h1 are already built; the reads fill the body after mount.
-  void load();
+  startReads(section, load, (error) => body.append(problem(ctx.shell, error)));
   return { element: section, title: heading };
 }

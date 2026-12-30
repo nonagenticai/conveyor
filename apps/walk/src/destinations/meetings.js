@@ -2,6 +2,7 @@
 // its agenda, participants, positions and the five gated writes — as `apps/web` reads them.
 
 import { el } from "../dom.js";
+import { retitle, settle, startReads } from "./reads.js";
 import { detailUnavailable, notGranted } from "./unavailable.js";
 
 /** The way back from a detail. */
@@ -68,50 +69,46 @@ function list(ctx) {
   body.append(el("p", { class: "loading", role: "status", text: "Loading…" }));
 
   async function load() {
-    try {
-      const [meetings, types] = await Promise.all([
-        ctx.hasAction("meetings.list")
-          ? ctx.api.invoke("meetings.list", {}).then((r) => rows(r.output))
-          : Promise.resolve([]),
-        ctx.hasAction("meetings.type_list")
-          ? ctx.api.invoke("meetings.type_list", {}).then((r) => rows(r.output))
-          : Promise.resolve([]),
-      ]);
+    const [meetings, types] = await Promise.all([
+      ctx.hasAction("meetings.list")
+        ? ctx.api.invoke("meetings.list", {}).then((r) => rows(r.output))
+        : Promise.resolve([]),
+      ctx.hasAction("meetings.type_list")
+        ? ctx.api.invoke("meetings.type_list", {}).then((r) => rows(r.output))
+        : Promise.resolve([]),
+    ]);
 
-      body.replaceChildren(
-        table(
-          "Forum policies",
-          ["Type", "Version", "Decision rule"],
-          types.map((row) => [
-            text(row, "meeting_type_name"),
-            int(row, "meeting_type_version"),
-            text(row, "decision_rule"),
-          ]),
-          "No forum policy in this tenant yet. A meeting schedules its first version.",
-          "meetings-policies",
-        ),
-        table(
-          "Meetings",
-          ["Meeting", "Status"],
-          meetings.map((row) => {
-            // #1031: a missing id is not an id; the name renders without a dead link.
-            const id = typeof row?.id === "string" ? row.id : "";
-            return [
-              id
-                ? el("a", { href: `/meetings/${id}`, text: text(row, "card_name") })
-                : el("span", { text: text(row, "card_name") }),
-              text(row, "status"),
-            ];
-          }),
-          "No meeting in this tenant yet. One is scheduled from its type through meetings.schedule.",
-          "meetings-list",
-        ),
-      );
-    } catch (error) {
-      body.replaceChildren(ctx.shell.problemPanel(error));
-    }
+    body.replaceChildren(
+      table(
+        "Forum policies",
+        ["Type", "Version", "Decision rule"],
+        types.map((row) => [
+          text(row, "meeting_type_name"),
+          int(row, "meeting_type_version"),
+          text(row, "decision_rule"),
+        ]),
+        "No forum policy in this tenant yet. A meeting schedules its first version.",
+        "meetings-policies",
+      ),
+      table(
+        "Meetings",
+        ["Meeting", "Status"],
+        meetings.map((row) => {
+          // #1031: a missing id is not an id; the name renders without a dead link.
+          const id = typeof row?.id === "string" ? row.id : "";
+          return [
+            id
+              ? el("a", { href: `/meetings/${id}`, text: text(row, "card_name") })
+              : el("span", { text: text(row, "card_name") }),
+            text(row, "status"),
+          ];
+        }),
+        "No meeting in this tenant yet. One is scheduled from its type through meetings.schedule.",
+        "meetings-list",
+      ),
+    );
   }
-  void load();
+  startReads(section, load, (error) => body.replaceChildren(ctx.shell.problemPanel(error)));
   return { element: section, title: "Meetings" };
 }
 
@@ -119,7 +116,9 @@ function list(ctx) {
 function room(ctx, id) {
   // #1049: the detail read is gated like its list.
   if (!ctx.hasAction("meetings.get")) {
-    return detailUnavailable(el("section", { class: "destination" }), {
+    const refused = el("section", { class: "destination" });
+    settle(refused);
+    return detailUnavailable(refused, {
       back: BACK,
       title: "Meeting",
       reason: notGranted("meetings.get"),
@@ -140,6 +139,7 @@ function room(ctx, id) {
   );
   // #4582: the section and its heading mount synchronously; the meeting read fills the body.
   body.append(el("p", { class: "loading", role: "status", text: "Loading…" }));
+  const view = { element: section, title: "Meeting" };
 
   /** @param {string} name @param {string} label @param {Record<string, unknown>} input */
   function action(name, label, input) {
@@ -153,17 +153,7 @@ function room(ctx, id) {
   }
 
   async function load() {
-    let result;
-    try {
-      result = await ctx.api.invoke("meetings.get", { meeting_id: id });
-    } catch (error) {
-      detailUnavailable(section, {
-        back: BACK,
-        title: "Meeting",
-        reason: ctx.shell.problemPanel(error),
-      });
-      return;
-    }
+    const result = await ctx.api.invoke("meetings.get", { meeting_id: id });
     const detail = result.output ?? {};
     const meeting = detail.meeting ?? {};
     const agenda = rows(detail.agenda);
@@ -173,9 +163,7 @@ function room(ctx, id) {
     const name = text(meeting, "card_name");
 
     heading.textContent = name;
-    if (typeof document !== "undefined") {
-      document.title = `${name} · Gemba Walk`;
-    }
+    retitle(view, name);
     hint.textContent = `${text(meeting, "meeting_type_name")} · ${text(meeting, "meeting_type")} v${int(meeting, "meeting_type_version")} · ${text(meeting, "decision_rule")} · ${status}`;
 
     if (status === "scheduled" && ctx.hasAction("meetings.open")) {
@@ -264,6 +252,8 @@ function room(ctx, id) {
       ),
     );
   }
-  void load();
-  return { element: section, title: "Meeting" };
+  startReads(section, load, (error) => {
+    detailUnavailable(section, { back: BACK, title: "Meeting", reason: ctx.shell.problemPanel(error) });
+  });
+  return view;
 }
