@@ -16,14 +16,16 @@ What is read: the reviews, and for every project with a review on a live contrac
 contracts, the entries of approved artefacts and the active published documents.
 
 What counts as a citation (the crosswalk is `docs/architecture/principles/catalogue.v5.json`):
-  - P1-P11 next to `§3` or the word "principle";
+  - P1-P11 next to `§3` or the word "principle", and every id in a "Principles applied" list;
   - P1-P11 followed by the principle's own wording (`WORDING` below);
+  - an id listed with a section or a decision, such as `§10.1, P1` or `P10, D40`;
   - `(P4)` to `(P11)` in brackets, or a bracketed list with one of them;
-  - an id followed by "holds";
+  - an id after "per" or "bypass", before "holds", or `card (P2)`;
   - an entry named `P<n> ...` in an artefact whose title contains "principle".
-Bracketed `(P1)` to `(P3)` are priorities in most documents, so on their own they are not
-checked. Text that is not a citation is listed with its reason in `live-citation-exclusions.json`;
-a match that is not listed there fails the check until someone corrects it or lists it.
+Any other bracketed `(P1)` to `(P3)` is not checked: in most documents those are priorities.
+A match that is not a citation is listed with its text and reason in
+`live-citation-exclusions.json`; an unlisted match fails the check until it is corrected or
+listed. While the report's issue is open, its citations are counted but do not fail the check.
 
 Exit: 0 all covered; 1 a gap, or nothing could be read; 2 usage.
 """
@@ -47,32 +49,41 @@ EXCLUSIONS = f"{BASE}/live-citation-exclusions.json"
 CATALOGUE = "docs/architecture/principles/catalogue.v5.json"
 
 PID = r"P(?:1[01]|[1-9])(?![\w-]|\.\w)"
-NEAR = re.compile(
-    rf"(?:§ ?3\b(?!\.)|\b[Pp]rinciples?\b)[^.|\n]{{0,25}}?\b"
-    rf"(?P<ids>{PID}(?:\s*(?:,|–|-|and)\s*{PID})*)"
-)
-BRACKET = re.compile(
-    r"\((?=[^)]*P(?:1[01]|[4-9])\b)(?:per )?(?P<ids>P(?:1[01]|[4-9])"
-    rf"|{PID}(?:\s*(?:,|–|-|and)\s*{PID})+)\)"
-)
-VERB = re.compile(rf"\b(?P<ids>{PID}) holds\b")
-NAMED = re.compile(r"^\W*(?P<ids>P(?:1[01]|[1-9])) [A-Z]")
+SEP = r"\s*(?:,|/|–|-|and)\s*"
+IDS = rf"(?P<ids>{PID}(?:{SEP}{PID})*)"
 WORDING = {
-    1: r"one record",
-    2: r"(?:the )?decision ladder",
-    3: r"card, action",
-    4: r"(?:the )?(?:executor|publisher)",
+    1: r"one record|draft and published row",
+    2: r"(?:the )?decision ladder|rule →",
+    3: r"card, action|no work without|no transition without",
+    4: r"(?:the )?(?:executor|publisher)|no self-approval|exclusion",
     5: r"(?:measurement|replay)",
-    6: r"meta-jobs?",
+    6: r"meta-jobs?|ordinary jobs?",
     7: r"builds itself",
     8: r"fail(?:s|ing)? closed",
-    9: r"(?:model calls?|every (?:model|inference) call)",
+    9: r"model calls?|every (?:model |inference )?call|scan before",
     10: r"no speculative",
-    11: r"(?:tenant config|approval depth|polic(?:y|ies))",
+    11: r"tenant (?:config|policy)|approval depth|polic(?:y|ies)",
 }
-WORDED = re.compile(
-    "|".join(rf"\bP{n}(?:\*\*)?(?::| —| -)? (?=(?i:{words}))" for n, words in WORDING.items())
+WORDED = "|".join(
+    rf"P{n}(?=(?:\*\*)?(?::| —| -)? (?i:{words}))" for n, words in WORDING.items()
 )
+PATTERNS = [
+    re.compile(pattern)
+    for pattern in (
+        rf"(?:§ ?3\b(?!\.)|\b[Pp]rinciples?\b)[^.|\n]{{0,25}}?\b{IDS}",
+        rf"\((?=[^)]*P(?:1[01]|[4-9])\b)(?:per )?{IDS}\)",
+        rf"§ ?\d[\d.]*(?:[–-]§? ?[\d.]+)?, {IDS}",
+        rf"\b{IDS}, (?:§ ?|D)\d",
+        rf"\b{IDS} holds\b",
+        rf"\b(?:per|bypass) {IDS}",
+        r"\bcard \((?P<ids>P[23])\)",
+        rf"\b(?P<ids>{WORDED})",
+    )
+]
+# A "Principles applied" list runs to the next paragraph; a table directly below belongs to it.
+APPLIED = re.compile(r"[Pp]rinciples applied(?:(?!\n\s*\n(?!\s*\|)|\n#).)*", re.S)
+LISTED = re.compile(rf"\b{IDS}")
+NAMED = re.compile(r"^[^\w\n]*(?P<ids>P(?:1[01]|[1-9])) [A-Z]", re.M)
 
 SQL = """
 BEGIN READ ONLY;
@@ -146,34 +157,45 @@ def expand(ids: str) -> list[str]:
     return [f"P{n}" for n in sorted(found)]
 
 
+def excluded_spans(row_id: str, text: str, exclusions: list[dict]) -> list[tuple[int, int]]:
+    """Where the excluded texts of this row stand; the whitespace between words may differ."""
+    return [
+        found.span()
+        for e in exclusions
+        if e["row"] == row_id
+        for found in re.finditer(r"\s+".join(map(re.escape, e["text"].split())), text)
+    ]
+
+
 def citations(row: dict, exclusions: list[dict]) -> list[tuple[str, str]]:
     """(retired ids, surrounding text) for every citation in one row that is not excluded."""
-    # Bodies stored as JSON text keep dashes and section signs escaped.
+    # Bodies stored as JSON text keep dashes, section signs and line ends escaped.
     text = re.sub(r"\\+u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), row["text"] or "")
-    matches = [m for pattern in (NEAR, BRACKET, VERB, WORDED) for m in pattern.finditer(text)]
+    text = re.sub(r"\\+n", "\n", text)
+    matches = [m for pattern in PATTERNS for m in pattern.finditer(text)]
+    for applied in APPLIED.finditer(text):
+        matches += LISTED.finditer(text, *applied.span())
     if row["kind"] == "artefact" and "principle" in row["title"].lower():
-        matches += [m for m in map(NAMED.match, text.splitlines()) if m]
+        matches += NAMED.finditer(text)
+    skip = excluded_spans(row["id"], text, exclusions)
     found: dict[tuple[str, str], None] = {}
-    seen: set[tuple[str, int]] = set()
-    for match in sorted(matches, key=lambda m: m.start()):
-        source = match.string
-        # Two patterns can find the same ids; the end of the ids is the same in both.
-        place = (source, match.end("ids") if "ids" in match.re.groupindex else match.end())
-        if place in seen:
+    end = 0
+    # Several patterns can find the same id: the longest list from the first id wins.
+    for match in sorted(matches, key=lambda m: (m.start("ids"), -m.end("ids"))):
+        start, stop = match.span("ids")
+        if start < end:
             continue
-        seen.add(place)
-        around = " ".join(source[max(0, match.start() - 60) : match.end() + 60].split())
-        if any(
-            e["row"] == row["id"] and (not e.get("text") or e["text"] in around)
-            for e in exclusions
-        ):
+        end = stop
+        # An exclusion covers an id only when its text contains part of that id.
+        if any(low < stop and start < high for low, high in skip):
             continue
-        ids = match.groupdict().get("ids") or match.group(0)
-        found[(", ".join(expand(ids)), around)] = None
+        around = " ".join(text[max(0, start - 60) : stop + 60].split())
+        found[(", ".join(expand(match.group("ids"))), around)] = None
     return list(found)
 
 
-def problems(live, reports, crosswalk, issues, exclusions, report_exists) -> list[str]:
+def problems(live, reports, crosswalk, issues, exclusions, report_exists, carried=None):
+    """Every gap as one line; `carried` collects the citations an open issue still carries."""
     out: list[str] = []
     reviews = {r["id"]: r for r in live.get("reviews", [])}
     current = {r["project"]: r for r in reviews.values() if r["contract_status"] == "live"}
@@ -208,6 +230,8 @@ def problems(live, reports, crosswalk, issues, exclusions, report_exists) -> lis
         else:
             number = expected[project].get("opened_issue")
             if (issues.get(str(number)) or {}).get("state") != "CLOSED":
+                if carried is not None:
+                    carried += [(project, number)] * len(found)
                 continue  # the open issue still carries the correction
             verdict = f"issue #{number} is closed but this text is not corrected"
         for ids, around in found:
@@ -285,6 +309,16 @@ def self_test() -> int:
         f"\\u00a73 {span}".replace("–", "\\u2013"),
         "(per P8)",
         f"stored twice ({one}, {ten})",
+        f"no transition ({'P' + '9'} / {ten})",
+        f"no second store (§10.1, {one}).",
+        f"| tenant rows | {one}, §10.1 |",
+        f"not defended ({ten}, D40)",
+        f"{'P' + '2'} rule → laya",
+        f"{'P' + '9'} scan before publication",
+        f"refused, 409 per {four}",
+        "cannot transition a card (P2).",
+        f"**Principles applied.** kept short; {ten} (no portfolio row)",
+        f"**Principles applied.**\n\n| Principle | Use |\n|---|---|\n| {'P' + '3'} / {four} | x |",
         f"{four} holds",
     ):
         expect(f"citation {text!r}", run(cite("B", text)), "has no report")
@@ -295,6 +329,9 @@ def self_test() -> int:
         "§3.2 P4 part",
         "half of P7",
         "AP-04",
+        "scenarios P1–P8 / P9",
+        "a card, then (P1)",
+        f"**Principles applied.** none\n\nParts {one} and P2 follow.",
     ):
         expect(f"not a citation {text!r}", run(cite("B", text)), None)
     entry = cite("B", "x\nP4 Publication is a decision", kind="artefact", title="Principle map")
@@ -306,6 +343,20 @@ def self_test() -> int:
         run(cite("B", "refuses the merge (P8)."), exclusions=skip),
         "has no report",
     )
+    near = cite("B", "never merges (P4). It refuses (P8).")
+    expect("an exclusion hides no neighbour", run(near, exclusions=skip), "cites P8")
+    both = [*skip, {"row": "d1", "text": "refuses (P8)", "reason": "test"}]
+    expect("two exclusions in one row", run(near, exclusions=both), None)
+    once = [f"{four} executor never approves", f"Principles applied: {one} one record"]
+    for text in once:
+        if len(citations({**row, "text": text}, [])) != 1:
+            failures.append(f"{text!r} is not counted exactly once")
+    carried: list = []
+    data = copy.deepcopy([live, reports, crosswalk, issues])
+    reopened(*data)
+    problems(*data, [], lambda path: True, carried)
+    if carried != [("A", 1)]:
+        failures.append(f"the citations an open issue carries are miscounted: {carried}")
     if expand("P1–P3, P7") != ["P1", "P2", "P3", "P7"]:
         failures.append("expand reads a range wrongly")
     for line in failures:
@@ -333,8 +384,8 @@ def main() -> int:
 
     try:
         reports, exclusions = load(REPORTS), load(EXCLUSIONS)["exclusions"]
-        if any(not e.get("row") or not e.get("reason") for e in exclusions):
-            raise RuntimeError("an exclusion has no row or no reason")
+        if any(not (e.get("row") and e.get("text") and e.get("reason")) for e in exclusions):
+            raise RuntimeError("an exclusion has no row, no text or no reason")
         if args.snapshot:
             live = json.loads(args.snapshot.read_text(encoding="utf-8"))
         else:
@@ -348,14 +399,20 @@ def main() -> int:
     except (RuntimeError, OSError, ValueError, KeyError) as error:
         print(f"FAIL: {error}", file=sys.stderr)
         return 1
+    carried: list = []
     found = problems(
         live, reports, crosswalk, issues, exclusions,
-        lambda path: bool(path) and (root / path).is_file(),
+        lambda path: bool(path) and (root / path).is_file(), carried,
     )
     on_live = sum(r["contract_status"] == "live" for r in live.get("reviews", []))
     print(
         f"read {len(live.get('reviews', []))} reviews, {on_live} on a live contract; "
         f"{len(reports['reports'])} reports"
+    )
+    waiting = sorted({number for _, number in carried})
+    print(
+        f"{len(carried)} citations not reported because their issue is still open"
+        + (f": {', '.join(f'#{number}' for number in waiting)}" if waiting else "")
     )
     for line in found:
         print(f"FAIL: {line}")
