@@ -917,7 +917,7 @@
       "scenario": "a development project records every step in order and refuses a skipped step",
       "service": "AS-09",
       "source": "docs/plans/architecture/services/AS-09-delivery-project-record.md",
-      "source_sha256": "5fdcdc092b4287f16c59c25f070551688fcb2436246edde76f32cf1243710ad9",
+      "source_sha256": "c2c4930af6504931fe97314bdccfcf174c8284586088f338fd9593584e99cf8a",
       "steps": [
         {
           "kind": "Given",
@@ -944,7 +944,7 @@
       "scenario": "a red CI run refuses the merge gate",
       "service": "AS-09",
       "source": "docs/plans/architecture/services/AS-09-delivery-project-record.md",
-      "source_sha256": "5fdcdc092b4287f16c59c25f070551688fcb2436246edde76f32cf1243710ad9",
+      "source_sha256": "c2c4930af6504931fe97314bdccfcf174c8284586088f338fd9593584e99cf8a",
       "steps": [
         {
           "kind": "Given",
@@ -967,7 +967,7 @@
       "scenario": "the implementer cannot decide its own merge gate",
       "service": "AS-09",
       "source": "docs/plans/architecture/services/AS-09-delivery-project-record.md",
-      "source_sha256": "5fdcdc092b4287f16c59c25f070551688fcb2436246edde76f32cf1243710ad9",
+      "source_sha256": "c2c4930af6504931fe97314bdccfcf174c8284586088f338fd9593584e99cf8a",
       "steps": [
         {
           "kind": "Given",
@@ -994,7 +994,7 @@
       "scenario": "closure resolves the CI run and merge sha and refuses a fabricated run",
       "service": "AS-09",
       "source": "docs/plans/architecture/services/AS-09-delivery-project-record.md",
-      "source_sha256": "5fdcdc092b4287f16c59c25f070551688fcb2436246edde76f32cf1243710ad9",
+      "source_sha256": "c2c4930af6504931fe97314bdccfcf174c8284586088f338fd9593584e99cf8a",
       "steps": [
         {
           "kind": "Given",
@@ -3121,7 +3121,7 @@
       "scenario": "a unit is merged only after its gate is green",
       "service": "AS-29",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
-      "source_sha256": "e81f32918a5564a40ac19bd7e89248d863b853706b36eebaecd4e9598631aeaa",
+      "source_sha256": "4431f50aa6d81c967ce664b28693b337d07eadc102ad7003de05566f6c8003a2",
       "steps": [
         {
           "kind": "Given",
@@ -3152,7 +3152,7 @@
       "scenario": "a merge before a green verdict is refused",
       "service": "AS-29",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
-      "source_sha256": "e81f32918a5564a40ac19bd7e89248d863b853706b36eebaecd4e9598631aeaa",
+      "source_sha256": "4431f50aa6d81c967ce664b28693b337d07eadc102ad7003de05566f6c8003a2",
       "steps": [
         {
           "kind": "Given",
@@ -3179,7 +3179,7 @@
       "scenario": "a failed deploy is rolled back",
       "service": "AS-29",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
-      "source_sha256": "e81f32918a5564a40ac19bd7e89248d863b853706b36eebaecd4e9598631aeaa",
+      "source_sha256": "4431f50aa6d81c967ce664b28693b337d07eadc102ad7003de05566f6c8003a2",
       "steps": [
         {
           "kind": "Given",
@@ -3206,7 +3206,7 @@
       "scenario": "opening a lane without a claimed unit is refused",
       "service": "AS-29",
       "source": "docs/plans/architecture/services/AS-29-development-execution.md",
-      "source_sha256": "e81f32918a5564a40ac19bd7e89248d863b853706b36eebaecd4e9598631aeaa",
+      "source_sha256": "4431f50aa6d81c967ce664b28693b337d07eadc102ad7003de05566f6c8003a2",
       "steps": [
         {
           "kind": "Given",
@@ -4911,7 +4911,7 @@
     {
       "path": "docs/plans/architecture/services/AS-09-delivery-project-record.md",
       "scenarios": 4,
-      "sha256": "5fdcdc092b4287f16c59c25f070551688fcb2436246edde76f32cf1243710ad9"
+      "sha256": "c2c4930af6504931fe97314bdccfcf174c8284586088f338fd9593584e99cf8a"
     },
     {
       "path": "docs/plans/architecture/services/AS-10-board-and-card.md",
@@ -5011,7 +5011,7 @@
     {
       "path": "docs/plans/architecture/services/AS-29-development-execution.md",
       "scenarios": 4,
-      "sha256": "e81f32918a5564a40ac19bd7e89248d863b853706b36eebaecd4e9598631aeaa"
+      "sha256": "4431f50aa6d81c967ce664b28693b337d07eadc102ad7003de05566f6c8003a2"
     },
     {
       "path": "docs/plans/architecture/services/AS-30-operations.md",

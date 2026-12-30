@@ -11,7 +11,7 @@ Baseline: main@70d31773, 2026-11-21 (content reviewed at main@61edfcf8, 2026-11-
 - **Related project:** T6 — Development project · issue #80 · live document `01a1ee4e-b842-70a4-81ee-aacce62c31a9`
 - **Rationale:** Define the to-be architecture for Development project: aggregates, tables and actions, decisions, acceptance and the artefact set.
 - **Published document:** `01a1ee4e-b842-70a4-81ee-aacce62c31a9` — published 2026-11-21
-- **Contract:** delivery contract `01a27ffa-a293-7b39-a0f1-717368dfd40d` is live (approved 2026-12-16); the re-baselined architecture contract `01a2b660-91c8-7558-b5fa-dc855e8e7456` is a draft with no approval
+- **Contract:** delivery contract `01a27ffa-a293-7b39-a0f1-717368dfd40d` is live (approved 2026-12-16); the re-baselined architecture contract, version 2, was approved on 2026-12-30
 - **ADM phase / plateau:** A / PSA for the artefact (project row: G / capability)
 - **Entries:** context and boundary; aggregate/table/action rows; decisions; acceptance scenarios; PSA set; typed artefacts; rollout.
 - **Derivation / realization / reuse / dependency:** derived from SPEC_V2 §6.4, §9.1, §12 T6 and P0 §5; realized by #80; reuse sources cited below; project dependencies T5, T13, P0.
