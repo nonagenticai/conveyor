@@ -157,7 +157,17 @@ impl FromRequest<AppState> for ActionBody {
         let extensions = request.extensions().clone();
         let body = Bytes::from_request(request, state)
             .await
-            .map_err(|rejection| refused("invalid_json", rejection.body_text()))?;
+            .map_err(|rejection| {
+                if rejection.status() == StatusCode::PAYLOAD_TOO_LARGE {
+                    let error = ActionError::new(
+                        413,
+                        "payload_too_large",
+                        "the request body is larger than this action accepts",
+                    );
+                    return problem(&error, &instance, &request_id);
+                }
+                refused("invalid_json", rejection.body_text())
+            })?;
         match memory::admit(&extensions, &body, MAX_PARSED_BYTES, 1) {
             Ok(()) => {}
             Err(Unparsed::Values(detail)) => {

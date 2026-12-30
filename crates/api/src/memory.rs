@@ -464,29 +464,18 @@ impl Claim {
         let values = body_budget::measure(body, limit).map_err(Unparsed::Values)?;
         let values = values.saturating_mul(copies);
         let bytes = values.saturating_add(body.len().saturating_mul(TEXT_COPIES));
-        self.grow(if values <= FEW_VALUES {
-            bytes.min(WHOLE_SHARE)
-        } else {
-            bytes
-        })
-        .map_err(|stop| match stop {
+        self.grow(bytes).map_err(|stop| match stop {
             Stop::TooLarge => Unparsed::Values(TOO_LARGE),
             Stop::NoRoom | Stop::TooSlow => Unparsed::NoRoom,
         })
     }
 }
 
-/// The values of a body that is one long text, such as a file.
-const FEW_VALUES: usize = MIB;
-
-/// The share of one tenant, and the most a body of [`FEW_VALUES`] is claimed at. Only
-/// `documents.create` accepts a body that takes more, and only while
-/// `documents::MAX_DOCUMENT_CREATE_FILE_BYTES` allows a file of more than about 120 MiB: such a
-/// request takes up to about twice what is claimed for it.
-const WHOLE_SHARE: usize = Pool::General.share(Holder::Platform);
-
-/// The bytes of the largest body fit in one share while they arrive.
-const _: () = assert!(MAX_DOCUMENT_CREATE_BODY_BYTES < WHOLE_SHARE);
+/// The largest body any route parses is a file for `documents.create`, whose values are few. It
+/// fits in the share of one tenant.
+const _: () = assert!(
+    MAX_DOCUMENT_CREATE_BODY_BYTES * TEXT_COPIES + MIB <= Pool::General.share(Holder::Platform)
+);
 
 /// `Json<T>` for a body that is measured, and whose memory is claimed, before it is parsed.
 ///

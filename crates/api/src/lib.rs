@@ -254,7 +254,7 @@ pub fn app(state: AppState) -> Router {
         let mut route = post(actions::invoke_http);
         // `documents.create` can carry a real HD video (video/mp4 or application/zip) as a base64
         // JSON envelope; only this route gets the document-create envelope. The action's own
-        // byte cap (10 MiB ordinary, 256 MiB video/package) stays the rule.
+        // byte cap (10 MiB ordinary, `MAX_DOCUMENT_CREATE_FILE_BYTES` video/package) stays the rule.
         if spec.name.as_ref() == "documents.create" {
             route = route.layer(DefaultBodyLimit::max(
                 conveyor_actions::documents::MAX_DOCUMENT_CREATE_BODY_BYTES,

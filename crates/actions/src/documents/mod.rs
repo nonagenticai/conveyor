@@ -39,9 +39,12 @@ pub const MAX_UPLOAD_BYTES: usize = 10 * 1024 * 1024;
 /// ZIP it is delivered in need the same ceiling the media runner already writes to.
 pub const MAX_VIDEO_UPLOAD_BYTES: usize = 256 * 1024 * 1024;
 
-/// The largest file one `documents.create` call may carry. The memory of the process holds about
-/// 120 MiB safely: the call keeps the file as text up to three times.
-pub const MAX_DOCUMENT_CREATE_FILE_BYTES: usize = MAX_VIDEO_UPLOAD_BYTES;
+/// The largest file one `documents.create` call may carry: 120 MiB.
+///
+/// Temporary. The call holds the whole file in memory, as text, up to three times. An upload that
+/// stores the file piece by piece replaces this limit with [`MAX_VIDEO_UPLOAD_BYTES`]. What a media
+/// job writes keeps that larger cap today, because it does not come through this call.
+pub const MAX_DOCUMENT_CREATE_FILE_BYTES: usize = 120 * 1024 * 1024;
 
 /// The largest base64 JSON envelope a video/ZIP `documents.create` call can produce: the 4/3
 /// base64 expansion of [`MAX_DOCUMENT_CREATE_FILE_BYTES`] plus JSON framing headroom. The HTTP
@@ -82,7 +85,16 @@ pub fn upload_cap_bytes(content_type: &str) -> usize {
 
 /// Refuse a file of `len` bytes that is over the cap of its content type.
 pub(crate) fn ensure_upload_fits(content_type: &str, len: usize) -> Result<(), ActionError> {
-    let cap = upload_cap_bytes(content_type);
+    ensure_fits(len, upload_cap_bytes(content_type))
+}
+
+/// [`ensure_upload_fits`] for a file that one `documents.create` call carries.
+pub(crate) fn ensure_created_file_fits(content_type: &str, len: usize) -> Result<(), ActionError> {
+    let cap = upload_cap_bytes(content_type).min(MAX_DOCUMENT_CREATE_FILE_BYTES);
+    ensure_fits(len, cap)
+}
+
+fn ensure_fits(len: usize, cap: usize) -> Result<(), ActionError> {
     if len > cap {
         return Err(ActionError::new(
             413,
@@ -349,4 +361,19 @@ pub fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionErro
         code: code.to_owned(),
         detail: detail.into(),
     }])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_file_in_one_call_has_a_lower_limit_than_a_media_output() {
+        let limit = MAX_DOCUMENT_CREATE_FILE_BYTES;
+        assert!(ensure_created_file_fits("video/mp4", limit).is_ok());
+        let error = ensure_created_file_fits("video/mp4", limit + 1).unwrap_err();
+        assert_eq!((error.status, error.code), (413, "payload_too_large"));
+        assert!(ensure_upload_fits("video/mp4", MAX_VIDEO_UPLOAD_BYTES).is_ok());
+        assert!(ensure_created_file_fits("text/plain", MAX_UPLOAD_BYTES + 1).is_err());
+    }
 }

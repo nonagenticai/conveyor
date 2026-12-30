@@ -24,7 +24,8 @@ use uuid::Uuid;
 use super::{
     ALLOWED_CONTENT_TYPES, DOCUMENT_CREATED, DOCUMENT_DELETED, DOCUMENT_PUBLISHED,
     DOCUMENT_PURGE_KIND, DOCUMENT_UNPUBLISHED, DOCUMENT_UPDATED, MAX_OUTPUT_BYTES, document_error,
-    emit_document_event, emit_document_event_call, ensure_upload_fits, invalid,
+    emit_document_event, emit_document_event_call, ensure_created_file_fits, ensure_upload_fits,
+    invalid,
 };
 use crate::integrations::objects::{Objects, key_for};
 use crate::invoke::{ActionError, HandlerCtx};
@@ -464,7 +465,7 @@ async fn documents_create(
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(input.content_base64.trim())
         .map_err(|_| invalid("content_base64", "invalid_value", "not base64"))?;
-    ensure_upload_fits(&content_type, bytes.len())?;
+    ensure_created_file_fits(&content_type, bytes.len())?;
     if !bytes_match_type(&content_type, &bytes) {
         return Err(ActionError::new(
             415,

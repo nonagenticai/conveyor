@@ -566,3 +566,29 @@ async fn a_body_that_arrives_too_slowly_is_answered_with_408() {
     assert_eq!(answer["type"], "request_timeout", "{answer}");
     assert_eq!(state.memory.used(Pool::General), 0);
 }
+
+/// A file past the limit of one call gets the answer that names the reason.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_body_over_the_limit_of_its_action_is_answered_with_413() {
+    const PIECE: usize = 64 * 1024;
+    let fixture = fixture().await;
+    for (action, limit) in [
+        ("departments.create", 16 * MIB),
+        (
+            "documents.create",
+            conveyor_actions::documents::MAX_DOCUMENT_CREATE_BODY_BYTES,
+        ),
+    ] {
+        let pieces =
+            (0..limit / PIECE + 1).map(|_| Ok::<_, Infallible>(Bytes::from_static(&[b' '; PIECE])));
+        let (status, answer) = watched_body::post(
+            &fixture.running.state,
+            &format!("/api/actions/{action}/invocations"),
+            &ALICE,
+            Body::from_stream(tokio_stream::iter(pieces)),
+        )
+        .await;
+        assert_eq!(status, 413, "{action}: {answer}");
+        assert_eq!(answer["type"], "payload_too_large", "{action}: {answer}");
+    }
+}
