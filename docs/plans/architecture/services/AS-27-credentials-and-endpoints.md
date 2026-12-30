@@ -6,7 +6,7 @@ owner: programme-architect
 reviewer: Board
 review_date: 2027-01-15
 category: architecture-design
-related_project: T13, T15
+related_project: S09, M5T, T13, T15
 ---
 
 # AS-27 — Credentials and endpoints

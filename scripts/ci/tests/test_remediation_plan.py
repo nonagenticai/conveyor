@@ -97,6 +97,13 @@ def scenario_2() -> list[str]:
     """One canonical owner per capability and owner subject; duplicates dispositioned."""
     gaps: list[str] = []
     gaps.extend(gaps_of(PLAN))
+    # every repeat of the owner map in the plan is the derived one, and the derivation can fail
+    for mode in ("--check", "--self-test"):
+        derived = subprocess.run(
+            [sys.executable, "-I", str(ROOT / "scripts/derive-remediation-ownership.py"), mode],
+            capture_output=True, text=True, check=False,
+        )
+        ok(derived.returncode == 0, f"derived ownership {mode}: {derived.stdout.strip()}", gaps)
     blocks = PLAN.get("solution_blocks") or {}
     caps = blocks.get("capabilities") or []
     owners = blocks.get("owners") or []

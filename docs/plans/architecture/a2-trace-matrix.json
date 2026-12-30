@@ -2432,10 +2432,12 @@
   },
   {
    "kind": "application-service",
-   "note": null,
-   "owner_project": "T13",
+   "note": "split in the code: S09 delivered secrets.* (migrations/0013_documents.sql, crates/store/src/secret.rs); M5T delivered service_endpoint.* (#1725, crates/actions/src/service_endpoint/), which seals its token in the same secret store; T13 adds binding-scoped credential aliases only",
+   "owner_project": "S09",
    "subject": "AS-27",
    "supporting": [
+    "M5T",
+    "T13",
     "T15"
    ]
   },
@@ -2774,8 +2776,8 @@
   },
   {
    "kind": "technology-node-service",
-   "note": null,
-   "owner_project": "T13",
+   "note": "recommended, not settled: the router is shared infrastructure and never a job tool (ADR 0004, SPEC_V2 11.2), and no project's approved contract claims it; S16 is named because it owns the consuming seam IF-inference; the owner's confirmation is open",
+   "owner_project": "S16",
    "subject": "R-T04",
    "supporting": []
   },
@@ -2914,10 +2916,12 @@
   },
   {
    "kind": "external-system",
-   "note": null,
-   "owner_project": "T13",
+   "note": "T14 owns the estate toolkits over these backends (SPEC_V2 11.2, crates/actions/src/toolkits/manifest.rs); T13 owns the broker they are called through (AS-25) and delivered the first coding toolkit",
+   "owner_project": "T14",
    "subject": "R-E03",
-   "supporting": []
+   "supporting": [
+    "T13"
+   ]
   },
   {
    "kind": "external-system",
@@ -2970,8 +2974,8 @@
   },
   {
    "kind": "data-context",
-   "note": null,
-   "owner_project": "T13",
+   "note": "inference_call is written by S16's engine capture seam (SPEC D23, migrations/0024_s16_inference_audit.sql)",
+   "owner_project": "S16",
    "subject": "context:inference",
    "supporting": []
   },
@@ -3194,10 +3198,13 @@
   },
   {
    "kind": "interface",
-   "note": null,
-   "owner_project": "T13",
+   "note": "SPEC_V2 10.2 names D23 (S16) as the seam's contract; S10 declared completions.create and S13 inference.chat on it",
+   "owner_project": "S16",
    "subject": "IF-inference",
-   "supporting": []
+   "supporting": [
+    "S10",
+    "S13"
+   ]
   },
   {
    "kind": "interface",

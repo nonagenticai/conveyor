@@ -222,7 +222,7 @@ a reason only if its BDD names it and a test asserts it.
 | AS-24 Lessons | T8 | T1; AS-20 |
 | AS-25 Tool estate and broker | T13, T14, T15 | T2 |
 | AS-26 Tool authoring | T15 | T13, T14; AS-25 |
-| AS-27 Credentials and endpoints | T13, T15 | T2; AS-25 |
+| AS-27 Credentials and endpoints | S09, M5T, T13, T15 | T2; AS-25 |
 | AS-28 Procedures and asset authoring | T16, T17 | T2; AS-25 |
 | AS-29 Development execution | T6, T13, T16 | T5, T13 |
 | AS-30 Operations | T7 | T13; TS-08 |
@@ -297,6 +297,17 @@ data context, interface and technology standard is recorded in
 Where §7.1 names more than one delivering project, the first column below is the one canonical
 owner; the rest are supporting.
 
+Corrected 2026-12-30 (#4073): five subjects moved out of T13, because T13's approved contracts and
+the code do not carry them. The reason for each is the `note` of its `owners` entry.
+
+- **AS-27 is split in the code.** S09 delivered `secrets.*`; M5T delivered `service_endpoint.*`,
+  which seals its token in the same secret store. S09 is the canonical owner; T13 adds only the
+  binding-scoped credential aliases.
+- **context:inference and IF-inference → S16**, the project of the inference ledger (D23).
+- **R-E03 → T14**, the project of the estate toolkits; T13 keeps the broker (AS-25).
+- **R-T04 → S16 is a recommendation.** No approved contract claims the router; the owner's
+  confirmation is open.
+
 | Application service | Canonical owner project | Supporting projects |
 |---|---|---|
 | AS-01 | T1 | T10 |
@@ -325,7 +336,7 @@ owner; the rest are supporting.
 | AS-24 | T8 | — |
 | AS-25 | T13 | — |
 | AS-26 | T15 | — |
-| AS-27 | T13 | T15 |
+| AS-27 | S09 | M5T, T13, T15 |
 | AS-28 | T17 | T16 |
 | AS-29 | T6 | T13, T16 |
 | AS-30 | T7 | — |
@@ -375,7 +386,7 @@ owner; the rest are supporting.
 | R-T01 | technology-node-service | PLATFORM |
 | R-T02 | technology-node-service | T0 |
 | R-T03 | technology-node-service | PLATFORM |
-| R-T04 | technology-node-service | T13 |
+| R-T04 | technology-node-service | S16 |
 | R-T05 | technology-node-service | T2 |
 | R-T06 | technology-node-service | T8 |
 | R-T07 | technology-node-service | PLATFORM |
@@ -395,7 +406,7 @@ owner; the rest are supporting.
 | R-D12 | data-object | T8 |
 | R-E01 | external-system | A1 |
 | R-E02 | external-system | W1 |
-| R-E03 | external-system | T13 |
+| R-E03 | external-system | T14 |
 | R-E04 | external-system | none (reference only) |
 | R-E05 | external-system | M0 |
 
@@ -406,7 +417,7 @@ owner; the rest are supporting.
 | context:benefits | data-context | T10 |
 | context:delivery | data-context | T1 |
 | context:eval | data-context | S19 |
-| context:inference | data-context | T13 |
+| context:inference | data-context | S16 |
 | context:kata | data-context | T5 |
 | context:knowledge | data-context | T8 |
 | context:licensing | data-context | T11 |
@@ -438,7 +449,7 @@ owner; the rest are supporting.
 | IF-walk | interface | GEMBA-WALK |
 | IF-mcp | interface | A1 |
 | IF-publish | interface | W1 |
-| IF-inference | interface | T13 |
+| IF-inference | interface | S16 |
 | IF-laya | interface | T2 |
 | IF-strata | interface | T8 |
 | IF-identity | interface | PLATFORM |
