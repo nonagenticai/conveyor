@@ -158,7 +158,7 @@ These are recorded, not resolved. Each needs its owner to correct one side.
 ## Open questions
 
 1. **Which dependency repository?** Still open from version 1.0. No charter names one.
-2. **May conveyor write to the cluster in a delivery?** The design says a project proposes a deploy and never applies one (D6). The code applies it. An unmerged draft of the design (#4120) follows the code; no approved decision reconciles the two.
+2. **May conveyor write to the cluster in a delivery?** The published design 1.0 says a project proposes a deploy and never applies one (D6). The code applies it. Version 1.1 of the design (#4120) follows the code, but it is a draft; no approved decision reconciles the two.
 3. **Is a reviewer job wanted?** §9.1 names an independent reviewer job. The delivery run has a human review gate and no reviewer job.
 4. **Who owns AS-09, AS-29 and BS-09, whole and in parts?** See Scope.
 5. **Should `dev.open` accept `wp/…` lanes?** ADR 0043 prescribes them; the action refuses them.
@@ -170,6 +170,6 @@ Question 4 of version 1.0, whether T6 ships the reader for earned auto-merge, is
 - Work package #4123; related #80, #4120, #4124, #4126, #4588, #4607.
 - `docs/SPEC_V2.md` §5.2, §5.4, §5.8, §6.4, §9.1, §9.3, §12 T6, D34, D69, D77.
 - `docs/decisions/0043-work-package-pr-lineage.md`, `docs/decisions/0044-hierarchical-branch-merge-ci.md`.
-- `00-project-brief.md`, `02-architecture-design.md` (both still version 1.0 of 2026-11-21).
+- `00-project-brief.md`, `02-architecture-design.md` (published as version 1.0 on 2026-11-21; the design has a 1.1 draft, #4120).
 - `docs/plans/architecture/services/AS-09-delivery-project-record.md`, `docs/plans/architecture/services/AS-29-development-execution.md`.
 - `docs/plans/T6/evidence.md`, `docs/evidence/t6/README.md`.
