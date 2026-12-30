@@ -26,6 +26,9 @@ async fn done_uses_the_pinned_spec_version() {
     let spec = put_spec(&pg, &seeded, &card, TWO_SCENARIOS, None).await;
     assert_eq!(spec.status, 200, "{}", spec.body);
     let run = run_to_success(&pg, &seeded, &card, &["the-first-part", "the-second-part"]).await;
+    for scenario in ["the-first-part", "the-second-part"] {
+        record_runner_step(&pg, &seeded, &card, &run, scenario).await;
+    }
 
     // The gate is opened while the run's pinned version is current.
     let gate = request_scenario_gate(
@@ -79,6 +82,7 @@ async fn an_verify_id_citation_verifies_the_scenario() {
     let spec = put_spec(&pg, &seeded, &card, ONE_SCENARIO, None).await;
     assert_eq!(spec.status, 200, "{}", spec.body);
     let run = run_to_success(&pg, &seeded, &card, &["one-spec-per-card"]).await;
+    record_runner_step(&pg, &seeded, &card, &run, "one-spec-per-card").await;
 
     // The evidence cites the author's @verify id, not the scenario-name slug.
     let gate = request_scenario_gate(
@@ -199,15 +203,7 @@ async fn a_hand_typed_citation_is_accepted_and_marked_asserted() {
     let spec = put_spec(&pg, &seeded, &card, TWO_SCENARIOS, None).await;
     assert_eq!(spec.status, 200, "{}", spec.body);
     let run = run_to_success(&pg, &seeded, &card, &["the-first-part", "the-second-part"]).await;
-    let first = record_step(
-        &pg,
-        &seeded,
-        &run,
-        "the-first-part",
-        "cards.get",
-        json!({"ok": true}),
-    )
-    .await;
+    let first = record_runner_step(&pg, &seeded, &card, &run, "the-first-part").await;
 
     let gate = request_scenario_gate(
         &pg,

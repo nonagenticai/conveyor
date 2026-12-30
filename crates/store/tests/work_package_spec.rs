@@ -15,8 +15,8 @@ use conveyor_domain::TenantId;
 use conveyor_domain::work_package_spec::{Scenario, validate};
 use conveyor_store::begin_scoped;
 use conveyor_store::work_package_spec::{
-    NewWorkPackageSpec, WorkPackageSpecStoreError, evidence_on_card_tx, get_tx, upsert_tx,
-    verified_dod_tx,
+    NewWorkPackageSpec, WorkPackageSpecStoreError, evidence_on_card_tx, get_tx,
+    succeeded_steps_for_card_tx, upsert_tx, verified_dod_tx,
 };
 use serde_json::json;
 use uuid::Uuid;
@@ -172,6 +172,49 @@ async fn evidence_from_a_queued_or_failed_run_is_refused() {
         "a succeeded step verifies the key it recorded"
     );
     tx.commit().await.expect("commit");
+}
+
+/// The gate judges a citation over these rows: each names its own run, and none crosses tenants.
+// @verify=RUNEXEC.4
+#[tokio::test]
+async fn a_cards_succeeded_steps_name_their_run_and_stay_in_the_tenant() {
+    let db = support::TestDb::fresh().await;
+    let a = support::seed_tenant(&db.super_pool, "wps-exec-a").await;
+    let b = support::seed_tenant(&db.super_pool, "wps-exec-b").await;
+    let tenant_a = TenantId::from_uuid(a.tenant).expect("non-nil");
+    let tenant_b = TenantId::from_uuid(b.tenant).expect("non-nil");
+    let mut tx = begin_scoped(&db.runtime, tenant_a).await.expect("scope");
+    upsert_tx(&mut tx, tenant_a, a.card, &spec(ONE_SCENARIO))
+        .await
+        .expect("the spec");
+    tx.commit().await.expect("commit");
+    pin_run(&db.super_pool, a.tenant, a.run, "succeeded", 1).await;
+    sqlx::query(
+        "INSERT INTO run_step (tenant_id, run_id, position, attempt, action, status, scenario_keys,
+                               started_at, finished_at)
+         VALUES ($1, $2, 1, 1, 'media.run_gherkin', 'succeeded', ARRAY['one-spec-per-card'],
+                 now(), now())",
+    )
+    .bind(a.tenant)
+    .bind(a.run)
+    .execute(&db.super_pool)
+    .await
+    .expect("the executed step");
+
+    let mut tx = begin_scoped(&db.runtime, tenant_a).await.expect("scope A");
+    let own = succeeded_steps_for_card_tx(&mut tx, tenant_a, a.card)
+        .await
+        .expect("the read");
+    tx.commit().await.expect("commit");
+    assert_eq!(own.len(), 1, "{own:?}");
+    assert_eq!(own[0].run_id, a.run);
+
+    let mut tx = begin_scoped(&db.runtime, tenant_b).await.expect("scope B");
+    let foreign = succeeded_steps_for_card_tx(&mut tx, tenant_b, a.card)
+        .await
+        .expect("the read");
+    tx.commit().await.expect("commit");
+    assert!(foreign.is_empty(), "no step crosses tenants: {foreign:?}");
 }
 
 #[tokio::test]

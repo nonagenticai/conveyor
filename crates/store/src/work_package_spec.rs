@@ -319,6 +319,8 @@ async fn proof_verifies_scenario_tx(
 pub struct SucceededStep {
     /// The step row (`run_step.id`).
     pub step_id: Uuid,
+    /// The run the step belongs to (`run_step.run_id`).
+    pub run_id: Uuid,
     /// The action the step executed (`run_step.action`).
     pub action: String,
     /// The step's recorded output, when it has one.
@@ -344,7 +346,7 @@ pub async fn succeeded_steps_for_card_tx(
     card_id: Uuid,
 ) -> Result<Vec<SucceededStep>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT s.id AS step_id, s.action, s.output, s.scenario_keys,
+        "SELECT s.id AS step_id, s.run_id, s.action, s.output, s.scenario_keys,
                 r.executor_kind AS run_executor_kind,
                 r.job_binding_id AS run_job_binding_id
            FROM run_step s

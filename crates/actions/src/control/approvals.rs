@@ -1537,7 +1537,8 @@ fn request_delivery_error(error: store::DeliveryStoreError, action: &str) -> Act
 /// Each item names an acceptance scenario of the gated card's spec and exactly one of a run, a
 /// step or a verified Lean certificate of **that same card**. Ownership is checked here, at
 /// request time, so a gate can never cite another card's run or proof and only discover it at
-/// the `done` move; the refusal names the scenario. The returned objects are `{scenario,
+/// the `done` move; the refusal names the scenario. A cited run or step must also have executed
+/// the scenario ([`cited_attempt_proves`]). The returned objects are `{scenario,
 /// run_id}`, `{scenario, step_id}` or `{scenario, proof_id}` — exactly what
 /// [`crate::board::work_package_specs::verified_dod_tx`] verifies.
 async fn resolve_scenario_evidence(
@@ -1640,6 +1641,19 @@ async fn resolve_scenario_evidence(
                         ),
                     ));
                 }
+                let cited = CitedAttempt::Run(run_id);
+                if !cited_attempt_proves(&mut *conn, tenant, card_id, resolved, cited).await? {
+                    return Err(ActionError::new(
+                        422,
+                        "gate_evidence_run_not_executed",
+                        format!(
+                            "scenario {scenario:?} names run {run_id}, which has no executed step \
+                             for it: the run needs a succeeded scenario-executor step ({}) that \
+                             ran this card's scenario",
+                            crate::scenario_executor::action_names()
+                        ),
+                    ));
+                }
                 out.push(json!({ "scenario": resolved.key, "run_id": run_id }));
             }
             (None, Some(step_id), None) => {
@@ -1662,6 +1676,19 @@ async fn resolve_scenario_evidence(
                             "scenario {scenario:?} names a step that is not this card's, or one \
                              whose recorded keys do not carry it; only a step that verifies the \
                              scenario is its evidence"
+                        ),
+                    ));
+                }
+                let cited = CitedAttempt::Step(step_id);
+                if !cited_attempt_proves(&mut *conn, tenant, card_id, resolved, cited).await? {
+                    return Err(ActionError::new(
+                        422,
+                        "gate_evidence_step_not_executed",
+                        format!(
+                            "scenario {scenario:?} names step {step_id}, which declares the \
+                             scenario but did not execute it: cite a scenario-executor step ({}) \
+                             that ran this card's scenario, or a bound agent step",
+                            crate::scenario_executor::action_names()
                         ),
                     ));
                 }
@@ -1788,6 +1815,51 @@ async fn resolve_scenario_evidence(
         }
     }
     Ok(out)
+}
+
+/// The run or step a gate request cites for one scenario.
+#[derive(Clone, Copy)]
+enum CitedAttempt {
+    Run(Uuid),
+    Step(Uuid),
+}
+
+/// Whether a cited run or step executed `scenario` (SPEC_V2 §5.8, owner ruling 2026-12-30;
+/// conveyor#4591).
+///
+/// A citation is judged by the same recognisers as the derivation, so naming a step by hand is
+/// never easier than letting the gate find it. A registered scenario executor's own attempt
+/// always counts. A bound agent step counts only when that step is cited: its key is a
+/// declaration the owner amendment of 2026-12-15 admits, while a run citation has to show an
+/// execution.
+///
+/// Only new requests come here. The `done` move and the read models project stored gates through
+/// [`store::work_package_spec::verified_dod_tx`], so an approved gate is not re-judged.
+async fn cited_attempt_proves(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    scenario: &conveyor_domain::work_package_spec::Scenario,
+    cited: CitedAttempt,
+) -> Result<bool, ActionError> {
+    let steps = store::work_package_spec::succeeded_steps_for_card_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, "approvals.request"))?;
+    for step in &steps {
+        let (named, agent_counts) = match cited {
+            CitedAttempt::Run(run_id) => (step.run_id == run_id, false),
+            CitedAttempt::Step(step_id) => (step.step_id == step_id, true),
+        };
+        if !named || !step.scenario_keys.iter().any(|key| key == &scenario.key) {
+            continue;
+        }
+        if (agent_counts && bound_agent_step_proves_scenario(step, scenario))
+            || step_proves_scenario(&mut *conn, tenant, card_id, step, scenario).await?
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// Derive one evidence object per acceptance scenario from the card's succeeded steps.

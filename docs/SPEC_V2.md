@@ -851,6 +851,18 @@ evidence names a step, that step's `scenario_keys` carry the scenario, and an at
 work_package_evidence_unmet`). A waiver is an approval with a recorded reason; it is counted in the override metric and
 never edits a scenario. A step that verifies nothing is not evidence.
 
+**A citation must name an execution (owner ruling, 2026-12-30; conveyor#4591).** A work package is accepted only on a
+real recorded run of its scenarios. A gate request that cites a `step_id` is refused `422
+gate_evidence_step_not_executed` unless that step is a registered scenario executor's own succeeded attempt at this
+card's scenario, or a bound agent step as defined below. A request that cites a `run_id` is refused `422
+gate_evidence_run_not_executed` unless that run holds such an executor step for the scenario; a run with no steps, an
+agent step that repeats the run's plan, and a tool call prove nothing. A step of any other action that only declares the
+key is not evidence. The rule applies when a gate is requested; a gate that is already stored is not re-judged.
+Two limits remain: a bound agent step is still admitted although it only declares its scenario, and a package built by
+the delivery executor cannot cite its own test step (`coding_jobs.get`), so until the second PR of conveyor#4596 lands
+it can close only on other evidence or a waiver. The gate also still accepts a `proof_id` (conveyor#2679), while the
+nine-gate evaluator's G3 fails a scenario proven only by one, because a certificate is not a recorded run.
+
 **The bound agent step and the evidence source (owner amendment, 2026-12-15; conveyor#2691).** The automatic
 `card_done` derivation admits a succeeded step in two forms and records which one supplied the evidence. A **registered
 scenario executor's own runner attempt** (`media.run_gherkin`, `verify.command`) binds the card and its selected
@@ -872,7 +884,8 @@ declaration for the same scenario; and the explicit-citation path remains an ass
 **Gate order and refusal.** DoR at run start → work → DoD at done. The domain validator refuses first, the action
 returns the typed 422, and the database CHECK is the second door. The refusal codes are
 `work_package_story_incomplete`, `work_package_scenarios_missing`, `work_package_dor_unmet`,
-`work_package_scenario_unknown` and `work_package_evidence_unmet`.
+`work_package_scenario_unknown`, `work_package_evidence_unmet`, `gate_evidence_run_not_executed` and
+`gate_evidence_step_not_executed`.
 
 **A stored spec that no longer parses.** A row written before a validator change can fail to re-parse. Every read
 and run-start path then answers one typed `409 work_package_spec_unsupported`, naming the stored spec — never a
