@@ -477,6 +477,30 @@ if CASE == "DODEV.1":
         dod_evidence=cite(run="run-1"),
         run_steps=[step_row("step-1", "run-1", action="media.run_gherkin")],
     )
+    # Only the one module-level list counts. Each decoy still registers media.run_gherkin and
+    # stands before a real list that no longer does.
+    opening = "pub const SCENARIO_EXECUTORS: &[ScenarioExecutor] = &["
+    require(listed.count(opening) == 1, f"{source} no longer has exactly one `{opening}`")
+    at = listed.index(opening)
+    decoy = listed[at : listed.index("];\n", at) + len("];\n")]
+    real = listed[:start] + listed[end:]
+    media_step = [step_row("step-1", "run-1", action="media.run_gherkin")]
+    expect_refused(
+        "executors-second-list",
+        f"the scenario executors cannot be read from {source}",
+        want="UNKNOWN",
+        repo_root=with_executors("second-list", real[:at] + decoy + real[at:]),
+        dod_evidence=cite(run="run-1"),
+        run_steps=media_step,
+    )
+    nested = "mod decoy {\n" + "".join("    " + line for line in decoy.splitlines(True)) + "}\n"
+    expect_refused(
+        "executors-nested-decoy",
+        "whose action 'media.run_gherkin' is not a scenario executor",
+        repo_root=with_executors("nested-decoy", real[:at] + nested + real[at:]),
+        dod_evidence=cite(run="run-1"),
+        run_steps=media_step,
+    )
 
 elif CASE == "DODEV.2":
     expect_absent("step-valid", dod_evidence=cite(step="step-1"))

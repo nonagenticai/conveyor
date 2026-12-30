@@ -331,14 +331,17 @@ def _rust_source(path: Path) -> str:
 def _scenario_executor_actions(repo_root: Path) -> frozenset[str] | None:
     """The actions of the engine's `SCENARIO_EXECUTORS`, or None when any part is unreadable."""
     source = _rust_source(repo_root / SCENARIO_EXECUTOR_SOURCE)
-    listed = re.search(
-        r"const SCENARIO_EXECUTORS: &\[ScenarioExecutor\] = &\[(.*?)\];", source, flags=re.S
+    # Exactly one module-level list: with a second one, which of them the engine uses is a guess.
+    lists = re.findall(
+        r"^pub const SCENARIO_EXECUTORS: &\[ScenarioExecutor\] = &\[(.*?)\];",
+        source,
+        flags=re.M | re.S,
     )
-    if listed is None:
+    if len(lists) != 1:
         return None
     entry = r"ScenarioExecutor\s*\{([^{}]*)\}"
-    entries = re.findall(entry, listed.group(1))
-    if not entries or re.sub(entry, "", listed.group(1)).replace(",", "").strip():
+    entries = re.findall(entry, lists[0])
+    if not entries or re.sub(entry, "", lists[0]).replace(",", "").strip():
         return None
     actions: set[str] = set()
     for body in entries:
