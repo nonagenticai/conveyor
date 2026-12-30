@@ -12799,6 +12799,104 @@ async fn a_tool_the_role_cannot_call_is_absent_from_tools_list_and_refused_over_
     running.shutdown().await;
 }
 
+/// The recipe samples in the loop above send empty inputs, so they compare refusals. This one
+/// creates and reads real recipes: a recipe made on either transport reads the same on both.
+///
+/// @verify=PPSUR.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_recipe_with_a_preparation_policy_reads_the_same_over_http_and_mcp() {
+    const TOKEN: &str = "dev:alice";
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let mut mcp = support::Mcp::connect(&running, TOKEN).await;
+    let recipe = |key: &str, prepare: Value| {
+        json!({
+            "key": key,
+            "title": "Parity recipe",
+            "budget_chars": 4000,
+            "prepare": prepare,
+            "sections": [
+                {"position": 1, "source_kind": "system", "required": true,
+                 "template": "Answer from the pinned knowledge."},
+                {"position": 2, "source_kind": "knowledge", "selector": {"top_k": 4}}
+            ]
+        })
+    };
+    let policy = json!({"mode": "deterministic", "compact": false, "max_compactions": 0,
+                        "knowledge_budget_chars": 750});
+
+    let result = mcp
+        .call(
+            "prompt_recipes_create",
+            recipe("made_over_mcp", policy.clone()),
+            None,
+        )
+        .await;
+    assert_ne!(result["isError"], true, "MCP create was refused: {result}");
+    let over_mcp = structured_content(&result)["output"].clone();
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.create",
+            TOKEN,
+            recipe("made_over_http", policy.clone()),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let over_http = body["output"].clone();
+
+    for (key, created) in [("made_over_mcp", &over_mcp), ("made_over_http", &over_http)] {
+        assert_eq!(created["key"], key, "{created}");
+        assert_eq!(created["status"], "draft", "{created}");
+        for (member, value) in policy.as_object().expect("the policy is an object") {
+            assert_eq!(&created["prepare"][member], value, "{member}: {created}");
+        }
+        let input = json!({"key": key, "version": 1});
+        let (status, body) = running
+            .invoke("prompt_recipes.get", TOKEN, input.clone(), None, None, None)
+            .await;
+        assert_eq!(status, 200, "{body}");
+        let result = mcp.call("prompt_recipes_get", input, None).await;
+        assert_ne!(result["isError"], true, "MCP get was refused: {result}");
+        let read = structured_content(&result)["output"].clone();
+        assert_eq!(body["output"], read, "{key} differs between HTTP and MCP");
+        assert_eq!(&read, created, "{key} reads back as it was created");
+    }
+    // Apart from the key, the two creates produced the same recipe.
+    let mut renamed = over_mcp;
+    renamed["key"] = json!("made_over_http");
+    assert_eq!(renamed, over_http);
+
+    // The same rules apply on both: a bad policy is refused and leaves no recipe.
+    let bad = recipe("refused_policy", json!({"mode": "bogus"}));
+    let (status, body) = running
+        .invoke(
+            "prompt_recipes.create",
+            TOKEN,
+            bad.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    let result = mcp.call("prompt_recipes_create", bad, None).await;
+    assert_eq!(
+        result["isError"], true,
+        "MCP accepted a bad policy: {result}"
+    );
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM prompt WHERE key = 'refused_policy'")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count refused recipes");
+    assert_eq!(rows, 0);
+
+    running.shutdown().await;
+}
+
 /// `messages.send` fans out exactly one delivery per recipient, and an inbox is the CALLER's
 /// own rows — a property parity cannot see, because two transports that both leak would agree.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

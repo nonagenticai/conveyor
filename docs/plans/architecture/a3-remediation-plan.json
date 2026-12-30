@@ -2366,7 +2366,7 @@
     },
     {
      "project": "PROMPT-PARTS",
-     "reason": "the manifest's PMP.1-PMP.8 prove the ADR 0041 prompt loop from CI runs, but work packages 54bb221f, 990f74ee and 7386d18a have no scenario for their own subject, so the project is not yet proven",
+     "reason": "the manifest's PMP.1-PMP.8 prove the ADR 0041 prompt loop from CI runs, PMP.8 only against fixed server answers. No work package is fully proven for its own subject: 54bb221f has two older tests for its contract half, 990f74ee has none, and the tests added for 54bb221f, 23853636 and 7386d18a have no recorded CI run yet",
      "removed_scenario_ids": [
       "PMP.1",
       "PMP.2",

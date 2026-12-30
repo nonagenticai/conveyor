@@ -3,7 +3,8 @@
 # @verify=PPCL.1 the manifest declares PMP.1-PMP.8 and its named gaps, and every gate check resolves
 # @verify=PPCL.2 the checker accepts only a successful run at the exact commit that names every test
 # @verify=PPCL.3 the CI evidence pin is valid for the tree
-# Usage: bash scripts/ci/tests/prompt_parts_closure_lane.sh [PPCL.1|PPCL.2|PPCL.3]
+# @verify=PPCL.4 the baseline and contract harness refuses each missing or wrong row (its fixtures, not the live record)
+# Usage: bash scripts/ci/tests/prompt_parts_closure_lane.sh [PPCL.1|PPCL.2|PPCL.3|PPCL.4]
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 only="${1:-}"
@@ -59,4 +60,5 @@ PY
 run PPCL.1 manifest
 run PPCL.2 checker
 run PPCL.3 pin
+run PPCL.4 bash scripts/ci/tests/prompt_parts_scope.sh --self-test
 exit "$fail"

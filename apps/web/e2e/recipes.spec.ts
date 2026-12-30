@@ -14,7 +14,7 @@ import {
 // mutations are ordinary actions, so the ordinary audit log is the trail — this test reads it
 // back rather than trusting the screen's notice.
 // @verify=console-prod-p3.1
-test("create_activate_and_retire_a_recipe", async ({ page, request }) => {
+test("@verify=PPSUR.1 create_activate_and_retire_a_recipe", async ({ page, request }) => {
   test.skip(
     !isDevAuth(),
     "the deployed suite does not author tenant content; this is the dev suite's proof",

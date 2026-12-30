@@ -37,7 +37,8 @@ test("without prompt_recipes.list the screen is the plan gate naming it", async 
   await expect(page.getByText(/prompt_recipes\.list is not in this role's manifest/)).toBeVisible();
 });
 
-test("the catalogue renders its versions and statuses", async ({ page }) => {
+// The list answer is fixed here: this proves what the screen renders, not the server's catalogue.
+test("@verify=PPSUR.2 the catalogue renders its versions and statuses", async ({ page }) => {
   await page.route("**/api/actions/prompt_recipes.list/invocations", (route: any) =>
     json(route, { items: [RECIPE, RETIRED] }),
   );

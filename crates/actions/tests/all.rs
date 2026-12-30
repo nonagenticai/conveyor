@@ -781,6 +781,8 @@ mod prompt_improvement;
 mod prompt_knowledge;
 #[path = "prompt_prepare.rs"]
 mod prompt_prepare;
+#[path = "prompt_prepare_paths.rs"]
+mod prompt_prepare_paths;
 #[path = "prompt_recipes.rs"]
 mod prompt_recipes;
 #[path = "proof_bridge_witnesses.rs"]
