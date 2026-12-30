@@ -355,6 +355,8 @@ fn realizers<'a>(snapshot: &'a ModelSnapshot, kind: &str) -> BTreeMap<&'a str, u
     counts
 }
 
+/// The capabilities are the fixed list C-01 to C-24; the model carries no active state.
+///
 /// @verify=ARCHPK.6
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_delivered_business_model_covers_every_active_capability() {

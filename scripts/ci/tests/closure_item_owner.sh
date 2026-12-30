@@ -13,7 +13,8 @@
 # first and the offline owners supplement
 # (`docs/evidence/closure-open-owners.json`, for owner units newer than the registry snapshot)
 # second: every `issue:<n>` carrier must resolve OPEN; 12 of the 16 distinct P1 items are carried by
-# four distinct OPEN unit issues and the four T9 items are recorded as delivered (#3067); and the server-side close gate's delivery path is witnessed
+# four distinct OPEN unit issues and the four T9 items are recorded as delivered (#3067), so T9 no
+# longer counts as a fifth owner; and the server-side close gate's delivery path is witnessed
 # statically in the Rust close test (the compile verdict is preflight). A carrier CLOSED in the
 # registry or absent from both sources is refused.
 #
@@ -22,8 +23,9 @@
 #                 carrying a CLOSED issue is refused (exit 1), naming it.
 # @verify=CLO.2 — each P1 grouping is owned by an open unit: 12 of the 16 exact (P1) item texts
 #                 each resolve to one of four distinct OPEN unit issues, none to a closed carrier;
-#                 the four T9 items carry a delivered record (#3067), checked in full by
-#                 closure_t9_board_contracts.sh.
+#                 the four T9 items (and the two P2 ones) carry a delivered record (#3067) that
+#                 names its commit and an existing test function; a record without a commit,
+#                 without a test, or naming an absent test or commit is refused.
 # @verify=CLO.3 — the closure gate gets past the open-items assertion: a new Rust test in
 #                 crates/actions/tests/programme_close.rs proves the refusal then the clean
 #                 close, and assert_project_can_close calls the open-items assertion.
@@ -189,10 +191,15 @@ PY
 clo2() {
   # 12 of the 16 exact `(P1)` item texts must each be carried by one of 4 distinct OPEN unit issues
   # in the registry (or the owners supplement for units newer than the registry snapshot), and none
-  # by a closed carrier. The four T9 items are delivered: each must carry a `historical:` record.
-  if python3 -I - "$ledger" "$registry" "$owners" <<'PY'
+  # by a closed carrier. The T9 items are delivered: each must carry a `historical:` record that
+  # names the commit and the test. `clo2_check LEDGER` is the check; the mutated ledgers below
+  # prove that it refuses an incomplete record.
+  clo2_check() {
+    python3 -I - "$1" "$registry" "$owners" <<'PY'
 import json
 import os
+import re
+import subprocess
 import sys
 
 ledger = json.load(open(sys.argv[1], encoding="utf-8"))
@@ -217,11 +224,36 @@ groups = {
     "T4": ["v1-p6-2", "v1-p6-4", "v1-p6-5"],
     "S07": ["Artefact standard (P1)", "Lessons (P1)"],
 }
-delivered = ["v1-p81-4", "v1-p81-5", "v1-w2a-3", "v1-w2a-4"]
+delivered = ["v1-p81-4", "v1-p81-5", "v1-w2a-3", "v1-w2a-4", "v1-p81-6", "v1-w2a-6"]
+record = re.compile(
+    r"historical:(?P<item>\S+) is delivered by commit (?P<commit>[0-9a-f]{7,40}) "
+    r"and tested by (?P<path>crates/\S+\.rs)::(?P<test>\w+)(?!\w)"
+)
+
+def record_problem(token, carrier):
+    match = record.match(carrier) if isinstance(carrier, str) else None
+    if match is None or match["item"] != token:
+        return "is not a delivered record with a commit and a test"
+    found = subprocess.run(
+        ["git", "cat-file", "-e", match["commit"] + "^{commit}"], capture_output=True
+    )
+    if found.returncode != 0:
+        return f"names commit {match['commit']}, which is not in this repository"
+    if not os.path.exists(match["path"]):
+        return f"names {match['path']}, which does not exist"
+    source = open(match["path"], encoding="utf-8").read()
+    if not re.search(
+        r"#\[(?:tokio::)?test\b[^\n]*\]\n(?:async )?fn " + re.escape(match["test"]) + r"\(", source
+    ):
+        return f"names {match['test']}, which is no test in {match['path']}"
+    return None
+
+texts = {}
 p1_texts = {}
 for row in ledger.get("reviews", []):
     for item in row.get("items", []):
         text = item.get("text", "")
+        texts.setdefault(text, set()).add(item.get("carrier"))
         if "(P1)" in text:
             p1_texts.setdefault(text, set()).add(item.get("carrier"))
 problems = []
@@ -270,12 +302,13 @@ for group, tokens in groups.items():
     else:
         group_numbers[group] = next(iter(numbers))
 for token in delivered:
-    carriers = [c for text, found in p1_texts.items() if token in text for c in found]
+    carriers = [c for text, found in texts.items() if text.startswith(token + " ") for c in found]
     if not carriers:
-        problems.append(f"{token}: no (P1) item names it")
+        problems.append(f"{token}: no item names it")
     for carrier in carriers:
-        if not (isinstance(carrier, str) and carrier.startswith("historical:") and token in carrier):
-            problems.append(f"{token}: carrier {carrier!r} is not a delivered record")
+        problem = record_problem(token, carrier)
+        if problem:
+            problems.append(f"{token}: carrier {str(carrier)[:80]!r} {problem}")
 if len(set(group_numbers.values())) != 4:
     problems.append(f"expected 4 distinct OPEN unit carriers, got {sorted(set(group_numbers.values()))}")
 
@@ -301,11 +334,56 @@ if problems:
     raise SystemExit(1)
 print(f"4 distinct OPEN unit carriers: {group_numbers}; delivered: {delivered}")
 PY
-  then
-    ok "CLO.2 12 exact P1 item texts are carried by 4 distinct OPEN unit issues, and the 4 T9 items are recorded as delivered"
-  else
-    bad "CLO.2 a P1 item text has neither an OPEN unit issue nor a delivered record"
+  }
+  if ! clo2_check "$ledger"; then
+    bad "CLO.2 a P1 item text has neither an OPEN unit issue nor a delivered record with a commit and a test"
+    return
   fi
+
+  # Negative arms: each spoils one part of the v1-w2a-4 record and must be refused, naming it.
+  local tmp arm rc out
+  tmp="$(mktemp -d "${TMPDIR:-/tmp}/closure-owner-clo2.XXXXXX")"
+  for arm in bare no-commit absent-commit no-test absent-test; do
+    if ! python3 -I - "$ledger" "$tmp/$arm.json" "$arm" <<'PY'
+import json
+import re
+import sys
+
+ledger = json.load(open(sys.argv[1], encoding="utf-8"))
+item = next(
+    item
+    for row in ledger["reviews"]
+    for item in row["items"]
+    if item["text"].startswith("v1-w2a-4 ")
+)
+carrier = item["carrier"]
+item["carrier"] = {
+    "bare": "historical:v1-w2a-4",
+    "no-commit": re.sub(r"by commit [0-9a-f]+ ", "", carrier),
+    "absent-commit": re.sub(r"by commit [0-9a-f]+", "by commit " + "0" * 40, carrier),
+    "no-test": re.sub(r"\.rs::\w+", ".rs", carrier),
+    "absent-test": re.sub(r"\.rs::\w+", ".rs::no_such_test", carrier),
+}[sys.argv[3]]
+if item["carrier"] == carrier:
+    raise SystemExit("the mutation did not change the record")
+json.dump(ledger, open(sys.argv[2], "w", encoding="utf-8"))
+PY
+    then
+      bad "CLO.2 could not build the $arm fixture"
+      rm -r "$tmp"
+      return
+    fi
+    rc=0
+    out="$(clo2_check "$tmp/$arm.json" 2>&1)" || rc=$?
+    if [ "$rc" -ne 1 ] || ! grep -qF "v1-w2a-4: carrier" <<<"$out"; then
+      bad "CLO.2 the $arm record was not refused by name (exit $rc)"
+      printf '%s\n' "$out" >&2
+      rm -r "$tmp"
+      return
+    fi
+  done
+  rm -r "$tmp"
+  ok "CLO.2 12 exact P1 item texts are carried by 4 distinct OPEN unit issues, the T9 items carry a commit and an existing test, and 5 incomplete records are refused"
 }
 
 clo3() {

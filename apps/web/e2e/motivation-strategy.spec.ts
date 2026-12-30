@@ -481,7 +481,8 @@ test("[four-state][empty] @verify=ARCHPK.17 an empty tenant's Motivation & Strat
   await expect(tab.locator(".problem")).toHaveCount(0);
 });
 
-test("[four-state][refusal] @verify=ARCHPK.18 a refused benefit trace shows the server's refusal verbatim, never a guessed path", async ({
+// The 404 is answered in the browser: this proves what the screen shows, not that the server refuses.
+test("[four-state][refusal] @verify=ARCHPK.18 a benefit trace answered with 404 shows the refusal verbatim, never a guessed path", async ({
   page,
   request,
 }) => {
