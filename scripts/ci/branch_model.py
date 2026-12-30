@@ -419,6 +419,21 @@ def project_rollup_gaps(record: Any, project_key: str, accepted: Any = None) -> 
                     "approved scope baseline; completeness cannot be proven",
                 )
             ]
+        # The plan and the live record give some projects different ids (REMED, PROMPT-PARTS). A
+        # project is found by its key and its packages by the id beside that key, in one record.
+        known = {str(row.get("id")) for row in norm["projects"]}
+        strays = sorted(
+            {str(node.get("project_id")) for node in norm["wbs_nodes"] if isinstance(node, dict)} - known
+        )
+        if strays:
+            return [
+                Gap(
+                    "project_ids_disagree",
+                    f"project {project_key} has id {project.get('id')} here and no work package names "
+                    f"that id, while packages name {', '.join(strays[:3])}, which is no project here; "
+                    "the plan and the live record are mixed, so read one snapshot",
+                )
+            ]
         return [
             Gap(
                 "project_no_work_packages",
@@ -435,7 +450,13 @@ def project_rollup_gaps(record: Any, project_key: str, accepted: Any = None) -> 
                 Gap(
                     "project_incomplete",
                     f"work package {node_id} ({node.get('title') or 'untitled'}) is "
-                    f"{node.get('status') or 'open'}, not accepted",
+                    f"{node.get('status') or 'open'}, not accepted"
+                    + (
+                        "; take a cancelled package out of the scope with a change request and a "
+                        "new approved scope baseline"
+                        if node.get("status") == "cancelled"
+                        else ""
+                    ),
                 )
             )
     return gaps

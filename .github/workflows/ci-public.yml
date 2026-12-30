@@ -2526,7 +2526,7 @@ jobs:
           python3 "$script" --check-review "origin/$BASE_REF"
           bash scripts/ci/tests/scenario_attest_main.sh
       - name: Materialise the programme snapshot (project and tranche PRs)
-        # A roll-up's packages and their scenarios come from the record, at the same pin as branch-model.
+        # The target check of a package PR reads it, at the same pin as branch-model.
         if: ${{ startsWith(github.event.pull_request.base.ref, 'project/') || startsWith(github.event.pull_request.base.ref, 'tranche/') || startsWith(github.event.pull_request.head.ref, 'project/') || startsWith(github.event.pull_request.head.ref, 'tranche/') }}
         env:
           PACK_BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -2553,8 +2553,15 @@ jobs:
           case "$BASE_REF" in project/*|tranche/*) hierarchy=true ;; esac
           args=(--head-sha "$HEAD_SHA")
           if [ "$hierarchy" = "true" ]; then
+            # A roll-up counts its packages in the newest published record; a package PR has no count.
+            record=docs/design/data
+            case "$HEAD_REF" in
+              project/*|tranche/*)
+                record="$WORK/live-record"
+                python3 scripts/ci/live_record.py --repo "$REPO" --out "$record" ;;
+            esac
             python3 scripts/ci/rollup_scenarios.py plan --repo "$REPO" --pr "$PR" \
-              --record docs/design/data --out "$WORK/plan"
+              --record "$record" --out "$WORK/plan"
             while IFS= read -r arg; do args+=("$arg"); done < "$WORK/plan/attest-args.txt"
           else
             gh pr view "$PR" --repo "$REPO" --json body --jq .body > "$WORK/pr.md"
@@ -2747,6 +2754,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      actions: read
       pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -2754,8 +2762,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Materialise the programme snapshot
-        # The target and roll-up checks read the programme record (tranches, projects, WBS
-        # nodes, baselines, needs edges) from the base-pinned snapshot, the same pin pr-contract
+        # The target check of a package PR reads the base-pinned snapshot, the same pin pr-contract
         # installs (#3463).
         env:
           PACK_BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -2779,8 +2786,11 @@ jobs:
           gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body > "$work/pr.md"
           case "$HEAD_REF" in
             project/*|tranche/*)
-              # A roll-up PR: target + project/tranche completeness + the Rolls-up: marker.
-              python3 scripts/ci/branch_model.py rollup --record docs/design/data \
+              # A roll-up PR: target + project/tranche completeness + the Rolls-up: marker. A package
+              # is accepted after its PR merged, so later than any snapshot a branch can pin: a
+              # roll-up counts them in the newest published record (#4626).
+              python3 scripts/ci/live_record.py --repo "$REPO" --out "$work/live-record"
+              python3 scripts/ci/branch_model.py rollup --record "$work/live-record" \
                 --head "$HEAD_REF" --base "$BASE_REF" --body "$work/pr.md" ;;
             *)
               # A work-package PR (or a wrong-target PR): the target check (wp/ -> project/<KEY>).
@@ -2874,6 +2884,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           set -euo pipefail
           # The event payload's body is captured when the event fires and a rerun replays it, so
@@ -2883,6 +2894,11 @@ jobs:
           # (owner decision 2026-12-30: CI reads every issue a PR closes). A fact GitHub does not
           # give, or gives in part, stops the job here; it is never read as "none".
           python3 scripts/ci/pr_facts.py --repo "$REPO" --pr "$PR_NUMBER" --out "$RUNNER_TEMP/pr-facts.json"
+          # A roll-up counts its packages in the newest published record, not in a pinned snapshot: a
+          # package is accepted after its PR merged (#4626).
+          case "$HEAD_REF" in
+            project/*|tranche/*) python3 scripts/ci/live_record.py --repo "$REPO" --out docs/design/data ;;
+          esac
           # The tree is the PR's checked-out code: every @verify id must bind a test this PR
           # changes, and every DoD row must name the command, a passing result and a SHA this PR
           # carries (any of its commits, not only the head).

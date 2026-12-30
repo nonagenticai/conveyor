@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import branch_model  # noqa: E402
 import issue_contract as contract  # noqa: E402
+import live_record  # noqa: E402
 import pr_facts  # noqa: E402
 from scenario_attest import log_line  # noqa: E402
 
@@ -56,11 +57,13 @@ def packages_of(record: Any, head: dict) -> list[dict]:
     return [package for key in keys for package in branch_model.project_work_packages(record, key)]
 
 
-def package_sources(repo: str, number: int, sha: str, wanted: set[str]) -> tuple[dict[str, str], str]:
+def package_sources(repo: str, number: int, sha: str, wanted: set[str], made: str) -> tuple[dict[str, str], str]:
     """The bodies that declare the wanted scenarios: the issues the package's PR closed, or the PR."""
     pull = pr_facts.gh_object(f"PR #{number}", f"repos/{repo}/pulls/{number}")
     if not pull.get("merged") or str(pull.get("merge_commit_sha")).lower() != sha.lower():
         return {}, f"PR #{number} is not merged as {sha[:12]}"
+    if pr_facts.when(made) < pr_facts.when(pull["merged_at"]):
+        return {}, f"the record of {made} is older than the merge of PR #{number} at {pull['merged_at']}"
     body = pull.get("body") or ""
     closed = dict.fromkeys(pr_facts.body_keywords(body, repo) + pr_facts.github_closing(repo, number))
     found: dict[str, str] = {}
@@ -78,7 +81,7 @@ def package_sources(repo: str, number: int, sha: str, wanted: set[str]) -> tuple
     return found, ""
 
 
-def plan_rollup(repo: str, pull: dict, head: dict, record: Any) -> tuple[dict[str, str], dict, list[str]]:
+def plan_rollup(repo: str, pull: dict, head: dict, record: Any, made: str) -> tuple[dict[str, str], dict, list[str]]:
     base, body = pull["base"]["ref"], pr_facts.live_text(pull.get("body"))
     verdict = branch_model.rollup_verdict(record, pull["head"]["ref"], base, body=body)
     gaps = [f"`{gap['code']}`: {gap['message']}" for gap in verdict["gaps"]]
@@ -97,7 +100,7 @@ def plan_rollup(repo: str, pull: dict, head: dict, record: Any) -> tuple[dict[st
         required[name] = ids
         seen.setdefault((number, sha), set()).update(ids)
     for (number, sha), ids in seen.items():
-        found, problem = package_sources(repo, number, sha, ids)
+        found, problem = package_sources(repo, number, sha, ids, made)
         missing = ids - {name for text in found.values() for name in contract.scenario_verify_ids(text)}
         if not problem and missing:
             problem = f"no issue or text of PR #{number} declares {', '.join(sorted(missing))}"
@@ -113,7 +116,8 @@ def plan_unit(repo: str, number: int, pull: dict, record: Any) -> tuple[dict[str
     gaps = [f"`{gap['code']}`: {gap['message']}" for gap in verdict["gaps"]]
     if gaps:
         return {}, gaps
-    issues = pr_facts.collect(repo, number)["closing_issues"]
+    facts = pr_facts.collect(repo, number)
+    issues = facts["closing_issues"]
     if not issues:
         return {}, ["`hierarchy_pr_without_issue`: this PR closes no issue, so nothing would be tested"]
     sources = {
@@ -133,6 +137,8 @@ def plan_unit(repo: str, number: int, pull: dict, record: Any) -> tuple[dict[str
 
 
 def plan(args: argparse.Namespace) -> int:
+    # A tranche reads the PR and the issues of every package, one after the other.
+    pr_facts.BUDGET = 600
     pull = pr_facts.gh_object("the pull request", f"repos/{args.repo}/pulls/{args.pr}")
     head_ref, base_ref = pull["head"]["ref"], pull["base"]["ref"]
     if not (head_ref.startswith(LEVELS) or base_ref.startswith(LEVELS)):
@@ -145,7 +151,9 @@ def plan(args: argparse.Namespace) -> int:
     if head is None:
         sources, gaps = {}, [f"`unknown_branch_shape`: {head_ref} is no branch of the hierarchy"]
     elif rollup:
-        sources, required, gaps = plan_rollup(args.repo, pull, head, record)
+        # Only live_record.py writes this file: a pinned snapshot cannot stand in for the published one.
+        made = json.loads((Path(args.record) / live_record.STAMP).read_text(encoding="utf-8"))["generated_at"]
+        sources, required, gaps = plan_rollup(args.repo, pull, head, record, made)
     else:
         sources, gaps = plan_unit(args.repo, args.pr, pull, record)
     if gaps:

@@ -31,7 +31,7 @@ targets `main` and carries `Rolls-up: tranche <n>`; a `task/...` branch and any 
 refused (`wrong_base`, `task_branch_forbidden`, `rollup_marker_missing`). The legacy
 `issue/<n>-<slug>` head still targets `main`.
 
-Owner direction 2026-12-28 (`project = one PR`): a second open PR for the same project is
+A work package is one PR and a project has one open PR at a time (ADR 0044): a second one is
 refused `duplicate_work_package_pr` before the PR is opened. A `project/<KEY>` or
 `wp/<KEY>-...` head names its project through the branch; a transitional `issue/<anchor>-<slug>`
 head names it through the anchor issue's project-key label (`<KEY>` or `project:<KEY>`). The
@@ -725,11 +725,12 @@ def _shared_project_labels(own: set[str], other: set[str]) -> list[str]:
 def _duplicate_project_denial(head: str, key: str, row: dict, other_head: str) -> str:
     return (
         f"PR denied: project `{key}` already has an open PR (#{row.get('number')}, head "
-        f"`{other_head}`) — one project = one PR (owner direction 2026-12-28) "
+        f"`{other_head}`) — a project has one open PR at a time (ADR 0044) "
         "(`duplicate_work_package_pr`).\n"
-        "The delivery unit is the project: add the commits to the project's one PR "
-        "(`project/<KEY>` -> `tranche/<n>-<slug>`) and resume it; a work package is a commit "
-        "or nested `task` issue inside that PR, never its own PR.\n"
+        "Same work package: add the commits to that PR's branch. Another work package: open its PR "
+        "(`wp/<project-key>-<wp8>-<slug>` -> `project/<KEY>`) after that one has merged. An old "
+        "`issue/` PR that can no longer reach main: move its work to the `wp/...` branch and close "
+        "it.\n"
         "Protocol: docs/plans/03-DELIVERY.md § The PR — exactly one.\n"
         "Full catalog: the `conveyor-refusals` skill."
     )
@@ -738,7 +739,7 @@ def _duplicate_project_denial(head: str, key: str, row: dict, other_head: str) -
 def _project_multiplicity_denial(head: str) -> str | None:
     """Refuse a second open PR for the same project (`duplicate_work_package_pr`), or None.
 
-    Owner direction 2026-12-28: one project = one PR. A `project/<KEY>` or `wp/<KEY>-…` head
+    A project has one open PR at a time (ADR 0044). A `project/<KEY>` or `wp/<KEY>-…` head
     names its project through the branch; a transitional `issue/<anchor>-<slug>` head names it
     through the anchor issue's project-key label (`<KEY>` or `project:<KEY>`). The open-PR list
     is read once; an unreadable list fails open (the required `checks` context owns the verdict).
@@ -1019,7 +1020,7 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         if hierarchy is not None:
             return False, hierarchy
 
-        # Owner direction 2026-12-28: one project = one PR. A second open PR for a project
+        # A project has one open PR at a time (ADR 0044). A second open PR for a project
         # (another project/<KEY>, a wp/<KEY>-… sibling, or a transitional issue/<anchor> lane
         # of the same project) is refused before the roll-up early return so a project PR is
         # covered too.

@@ -21,7 +21,7 @@
 # @verify=WPL.7 the branch slug and anchor labels resolve the same work package
 # @verify=WPL.8 the work-package lineage drift rules are declared in the conformance standard and its coverage register
 # @verify=WPL.9 the early gate wires the lineage fixture and the gate-level rules pass
-# @verify=REMED.2 one project = one PR (owner direction 2026-12-28): a second PR for the same
+# @verify=REMED.2 one open PR per project at a time (ADR 0044): a second PR for the same
 #   project (project/<KEY> or wp/<KEY>-… head) is refused duplicate_work_package_pr at the
 #   pure lineage verdict and the PR contract, and a single project PR is accepted
 set -uo pipefail
@@ -451,8 +451,7 @@ pr_wrong_wp = pr(
     project="T0", tranche=0, closes=("#5017",), milestone="T0",
     state="MERGED", merged_at="2026-12-27T10:00:00Z", merge_commit_sha="abc1234",
 )
-# Owner direction 2026-12-28: one project = one PR. A project/<KEY> PR is the project's one
-# PR; a second PR for the same project (another project/<KEY> or a wp/<KEY>-… sibling) is
+# A project has one open PR at a time (ADR 0044); a second PR for the same project (another project/<KEY> or a wp/<KEY>-… sibling) is
 # refused duplicate_work_package_pr.
 pr_project = pr(
     4040, "project/T1", None, include_wp=False, labels=["T1"],
@@ -706,7 +705,7 @@ if wants WPPR.3; then
   run_cli "$tmp/o3taskclose" --record "$tmp/record.json" --pr "$tmp/pr_no_task_close.json" \
     --issues "$tmp/issues.json" --json
   expect_refused "$tmp/o3taskclose" task_not_closed "WPPR.3 task not closed" || w3=0
-  # Owner direction 2026-12-28: one project = one PR. A single project/<KEY> PR is ready; a
+  # A project has one open PR at a time (ADR 0044). A single project/<KEY> PR is ready; a
   # second PR for the same project (project head, wp head, or a sibling work package) is
   # refused; PRs in different projects do not collide.
   run_cli "$tmp/o3proj" --record "$tmp/record.json" --pr "$tmp/pr_project.json" \
@@ -732,7 +731,7 @@ if wants WPPR.3; then
   run_cli "$tmp/o3anchorproj" --record "$tmp/record.json" --pr "$tmp/pr_legacy_anchor.json" \
     --issues "$tmp/issues.json" --prs "$tmp/prs_project_vs_wp.json" --head-sha abc1234 --json
   expect_refused "$tmp/o3anchorproj" duplicate_work_package_pr "WPPR.3 anchor lane where the project PR exists" || w3=0
-  [ "$w3" -eq 1 ] && ok "WPPR.3 one PR per work package and one project = one PR; a second PR (same work package or same project) or a task-owned PR/branch is refused; transitional anchor lanes are accepted side by side"
+  [ "$w3" -eq 1 ] && ok "WPPR.3 one PR per work package and one open PR per project; a second PR (same work package or same project) or a task-owned PR/branch is refused; transitional anchor lanes are accepted side by side"
 fi
 
 # ---------------------------------------------------------------- WPPR.4
@@ -1467,7 +1466,7 @@ if wants WPL.5; then
     wpl5=0
     bad "WPL.5 a second open PR for the same work package was not refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5")"
   fi
-  # Owner direction 2026-12-28: one project = one PR. A sibling work package of the same
+  # A project has one open PR at a time (ADR 0044). A sibling work package of the same
   # project, a project/<KEY> PR of the same project and a current project/<KEY> PR duplicated
   # are refused; a PR of another project is not.
   run_pr_contract "$tmp/wpl-o5sibling" "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-project-sibling.json" \

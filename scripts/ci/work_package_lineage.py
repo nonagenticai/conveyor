@@ -82,7 +82,7 @@ BOARD_FIELDS = (
 WP_BRANCH_RE = re.compile(
     r"^wp/(?P<project>[A-Za-z0-9][A-Za-z0-9._-]*)-(?P<wp8>[0-9a-f]{8})-(?P<slug>[a-z0-9][a-z0-9-]*)$"
 )
-# ADR 0044 hierarchy heads (mirrors scripts/ci/branch_model.py): the project's one PR branch
+# ADR 0044 hierarchy heads (mirrors scripts/ci/branch_model.py): the project's roll-up branch
 # and its tranche roll-up branch.
 PROJECT_BRANCH_RE = re.compile(r"^project/(?P<key>[A-Za-z0-9][A-Za-z0-9._-]*)$")
 TRANCHE_BRANCH_RE = re.compile(r"^tranche/(?P<number>\d+)-(?P<slug>[a-z0-9][a-z0-9-]*)$")
@@ -534,7 +534,7 @@ def resolve_work_package(
     anchor_issue: dict[str, Any] | None = None
     rollup_head = branch is not None and branch["kind"] in ("project", "tranche")
     if rollup_head:
-        # A project/<KEY> PR is the project's one PR (owner direction 2026-12-28) and a
+        # A project/<KEY> PR is the project's roll-up (ADR 0044) and a
         # tranche/<n>-<slug> PR its parent roll-up: both carry their identity through the
         # branch, not through a wp:<uuid> work package.
         wp_id = None
@@ -1540,7 +1540,7 @@ def lineage_verdict(
         gaps.extend(multiplicity_gaps(resolved, pr, issues, pull_requests, record=record))
         gaps.extend(task_gaps(resolved, pr, issues, require_anchor))
     elif resolved.get("project") is not None:
-        # A project/<KEY> PR is the project's one PR (owner direction 2026-12-28): its identity
+        # A project/<KEY> PR is the project's roll-up (ADR 0044): its identity
         # is the branch, not a wp:<uuid>, so sequencing and anchor-task rules do not apply.
         gaps.extend(multiplicity_gaps(resolved, pr, issues, pull_requests, record=record))
     body = _string(pr.get("body"))

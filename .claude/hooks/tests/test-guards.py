@@ -557,7 +557,7 @@ def main() -> int:
         {"CONVEYOR_PR_ISSUES_JSON": "not-json"},
     )
 
-    # ---- owner direction 2026-12-28: one project = one PR ------------------------------
+    # ---- a project has one open PR at a time (ADR 0044) ------------------------------
     # The open-PR list is pinned via CONVEYOR_PR_OPEN_PRS_JSON (offline, no gh).
     add(
         "pr-project-duplicate-deny",

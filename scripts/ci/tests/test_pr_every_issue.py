@@ -297,7 +297,7 @@ def scenario_6():
     check("the step is skipped only when a running code run will read the live body",
           re.findall(r"(?m)^        if: (.*)$", header) == ["${{ steps.in_flight.outputs.redundant != 'true' }}"]
           and "continue-on-error" not in header, header)
-    env = {**ENV, "RUNNER_TEMP": str(SB), "REPO": REPO, "PR_NUMBER": "50",
+    env = {**ENV, "RUNNER_TEMP": str(SB), "REPO": REPO, "PR_NUMBER": "50", "HEAD_REF": "issue/1-x",
            "GITHUB_WORKSPACE": str(SB / "tree"), "GITHUB_STEP_SUMMARY": str(SB / "summary.md")}
 
     def step(body, issue_two=True, text=script):

@@ -1308,14 +1308,14 @@ def lineage_pr_gaps(
     sequencing_table: dict | None,
     other_prs: list[dict] | None,
 ) -> list[str]:
-    """ADR 0043 work-package identity and task-PR refusal at the PR gate, and the owner
-    direction 2026-12-28 rule one project = one PR.
+    """ADR 0043 work-package identity and task-PR refusal at the PR gate, and one open
+    PR per project at a time (ADR 0044).
 
     The work-package identity is fed consistently from the anchor issue's `wp:<uuid>` labels,
     the PR body/labels and the `wp/<project-key>-<wp8>-<slug>` head branch slug. A `task` issue
     owning a PR is refused `task_pr_forbidden`; an open sibling PR naming the same work package
     or the same project is refused `duplicate_work_package_pr` through
-    `work_package_lineage.multiplicity_gaps` (one project = one PR). The project key is read
+    `work_package_lineage.multiplicity_gaps`. The project key is read
     from the head branch (`project/<KEY>`, `wp/<KEY>-…`), the linked issue and PR labels, the
     Programme `Project` row and each `wp:<uuid>` work package through the sequencing table.
     """

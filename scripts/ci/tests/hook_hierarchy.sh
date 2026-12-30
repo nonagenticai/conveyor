@@ -166,7 +166,7 @@ def scenario_hbm1() -> bool:
             "gh pr create --head wp/T1-11111111-smoke --base project/T1 --body 'Closes #39'",
         )
         ok &= check("HBM.1", "wp missing headings refused", (not allowed) and "Definition of done" in why, why[:80])
-    # Owner direction 2026-12-28: one project = one PR. A transitional issue/<anchor> lane of T1
+    # A project has one open PR at a time (ADR 0044). A transitional issue/<anchor> lane of T1
     # and a wp/<KEY>-… PR are refused when T1 already has its open PR.
     with env_scope(
         CONVEYOR_PR_GATE=None,
@@ -229,7 +229,7 @@ def scenario_hbm2() -> bool:
             "gh pr create --head tranche/2-tranche-2 --base project/T1 --body 'Rolls-up: tranche 2'",
         )
         ok &= check("HBM.2", "tranche->project refused wrong_base", (not allowed) and "wrong_base" in why, why[:80])
-    # Owner direction 2026-12-28: one project = one PR. A sibling wp PR or a second project/<KEY>
+    # A project has one open PR at a time (ADR 0044). A sibling wp PR or a second project/<KEY>
     # PR of the same project is refused; another project's open PR does not collide.
     with env_scope(
         CONVEYOR_PR_GATE=None,

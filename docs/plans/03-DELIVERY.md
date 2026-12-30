@@ -1,4 +1,4 @@
-# 03 — Delivery: one project = one PR (owner direction 2026-12-28; legacy one issue = one PR)
+# 03 — Delivery: one work package = one PR (owner decision 2026-12-30; legacy one issue = one PR)
 
 **Read this after `00-INDEX.md`, before you create a branch.** `CLAUDE.md` is the short form;
 this file is the authority.
@@ -21,46 +21,42 @@ line.
 
 ## The unit
 
-## Work-package PR lineage — the rule from 2026-12-27 (owner direction 2026-12-27), superseded in part by project = one PR (owner direction 2026-12-28)
+## Work-package PR lineage — the rule from 2026-12-27
 
 **Owner direction 2026-12-27 — ADR 0043 (`docs/decisions/0043-work-package-pr-lineage.md`,
 design `docs/plans/work-package-pr-lineage.md`): a work package is ONE PR.** The delivery lineage
 is programme → tranche → project (GitHub Project) → work package (one PR) → task (issue or
 commit). For work claimed on/after 2026-12-27T00:00:00Z:
 
-**Superseded in part 2026-12-28 (accepted 2026-12-29, ADR 0044): a project is ONE PR.** The
-delivery unit is the **project**: one non-draft PR `project/<KEY>` → `tranche/<n>-<slug>` carries
-all of its work packages as commits (or nested `task` issues); a work package never gets its own
-PR; a `wp/<project-key>-<wp8>-<slug>` branch may be merged locally into `project/<KEY>` with no
-PR of its own. Where a bullet below says a work package is one PR, the project = one PR rule
-supersedes it; the work-package identity, anchor issue, task rules and legacy exemption remain.
+**Where that PR goes (ADR 0044, amended 2026-12-30):** every work package has its own PR, from
+`wp/<project-key>-<wp8>-<slug>` to `project/<KEY>`, and is accepted on the merge commit of that PR.
+The project then rolls up into its tranche, and the finished tranche into `main`.
 
-- **Work package = one branch, commits inside the project's one PR.** The branch is
-  `wp/<project-key>-<wp8>-<slug>` (`wp8` = the first 8 hex characters of the WBS `work_package`
-  node UUID), carrying the work package's commits (one per task/slice/defect); it merges locally
-  into `project/<KEY>` with no PR of its own, and the project's one PR `project/<KEY>` →
-  `tranche/<n>-<slug>` carries all its work packages.
+- **Work package = one branch = one PR.** The branch is `wp/<project-key>-<wp8>-<slug>` (`wp8` = the
+  first 8 hex characters of the WBS `work_package` node UUID), cut from `project/<KEY>`, with one
+  commit per task, slice or defect.
 - **Anchor issue.** The work package's anchor issue carries the `work-package` label and its
   `wp:<uuid>` label (the `wbs_node(kind='work_package')` id from `docs/design/data/msp.json`,
   never invented). It carries the claim, the discussion and the task nesting, and it is closed by
-  the project PR (`Closes #<anchor>`).
+  the work-package PR (`Closes #<anchor>`).
 - **Task = issue or commit, never a branch or PR.** A task issue carries the `task` label and
   `wp:<uuid>`, is nested under the anchor (native sub-issue) and lands as a commit on the
   work-package branch; it closes with `Closes #<task>` in the same PR body. A task never gets its
   own branch or PR — refused `task_pr_forbidden`.
-- **One PR per project.** A work package never gets its own PR; a second PR for the same project
-  — or naming the same `wp:<uuid>` — is refused `duplicate_work_package_pr`.
+- **One open PR per project at a time.** The next work package opens its PR after the previous one
+  has merged. A second open PR for the same project, or for the same `wp:<uuid>`, is refused
+  `duplicate_work_package_pr`. After the merge the same package may have another PR only when that PR
+  closes an open issue the merged one did not close.
 - **Claim check and hooks (hook-gate-wiring lane, issue #4166).** The claim check is
   `python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <branch>` (exit 0
   ready); `block-unready-claim.py` runs it on a `wp/` branch creation, `block-over-cap-lane.py`
   counts the branch as a lane, `board.yml` runs `board.py --branch-claim` on the create event and
-  `block-unissued-pr.py` still reads a `wp/...` head as the superseded per-work-package PR form
-  until the enforcement follow-up.
+  `block-unissued-pr.py` checks the base of a `wp/...` PR.
 - **Project = GitHub Project.** One Projects v2 board per conveyor project, projected from the
   record + GitHub facts (`scripts/ci/work_package_lineage.py:project_board`); the board is
   observable and derived, never closure or status authority.
-- **CI budget per project PR:** one `ci-public` `pull_request` run (+ `merge_group` for the
-  tranche→main roll-up) + at most one fix run after a red. Task commits are pushed before the PR
+- **CI budget per work-package PR and per roll-up PR:** one `ci-public` `pull_request` run (+
+  `merge_group` for the tranche→main roll-up) + at most one fix run after a red. Task commits are pushed before the PR
   opens (branch pushes run only the free `preflight.yml` compile/lint loop); the PR opens once
   when `scripts/ci/gate-affected.sh` is green.
 - **Transitional branch form:** an `issue/<anchor>-<slug>` branch whose anchor carries
@@ -77,8 +73,7 @@ PRs (the hook-gate-wiring lane, issue #4166); the `wp/**` `preflight.yml` trigge
 CI-budget lane (#3832/#3837) and the PR-contract lineage wiring is #3834/#3847.
 
 **One issue = one deliverable = one branch = exactly one PR.** *(Legacy protocol — in-flight
-lanes created before 2026-12-27T00:00:00Z only; new work uses the work-package lineage above — one
-project = one PR from 2026-12-28 — owner direction 2026-12-27.)*
+lanes created before 2026-12-27T00:00:00Z only; new work uses the work-package lineage above.)*
 
 **Integration branch policy — the ADR 0044 hierarchy (accepted 2026-12-29; D4).** From 2026-12-27
 (`docs/decisions/0044-hierarchical-branch-merge-ci.md`,
@@ -90,17 +85,14 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
 
 - **Branch shapes.** `tranche/<n>-<slug>` is a long-living branch cut from `main`;
   `project/<KEY>` is a long-living branch cut from its tranche branch;
-  `wp/<project-key>-<wp8>-<slug>` is a work-package branch merged locally into its
-  `project/<KEY>` with no PR of its own; a task is a commit (or nested `task` issue) on the
+  `wp/<project-key>-<wp8>-<slug>` is a work-package branch with its own PR into
+  `project/<KEY>`; a task is a commit (or nested `task` issue) on the
   work-package branch, never a branch or PR (`task_branch_forbidden`, `task_pr_forbidden`).
-- **One PR per project (owner direction 2026-12-28).** A project has ONE non-draft PR
-  `project/<KEY>` → `tranche/<n>-<slug>` carrying `Rolls-up: project <KEY>`. Its work packages
-  are commits (or nested `task` issues) inside that PR and never get their own PR; it closes its
-  anchor issues (`Closes #<anchor>`) and nested tasks (`Closes #<task>`) and carries the four
-  delivery headings. A tranche roll-up PR `tranche/<n>-<slug>` → `main` carries
-  `Rolls-up: tranche <n>`. A wrong base is refused `wrong_base`, a missing or mismatched marker
-  `rollup_marker_missing`. The earlier 2026-12-27 `wp/...` → `project/<KEY>` PR target is
-  superseded by commits-into-project; a legacy `issue/<n>-<slug>` branch still targets `main`.
+- **PRs.** A work-package PR `wp/...` → `project/<KEY>` closes its anchor (`Closes #<anchor>`) and its
+  tasks (`Closes #<task>`) and carries the four delivery headings. A project roll-up PR
+  `project/<KEY>` → `tranche/<n>-<slug>` carries `Rolls-up: project <KEY>`, a tranche roll-up PR
+  `tranche/<n>-<slug>` → `main` carries `Rolls-up: tranche <n>`. A wrong base is refused `wrong_base`,
+  a missing or mismatched marker `rollup_marker_missing`.
 - **Roll-up ladder.** A project branch merges into its tranche branch only when every work
   package of the project (its accepted scope baseline when present, else all its WBS work
   packages) is `accepted` (`project_incomplete`, `project_no_work_packages`); a tranche branch
@@ -113,9 +105,8 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
   waits on its `depends_on_tranches`. `branch_model.py:order_verdict` prints ready/blocked and the
   deterministic topological order.
 - **Per-level CI budget.** Task commits push to `wp/**` and run only the free `preflight.yml`
-  compile loop. The project's one PR (carrying its work packages as commits) runs one `ci-public`
-  `pull_request` suite (the eight required contexts plus `branch-model`), no merge queue, strict
-  up-to-date, squash merge. A tranche→main PR runs one `pull_request` suite plus the main merge
+  compile loop. A work-package PR and a project roll-up PR each run one `ci-public`
+  `pull_request` suite, with no merge queue, strict up-to-date and squash merge. A tranche→main PR runs one `pull_request` suite plus the main merge
   queue (HEADGREEN/build-1) and one push-to-main validation. `project/**` and `tranche/**` have
   no push CI — they move only by merged roll-up PRs.
 - **Roll-up branch creation.** Creating `project/<KEY>` or `tranche/<n>-<slug>` is a roll-up
@@ -157,11 +148,13 @@ tool meets the same rule as one opened with `gh`.
   maintainer's account, so an author name does not prove a person.
 - **A batch reaches `main` as a tranche roll-up**:
   1. Merge current `main` into `tranche/<n>-<slug>`.
-  2. Land each unit as commits on its `project/<KEY>` branch, after a green `preflight.yml` run at
-     its exact head.
-  3. Open one PR per project, `project/<KEY>` → `tranche/<n>-<slug>`, with `Rolls-up: project <KEY>`
-     and `Closes #<n>` plus a `## #<n>` part for every issue. Squash-merge it when it is green. The
-     project must be complete (`project_incomplete`).
+  2. Give each work package its own PR, `wp/<project-key>-<wp8>-<slug>` → `project/<KEY>`, with
+     `Closes #<n>` for each of its issues (and a `## #<n>` part each when there is more than one).
+     Squash-merge it when it is green. The package is accepted in the programme record on that merge
+     commit. The next package of the project follows after that.
+  3. When every package in the project's scope is accepted and that record is published, open `project/<KEY>` → `tranche/<n>-<slug>` with
+     `Rolls-up: project <KEY>`. `project_incomplete` names each package that is not accepted. A
+     cancelled package leaves the scope by a change request and a new approved scope baseline.
   4. Open one PR `tranche/<n>-<slug>` → `main` with `Rolls-up: tranche <n>`. Repeat `Closes #<n>` and
      the parts: GitHub closes an issue only from a PR into `main`. Enqueue it with
      `gh pr merge <n> --auto`. Every project of the tranche must be complete (`tranche_incomplete`),
@@ -169,6 +162,21 @@ tool meets the same rule as one opened with `gh`.
 - **Two open PRs never deliver one work package or one project.** Each is refused
   `duplicate_work_package_pr`, and the message names the other PR. Combine them: move the work to one
   branch.
+- **An old `issue/<n>-<slug>` PR can block the new way.** A PR counts for a project through its body,
+  its labels and the labels of the issues it closes. From 31 December an open one can no longer reach
+  `main`, but as long as it is open it makes the package PRs of its project fail with
+  `duplicate_work_package_pr`, and a roll-up that closes an issue too. Its work package is not accepted
+  either while the PR names the `wp:<uuid>`. Move the work to its `wp/...` branch and close the old PR
+  first.
+- **A roll-up counts its packages in the newest published record**, not in the snapshot its branch pins
+  (`docs/evidence/design-pack-snapshot-pin.json`), because a package is accepted after its PR merged.
+  `scripts/ci/live_record.py` refuses a record that `publish-pack.yml` did not publish from `main`, one
+  with other hashes than its manifest, and one it cannot read; `rollup_scenarios.py` refuses a record
+  older than the merge of a package it counts. So record the acceptance, let the publisher run, then run
+  the roll-up's checks. Every other check keeps the pinned snapshot, and a branch may pin a newer one
+  than `main` does. A package PR for a project that the pinned snapshot does not know is refused
+  `unknown_project`.
+- **An urgent fix needs an approved work package too.** Its reason waives the branch rule only.
 - **A name proves nothing.** "batch" in a branch name exempts a docs-only PR only when the PR closes at
   least two issues.
 
@@ -837,10 +845,8 @@ hooks, workflow triggers and contracts above still enforce the legacy `issue/<n>
 `queue_heal.py`, `served-spec-lock.py`, `wip.py` and `control_snapshot.py`.
 `scripts/ci/work_package_lineage.py` holds the target rules (`lineage_verdict`, `parse_branch`,
 `duplicate_work_package_pr`, `task_pr_forbidden`). The repo hooks, `board.yml` and
-`board.py --branch-claim` accept `wp/` branches and still read a `wp/...` head as the superseded
-per-work-package PR form (`scripts/ci/work_package_claim.py`, issue #4166); under the 2026-12-28
-project = one PR model, re-wiring the hooks and the PR contract off that layer is a recorded
-follow-up. The remaining `wp/**` wiring — the `preflight.yml` trigger (#3832/#3837), the PR
+`board.py --branch-claim` accept `wp/` branches and their PRs into `project/<KEY>`
+(`scripts/ci/work_package_claim.py`, issue #4166). The remaining `wp/**` wiring — the `preflight.yml` trigger (#3832/#3837), the PR
 contract (#3834/#3847) and the other listed files — is the gate-wiring/CI-budget lanes' work.
 The full conflict report is `docs/evidence/work-package-lineage/2026-12-27-hook-gate-conflicts.md`.
 
@@ -850,20 +856,21 @@ session. The protocol text is authoritative; the hooks are the seatbelt. Their c
 
 ## The PR — exactly one
 
-**One PR per project** (new work, owner direction 2026-12-28; its work packages are commits or
-nested `task` issues inside it) or per legacy issue. The project's one non-draft PR
-`project/<KEY>` → `tranche/<n>-<slug>` carries `Rolls-up: project <KEY>`, `Closes #<anchor>` per
-work-package anchor and one `Closes #<task>` per task issue, the four delivery artefacts and the
-evidence; a work package never gets its own PR, and a second PR for the same project — or naming
-the same `wp:<uuid>` (`duplicate_work_package_pr`) — or a task-owned PR (`task_pr_forbidden`) is
-refused. The work-package branch `wp/<project-key>-<wp8>-<slug>` merges locally into
-`project/<KEY>` with no PR of its own (transitional `issue/<anchor>-<slug>` accepted until the
-anchor migrates).
+**One PR per work package** (new work, ADR 0044) or per legacy issue. The work package's one non-draft
+PR `wp/<project-key>-<wp8>-<slug>` → `project/<KEY>` carries `Closes #<anchor>`, one `Closes #<task>`
+per task issue, the four delivery artefacts and the evidence. A second open PR for the same project or
+the same `wp:<uuid>` (`duplicate_work_package_pr`) and a PR of a task (`task_pr_forbidden`) are refused.
+The roll-up PRs follow when the scope is accepted.
 
 ```bash
+gh pr create --base project/<KEY> --head wp/<project-key>-<wp8>-<slug> \
+  --title "<KEY> <work package title>" \
+  --body-file -   # Closes #<anchor> + Closes #<task>, the four artefacts, evidence
+
+# the project, when every package in its scope is accepted:
 gh pr create --base tranche/<n>-<slug> --head project/<KEY> \
   --title "<KEY> <project title>" \
-  --body-file -   # Rolls-up: project <KEY>, Closes #<anchor> + Closes #<task>, the four artefacts, evidence
+  --body-file -   # Rolls-up: project <KEY>
 
 # issue lane (until 31 December 2026, 00:00 Dutch time; after that only an urgent fix):
 gh pr create --base main --head issue/N-<slug> \
@@ -973,11 +980,9 @@ gh pr create --base main --head issue/N-<slug> \
   `queue-alarm.yml` keeps `pull_request` synchronize and `workflow_dispatch`; `ci-public.yml`
   carries a `merge_group` concurrency guard, `classify` runs on `ubuntu-latest`, and the Dockerfile
   `web` stage compiles third-party Rust dependencies in a cacheable layer before `COPY . .`.
-- **2 full pipeline runs per project (legacy: per issue)**: one `ci-public` `pull_request` run
-  and one `merge_group` run, plus at most one fix run after a red (owner direction 2026-12-28:
-  the budget is per project PR — one branch `project/<KEY>`, its work packages are commits on
-  `wp/<project-key>-<wp8>-<slug>` merged locally into it before the PR opens; task commits pay
-  only the free `preflight.yml` loop); preflight dispatches are the compile loop and are not
+- **1 full pipeline run per work-package PR and per roll-up PR** (legacy: 2 per issue): one `ci-public`
+  `pull_request` run, plus one `merge_group` run for a PR into `main`, plus at most one fix run after a
+  red. Task commits pay only the free `preflight.yml` loop; preflight dispatches are the compile loop and are not
   counted. Every run is a verdict, never a probe.
 - **Affected shard plans (#2805) fail closed.** `classify` selects with
   `scripts/ci/affected.py --fail-closed`: an empty or unreadable diff, any global/CI path, any
@@ -993,11 +998,9 @@ gh pr create --base main --head issue/N-<slug> \
   is docs-only; it then waives the shards and `checks-doc` while the required contexts still
   report. Shard weights use measured nextest runtimes (run 50806429469); the full four-shard
   assignment weights are 3237/3237/3294/3236 (max/min 1.02).
-- **Work-package PR CI budget — now per project PR (owner direction 2026-12-28, ADR 0044): 1
-  `ci-public` `pull_request` run + 1 `merge_group` validation per project PR (the tranche→main
-  roll-up), plus at most one fix run after a red.** A work package never gets its own PR; its branch convention is
-  `wp/<project-key>-<wp8>-<slug>`, merged locally into `project/<KEY>` with no PR of its own,
-  and task commits are pushed before the project PR opens and run only the free `preflight.yml`
+- **Work-package PR CI budget (ADR 0044): 1 `ci-public` `pull_request` run per PR, plus at most one
+  fix run after a red.** Only the tranche→main roll-up also has a `merge_group` validation. Task
+  commits are pushed before the work-package PR opens and run only the free `preflight.yml`
   compile/lint loop (`wp/**`
   alongside `issue/**`, `lane/**`, `slice/**`), never `ci-public`. A newer push to the same PR/
   branch supersedes the in-progress `pull_request` run through the workflow concurrency group
