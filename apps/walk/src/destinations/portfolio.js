@@ -21,70 +21,80 @@ function problem(shell, error) {
 
 /**
  * @param {any} ctx
- * @returns {Promise<{element: HTMLElement, title: string}>}
+ * @returns {{element: HTMLElement, title: string}}
  */
-export async function render(ctx) {
+export function render(ctx) {
   const detailId = ctx.params?.programme_id;
   const entrance = ctx.row?.app === "/";
   return detailId ? detail(ctx, detailId) : list(ctx, entrance);
 }
 
 /** @param {any} ctx @param {string} id */
-async function detail(ctx, id) {
+function detail(ctx, id) {
   const section = el("section", { class: "destination" });
 
   // #1049: the detail read is gated like its list.
   if (!ctx.hasAction("programmes.get")) {
     return detailUnavailable(section, { back: BACK, title: "Programme", reason: notGranted("programmes.get") });
   }
+  // #4582: mount the page and its heading synchronously; the read fills the body when it lands.
+  const heading = el("h1", { text: "Programme" });
+  const body = el("div", { class: "destination-body" });
   section.append(
-    el("p", { class: "eyebrow", text: "Portfolio" },
-      el("a", { href: "/portfolio", text: "← All programmes" })),
-    el("p", { class: "loading", text: "Loading…" }),
+    el("p", { class: "eyebrow" }, el("a", { href: "/portfolio", text: "← All programmes" })),
+    heading,
+    body,
   );
-  try {
-    const result = await ctx.api.invoke("programmes.get", { id });
-    const programme = /** @type {Programme} */ (result.output);
-    clear(section);
-    section.append(
-      el("p", { class: "eyebrow" }, el("a", { href: "/portfolio", text: "← All programmes" })),
-      el("h1", { text: programme.name }),
-      el("dl", { class: "facts" },
-        el("dt", { text: "Status" }), el("dd", { text: programme.status }),
-        el("dt", { text: "Owner" }), el("dd", { text: programme.owner_user_id ?? "—" }),
-        el("dt", { text: "Version" }), el("dd", { text: String(programme.version) }),
-        el("dt", { text: "Updated" }), el("dd", { text: programme.updated_at }),
-      ),
-    );
-    if (ctx.hasAction("programmes.update")) {
-      section.append(
-        el("button", {
-          class: "button",
-          type: "button",
-          text: "Edit",
-          onClick: () =>
-            ctx.shell.openAction("programmes.update", {
-              title: `Edit ${programme.name}`,
-              initial: {
-                id: programme.id,
-                name: programme.name,
-                status: programme.status,
-                owner_user_id: programme.owner_user_id ?? undefined,
-              },
-              ifMatch: programme.version,
-              onDone: () => ctx.navigate(`/portfolio/${programme.id}`),
-            }),
-        }),
+  body.append(el("p", { class: "loading", role: "status", text: "Loading…" }));
+
+  async function load() {
+    try {
+      const result = await ctx.api.invoke("programmes.get", { id });
+      const programme = /** @type {Programme} */ (result.output);
+      heading.textContent = programme.name;
+      if (typeof document !== "undefined") {
+        document.title = `${programme.name} · Gemba Walk`;
+      }
+      clear(body);
+      body.append(
+        el("dl", { class: "facts" },
+          el("dt", { text: "Status" }), el("dd", { text: programme.status }),
+          el("dt", { text: "Owner" }), el("dd", { text: programme.owner_user_id ?? "—" }),
+          el("dt", { text: "Version" }), el("dd", { text: String(programme.version) }),
+          el("dt", { text: "Updated" }), el("dd", { text: programme.updated_at }),
+        ),
       );
+      if (ctx.hasAction("programmes.update")) {
+        body.append(
+          el("button", {
+            class: "button",
+            type: "button",
+            text: "Edit",
+            onClick: () =>
+              ctx.shell.openAction("programmes.update", {
+                title: `Edit ${programme.name}`,
+                initial: {
+                  id: programme.id,
+                  name: programme.name,
+                  status: programme.status,
+                  owner_user_id: programme.owner_user_id ?? undefined,
+                },
+                ifMatch: programme.version,
+                onDone: () => ctx.navigate(`/portfolio/${programme.id}`),
+              }),
+          }),
+        );
+      }
+    } catch (error) {
+      detailUnavailable(section, { back: BACK, title: "Programme", reason: ctx.shell.problemPanel(error) });
     }
-    return { element: section, title: programme.name };
-  } catch (error) {
-    return detailUnavailable(section, { back: BACK, title: "Programme", reason: ctx.shell.problemPanel(error) });
   }
+  void load();
+  return { element: section, title: "Programme" };
 }
 
 /** @param {any} ctx @param {boolean} entrance */
-async function list(ctx, entrance) {
+function list(ctx, entrance) {
   const section = el("section", { class: "destination" });
   const heading = entrance ? "Today" : "Portfolio";
   const status = el("p", { class: "loading", role: "status", text: "Loading programmes…" });
@@ -361,6 +371,7 @@ async function list(ctx, entrance) {
     }
   }
 
-  await load();
+  // #4582: the section and its h1 are already built; the reads fill the body after mount.
+  void load();
   return { element: section, title: heading };
 }

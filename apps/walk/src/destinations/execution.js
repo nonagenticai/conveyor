@@ -208,9 +208,9 @@ function subscribePresence(ctx, root, topic, handlers) {
 
 /**
  * @param {any} ctx
- * @returns {Promise<{element: HTMLElement, title: string}>}
+ * @returns {{element: HTMLElement, title: string}}
  */
-export async function render(ctx) {
+export function render(ctx) {
   const list = el("div", { class: "destination" });
   const detail = el("div", { class: "destination" });
   const presence = el("div", { class: "destination" });
@@ -346,33 +346,36 @@ export async function render(ctx) {
     }
   }
 
-  if (ctx.hasAction("presence.list")) {
-    presenceThreshold = await loadThreshold();
-    await loadPresence();
-    if (topic !== "") {
-      subscribePresence(ctx, section, topic, {
-        onState: (state) => streamState.note(state),
-        onRefresh: (runId) => {
-          if (selectedRunId && (runId === "" || runId === selectedRunId)) {
-            void refreshPresenceAndRun(selectedRunId);
-          } else {
-            void loadPresence();
-          }
-        },
-      });
+  // #4582: the reads start after the section exists; the h1 is never held behind them.
+  async function startPresence() {
+    if (ctx.hasAction("presence.list")) {
+      presenceThreshold = await loadThreshold();
+      await loadPresence();
+      if (topic !== "") {
+        subscribePresence(ctx, section, topic, {
+          onState: (state) => streamState.note(state),
+          onRefresh: (runId) => {
+            if (selectedRunId && (runId === "" || runId === selectedRunId)) {
+              void refreshPresenceAndRun(selectedRunId);
+            } else {
+              void loadPresence();
+            }
+          },
+        });
+      }
+    } else {
+      presence.append(
+        el(
+          "div",
+          { class: "panel", "data-testid": "execution-presence-panel" },
+          el("h2", { text: "Who is working" }),
+          el("p", {
+            class: "field-hint",
+            text: "presence.list is not in this principal's manifest",
+          }),
+        ),
+      );
     }
-  } else {
-    presence.append(
-      el(
-        "div",
-        { class: "panel", "data-testid": "execution-presence-panel" },
-        el("h2", { text: "Who is working" }),
-        el("p", {
-          class: "field-hint",
-          text: "presence.list is not in this principal's manifest",
-        }),
-      ),
-    );
   }
 
   /** @param {string} id */
@@ -484,25 +487,14 @@ export async function render(ctx) {
     );
   }
 
-  // #1031: an ungranted action is named, not rendered as an empty tenant.
-  if (!ctx.hasAction("runs.list")) {
-    list.append(
-      el(
-        "div",
-        { class: "panel" },
-        el("h2", { text: "Not yet live" }),
-        el("p", { class: "field-hint", text: "runs.list is not in this principal's manifest" }),
-      ),
-    );
-    return { element: section, title: "Execution" };
-  }
-  const result = await ctx.api.invoke("runs.list", { limit: 50 });
-  const runs = rows(result.output);
-  if (runs.length === 0) {
-    list.append(
-      el("div", { class: "empty" }, el("p", { text: "No run in this tenant yet; a board card starts one." })),
-    );
-  } else {
+  function renderRuns(runs) {
+    list.replaceChildren();
+    if (runs.length === 0) {
+      list.append(
+        el("div", { class: "empty" }, el("p", { text: "No run in this tenant yet; a board card starts one." })),
+      );
+      return;
+    }
     const node = el("table", { class: "table", "data-testid": "execution-runs" });
     node.append(
       el("thead", {}, el("tr", {},
@@ -552,5 +544,32 @@ export async function render(ctx) {
       el("p", { class: "field-hint", text: "Select a run to read its steps, gates and tools." }),
     );
   }
+
+  async function loadRuns() {
+    try {
+      const result = await ctx.api.invoke("runs.list", { limit: 50 });
+      renderRuns(rows(result.output));
+    } catch (error) {
+      list.replaceChildren(ctx.shell.problemPanel(error));
+    }
+  }
+
+  void startPresence();
+
+  // #1031: an ungranted action is named, not rendered as an empty tenant.
+  if (!ctx.hasAction("runs.list")) {
+    list.append(
+      el(
+        "div",
+        { class: "panel" },
+        el("h2", { text: "Not yet live" }),
+        el("p", { class: "field-hint", text: "runs.list is not in this principal's manifest" }),
+      ),
+    );
+    return { element: section, title: "Execution" };
+  }
+  // #4582: the section and its h1 mount before the read; the list region shows the loading state.
+  list.append(el("p", { class: "loading", role: "status", text: "Loading…" }));
+  void loadRuns();
   return { element: section, title: "Execution room" };
 }

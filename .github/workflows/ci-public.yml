@@ -652,6 +652,11 @@ jobs:
       # offline against a fake `gh`, so it belongs on the fast path beside the board's.
       - name: merge-queue reporter fixtures
         run: bash scripts/ci/tests/pr_state.sh
+      # #4582: walk destinations mount their heading before backend reads; the node:test
+      # mount-first suite covers the pending/resolved/rejected states offline.
+      - name: walk mount-first fixtures
+        run: bash scripts/ci/tests/walk_mount_first.sh all
+
       - name: web reach-record fixtures and command-line contract
         run: bash scripts/ci/tests/web_coverage.sh
 
