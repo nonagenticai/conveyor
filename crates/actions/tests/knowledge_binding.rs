@@ -215,11 +215,10 @@ async fn an_unbound_capability_query_is_refused() {
             None,
         )
         .await;
-    assert!(
-        status >= 400,
-        "an unbound capability is refused: {status} {body}"
-    );
-    assert_eq!(body["type"], "knowledge_unbound", "{body}");
+    assert_eq!(status, 409, "an unbound capability is refused: {body}");
+    assert_eq!(body["type"], "knowledge_not_ready", "{body}");
+    assert_eq!(body["errors"][0]["code"], "knowledge_unbound", "{body}");
+    assert_eq!(body["errors"][0]["field"], "capability_id", "{body}");
 
     let retrieval_rows: i64 =
         sqlx::query_scalar("SELECT count(*) FROM knowledge_retrieval WHERE tenant_id = $1")
@@ -232,5 +231,91 @@ async fn an_unbound_capability_query_is_refused() {
         hits.load(std::sync::atomic::Ordering::SeqCst),
         0,
         "no query reaches the knowledge service"
+    );
+}
+
+/// RQ-07 (T8) — a bound pack whose credential does not resolve refuses `409 knowledge_not_ready`,
+/// naming the credential, before the first call to the knowledge service.
+///
+/// The tenant's own destination row makes the missing credential deterministic: the deployment's
+/// licence token is never sent to a tenant-chosen host, so no process environment is involved.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_bound_query_without_a_credential_is_not_ready_before_any_call() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope");
+    let capability_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, $2, 'Bound capability', 'active') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(format!("cap.uncredentialed.{}", Uuid::now_v7().simple()))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert capability");
+    tx.commit().await.expect("commit");
+
+    let hits = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let seen = hits.clone();
+    let app = axum::Router::new().fallback(move || {
+        let seen = seen.clone();
+        async move {
+            seen.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            axum::Json(json!({"stores": []}))
+        }
+    });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    support::register_service_endpoint(&pg, seeded.tenant, "strata_rag", &base, None).await;
+
+    let (status, body) = running
+        .invoke(
+            "capabilities.bind_knowledge",
+            TOKEN,
+            json!({"capability_id": capability_id, "pack_key": "design", "pack_version": 1}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    hits.store(0, std::sync::atomic::Ordering::SeqCst);
+
+    let (status, body) = running
+        .invoke(
+            "knowledge.query",
+            TOKEN,
+            json!({"capability_id": capability_id, "query": "what is the answer"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "knowledge_not_ready", "{body}");
+    assert_eq!(
+        body["errors"][0]["code"], "knowledge_not_configured",
+        "{body}"
+    );
+    assert_eq!(body["errors"][0]["field"], "strata_rag.token", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("strata_rag.token")),
+        "the refusal names the missing credential: {body}"
+    );
+    assert_eq!(
+        hits.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "nothing reached the knowledge service"
     );
 }

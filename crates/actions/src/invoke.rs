@@ -1166,8 +1166,11 @@ async fn tenant_service_settings(
     }
 }
 
-/// The engine refusal for a strata dependency resolution failure, matching the knowledge
-/// retrieval mapping so the external `retrieval.query` path keeps the same typed errors.
+/// The engine refusal for a strata dependency resolution failure on an external action.
+///
+/// The external `retrieval.query` and ingest actions keep the tenant-services v1 answers
+/// (`docs/contracts/tenant-services/v1/contract.md`); `knowledge.query` and the prompt compiler
+/// answer `409 knowledge_not_ready` for the same missing configuration (RQ-07).
 fn strata_dependency_action_error(
     error: crate::integrations::strata_dependency::StrataDependencyError,
     action: &str,

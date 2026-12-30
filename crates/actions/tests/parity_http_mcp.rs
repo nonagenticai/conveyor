@@ -9013,8 +9013,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("laya.judge", json!({}), None),
         // ── S15's capability/memory surface ────────────────────────────────────────────────
         {
-            // The anchor capability binds no packs, so this is a deterministic empty-hit read
-            // and never calls strata.
+            // The anchor capability binds no packs, so this is a deterministic
+            // `409 knowledge_not_ready` and never calls strata.
             let mut sample = plain("knowledge.query", json!({}), None);
             sample.deterministic = true;
             sample.input = Box::new(

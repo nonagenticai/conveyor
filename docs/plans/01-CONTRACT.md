@@ -502,7 +502,11 @@ kind (`mcp` for the agent's licence principal), never a hard-coded name list.
 - **Readiness before execution.** A run must not start when a binding is unusable: a `required` pack has no resolvable
   leaves, an `allowed_actions` entry is not a registered action, or the `prompt_ref` does not resolve. The refusal is
   `409 capability_not_ready` with `blocking[]`, **before** the first step. `knowledge_degraded` remains the mid-run
-  equivalent for a pack that disappears after start. `capabilities.get` returns the same `{ready, blocking[]}`
+  equivalent for a pack that disappears after start. `knowledge.query` refuses
+  `409 knowledge_not_ready` before the first call when the capability has no pack binding (`knowledge_unbound`) or
+  the knowledge endpoint or credential does not resolve (`knowledge_not_configured`); `errors[]` names each blocker.
+  The prompt compiler gives the second answer for a bound capability. `memory.recall` is not in this rule: its cold
+  source is optional and degrades with a warning (SPEC_V2 §7.6). `capabilities.get` returns the same `{ready, blocking[]}`
   projection.
 - **One memory writer family, with sanctioned runtime exceptions.** `memory.remember` writes a hot row, and
   the card handoff `cards.assign` writes its note through the same `remember_tx` writer in the handoff's

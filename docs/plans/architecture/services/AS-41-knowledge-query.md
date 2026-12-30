@@ -88,7 +88,7 @@ Feature: Knowledge query
 | @verify | Evidence | Verify passed at PR head |
 |---|---|---|
 | `svc-41.1` | hit carries pack and layer | `cargo test -p conveyor-actions --test integration knowledge_binding` |
-| `svc-41.2` | refusal, no upstream query | `cargo test -p conveyor-actions --test integration knowledge_binding` |
+| `svc-41.2` | `409 knowledge_not_ready`, no upstream query | `cargo test -p conveyor-actions --test integration knowledge_binding` |
 | `svc-41.3` | config refusal naming the endpoint | `cargo test -p conveyor-actions --test integration strata_live_action` |
 | `svc-41.4` | cross-tenant refusal, no bytes | `cargo test -p conveyor-store --test integration capability` |
 

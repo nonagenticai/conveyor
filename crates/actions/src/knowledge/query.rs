@@ -102,11 +102,12 @@ async fn knowledge_query(
     // AS-41 svc-41.2: a capability with no published pack binding is refused and no query
     // reaches the knowledge service (and no retrieval row is written).
     if targets.packs.is_empty() {
-        return Err(ActionError::new(
-            409,
+        return Err(retrieval::not_ready(
+            action,
+            "capability_id",
             "knowledge_unbound",
             format!(
-                "{action}: capability {} has no published knowledge pack binding",
+                "capability {} has no published knowledge pack binding",
                 targets.capability_code
             ),
         ));

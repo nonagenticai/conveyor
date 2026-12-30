@@ -29,6 +29,7 @@ use crate::integrations::strata_dependency::{
     StrataDependencyError, StrataService, resolve_strata_dependency,
 };
 use crate::invoke::ActionError;
+use crate::spec::FieldError;
 
 /// Hits returned when the caller names no `top_k`.
 pub const DEFAULT_TOP_K: u32 = 8;
@@ -83,6 +84,27 @@ pub struct Retrieval {
     pub leaves: Vec<RetrievedLeaves>,
 }
 
+/// AP-07 / RQ-07: an unresolved knowledge binding refuses `409 knowledge_not_ready` before the
+/// first call. `errors[]` is the blocking list, in the `capability_not_ready` envelope: `code` is
+/// the blocker, `field` what to configure. A dependency that fails while it is being used is not
+/// this refusal: `knowledge_degraded`, `upstream_failed` and `strata_dependency_unavailable` keep
+/// their own answers.
+pub(crate) fn not_ready(
+    action: &str,
+    field: &str,
+    code: &str,
+    detail: impl Into<String>,
+) -> ActionError {
+    let detail = detail.into();
+    ActionError::new(409, "knowledge_not_ready", format!("{action}: {detail}")).with_errors(vec![
+        FieldError {
+            field: field.to_owned(),
+            code: code.to_owned(),
+            detail,
+        },
+    ])
+}
+
 /// Resolve the capability, its bindings and the tenant token **without a network call**.
 ///
 /// A capability with no binding answers with the identity and no credential; the caller then
@@ -119,13 +141,12 @@ pub async fn resolve_targets_tx_with_actor(
             .map_err(|error| dependency_error(error, action))?;
         let client = Strata::from_base(&dependency.base_url)
             .ok_or_else(|| {
-                ActionError::new(
-                    503,
-                    "unconfigured",
-                    format!(
-                        "{action}: the strata_rag endpoint is not configured \
-                         (CONVEYOR_EXTERNAL_STRATA_RAG_URL is unset or malformed)"
-                    ),
+                not_ready(
+                    action,
+                    "strata_rag",
+                    "knowledge_not_configured",
+                    "the strata_rag endpoint is not configured \
+                     (CONVEYOR_EXTERNAL_STRATA_RAG_URL is unset or malformed)",
                 )
             })?
             .with_actor(dependency.actor);
@@ -146,14 +167,18 @@ pub async fn resolve_targets_tx_with_actor(
 fn dependency_error(error: StrataDependencyError, action: &str) -> ActionError {
     match &error {
         StrataDependencyError::Unconfigured { .. }
-        | StrataDependencyError::InvalidDestination { .. } => {
-            ActionError::new(503, "unconfigured", format!("{action}: {error}"))
-        }
-        StrataDependencyError::InvalidTenantToken { secret, .. }
-        | StrataDependencyError::TenantTokenMissing { secret, .. } => ActionError::new(
-            422,
+        | StrataDependencyError::InvalidDestination { .. } => not_ready(
+            action,
+            "strata_rag",
             "knowledge_not_configured",
-            format!("{action}: {error} ({secret})"),
+            error.to_string(),
+        ),
+        StrataDependencyError::InvalidTenantToken { secret, .. }
+        | StrataDependencyError::TenantTokenMissing { secret, .. } => not_ready(
+            action,
+            secret,
+            "knowledge_not_configured",
+            format!("{error} ({secret})"),
         ),
         StrataDependencyError::MintFailed { .. } => ActionError::new(
             503,
@@ -368,5 +393,57 @@ mod tests {
         let key = (Uuid::from_u128(1), "capability".to_owned(), 1);
         cache_put(key.clone(), vec![Uuid::from_u128(2)]);
         assert_eq!(cache_get(&key), Some(vec![Uuid::from_u128(2)]));
+    }
+
+    /// RQ-07 — every unresolved dependency is `409 knowledge_not_ready` naming what is missing;
+    /// a mint that failed is an outage, not a missing configuration.
+    #[test]
+    fn an_unresolved_dependency_is_not_ready_and_names_what_is_missing() {
+        for (error, field, names) in [
+            (
+                StrataDependencyError::Unconfigured {
+                    service: "strata_rag",
+                    env: "CONVEYOR_EXTERNAL_STRATA_RAG_URL",
+                },
+                "strata_rag",
+                "CONVEYOR_EXTERNAL_STRATA_RAG_URL",
+            ),
+            (
+                StrataDependencyError::InvalidDestination {
+                    service: "strata_rag",
+                    origin: "tenant row".to_owned(),
+                    detail: "no host".to_owned(),
+                },
+                "strata_rag",
+                "tenant row",
+            ),
+            (
+                StrataDependencyError::TenantTokenMissing {
+                    service: "strata_rag",
+                    secret: RAG_TOKEN_SECRET.to_owned(),
+                    detail: "no licence".to_owned(),
+                },
+                RAG_TOKEN_SECRET,
+                RAG_TOKEN_SECRET,
+            ),
+        ] {
+            let refusal = dependency_error(error, "knowledge.query");
+            assert_eq!(refusal.status, 409);
+            assert_eq!(refusal.code, "knowledge_not_ready");
+            assert_eq!(refusal.errors.len(), 1);
+            assert_eq!(refusal.errors[0].code, "knowledge_not_configured");
+            assert_eq!(refusal.errors[0].field, field);
+            assert!(refusal.detail.contains(names), "{}", refusal.detail);
+        }
+        let outage = dependency_error(
+            StrataDependencyError::MintFailed {
+                service: "strata_rag",
+                app: "strata",
+                detail: "timeout".to_owned(),
+            },
+            "knowledge.query",
+        );
+        assert_eq!(outage.status, 503);
+        assert_eq!(outage.code, "strata_dependency_unavailable");
     }
 }
