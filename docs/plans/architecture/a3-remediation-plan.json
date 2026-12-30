@@ -2330,12 +2330,16 @@
     },
     {
      "project": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
-     "reason": "acceptance manifest declares no behavioural [[scenario]] rows; its plan scenario ids are markdown-only or test_audit audit rows",
+     "reason": "record rows only: ODP.1 to ODP.3 read the committed delivery record of the 2026-12-25 package (scripts/ci/tests/test_openplanner_demo_package.py) and run no product behaviour",
      "removed_scenario_ids": [
+      "ODP.1",
+      "ODP.2",
+      "ODP.3",
       "OPENPLANNER-V2-DEMO.1"
      ],
      "removed_source": "docs/plans/architecture/owner-decisions-2026-12-27.md",
      "removed_sources": [
+      "acceptance/programme/OPENPLANNER-V2-DEMO-PACKAGE-ASSE.toml",
       "docs/plans/architecture/owner-decisions-2026-12-27.md"
      ]
     },
