@@ -2237,7 +2237,19 @@ pub(crate) fn is_self_decision(
     record.requested_by == Some(decision.approver_id) && sole_holder != Some(true)
 }
 
+/// Whether the decision was taken under a delegation document instead of by its own approver.
+fn is_delegated(decision: &store::approval::ApprovalDecisionRecord) -> bool {
+    decision
+        .via
+        .as_ref()
+        .and_then(|via| via.get("delegation_ref"))
+        .is_some_and(|reference| !reference.is_null())
+}
+
 /// The gate's quorum, counted again at publication from the recorded decisions.
+///
+/// A delegated decision counts only when its document covers this gate and draft. A document
+/// has no way to state that today, so none counts.
 async fn require_counted_quorum_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
@@ -2267,6 +2279,14 @@ async fn require_counted_quorum_tx(
         return Err(refuse(
             "approval_quorum_missing",
             "the requester decided their own gate",
+        ));
+    }
+    let before = decisions.len();
+    decisions.retain(|decision| !is_delegated(decision));
+    if decisions.len() < required && before > decisions.len() {
+        return Err(refuse(
+            "delegation_not_covering",
+            "a decision was delegated, and its document does not state that it covers this gate",
         ));
     }
     if decisions.len() < required {

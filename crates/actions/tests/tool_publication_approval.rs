@@ -809,6 +809,67 @@ async fn the_quorum_is_reached_by_others_than_the_requester() {
     assert_eq!(published["outcome"], "published", "{published}");
 }
 
+// @verify=PUBAP.12
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_delegated_decision_needs_a_document_that_covers_the_gate() {
+    let fixture = Fixture::new().await;
+    let document: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, title, category, published_at)
+         VALUES ($1, 'Delegation', 'decision', now()) RETURNING id",
+    )
+    .bind(fixture.tenant_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("publish the delegation document");
+    let delegate = |approval_id: Uuid| {
+        fixture.invoke(
+            "approvals.decide",
+            support::REVIEWER,
+            json!({
+                "approval_id": approval_id,
+                "decision": "approve",
+                "delegation_ref": document
+            }),
+        )
+    };
+
+    let alone = fixture.ready(&widgets("delegated", "read")).await;
+    let alone_gate = fixture.request(&alone).await;
+    let (status, decided) = delegate(alone_gate).await;
+    assert_eq!(status, 200, "{decided}");
+
+    // One delegated decision and one by a person do not make two.
+    fixture.policy(ApproverKind::Human, 2).await;
+    let shared = fixture.ready(&widgets("delegated_half", "read")).await;
+    let shared_gate = fixture.request(&shared).await;
+    let (status, decided) = delegate(shared_gate).await;
+    assert_eq!(status, 200, "{decided}");
+    let (status, decided) = fixture
+        .invoke(
+            "approvals.decide",
+            support::REVIEWER_TWO,
+            json!({"approval_id": shared_gate, "decision": "approve"}),
+        )
+        .await;
+    assert_eq!(status, 200, "{decided}");
+
+    fixture.policy(ApproverKind::Human, 1).await;
+    for (draft_id, gate, key) in [
+        (&alone, alone_gate, "delegated"),
+        (&shared, shared_gate, "delegated_half"),
+    ] {
+        assert_eq!(fixture.gate(gate).await.0, "approved", "{key}");
+        let refused = fixture
+            .assert_refused(draft_id, gate, key, (403, "delegation_not_covering"))
+            .await;
+        assert!(
+            refused.to_string().contains("without approval_id"),
+            "the refusal names the way forward: {refused}"
+        );
+        fixture.publish_with_a_new_gate(draft_id).await;
+    }
+}
+
 /// A tenant's own MCP server; its tool set grows when `extended` is set.
 #[derive(Clone)]
 struct TenantMcp {
