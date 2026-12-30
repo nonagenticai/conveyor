@@ -1,17 +1,14 @@
 //! The router, the connector registry and the API configuration, compared with exact lists
 //! (SPEC_V2 §0.3, D83).
 //!
-//! The lists record what is built today; they approve nothing. A new route family, connector kind
-//! or host setting fails here until it is put on a list, which D83 asks a decision for, and so
-//! does a listed one that disappears. Whether the `telegram` channel stays is pending the owner's
-//! ruling ([`BUILT_CHANNELS`]), so "approved" in the bound test's name says too much for that
-//! entry; the name stays because the acceptance manifest cites it. Everything compared
-//! is built and inspected: the router [`conveyor_api::app`] returns for the test configuration,
-//! the connector registry, and the `HOST` and `ORIGIN` names [`conveyor_api::Config`] asks for
-//! under development auth (today it asks for no `ORIGIN` name). No request is sent. axum has no
-//! public route listing, so the paths come from the router's `Debug` output; the test then
-//! requires every OpenAPI path, every action route and `/mcp` in what it read, so a change of
-//! that format fails instead of passing on an empty list.
+//! A new route family, connector kind or host setting fails here until it is put on a list, and
+//! so does a listed one that disappears. A new user surface needs a decision first (D83).
+//! Everything compared is built and inspected: the router [`conveyor_api::app`] returns for the
+//! test configuration, the connector registry, and the `HOST` and `ORIGIN` names
+//! [`conveyor_api::Config`] asks for under development auth (today it asks for no `ORIGIN` name).
+//! No request is sent. axum has no public route listing, so the paths come from the router's
+//! `Debug` output; the test then requires every OpenAPI path, every action route and `/mcp` in
+//! what it read, so a change of that format fails instead of passing on an empty list.
 //!
 //! This does not show that no fourth surface exists. It does not see:
 //!
@@ -20,6 +17,7 @@
 //! - a path answered in the fallback or a layer (`/config.json`, `/walk/*`, `/design/*`), or a
 //!   route mounted only under another configuration;
 //! - a channel route outside the connector registry, when its family is listed;
+//! - what a listed channel may do: only the names of the kinds are compared, not their actions;
 //! - a file inside a directory the image copies;
 //! - another `apps/*` server, or the hostnames a deployment routes here;
 //! - a host setting read outside `Config`, or one named without `HOST` or `ORIGIN`;
@@ -80,14 +78,19 @@ const ROUTE_FAMILIES: [&str; 25] = [
 /// Connectors that carry one of the three surfaces.
 const SURFACE_CONNECTORS: [&str; 2] = ["web", "mcp"];
 
-/// The other connectors that are built today. Listing one here does not approve it.
+/// The channels approved beside the three surfaces.
 ///
-/// - `telegram`: the specification disagrees with itself. D83 (`SPEC_V2.md:2917`) names three
-///   user surfaces, without Telegram, and allows no fourth one without a decision.
-///   `SPEC_V2.md:1149`, `:2049` and `:2066` and D31 (`SPEC.md:97`) treat Telegram as an approval
-///   channel. Whether it stays is pending the owner's ruling.
-/// - `webhook`: D31 (`SPEC.md:97`), "Adding a JSON gateway is a `webhook` binding and no code".
-const BUILT_CHANNELS: [&str; 2] = ["telegram", "webhook"];
+/// - `telegram`: decided as a channel for approving work, by the owner decision
+///   `TELEGRAM-APPROVALS` of 2026-12-30
+///   (`docs/plans/architecture/owner-decisions-2026-12-30-telegram.md`), the exception in SPEC_V2
+///   D83. Its wider use is not decided: by default it may run the 22 actions of
+///   `CONNECTOR_DEFAULT_ACTIONS` (`crates/actions/src/channel/mod.rs`), among them
+///   `projects.create` and `projects.close`.
+/// - `webhook`: not part of that decision, which lists it as not decided. Only D31 in
+///   `docs/SPEC.md` names it: "Adding a JSON gateway is a `webhook` binding and no code".
+///
+/// This test does not check what a channel may do.
+const APPROVED_CHANNELS: [&str; 2] = ["telegram", "webhook"];
 
 /// Every difference between a list and what was found, in either direction. Copies count: a name
 /// found twice needs two entries.
@@ -134,7 +137,7 @@ fn route_family_problems(paths: &BTreeSet<String>) -> Vec<String> {
 fn connector_problems<'a>(specs: impl IntoIterator<Item = &'a ConnectorSpec>) -> Vec<String> {
     differences(
         "connector",
-        &[&SURFACE_CONNECTORS[..], &BUILT_CHANNELS[..]].concat(),
+        &[&SURFACE_CONNECTORS[..], &APPROVED_CHANNELS[..]].concat(),
         specs.into_iter().map(|spec| spec.kind.to_owned()),
     )
 }
