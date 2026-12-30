@@ -13,7 +13,9 @@
 #   merge SHA its pin records (commit == head_sha, exit 0, tests_passed covers every declared
 #   filter, `verify-project.py --ci-evidence-pin` exits 0 at that SHA); there is no single global
 #   merge SHA. A project whose manifest records the governed gap is unproven: it is reported by
-#   name as a gap, not counted as a pass.
+#   name as a gap, not counted as a pass. A declared scenario that a pin's description does not
+#   claim, or whose pin does not validate, is unproven too. Each gap prints a `GAP: T0CL.2` line;
+#   a recorded gap does not fail the scenario, a missing or invalid pin does.
 # @verify=T0CL.3 every tranche-0 manifest declares the G1 `project_baseline` check, at least one
 #   G2 behavioural check (`scope_coverage` / `scenario_runs` / `live_probe`) and a `[project]
 #   evidence_class`, so the evaluator's G1/G2 read a receipt or FAIL naming missing evidence and
@@ -64,6 +66,7 @@ import hashlib
 import importlib.util
 import json
 import pathlib
+import re
 import shlex
 import subprocess
 import sys
@@ -248,6 +251,36 @@ def scenario_t0cl1() -> None:
         )
 
 
+def claimed_scenarios(key: str, declared: list[str], description: str) -> set[str]:
+    """The declared scenario ids a CI-evidence pin check's description claims its filters prove.
+
+    A clause (`;`-separated) that says "not proven" claims nothing, and an id it names is never
+    claimed. `the <KEY> behavioural scenarios ran green` claims every declared id. Otherwise only
+    ids named in the text, alone or in an `X.1 to X.4` range, are claimed: a description that
+    names no scenario proves none.
+    """
+
+    def named(text: str) -> set[str]:
+        ids = {
+            item for item in declared
+            if re.search(rf"(?<![\w.-]){re.escape(item)}(?![\w-]|\.\d)", text)
+        }
+        for prefix, first, last in re.findall(r"([\w-]+)\.(\d+) to \1\.(\d+)", text):
+            ids |= {f"{prefix}.{n}" for n in range(int(first), int(last) + 1)} & set(declared)
+        return ids
+
+    claimed: set[str] = set()
+    denied: set[str] = set()
+    for clause in description.split(";"):
+        if "not proven" in clause:
+            denied |= named(clause)
+        elif f"the {key} behavioural scenarios ran green" in clause:
+            claimed |= set(declared)
+        else:
+            claimed |= named(clause)
+    return claimed - denied
+
+
 def scenario_t0cl2() -> None:
     """G7 CI-evidence pins (issue #4451 T0CL.2).
 
@@ -263,6 +296,8 @@ def scenario_t0cl2() -> None:
     keys = tranche_zero_keys()
     pinned: list[str] = []
     gaps: list[str] = []
+    claimed: dict[str, set[str]] = {}
+    declared: dict[str, list[str]] = {}
 
     def check_pin_file(key: str, check_id: str) -> dict | None:
         pin_path = REWORK / key / "ci-evidence.json"
@@ -289,6 +324,7 @@ def scenario_t0cl2() -> None:
         rows = [r for r in manifest.get("check") or [] if isinstance(r, dict)]
         rows_by_id = {str(r.get("id")): r for r in rows}
         check_id = f"{key}-ci-evidence-pin"
+        declared[key] = [str(r.get("id")) for r in manifest.get("scenario") or []]
         raw_manifest = (MANIFEST_DIR / f"{key}.toml").read_text(encoding="utf-8")
 
         if check_id in gate_checks or check_id in rows_by_id:
@@ -318,6 +354,7 @@ def scenario_t0cl2() -> None:
                     named_sha = tokens[index + 1]
                 elif token == "--filter" and index + 1 < len(tokens):
                     filters.append(tokens[index + 1])
+            claimed[key] = claimed_scenarios(key, declared[key], str(row.get("description") or ""))
             if named_key != key:
                 problems.append(f"{key}: {check_id} names --ci-evidence-pin {named_key!r}")
             if named_check != check_id:
@@ -401,6 +438,7 @@ def scenario_t0cl2() -> None:
                         problems.append(f"{key}: pin tests_passed does not record the filter {target!r} as passed")
                 if not filters:
                     continue
+                claimed.setdefault(key, set()).add(named_check or str(row.get("id") or ""))
                 argv = [
                     sys.executable, "-I", "scripts/verify-project.py",
                     "--ci-evidence-pin", key, "--check-id", named_check or str(row.get("id") or ""),
@@ -425,6 +463,23 @@ def scenario_t0cl2() -> None:
             "check, and no recorded G7 governed gap"
         )
 
+    unproven = 0
+    for key in keys:
+        if any(problem.startswith(f"{key}: ") for problem in problems):
+            missing, reason = declared[key], "its CI-evidence pin is absent or does not validate"
+        elif key in gaps:
+            missing, reason = declared[key], "recorded governed gap, no CI-evidence pin at all"
+        else:
+            missing = [item for item in declared[key] if item not in claimed.get(key, set())]
+            reason = "the pin validates but does not claim them"
+        if missing:
+            unproven += len(missing)
+            print(
+                f"GAP: T0CL.2 {key} UNPROVEN in CI: {len(missing)} of {len(declared[key])} "
+                f"scenarios ({', '.join(missing)}) — {reason}"
+            )
+    total = sum(len(ids) for ids in declared.values())
+    print(f"GAP: T0CL.2 total: {unproven} of {total} declared tranche-0 scenarios UNPROVEN in CI")
     for problem in problems:
         fail("T0CL.2", problem)
     if not problems:
@@ -432,7 +487,8 @@ def scenario_t0cl2() -> None:
             "T0CL.2",
             f"{len(pinned)} tranche-0 projects carry a valid gate-evidence/v1 CI-evidence pin "
             "whose merge SHA and filters verify-project --ci-evidence-pin accepts; recorded "
-            f"governed gaps (no behavioural CI filter): {', '.join(gaps) or 'none'}",
+            f"governed gaps (no behavioural CI filter): {', '.join(gaps) or 'none'}; this is not "
+            f"a pass for the {unproven} scenarios reported as GAP above",
         )
 
 
