@@ -678,7 +678,7 @@ mod tests {
             assert_eq!(spec.effect, Effect::Destructive, "{name}");
         }
         let held = registry.get("lead.held_decide").expect("registered");
-        assert!(held.proposal_required, "lead.held_decide");
+        assert!(held.agent.proposal_required, "lead.held_decide");
     }
 
     #[test]

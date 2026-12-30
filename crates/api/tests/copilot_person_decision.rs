@@ -97,14 +97,20 @@ impl World {
         );
     }
 
-    async fn count(&self, table: &str) -> i64 {
-        sqlx::query_scalar(&format!(
-            "SELECT count(*) FROM {table} WHERE tenant_id = $1"
-        ))
-        .bind(self.tenant)
-        .fetch_one(&self.pg.super_pool)
-        .await
-        .expect("count the rows")
+    async fn approvals(&self) -> i64 {
+        sqlx::query_scalar("SELECT count(*) FROM approval WHERE tenant_id = $1")
+            .bind(self.tenant)
+            .fetch_one(&self.pg.super_pool)
+            .await
+            .expect("count the approvals")
+    }
+
+    async fn policies(&self) -> i64 {
+        sqlx::query_scalar("SELECT count(*) FROM approval_policy WHERE tenant_id = $1")
+            .bind(self.tenant)
+            .fetch_one(&self.pg.super_pool)
+            .await
+            .expect("count the approval policies")
     }
 
     async fn project(&self, ceiling: Option<&str>) -> Uuid {
@@ -175,7 +181,7 @@ async fn the_copilot_does_not_decide_an_approval() {
     w.assert_undecided(approval).await;
 
     // A change of rights is the person's own too.
-    let policies = w.count("approval_policy").await;
+    let policies = w.policies().await;
     w.model.tool_call(
         "approval_policies_set",
         json!({"action": "ops.k8s_restart", "approval": "required", "self_approval": "forbidden"}),
@@ -184,7 +190,7 @@ async fn the_copilot_does_not_decide_an_approval() {
         .text("You can change this policy in the web interface.");
     let (status, body) = copilot::turn(&w.running, TOKEN, conversation, "change it").await;
     assert_refused_turn(status, &body, "approval_policies.set");
-    assert_eq!(w.count("approval_policy").await, policies);
+    assert_eq!(w.policies().await, policies);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -194,7 +200,7 @@ async fn a_decision_never_becomes_a_proposal() {
     for ceiling in ["assist", "approval"] {
         let project = w.project(Some(ceiling)).await;
         let conversation = w.conversation_on("project", project).await;
-        let approvals = w.count("approval").await;
+        let approvals = w.approvals().await;
         w.model.tool_call(
             "approvals_decide",
             json!({"approval_id": approval, "decision": "approve"}),
@@ -209,7 +215,7 @@ async fn a_decision_never_becomes_a_proposal() {
         );
         assert!(body["proposal_id"].is_null(), "{ceiling}: {body}");
         assert_eq!(
-            w.count("approval").await,
+            w.approvals().await,
             approvals,
             "{ceiling}: no proposal is stored"
         );
@@ -322,7 +328,7 @@ async fn a_closure_is_not_decided_over_mcp() {
         closures.push(approval);
 
         // A waiver of the gate is the same decision.
-        let approvals = w.count("approval").await;
+        let approvals = w.approvals().await;
         let result = mcp
             .call(
                 "review_waive",
@@ -331,7 +337,7 @@ async fn a_closure_is_not_decided_over_mcp() {
             )
             .await;
         assert_mcp_refused(&result);
-        assert_eq!(w.count("approval").await, approvals);
+        assert_eq!(w.approvals().await, approvals);
     }
 
     // The publication of a decision document is decided in the same places.
