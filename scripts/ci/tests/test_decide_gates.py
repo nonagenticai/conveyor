@@ -1277,6 +1277,23 @@ class DecideGatesTests(unittest.TestCase):
         self.assertIs(manifest["acts_tree"]["committed"], False)
         self.assertEqual(manifest["acts_tree"]["files"], 2366)
 
+    def test_kata_texts_say_who_decided_and_what_was_outside_the_delegation(self) -> None:
+        """@verify=KRDUR.4 — README and SUMMARY each carry both statements."""
+        for name, needles in {
+            "README.md": (
+                "An AI agent made the 338 gate decisions of 2026-12-29",
+                "The run went past its written delegation.** It also closed T11 and T12",
+            ),
+            "SUMMARY.md": (
+                "Of the 343 recorded as `human`, the AI agent made 338 in this closure",
+                "it also reviewed T11 and T12. The delegation covers neither review.",
+            ),
+        }.items():
+            text = " ".join((EVID / name).read_text(encoding="utf-8").split())
+            for needle in needles:
+                with self.subTest(file=name, statement=needle):
+                    self.assertIn(needle, text)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
