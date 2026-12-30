@@ -27,6 +27,7 @@ this prose.
 |---|---|---|
 | **D11** | M5V exists. The video-editing studio is in the content programme's first delivery, and this document is its architecture design. | The studio is a first-class product surface, not a blueprint phase or a side tool. |
 | **D2 (amended for M5V)** | D2's "no Studio surface" rule stands for generic content production: no orchestrator service, no second scheduler, no second project store. It is **amended only for M5V**: one video-editing studio is a sanctioned surface, because editing is the delivery's product, not an orchestration UI. | The studio reads and writes the existing card, document, revision, job, message and service-endpoint records. It adds no service, scheduler or database. The amendment is recorded here and in the project brief; it is not a silent widening. |
+| **`M5V-VIDEO`** (2026-12-30) | The owner ruled that M5V makes videos. SPEC_V2 D84 is superseded for M5V only. | Edit, mix, caption, render and export are in scope and run on the ffmpeg executor. A generated clip is refused as `unconfigured` when the tenant has no `video_gen` registration or no sealed credential for it, and no stand-in clip is stored. No provider is designated yet for the tenant's `video_gen` service (D10, D11). |
 | **One record per fact** | A fact is stored once, in the record that owns it. | Project identity is a card. The timeline, media and render outputs are documents. Edits are document revisions. Comments are messages. Runs are jobs. There is no parallel timeline table, media catalogue or render database. |
 | **No second scheduler/project store/render service** | Work runs on the existing job ledger and media executor. | `studio.render_start` enqueues executor jobs through the existing job store; `apps/media` is the only renderer. No external NLE service, no per-project render queue, no cron. |
 | **The abandoned w2v estate is reference only** | It is never edited, run or imported. | Its capability list informs the requirements and the acceptance gap; its code and data are not a dependency. |
@@ -908,9 +909,11 @@ the design, schema and unit tests do not.
 
 ### 12.3 Open decisions
 
+Number 1 is no longer listed: the tenant's registered provider is settled by D10 and D11. No provider is
+designated yet for the tenant's `video_gen` service (D10, D11); the live leg is blocked until one is.
+
 | # | Decision | Owner | Default until decided |
 |---|---|---|---|
-| 1 | Which external video-generation provider is designated for the live leg? | Owner | Tenant-registered provider; the live leg is blocked until designated. No local video generation is claimed. |
 | 2 | What preview tolerance is accepted (frame and colour)? | Owner/Board | ±1 frame and ΔE00 ≤ 3.0; the final render is authoritative. |
 | 3 | Is 30-second polling presence sufficient for v1? | Owner | Yes; polling over the existing API, no new realtime service. |
 | 4 | What per-tenant media storage and render quota applies? | Owner/platform | Measured limit, typed refusal at the cap, segment retention after N days. |

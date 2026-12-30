@@ -260,7 +260,7 @@
     }
   ],
   "non_goals": [
-    "D84's deferral of video and render production is superseded for the M5V video-editing studio (D10, D11); M5V is a registered project and the production vehicle for video deliverables.",
+    "Video and render production outside M5V stays deferred (D84); whether that covers M5T's `media.generate_video` is undecided. The owner superseded D84 for the M5V video-editing studio only (M5V-VIDEO, 2026-12-30): M5V makes videos, as merqi D11 set out. No provider is designated yet for the tenant's `video_gen` service (D10, D11).",
     "The agent platform is not absorbed — a separate product and MCP consumer (D81, D59).",
     "Customer care remains the agent platform's product (D48).",
     "Tenant provisioning stays with the estate's provisioning automation."
