@@ -28,7 +28,6 @@ verdict() { # id description exit-code
 REVIEW="docs/plans/architecture/data-architecture-review.md"
 ROADMAP="docs/plans/architecture/data-maturity-roadmap.md"
 DIAGRAMS="docs/design/architecture/diagrams"
-DESIGN_PACK="scripts/ci/design-pack.sh"
 EVIDENCE="docs/evidence/2026-12-15-data-maturity-issues.md"
 
 # ── P1 — the full-scope data architecture review ───────────────────────────────────────────
@@ -346,14 +345,10 @@ for key in ["data-full-scope", "data-lineage-chain", "data-master-metadata", "da
         if not (d / f"{key}{suffix}").is_file():
             print(f"data-architecture diagram {key}{suffix} is absent")
             sys.exit(1)
-dp = pathlib.Path("scripts/ci/design-pack.sh").read_text()
-if "scripts/ci/tests/data_architecture_review.sh" not in dp:
-    print("design-pack.sh does not list the data-architecture harness")
-    sys.exit(1)
 PY
 }
 if runs DATA-DIA.2; then
-if check_dia2 >/tmp/da-dia2-$$.log 2>&1; then verdict DATA-DIA.2 "the diagram sources and design-pack list register the four diagrams and the harness" 0; else cat /tmp/da-dia2-$$.log; verdict DATA-DIA.2 "the diagram sources and design-pack list register the four diagrams and the harness" 1; fi
+if check_dia2 >/tmp/da-dia2-$$.log 2>&1; then verdict DATA-DIA.2 "the diagram sources carry the four diagrams" 0; else cat /tmp/da-dia2-$$.log; verdict DATA-DIA.2 "the diagram sources carry the four diagrams" 1; fi
 fi
 rm -f /tmp/da-dia2-$$.log
 

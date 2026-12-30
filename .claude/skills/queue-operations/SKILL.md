@@ -8,7 +8,7 @@ description: Diagnose a conveyor PR that will not enter or leave the merge queue
 One command, then the measured rules. `gh` hides failures below: a required context that never
 reported, and — when a ruleset declares a `code_scanning` rule — an analysis missing on the head.
 Live on 2026-12-27 ruleset **27178695** carries only the `merge_queue` rule, so the required
-contexts come from classic branch protection on `main` (nine contexts); `pr_state.py` reads
+contexts come from classic branch protection on `main` (eight contexts); `pr_state.py` reads
 classic protection and the ruleset together and prints any `code_scanning` rule when present.
 
 ## The reporter
@@ -30,7 +30,7 @@ It is read-only (GET calls only) and fetches classic protection plus the ruleset
 hard-code the required set. Live `gh api repos/nonagenticai/conveyor/rulesets/27178695`
 (live-verified 2026-12-27) has **only** the `merge_queue` rule (`SQUASH`, `HEADGREEN`,
 `max_entries_to_build: 1`, `min_entries_to_merge: 3`, `min_entries_to_merge_wait_minutes: 10`,
-`max_entries_to_merge: 5`, `check_response_timeout_minutes: 300`); the nine required contexts
+`max_entries_to_merge: 5`, `check_response_timeout_minutes: 300`); the eight required contexts
 come from classic protection on `main`. The ruleset was moved to **HEADGREEN** with
 `max_entries_to_build: 1` (one validation per group head) on 2026-12-27 (owner decision
 ADR-0043-5); ALLGREEN with `max_entries_to_build: 3` is the recorded rollback. It prints state,
@@ -75,8 +75,8 @@ Event shapes: `checks` runs on `pull_request`, `merge_group` and `push: main`; `
 on `pull_request` and `merge_group`; `checks-merge` is the `merge_group`-only aggregate and never
 appears on a PR head. Read the queue entry for `merge_group`-only verdicts, not the PR head.
 `checks-doc` holds workspace doctests outside the shards and is required by `checks-merge` and
-`checks`; `design-pack` is the required aggregator over the parallel `design-data (1..3)` and
-jobs. A docs-only `merge_group` entry reports the required contexts without
+`checks`; the PR-path design-pack data jobs (`design-precheck`, `design-data`, `design-pack`)
+were removed in conveyor#4578. A docs-only `merge_group` entry reports the required contexts without
 shards only through the skipped `shard-plan (docs-only)` marker; `checks-merge` and `checks`
 accept that marker only for a real docs-only queued diff. The folded `web-gate` and `walk-gate`
 jobs own their classification and suite, and non-required workflows (`board.yml`, `delivery.yml`,

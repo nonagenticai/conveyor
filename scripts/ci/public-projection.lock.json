@@ -103,6 +103,7 @@
       "approver_name",
       "decided_by_kind",
       "decision",
+      "display_name AS approver_name",
       "via"
     ],
     "approvals": [
@@ -161,6 +162,8 @@
     "architecture_iterations": [
       "artifact_type_key",
       "focus",
+      "key AS artifact_type_key",
+      "key AS project_key",
       "kind",
       "project_key",
       "title"
@@ -183,6 +186,7 @@
       "title"
     ],
     "architecture_reviews": [
+      "display_name AS reviewed_by_name",
       "evidence",
       "findings",
       "level",
@@ -199,6 +203,7 @@
     ],
     "architecture_waivers": [
       "cost_impact",
+      "display_name AS owner_name",
       "owner_name",
       "reason",
       "risk_impact"
@@ -225,7 +230,9 @@
     ],
     "benefit_dependencies": [
       "benefit_key",
-      "depends_on_key"
+      "depends_on_key",
+      "reference AS benefit_key",
+      "reference AS depends_on_key"
     ],
     "benefit_links": [
       "capability_ref",
@@ -261,6 +268,8 @@
     ],
     "benefit_transitions": [
       "actual_value",
+      "actual_value AS baseline_value",
+      "actual_value AS post_value",
       "baseline_value",
       "evidence",
       "post_value",
@@ -271,6 +280,7 @@
       "decided_by_kind",
       "decision",
       "decisions",
+      "display_name AS approver_name",
       "gate",
       "kind",
       "meta",
@@ -281,8 +291,10 @@
       "name"
     ],
     "business_capabilities": [
+      "code AS key",
       "description",
       "key",
+      "label AS name",
       "meta",
       "name"
     ],
@@ -332,7 +344,8 @@
       "sort"
     ],
     "comments": [
-      "author_name"
+      "author_name",
+      "display_name AS author_name"
     ],
     "compliance_assessments": [
       "criteria",
@@ -391,6 +404,7 @@
       "gate_set",
       "gates",
       "issue_ref",
+      "key AS project_key",
       "lane",
       "live_check",
       "merge_sha",
@@ -438,12 +452,15 @@
       "rejected"
     ],
     "incidents": [
+      "key AS runbook_key",
       "name",
       "postmortem_title",
       "runbook_key",
       "runbook_title",
       "service",
-      "severity"
+      "severity",
+      "title AS postmortem_title",
+      "title AS runbook_title"
     ],
     "inference::usage_rows_for_bucket_tx": [
       "bucket",
@@ -452,9 +469,12 @@
       "hits",
       "misses",
       "non_token_units",
+      "param_bucket AS bucket",
+      "param_tool_bucket AS bucket",
       "price_unit",
       "row_cost",
       "unit",
+      "unit AS price_unit",
       "units",
       "unknown",
       "writes"
@@ -503,7 +523,8 @@
     ],
     "organisation::job_placements_tx": [
       "archetype",
-      "department_name"
+      "department_name",
+      "name AS department_name"
     ],
     "organisation::jobs_list_tx": [
       "definition",
@@ -542,8 +563,10 @@
       "roam"
     ],
     "plan_bindings": [
+      "key AS plan_key",
       "plan_key",
-      "profile_key"
+      "profile_key",
+      "reference AS profile_key"
     ],
     "procedures": [
       "acceptance_criteria",
@@ -579,6 +602,8 @@
     "programme_baselines": [
       "approved_by",
       "approved_by_name",
+      "display_name AS approved_by_name",
+      "display_name AS taken_by_name",
       "kind",
       "snapshot",
       "taken_by",
@@ -591,6 +616,8 @@
     "project_baselines": [
       "approved_by",
       "approved_by_name",
+      "display_name AS approved_by_name",
+      "display_name AS taken_by_name",
       "kind",
       "snapshot",
       "taken_by",
@@ -636,7 +663,9 @@
       "with_source_commit"
     ],
     "public_rows::scope_tx": [
+      "code AS type_code",
       "in_programme",
+      "key AS project_key",
       "project_key",
       "project_status",
       "type_code"
@@ -715,6 +744,7 @@
     ],
     "tranche_reviews": [
       "decision",
+      "display_name AS reviewer_name",
       "evidence",
       "reviewed_by",
       "reviewer_name"
@@ -738,9 +768,11 @@
     ],
     "wbs_dependencies": [
       "from",
+      "from_node AS from",
       "kind",
       "meta",
-      "to"
+      "to",
+      "to_node AS to"
     ],
     "wbs_nodes": [
       "acceptance",

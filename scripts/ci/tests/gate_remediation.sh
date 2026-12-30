@@ -161,14 +161,14 @@ if wants remediation.topology; then
   topo_ok=1
   for needle in \
     '`no-private-refs`' '`image`' '`secret-scan`' '`service-image`' '`walk-gate`' \
-    '`web-gate`' '`design-pack`' '`checks-fast`' '`checks`' \
+    '`web-gate`' '`checks-fast`' '`checks`' \
     'DESIGNED_SKIP' '`image` and `service-image` are designed skips' \
-    'queue-effective set on the ci run is five' \
+    'queue-effective set on the ci run is four' \
     'Image builds still gate on `pull_request` refs' 'push-to-`main`'; do
     has "$(cat "$skill")" "$needle" || topo_ok=0
   done
   if [ "$topo_ok" -eq 1 ]; then
-    ok "remediation.topology SKILL.md names the nine required, two designed skips, five queue-effective and image gating"
+    ok "remediation.topology SKILL.md names the eight required, two designed skips, four queue-effective and image gating"
   else
     bad "remediation.topology SKILL.md is missing a required topology statement"
   fi

@@ -3,7 +3,7 @@
 #
 # @verify=PUBPROJ.5 the committed projection passes, and a source that publishes a new free-text
 #                   column, identifier, JSON key or whole table row is refused by name, also when
-#                   it is in a function of another module
+#                   it is in a function of another module or takes over a reviewed name
 # @verify=PUBPROJ.6 a stored pack is refused when it has no rule stamp, when any row that names
 #                   withheld work carries text, or when it cannot be read; a filtered pack passes
 # @verify=PUBPROJ.7 every publish path is run with stub commands: when the check fails nothing is
@@ -59,6 +59,15 @@ PY
 refuses "a new card column" \
   'c.list_changed_at, c.created_by,' 'c.list_changed_at, c.created_by, c.description,' \
   '`cards`: column `description` is not reviewed'
+refuses "a column under a reviewed name" \
+  'c.list_changed_at, c.created_by,' 'c.list_changed_at, c.created_by, c.description AS name,' \
+  '`cards`: column `description AS name` is not reviewed'
+refuses "a column under a structural name" \
+  'c.list_changed_at, c.created_by,' 'c.list_changed_at, c.created_by, c.description::text AS status,' \
+  '`cards`: column `description AS status` is not reviewed'
+refuses "a column under a reviewed JSON key" \
+  "'axis_b', e.axis_b, 'value', e.value," "'axis_b', e.axis_b, 'value', e.notes," \
+  '`architecture_artifacts`: column `notes AS value` is not reviewed'
 refuses "a new meta key" \
   "c.meta ->> 'plan' AS plan," "c.meta ->> 'plan' AS plan, c.meta ->> 'email' AS email," \
   '`cards`: column `email` is not reviewed'
@@ -340,7 +349,7 @@ def published(name, steps, check_rc, goal):
     (here / "record").mkdir()
     for file in ("standards.json", "standards.js"):
         (here / "record" / file).write_text('{"generated_at": "now"}')
-    stubs = [here / "bin" / one for one in ("git", "python3", "bash", "rsync", "conveyor")]
+    stubs = [here / "bin" / one for one in ("git", "python3", "bash", "node", "rsync", "conveyor")]
     for path in [*stubs, here / "docs/design/scripts/publish-standards.sh"]:
         path.write_text(STUB)
         path.chmod(0o755)
@@ -358,17 +367,17 @@ def published(name, steps, check_rc, goal):
 
 
 def paths(edit):
-    publish = edit((root / ".github/workflows/design-pack-publish.yml").read_text())
+    publish = edit((root / ".github/workflows/publish-pack.yml").read_text())
     record = edit((root / ".github/workflows/publish-record.yml").read_text())
     data = edit((root / "docs/design/scripts/publish-data.sh").read_text())
     strict = "set -euo pipefail\n"
     assert strict in data[: data.index("data_only")], "publish-data.sh is not strict"
     bundle = between(data, '"$conveyor" snapshot --manifest-only', "# The bundle's own gate")
     install = between(data, '"$conveyor" snapshot --manifest-only', "rsync -a --delete --exclude")
-    for name, text in (("design-pack-publish.yml", publish), ("publish-record.yml", record)):
+    for name, text in (("publish-pack.yml", publish), ("publish-record.yml", record)):
         assert not re.search(r"continue-on-error|always\(\)|cancelled\(\)|failure\(\)", text), name
     return {
-        "design-pack-publish.yml": (workflow_steps(publish), "git push"),
+        "publish-pack.yml": (workflow_steps(publish), "git push"),
         "publish-record.yml": (workflow_steps(record), "git push"),
         "publish-data.sh --data-only": ([strict + bundle, "git bundle"], "git bundle"),
         "publish-data.sh": ([strict + install], "rsync"),
