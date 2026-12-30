@@ -23,6 +23,14 @@ Provider: `apps/server` (R-A01), `crates/actions` (R-A05). Source:
 | `toolkits.list`, `_publish`, `_import_openapi`, `_register_mcp`, `_discover_mcp` | toolkit versions |
 | `tool_bindings.create`, `_update`, `_retire`, `_list` | the job's pinned binding |
 | `tool_calls.list` | the call ledger |
+| `tools.progress` | the ordered progress frames of a run's long calls |
+| `tools.caller_matrix`, `tools.absence_probe`, `tools.drop_register`, `tools.drop_sign` | retirement: who still calls a tool, the proof that nobody does, and the signed drop |
+
+| Effect | Actions |
+|---|---|
+| `read` | `tool_bindings.list`, `tool_calls.list`, `toolkits.list`, `tools.caller_matrix`, `tools.contract_check`, `tools.drop_register`, `tools.get`, `tools.list`, `tools.probe`, `tools.progress`, `tools.usage` |
+| `write` | `tool_bindings.create`, `tool_bindings.retire`, `tool_bindings.update`, `toolkits.discover_mcp`, `toolkits.import_openapi`, `toolkits.publish`, `toolkits.register_mcp`, `tools.absence_probe`, `tools.drop_sign`, `tools.publish`, `tools.retire` |
+| the bound tool's own | `tools.call`, `tools.dispatch`, `tools.resume` |
 
 ## User story
 

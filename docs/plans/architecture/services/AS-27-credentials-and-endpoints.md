@@ -23,6 +23,12 @@ Provider: `apps/server` (R-A01), `crates/actions` (R-A05). Source:
 | `service_endpoint.set`, `service_endpoint.get`, `service_endpoint.list`, `service_endpoint.delete` | the tenant's canonical service endpoint registration: destination, provider, format, model and sealed token |
 | `service_endpoint.test` | probe one service's destination through its format adapter and token header |
 
+| Effect | Actions |
+|---|---|
+| `read` | `secrets.get`, `secrets.list`, `service_endpoint.get`, `service_endpoint.list`, `service_endpoint.test` |
+| `write` | `secrets.create`, `service_endpoint.delete`, `service_endpoint.set` |
+| `destructive` | `secrets.delete`, `secrets.rotate` |
+
 ## User story
 
 As a **tenant admin**, I want **secrets kept write-only and each canonical service endpoint
