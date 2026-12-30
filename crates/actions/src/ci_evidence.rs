@@ -47,6 +47,8 @@ const TIMEOUT_MS: u32 = 120_000;
 /// The time one attempt may spend on GitHub; below [`TIMEOUT_MS`], so a slow GitHub is reported as
 /// an outage here and stays bounded.
 const READ_BUDGET: Duration = Duration::from_secs(90);
+/// How far the default branch may be ahead of a commit when its result is recorded.
+const MAX_BEHIND: u64 = 20;
 
 /// Whether a test of this evidence class proves a scenario.
 ///
@@ -138,6 +140,8 @@ pub struct AttestationSource {
     pub run_attempt: u64,
     /// The branch GitHub ran it on. A merge-queue branch names its pull request.
     pub branch: String,
+    /// When GitHub made the run; running it again does not move it.
+    pub created_at: DateTime<Utc>,
 }
 
 /// `ci.scenario_attestation` output: the stored proof, and everything the close gate judges.
@@ -174,6 +178,8 @@ pub struct ScenarioAttestationOut {
     pub ci_run_id: u64,
     /// The producer run's attempt.
     pub ci_run_attempt: u64,
+    /// When GitHub made the producer's run.
+    pub ci_run_created_at: DateTime<Utc>,
     /// The artifact that holds the record.
     pub artifact_id: u64,
     /// The artifact's `sha256:` digest, equal to that of the bytes read.
@@ -322,6 +328,7 @@ struct Subject {
     run_id: Uuid,
     card_id: Uuid,
     spec_version: i64,
+    spec_written_at: DateTime<Utc>,
     scenario: conveyor_domain::work_package_spec::Scenario,
     work_package_id: Uuid,
     repository: store::repository::RepositoryRecord,
@@ -428,6 +435,7 @@ async fn subject_tx(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<Subject
         run_id,
         card_id,
         spec_version,
+        spec_written_at,
         scenario,
         work_package_id: *work_package_id,
         repository,
@@ -571,20 +579,37 @@ async fn read_ci(
         )
         .into());
     }
-    let on_default_branch = github.commit_sha(repo, commit).await? == commit
-        && matches!(
-            github.compare(repo, commit, default_branch).await?.as_str(),
-            "ahead" | "identical"
-        );
-    if !on_default_branch {
+    let resolved = github.commit_sha(repo, commit).await? == commit;
+    let ahead = github
+        .read(
+            repo,
+            &format!("/compare/{commit}...{default_branch}"),
+            "compare",
+        )
+        .await?;
+    if !resolved || !matches!(text(&ahead, "/status"), "ahead" | "identical") {
         return Err(refused(
             "ci_evidence_commit_not_on_default_branch",
             format!("commit {commit} is not on {default_branch}"),
         )
         .into());
     }
+    // A missing distance is not a distance of zero.
+    let behind = ahead.pointer("/ahead_by").and_then(Value::as_u64);
+    if behind.is_none_or(|behind| behind > MAX_BEHIND) {
+        let measured = behind.map_or("an unknown number of".to_owned(), |n| n.to_string());
+        return Err(refused(
+            "ci_evidence_commit_too_old",
+            format!(
+                "commit {commit} is {measured} commits behind {default_branch}, and at most \
+                 {MAX_BEHIND} is accepted: record the result of a newer commit"
+            ),
+        )
+        .into());
+    }
 
     let producer = producer_run(github, repo, repo_id, default_branch, commit).await?;
+    made_after_spec(&producer, subject.spec_written_at)?;
     let (artifact_id, artifact_digest, bytes) = download(github, repo, &producer, commit).await?;
     let record = parse(&bytes)?;
     if record.schema != record::SCHEMA
@@ -630,6 +655,7 @@ async fn read_ci(
             )
             .into());
         }
+        made_after_spec(&now, subject.spec_written_at)?;
         sources.push(now);
     }
     if !sources
@@ -659,6 +685,7 @@ async fn read_ci(
         workflow: producer.workflow,
         ci_run_id: producer.run_id,
         ci_run_attempt: producer.run_attempt,
+        ci_run_created_at: producer.created_at,
         artifact_id,
         artifact_digest,
         evidence_class: row.evidence_class,
@@ -670,6 +697,27 @@ async fn read_ci(
         review,
         sources,
     })
+}
+
+/// A run made before the card's spec cannot show what that spec asks for.
+fn made_after_spec(
+    run: &AttestationSource,
+    spec_written_at: DateTime<Utc>,
+) -> Result<(), ActionError> {
+    if run.created_at > spec_written_at {
+        return Ok(());
+    }
+    Err(refused(
+        "ci_evidence_run_older_than_spec",
+        format!(
+            "run {} of {} was made at {}, before the card's spec was written at {}: record the \
+             result of a newer commit",
+            run.run_id,
+            run.workflow,
+            run.created_at.to_rfc3339(),
+            spec_written_at.to_rfc3339()
+        ),
+    ))
 }
 
 /// The one row that proves the subject's scenario, with its test and review entry.
@@ -771,7 +819,8 @@ impl ExpectedRun<'_> {
             && number(run, "/repository/id") == self.repo_id
             && number(run, "/head_repository/id") == self.repo_id
             && branch(text(run, "/head_branch"));
-        if !own || run_id == 0 || run_attempt == 0 {
+        let created_at = text(run, "/created_at").parse::<DateTime<Utc>>().ok();
+        let (Some(created_at), true) = (created_at, own && run_id > 0 && run_attempt > 0) else {
             return Err(refused(
                 "ci_evidence_run_refused",
                 format!(
@@ -779,7 +828,7 @@ impl ExpectedRun<'_> {
                     self.event, self.workflow, self.commit
                 ),
             ));
-        }
+        };
         let (status, conclusion) = (text(run, "/status"), text(run, "/conclusion"));
         if status != "completed" || conclusion != "success" {
             return Err(refused(
@@ -792,6 +841,7 @@ impl ExpectedRun<'_> {
             run_id,
             run_attempt,
             branch: text(run, "/head_branch").to_owned(),
+            created_at,
         })
     }
 }
@@ -1032,6 +1082,51 @@ pub(crate) enum Verdict {
     Elsewhere,
     /// The output is not the one the step wrote.
     Altered,
+}
+
+/// Show the approver which commit a cited CI result is for, and when it was tested.
+///
+/// The default branch can move on after a result was recorded, and the result stays valid, so
+/// whoever accepts the work must see its age.
+pub(crate) async fn describe_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    evidence: &mut [Value],
+) -> Result<(), sqlx::Error> {
+    for item in evidence {
+        let Some(key) = store::work_package_spec::evidence_scenario(item).map(str::to_owned) else {
+            continue;
+        };
+        let (run_id, step_id, _) = store::work_package_spec::evidence_verification(item);
+        let outputs: Vec<Value> = sqlx::query_scalar(
+            "SELECT output FROM run_step
+              WHERE tenant_id = $1 AND action = $2 AND status = 'succeeded'
+                AND $3 = ANY(scenario_keys) AND (id = $4 OR run_id = $5)
+                AND output IS NOT NULL
+              ORDER BY position",
+        )
+        .bind(tenant.as_uuid())
+        .bind(SCENARIO_ATTESTATION)
+        .bind(key)
+        .bind(step_id)
+        .bind(run_id)
+        .fetch_all(&mut *conn)
+        .await?;
+        let results: Vec<Value> = outputs
+            .iter()
+            .map(|output| {
+                serde_json::json!({
+                    "commit": output["commit"],
+                    "ci_run_id": output["ci_run_id"],
+                    "ci_run_created_at": output["ci_run_created_at"],
+                })
+            })
+            .collect();
+        if let (false, Some(item)) = (results.is_empty(), item.as_object_mut()) {
+            item.insert("ci_results".to_owned(), Value::Array(results));
+        }
+    }
+    Ok(())
 }
 
 /// Judge a stored output. Reads conveyor's own rows only.
