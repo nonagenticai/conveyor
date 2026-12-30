@@ -135,7 +135,7 @@ tool meets the same rule as one opened with `gh`.
 | `tranche/<n>-<slug>` | it carries `Rolls-up: tranche <n>` and the tranche is complete | `rollup_marker_missing`, `tranche_incomplete` |
 | `issue/<n>-<slug>` | until that moment; after it, only as an urgent fix | `tranche_route_only` |
 | `fix/<slug>` | it comes from the fork of a person who cannot write to this repository, or it is an urgent fix | `fix_branch_reserved` |
-| `automation/`, `dependabot/` | the bot that owns the prefix opened it | `automation_head_forbidden` |
+| `automation/`, `dependabot/` | the bot that owns the prefix opened it. The route admits a registry refresh, but it changes only documentation, so `pr_contract.py` still refuses it (#4575) | `automation_head_forbidden`, `docs_only_pr` |
 
 - **The time of the check counts, not the age of the work.** The start is `ROUTE_SINCE` in
   `scripts/ci/pr_facts.py`. A branch, an issue or a PR from before it gets no exception. Work that has

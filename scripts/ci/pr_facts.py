@@ -55,6 +55,13 @@ pullRequest(number:$pr){closingIssuesReferences(first:100){totalCount
 nodes{number repository{nameWithOwner}}}}}}"""
 
 
+# Every read of one process together, retries included. The merge queue reads inside the `checks` job,
+# which stops after 5 minutes; a job that is cut off names no reason.
+BUDGET = 120
+READ_TIMEOUT = 20
+STARTED = time.monotonic()
+
+
 class Unreadable(Exception):
     """A fact GitHub did not give, or gave in part."""
 
@@ -65,8 +72,12 @@ def gh(what: str, *args: str) -> str:
     for attempt in range(3):
         if attempt:
             time.sleep(2)
+        left = STARTED + BUDGET - time.monotonic()
+        if left <= 0:
+            raise Unreadable(f"{what}: GitHub took more than {BUDGET} seconds in all; {error[-200:]}")
         try:
-            done = subprocess.run(["gh", "api", *args], capture_output=True, text=True, timeout=60)
+            done = subprocess.run(["gh", "api", *args], capture_output=True, text=True,
+                                  timeout=min(READ_TIMEOUT, left))
         except (OSError, subprocess.SubprocessError) as problem:
             error = str(problem)
             continue
@@ -159,6 +170,8 @@ def collect(repo: str, number: int) -> dict:
                                              ".[] | {sha, commit: {message: .commit.message}} | tojson"), commits_total)
 
     named = body_keywords(pull.get("body") or "", repo) + github_closing(repo, number)
+    # A squash merge can take the title as the subject of its commit, where a keyword closes too.
+    named += closing_keywords(pull.get("title") or "", repo)
     for row in commits:
         named += closing_keywords(row["commit"]["message"], repo)
     issues, elsewhere = [], []
