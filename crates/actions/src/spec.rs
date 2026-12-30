@@ -722,21 +722,26 @@ const SEGMENTS_PER_UNIT: usize = 4;
 
 /// The sizes a `pattern` is compiled at, smallest first, and the work of each attempt. The last
 /// is the default limit of `regex`, so every pattern that compiles by default compiles here.
-const PATTERN_SIZES: [(usize, usize); 3] = [
+const PATTERN_SIZES: [(usize, usize); 4] = [
+    (4 * 1024, PATTERN_WORK / 5),
     (64 * 1024, PATTERN_WORK),
     (1024 * 1024, 2 * PATTERN_WORK),
     (10 * 1024 * 1024, 10 * PATTERN_WORK),
 ];
 
-/// The work of compiling a small `pattern`.
+/// The work of compiling a `pattern` of an ordinary size.
 const PATTERN_WORK: usize = 100_000;
+
+/// The work of parsing one byte of a `pattern`. Two bytes can name a class of several kilobytes,
+/// and the size limit applies only after parsing.
+const PATTERN_LENGTH_WORK: usize = 200;
 
 /// Matching takes the length of the text times the size of the pattern. For each byte of the text
 /// this many bytes of compiled pattern are one unit of work.
 const PATTERN_BYTES_PER_UNIT: usize = 4096;
 
 /// The most compiled patterns one validation keeps. One past that is compiled each time.
-const MAX_PATTERNS: usize = 16;
+const MAX_PATTERNS: usize = 64;
 
 /// What the last error listed says when there are more.
 const MORE_ERRORS: &str = " (more errors were found; only the first ones are listed)";
@@ -800,14 +805,19 @@ impl Check<'_> {
         let Some(compiled) = compiled else {
             return true;
         };
-        self.spend(text.len().saturating_mul(compiled.byte_work));
+        // An empty text still walks the start of the whole pattern.
+        self.spend(
+            text.len()
+                .saturating_add(1)
+                .saturating_mul(compiled.byte_work),
+        );
         self.exhausted || compiled.regex.is_match(text)
     }
 
     /// Compile `pattern` at the smallest size that holds it.
     fn compile(&mut self, pattern: &str) -> Option<Pattern> {
         for (size, work) in PATTERN_SIZES {
-            self.spend(work);
+            self.spend(work.saturating_add(pattern.len().saturating_mul(PATTERN_LENGTH_WORK)));
             if self.exhausted {
                 return None;
             }
@@ -1203,6 +1213,11 @@ fn validate_members(schema: &Value, value: &Value, path: &str, check: &mut Check
                 'branches: for branch in branches {
                     let branch = read(check, branch);
                     if let Some(required) = branch.get("required").and_then(Value::as_array) {
+                        // The whole list is read, its entries that are not names included.
+                        check.spend(required.len() / ENTRIES_PER_UNIT);
+                        if check.exhausted {
+                            return;
+                        }
                         for field in required.iter().filter_map(Value::as_str) {
                             check.spend(1);
                             if check.exhausted {
@@ -1712,6 +1727,9 @@ mod tests {
             "allOf": vec![json!({"$ref": "#/$defs/d"}); 1_000],
         });
         assert_out_of_work(&schema, &json!({}));
+        // Counting stops at the budget; it does not add up all the members first.
+        let members = schema["allOf"].as_array().unwrap();
+        assert!(merge_work(&schema, &schema, members) < 2 * MAX_WORK);
     }
 
     #[test]
@@ -1721,6 +1739,97 @@ mod tests {
             "oneOf": vec![json!({"$ref": "#/$defs/s"}); 1_000],
         });
         assert_out_of_work(&schema, &json!(1));
+    }
+
+    #[test]
+    fn a_required_list_without_names_is_charged_for_each_branch() {
+        let schema = json!({
+            "$defs": {"s": {"type": "object", "required": vec![1; 20_000]}},
+            "oneOf": vec![json!({"$ref": "#/$defs/s"}); 5_000],
+        });
+        assert_out_of_work(&schema, &json!(1));
+    }
+
+    #[test]
+    fn a_long_pattern_is_charged_before_it_is_parsed() {
+        assert_out_of_work(&json!({"pattern": r"\w".repeat(30_000)}), &json!("a"));
+    }
+
+    #[test]
+    fn an_empty_text_is_charged_by_the_size_of_the_pattern() {
+        let schema = json!({"items": {"pattern": "^(?:a?){20000}$"}});
+        let work = |items: usize| checked(&schema, &json!(vec![""; items])).work;
+        assert!(work(101) - work(1) >= 100 * 2_560);
+    }
+
+    /// Measures how long a validation that uses the whole budget takes, for each kind of work
+    /// that is charged. The times are printed; the limit is wide, because this runs without
+    /// optimisation on a shared machine.
+    #[test]
+    fn a_validation_that_uses_the_whole_budget_ends_in_time() {
+        let text = "a".repeat(1_000_000);
+        let names: Vec<String> = (0..100_000).map(|index| format!("c-{index}")).collect();
+        let cases = [
+            (
+                "comparing texts",
+                json!({
+                    "$defs": {"c": {"const": format!("{text}b")}},
+                    "anyOf": vec![json!({"$ref": "#/$defs/c"}); 1_000],
+                }),
+                json!(format!("{text}c")),
+            ),
+            (
+                "reading a vocabulary",
+                json!({"items": {"enum": names}}),
+                json!(vec!["other"; 2_000]),
+            ),
+            (
+                "matching small patterns",
+                json!({"items": {"pattern": "^(a|b)+c$"}}),
+                json!(vec!["ab".repeat(500); 20_000]),
+            ),
+            (
+                "matching a large pattern",
+                json!({"items": {"pattern": "^(?:a?){20000}$"}}),
+                json!(vec!["a"; 10_000]),
+            ),
+            (
+                "compiling patterns",
+                json!({
+                    "allOf": (0..2_000)
+                        .map(|index| json!({
+                            "properties": {
+                                format!("p-{index}"): {"pattern": format!("^a{{{}}}$", 9_000 + index)},
+                            },
+                        }))
+                        .collect::<Vec<Value>>(),
+                }),
+                Value::Object(
+                    (0..2_000)
+                        .map(|index| (format!("p-{index}"), json!("b")))
+                        .collect(),
+                ),
+            ),
+            (
+                "offering values to branches",
+                json!({"items": {"anyOf": vec![json!({"type": "string"}); 1_000]}}),
+                json!(vec![1; 100_000]),
+            ),
+        ];
+        for (kind, schema, value) in cases {
+            let started = std::time::Instant::now();
+            let check = checked(&schema, &value);
+            let took = started.elapsed();
+            println!(
+                "{kind}: {} units, {} errors, {took:?}",
+                check.work,
+                check.errors.len()
+            );
+            assert!(
+                took < std::time::Duration::from_secs(120),
+                "{kind}: {took:?}"
+            );
+        }
     }
 
     #[test]
