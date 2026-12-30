@@ -401,3 +401,27 @@ async fn a_channel_update_without_room_is_refused_for_a_retry() {
     let response = send(update).await.expect("the route answers");
     assert_eq!(response.status().as_u16(), 200);
 }
+
+/// A process with one processor has one worker thread, and a validation never yields.
+#[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+async fn a_request_is_answered_while_a_large_validation_runs() {
+    let fixture = fixture().await;
+    let mut branches = vec![json!({"type": "string"}); 1_000];
+    branches.push(json!({"type": "integer"}));
+    let schema = json!({"items": {"anyOf": branches}});
+    let input = json!(vec![1; 100_000]);
+    let (started, start) = tokio::sync::oneshot::channel();
+    let validation = tokio::spawn(async move {
+        started.send(()).expect("the test waits");
+        conveyor_actions::validate_input(&schema, &input)
+    });
+    start.await.expect("the validation starts");
+    let response = reqwest::get(format!("{}/health", fixture.running.base()))
+        .await
+        .expect("the route answers");
+    assert_eq!(response.status().as_u16(), 200);
+    assert!(!validation.is_finished(), "the request waited for it");
+    let errors = validation.await.expect("the validation ends");
+    assert_eq!(errors.len(), 1);
+    assert_eq!(errors[0].field, "body");
+}

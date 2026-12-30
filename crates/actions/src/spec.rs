@@ -11,7 +11,7 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use conveyor_auth::{Role, Session};
 use conveyor_domain::organisation::SideEffect;
@@ -20,6 +20,7 @@ use crate::invoke::{ActionError, HandlerCtx};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
+use tokio::runtime::{Handle, RuntimeFlavor};
 
 pub use schemars::Schema;
 
@@ -679,9 +680,38 @@ pub struct FieldError {
 ///
 /// The answer is bounded: at most 32 errors, each with a bounded field name and detail. The check
 /// stops at the first error past that number, and the last error listed says that there are more.
+///
+/// A validation never yields. One that needs more than [`SMALL_WORK`] therefore starts again
+/// outside the runtime's workers, so that a process with one worker thread keeps answering, and
+/// waits for [`LARGE`].
 pub fn validate_input(schema: &Value, value: &Value) -> Vec<FieldError> {
-    checked(schema, value).errors
+    let small = checked(schema, value, SMALL_WORK);
+    if !small.exhausted {
+        return small.errors;
+    }
+    drop(small);
+    let large = || {
+        let _turn = LARGE.lock().unwrap_or_else(PoisonError::into_inner);
+        validate_now(schema, value)
+    };
+    // `block_in_place` panics on a runtime that has only the current thread.
+    match Handle::try_current() {
+        Ok(runtime) if runtime.runtime_flavor() == RuntimeFlavor::MultiThread => {
+            tokio::task::block_in_place(large)
+        }
+        _ => large(),
+    }
 }
+
+/// [`validate_input`] on this thread, with the whole budget.
+fn validate_now(schema: &Value, value: &Value) -> Vec<FieldError> {
+    checked(schema, value, MAX_WORK).errors
+}
+
+/// Held by the one large validation that runs in this process. The others wait outside the
+/// runtime's workers. A validation invokes nothing, awaits nothing and takes no other lock, so
+/// its holder always ends.
+static LARGE: Mutex<()> = Mutex::new(());
 
 /// The most errors one validation reports.
 const MAX_ERRORS: usize = 32;
@@ -708,6 +738,10 @@ const MAX_SCHEMA_LEVELS: usize = 128;
 /// value is checked once for each branch it is offered to, so this is a multiple of
 /// [`MAX_VALUES`]. Work that grows with the schema or with a text is charged on top.
 const MAX_WORK: usize = 10_000_000;
+
+/// The most work of a validation that stays on the thread that asked for it, a hundredth of
+/// [`MAX_WORK`]. An ordinary input takes far less.
+const SMALL_WORK: usize = MAX_WORK / 100;
 
 /// How many entries of a schema's list (`enum`, `required`, `properties`, `type`) are one unit of
 /// work.
@@ -740,8 +774,24 @@ const PATTERN_LENGTH_WORK: usize = 200;
 /// this many bytes of compiled pattern are one unit of work.
 const PATTERN_BYTES_PER_UNIT: usize = 4096;
 
-/// The most compiled patterns one validation keeps. One past that is compiled each time.
-const MAX_PATTERNS: usize = 64;
+/// The most memory the compiled patterns of one validation keep. One that does not fit in it is
+/// compiled each time.
+const KEPT_PATTERN_BYTES: usize = 96 * 1024 * 1024;
+
+/// The most memory a lazy DFA of a pattern takes. There are two, one for each direction.
+const PATTERN_CACHE_BYTES: usize = 512 * 1024;
+
+/// A match whose text and pattern multiply to more than this gets working memory of its own,
+/// which ends with the match. The work it is charged pays for building that. For a smaller match
+/// this also limits the list of places a match without a DFA still has to try.
+const KEPT_MATCH_BYTES: usize = 256 * 1024;
+
+/// What a pattern compiled at `size` is counted at: its automaton in both directions, the sets
+/// of states a match without a DFA keeps, both lazy DFAs, and the list of [`KEPT_MATCH_BYTES`],
+/// which doubles as it grows.
+const fn pattern_bytes(size: usize) -> usize {
+    4 * size + 2 * PATTERN_CACHE_BYTES + 2 * KEPT_MATCH_BYTES
+}
 
 /// What the last error listed says when there are more.
 const MORE_ERRORS: &str = " (more errors were found; only the first ones are listed)";
@@ -756,20 +806,25 @@ struct Check<'a> {
     probing: bool,
     /// The branch being probed refused the value.
     refused: bool,
-    /// [`MAX_SCHEMA_LEVELS`] or [`MAX_WORK`] was reached.
+    /// [`MAX_SCHEMA_LEVELS`] or `max_work` was reached.
     exhausted: bool,
     level: usize,
     work: usize,
+    max_work: usize,
     /// The schemas with an `allOf`, merged, by where the schema stands. Every schema stands in
     /// `root` or in one of these, and neither moves while the validation runs.
     merged: HashMap<*const Value, Rc<Value>>,
     patterns: HashMap<String, Option<Rc<Pattern>>>,
+    /// What `patterns` is counted at.
+    pattern_bytes: usize,
 }
 
-/// A compiled `pattern`, and the work of matching one byte of text against it.
+/// A compiled `pattern`, and the size it was compiled at.
 struct Pattern {
-    regex: regex::Regex,
-    byte_work: usize,
+    /// A set of one, because a set keeps no capture groups. A table of every group for every
+    /// state would grow with the square of the pattern.
+    regex: regex::RegexSet,
+    size: usize,
 }
 
 impl Check<'_> {
@@ -780,7 +835,7 @@ impl Check<'_> {
 
     fn spend(&mut self, work: usize) {
         self.work = self.work.saturating_add(work);
-        if self.work > MAX_WORK {
+        if self.work > self.max_work {
             self.exhausted = true;
         }
     }
@@ -796,7 +851,10 @@ impl Check<'_> {
                 if self.exhausted {
                     return true;
                 }
-                if self.patterns.len() < MAX_PATTERNS {
+                let size = compiled.as_ref().map_or(0, |compiled| compiled.size);
+                let kept = self.pattern_bytes + pattern_bytes(size);
+                if kept <= KEPT_PATTERN_BYTES {
+                    self.pattern_bytes = kept;
                     self.patterns.insert(pattern.to_owned(), compiled.clone());
                 }
                 compiled
@@ -809,9 +867,17 @@ impl Check<'_> {
         self.spend(
             text.len()
                 .saturating_add(1)
-                .saturating_mul(compiled.byte_work),
+                .saturating_mul(compiled.size / PATTERN_BYTES_PER_UNIT),
         );
-        self.exhausted || compiled.regex.is_match(text)
+        if self.exhausted {
+            return true;
+        }
+        if compiled.size.saturating_mul(text.len().saturating_add(1)) > KEPT_MATCH_BYTES {
+            // A clone shares the automaton and has working memory of its own.
+            compiled.regex.clone().is_match(text)
+        } else {
+            compiled.regex.is_match(text)
+        }
     }
 
     /// Compile `pattern` at the smallest size that holds it.
@@ -821,13 +887,12 @@ impl Check<'_> {
             if self.exhausted {
                 return None;
             }
-            match regex::RegexBuilder::new(pattern).size_limit(size).build() {
-                Ok(regex) => {
-                    return Some(Pattern {
-                        regex,
-                        byte_work: size / PATTERN_BYTES_PER_UNIT,
-                    });
-                }
+            match regex::RegexSetBuilder::new([pattern])
+                .size_limit(size)
+                .dfa_size_limit(PATTERN_CACHE_BYTES)
+                .build()
+            {
+                Ok(regex) => return Some(Pattern { regex, size }),
                 Err(regex::Error::CompiledTooBig(_)) => {}
                 Err(_) => return None,
             }
@@ -883,7 +948,7 @@ impl Check<'_> {
     }
 }
 
-fn checked<'a>(schema: &'a Value, value: &Value) -> Check<'a> {
+fn checked<'a>(schema: &'a Value, value: &Value, max_work: usize) -> Check<'a> {
     let mut check = Check {
         root: schema,
         errors: Vec::new(),
@@ -893,11 +958,14 @@ fn checked<'a>(schema: &'a Value, value: &Value) -> Check<'a> {
         exhausted: false,
         level: 0,
         work: 0,
+        max_work,
         merged: HashMap::new(),
         patterns: HashMap::new(),
+        pattern_bytes: 0,
     };
-    let mut room = MAX_VALUES;
+    let mut room = MAX_VALUES.min(max_work);
     if !within(value, MAX_LEVELS, &mut room) {
+        check.exhausted = true;
         check.fail(
             "",
             "invalid_value",
@@ -1488,6 +1556,11 @@ fn type_name(value: &Value) -> &'static str {
 mod tests {
     use super::*;
 
+    /// A validation with the whole budget.
+    fn full<'a>(schema: &'a Value, value: &Value) -> Check<'a> {
+        checked(schema, value, MAX_WORK)
+    }
+
     /// The errors stop at their limit, the loop over the items stops with them, and the last one
     /// says that there are more.
     #[test]
@@ -1497,7 +1570,7 @@ mod tests {
             "maxItems": 2,
             "items": {"type": "object", "required": ["a", "b", "c"]},
         });
-        let check = checked(&schema, &json!(vec![json!({}); 5_000]));
+        let check = full(&schema, &json!(vec![json!({}); 5_000]));
         assert_eq!(check.errors.len(), MAX_ERRORS);
         assert_eq!(check.errors[0].detail, "must have at most 2 items");
         assert_eq!(check.errors[1].field, "0.a");
@@ -1573,7 +1646,7 @@ mod tests {
         let any = json!({});
         assert!(validate_input(&any, &nested(MAX_LEVELS)).is_empty());
 
-        let check = checked(&any, &nested(MAX_LEVELS + 1));
+        let check = full(&any, &nested(MAX_LEVELS + 1));
         assert_eq!(check.work, 0);
         assert_eq!(check.errors.len(), 1);
         assert_eq!(check.errors[0].field, "body");
@@ -1597,7 +1670,7 @@ mod tests {
         let row = Value::Array(vec![cell; 100]);
         let mut input = json!({"workbook": {"sheets": [{"name": "Data", "rows": []}]}});
         input["workbook"]["sheets"][0]["rows"] = Value::Array(vec![row; 2_500]);
-        let check = checked(&schema, &input);
+        let check = full(&schema, &input);
         assert!(check.errors.is_empty(), "{:?}", check.errors);
         assert!(check.work < MAX_WORK / 2, "{} units", check.work);
     }
@@ -1630,7 +1703,7 @@ mod tests {
             "$defs": {"node": {"anyOf": [{"$ref": "#/$defs/node"}, {"$ref": "#/$defs/node"}]}},
             "$ref": "#/$defs/node",
         });
-        let check = checked(&schema, &json!({}));
+        let check = full(&schema, &json!({}));
         assert_eq!(check.errors.len(), 1, "{:?}", check.errors);
         assert_eq!(check.errors[0].field, "body");
         assert!(check.work <= MAX_SCHEMA_LEVELS + 1, "{} units", check.work);
@@ -1651,7 +1724,7 @@ mod tests {
         assert_eq!(errors[0].field, "1000");
 
         let long = schema(100_000);
-        let check = checked(&long, &json!(vec!["c-0"; 2_000]));
+        let check = full(&long, &json!(vec!["c-0"; 2_000]));
         assert!(check.exhausted);
         assert_eq!(check.errors.len(), 1, "{:?}", check.errors);
         assert_eq!(check.errors[0].field, "body");
@@ -1664,7 +1737,7 @@ mod tests {
         let mut items = vec![json!("aa"); 1_000];
         items.push(json!("b"));
         let items = Value::Array(items);
-        let check = checked(&schema, &items);
+        let check = full(&schema, &items);
         assert_eq!(check.errors.len(), 1, "{:?}", check.errors);
         assert_eq!(check.errors[0].field, "1000");
         assert_eq!(check.patterns.len(), 1);
@@ -1685,7 +1758,7 @@ mod tests {
         let mut items = vec![json!({"a": 1, "b": 2}); 1_000];
         items.push(json!({"b": "x"}));
         let items = Value::Array(items);
-        let check = checked(&schema, &items);
+        let check = full(&schema, &items);
         let fields: Vec<&str> = check
             .errors
             .iter()
@@ -1698,7 +1771,7 @@ mod tests {
 
     /// The validation ran out of work, and says so in one refusal of the whole input.
     fn assert_out_of_work(schema: &Value, value: &Value) {
-        let check = checked(schema, value);
+        let check = full(schema, value);
         assert!(check.exhausted, "{} units", check.work);
         assert_eq!(check.errors.len(), 1, "{:?}", check.errors);
         assert_eq!(check.errors[0].field, "body");
@@ -1758,13 +1831,113 @@ mod tests {
     #[test]
     fn an_empty_text_is_charged_by_the_size_of_the_pattern() {
         let schema = json!({"items": {"pattern": "^(?:a?){20000}$"}});
-        let work = |items: usize| checked(&schema, &json!(vec![""; items])).work;
+        let work = |items: usize| full(&schema, &json!(vec![""; items])).work;
         assert!(work(101) - work(1) >= 100 * 2_560);
     }
 
-    /// Measures how long a validation that uses the whole budget takes, for each kind of work
-    /// that is charged. The times are printed; the limit is wide, because this runs without
-    /// optimisation on a shared machine.
+    /// Texts that `^[ab]*a[ab]{31}$` accepts. They differ, so matching them keeps finding new
+    /// states: which of the last 32 characters were an `a`.
+    fn many_states() -> Value {
+        let mut random: u64 = 0x9e37_79b9_7f4a_7c15;
+        let texts = (0..10_000).map(|_| {
+            let mut text: String = (0..1_000)
+                .map(|_| {
+                    random ^= random << 13;
+                    random ^= random >> 7;
+                    random ^= random << 17;
+                    if random & (1 << 40) == 0 { 'a' } else { 'b' }
+                })
+                .collect();
+            text.push('a');
+            text.push_str(&"b".repeat(31));
+            Value::String(text)
+        });
+        Value::Array(texts.collect())
+    }
+
+    /// A schema and a value that take more than [`SMALL_WORK`] and give one error.
+    fn large_input() -> (Value, Value) {
+        let mut items = vec![json!("a"); SMALL_WORK];
+        items.push(json!(1));
+        (json!({"items": {"type": "string"}}), Value::Array(items))
+    }
+
+    #[test]
+    fn a_large_validation_answers_without_a_runtime() {
+        let (schema, value) = large_input();
+        assert!(checked(&schema, &value, SMALL_WORK).exhausted);
+        let errors = validate_input(&schema, &value);
+        assert_eq!(errors.len(), 1, "{errors:?}");
+        assert_eq!(errors[0].field, SMALL_WORK.to_string());
+    }
+
+    #[tokio::test]
+    async fn a_large_validation_answers_on_a_runtime_with_one_thread() {
+        let (schema, value) = large_input();
+        assert_eq!(validate_input(&schema, &value).len(), 1);
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
+    async fn a_large_validation_answers_on_a_worker() {
+        let (schema, value) = large_input();
+        let errors = tokio::spawn(async move { validate_input(&schema, &value) });
+        assert_eq!(errors.await.unwrap().len(), 1);
+    }
+
+    #[test]
+    fn a_small_validation_does_not_wait_for_a_large_one() {
+        let turn = LARGE.lock().unwrap_or_else(PoisonError::into_inner);
+        assert_eq!(
+            validate_input(&json!({"type": "string"}), &json!(1)).len(),
+            1
+        );
+        let (schema, value) = large_input();
+        let large = std::thread::spawn(move || validate_input(&schema, &value));
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        assert!(!large.is_finished());
+        drop(turn);
+        assert_eq!(large.join().unwrap().len(), 1);
+    }
+
+    /// The set of one answers as a single pattern does, with capture groups and without them.
+    #[test]
+    fn a_pattern_with_groups_matches_as_before() {
+        let schema = json!({"pattern": "^(a)(?P<rest>b+)$|c(d)?$"});
+        for (text, errors) in [("abb", 0), ("xc", 0), ("xcd", 0), ("ab ", 1), ("", 1)] {
+            assert_eq!(
+                validate_input(&schema, &json!(text)).len(),
+                errors,
+                "{text}"
+            );
+        }
+        let long = format!("a{}", "b".repeat(100_000));
+        assert!(validate_input(&schema, &json!(long)).is_empty());
+    }
+
+    #[test]
+    fn the_kept_patterns_stay_within_their_memory() {
+        let patterns = |pattern: &dyn Fn(usize) -> String| {
+            let members: serde_json::Map<String, Value> = (0..100)
+                .map(|index| (format!("p-{index}"), json!({"pattern": pattern(index)})))
+                .collect();
+            let value: serde_json::Map<String, Value> = members
+                .keys()
+                .map(|name| (name.clone(), json!("a")))
+                .collect();
+            let schema = json!({"properties": members});
+            let check = full(&schema, &Value::Object(value));
+            assert!(check.pattern_bytes <= KEPT_PATTERN_BYTES);
+            (check.patterns.len(), check.errors.len())
+        };
+        assert_eq!(patterns(&|index| format!("^a|x{index}$")), (63, 0));
+        let (kept, errors) = patterns(&|index| format!("^a{{0,{}}}$", 9_000 + index));
+        assert!((1..63).contains(&kept), "{kept}");
+        assert_eq!(errors, 1, "the budget ends first");
+    }
+
+    /// Prints how long a validation that uses the whole budget takes, for each kind of work that
+    /// is charged. The limit of 120 seconds only ends a validation that hangs. It says nothing
+    /// about speed: this usually runs without optimisation, on a shared machine.
     #[test]
     fn a_validation_that_uses_the_whole_budget_ends_in_time() {
         let text = "a".repeat(1_000_000);
@@ -1788,8 +1961,8 @@ mod tests {
             ),
             (
                 "matching small patterns",
-                json!({"items": {"pattern": "^(a|b)+c$"}}),
-                json!(vec!["ab".repeat(500); 20_000]),
+                json!({"items": {"pattern": "^[ab]*a[ab]{31}$"}}),
+                many_states(),
             ),
             (
                 "matching a large pattern",
@@ -1802,14 +1975,14 @@ mod tests {
                     "allOf": (0..2_000)
                         .map(|index| json!({
                             "properties": {
-                                format!("p-{index}"): {"pattern": format!("^a{{{}}}$", 9_000 + index)},
+                                format!("p-{index}"): {"pattern": format!("^a{{0,{}}}$", 9_000 + index)},
                             },
                         }))
                         .collect::<Vec<Value>>(),
                 }),
                 Value::Object(
                     (0..2_000)
-                        .map(|index| (format!("p-{index}"), json!("b")))
+                        .map(|index| (format!("p-{index}"), json!("a")))
                         .collect(),
                 ),
             ),
@@ -1821,7 +1994,7 @@ mod tests {
         ];
         for (kind, schema, value) in cases {
             let started = std::time::Instant::now();
-            let check = checked(&schema, &value);
+            let check = full(&schema, &value);
             let took = started.elapsed();
             println!(
                 "{kind}: {} units, {} errors, {took:?}",
