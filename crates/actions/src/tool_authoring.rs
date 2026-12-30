@@ -2282,10 +2282,22 @@ fn is_delegated(decision: &store::approval::ApprovalDecisionRecord) -> bool {
         .is_some_and(|reference| !reference.is_null())
 }
 
+/// Whether a meeting recorded the decision: the position of a seat, not an approver's own
+/// answer to this gate.
+fn is_by_meeting(decision: &store::approval::ApprovalDecisionRecord) -> bool {
+    decision
+        .via
+        .as_ref()
+        .and_then(|via| via.get("surface"))
+        .and_then(Value::as_str)
+        == Some("meeting")
+}
+
 /// The gate's quorum, counted again at publication from the recorded decisions.
 ///
-/// A delegated decision counts only when its document covers this gate and draft. A document
-/// has no way to state that today, so none counts.
+/// Only a decision its approver took directly counts. A meeting's does not. A delegated one
+/// counts only when its document covers this gate and draft; a document has no way to state
+/// that today, so none counts.
 async fn require_counted_quorum_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
@@ -2317,9 +2329,17 @@ async fn require_counted_quorum_tx(
             "the requester decided their own gate",
         ));
     }
-    let before = decisions.len();
-    decisions.retain(|decision| !is_delegated(decision));
-    if decisions.len() < required && before > decisions.len() {
+    let by_meeting = decisions.iter().any(is_by_meeting);
+    let delegated = decisions.iter().any(is_delegated);
+    decisions.retain(|decision| !is_by_meeting(decision) && !is_delegated(decision));
+    if decisions.len() < required && by_meeting {
+        return Err(refuse(
+            "meeting_decision_not_counted",
+            "a meeting recorded a decision, and a publication counts only what an approver \
+             decides with approvals.decide",
+        ));
+    }
+    if decisions.len() < required && delegated {
         return Err(refuse(
             "delegation_not_covering",
             "a decision was delegated, and its document does not state that it covers this gate",

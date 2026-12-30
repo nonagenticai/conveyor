@@ -8,6 +8,7 @@
 //!
 //! Scenario names are the issue's `Verify:` targets.
 
+use crate::meetings;
 use crate::support;
 
 use std::sync::Arc;
@@ -48,6 +49,11 @@ impl Fixture {
         let pg = support::Pg::fresh().await;
         let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
         let running = support::Running::start(&pg).await;
+        Self::over(pg, seeded, running).await
+    }
+
+    /// The fixture over a tenant another helper prepared.
+    async fn over(pg: support::Pg, seeded: support::Seeded, running: support::Running) -> Fixture {
         let mut fixture = Fixture {
             pg,
             tenant: seeded.tenant,
@@ -868,6 +874,136 @@ async fn a_delegated_decision_needs_a_document_that_covers_the_gate() {
             "the refusal names the way forward: {refused}"
         );
         fixture.publish_with_a_new_gate(draft_id).await;
+    }
+}
+
+// @verify=PUBAP.15
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_decision_recorded_by_a_meeting_does_not_publish() {
+    let meetings::Fixture {
+        pg,
+        running,
+        seeded,
+        list_id,
+        ..
+    } = meetings::fixture().await;
+    let fixture = Fixture::over(pg, seeded, running).await;
+    let reviewer = support::reviewer_id(&fixture.pg).await;
+    let done = |action: &'static str, token: &'static str, input: Value| {
+        let fixture = &fixture;
+        async move {
+            let (status, output) = fixture.invoke(action, token, input).await;
+            assert!(matches!(status, 200 | 201), "{action}: {status} {output}");
+            output
+        }
+    };
+    let meeting = done(
+        "meetings.schedule",
+        "dev:alice",
+        json!({
+            "title": "Publication board",
+            "list_id": list_id,
+            "meeting_type_key": "board",
+            "policy": meetings::policy(),
+            "convener_kind": "app_user",
+            "convener_id": fixture.author_id
+        }),
+    )
+    .await["id"]
+        .clone();
+    done("meetings.open", "dev:alice", json!({"meeting_id": meeting})).await;
+    let seat = done(
+        "meetings.invite",
+        "dev:alice",
+        json!({
+            "meeting_id": meeting,
+            "participant_kind": "app_user",
+            "participant_id": reviewer,
+            "seat": "member"
+        }),
+    )
+    .await["id"]
+        .clone();
+    done(
+        "meetings.invite",
+        "dev:alice",
+        json!({
+            "meeting_id": meeting,
+            "participant_kind": "app_user",
+            "participant_id": fixture.author_id,
+            "seat": "delegate",
+            "delegated_from": seat
+        }),
+    )
+    .await;
+
+    // The reviewer's seat approves: once answered by its delegate, once by the reviewer.
+    for (key, answered_by) in [
+        ("met_delegate", "dev:alice"),
+        ("met_reviewer", support::REVIEWER),
+    ] {
+        let draft_id = fixture.ready(&widgets(key, "write")).await;
+        let approval_id = fixture.request(&draft_id).await;
+        let item = done(
+            "meetings.agenda_add",
+            "dev:alice",
+            json!({
+                "meeting_id": meeting,
+                "resolved_kind": "approval",
+                "resolved_id": approval_id,
+                "evidence_refs": []
+            }),
+        )
+        .await["id"]
+            .clone();
+        done(
+            "meetings.respond",
+            answered_by,
+            json!({
+                "meeting_id": meeting,
+                "participant_kind": "app_user",
+                "participant_id": reviewer,
+                "response": "accepted"
+            }),
+        )
+        .await;
+        done(
+            "meetings.position",
+            answered_by,
+            json!({
+                "meeting_id": meeting,
+                "agenda_item_id": item,
+                "participant_kind": "app_user",
+                "participant_id": reviewer,
+                "stance": "approve",
+                "surface": "web"
+            }),
+        )
+        .await;
+        let closed = done(
+            "meetings.close_item",
+            "dev:alice",
+            json!({"meeting_id": meeting, "agenda_item_id": item}),
+        )
+        .await;
+        assert_eq!(closed["approval_status"], "approved", "{key}: {closed}");
+
+        let refused = fixture
+            .assert_refused(
+                &draft_id,
+                approval_id,
+                key,
+                (403, "meeting_decision_not_counted"),
+            )
+            .await;
+        for term in ["approvals.decide", "without approval_id"] {
+            assert!(
+                refused.to_string().contains(term),
+                "{key}: the refusal names the way forward: {refused}"
+            );
+        }
+        fixture.publish_with_a_new_gate(&draft_id).await;
+        assert_eq!(fixture.versions(key).await, 1, "{key}");
     }
 }
 
