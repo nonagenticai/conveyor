@@ -18,7 +18,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from unittest import mock
 
 ROOT = pathlib.Path(__file__).resolve().parents[3]
@@ -283,6 +283,59 @@ class DecideGatesTests(unittest.TestCase):
                 )
                 self.assertEqual((batch["items"], len(batch["failed"])), ([], 1))
                 self.assertEqual(client.calls, [])
+
+    def refuse_closure(self, gate: str, target: str | None, kind: str) -> None:
+        """One closing gate: refused in every mode, delegated or not, and nothing is posted."""
+        client = FakeClient()
+        client.gates["g1"].update({"gate": gate, "target": target, "kind": kind})
+        for ref in (REF, None):
+            with self.assertRaisesRegex(DG.Refusal, "the owner decides every closure personally"):
+                self.one(client, gate=gate, target=target or "none", delegation_ref=ref)
+        # Asked for under the allowed gate name, the live gate still decides.
+        receipt = self.one(client, target=target or "none")
+        self.assertEqual(receipt["state"], "refused")
+        self.assertIn("the owner decides every closure personally", receipt["reason"])
+        entry = {"approval_id": "g1", "source_id": None, "document_id": None, "target": None}
+        batch = DG.decide_batch(
+            client,
+            [entry],
+            approver_user_id="another-account",
+            approver_username="another-account",
+            delegation_ref=REF,
+        )
+        self.assertEqual(batch["items"], [])
+        self.assertIn("the owner decides every closure personally", batch["failed"][0]["reason"])
+        if target:
+            client.gates["g1"]["gate"] = "documents.publish"
+            self.assertIn("the owner decides", self.one(client, target=target)["reason"])
+        self.assertEqual(client.calls, [])
+
+        def live(**kwargs):
+            client.tenant = kwargs["tenant"]
+            return client
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp) / "decision.json"
+            cli = {**self.CLI, "--gate": gate}
+            with mock.patch.object(self, "CLI", cli), self.assertRaises(DG.Refusal):
+                self.run_cli(live, out)
+            for option in ("--force", "--override", "--allow-closure"):
+                with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                    self.run_cli(live, out, extra=[option])
+        self.assertEqual(client.calls, [])
+
+    def test_owner_decides_project_closure_gate(self) -> None:
+        self.refuse_closure("closure", None, "pm")
+
+    def test_owner_decides_projects_close_gate(self) -> None:
+        self.refuse_closure("projects.close", "project/p-1/close", "action")
+
+    def test_owner_decides_tranche_closure_gate(self) -> None:
+        self.refuse_closure("tranches.review", "tranche/t-1/review", "gate")
+
+    def test_owner_decides_other_closing_gates(self) -> None:
+        self.refuse_closure("tranches.retire", "tranche/t-1/retire", "gate")
+        self.refuse_closure("development_projects.close", None, "action")
 
     def test_h2_agent_decisions_are_never_recorded_as_human(self) -> None:
         client = FakeClient()

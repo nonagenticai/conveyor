@@ -75,7 +75,9 @@ python3 -I scripts/decide-gates.py --approval-id <ID> --gate documents.publish \
 ```
 
 - It decides `documents.publish` gates on one document and nothing else. The other kata gates
-  (charter, baseline, change, closure, project close, tranche review and reopen) need a person.
+  (charter, baseline, change, tranche reopen) need a person.
+- **Closures are the owner's own decisions.** It always refuses `closure`, `projects.close` and
+  `tranches.review` (the gate that closes a tranche), also with a delegation. There is no override.
 - It reads the gate first and refuses its own request, a missing requester, another gate name, kind
   or target, and a gate that is not pending.
 - `--delegation-ref` is required, so the server records `rule`. A decision recorded as anything

@@ -31,6 +31,8 @@ DECISION_ACTIONS = frozenset({
     "programmes.baseline_approve",
 })
 
+OWNER_ONLY_GATES = ("closure", "projects.close", "tranches.review")
+
 
 class NeedsDecision(RuntimeError):
     """The run stops here: someone else has to decide before it can go on."""
@@ -119,6 +121,10 @@ def require_approved(approval_id):
     gate = next((a for a in approvals() if str(a.get("id")) == str(approval_id)), None)
     if gate is None:
         raise RuntimeError(f"gate {approval_id} is not in approvals.list")
+    if gate.get("status") != "approved" and gate.get("gate") in OWNER_ONLY_GATES:
+        raise NeedsDecision(
+            f"gate {approval_id} ({gate['gate']}) is {gate.get('status')}: the owner decides every "
+            "closure personally. Run this stage again after that.")
     if gate.get("status") != "approved":
         raise NeedsDecision(
             f"gate {approval_id} ({gate.get('gate')}, target {gate.get('target')}) is {gate.get('status')}. "

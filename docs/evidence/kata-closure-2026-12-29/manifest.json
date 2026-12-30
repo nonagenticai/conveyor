@@ -71,9 +71,9 @@
  "approver_tool": "scripts/decide-gates.py",
  "files": [
   {
-   "bytes": 5996,
+   "bytes": 6157,
    "path": "README.md",
-   "sha256": "8ba976755a2d0b54cab5e4a8b60d9900d4255bee25215391054aaa8a30d8ac56"
+   "sha256": "8ab31cd19123d0986b8eb3a2ab5286fa6dd30be644467487d537acc4a26c80c4"
   },
   {
    "bytes": 9094,
@@ -91,9 +91,9 @@
    "sha256": "bbf7f9f64c84709a0c4ec78bf4863583d7161096fae80b8439e23522485492bf"
   },
   {
-   "bytes": 6696,
+   "bytes": 7045,
    "path": "kata.py",
-   "sha256": "fe924124f2dc69810696e4c8a3fc28fef6cffd59e7e50a11b916d9ec6c374ff5"
+   "sha256": "9b3f72a26962188bfd742f6dc53acaa2554220a2b7be635805dc2a31d806b30d"
   },
   {
    "bytes": 8272,

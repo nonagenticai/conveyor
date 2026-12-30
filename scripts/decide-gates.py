@@ -16,6 +16,9 @@ What it can decide: `documents.publish` on one `document/<id>` target, nothing e
 about money, deletion, project or tranche state, external publishing or outside contacts are
 refused by name, by kind and by target shape. There is no flag to widen that list.
 
+Closures (`closure`, `projects.close`, `tranches.review` and the like) are the owner's own
+decisions. They are refused first, with or without a delegation, and nothing overrides that.
+
 What it cannot detect: whether the same agent run also requested the gate. The record stores
 accounts, not runs. The tool refuses a gate requested by the approver account and a gate with
 no recorded requester; a run that opens a gate under another account and then decides it here
@@ -93,6 +96,20 @@ SECRET_FIELD = "CONVEYOR_AGENT_APPROVER_CLIENT_SECRET"
 # The only gates this tool can decide: gate name -> the target shape it must carry. The
 # requester chooses a gate's name, so its kind and target are checked too.
 DECIDABLE_GATES = {"documents.publish": re.compile(r"document/[0-9A-Za-z-]+")}
+# Closures are never decided here, whatever is delegated: the owner decides every one personally.
+# `tranches.review` is the gate that closes a tranche.
+OWNER_ONLY_GATES = (
+    "closure",
+    "projects.close",
+    "development_projects.close",
+    "tranches.review",
+    "tranches.retire",
+)
+OWNER_ONLY_TARGET = re.compile(r"(project|tranche)/[^/]+/(close|review|retire)")
+OWNER_ONLY = (
+    "the owner decides every closure personally; this tool never does, with or without a "
+    "delegation, and has no override"
+)
 DECIDABLE_KINDS = ("gate", "publication", "document", "document.publish")
 AGENT_NOTE = "Decided by an AI agent through the conveyor-approver account."
 DECIDED_BY = "an AI agent, through the conveyor-approver account"
@@ -444,6 +461,10 @@ def check_gate(
     """Why a gate may or may not be decided here: 'decidable' or 'skip'/'refuse' + reason."""
     if not isinstance(gate, dict):
         return "refuse", "the approval id resolves to no gate in approvals.list"
+    if gate.get("gate") in OWNER_ONLY_GATES or OWNER_ONLY_TARGET.fullmatch(
+        str(gate.get("target") or "")
+    ):
+        return "refuse", OWNER_ONLY
     status = str(gate.get("status") or "")
     if status in ("approved", "rejected", "cancelled", "expired"):
         return "skip", f"already {status}"
@@ -740,6 +761,8 @@ def decide_one(
     approval_id = str(approval_id or "").strip()
     if not approval_id:
         raise Refusal("--approval-id is required")
+    if gate in OWNER_ONLY_GATES:
+        raise Refusal(OWNER_ONLY)
     if gate not in DECIDABLE_GATES:
         raise Refusal(f"--gate must be one of {sorted(DECIDABLE_GATES)}, not {gate!r}")
     if not str(target or "").strip():
