@@ -15,7 +15,7 @@ key = "PROMPT-PARTS"
 name = "Prompt parts preparation and improvement loop"
 evidence_class = "behavioural"
 gate = "every compiled prompt has its knowledge, procedure and context parts prepared and the decisions recorded, and the prompt-improvement loop is closed, proved by PMP.1-PMP.8 in CI at the verified commit"
-gate_checks = ["PROMPT-PARTS-project", "PROMPT-PARTS-baseline", "PROMPT-PARTS-contract", "PROMPT-PARTS-review", "PROMPT-PARTS-waivers", "PROMPT-PARTS-wsjf", "PROMPT-PARTS-demo-credits", "PROMPT-PARTS-product", "PROMPT-PARTS-artefact-standard", "PROMPT-PARTS-rework", "PROMPT-PARTS-scope-coverage", "PROMPT-PARTS-benefit-measurement", "PROMPT-PARTS-ci-evidence-pin"]
+gate_checks = ["PROMPT-PARTS-project", "PROMPT-PARTS-baseline", "PROMPT-PARTS-contract", "PROMPT-PARTS-review", "PROMPT-PARTS-waivers", "PROMPT-PARTS-wsjf", "PROMPT-PARTS-demo-credits", "PROMPT-PARTS-product", "PROMPT-PARTS-artefact-standard", "PROMPT-PARTS-rework", "PROMPT-PARTS-scope-coverage", "PROMPT-PARTS-benefit-measurement", "PROMPT-PARTS-ci-evidence-pin", "PROMPT-PARTS-acceptance-files"]
 
 [[check]]
 id = "PROMPT-PARTS-project"
@@ -96,6 +96,13 @@ kind = "command"
 severity = "P0"
 description = "the tagged tests of PMP.1-PMP.7 passed in ci run 51653530027 at the implementation merge, and the tests and tested sources are unchanged since; PMP.8 is not in this pin"
 command = "python3 -I scripts/verify-project.py --ci-evidence-pin PROMPT-PARTS --check-id PROMPT-PARTS-ci-evidence-pin --filter 'crates/domain/tests/prompt_prepare.rs::every_source_maps_to_exactly_one_part' --filter 'crates/store/tests/prompt_prepare_policy.rs::create_prompt_round_trips_an_explicit_prepare_policy' --filter 'crates/actions/tests/prompt_prepare.rs::a_deterministic_recipe_records_parts_preparation_and_prunes_knowledge' --filter 'crates/actions/tests/prompt_improvement.rs::update_creates_the_next_draft_from_an_active_source_and_copies_absent_fields' --filter 'crates/actions/tests/prompt_audit_identity.rs::recipe_audit_inventories_parts_and_flags_a_large_selection_medium' --filter 'crates/actions/tests/prompt_eval_candidate.rs::evals_create_accepts_a_draft_prompt_ref_and_refuses_a_retired_one' --filter 'crates/actions/tests/prompt_improvement.rs::activation_requires_evidence_when_the_tenant_setting_is_on_and_validates_it' --merge-sha 3bb488be6e45b0d3a29df97c765167a94df27a4e"
+
+[[check]]
+id = "PROMPT-PARTS-acceptance-files"
+kind = "command"
+severity = "P0"
+description = "the manifest, the scenario checker and the pin hold together: the checker refuses another commit, a failed run, a missing test and an absent log"
+command = "bash scripts/ci/tests/prompt_parts_closure_lane.sh"
 
 [[scenario]]
 id = "PMP.1"
