@@ -151,7 +151,8 @@ under its approved `tranche.reopen` gate (and the tranche-exit gate wired into `
   them (`reviews_void`) and the decision document is their recorded supersession. Each tranche
   gets a real review when its remediation completes (`tranches.review`): the engine counts only
   the reviews since the tranche's current authorisation (`authorised_at`), so an earlier one does
-  not stand in the way of the new one.
+  not stand in the way of the new one. The review needs a gate requested after that authorisation;
+  an older `tranches.review` gate is refused (`tranche_review_approval_stale`).
 - **Probe rows.** `projects.archive` accepts only `closed` projects; archiving the two active
   non-programme rows needs an engine route or an owner disposition (A4).
 - **Membership stream.** `programmes.project_assign` keeps each project's existing stream (BLOG);
