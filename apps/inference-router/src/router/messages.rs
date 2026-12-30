@@ -717,9 +717,17 @@ fn stop_reason(finish_reason: Option<&str>) -> &'static str {
 /// While the upstream has not produced its first chunk (a long prefill), the stream emits an
 /// Anthropic `event: ping` every `ping_interval` so the client's first-response/idle watchdog
 /// sees traffic; pings stop once `message_start` has been emitted.
-fn stream_response(upstream: Response, input_estimate: i64, ping_interval: Duration) -> Response {
+///
+/// `model` is the name the client asked for; every event carries it, not the tier it was mapped to.
+fn stream_response(
+    upstream: Response,
+    model: &str,
+    input_estimate: i64,
+    ping_interval: Duration,
+) -> Response {
     let body = upstream.into_body().into_data_stream();
     let state = StreamState {
+        model: model.to_owned(),
         input_tokens: input_estimate.max(1),
         ..StreamState::default()
     };
