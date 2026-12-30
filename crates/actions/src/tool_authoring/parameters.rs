@@ -81,6 +81,14 @@ pub(super) struct Placement {
 }
 
 impl Placement {
+    pub(super) fn parameter_count(&self) -> usize {
+        self.parameters.len()
+    }
+
+    pub(super) fn has_body(&self) -> bool {
+        self.body
+    }
+
     /// The placement and input schema of an operation with path or query parameters, or `None`
     /// when it declares neither. `shared` is the parameter list of the path item; it and
     /// `operation` are already resolved.

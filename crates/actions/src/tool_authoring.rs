@@ -2170,7 +2170,8 @@ async fn source_terms_tx(
 
 /// Everything an approver of a publication relies on: the whole draft, the destination it will
 /// use, each operation's resolved effect and idempotency, and a destructive tool's named
-/// approver. The value behind a credential alias is not part of it; the alias is.
+/// approver. That name is shown and compared as text; who may decide is the policy's question.
+/// The value behind a credential alias is not part of it; the alias is.
 struct PublicationContent<'a> {
     toolkit: &'a DraftToolkit,
     source: SourceTerms,
@@ -2205,10 +2206,37 @@ impl PublicationContent<'_> {
         let max = max_effect(self.resolved);
         let mut operations: Vec<&(String, Effect, String)> = self.resolved.iter().collect();
         operations.sort_by_key(|(_, effect, _)| std::cmp::Reverse(effect.rank()));
-        let operations: Vec<String> = operations
+        let declared: std::collections::BTreeMap<&str, &DraftOperation> = self
+            .toolkit
+            .operations
             .iter()
-            .map(|(key, effect, _)| format!("{key:?} ({})", effect.as_str()))
+            .map(|operation| (operation.key.as_str(), operation))
             .collect();
+        let mut shown = Vec::with_capacity(operations.len());
+        let mut writing_reads = Vec::new();
+        for (key, effect, _) in operations {
+            let Some(operation) = declared.get(key.as_str()) else {
+                continue;
+            };
+            shown.push(described_operation(operation, *effect));
+            if let Some(method) = operation.method.as_deref()
+                && *effect == Effect::Read
+                && operation.mcp_tool.is_none()
+                && method != "GET"
+            {
+                writing_reads.push(format!("{key:?} ({method:?})"));
+            }
+        }
+        // Said before any list, so no number of operations can push it out of sight.
+        let attention = if writing_reads.is_empty() {
+            String::new()
+        } else {
+            format!(
+                " Attention: {} operation(s) count as read but use a writing method: {}.",
+                writing_reads.len(),
+                listed(&writing_reads)
+            )
+        };
         let hosts: Vec<String> = self
             .source
             .egress
@@ -2220,7 +2248,7 @@ impl PublicationContent<'_> {
             None => "none".to_owned(),
         };
         let mut text = format!(
-            "Publish toolkit {:?}; highest effect: {}; content {hash}. \
+            "Publish toolkit {:?}; highest effect: {}; content {hash}.{attention} \
              Destination {:?} ({}) at {:?}; authentication: {:?}; credential alias: {credential}; \
              allowed hosts: {}. {} operation(s): {}.",
             self.toolkit.key,
@@ -2230,14 +2258,49 @@ impl PublicationContent<'_> {
             self.source.base_url,
             self.source.auth_adapter,
             listed(&hosts),
-            operations.len(),
-            listed(&operations),
+            shown.len(),
+            listed(&shown),
         );
         if let Some(name) = self.named_approver {
             text.push_str(&format!(" Named approver: {name:?}."));
         }
         text
     }
+}
+
+/// One operation as its approver reads it: the call it makes, and whether it carries
+/// parameters, a body and redacted fields. The draft holds their full terms.
+fn described_operation(operation: &DraftOperation, effect: Effect) -> String {
+    let properties = operation
+        .input_schema
+        .get("properties")
+        .and_then(Value::as_object)
+        .map_or(0, serde_json::Map::len);
+    let (call, parameters, body) = match (&operation.mcp_tool, &operation.placement) {
+        (Some(tool), _) => (format!("MCP tool {tool:?}"), properties, false),
+        (None, placement) => {
+            let method = operation.method.as_deref().unwrap_or_default();
+            let path = operation.path.as_deref().unwrap_or_default();
+            let (parameters, body) = match placement {
+                Some(placement) => (placement.parameter_count(), placement.has_body()),
+                // Without a placement the whole input is the query or the body.
+                None if matches!(method, "GET" | "DELETE") => (properties, false),
+                None => (0, properties > 0),
+            };
+            (format!("{method:?} {path:?}"), parameters, body)
+        }
+    };
+    let declared = match operation.effect.as_deref() {
+        None | Some("") => ", not declared",
+        Some(_) => "",
+    };
+    format!(
+        "{:?} ({}{declared}; {call}; parameters: {parameters}; body: {}; redacted fields: {})",
+        operation.key,
+        effect.as_str(),
+        if body { "yes" } else { "no" },
+        operation.redact.len()
+    )
 }
 
 fn listed(items: &[String]) -> String {
@@ -2247,10 +2310,13 @@ fn listed(items: &[String]) -> String {
         .cloned()
         .collect::<Vec<_>>()
         .join(", ");
-    match items.len().saturating_sub(DESCRIBED_ITEMS) {
-        0 => shown,
-        more => format!("{shown} and {more} more"),
+    if items.len() <= DESCRIBED_ITEMS {
+        return shown;
     }
+    format!(
+        "{shown} [list cut off: {DESCRIBED_ITEMS} of {} shown, the draft holds them all]",
+        items.len()
+    )
 }
 
 /// The gate must record exactly the content that would be published now.

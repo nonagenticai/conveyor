@@ -1174,6 +1174,62 @@ async fn a_test_and_a_review_keep_a_change_made_meanwhile() {
     }
 }
 
+// @verify=PUBAP.17
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_gate_shows_what_each_operation_does() {
+    let fixture = Fixture::new().await;
+    let describe = |approval_id: Uuid| {
+        let fixture = &fixture;
+        async move {
+            fixture.gate(approval_id).await.1["description"]
+                .as_str()
+                .expect("a description")
+                .to_owned()
+        }
+    };
+
+    let limit = json!([{"name": "limit", "in": "query", "schema": {"type": "integer"}}]);
+    let input = with_operation(&widgets("detail", "write"), "/parameters", limit);
+    let input = with_operation(&input, "/x-redact", json!(["name"]));
+    let approval_id = fixture.request(&fixture.ready(&input).await).await;
+    let description = describe(approval_id).await;
+    assert!(
+        description.contains(
+            r#""createwidget" (write; "POST" "/widgets"; parameters: 1; body: yes; redacted fields: 1)"#
+        ),
+        "{description}"
+    );
+    for absent in ["Attention", "cut off"] {
+        assert!(!description.contains(absent), "{description}");
+    }
+
+    // One operation of 26 counts as a read and calls POST. It sorts last, so the list leaves it
+    // out, and the description still names it.
+    let mut input = widgets("many", "write");
+    let operation = input["document"]["paths"]["/widgets"]["post"].take();
+    let paths: serde_json::Map<String, Value> = (0..26)
+        .map(|index| {
+            let mut operation = operation.clone();
+            operation["operationId"] = json!(format!("item_{index}"));
+            if index == 7 {
+                operation["x-effect"] = json!("read");
+            }
+            (format!("/items/{index}"), json!({"post": operation}))
+        })
+        .collect();
+    input["document"]["paths"] = Value::Object(paths);
+    let approval_id = fixture.request(&fixture.ready(&input).await).await;
+    let description = describe(approval_id).await;
+    for term in [
+        "26 operation(s)",
+        "list cut off: 20 of 26 shown",
+        r#"Attention: 1 operation(s) count as read but use a writing method: "item_7" ("POST")."#,
+    ] {
+        assert!(description.contains(term), "{term:?}: {description}");
+    }
+    assert!(!description.contains(r#""item_7" (read"#), "{description}");
+}
+
 /// A tenant's own MCP server; its tool set grows when `extended` is set.
 #[derive(Clone)]
 struct TenantMcp {
