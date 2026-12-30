@@ -2729,6 +2729,25 @@ jobs:
             done
           fi
           find "$WORK/web-junit" -name '*.xml' -print || true
+      - name: check the record's review list and rules (#4598)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          # A pull request from before #4598 has no such script, so there is nothing to check. One
+          # whose base has it must keep it: otherwise deleting the script would skip the check.
+          script=scripts/ci/scenario_attest_main.py
+          if [ ! -f "$script" ]; then
+            base=$(git merge-base "origin/$BASE_REF" HEAD)
+            if [ -n "$(git ls-tree "$base" -- "$script")" ]; then
+              echo "::error::this pull request removes $script"
+              exit 1
+            fi
+            echo "::notice::$script is not on this branch yet; the review list is not checked"
+            exit 0
+          fi
+          python3 "$script" --check-review "origin/$BASE_REF"
+          bash scripts/ci/tests/scenario_attest_main.sh
       - name: prove every DoD row against the executed tests
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -2740,14 +2759,36 @@ jobs:
         run: |
           set -euo pipefail
           gh pr view "$PR" --repo "$REPO" --json body --jq .body > "$WORK/pr.md"
-          number=$(gh pr view "$PR" --repo "$REPO" --json closingIssuesReferences \
-            --jq '.closingIssuesReferences[0].number // empty')
-          if [ -z "$number" ]; then
+          # Every issue the PR closes is proven, not only the first (#4598).
+          gh pr view "$PR" --repo "$REPO" --json closingIssuesReferences \
+            --jq '.closingIssuesReferences[].url' > "$WORK/closes.txt"
+          if [ ! -s "$WORK/closes.txt" ]; then
             echo "the PR closes no issue: the scenario attestation is not applicable"
             exit 0
           fi
-          gh issue view "$number" --repo "$REPO" --json body --jq .body > "$WORK/issue.md"
-          args=(--issue-body "$WORK/issue.md" --pr-body "$WORK/pr.md" --head-sha "$HEAD_SHA")
+          # The script is the one at the PR head. One from before #4598 keeps only the last
+          # `--issue-body` and knows no `--anchor`, so it can judge a single issue and no more.
+          usage=$(python3 scripts/ci/scenario_attest.py --help)
+          several=no
+          if grep -q -- '--anchor' <<< "$usage"; then several=yes; fi
+          if [ "$several" = no ] && [ "$(wc -l < "$WORK/closes.txt")" -gt 1 ]; then
+            echo "::error::this branch can prove only one closed issue, and the PR closes several: merge main first"
+            exit 1
+          fi
+          args=(--pr-body "$WORK/pr.md" --head-sha "$HEAD_SHA")
+          count=0
+          while IFS= read -r url; do
+            count=$((count + 1))
+            gh issue view "$url" --json body --jq .body < /dev/null > "$WORK/issue-$count.md"
+            args+=(--issue-body "$WORK/issue-$count.md")
+            echo "closed issue $count: $url"
+            # An anchor may declare no scenario itself; any other issue beside it must (#4598).
+            labels=$(gh issue view "$url" --json labels --jq '.labels[].name' < /dev/null)
+            if [ "$several" = yes ] && grep -qx work-package <<< "$labels"; then
+              args+=(--anchor "$count")
+            fi
+          done < "$WORK/closes.txt"
+          echo "proving the scenarios of $count closed issue(s)"
           # The proof routes (#2512): `--run-exec` executes the declared harness and repository
           # script routes bounded from the checkout; the JUnit files below prove `test:rust` and
           # `test:web` rows. A `produced` row needs a record at this head from an allow-listed
