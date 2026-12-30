@@ -36,8 +36,8 @@
 #   `python3 -I scripts/verify-claims.py --check` exits 0.
 # @verify=T0CL.6 the nine-gate evaluator's retained-snapshot G3 and G5 rules
 #   (G3 `_accepted_wp_problems`, G5 `_conformance_gaps`, in
-#   `scripts/ci/nine_gate_evaluator.py` — the replacement for the archived
-#   `scripts/audit-programme-conformance.py`) report no unaccepted P0/P1 gap for any tranche-0
+#   `scripts/ci/nine_gate_evaluator.py` — the replacement for the
+#   programme conformance audit that #4533 archived) report no unaccepted P0/P1 gap for any tranche-0
 #   project at the pinned snapshot: every gap they report is covered by the accepted
 #   `docs/evidence/conformance-baseline.json` (same rule + subject, severity not worsened,
 #   unexpired) and the baseline is bound to the pinned snapshot; an accepted-work-package gap
@@ -915,7 +915,7 @@ def accepted_package_gap_problems() -> list[str]:
 def scenario_t0cl6() -> None:
     """Repo-side G3/G5 closeout (issue #4451 T0CL.6) in the post-Batch-B world.
 
-    Batch B (#4533) archived `scripts/audit-programme-conformance.py` (and the conformance
+    Batch B (#4533) archived the programme conformance audit script (and the conformance
     gate, register and ratchet scripts); the surviving checker is
     `scripts/ci/nine_gate_evaluator.py`, whose G3 (`_accepted_wp_problems`, rule
     `wbs_accepted_without_verified_dod`) and G5 (`_conformance_gaps`: closed-without-closure-
