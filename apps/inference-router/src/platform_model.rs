@@ -17,6 +17,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::catalog::{Catalog, PlatformOverlay, Protocol, ProviderEntry, ReasoningDialect};
+use crate::provider::{host_of, origin_of};
 use crate::routing::{ReloadOutcome, RouterService};
 use crate::tenant_provider::{
     Actor, ApiKeyChange, ProviderError, Sealer, fingerprint, parse_api_key, validate_base_url,
@@ -242,16 +243,6 @@ fn same_host_entry<'a>(base: &'a Catalog, base_url: &str) -> Option<&'a Provider
         entry.api_key_env.is_some()
             && entry.endpoint.as_deref().and_then(origin_of).as_ref() == Some(&origin)
     })
-}
-
-fn origin_of(url: &str) -> Option<String> {
-    let url = reqwest::Url::parse(url.trim()).ok()?;
-    Some(url.origin().ascii_serialization())
-}
-
-fn host_of(url: &str) -> Option<String> {
-    let url = reqwest::Url::parse(url.trim()).ok()?;
-    url.host_str().map(str::to_ascii_lowercase)
 }
 
 /// What one PUT asks for. It is the whole selection, so a new model can never keep the price of

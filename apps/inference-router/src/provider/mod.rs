@@ -90,6 +90,18 @@ fn loopback_targets_allowed_for_tests() -> bool {
     }
 }
 
+/// The scheme, host and port of a provider address, for telling two addresses apart.
+pub(crate) fn origin_of(url: &str) -> Option<String> {
+    let url = reqwest::Url::parse(url.trim()).ok()?;
+    Some(url.origin().ascii_serialization())
+}
+
+/// The lower-case host of a provider address.
+pub(crate) fn host_of(url: &str) -> Option<String> {
+    let url = reqwest::Url::parse(url.trim()).ok()?;
+    url.host_str().map(str::to_ascii_lowercase)
+}
+
 /// Reject a literal private/loopback/link-local/metadata host before constructing a BYO HTTP
 /// client. Hyper's connector parses literal IPs directly and skips the DNS resolver, so the
 /// connect-time resolver alone cannot cover a pre-existing or direct-DB row with a literal host.
