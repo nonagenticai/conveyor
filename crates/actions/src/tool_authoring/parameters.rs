@@ -261,7 +261,8 @@ impl Placement {
 }
 
 /// What of a JSON body a query cannot carry, if anything: each property is one plain scalar, and
-/// the body lists them itself.
+/// the body lists them itself. As with a query parameter, an optional one may be null and is
+/// then left out.
 fn query_fault(body: &Value) -> Option<String> {
     if ["anyOf", "oneOf", "allOf"]
         .iter()
@@ -270,9 +271,14 @@ fn query_fault(body: &Value) -> Option<String> {
         return Some("a request body composed of other schemas on this method".to_owned());
     }
     let properties = body.get("properties").and_then(Value::as_object)?;
-    let (name, _) = properties.iter().find(|(_, schema)| {
+    let required = body.get("required").and_then(Value::as_array);
+    let (name, _) = properties.iter().find(|(name, schema)| {
         let mut kinds = BTreeSet::new();
-        !kinds_of(schema, &mut kinds) || kinds != BTreeSet::from(["scalar"])
+        let known = kinds_of(schema, &mut kinds);
+        if !required.is_some_and(|required| required.iter().any(|entry| entry == name.as_str())) {
+            kinds.remove("null");
+        }
+        !known || kinds != BTreeSet::from(["scalar"])
     })?;
     Some(format!(
         "the request body property {name:?} on this method: only a plain scalar is supported"
@@ -885,11 +891,15 @@ mod tests {
         };
         let mut composed = body(json!({}));
         composed["anyOf"] = json!([body(json!({"tags": {"type": "array", "items": text}}))]);
+        let nullable = body(json!({"name": {"type": ["string", "null"]}}));
+        let mut needed = nullable.clone();
+        needed["required"] = json!(["name"]);
         for refused in [
             body(json!({"name": text, "tags": {"type": "array", "items": text}})),
             body(json!({"filter": {"type": "object"}})),
             body(json!({"any": {}})),
-            body(json!({"name": {"type": ["string", "null"]}})),
+            body(json!({"nothing": {"type": "null"}})),
+            needed,
             composed,
         ] {
             for method in ["get", "delete"] {
@@ -905,6 +915,8 @@ mod tests {
         let plain = body(json!({"name": text, "n": {"type": "integer"}}));
         for method in ["get", "delete"] {
             assert!(matches!(import(method, &plain), Ok(None)), "{method}");
+            // An optional property may be null, like an optional query parameter.
+            assert!(matches!(import(method, &nullable), Ok(None)), "{method}");
         }
     }
 

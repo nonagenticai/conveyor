@@ -762,13 +762,11 @@ fn parse_operation(
     let at = format!("{method} {path}");
     require_resolved(&at, &operation)?;
     // A response that is not read would publish the tool without its output schema.
-    for response in operation
-        .get("responses")
-        .and_then(Value::as_object)
-        .into_iter()
-        .flat_map(serde_json::Map::values)
-    {
-        require_resolved(&at, response)?;
+    if let Some(responses) = operation.get("responses") {
+        require_resolved(&at, responses)?;
+        for (_, response) in responses.as_object().into_iter().flatten() {
+            require_resolved(&at, response)?;
+        }
     }
     let operation_id = operation.get("operationId").and_then(Value::as_str);
     let key = operation_key(operation_id, method, path);
@@ -3973,6 +3971,10 @@ mod tests {
         for (item, target) in [
             (first.clone(), json!({"post": operation})),
             (json!({"post": first}), operation.clone()),
+            (
+                json!({"post": {"operationId": "x", "responses": first}}),
+                ok.clone(),
+            ),
             (
                 json!({"post": {"operationId": "x", "responses": {"200": first}}}),
                 json!({"description": "ok"}),
