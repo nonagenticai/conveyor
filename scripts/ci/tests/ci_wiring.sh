@@ -119,6 +119,7 @@ bash scripts/ci/tests/t9_closure_batch.sh || fail=1
 # scenario commands, the scenario-run receipts and the rebuilt claims ledger); wired through
 # this roll-up because the design-pack DATA list is a design input.
 bash scripts/ci/tests/svc_closure_batch.sh || fail=1
+bash scripts/ci/tests/t13_work_packages.sh || fail=1
 # conveyor#4490: the B4 CI-evidence pins for CONTENT, M4, M8 and W1 validate at the pinned
 # snapshot merge SHA for every --ci-evidence-pin check their manifests declare, and the claims
 # ledger's project probes name their manifests' current gate checks (B4/B7).

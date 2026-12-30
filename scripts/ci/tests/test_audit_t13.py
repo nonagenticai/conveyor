@@ -315,6 +315,8 @@ class DeclaredGateTests(unittest.TestCase):
                 ("sse", {"sse": "none"}),
                 ("backend", {"backend": "memory"}),
                 ("exit", {"exit": 1}),
+                ("local runner", {"runner": {"environment": "self-hosted", "run_id": "1"}}),
+                ("missing runner", {"runner": None}),
                 ("digest", {"test_files": dict(proof["test_files"], **{"crates/actions/tests/s3_wire.rs": "sha256:" + "0" * 64})}),
             ):
                 broken = dict(proof)

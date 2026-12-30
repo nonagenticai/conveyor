@@ -389,7 +389,7 @@ def wire_proof_problems(root: Path = ROOT, proof_path: Path | None = None) -> li
     if not path.is_file():
         return [
             f"no wire proof receipt at {display_path(path, root)}; "
-            "run scripts/prove-s3.sh --record " + WIRE_PROOF_REL
+            "dispatch gate-evidence.yml with s3_wire_proof=true and commit its artifact there"
         ]
     try:
         proof = json.loads(read_text(path))
@@ -410,6 +410,11 @@ def wire_proof_problems(root: Path = ROOT, proof_path: Path | None = None) -> li
     backend = str(proof.get("backend") or "").strip().lower()
     if not backend or backend == "memory":
         problems.append(f"the wire proof backend is {proof.get('backend')!r}, not a real S3 endpoint")
+    # CON-08: the proof compiles Rust, so a receipt is evidence only when a hosted run made it.
+    runner = proof.get("runner")
+    runner = runner if isinstance(runner, dict) else {}
+    if runner.get("environment") != "github-hosted" or not str(runner.get("run_id") or "").isdigit():
+        problems.append("the wire proof was not recorded by a GitHub-hosted run (CON-08)")
     tests = proof.get("tests")
     if not isinstance(tests, list) or not all(isinstance(item, str) for item in tests):
         problems.append("the wire proof carries no executed test list")
