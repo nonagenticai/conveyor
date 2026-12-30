@@ -293,8 +293,18 @@ impl From<ActionError> for Stop {
     }
 }
 
-impl From<GitHubError> for Stop {
-    fn from(error: GitHubError) -> Self {
+/// The GitHub permission a read needs.
+#[derive(Clone, Copy)]
+enum Needs {
+    /// The runs, their jobs and their artifacts.
+    Actions,
+    /// The repository and its commits.
+    Contents,
+}
+
+impl Needs {
+    /// What stops the step when GitHub fails such a read.
+    fn stop(self, error: GitHubError) -> Stop {
         let passing = match &error {
             GitHubError::Validation { status, .. } => *status == 429,
             GitHubError::Forbidden { body, .. } => body.to_lowercase().contains("rate limit"),
@@ -303,21 +313,56 @@ impl From<GitHubError> for Stop {
             _ => false,
         };
         if passing || error.retryable() {
-            return Self::Outage(error.to_string());
+            return Stop::Outage(error.to_string());
         }
-        Self::Refused(match error {
+        let (permission, missing) = match self {
+            Self::Actions => ("Actions: read", "ci_evidence_actions_read_missing"),
+            Self::Contents => ("Contents: read", "ci_evidence_contents_read_missing"),
+        };
+        Stop::Refused(match error {
+            // GitHub's words for a credential that is valid and lacks the permission.
+            GitHubError::Forbidden { body, .. } if body.contains("Resource not accessible by") => {
+                refused(
+                    missing,
+                    format!(
+                        "the credential of the project's repository lacks the GitHub permission \
+                         `{permission}`: an owner of the organisation must grant it, and then a \
+                         new conveyor run is needed"
+                    ),
+                )
+            }
             GitHubError::NotFound { what } => refused(
                 "ci_evidence_github_not_found",
-                format!("GitHub has no such {what}, or the credential cannot see it"),
+                format!(
+                    "GitHub has no such {what}, or the credential of the project's repository \
+                     may not see it: that needs access to the repository and the GitHub \
+                     permission `{permission}`"
+                ),
             ),
             error => refused(
                 "ci_evidence_github_refused",
-                format!(
-                    "GitHub refused a read (it needs actions: read and contents: read): {error}"
-                ),
+                format!("GitHub refused a read that needs `{permission}`: {error}"),
             ),
         })
     }
+}
+
+/// One GitHub answer about `repo`.
+async fn read(
+    github: &GitHub,
+    repo: &RepoRef,
+    suffix: &str,
+    what: &'static str,
+) -> Result<Value, Stop> {
+    let needs = if suffix.starts_with("/actions/") {
+        Needs::Actions
+    } else {
+        Needs::Contents
+    };
+    github
+        .read(repo, suffix, what)
+        .await
+        .map_err(|error| needs.stop(error))
 }
 
 fn database(error: impl std::fmt::Display) -> ActionError {
@@ -614,7 +659,7 @@ async fn read_ci(
     subject: &Subject,
     commit: &str,
 ) -> Result<ScenarioAttestationOut, Stop> {
-    let facts = github.read(repo, "", "repository").await?;
+    let facts = read(github, repo, "", "repository").await?;
     let full_name = text(&facts, "/full_name");
     let default_branch = text(&facts, "/default_branch");
     let repo_id = number(&facts, "/id");
@@ -626,14 +671,18 @@ async fn read_ci(
         )
         .into());
     }
-    let resolved = github.commit_sha(repo, commit).await? == commit;
-    let ahead = github
-        .read(
-            repo,
-            &format!("/compare/{commit}...{default_branch}"),
-            "compare",
-        )
-        .await?;
+    let resolved = github
+        .commit_sha(repo, commit)
+        .await
+        .map_err(|error| Needs::Contents.stop(error))?
+        == commit;
+    let ahead = read(
+        github,
+        repo,
+        &format!("/compare/{commit}...{default_branch}"),
+        "compare",
+    )
+    .await?;
     if !resolved || !matches!(text(&ahead, "/status"), "ahead" | "identical") {
         return Err(refused(
             "ci_evidence_commit_not_on_default_branch",
@@ -702,9 +751,13 @@ async fn read_ci(
             )
             .into());
         }
-        let run = github
-            .read(repo, &format!("/actions/runs/{}", source.run_id), "run")
-            .await?;
+        let run = read(
+            github,
+            repo,
+            &format!("/actions/runs/{}", source.run_id),
+            "run",
+        )
+        .await?;
         let expected = ExpectedRun {
             workflow: &source.workflow,
             event: "merge_group",
@@ -775,16 +828,16 @@ async fn jobs_of(
     repo: &RepoRef,
     run: &AttestationSource,
 ) -> Result<Vec<Value>, Stop> {
-    let listed = github
-        .read(
-            repo,
-            &format!(
-                "/actions/runs/{}/attempts/{}/jobs?per_page=100",
-                run.run_id, run.run_attempt
-            ),
-            "run",
-        )
-        .await?;
+    let listed = read(
+        github,
+        repo,
+        &format!(
+            "/actions/runs/{}/attempts/{}/jobs?per_page=100",
+            run.run_id, run.run_attempt
+        ),
+        "run",
+    )
+    .await?;
     let jobs = items(&listed, "/jobs");
     if number(&listed, "/total_count") != jobs.len() as u64 {
         return Err(refused(
@@ -852,13 +905,13 @@ async fn results_are_new(
     results: &[record::Artifact],
 ) -> Result<(), Stop> {
     for result in results {
-        let artifact = github
-            .read(
-                repo,
-                &format!("/actions/artifacts/{}", result.id),
-                "artifact",
-            )
-            .await?;
+        let artifact = read(
+            github,
+            repo,
+            &format!("/actions/artifacts/{}", result.id),
+            "artifact",
+        )
+        .await?;
         if number(&artifact, "/workflow_run/id") != run.run_id
             || time(&artifact, "/created_at").is_none_or(|made| made < run.started_at)
         {
@@ -1059,16 +1112,16 @@ async fn producer_run(
     default_branch: &str,
     commit: &str,
 ) -> Result<AttestationSource, Stop> {
-    let listed = github
-        .read(
-            repo,
-            &format!(
-                "/actions/workflows/{}/runs?head_sha={commit}&per_page=100",
-                record::WORKFLOW_FILE
-            ),
-            "workflow",
-        )
-        .await?;
+    let listed = read(
+        github,
+        repo,
+        &format!(
+            "/actions/workflows/{}/runs?head_sha={commit}&per_page=100",
+            record::WORKFLOW_FILE
+        ),
+        "workflow",
+    )
+    .await?;
     let runs = items(&listed, "/workflow_runs");
     if number(&listed, "/total_count") > runs.len() as u64 {
         return Err(refused(
@@ -1109,16 +1162,16 @@ async fn download(
     commit: &str,
 ) -> Result<(u64, String, Vec<u8>), Stop> {
     let name = record::artifact(commit);
-    let listed = github
-        .read(
-            repo,
-            &format!(
-                "/actions/runs/{}/artifacts?name={name}&per_page=100",
-                run.run_id
-            ),
-            "run",
-        )
-        .await?;
+    let listed = read(
+        github,
+        repo,
+        &format!(
+            "/actions/runs/{}/artifacts?name={name}&per_page=100",
+            run.run_id
+        ),
+        "run",
+    )
+    .await?;
     // A rerun uploads the name again. The record says which attempt wrote it, so an older one
     // cannot stand in for the newest.
     let artifact = items(&listed, "/artifacts")
@@ -1155,7 +1208,10 @@ async fn download(
         )
         .into());
     }
-    let archive = github.artifact_zip(repo, id, record::MAX_ARCHIVE).await?;
+    let archive = github
+        .artifact_zip(repo, id, record::MAX_ARCHIVE)
+        .await
+        .map_err(|error| Needs::Actions.stop(error))?;
     if digest_of(&archive) != digest {
         return Err(refused(
             "ci_evidence_artifact_altered",
