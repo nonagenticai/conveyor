@@ -1969,7 +1969,7 @@ struct DepartmentSectionRow {
 /// The `organisation` section of `design-snapshot/v1` (P5.1).
 ///
 /// Structural rows only: no secret values, no emails. The job rows carry the keys the design
-/// site already reads (`docs/design/v2.js` `F.jobs`) — the latest release's `anatomy` flattened
+/// site already reads — the latest release's `anatomy` flattened
 /// onto the row — so the site flips from fixtures to live without a rewrite.
 pub async fn organisation_json_tx(
     conn: &mut PgConnection,

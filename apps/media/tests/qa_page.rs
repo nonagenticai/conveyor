@@ -362,6 +362,43 @@ async fn viewport_matrix_report() {
         );
     }
 
+    // A click that navigates tears down the execution context while the post-click settle frame
+    // is still pending; the click-through must survive that teardown and report the destination
+    // (measured on run 52584157418 shard 5: -32000 "Inspected target navigated or closed"). The
+    // slow rAF override widens the settle window so the navigation commits while it is pending.
+    let slow_settle = clean_html().replace(
+        "</body>",
+        r##"<script>window.requestAnimationFrame = (callback) => setTimeout(() => callback(performance.now()), 250);</script>
+</body>"##,
+    );
+    let mut navigating_pages = HashMap::new();
+    navigating_pages.insert("/".to_string(), slow_settle);
+    navigating_pages.insert("/docs".to_string(), clean_html());
+    let port = spawn_site(navigating_pages);
+    let config = scratch("slow-navigation");
+    let params = json!({
+        "base_url": format!("http://127.0.0.1:{port}"),
+        // The fixture page links same-origin to /docs; it must be a declared page or the
+        // blocking internal_links check correctly reports /docs as target_not_in_pages.
+        "pages": ["/", "/docs"],
+        "click_through": [{
+            "page": "/",
+            "selector": "#docs-link",
+            "viewport": "desktop",
+            "expect_url": "/docs"
+        }],
+        "allow_network": false,
+        "min_body_font_px": 16.0
+    });
+    let result = qa_page(&params, &config)
+        .await
+        .expect("slow-settle navigation run");
+    let clicks = result["click_through"].as_array().expect("click-through");
+    assert_eq!(clicks.len(), 1, "{result}");
+    assert_eq!(clicks[0]["ok"], json!(true), "{clicks:?}");
+    assert_eq!(clicks[0]["observed_path"], json!("/docs"), "{clicks:?}");
+    assert_eq!(result["status"], json!("pass"), "{result}");
+
     // A stored dist document runs through the same runner.
     let dist_config = scratch("dist");
     let dist_html = clean_html();

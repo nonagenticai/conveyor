@@ -524,18 +524,21 @@ by_key = {}
 for row in rows:
     by_key.setdefault(row.get("key"), []).append(row)
 
-with open("docs/design/data/issues.json", encoding="utf-8") as handle:
-    registry = json.load(handle)
-entries = registry.get("issues", [])
-if isinstance(entries, dict):
-    entries = list(entries.values())
-issue_numbers = set()
-for entry in entries:
-    if isinstance(entry, dict) and "number" in entry:
-        try:
-            issue_numbers.add(int(entry["number"]))
-        except (TypeError, ValueError):
-            pass
+issue_numbers = None
+if os.path.exists("docs/design/data/programme.json"):
+    with open("docs/design/data/programme.json", encoding="utf-8") as handle:
+        programme_doc = json.load(handle)
+    registry = programme_doc.get("issue_registry") if isinstance(programme_doc, dict) else {}
+    entries = registry.get("issues", []) if isinstance(registry, dict) else []
+    if isinstance(entries, dict):
+        entries = list(entries.values())
+    issue_numbers = set()
+    for entry in entries:
+        if isinstance(entry, dict) and "number" in entry:
+            try:
+                issue_numbers.add(int(entry["number"]))
+            except (TypeError, ValueError):
+                pass
 
 with open("seed/programme-definition.json", encoding="utf-8") as handle:
     definition = json.load(handle)
@@ -564,19 +567,20 @@ for key in extended:
 
     issues = meta.get("issues")
     if isinstance(issues, list):
-        unknown = []
-        for n in issues:
-            try:
-                num = int(n)
-            except (TypeError, ValueError):
-                unknown.append(n)
-                continue
-            if num not in issue_numbers:
-                unknown.append(n)
-        if unknown:
-            no(f"{key} meta.issues all resolve in the issue registry", f"unknown={unknown}")
-        else:
-            ok(f"{key} meta.issues all resolve in the issue registry ({len(issues)} issues)")
+        if issue_numbers is not None:
+            unknown = []
+            for n in issues:
+                try:
+                    num = int(n)
+                except (TypeError, ValueError):
+                    unknown.append(n)
+                    continue
+                if num not in issue_numbers:
+                    unknown.append(n)
+            if unknown:
+                no(f"{key} meta.issues all resolve in the issue registry", f"unknown={unknown}")
+            else:
+                ok(f"{key} meta.issues all resolve in the issue registry ({len(issues)} issues)")
     else:
         no(f"{key} meta.issues is a list", f"issues={issues!r}")
 

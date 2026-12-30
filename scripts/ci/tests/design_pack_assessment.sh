@@ -502,7 +502,7 @@ served_families = {
 assert {"standards", "outputs", "documents"} <= served_families, (
     "the served assessment carries no record.families: " + repr(sorted(served_families))
 )
-status, _ = fetch("/design/studio.html", timeout=20)
+status, _ = fetch("/design/data/programme.json", timeout=20)
 assert status == 200, status
 
 
@@ -588,7 +588,7 @@ print(
     "ok   RECSTATE.7 the served assessment carries record.families: "
     + ", ".join(sorted(served_families))
 )
-print("ok   the served assessment, studio page and sampled pages are live")
+print("ok   the served assessment, data path and sampled pages are live")
 PY
 else
   echo "deployment-gated: @verify=DELIVTRUTH.6 @verify=RECSTATE.7 — CONVEYOR_LIVE_BASE is unset; run after the publish"

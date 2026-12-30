@@ -112,7 +112,7 @@ fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::version::version))
         .routes(routes!(routes::me::me))
         // U1 (#998): the live issue registry; the same cache serves the pack's
-        // `/design/data/issues.json`.
+        // `/design/data/issues.json` (served live from GitHub).
         .routes(routes!(issues::issues))
         .routes(routes!(routes::events::events))
         // A connector callback authenticates with its per-binding secret, never a bearer

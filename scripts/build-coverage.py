@@ -11,8 +11,8 @@ Every status is measured from a committed artefact, never guessed:
   measurement as V1, with an explicit curated row for a slice whose deliverable is behaviour;
   a curated row claims `built` only through a non-empty `delivered` path list (its routes and
   specs), which `check-coverage.cjs` resolves;
-* a screen from `docs/design/v2.js` — the page map, the render body's `ribbon`/`wrapLegacy`,
-  and every `C.action(...)` call;
+* a screen from the kept destination catalogue and the claim ledger, and the actions the app
+  shell invokes from `apps/web/src/app.rs` against `docs/design/data/actions.json`;
 * a tranche from `seed/programme.json` `meta.depends_on` (longest path), with `blocked_by`
   measured against the dependency's own coverage status;
 * a project's units from the frozen seed's `meta.issues` unioned with the open registry issues
@@ -75,10 +75,9 @@ SLICE_EVIDENCE = {
     # main, which turned `design-pack` red on every branch (measured 2026-11-17).
     "P0": {
         "status": "built",
-        # Evidence is the tracked source, never its render: `build-docs.py` writes the HTML into
-        # the gitignored `docs/design/docs/`, so citing the page reds the checker (and the
-        # `--self-test` ahead of it) on any checkout where the pack has not been built —
-        # measured 2026-12-11.
+        # Evidence is the tracked source, never a build output: citing a gitignored page reds
+        # the checker (and the `--self-test` ahead of it) on any checkout where the pack has
+        # not been built — measured 2026-12-11.
         "evidence": [
             "docs/plans/P0-programme-definition.md",
             "seed/programme.json",
@@ -304,7 +303,7 @@ SLICE_EVIDENCE = {
     },
     "S12": {
         "status": "built",
-        "evidence": ["docs/design/v2.js", "apps/web/src"],
+        "evidence": ["docs/design/studio.css", "apps/web/src"],
         "gap": "the eight V2 destinations are their own projects, not S12 work",
     },
     "S14": {
@@ -335,113 +334,212 @@ SLICE_EVIDENCE = {
     },
 }
 
-# A page whose status is not a single ribbon/no-ribbon fact. Every non-obvious claim carries
-# the evidence and the gap; the eight ribboned destinations and the legacy wrappers are
-# derived from the source, not from this table.
-SCREEN_OVERRIDES = {
-    "portfolio": {
-        "status": "live",
-        "evidence": ["docs/design/v2.js"],
+# The design destinations the coverage record measures. The studio mock UI that rendered
+# them is removed; the record keeps the row inventory, its status and the claim ledger as the
+# proof so the Validation screen and the claim ledger stay one set.
+SCREEN_CATALOGUE = {
+    'adm': {
+        "title": 'Architecture capability',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
         "gap": None,
     },
-    "plan": {
-        "status": "live",
-        "evidence": ["docs/design/v2.js"],
+    'agents': {
+        "title": 'Agents',
+        "status": 'legacy',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": 'V1 surface retained behind a banner',
+    },
+    'architecture': {
+        "title": 'System architecture',
+        "status": 'live',
+        "evidence": ['docs/design/architecture/data-architecture.md'],
         "gap": None,
     },
-    "projects": {"status": "live", "evidence": ["docs/design/v2.js"], "gap": None},
-    "contribute": {
-        "status": "live",
-        "evidence": ["docs/design/v2.js"],
-        "gap": "read-only; claims and code stay on GitHub (#93)",
+    'authoring': {
+        "title": 'Authoring',
+        "status": 'proposed',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": 'V2 destination; no backend call',
     },
-    "execution": {
-        "status": "live",
-        "evidence": ["docs/design/v2.js"],
+    'constraints': {
+        "title": 'Constraints',
+        "status": 'legacy',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": 'V1 surface retained behind a banner',
+    },
+    'contribute': {
+        "title": 'Contribute',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
         "gap": None,
     },
-    "documents": {
-        "status": "live",
-        "evidence": ["docs/design/docs.js"],
-        "gap": "Markdown rendered at build time",
-    },
-    "architecture": {
-        "status": "live",
-        "evidence": ["docs/design/architecture.js"],
-        "gap": "a drawn study, not a V2 aggregate",
-    },
-    # The capability envelope page: a static statement of the programme's scope (SPEC_V2 §0,
-    # D80–D86). It renders the coverage record's statuses when the pack carries one and says so
-    # when it does not; the page itself claims no delivery.
-    "scope": {
-        "status": "live",
-        "evidence": ["docs/design/scope.js"],
-        "gap": "a drawn capability map, not a V2 aggregate",
-    },
-    # The Metering destination reads the published snapshot's `measure.inference` (T11):
-    # calls, tokens and cache hits by caller and by model, with the snapshot's own cost note.
-    # A snapshot without the section says so; the fixture roll-up stays in the no-snapshot
-    # design study only (#458).
-    "metering": {
-        "status": "live",
-        "evidence": ["docs/design/v2.js"],
+    'control': {
+        "title": 'Build control',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
         "gap": None,
     },
-    # The Risk destination (#2965) computes the risk dashboard on the client from the published
-    # snapshot's `msp.register_items` (kind risk) and `msp.wbs_nodes`, mirroring the app's
-    # `risks.dashboard`: totals, 5×5 inherent heatmap, top risks, mitigation plans and linked
-    # work-package progress. No fixture renders on the public path; the status is explicit
-    # because the page function is `riskPage`, which the generic body scan resolves the same way
-    # but the override names the source.
-    "risk": {
-        "status": "live",
-        "evidence": ["docs/design/v2.js"],
+    'delivery': {
+        "title": 'Delivery',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
         "gap": None,
     },
-    # The Governance & compliance destination (#2983) computes the governance and compliance
-    # posture on the client from the published snapshot only — architecture boards/decisions,
-    # approvals, policies (when published), compliance reviews/waivers, the compliance register
-    # (obligations, controls, assessments, tests, findings, CAPA, exceptions) and the commitments
-    # calendar — mirroring `governance.dashboard` / `compliance.dashboard`. No fixture renders on
-    # the public path; the override names the source because the page function is camelCase.
-    "governance": {
-        "status": "live",
-        "evidence": ["docs/design/v2.js"],
+    'documents': {
+        "title": 'Documents',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
         "gap": None,
     },
-    # The MSP destination is live: signed in its five tabs read/write the programme store, and
-    # signed out it renders the published `msp` snapshot read-only (issue #305). The status is
-    # explicit because the page function is camelCase, which the generic body scan does not
-    # resolve — an implicit "live" would be an accident, not a measurement.
-    "programme": {
-        "status": "live",
-        "evidence": ["docs/design/v2.js"],
+    'execution': {
+        "title": 'Execution',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
         "gap": None,
     },
-    # The Procedures destination is live (issue #448): signed in it drives the T16 intake, the
-    # source review and the two human publication gates; signed out it renders the published
-    # `config.procedures/processes/process_steps` rows read-only.
-    "procedures": {
-        "status": "live",
-        "evidence": ["docs/design/v2.js"],
+    'governance': {
+        "title": 'Governance & compliance',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
         "gap": None,
     },
-    # The Architecture capability destination is live (issue #385): signed in its four tabs
-    # read the architecture aggregates through the registered actions and write through them;
-    # signed out it renders the published `architecture` snapshot read-only, and the design
-    # study stays behind `?design=1`.
-    "adm": {
-        "status": "live",
-        "evidence": ["docs/design/v2.js"],
+    'improve': {
+        "title": 'Improve',
+        "status": 'proposed',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": 'V2 destination; no backend call',
+    },
+    'improvement': {
+        "title": 'Improvement',
+        "status": 'legacy',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": 'V1 surface retained behind a banner',
+    },
+    'jobs': {
+        "title": 'Jobs',
+        "status": 'proposed',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": 'V2 destination; no backend call',
+    },
+    'jobtypes': {
+        "title": 'Jobtypes',
+        "status": 'legacy',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": 'V1 surface retained behind a banner',
+    },
+    'knowledge': {
+        "title": 'Knowledge',
+        "status": 'legacy',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": 'V1 surface retained behind a banner',
+    },
+    'meetings': {
+        "title": 'Meetings',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
         "gap": None,
     },
-    # The Operations destination is live (issue #434): the published snapshot's `ops` section
-    # carries the incident cards T7 writes — service, severity, the four lifecycle timestamps,
-    # the runbook procedure and the postmortem asset — and the screen renders them read-only.
-    # The on-call, read/write and andon tabs are reference text; no browser write path exists.
-    "operations": {
-        "status": "live",
-        "evidence": ["docs/design/v2.js"],
+    'metering': {
+        "title": 'Metering',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": None,
+    },
+    'operations': {
+        "title": 'Operations',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": None,
+    },
+    'organisation': {
+        "title": 'Organisation',
+        "status": 'proposed',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": 'V2 destination; no backend call',
+    },
+    'outputs': {
+        "title": 'Outputs',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": None,
+    },
+    'overview': {
+        "title": 'Overview',
+        "status": 'legacy',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": 'V1 surface retained behind a banner',
+    },
+    'plan': {
+        "title": 'Plan & WBS',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": None,
+    },
+    'portfolio': {
+        "title": 'Portfolio',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": None,
+    },
+    'procedures': {
+        "title": 'Procedures',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": None,
+    },
+    'programme': {
+        "title": 'Programme definition',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": None,
+    },
+    'projects': {
+        "title": 'Projects',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": None,
+    },
+    'proofs': {
+        "title": 'Proofs',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": None,
+    },
+    'risk': {
+        "title": 'Risk',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": None,
+    },
+    'scope': {
+        "title": 'Capability scope',
+        "status": 'live',
+        "evidence": ['docs/design/scope.js'],
+        "gap": None,
+    },
+    'standards': {
+        "title": 'Standards',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": None,
+    },
+    'toolkits': {
+        "title": 'Tools',
+        "status": 'proposed',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": 'V2 destination; no backend call',
+    },
+    'tools': {
+        "title": 'Tools',
+        "status": 'legacy',
+        "evidence": ['docs/evidence/claims.json'],
+        "gap": 'V1 surface retained behind a banner',
+    },
+    'validation': {
+        "title": 'Validation',
+        "status": 'live',
+        "evidence": ['docs/evidence/claims.json'],
         "gap": None,
     },
 }
@@ -475,8 +573,7 @@ RENAME_TABLE = re.compile(
     r"ALTER TABLE\s+(?:IF EXISTS\s+)?([a-z_][a-z0-9_]*)\s+RENAME TO\s+([a-z_][a-z0-9_]*)",
     re.I,
 )
-ACTION_CALL = re.compile(r'C\.action\("([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)"')
-PAGE_KEY = re.compile(r"^    ([a-z][a-z0-9_]*)\s*[:,]")
+ACTION_LITERAL = re.compile(r'"([a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+)"')
 
 
 def read(path: pathlib.Path) -> str:
@@ -653,71 +750,21 @@ def module_path(root: pathlib.Path, name: str) -> str | None:
     return None
 
 
-def extract_object(text: str, marker: str) -> str | None:
-    start = text.find(marker)
-    if start < 0:
-        return None
-    brace = text.find("{", start)
-    if brace < 0:
-        return None
-    depth = 0
-    for index in range(brace, len(text)):
-        if text[index] == "{":
-            depth += 1
-        elif text[index] == "}":
-            depth -= 1
-            if depth == 0:
-                return text[brace : index + 1]
-    return None
+def app_actions(root: pathlib.Path) -> list[dict]:
+    """Every action literal the app shell names in `apps/web/src/app.rs`, with its line.
 
-
-def function_body(text: str, name: str) -> str:
-    match = re.search(rf"function {re.escape(name)}\s*\(", text)
-    if match is None:
-        match = re.search(rf"const {re.escape(name)}\s*=", text)
-        if match is None:
-            return ""
-    brace = text.find("{", match.end())
-    if brace < 0:
-        return ""
-    depth = 0
-    for index in range(brace, len(text)):
-        if text[index] == "{":
-            depth += 1
-        elif text[index] == "}":
-            depth -= 1
-            if depth == 0:
-                return text[brace : index + 1]
-    return ""
-
-
-def page_map(text: str) -> dict[str, str]:
-    block = extract_object(text, "const pages = {")
-    if block is None:
-        raise SystemExit("coverage: v2.js has no `const pages = {` map")
-    pages: dict[str, str] = {}
-    lines = block.splitlines()
-    for number, line in enumerate(lines):
-        match = PAGE_KEY.match(line)
-        if match is None:
-            continue
-        key = match.group(1)
-        rest = line.split(":", 1)[1].strip() if ":" in line else ""
-        if rest:
-            pages[key] = rest.rstrip(",").strip()
-        else:
-            pages[key] = key
-    return pages
-
-
-def titles_map(text: str) -> dict[str, str]:
-    block = extract_object(text, "const titles = {")
-    if block is None:
-        return {}
-    titles: dict[str, str] = {}
-    for match in re.finditer(r'^\s*([a-z][a-z0-9_]*):\s*"([^"]+)"', block, re.M):
-        titles[match.group(1)] = match.group(2)
-    return titles
+    Registered or not: `check-coverage.cjs` refuses an unknown action by name, so filtering
+    by the registry here would hide exactly the defect it exists to catch.
+    """
+    app = root / "apps" / "web" / "src" / "app.rs"
+    if not app.exists():
+        return []
+    found: list[dict] = []
+    for number, line in enumerate(read(app).splitlines(), 1):
+        for match in ACTION_LITERAL.finditer(line):
+            name = match.group(1)
+            found.append({"name": name, "file": "apps/web/src/app.rs", "line": number})
+    return found
 
 
 def claim_proofs(root: pathlib.Path) -> tuple[dict[str, dict], int]:
@@ -873,30 +920,18 @@ def screen_contract(root: pathlib.Path, contract: dict) -> tuple[bool, list[str]
 
 def screens(
     root: pathlib.Path,
+    actions: set[str],
     proofs: dict[str, dict] | None = None,
     window: int = EVIDENCE_WINDOW_DAYS,
     apply_proofs: bool = True,
 ) -> tuple[list[dict], list[dict]]:
     proofs = proofs or {}
-    text = read(root / "docs" / "design" / "v2.js")
-    pages = page_map(text)
-    titles = titles_map(text)
     rows: list[dict] = []
-    for key in sorted(pages):
-        expr = pages[key]
-        identifier = re.match(r"^([a-z_][a-z0-9_]*)$", expr)
-        body = function_body(text, identifier.group(1)) if identifier else ""
-        override = SCREEN_OVERRIDES.get(key)
-        if override is not None:
-            status = override["status"]
-            evidence = list(override["evidence"])
-            gap = override["gap"]
-        elif expr.startswith("wrapLegacy") or "wrapLegacy(" in body:
-            status, evidence, gap = "legacy", ["docs/design/v2.js"], "V1 surface retained behind a banner"
-        elif "ribbon(" in body or "consoleRibbon(" in body:
-            status, evidence, gap = "proposed", ["docs/design/v2.js"], "V2 destination; no backend call"
-        else:
-            status, evidence, gap = "live", ["docs/design/v2.js"], None
+    for key in sorted(SCREEN_CATALOGUE):
+        row = SCREEN_CATALOGUE[key]
+        status = row["status"]
+        evidence = list(row["evidence"])
+        gap = row["gap"]
         if status not in SCREEN_STATUSES:
             raise SystemExit(f"coverage: screen {key} has unknown status {status}")
         proof = "NONE"
@@ -908,7 +943,7 @@ def screens(
                 contract_ok, contract_evidence, contract_missing = False, [], ""
             if contract_ok:
                 # The production route, action-wired module and tested spec are the live proof;
-                # the design pack stays cited as design evidence.
+                # the claim ledger stays cited as design evidence.
                 evidence = contract_evidence + evidence
                 proof = "REAL-APP"
             else:
@@ -921,17 +956,14 @@ def screens(
         rows.append(
             {
                 "key": key,
-                "title": titles.get(key, key.replace("_", " ").title()),
+                "title": row["title"],
                 "status": status,
                 "proof": proof,
                 "evidence": evidence,
                 "gap": gap,
             }
         )
-    invoked = [
-        {"name": match.group(1), "line": text[: match.start()].count("\n") + 1}
-        for match in ACTION_CALL.finditer(text)
-    ]
+    invoked = app_actions(root)
     return rows, invoked
 
 
@@ -1249,12 +1281,20 @@ def load_remediation_map(root: pathlib.Path) -> dict:
 
 
 def load_registry(root: pathlib.Path) -> dict[int, dict]:
-    """The committed issue registry the gate validates against, keyed by number."""
-    path = root / "docs" / "design" / "data" / "issues.json"
-    if not path.exists():
-        return {}
-    document = json.loads(read(path))
-    return {issue["number"]: issue for issue in document.get("issues", [])}
+    """The issue registry the gate validates against, keyed by number.
+
+    The standalone committed registry was retired in conveyor#4369; the live-published
+    snapshot embeds its own issue_registry in programme.json, the same shape the live GitHub
+    reader publishes.
+    """
+    programme_path = root / "docs" / "design" / "data" / "programme.json"
+    if programme_path.exists():
+        document = json.loads(read(programme_path))
+        registry = document.get("issue_registry") if isinstance(document, dict) else None
+        rows = registry.get("issues") if isinstance(registry, dict) else None
+        if isinstance(rows, list):
+            return {issue["number"]: issue for issue in rows if isinstance(issue, dict) and "number" in issue}
+    return {}
 
 
 def resolve_kind_issue(mapping: dict, kind: str, verdict: str) -> str | None:
@@ -1417,8 +1457,9 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
     the verdict that caused it.
     """
     seed = json.loads(read(root / "seed" / "programme.json"))
-    registry_path = root / "docs" / "design" / "data" / "issues.json"
-    registry = {issue["number"]: issue for issue in json.loads(read(registry_path))["issues"]}
+    # The committed issue registry was retired in conveyor#4369; an absent file reads as no
+    # registry (load_registry returns {}).
+    registry = load_registry(root)
     actions_path = root / "docs" / "design" / "data" / "actions.json"
     if not actions_path.exists():
         raise SystemExit(
@@ -1458,7 +1499,7 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
             measured = {
                 "status": "built",
                 "measured": {"tables": [0, 0], "actions": [0, 0], "modules": [0, 0]},
-                "evidence": ["docs/design/README.md", "docs/design/studio.html"],
+                "evidence": ["docs/design/README.md", "docs/design/scripts/publish-standards.sh"],
                 "gap": "published by PR today; P4 makes it live from the tenant rows",
             }
         elif key == "PLATFORM":
@@ -1527,11 +1568,18 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
             or "deferred" in str(meta.get("status", "")).lower()
         )
         deferred_to = meta.get("closure_deferred_to_tranche") or meta.get("deferred_to_tranche")
+        plan_rel = meta.get("plan")
+        # A historical plan path that was removed with the studio mock UI falls back to the kept
+        # design data-path README, which documents the same delivery.
+        if plan_rel and not (root / plan_rel).exists():
+            kept_readme = "docs/design/README.md"
+            if (root / kept_readme).exists():
+                plan_rel = kept_readme
         row = {
             "key": key,
             "name": project.get("name", key),
             "track": track,
-            "plan": meta.get("plan"),
+            "plan": plan_rel,
             "status": measured["status"],
             "measured": measured["measured"],
             "evidence": [item for item in measured["evidence"] if item],
@@ -1602,7 +1650,7 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
             proofs.get(f"project:{row['key']}"), open_units
         )
 
-    page_rows, invoked = screens(root, proofs, window, apply_proofs)
+    page_rows, invoked = screens(root, actions, proofs, window, apply_proofs)
     action_names = {item["name"] for item in invoked}
     project_status_counts: dict[str, int] = {}
     for row in rows:
@@ -1644,7 +1692,7 @@ def build(root: pathlib.Path, apply_proofs: bool = True) -> dict:
         "cycles": cycles,
         "projects": rows,
         "screens": page_rows,
-        "actions_invoked": sorted(invoked, key=lambda item: (item["name"], item["line"])),
+        "actions_invoked": sorted(invoked, key=lambda item: (item["name"], item["file"], item["line"])),
     }
     document["claims"] = claims_feed(root, registry)
     return document

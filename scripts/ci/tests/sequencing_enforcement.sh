@@ -15,10 +15,10 @@
 # @verify=SEQ.3 a Phase R gate-repair unit is exempt
 # @verify=SEQ.4 an unsequenced PR is refused
 # @verify=SEQ.5 an in-sequence PR is accepted
-# @verify=SEQ.6 the drift detectors fire red and pass green
+# @verify=SEQ.6 the sequencing drift rules are declared in the conformance standard and its coverage register
 # @verify=SEQ.7 the harness is wired into CI and no freeze is applied
 # @verify=SEQ.8 the gate fails closed (unprovable gap) when no unique authorised active tranche is set
-# @verify=B6A.3 fail-closed sequencing: the claim contract and the four audit drift rules report an unprovable tranche state (#4290)
+# @verify=B6A.3 fail-closed sequencing: the claim contract reports an unprovable tranche state and the Phase R allowlist exempts #4290
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
 # Hermetic fixture: the PR checker reads the Actions event payload (GITHUB_EVENT_PATH) in CI for
@@ -510,26 +510,13 @@ fi
 
 # ---------------------------------------------------------------- SEQ.6
 if runs SEQ.6; then
-  rc=0
-  out1=$(python3 -I scripts/audit-programme-conformance.py --self-test 2>&1) || rc=$?
-  rc2=0
-  out2=$(python3 -I scripts/audit-programme-conformance.py --check-standard 2>&1) || rc2=$?
   ok6=1
-  if [ "$rc" -ne 0 ] || [[ "$out1" != *"self-test OK"* ]]; then
-    ok6=0
-    bad "SEQ.6 the audit self-test failed (rc=$rc): $out1"
-  fi
-  if [ "$rc2" -ne 0 ] || [[ "$out2" != *"standard OK"* ]]; then
-    ok6=0
-    bad "SEQ.6 the audit standard check failed (rc=$rc2): $out2"
-  fi
   if ! python3 -I - <<'PY'
 import json
 import sys
 
 rules = json.load(open("governance/conformance.json", encoding="utf-8"))["rules"]
 coverage = json.load(open("governance/standards-coverage.json", encoding="utf-8"))["entries"]
-audit = open("scripts/audit-programme-conformance.py", encoding="utf-8").read()
 required = (
     "project_in_unauthorised_tranche",
     "tranche_closed_with_open_projects",
@@ -541,27 +528,14 @@ required = (
 for rule in required:
     assert rule in rules, f"missing conformance rule {rule}"
     assert rule in coverage, f"missing standards coverage entry {rule}"
-    assert f'"{rule}"' in audit, f"audit does not implement {rule}"
-for rule in ("tranche_closed_with_open_projects", "task_before_prerequisite_done",
-             "wbs_accepted_without_verified_dod", "unsequenced_pr"):
-    assert f'expect(open_project_in_closed_tranche, "{rule}"' in audit or \
-           f'expect(accepted_task_before_prerequisite, "{rule}"' in audit or \
-           f'expect(accepted_task_before_project_prerequisite, "{rule}"' in audit or \
-           f'expect(unsequenced_pr_without_baseline, "{rule}"' in audit or \
-           f'expect(accepted_wp_without_dod, "{rule}"' in audit, f"no red fixture for {rule}"
-    assert f'expect_absent(compliant_accepted_wp, "wbs_accepted_without_verified_dod")' in audit or \
-           f'expect_absent(accepted_deliverable_without_dod, "wbs_accepted_without_verified_dod")' in audit or \
-           f'expect_absent(in_sequence_pr, "unsequenced_pr")' in audit or \
-           f'expect_absent(exempt_phase_r_unit, "unsequenced_pr")' in audit, \
-           f"no green fixture for {rule}"
 sys.exit(0)
 PY
   then
     ok6=0
-    bad "SEQ.6 a sequencing drift detector rule, coverage entry or red/green fixture is missing"
+    bad "SEQ.6 a sequencing drift rule or coverage entry is missing"
   fi
   if [ "$ok6" -eq 1 ]; then
-    ok "SEQ.6 the six drift detectors are in conformance.json with coverage and fire red/green in the audit self-test"
+    ok "SEQ.6 the six drift rules are in conformance.json with coverage entries"
   fi
 fi
 
@@ -578,7 +552,7 @@ if runs SEQ.7; then
   fi
   if grep -RInE -- "deferred-by-remediation|gh issue (edit|close)|gh label" \
     scripts/ci/sequencing.py scripts/ci/issue_contract.py \
-    scripts/ci/pr_contract.py scripts/audit-programme-conformance.py >/dev/null 2>&1; then
+    scripts/ci/pr_contract.py >/dev/null 2>&1; then
     ok7=0
     bad "SEQ.7 the mechanism writes a freeze/triage label or closes issues"
   fi
@@ -709,16 +683,8 @@ PY
     ok3=0
     bad "B6A.3 the Phase R allowlist check failed"
   fi
-  # The four audit drift rules report P2/unprovable when the sequencing record has no unique
-  # authorised active tranche (the audit self-test fixtures prove no_active and two_active).
-  if python3 scripts/audit-programme-conformance.py --self-test >/dev/null 2>&1; then
-    :
-  else
-    ok3=0
-    bad "B6A.3 audit self-test failed"
-  fi
   if [ "$ok3" -eq 1 ]; then
-    ok "B6A.3 fail-closed sequencing: the claim contract names the unprovable tranche state, the four audit rules report P2/unprovable, and the Phase R allowlist exempts #4290"
+    ok "B6A.3 fail-closed sequencing: the claim contract names the unprovable tranche state and the Phase R allowlist exempts #4290"
   fi
 fi
 

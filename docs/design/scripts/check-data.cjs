@@ -9,8 +9,7 @@
  *   - every file under data/ is named by the manifest (an unlisted file cannot pass);
  *   - snapshot.js is a valid `window.CONVEYOR_SNAPSHOT = {…};` assignment;
  *   - secrets.json contains metadata only (no value/ciphertext/key id);
- *   - no file carries an email or a credential-shaped string;
- *   - studio.html loads data/snapshot.js before v2.js.
+ *   - no file carries an email or a credential-shaped string.
  *
  * Run: node docs/design/scripts/check-data.cjs
  */
@@ -35,23 +34,6 @@ const TOKEN =
   /(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|xox[baprs]-[A-Za-z0-9\-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)/;
 const IP = /\b(?:\d{1,3}\.){3}\d{1,3}\b/;
 const HOME_PATH = /(?:~\/|\/Users\/[A-Za-z0-9._-]+|\/home\/[A-Za-z0-9._-]+)/;
-
-// #433: the programme's download contract. `programme.json` is served live from the tenant's rows
-// and is never a committed file, so this asserts the page's links, not a payload — and it runs
-// BEFORE the snapshot gate, because the committed pack is DESIGN mode and would exit early.
-const v2Path = path.join(root, "v2.js");
-if (fs.existsSync(v2Path)) {
-  const v2 = fs.readFileSync(v2Path, "utf8");
-  const downloads = ['href="data/programme.json"', 'href="data/programme.csv"'].filter((href) =>
-    v2.includes(href),
-  );
-  if (downloads.length === 2) {
-    ok("v2.js links the programme downloads");
-  } else {
-    bad(`v2.js must link data/programme.json and data/programme.csv (found ${downloads.length}/2)`);
-  }
-  if (failures.length) report();
-}
 
 if (!fs.existsSync(dataDir)) {
   ok("DESIGN mode: no data/ directory (nothing else to verify)");
@@ -919,42 +901,6 @@ if (fs.existsSync(organisationPath)) {
   }
 } else {
   bad("organisation.json is absent while data/ exists");
-}
-
-const studioPath = path.join(root, "studio.html");
-if (fs.existsSync(studioPath)) {
-  const html = fs.readFileSync(studioPath, "utf8");
-  const dataAt = html.indexOf('src="data/snapshot.js"');
-  const v2At = html.indexOf('src="v2.js"');
-  if (dataAt === -1) {
-    bad("studio.html does not load data/snapshot.js");
-  } else if (v2At === -1 || dataAt > v2At) {
-    bad("studio.html must load data/snapshot.js before v2.js");
-  } else {
-    ok("studio.html loads data/snapshot.js before v2.js");
-  }
-  // The standards record is a public data file too; the view's rail reads it without a fetch.
-  const standardsAt = html.indexOf('src="data/standards.js"');
-  const standardAt = html.indexOf('src="data/output-standard.js"');
-  const deliveryAt = html.indexOf('src="delivery.js"');
-  if (standardsAt === -1) {
-    bad("studio.html does not load data/standards.js");
-  } else if (standardAt === -1 || standardsAt < standardAt) {
-    bad("studio.html must load data/standards.js after data/output-standard.js");
-  } else if (deliveryAt !== -1 && standardsAt > deliveryAt) {
-    bad("studio.html must load data/standards.js before delivery.js");
-  } else {
-    ok("studio.html loads data/standards.js before delivery.js");
-  }
-  // The register is a generated global of the pack, read before the view that renders its rails.
-  const reworkAt = html.indexOf('src="data/rework.js"');
-  if (reworkAt === -1) {
-    bad("studio.html does not load data/rework.js");
-  } else if (deliveryAt === -1 || reworkAt > deliveryAt) {
-    bad("studio.html must load data/rework.js before delivery.js");
-  } else {
-    ok("studio.html loads data/rework.js before delivery.js");
-  }
 }
 
 report();

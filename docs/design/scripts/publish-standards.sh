@@ -59,7 +59,7 @@ mkdir -p "$tmp/audit" "$tmp/data" "$tmp/standards"
 #    is the builder's carry mode (#2000), so in that mode derive the missing row — and refresh an
 #    existing row whose source content_sha256 changed — from the source with the ADR register's
 #    own parser and write it into the snapshot's artefacts half and the embedded copy in
-#    snapshot.js before the audit reads them. A fixture without the parser or the decisions
+#    snapshot.js before the standards generator reads them. A fixture without the parser or the decisions
 #    directory skips the carry.
 if [ "$mode" = "" ] && [ "${PACK_CARRY_REGISTER:-}" = "1" ]; then
   python3 - "$root" "$snapshot" <<'PY'
@@ -174,19 +174,23 @@ print(
 PY
 fi
 
-# 1. The conformance gap register on the committed snapshot.
-python3 scripts/audit-programme-conformance.py \
-  --snapshot "$snapshot" --out "$tmp/audit" --report >/dev/null
-test -f "$tmp/audit/conformance-gap-register.json" || {
-  echo "publish-standards: the audit produced no gap register" >&2
-  exit 1
-}
+# 1. The installed pack's published gap register, when it carries one. The conformance audit
+#    that derived it from the snapshot was cut in conveyor#4369, so the published register
+#    stands in: fetch-design-pack.sh carries docs/evidence/conformance-gap-register.json from
+#    the pack ref and its rule:subject keys are what generate-standards suppresses covered
+#    findings against. conformance.json is only a fixture fallback (it carries the live gap
+#    summary, not the per-subject register the artefact coverage needs).
+gaps_args=()
+if [ -f "docs/evidence/conformance-gap-register.json" ]; then
+  gaps_args=(--gaps "docs/evidence/conformance-gap-register.json")
+elif [ -f "$pack/data/conformance.json" ]; then
+  gaps_args=(--gaps "$pack/data/conformance.json")
+fi
 
-# 2. Pass 1: every unresolved mandatory artefact becomes one finding. The file is an input to the
-#    register below, so the record and the register agree about every package.
+# 2. Pass 1: every unresolved mandatory artefact becomes one finding.
 python3 scripts/generate-standards.py \
   --snapshot "$snapshot" --outputs-dir "$outputs" \
-  --gaps "$tmp/audit/conformance-gap-register.json" \
+  "${gaps_args[@]}" \
   --findings-out "$tmp/standards-findings.json" >/dev/null
 
 # 3. The register is the LIVE publish's object. `publish-data.sh` writes
@@ -200,34 +204,12 @@ test -f "$register" || {
   exit 1
 }
 
-# 3b. The register the pack carries. The audit derives it from the snapshot. The pack builder
-#     (`build-design-pack.sh`, which sets PACK_CARRY_REGISTER=1) installs that derivation as the
-#     pack's register and as the evidence ledger (#2000): the fetched ref can only carry the
-#     PREVIOUS publish's register, so refusing here deadlocked the publisher on its own write
-#     guard and no pack could advance. A direct write-mode invocation without the builder keeps
-#     the guard: the record must not outrun the published register it is compared against.
-#     `--check` derives nothing and writes nothing.
-if [ "$mode" = "" ]; then
-  # The register's acceptance commands and the page name the checked-in pack, not this run's
-  # temp copy: a random /var/folders path would change every run and leak into the pack (#1556).
-  python3 scripts/audit-programme-conformance.py \
-    --snapshot "$snapshot" --out "$tmp/audit" --snapshot-label docs/design/data \
-    --path-label "$tmp/standards-findings.json=docs/evidence/standards-findings.json" \
-    --findings docs/evidence/v1-conformance-findings.json \
-    --findings "$tmp/standards-findings.json" \
-    --deep-review docs/evidence/record-w3/deep-review-findings.json \
-    --deep-review docs/evidence/record-w4/deep-review-findings.json \
-    --deep-review docs/evidence/record-w5/deep-review-findings.json \
-    --rework-out "$tmp/derived-rework.json" >/dev/null
-  if [ "${PACK_CARRY_REGISTER:-}" = "1" ]; then
-    # The carry: the record, the register and its evidence ledger are one derivation, so the pack
-    # cannot ship a record that names a package its register lacks.
-    cp "$tmp/derived-rework.json" "$register"
-    cp "$tmp/derived-rework.json" "$root/docs/evidence/rework-register.json"
-    # The snapshot embeds the register it was published with, and check-data refuses a pack whose
-    # two copies disagree. The live publish rewrites snapshot.js through `snapshot --conformance`;
-    # the build path has no compiled binary, so it rewrites the one field deterministically.
-    python3 - "$snapshot/snapshot.js" "$tmp/derived-rework.json" <<'PY'
+# 3b. The snapshot embeds the published register, and check-data refuses a pack whose two copies
+#     disagree. The live publish writes snapshot.js through `snapshot --conformance`; the build
+#     path has no compiled binary, so its carry mode rewrites the one field deterministically from
+#     the pack's published rework.json.
+if [ "$mode" = "" ] && [ "${PACK_CARRY_REGISTER:-}" = "1" ]; then
+  python3 - "$snapshot/snapshot.js" "$register" <<'PY'
 import json
 import sys
 
@@ -241,37 +223,13 @@ open(path, "w", encoding="utf-8").write(
     prefix + json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + ";\n"
 )
 PY
-  else
-    # The guard's contract is the one the message names: the record must not name a package the
-    # published register lacks. Exact equality cannot hold — the live register embeds the temp
-    # snapshot it was derived from and is taken before this publish's own seed/coverage fixpoint —
-    # so the check is the subset that actually protects the record. Extra published packages are
-    # the live object's, not this build's business.
-    python3 - "$tmp/derived-rework.json" "$register" <<'PY'
-import json
-import sys
-
-derived = json.load(open(sys.argv[1], encoding="utf-8"))
-published = json.load(open(sys.argv[2], encoding="utf-8"))
-derived_keys = {p.get("key") for p in derived.get("packages") or []}
-published_keys = {p.get("key") for p in published.get("packages") or []}
-missing = sorted(derived_keys - published_keys)
-if missing:
-    print(
-        "publish-standards: the snapshot derives packages the published register lacks: "
-        + ", ".join(missing),
-        file=sys.stderr,
-    )
-    sys.exit(1)
-PY
-  fi
 fi
 
 # 4. Pass 2: the record, one page per artefact and the register global. The generator writes
 #    `standards.json`, `standards.js` and `rework.js`; the canonical register stays JSON.
 python3 scripts/generate-standards.py \
   --snapshot "$snapshot" --outputs-dir "$outputs" \
-  --gaps "$tmp/audit/conformance-gap-register.json" \
+  "${gaps_args[@]}" \
   --register "$register" \
   --data-out "$tmp/data" --html-out "$tmp/standards" \
   --findings-out "$tmp/standards-findings.json" >/dev/null
@@ -310,13 +268,6 @@ fi
 mkdir -p "$pack/data" "$pack/docs/standards" "$(dirname "$findings_ledger")"
 cp "$tmp/data/standards.json" "$tmp/data/standards.js" "$tmp/data/rework.js" "$pack/data/"
 cp "$tmp/standards-findings.json" "$findings_ledger"
-# The conformance gap register the record's coverage was derived from (conveyor#3840): step 1
-# derives it from the installed snapshot, and the standalone `generate-standards.py --check` and
-# `check-v2-gap-ledger.py` read docs/evidence/conformance-gap-register.json. The fetched live ref
-# can carry a previous publish's copy (measured 2026-12-27: a 2026-12-10 register with 63 gaps
-# against the re-baseline snapshot's 392), so install the derived one beside the findings ledger.
-cp "$tmp/audit/conformance-gap-register.json" "$root/docs/evidence/conformance-gap-register.json"
-cp "$tmp/audit/conformance-gap-register.md" "$root/docs/evidence/conformance-gap-register.md"
 rsync -a --delete "$tmp/standards/" "$pack/docs/standards/"
 # The files just installed change `data/standards.json`, `data/standards.js` and `data/rework.js`;
 # the manifest the live publish hashed now names the old bytes, and check-data refuses a data file
