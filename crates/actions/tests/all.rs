@@ -1007,6 +1007,8 @@ mod t10_live_governance;
 mod t14_live_receipts;
 #[path = "t1_t2_declared_rules.rs"]
 mod t1_t2_declared_rules;
+#[path = "tenant_limits.rs"]
+mod tenant_limits;
 #[path = "tenant_services_followup_v2.rs"]
 mod tenant_services_followup_v2;
 #[path = "tenant_services_followup_v3.rs"]

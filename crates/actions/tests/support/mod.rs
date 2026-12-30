@@ -2757,6 +2757,50 @@ pub fn set_env(key: &str, value: &str) {
     unsafe { std::env::set_var(key, value) };
 }
 
+/// Write one section of the tenant's settings through the public `tenants.update_settings`
+/// action, keeping every other section; `Value::Null` removes it. Returns the answer unasserted,
+/// so a test can prove a refusal as well as a change.
+pub async fn put_tenant_setting(
+    running: &Running,
+    token: &str,
+    section: &str,
+    value: Value,
+) -> (u16, Value) {
+    let (status, body) = running
+        .invoke(
+            "tenants.get",
+            token,
+            serde_json::json!({}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "tenants.get: {body}");
+    let version = body["output"]["version"]
+        .as_i64()
+        .expect("the tenant's version");
+    let mut settings = body["output"]["settings"]
+        .as_object()
+        .cloned()
+        .unwrap_or_default();
+    if value.is_null() {
+        settings.remove(section);
+    } else {
+        settings.insert(section.to_owned(), value);
+    }
+    running
+        .invoke(
+            "tenants.update_settings",
+            token,
+            serde_json::json!({ "settings": settings }),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await
+}
+
 /// Remove an environment variable for THIS test process.
 ///
 /// Needed by a test that must see a machine WITHOUT a mounted Kubernetes service account, and

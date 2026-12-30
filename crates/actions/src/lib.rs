@@ -277,6 +277,8 @@ pub mod tool_authoring;
 pub mod ladder;
 // SPEC_V2 §7.3: the mandatory laya decision path shared by the production cases.
 pub mod decision_case;
+// RQ-10: the tenant's benchmark limits and climb stopping defaults, from `tenant.settings`.
+pub mod tenant_limits;
 // #1693: `verify.command` — the second scenario executor, a non-browser argv command.
 pub mod verify;
 pub mod views;

@@ -109,6 +109,8 @@ pub mod work_package_spec;
 // ADR 0007 §Decision 4: the runner/v1 contract between the conveyor and a stateless executor.
 pub mod runner;
 pub mod template;
+// RQ-10: the benchmark limits and climb stopping defaults a tenant sets in `tenant.settings`.
+pub mod tenant_limits;
 pub mod validate;
 
 pub use approval::{
