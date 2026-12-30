@@ -618,6 +618,7 @@ async fn a_run_on_a_work_package_with_no_spec_is_refused() {
     assert_eq!(refused.code, "work_package_dor_unmet");
 }
 
+/// @verify=T6-WP3.2 — an unmet INVEST row refuses the run.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_run_on_a_work_package_with_an_unmet_invest_criterion_is_refused() {
     let (pg, seeded) = fixture().await;
@@ -661,6 +662,7 @@ async fn a_run_on_a_ready_work_package_is_created() {
     );
 }
 
+/// @verify=T6-WP3.3 — one scenario without evidence keeps the card out of done.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_work_package_with_one_uncovered_scenario_cannot_enter_done() {
     let (pg, seeded) = fixture().await;
@@ -697,6 +699,7 @@ async fn a_work_package_with_one_uncovered_scenario_cannot_enter_done() {
     );
 }
 
+/// @verify=T6-WP3.4 — evidence for every scenario lets the card enter done.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_work_package_with_every_scenario_evidenced_enters_done() {
     let (pg, seeded) = fixture().await;
