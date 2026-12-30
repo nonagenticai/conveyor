@@ -909,11 +909,9 @@ the design, schema and unit tests do not.
 
 ### 12.3 Open decisions
 
-Number 1 is no longer listed: the tenant's registered provider is settled by D10 and D11. No provider is
-designated yet for the tenant's `video_gen` service (D10, D11); the live leg is blocked until one is.
-
 | # | Decision | Owner | Default until decided |
 |---|---|---|---|
+| 1 | Which provider is designated for the tenant's `video_gen` service? | Owner | A tenant-registered provider (D10, D11); the live leg is blocked until one is designated. |
 | 2 | What preview tolerance is accepted (frame and colour)? | Owner/Board | ±1 frame and ΔE00 ≤ 3.0; the final render is authoritative. |
 | 3 | Is 30-second polling presence sufficient for v1? | Owner | Yes; polling over the existing API, no new realtime service. |
 | 4 | What per-tenant media storage and render quota applies? | Owner/platform | Measured limit, typed refusal at the cap, segment retention after N days. |

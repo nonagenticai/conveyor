@@ -28,7 +28,7 @@ December ruling for M5V only; other projects still don't make video."
 
 | Decision | Owner answer (2026-12-30) |
 |---|---|
-| `M5V-VIDEO` | M5V makes videos. No provider for new footage is designated. |
+| `M5V-VIDEO` | M5V makes videos. |
 
 ## 2. What it means
 
