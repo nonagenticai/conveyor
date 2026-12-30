@@ -528,9 +528,35 @@ if wants PB.8; then
     expect_field "$tmp/a3.json" \
       "len(p['boards']) == 86 and sum(len(b['items']) for b in p['boards']) == 321" \
       "PB.8 86 boards carry the 321 items" || pb8=0
+    # The expected state of every item is derived here from the raw plan, not by the projector, and
+    # no count is pinned. Whether the plan's acceptances are true is T0CL.1's check.
+    if ! python3 -I - "$A3" "$tmp/a3.json" <<'PY'
+import collections, json, sys
+plan, board = (json.load(open(path, encoding="utf-8")) for path in sys.argv[1:3])
+status = {n["id"]: n["status"] for n in plan["wbs_nodes"] if n["kind"] == "work_package"}
+needs = collections.defaultdict(set)
+for edge in plan["wbs_dependencies"]:
+    if edge["kind"] == "needs":
+        needs[edge["from"]].add(edge["to"])
+assert set(status.values()) <= {"open", "accepted"}, set(status.values())
+expected = {
+    i: "Accepted" if s == "accepted"
+    else "Blocked" if any(status.get(n) != "accepted" for n in needs[i])
+    else "Ready"
+    for i, s in status.items()
+}
+actual = {i["id"]: i["fields"]["State"] for b in board["boards"] for i in b["items"]}
+wrong = {i: (expected.get(i), actual.get(i)) for i in expected.keys() | actual.keys() if expected.get(i) != actual.get(i)}
+assert not wrong, f"{len(wrong)} items differ (expected, projected): {list(wrong.items())[:5]}"
+counts = dict(collections.Counter(expected.values()))
+assert board["counts"]["states"] == counts, (board["counts"]["states"], counts)
+PY
+    then
+      bad "PB.8 item states are not the ones the plan's statuses and needs edges give"; pb8=0
+    fi
     expect_field "$tmp/a3.json" \
-      "p['counts']['states'] == {'Accepted': 69, 'Blocked': 209, 'Ready': 43} and 'In delivery' not in p['counts']['states'] and 'Cancelled' not in p['counts']['states']" \
-      "PB.8 states are the lineage derivation only (Accepted for the eight accepted DESIGN-PUBLISH, P0 and SPEC-V2 work packages, the fifteen ARCH-* work packages, the eleven BLOG-PROGRAMME, CONTENT and T0 work packages, the two BLOG-B-023 work packages and the thirty-three Batch A work packages of CODING-DRILL, GEMBA-WALK, M0, PLATFORM, REMED, S00, S01 and WEBSITE-PROSPECTS, Ready, or Blocked by open needs prerequisites)" || pb8=0
+      "'In delivery' not in p['counts']['states'] and 'Cancelled' not in p['counts']['states']" \
+      "PB.8 states are the lineage derivation only (Accepted as the plan node says, Ready, or Blocked by open needs prerequisites)" || pb8=0
     expect_field "$tmp/a3.json" \
       "all(set(i['fields']) == set(p['fields']) for b in p['boards'] for i in b['items'])" \
       "PB.8 every item carries every board field" || pb8=0
@@ -557,7 +583,7 @@ if wants PB.8; then
   else
     bad "PB.8 A3 programme mode failed (rc=$RC)"; pb8=0
   fi
-  [ "$pb8" -eq 1 ] && ok "PB.8 the committed A3 plan projects 86 projects, 14 tranches and 321 work packages honestly (69 Accepted for the delivered DESIGN-PUBLISH, P0, SPEC-V2, ARCH-*, BLOG-PROGRAMME, CONTENT, T0, BLOG-B-023 and Batch A work packages, 43 Ready, 209 Blocked by open needs prerequisites, no invented owner, PR link or merge SHA)"
+  [ "$pb8" -eq 1 ] && ok "PB.8 the committed A3 plan projects 86 projects, 14 tranches and 321 work packages honestly (every state follows from the plan node statuses and needs edges, no invented owner, PR link or merge SHA)"
 fi
 
 # ---------------------------------------------------------------- PB.9

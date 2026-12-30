@@ -339,10 +339,23 @@ def load_lineage():
     return module
 
 
+def load_plan_acceptance():
+    """scripts/ci/plan_acceptance.py: does the design-pack snapshot support the plan's acceptances?"""
+    spec = importlib.util.spec_from_file_location(
+        "plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 class PlanAcceptanceTests(unittest.TestCase):
-    def test_work_packages_accepted_with_behavioural_evidence(self):
-        """The A3 plan records every BLOG-PROGRAMME and CONTENT work package accepted."""
+    def test_work_packages_carry_their_evidence_and_true_status(self):
+        """BLOG-PROGRAMME and CONTENT work packages name their proof and claim no more than the snapshot."""
         plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        self.assertEqual(
+            load_plan_acceptance().acceptance_problems(plan, ROOT, set(PROJECT_ACCEPTANCE)), []
+        )
         for key, expected in PROJECT_ACCEPTANCE.items():
             nodes = {
                 str(node.get("id")): node
@@ -376,7 +389,6 @@ class PlanAcceptanceTests(unittest.TestCase):
             self.assertEqual(passed, set(declared), key)
             for wp_id, wp in expected["work_packages"].items():
                 node = nodes[wp_id]
-                self.assertEqual(node.get("status"), "accepted", wp_id)
                 self.assertEqual(node.get("outputs"), [wp["output"]], wp_id)
                 self.assertEqual(
                 set(node.get("scenarios") or []), set(expected.get("plan_scenarios", declared)), wp_id
