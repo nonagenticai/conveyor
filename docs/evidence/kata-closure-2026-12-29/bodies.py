@@ -149,7 +149,7 @@ The record's actions are the conveyor programme and actions recorded on the proj
 
 ## Decisions
 
-The delivery contract `{c.get('contract')}` was approved by the Architecture Board decision and by the independent approver; its Phase-G compliance review `{c.get('review')}` records level `{c.get('review_level')}`.
+The delivery contract `{c.get('contract')}` was approved by a board decision and through the conveyor-approver account; its Phase-G compliance review `{c.get('review')}` records level `{c.get('review_level')}`.
 
 ## Acceptance
 
@@ -197,7 +197,7 @@ The project's declared scope as recorded on its row (plan `{b['plan']}`, issues 
 
 ## Responsibilities
 
-The record names the programme roles: the programme manager prepares the record, the Architecture Board decides the delivery contract, the independent approver (conveyor-approver) decides gates and records the Phase-G review.
+The record names the programme roles: the programme manager prepares the record, the Architecture Board decides the delivery contract, and the conveyor-approver account decides gates and records the Phase-G review. An account name does not show whether a person or an AI agent acted.
 
 ## Acceptance criteria
 
@@ -205,7 +205,7 @@ Deliverable `{c.get('deliverable')}` accepted; baselines scope/schedule/cost app
 
 ## Contract
 
-Delivery contract `{c.get('contract')}` (kind delivery_contract, phase f), approved by the Architecture Board and the independent approver.
+Delivery contract `{c.get('contract')}` (kind delivery_contract, phase f), approved by a board decision and through the conveyor-approver account.
 """
 
 
@@ -219,7 +219,7 @@ Delivery contract `{c.get('contract')}` governs project {b['key']} `{b['id']}`: 
 
 ## Compliance method
 
-Phase-G compliance review `{c.get('review')}` records level `{c.get('review_level')}` against the contract, recorded by the independent approver under the standing delegation `{b['decision']}`.
+Phase-G compliance review `{c.get('review')}` records level `{c.get('review_level')}` against the contract, recorded through the conveyor-approver account under the standing delegation `{b['decision']}`.
 
 ## Approval
 
@@ -338,7 +338,7 @@ The change records the scope, schedule, cost and risk impact block: no new scope
 
 ## Decisions
 
-The change gate was approved by the human decision of conveyor-approver with a rationale note; the change row status is approved and it cites baseline `{c.get('scope_baseline')}`.
+The change gate was approved through the conveyor-approver account with a rationale note; the change row status is approved and it cites baseline `{c.get('scope_baseline')}`.
 """
 
 
@@ -467,7 +467,7 @@ None
 
 ## Decision
 
-The closure review records no open items and supports the closure gate; the closure gate is decided by the human approver and the project is closed under the approved `projects.close` gate.
+The closure review records no open items and supports the closure gate; the closure gate is decided through the conveyor-approver account and the project is closed under the approved `projects.close` gate.
 """
 
 

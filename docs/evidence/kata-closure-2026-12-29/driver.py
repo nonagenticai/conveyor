@@ -6,10 +6,14 @@ Stages (argv[1], required; without one the driver prints this usage, contacts no
   tranche_review <N> | archive | status | all
 Every stage except `status` writes to the live kata tenant.
 Every act is idempotent: it reads the live record first and skips what already exists.
+
+The driver decides nothing and never acts as the approver. It opens a gate, then stops with exit 3
+until someone else has decided it; run the stage again afterwards. The tranche stages stop at T10,
+where the written delegation stops. This is NOT the version that ran on 2026-12-29: that one decided
+its own gates through the approver account and went on to T12 (README.md, SUMMARY.md).
 Evidence under `$KATA_WORK_DIR/acts/<KEY>/` (default `/tmp/kata-d13/acts`); state in
 `$KATA_STATE` (default `$KATA_WORK_DIR/STATE.json`). Host and SSH key come from
-`CONVEYOR_HOST` and `CONVEYOR_SSH_KEY`; the approver tool is the repository
-`scripts/decide-gates.py` (override: `CONVEYOR_APPROVER_TOOL`).
+`CONVEYOR_HOST` and `CONVEYOR_SSH_KEY`.
 """
 import json, os, sys, time, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -18,8 +22,6 @@ import bodies
 
 STATE_PATH = pathlib.Path(os.environ.get("KATA_STATE", str(kata.WORK / "STATE.json")))
 EVID = kata.EVID
-APPROVER = kata.APPROVER
-DEFAULT_ACTOR = kata.DEFAULT_ACTOR
 PROGRAMME = kata.PROGRAMME
 SNAPSHOT_SHA = "8098254717528539a201b79e0de1bae95d448602"
 
@@ -43,6 +45,9 @@ TRANCHES = {
     12: "01a232e3-e79d-7f2b-8f53-66c92a64b075",
     13: "01a232e3-e79f-7c02-bc23-274e7e7e4c46",
 }
+
+# The delegation document covers the continue reviews of T0-T10 and authorising T1-T11.
+LAST_DELEGATED_REVIEW = 10
 
 # 12 active projects (key -> project id)
 ACTIVE = {
@@ -100,12 +105,7 @@ def save_pst(key, pst):
 
 
 def list_approvals(status=None, project_id=None):
-    payload = {"limit": 200}
-    if status:
-        payload["status"] = status
-    if project_id:
-        payload["project_id"] = project_id
-    return kata.items_of(kata.read("approvals.list", payload))
+    return kata.approvals(status, project_id)
 
 
 def find_gate(gate, project_id=None, target=None, statuses=("pending", "approved")):
@@ -118,86 +118,19 @@ def find_gate(gate, project_id=None, target=None, statuses=("pending", "approved
             yield a
 
 
-def decide(key, label, approval_id, note):
-    return kata.decide_human(approval_id, note, out_path=EVID / key / f"{label}.decide.json")
-
-
 # ── stage: delegation decision document ──────────────────────────────────────────────────
 
-DECISION_BODY = """# Kata tenant closure — standing delegation (owner decision D13)
-
-## Context
-
-The kata tenant (`01a226dd-1566-7571-afa7-70619160be27`, programme `01a232e3-e2eb-7002-9473-e214f2553eee` "conveyor buildout") held 53 project rows on 2026-12-29: 12 active, 40 closed and 1 archived (S06a), with 14 planned tranches and no programme record (charter, baseline, delivery contract, register, published document or decision) built in the tenant. The owner's 2026-12-29 decision D13 (plan §2.2, WS-12) directs the full closure chain in the kata tenant: build the record, authorise the tranches holding the 12 active projects, close the 12 through the closure chain, and archive all 53 rows. Decision D10 is reaffirmed in full by D13.
-
-## Decision
-
-Under owner decision D13 (2026-12-29, amending D10) this document is the standing delegation for the kata tenant closure chain. It authorises the record acts required by the closure chain: opening and convening the kata Architecture Board; taking and approving the programme boundary baseline; the charter, WBS deliverable, scope/schedule/cost baselines, change request, deliverable acceptance and four registers of the 12 active projects; the delivery contract, board decision and Phase-G compliance review of each; authoring and publishing each project's declared output documents; the T0 tranche reopen and the T0–T10 continue cascade reviews; the closure request, human closure decision and project close of the 12; and the archive of all 53 rows. Every gate remains a human decision by the designated conveyor-approver account; the architecture board decisions are the only delegated rule acts, and they cite this document.
-
-## Consequences
-
-All 12 active kata projects close through the full chain and all 53 project rows end archived; the record carries the delegation reference so every delegated act reads back with its authority. The closure is performed through the conveyor action API only; no direct database write is made. Each project's documents state only facts the live kata record carries. The tranche reviews close T0–T10 and authorise T1–T11 under the engine's continue cascade (the engine authorises only the genesis tranche by tranche.reopen). The delegated acts are auditable through this document's id in each gate's meta.
-
-## Evidence
-
-- Owner decision D13 (2026-12-29) and D10, plan `tranches-0-2-full-delivery-plan-2026-12-29.md` §2.2, WS-12.
-- Kata discovery `kata-d13-discovery-2026-12-29.md` (read-only, 13:50Z), source origin/main `8098254717528539a201b79e0de1bae95d448602`.
-- Kata tenant `01a226dd-1566-7571-afa7-70619160be27`; programme `01a232e3-e2eb-7002-9473-e214f2553eee`.
-- Project PLATFORM `01a232e3-e70e-78b4-b62f-38f5e1582966` owns this document.
-"""
-
-
 def stage_delegation():
+    """Find the published delegation. The run it covers must not write or approve it."""
     st = load_state()
     docs = kata.items_of(kata.read("documents.list", {"project_id": PLATFORM, "category": "decision", "limit": 100}))
     pub = [d for d in docs if d.get("category") == "decision" and d.get("published_at") and d.get("project_id") == PLATFORM]
-    if pub and st.get("delegation_doc") == pub[0]["id"]:
-        print("delegation doc already published:", pub[0]["id"])
-        return pub[0]["id"]
-    if pub:
-        st["delegation_doc"] = pub[0]["id"]; save_state(st)
-        print("delegation doc already published:", pub[0]["id"])
-        return pub[0]["id"]
-    drafts = [d for d in docs if d.get("category") == "decision" and not d.get("published_at") and d.get("project_id") == PLATFORM]
-    if drafts:
-        doc = drafts[0]
-    else:
-        created = kata.act("PLATFORM", "10-documents_compose-decision", "documents.compose", {
-            "title": "Kata tenant closure — standing delegation under owner decision D13 (2026-12-29)",
-            "project_id": PLATFORM,
-            "body": DECISION_BODY,
-            "category": "decision",
-            "unit": "PLATFORM",
-        })
-        doc = kata.payload_of(created)
-    doc_id = doc["id"]
-    ver = doc.get("version", 1)
-    existing = [a for a in find_gate("documents.publish", project_id=PLATFORM, target=f"document/{doc_id}")]
-    if any(a.get("status") == "approved" for a in existing):
-        appr = next(a for a in existing if a.get("status") == "approved")
-        approval_id = appr["id"]
-    elif existing:
-        approval_id = existing[0]["id"]
-        decide("PLATFORM", "11-delegation_publish", approval_id,
-               "Publish the PLATFORM decision document recording the standing delegation for the kata tenant closure chain (owner decision D13, 2026-12-29).")
-    else:
-        req = kata.act("PLATFORM", "11-approvals_request-publish-decision", "approvals.request", {
-            "project_id": PLATFORM, "gate": "documents.publish", "kind": "gate",
-            "target": f"document/{doc_id}",
-            "description": "Publish the PLATFORM decision document recording the standing delegation for the kata tenant closure chain (owner decision D13, 2026-12-29).",
-        })
-        approval_id = kata.payload_of(req)["id"]
-        decide("PLATFORM", "11-delegation_publish", approval_id,
-               "Publish the PLATFORM decision document recording the standing delegation for the kata tenant closure chain (owner decision D13, 2026-12-29).")
-    pub = kata.payload_of(kata.act("PLATFORM", "12-documents_publish-decision", "documents.publish",
-                                   {"id": doc_id, "publish": True}, if_match=ver))
-    doc = kata.payload_of(kata.read("documents.get", {"id": doc_id}))
-    if not (doc.get("published_at") and doc.get("publishable")):
-        raise RuntimeError(f"delegation doc not published/publishable: {json.dumps(doc)[:400]}")
-    st["delegation_doc"] = doc_id
-    save_state(st)
-    print("delegation doc published:", doc_id, "publishable:", doc.get("publishable"))
-    return doc_id
+    if not pub:
+        raise kata.NeedsDecision(
+            "no published delegation document: the owner writes and publishes it, not this driver")
+    st["delegation_doc"] = pub[0]["id"]; save_state(st)
+    print("delegation doc:", pub[0]["id"])
+    return pub[0]["id"]
 
 
 # ── stage: board + boundary baseline ─────────────────────────────────────────────────────
@@ -216,7 +149,7 @@ def stage_board_baseline():
             "key": BOARD_KEY,
             "name": "Kata Architecture Board",
             "charter": "To govern the kata tenant's programme architecture: approve delivery contracts and their Phase-G compliance reviews, and record board decisions under the published standing delegation.",
-            "commissioning_authority": "Owner (georgiedekker) — kata tenant programme 01a232e3-e2eb-7002-9473-e214f2553eee, owner decision D13 (2026-12-29).",
+            "commissioning_authority": "Owner — kata tenant programme 01a232e3-e2eb-7002-9473-e214f2553eee, owner decision D13 (2026-12-29).",
             "decision_limits": {
                 "scope": "delivery contracts and compliance reviews of kata programme projects",
                 "cost": "no spend decision above the recorded baseline",
@@ -224,23 +157,14 @@ def stage_board_baseline():
             },
             "members": [
                 {"role": "chair", "name": "conveyor-approver"},
-                {"role": "owner", "name": "georgiedekker"},
+                {"role": "owner", "name": "programme owner"},
                 {"role": "secretary", "name": "programme-manager"},
             ],
         })
         body = kata.payload_of(created)
     body_id = body["id"]
     if body.get("status") != "active":
-        d = kata.payload_of(kata.act("TENANT", "21-architecture_board_decide-activate", "architecture.board_decide", {
-            "body_id": body_id, "decision": "approved", "subject_kind": "board",
-            "delegation_ref": decision_doc,
-            "evidence": {"basis": "owner decision D13 (2026-12-29): open and activate the kata Architecture Board for the closure chain",
-                         "delegation_ref": decision_doc},
-        }))
-        print("board decided:", d)
-        body = kata.payload_of(kata.read("architecture.board_get", {"id": body_id}))
-    if body.get("status") != "active":
-        raise RuntimeError(f"board not active: {json.dumps(body)[:400]}")
+        raise kata.NeedsDecision(f"board {body_id} is not active: its activation is a board decision")
     st["board_id"] = body_id
     save_state(st)
     print("board:", body_id, body.get("status"))
@@ -255,9 +179,7 @@ def stage_board_baseline():
             created = kata.act("TENANT", "30-programmes_baseline-boundary", "programmes.baseline",
                                {"programme_id": PROGRAMME, "kind": "boundary"})
             bid = kata.payload_of(created)["id"]
-        approved = kata.payload_of(kata.act("TENANT", "31-programmes_baseline_approve", "programmes.baseline_approve",
-                                            {"baseline_id": bid}, actor=APPROVER))
-        boundary = approved
+        raise kata.NeedsDecision(f"boundary baseline {bid} needs an independent approval")
     if not boundary.get("approved_by"):
         raise RuntimeError(f"boundary baseline not approved: {json.dumps(boundary)[:400]}")
     st["boundary_baseline"] = boundary["id"]
@@ -268,15 +190,17 @@ def stage_board_baseline():
 
 # ── documents ────────────────────────────────────────────────────────────────────────────
 
-def _ensure_publish(key, label, doc_id, ver, project_id, description, note):
-    """Open a documents.publish gate for doc_id, decide it human, then publish."""
-    req_payload = {"gate": "documents.publish", "kind": "gate",
-                   "target": f"document/{doc_id}", "description": description}
-    if project_id:
-        req_payload["project_id"] = project_id
-    req = kata.act(key, f"{label}-request", "approvals.request", req_payload)
-    approval_id = kata.payload_of(req)["id"]
-    decide(key, f"{label}-decide", approval_id, note)
+def _ensure_publish(key, label, doc_id, ver, project_id, description):
+    """Open the documents.publish gate of doc_id once; publish after someone else approved it."""
+    target = f"document/{doc_id}"
+    gate = next(find_gate("documents.publish", project_id=project_id, target=target,
+                          statuses=("approved", "pending")), None)
+    if gate is None:
+        req_payload = {"gate": "documents.publish", "kind": "gate", "target": target, "description": description}
+        if project_id:
+            req_payload["project_id"] = project_id
+        gate = kata.payload_of(kata.act(key, f"{label}-request", "approvals.request", req_payload))
+    kata.require_approved(gate["id"])
     out = kata.payload_of(kata.act(key, f"{label}-publish", "documents.publish",
                                    {"id": doc_id, "publish": True}, if_match=ver))
     if not out.get("published_at"):
@@ -285,18 +209,17 @@ def _ensure_publish(key, label, doc_id, ver, project_id, description, note):
 
 
 def ensure_project_doc(key, pid, category, body):
-    """Compose (as the independent approver) and publish one project document if needed."""
+    """Compose one project document as the service actor and publish it once its gate is approved."""
     created = kata.act(key, f"doc-{category}-compose", "documents.compose", {
         "title": f"{key} — {bodies.TITLES[category]}",
         "project_id": pid,
         "body": body,
         "category": category,
         "unit": key,
-    }, actor=APPROVER)
+    })
     draft = kata.payload_of(created)
     return _ensure_publish(key, f"doc-{category}", draft["id"], draft.get("version", 1), pid,
-                           f"Publish the {key} {category} document for the project's closure package (owner decision D13).",
-                           f"Approved by the human approver: publish the {key} {category} document of the kata closure package (owner decision D13, 2026-12-29).")
+                           f"Publish the {key} {category} document for the project's closure package (owner decision D13).")
 
 
 def publish_project_docs(key, pid, cats, ctx):
@@ -325,15 +248,13 @@ def publish_project_docs(key, pid, cats, ctx):
         if existing is not None:
             doc_id = existing["id"]; ver = existing.get("version", 1)
             out = _ensure_publish(key, f"doc-{cat}", doc_id, ver, pid,
-                                  f"Publish the {key} {cat} document for the project's closure package (owner decision D13).",
-                                  f"Approved by the human approver: publish the {key} {cat} document of the kata closure package (owner decision D13, 2026-12-29).")
+                                  f"Publish the {key} {cat} document for the project's closure package (owner decision D13).")
             return cat, out
         out = ensure_project_doc(key, pid, cat, bodies.BUILDERS[cat](ctx))
         return cat, out
 
     result = {c: pub[c] for c in cats if c in pub}
     if todo:
-        kata.pre_mint()
         with ThreadPoolExecutor(max_workers=6) as ex:
             for cat, out in ex.map(work, todo):
                 result[cat] = out
@@ -355,12 +276,11 @@ def ensure_tranche_doc(number, body):
             "body": body,
             "category": "tranche-review",
             "unit": unit,
-        }, actor=APPROVER)
+        })
         draft = kata.payload_of(created)
     doc_id = draft["id"]; ver = draft.get("version", 1)
     return _ensure_publish("TRANCHE", f"tranche-{number}-publish", doc_id, ver, None,
-                           f"Publish the tranche {number} end-of-tranche review document of the kata programme (owner decision D13).",
-                           f"Approved by the human approver: publish the tranche {number} review document (kata closure chain, decision D13).")
+                           f"Publish the tranche {number} end-of-tranche review document of the kata programme (owner decision D13).")
 
 
 # ── stage: one project (full closure chain) ──────────────────────────────────────────────
@@ -396,8 +316,7 @@ def ensure_charter(key, pid, proj):
             "project_id": pid, "charter": charter_body(proj), "title": f"Charter — {proj['name']}",
         }))
         approval_id = out["approval_id"]
-    decide(key, "11-charter", approval_id,
-           f"Approved by the human approver: charter of {key} under owner decision D13 (2026-12-29) and the published standing delegation.")
+    kata.require_approved(approval_id)
     approved = next((a for a in list_approvals(status="approved", project_id=pid) if a.get("gate") == "charter"), None)
     if not approved:
         raise RuntimeError(f"{key}: charter gate not approved after decide")
@@ -443,8 +362,7 @@ def ensure_baselines(key, pid):
                 "project_id": pid, "wbs": [], "baseline_kind": kind,
             }))
             approval_id = out["approval_id"]
-        decide(key, f"31-baseline-{kind}", approval_id,
-               f"Approved by the human approver: the {kind} baseline of {key} under owner decision D13 (2026-12-29).")
+        kata.require_approved(approval_id)
         bls = kata.items_of(kata.read("baselines.list", {"project_id": pid}))
         approved = next((b for b in bls if b.get("kind") == kind and b.get("approved_by")), None)
         if not approved:
@@ -478,7 +396,7 @@ def ensure_change(key, pid, proj, scope_baseline_id):
             },
         }))
         approval_id = out["approval_id"]
-    decide(key, "41-change", approval_id, rationale)
+    kata.require_approved(approval_id)
     regs = kata.items_of(kata.read("registers.list", {"project_id": pid}))
     approved = next((r for r in regs if r.get("kind") == "change" and r.get("status") == "approved"), None)
     if not approved:
@@ -593,36 +511,14 @@ def ensure_contract_review(key, pid, proj, board_id, decision_doc):
             cid = created["id"]; ver = created.get("version", 1)
         else:
             cid = draft["id"]; ver = draft.get("version", 1)
-        bd = kata.payload_of(kata.act(key, "71-architecture_board_decide-contract", "architecture.board_decide", {
-            "body_id": board_id, "decision": "approved", "subject_kind": "contract", "subject_id": cid,
-            "delegation_ref": decision_doc,
-            "evidence": {"basis": "kata tenant closure chain under owner decision D13 (2026-12-29)", "contract_id": cid,
-                         "project": proj["key"], "delegation_ref": decision_doc},
-        }))
-        board_approval = bd["approval_id"]
-        live = kata.payload_of(kata.act(key, "72-architecture_contracts_approve", "architecture.contracts_approve", {
-            "id": cid, "approval_id": board_approval, "delegation_ref": decision_doc,
-        }, actor=APPROVER, if_match=ver))
-        if live.get("status") != "live":
-            raise RuntimeError(f"{key}: contract not live: {json.dumps(live)[:300]}")
+        raise kata.NeedsDecision(
+            f"{key}: delivery contract {cid} needs a board decision and an independent approval")
     # Phase-G review
     reviews = kata.items_of(kata.read("architecture.reviews_list", {"project_id": pid}))
     rev = next((r for r in reviews if r.get("contract_id") == live["id"]), None)
     if rev is None:
-        created = kata.payload_of(kata.act(key, "73-architecture_reviews_record", "architecture.reviews_record", {
-            "project_id": pid,
-            "contract_id": live["id"],
-            "level": "compliant",
-            "findings": [
-                {"check": "delivery contract live and board-approved", "result": "pass"},
-                {"check": "enacting_actions declared and non-empty", "result": "pass"},
-                {"check": "project planning record (baselines, deliverable, registers, documents) recorded on live rows", "result": "pass"},
-            ],
-            "evidence": {"basis": "kata tenant closure chain under owner decision D13 (2026-12-29)",
-                         "contract_id": live["id"], "project": proj["key"], "delegation_ref": decision_doc},
-            "delegation_ref": decision_doc,
-        }, actor=APPROVER))
-        rev = created
+        raise kata.NeedsDecision(
+            f"{key}: contract {live['id']} needs a compliance review by an independent reviewer")
     return live, rev
 
 
@@ -708,8 +604,7 @@ def stage_project(key, do_close=True):
             closure_gate = approved_closure[0]
         elif pending_closure:
             closure_gate = pending_closure[0]
-            decide(key, "91-closure", closure_gate["id"],
-                   f"Approved by the human approver: closure of {key} — the deliverable is accepted, the mandatory artefacts and documents are published, and the closure review records no open items (owner decision D13).")
+            kata.require_approved(closure_gate["id"])
         else:
             closure_narrative = bodies.closure_review(ctx)
             out = kata.payload_of(kata.act(key, "90-projects_close_request", "projects.close_request", {
@@ -724,8 +619,7 @@ def stage_project(key, do_close=True):
             pst["closure_asset_id"] = out.get("closure_asset_id")
             save_pst(key, pst)
             closure_gate = {"id": out["approval_id"], "status": "pending"}
-            decide(key, "91-closure", closure_gate["id"],
-                   f"Approved by the human approver: closure of {key} — the deliverable is accepted, the mandatory artefacts and documents are published, and the closure review records no open items (owner decision D13).")
+            kata.require_approved(closure_gate["id"])
         # verify closure gate approved
         ag = [a for a in list_approvals(status="approved", project_id=pid) if a.get("id") == closure_gate["id"]]
         if not ag:
@@ -740,8 +634,7 @@ def stage_project(key, do_close=True):
             close_ap = approved_cg[0]["id"]
         elif pending_cg:
             close_ap = pending_cg[0]["id"]
-            decide(key, "93-projects_close", close_ap,
-                   f"Approved by the human approver: close {key} (projects.close) after the closure gate and the full closure chain (owner decision D13).")
+            kata.require_approved(close_ap)
         else:
             req = kata.payload_of(kata.act(key, "92-approvals_request-projects_close", "approvals.request", {
                 "project_id": pid, "gate": "projects.close", "kind": "action", "action": "projects.close",
@@ -751,8 +644,7 @@ def stage_project(key, do_close=True):
                 "evidence": [{"kind": "baseline", "id": scope_id}],
             }))
             close_ap = req["id"]
-            decide(key, "93-projects_close", close_ap,
-                   f"Approved by the human approver: close {key} (projects.close) after the closure gate and the full closure chain (owner decision D13).")
+            kata.require_approved(close_ap)
         closed = kata.payload_of(kata.act(key, "95-projects_close", "projects.close",
                                           {"id": pid, "reason": reason}, approval_id=close_ap))
         cproj = closed.get("project", closed) if isinstance(closed, dict) else {}
@@ -785,16 +677,14 @@ def stage_tranche_reopen():
         approval_id = approved[0]["id"]
     elif pending:
         approval_id = pending[0]["id"]
-        decide("TRANCHE", "reopen-t0-decide", approval_id,
-               "Approved by the human approver: re-authorise the genesis tranche T0 of the kata programme under owner decision D13 (2026-12-29).")
+        kata.require_approved(approval_id)
     else:
         req = kata.payload_of(kata.act("TRANCHE", "reopen-t0-request", "approvals.request", {
             "gate": "tranche.reopen", "kind": "gate", "target": TRANCHES[0],
             "description": "Re-authorise the genesis tranche T0 of the kata programme ('conveyor buildout') under owner decision D13 (2026-12-29): its projects hold the active closure chain.",
         }))
         approval_id = req["id"]
-        decide("TRANCHE", "reopen-t0-decide", approval_id,
-               "Approved by the human approver: re-authorise the genesis tranche T0 of the kata programme under owner decision D13 (2026-12-29).")
+        kata.require_approved(approval_id)
     out = kata.payload_of(kata.act("TRANCHE", "reopen-t0-authorised", "tranches.reopen", {
         "tranche_id": TRANCHES[0],
         "approval_id": approval_id,
@@ -811,6 +701,9 @@ def stage_tranche_reopen():
 
 def stage_tranche_review(number):
     """Record a continue review on tranche `number` (closes it, authorises number+1)."""
+    if not 0 <= number <= LAST_DELEGATED_REVIEW:
+        raise kata.NeedsDecision(
+            f"tranche {number} is outside the delegation (reviews of T0-T{LAST_DELEGATED_REVIEW})")
     st = load_state()
     decision_doc = st["delegation_doc"]
     risk_item = st["projects"]["PLATFORM"]["registers"]["risk"]
@@ -840,16 +733,14 @@ def stage_tranche_review(number):
         approval_id = approved[0]["id"]
     elif pending:
         approval_id = pending[0]["id"]
-        decide("TRANCHE", f"tranche-{number}-review-decide", approval_id,
-               f"Approved by the human approver: continue review of tranche {number} of the kata programme closes tranche {number} and authorises tranche {number + 1} (owner decision D13, 2026-12-29).")
+        kata.require_approved(approval_id)
     else:
         req = kata.payload_of(kata.act("TRANCHE", f"tranche-{number}-review-request", "approvals.request", {
             "gate": "tranches.review", "kind": "gate", "target": target,
             "description": f"Continue review of tranche {number} of the kata programme ('conveyor buildout'): closes tranche {number} and authorises tranche {number + 1} under owner decision D13 (2026-12-29).",
         }))
         approval_id = req["id"]
-        decide("TRANCHE", f"tranche-{number}-review-decide", approval_id,
-               f"Approved by the human approver: continue review of tranche {number} of the kata programme closes tranche {number} and authorises tranche {number + 1} (owner decision D13, 2026-12-29).")
+        kata.require_approved(approval_id)
     payload = {
         "id": TRANCHES[number],
         "decision": "continue",
@@ -881,7 +772,7 @@ def stage_cascade():
     if not st.get("tranche_reopen_gate"):
         stage_tranche_reopen()
     ts = _tranches()
-    for number in range(0, 14):
+    for number in range(0, LAST_DELEGATED_REVIEW + 1):
         t = ts.get(number)
         if t is None:
             continue
@@ -889,13 +780,11 @@ def stage_cascade():
             stage_tranche_reopen()
             ts = _tranches()
             t = ts[number]
-        if t["state"] in ("authorised",) and number <= 13:
+        if t["state"] == "authorised":
             nxt = ts.get(number + 1)
             if nxt and nxt["state"] == "planned":
                 stage_tranche_review(number)
                 ts = _tranches()
-            elif number == 13:
-                break
         if t["state"] == "planned" and number > 0:
             # predecessor not yet reviewed; handled in the loop order
             print(f"tranche {number} still planned; predecessor {number-1} state {ts.get(number-1,{}).get('state')}")
@@ -994,4 +883,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except kata.NeedsDecision as error:
+        print(f"STOPPED, needs a decision: {error}", file=sys.stderr)
+        sys.exit(3)

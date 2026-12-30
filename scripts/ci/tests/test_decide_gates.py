@@ -36,12 +36,18 @@ def load(name: str, path: pathlib.Path):
 DG = load("decide_gates", ROOT / "scripts" / "decide-gates.py")
 
 
+def load_kata(name: str):
+    """Import one committed kata script; its siblings resolve from the evidence directory."""
+    return load(f"kata_evidence_{name}", EVID / f"{name}.py")
+
+
 class FakeClient:
     def __init__(self):
         self.gates = {
             "g1": {
                 "id": "g1",
                 "gate": "documents.publish",
+                "kind": "gate",
                 "status": "pending",
                 "requested_by": "service-actor",
                 "requested_by_label": "service actor",
@@ -50,6 +56,7 @@ class FakeClient:
             "g-self": {
                 "id": "g-self",
                 "gate": "documents.publish",
+                "kind": "gate",
                 "status": "pending",
                 "requested_by": DG.APPROVER_USER_ID,
                 "requested_by_label": DG.APPROVER_USERNAME,
@@ -58,6 +65,7 @@ class FakeClient:
             "g-done": {
                 "id": "g-done",
                 "gate": "documents.publish",
+                "kind": "gate",
                 "status": "approved",
                 "requested_by": "service-actor",
                 "target": "document/new-3",
@@ -65,6 +73,7 @@ class FakeClient:
             "g-other": {
                 "id": "g-other",
                 "gate": "documents.publish",
+                "kind": "gate",
                 "status": "pending",
                 "requested_by": "service-actor",
                 "target": "document/other",
@@ -88,10 +97,12 @@ class FakeClient:
             "id": approval_id,
             "status": "approved",
             "decided_by_label": DG.APPROVER_USERNAME,
-            "decided_by_kind": "human",
+            # The server's rule: a delegation_ref records `rule`, a bare user token `human`.
+            "decided_by_kind": "rule" if delegation_ref else "human",
         }
 
 
+REF = "01a2c278-a2b2-7579-a57b-c6030dd7150f"
 ENTRIES = [
     {"approval_id": "g1", "source_id": "d1", "document_id": "new-1", "target": "document/new-1"},
     {"approval_id": "g-self", "source_id": "d2", "document_id": "new-2", "target": "document/new-2"},
@@ -108,6 +119,7 @@ class DecideGatesTests(unittest.TestCase):
             ENTRIES,
             approver_user_id=DG.APPROVER_USER_ID,
             approver_username=DG.APPROVER_USERNAME,
+            delegation_ref=REF,
         )
         self.assertEqual(receipt["schema"], "decisions/v1")
         self.assertEqual([i["approval_id"] for i in receipt["items"]], ["g1"])
@@ -141,6 +153,7 @@ class DecideGatesTests(unittest.TestCase):
             ENTRIES,
             approver_user_id=DG.APPROVER_USER_ID,
             approver_username=DG.APPROVER_USERNAME,
+            delegation_ref=REF,
             resume={e["approval_id"] for e in ENTRIES},
         )
         self.assertEqual(len(resumed["skipped"]), 4)
@@ -152,6 +165,7 @@ class DecideGatesTests(unittest.TestCase):
             ENTRIES,
             approver_user_id=DG.APPROVER_USER_ID,
             approver_username=DG.APPROVER_USERNAME,
+            delegation_ref=REF,
             limit=1,
         )
         self.assertEqual(len(limited_client.calls), 1)
@@ -218,122 +232,266 @@ class DecideGatesTests(unittest.TestCase):
         self.assertEqual(DG.self_test(), 0)
 
     # ── #4581: tenant-scoped one-shot decide + kata D13 durable evidence ─────────────────
-    def test_single_gate_decision_mode(self) -> None:
-        client = FakeClient()
-        receipt = DG.decide_one(
-            client,
-            "g1",
-            note="publish the kata document",
-            delegation_ref="01a2c278-a2b2-7579-a57b-c6030dd7150f",
-        )
-        self.assertEqual(receipt["schema"], "decision/v1")
-        self.assertEqual(receipt["approval_id"], "g1")
-        self.assertEqual(receipt["decision"], "approve")
+    def one(self, client, approval_id="g1", target="document/new-1", **over):
+        kwargs = dict(gate="documents.publish", target=target, note="publish", delegation_ref=REF)
+        kwargs.update(over)
+        return DG.decide_one(client, approval_id, **kwargs)
+
+    def test_h1_one_shot_reads_and_checks_the_gate_first(self) -> None:
+        receipt = self.one(FakeClient())
         self.assertEqual(receipt["state"], "approved")
-        self.assertEqual(receipt["status"], "approved")
-        self.assertEqual(receipt["approver"], DG.APPROVER_USERNAME)
-        self.assertEqual(receipt["decided_by_kind"], "human")
-        self.assertEqual(
-            receipt["delegation_ref"], "01a2c278-a2b2-7579-a57b-c6030dd7150f"
-        )
-        self.assertEqual(client.calls[0]["note"], "publish the kata document")
-        self.assertEqual(
-            client.calls[0]["delegation_ref"], "01a2c278-a2b2-7579-a57b-c6030dd7150f"
-        )
+        refusals = {
+            "own request": ("g-self", "document/new-2", {}),
+            "already decided": ("g-done", "document/new-3", {}),
+            "wrong target": ("g-other", "document/new-4", {}),
+            "unknown gate": ("g-none", "document/new-1", {}),
+            "no requester": ("g1", "document/new-1", {"requested_by": None}),
+            "not pending": ("g1", "document/new-1", {"status": "escalated"}),
+            "unnamed gate": ("g1", "document/new-1", {"gate": ""}),
+            "no target": ("g1", "document/new-1", {"target": None}),
+            "action kind": ("g1", "document/new-1", {"kind": "action"}),
+        }
+        for name, (approval_id, target, change) in refusals.items():
+            with self.subTest(name):
+                client = FakeClient()
+                client.gates["g1"].update(change)
+                receipt = self.one(client, approval_id, target)
+                self.assertEqual(receipt["state"], "refused")
+                self.assertIn("not posted", receipt["reason"])
+                self.assertEqual(client.calls, [])
+
+    def test_h1_money_deletion_and_outside_gates_are_impossible(self) -> None:
+        self.assertEqual(list(DG.DECIDABLE_GATES), ["documents.publish"])
+        for gate in (
+            "baseline", "change", "charter", "closure", "projects.close", "tranches.review",
+            "tranche.reopen", "cards.archive", "benefit_profile", "blog.review",
+            "documents.delete", "budget.approve", "email.send",
+        ):
+            with self.subTest(gate):
+                client = FakeClient()
+                client.gates["g1"]["gate"] = gate
+                # Named openly, and disguised as the allowed gate.
+                with self.assertRaises(DG.Refusal):
+                    self.one(client, gate=gate)
+                self.assertEqual(self.one(client)["state"], "refused")
+                batch = DG.decide_batch(
+                    client,
+                    ENTRIES[:1],
+                    approver_user_id=DG.APPROVER_USER_ID,
+                    approver_username=DG.APPROVER_USERNAME,
+                    delegation_ref=REF,
+                )
+                self.assertEqual((batch["items"], len(batch["failed"])), ([], 1))
+                self.assertEqual(client.calls, [])
+
+    def test_h2_agent_decisions_are_never_recorded_as_human(self) -> None:
+        client = FakeClient()
+        receipt = self.one(client)
+        self.assertEqual(receipt["recorded_as"], "rule")
+        self.assertIn("AI agent", receipt["decided_by"])
+        self.assertIn("conveyor-approver account", receipt["decided_by"])
+        self.assertEqual(client.calls[0]["note"], f"{DG.AGENT_NOTE} publish")
+        self.assertEqual(receipt["note"], client.calls[0]["note"])
+        self.assertEqual(client.calls[0]["delegation_ref"], REF)
         DG._no_credential_in_receipt(receipt)
 
-        class RefusingClient(FakeClient):
-            def decide(self, approval_id, decision, note, delegation_ref=None):
-                self.calls.append({"approval_id": approval_id})
-                return 409, {"detail": "approval conflict"}
+        bare = FakeClient()
+        for ref in (None, "", " "):
+            with self.assertRaises(DG.Refusal):
+                self.one(bare, delegation_ref=ref)
+            with self.assertRaises(DG.Refusal):
+                DG.decide_batch(
+                    bare,
+                    ENTRIES,
+                    approver_user_id=DG.APPROVER_USER_ID,
+                    approver_username=DG.APPROVER_USERNAME,
+                    delegation_ref=ref,
+                )
+        self.assertEqual(bare.calls, [])
 
-        bad = DG.decide_one(RefusingClient(), "g1", note="x")
-        self.assertEqual(bad["state"], "refused")
-        self.assertEqual(bad["http_status"], 409)
-        self.assertIn("409", bad["reason"])
-        DG._no_credential_in_receipt(bad)
-        with self.assertRaises(DG.Refusal):
-            DG.decide_one(FakeClient(), "g1", note=" ")
-        with self.assertRaises(DG.Refusal):
-            DG.decide_one(FakeClient(), "", note="x")
+        class HumanServer(FakeClient):
+            def decide(self, *args, **kwargs):
+                status, body = super().decide(*args, **kwargs)
+                return status, {**body, "decided_by_kind": "human"}
+
+        self.assertEqual(self.one(HumanServer())["state"], "misrecorded")
+
+    def test_h2_evidence_says_an_ai_agent_decided(self) -> None:
+        for name in ("README.md", "SUMMARY.md"):
+            text = " ".join((EVID / name).read_text(encoding="utf-8").split())
+            self.assertIn("An AI agent made", text)
+            self.assertIn("through the `conveyor-approver` account" if name == "README.md"
+                          else "through the approver account", text)
+            for wrong in ("human decisions", "**human** decision", "approved human",
+                          "Engine-sanctioned", "Independent acceptance:"):
+                self.assertNotIn(wrong, text, name)
+
+    def test_h3_tranche_stages_stop_where_the_delegation_stops(self) -> None:
+        driver = load_kata("driver")
+        self.assertEqual(driver.LAST_DELEGATED_REVIEW, 10)
+        states = {n: "planned" for n in range(14)}
+        states[0] = "authorised"
+        reviewed = []
+
+        def review(number):
+            reviewed.append(number)
+            states[number], states[number + 1] = "closed", "authorised"
+
+        with mock.patch.object(driver, "load_state", lambda: {"tranche_reopen_gate": "g"}), \
+                mock.patch.object(driver, "_tranches",
+                                  lambda: {n: {"state": s} for n, s in states.items()}), \
+                mock.patch.object(driver, "stage_tranche_review", review), \
+                redirect_stdout(io.StringIO()):
+            driver.stage_cascade()
+        self.assertEqual(reviewed, list(range(11)))
+        self.assertEqual((states[11], states[12]), ("authorised", "planned"))
+        for number in (11, 12, 13):
+            with self.assertRaises(driver.kata.NeedsDecision):
+                driver.stage_tranche_review(number)
+        summary = (EVID / "SUMMARY.md").read_text(encoding="utf-8")
+        for needle in ("Outside the delegation", "script itself wrote this document"):
+            self.assertIn(needle, " ".join(summary.split()))
+
+    def test_h4_driver_never_decides_or_acts_as_the_approver(self) -> None:
+        driver = load_kata("driver")
+        kata = driver.kata
+        ran = []
+        with mock.patch.object(kata, "HOST", "host.invalid"), \
+                mock.patch.object(kata, "SSH_KEY", "unused"), \
+                mock.patch.object(kata.subprocess, "run", lambda *a, **k: ran.append(a)):
+            for action in sorted(kata.DECISION_ACTIONS):
+                with self.subTest(action), self.assertRaises(kata.NeedsDecision):
+                    kata._ssh(action, {})
+        self.assertEqual(ran, [])
+        self.assertIn("approvals.decide", kata.DECISION_ACTIONS)
+        for name in ("driver.py", "kata.py"):
+            source = (EVID / name).read_text(encoding="utf-8")
+            for word in ("--actor-id", "actor=", DG.APPROVER_USER_ID, "decide_human"):
+                self.assertNotIn(word, source, name)
+        for name in ("README.md", "SUMMARY.md"):
+            text = (EVID / name).read_text(encoding="utf-8")
+            self.assertIn("There was no independent acceptance", text)
+
+    def test_kata_gate_check_reads_all_pages_and_claims_nothing(self) -> None:
+        kata = load_kata("driver").kata
+        decided = {"approver": "someone", "decided_by_kind": "human"}
+        pages = {
+            None: {"items": [{"id": "a", "status": "pending", "gate": "charter"}], "next_cursor": "2"},
+            "2": {"items": [{"id": "b", "status": "approved", "decisions": [decided]}]},
+        }
+        with mock.patch.object(kata, "read", lambda name, p: {"output": pages[p.get("cursor")]}):
+            out = io.StringIO()
+            with redirect_stdout(out):
+                self.assertEqual(kata.require_approved("b")["id"], "b")
+            self.assertIn("approved by someone as human, not by this run", out.getvalue())
+            with self.assertRaises(kata.NeedsDecision):
+                kata.require_approved("a")
+            with self.assertRaises(RuntimeError):
+                kata.require_approved("missing")
+
+    def test_lost_pending_and_refused_answers_are_not_approved(self) -> None:
+        class Server(FakeClient):
+            """Answers `answer`; `lands` says whether the decision reached the record."""
+
+            def __init__(self, answer, lands=False, gate_status="approved"):
+                super().__init__()
+                self.answer, self.lands, self.gate_status = answer, lands, gate_status
+
+            def decide(self, approval_id, decision, note, delegation_ref=None):
+                super().decide(approval_id, decision, note, delegation_ref)
+                if self.lands:
+                    self.gates[approval_id] = {
+                        **self.gates[approval_id],
+                        "status": self.gate_status,
+                        "decisions": [{"approver_id": self.lands, "decision": decision,
+                                       "note": note, "decided_by_kind": "rule"}],
+                    }
+                return self.answer
+
+        timeout = (0, {"detail": "transport: timed out"})
+        me = DG.APPROVER_USER_ID
+        cases = [
+            ("timeout, not recorded", Server(timeout), "unknown"),
+            ("timeout, recorded", Server(timeout, me), "approved"),
+            ("timeout, gate waits", Server(timeout, me, "pending"), "pending"),
+            ("timeout, somebody else", Server(timeout, "someone-else"), "unknown"),
+            ("bad gateway", Server((502, {})), "unknown"),
+            ("200 but pending", Server((200, {"status": "pending", "decided_by_kind": "rule"})), "pending"),
+            ("created", Server((201, {"status": "approved"})), "refused"),
+            ("conflict", Server((409, {"detail": "conflict"})), "refused"),
+        ]
+        for name, client, state in cases:
+            with self.subTest(name):
+                receipt = self.one(client)
+                self.assertEqual(receipt["state"], state, receipt)
+                self.assertEqual(len(client.calls), 1, "never post twice")
+        batch = DG.decide_batch(
+            Server((200, {"status": "pending", "decided_by_kind": "rule"})),
+            ENTRIES[:1],
+            approver_user_id=me,
+            approver_username=DG.APPROVER_USERNAME,
+            delegation_ref=REF,
+        )
+        self.assertEqual((batch["items"], batch["failed"][0]["state"]), ([], "pending"))
+
+    CLI = {
+        "--approval-id": "g1", "--gate": "documents.publish", "--target": "document/new-1",
+        "--note": "publish the kata document", "--delegation-ref": REF, "--tenant": "kata",
+    }
+
+    def run_cli(self, client_class, out, drop=None, extra=()):
+        args = {**self.CLI, "--out": str(out)}
+        args.pop(drop, None)
+        with mock.patch.object(DG, "LiveClient", client_class), redirect_stdout(io.StringIO()):
+            return DG.main([part for pair in args.items() for part in pair] + list(extra))
 
     def test_main_single_gate_cli_writes_decision_receipt(self) -> None:
-        """@verify=KRDUR.1 — a one-shot decide takes approval-id, note, delegation-ref and tenant."""
+        """@verify=KRDUR.1 — a one-shot decide checks the gate, and its exit code tells the truth."""
         created = []
 
         class FakeLive(FakeClient):
+            answer = None
+
             def __init__(self, **kwargs):
                 super().__init__()
                 self.tenant = kwargs["tenant"]
-                self.init_kwargs = kwargs
                 created.append(self)
+
+            def decide(self, *args, **kwargs):
+                normal = super().decide(*args, **kwargs)
+                return self.answer or normal
 
         with tempfile.TemporaryDirectory() as tmp:
             out = pathlib.Path(tmp) / "decision.json"
-            with mock.patch.object(
-                DG,
-                "cluster_secret_reader",
-                lambda *a, **k: (lambda field: "fixture-secret-" + field),
-            ), mock.patch.object(DG, "LiveClient", FakeLive):
-                buf = io.StringIO()
-                with redirect_stdout(buf):
-                    rc = DG.main(
-                        [
-                            "--approval-id",
-                            "g1",
-                            "--note",
-                            "publish the kata document",
-                            "--delegation-ref",
-                            "doc-1",
-                            "--tenant",
-                            "kata",
-                            "--out",
-                            str(out),
-                        ]
-                    )
-            self.assertEqual(rc, 0)
+            self.assertEqual(self.run_cli(FakeLive, out), 0)
             receipt = json.loads(out.read_text(encoding="utf-8"))
             self.assertEqual(receipt["schema"], "decision/v1")
             self.assertEqual(receipt["tenant"], "kata")
-            self.assertEqual(receipt["delegation_ref"], "doc-1")
-            self.assertEqual(receipt["state"], "approved")
-            self.assertEqual(created[0].tenant, "kata")
-            self.assertEqual(created[0].calls[0]["delegation_ref"], "doc-1")
+            self.assertEqual(receipt["delegation_ref"], REF)
+            self.assertEqual((receipt["state"], receipt["recorded_as"]), ("approved", "rule"))
+            self.assertEqual(receipt["note"], f"{DG.AGENT_NOTE} publish the kata document")
+            self.assertEqual(created[0].calls[0]["note"], receipt["note"])
             DG._no_credential_in_receipt(receipt)
-            with mock.patch.object(
-                DG,
-                "cluster_secret_reader",
-                lambda *a, **k: (lambda field: "fixture-secret-" + field),
-            ), mock.patch.object(DG, "LiveClient", FakeLive):
-                with self.assertRaises(DG.Refusal):
-                    DG.main(["--approval-id", "g1", "--tenant", "kata"])
-                with self.assertRaises(DG.Refusal):
-                    DG.main(
-                        [
-                            "--approval-id",
-                            "g1",
-                            "--note",
-                            "x",
-                            "--receipt",
-                            str(out),
-                        ]
-                    )
 
-    def test_single_gate_mode_refuses_batch_only_flags(self) -> None:
-        def no_client(**kwargs):
-            raise AssertionError("a refused one-shot run must not build a live client")
+            for answer, state in (
+                ((409, {"detail": "conflict"}), "refused"),
+                ((0, {"detail": "transport: timed out"}), "unknown"),
+                ((200, {"status": "pending", "decided_by_kind": "rule"}), "pending"),
+                ((200, {"status": "approved", "decided_by_kind": "human"}), "misrecorded"),
+            ):
+                with self.subTest(state):
+                    client = type("Answering", (FakeLive,), {"answer": answer})
+                    self.assertEqual(self.run_cli(client, out), 1)
+                    self.assertEqual(json.loads(out.read_text(encoding="utf-8"))["state"], state)
 
-        with mock.patch.object(DG, "LiveClient", no_client):
-            for extra in (["--dry-run"], ["--resume", "prior.json"], ["--limit", "1"]):
+            created.clear()
+            for flag in ("--gate", "--target", "--note", "--delegation-ref", "--tenant", "--out"):
+                with self.subTest(missing=flag), self.assertRaises(DG.Refusal):
+                    self.run_cli(FakeLive, out, drop=flag)
+            for extra in (["--dry-run"], ["--resume", "x"], ["--limit", "1"], ["--receipt", "x"]):
                 with self.subTest(extra=extra), self.assertRaises(DG.Refusal):
-                    DG.main(["--approval-id", "g1", "--note", "x", "--tenant", "kata", *extra])
-
-    def test_single_gate_mode_accepts_only_http_200(self) -> None:
-        class CreatedClient(FakeClient):
-            def decide(self, approval_id, decision, note, delegation_ref=None):
-                return 201, {"id": approval_id, "status": "approved"}
-
-        self.assertEqual(DG.decide_one(CreatedClient(), "g1", note="x")["state"], "refused")
+                    self.run_cli(FakeLive, out, extra=extra)
+            self.assertEqual(created, [], "a refused run must not build a live client")
 
     def test_kata_driver_without_a_stage_runs_nothing(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -384,7 +542,7 @@ class DecideGatesTests(unittest.TestCase):
                     "id": "g1",
                     "status": "approved",
                     "decided_by_label": DG.APPROVER_USERNAME,
-                    "decided_by_kind": "human",
+                    "decided_by_kind": "rule",
                 }
             }
 
@@ -418,24 +576,10 @@ class DecideGatesTests(unittest.TestCase):
         self.assertIn("approvals.list", calls[-1]["url"])
         self.assertEqual(calls[-1]["tenant"], "kata")
 
-        token = DG.mint_token(
-            "",
-            "",
-            secret_reader=lambda field: "fixture-secret-" + field,
-            http=fake_http,
-        )
-        self.assertEqual(token, "fixture-token")
-        status, body = DG.decide_with_token(
-            "fixture-token",
-            "kata",
-            "g1",
-            "note",
-            delegation_ref="doc-2",
-            http=fake_http,
-        )
-        self.assertEqual(status, 200)
-        self.assertEqual(calls[-1]["tenant"], "kata")
-        self.assertEqual(calls[-1]["body"]["input"]["delegation_ref"], "doc-2")
+        posted = len(calls)
+        with self.assertRaises(DG.Refusal):
+            live.decide("g1", "approve", "note")
+        self.assertEqual(len(calls), posted, "a decision the server would call human was posted")
 
     def test_http_sends_active_tenant_header(self) -> None:
         captured = {}
@@ -492,6 +636,7 @@ class DecideGatesTests(unittest.TestCase):
             re.compile(r"strato-(server|vps)"),
             re.compile(r"admin@"),
             re.compile(r"\.ssh/"),
+            re.compile(r"georgie", re.I),
             re.compile(r"CONVEYOR_APPROVER_PASSWORD\s*="),
             re.compile(r"client_secret\s*="),
         ]
@@ -530,8 +675,6 @@ class DecideGatesTests(unittest.TestCase):
             "tool = pathlib.Path(kata.APPROVER_TOOL).resolve()\n"
             "assert tool.name == 'decide-gates.py', tool\n"
             "assert tool.parent.name == 'scripts', tool\n"
-            "mod = kata._approver_mod()\n"
-            "assert hasattr(mod, 'mint_token') and hasattr(mod, 'decide_with_token')\n"
             "assert not kata.HOST and not kata.SSH_KEY\n"
             "print('ok')\n"
         )

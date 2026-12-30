@@ -3,8 +3,11 @@
 Operator path: `ssh "$CONVEYOR_HOST"` (key `CONVEYOR_SSH_KEY`) -> `kubectl -n conveyor exec -i
 deploy/conveyor-worker -- conveyor admin action invoke --tenant kata`. The host and key are
 supplied by the environment and never committed. Evidence goes under `$KATA_WORK_DIR/acts`
-(default `/tmp/kata-d13/acts`), state under `$KATA_WORK_DIR/STATE.json`. The approver tool is
-the durable `scripts/decide-gates.py` in this repository (single-gate `--approval-id` mode).
+(default `/tmp/kata-d13/acts`), state under `$KATA_WORK_DIR/STATE.json`.
+
+This helper decides nothing. The run that opens a gate must not also decide it, so `act` refuses
+the decision actions and has no way to act as another account, and `require_approved` only reads.
+The version that ran on 2026-12-29 did decide its own gates; see README.md.
 """
 import json, os, pathlib, subprocess, sys
 
@@ -13,8 +16,6 @@ SSH_KEY = os.environ.get("CONVEYOR_SSH_KEY", "")
 TENANT = "kata"
 TENANT_ID = "01a226dd-1566-7571-afa7-70619160be27"
 PROGRAMME = "01a232e3-e2eb-7002-9473-e214f2553eee"
-APPROVER = "01a1e8a7-8b23-76a9-9114-aafb95f7a545"  # conveyor-approver (human, admin member)
-DEFAULT_ACTOR = "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e"  # CLI default service actor
 REPO = pathlib.Path(__file__).resolve().parents[3]
 WORK = pathlib.Path(os.environ.get("KATA_WORK_DIR", "/tmp/kata-d13"))
 EVID = pathlib.Path(os.environ.get("KATA_EVID", str(WORK / "acts")))
@@ -23,6 +24,16 @@ APPROVER_TOOL = pathlib.Path(
 )
 SNAPSHOT_SHA = "8098254717528539a201b79e0de1bae95d448602"
 DEPLOY = "deploy/conveyor-worker"
+# Acts that decide something. They belong to someone other than the run that asked for them.
+DECISION_ACTIONS = frozenset({
+    "approvals.decide", "architecture.board_decide", "architecture.board_sit_decide",
+    "architecture.contracts_approve", "architecture.reviews_record", "architecture.reviews_waive",
+    "programmes.baseline_approve",
+})
+
+
+class NeedsDecision(RuntimeError):
+    """The run stops here: someone else has to decide before it can go on."""
 
 
 def _require_operator():
@@ -32,12 +43,13 @@ def _require_operator():
         )
 
 
-def _ssh(action, payload, actor=None, if_match=None, approval_id=None):
+def _ssh(action, payload, if_match=None, approval_id=None):
+    if action in DECISION_ACTIONS:
+        raise NeedsDecision(f"{action} is a decision; this run may not make it")
     _require_operator()
     cmd = ["ssh", "-i", SSH_KEY, "-o", "ConnectTimeout=15", HOST,
            f"sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml kubectl -n conveyor exec -i {DEPLOY} -- "
            f"conveyor admin action invoke --tenant {TENANT} --name {action} --input /dev/stdin"]
-    if actor: cmd += ["--actor-id", actor]
     if if_match is not None: cmd += ["--if-match", str(if_match)]
     if approval_id: cmd += ["--approval-id", str(approval_id)]
     p = subprocess.run(cmd, input=json.dumps(payload), capture_output=True, text=True)
@@ -73,12 +85,12 @@ def read(name, payload):
         raise RuntimeError(f"read {name} failed: {err}")
     return d
 
-def act(key, label, action, payload, *, actor=None, if_match=None, approval_id=None, required=True):
+def act(key, label, action, payload, *, if_match=None, approval_id=None, required=True):
     wire = {"input": payload} if (action == "approvals.request" and isinstance(payload, dict) and "input" in payload) else payload
     d = EVID / key
     d.mkdir(parents=True, exist_ok=True)
     (d / f"{label}.input.json").write_text(json.dumps(payload, indent=1, sort_keys=True) + "\n")
-    out, err = _ssh(action, wire, actor=actor, if_match=if_match, approval_id=approval_id)
+    out, err = _ssh(action, wire, if_match=if_match, approval_id=approval_id)
     (d / f"{label}.out.txt").write_text((json.dumps(out, indent=1, sort_keys=True) if out is not None else "") + "\n---ERR---\n" + err + "\n")
     if out is None:
         if err == "": return None
@@ -87,80 +99,35 @@ def act(key, label, action, payload, *, actor=None, if_match=None, approval_id=N
         return None
     return out
 
-_token = None
-import threading as _threading
-_tok_lock = _threading.Lock()
-_mod = None
+def approvals(status=None, project_id=None):
+    """Every matching gate, across all pages."""
+    rows, cursor = [], None
+    for _ in range(50):
+        payload = {"limit": 200}
+        if status: payload["status"] = status
+        if project_id: payload["project_id"] = project_id
+        if cursor: payload["cursor"] = cursor
+        page = payload_of(read("approvals.list", payload))
+        rows += page.get("items") or []
+        cursor = page.get("next_cursor")
+        if not cursor:
+            return rows
+    raise RuntimeError("approvals.list did not finish within 50 pages")
 
-def _approver_mod():
-    global _mod
-    if _mod is None:
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("decide_gates", APPROVER_TOOL)
-        mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(mod)
-        _mod = mod
-    return _mod
-
-def pre_mint():
-    with _tok_lock:
-        global _token
-        if _token is None:
-            _token = _approver_mod().mint_token(SSH_KEY, HOST)
-    return _token
-
-def _refresh_token():
-    global _token
-    with _tok_lock:
-        _token = None
-        _token = _approver_mod().mint_token(SSH_KEY, HOST)
-    return _token
-
-def _is_approved(approval_id):
-    try:
-        items = items_of(read("approvals.list", {"status": "approved", "limit": 200}))
-        return any(str(a.get("id")) == str(approval_id) for a in items)
-    except Exception:
-        return False
-
-def decide_human(approval_id, note, out_path=None):
-    """Human approvals.decide through the conveyor-approver user token (no delegation_ref).
-    Mints the token once per process, refreshes it on HTTP 401, retries transient 5xx/429/transport."""
-    global _token
-    import time as _time
-    mod = _approver_mod()
-    status, resp = None, None
-    for attempt in range(6):
-        if _token is None:
-            pre_mint()
-        try:
-            status, resp = mod.decide_with_token(_token, TENANT, str(approval_id), note)
-        except Exception as e:
-            status, resp = 0, {"detail": f"exception: {e}"}
-        if status == 401:
-            print("  token expired (401); refreshing", flush=True)
-            _refresh_token()
-            continue
-        if status in (200, 201):
-            break
-        if status == 409 and _is_approved(approval_id):
-            print(f"  gate {approval_id} already approved (409 on repeat)", flush=True)
-            status = 200
-            resp = {"already_approved": True}
-            break
-        if status in (0, 429, 500, 502, 503, 504) and attempt < 5:
-            _time.sleep(1.0 * (2 ** attempt))
-            print(f"  decide {approval_id} transient HTTP {status}; retry", flush=True)
-            continue
-        break
-    out = json.dumps({"http_status": status, "body": resp}, indent=2)
-    if out_path:
-        p = pathlib.Path(out_path); p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(out + "\n")
-    print(f"  human decide {approval_id}: HTTP {status}", flush=True)
-    if status not in (200, 201):
-        raise RuntimeError(f"approval_decide {approval_id} failed HTTP {status}: {out[-600:]}")
-    return resp
+def require_approved(approval_id):
+    """Return the gate if someone else has approved it; otherwise stop. Never posts a decision."""
+    gate = next((a for a in approvals() if str(a.get("id")) == str(approval_id)), None)
+    if gate is None:
+        raise RuntimeError(f"gate {approval_id} is not in approvals.list")
+    if gate.get("status") != "approved":
+        raise NeedsDecision(
+            f"gate {approval_id} ({gate.get('gate')}, target {gate.get('target')}) is {gate.get('status')}. "
+            "This run does not decide gates. Have it decided independently (a person in the product; "
+            f"for a documents.publish gate also {APPROVER_TOOL.name}, driven by a different agent), "
+            "then run this stage again.")
+    by = ", ".join(f"{d.get('approver')} as {d.get('decided_by_kind')}" for d in gate.get("decisions") or [])
+    print(f"  gate {approval_id} was approved by {by or 'an unrecorded approver'}, not by this run", flush=True)
+    return gate
 
 def psql(sql):
     _require_operator()

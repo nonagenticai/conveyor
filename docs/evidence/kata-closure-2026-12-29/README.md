@@ -2,8 +2,8 @@
 
 Durable record of the kata tenant full closure chain (owner decision D13, 2026-12-29), committed
 2026-12-30 under issue #4581. The live closure ran on 2026-12-29 through the operator path
-(`conveyor admin action invoke --tenant kata` via `deploy/conveyor-worker`) and the human
-approvals route (`conveyor-approver` user token); the read-back was re-run read-only on
+(`conveyor admin action invoke --tenant kata` via `deploy/conveyor-worker`) and the approvals
+route (`conveyor-approver` user token); the read-back was re-run read-only on
 2026-12-30.
 
 - Tenant `kata` `01a226dd-1566-7571-afa7-70619160be27`; programme
@@ -11,18 +11,30 @@ approvals route (`conveyor-approver` user token); the read-back was re-run read-
 - Result (2026-12-30 read-back): **53 projects archived (0 active, 0 closed)**; **T0..T12 closed,
   T13 authorised**; **13** `continue` reviews; **238** published documents; **2** pending
   approvals (pre-existing `job_bindings.create` and engine-created T13 `tranches.review`, both
-  untouched); decisions `human=343, rule=13`. Full narrative: `SUMMARY.md`; measured outputs:
+  untouched); decisions recorded as `human=343, rule=13` (see the next section). Full narrative: `SUMMARY.md`; measured outputs:
   `readback/verify_tenant.out.txt` and `readback/verify.out.txt`.
+
+## Who decided, and what this evidence does not show
+
+- **An AI agent made the 338 gate decisions of 2026-12-29**, through the `conveyor-approver`
+  account. The server recorded them as `human` because that is a user account and the calls carried
+  no `delegation_ref`. No person decided them. The live notes that say "Approved by the human
+  approver" are worded wrongly; they are left as they are.
+- **The run went past its written delegation.** It also closed T11 and T12 and authorised T12 and
+  T13. Details: `SUMMARY.md`.
+- **The same script wrote, approved and published that delegation**, minutes before relying on it.
+- **There was no independent acceptance.** One run drove both accounts: it wrote the documents as
+  the approver, approved them as the approver, approved the contracts and recorded their reviews.
 
 ## Files
 
 | File | What it is |
 |---|---|
 | `SUMMARY.md` | The closure summary, re-verified counts and incidents |
-| `driver.py` | The idempotent, resumable kata closure driver (stages `delegation`, `board_baseline`, `project <KEY>`, `project_build <KEY>`, `tranche_reopen`, `tranche_review <N>`, `cascade`, `archive`, `status`, `all`). A stage is required: with none it prints its usage, contacts nothing and exits 2; every stage except `status` writes to the live tenant |
-| `bodies.py` | Honest document bodies derived from the live project row and required headings |
-| `kata.py` | Shared operator helper: `act`/`read`/`psql`, evidence writing, human `decide_human` |
-| `verify.py` | Per-project read-only read-back (12 projects, `ALL_OK True`) |
+| `driver.py` | The kata closure driver, changed after the run: it opens gates and stops with exit 3 until someone else decides them, and its tranche stages stop at T10. The version that decided its own gates is in this file's history at `ccb3c6f13b`. Idempotent and resumable (stages `delegation`, `board_baseline`, `project <KEY>`, `project_build <KEY>`, `tranche_reopen`, `tranche_review <N>`, `cascade`, `archive`, `status`, `all`). A stage is required: with none it prints its usage, contacts nothing and exits 2; every stage except `status` writes to the live tenant |
+| `bodies.py` | Document bodies derived from the live project row and required headings. The approver wording was corrected after the run, so the published documents still carry the old wording |
+| `kata.py` | Shared operator helper: `act`/`read`/`psql`, evidence writing, `require_approved` (reads a gate, never decides one) |
+| `verify.py` | Per-project read-only read-back (12 projects, `ALL_OK True`). Its `human` field is the recorded kind, not proof that a person decided |
 | `verify_tenant.py` | Tenant-wide read-only read-back (counts, tranches, approvals, documents) |
 | `state.json` | The driver's state record (ids and statuses; no credentials or host literals) |
 | `readback/verify.out.txt` | 2026-12-30 per-project verification output |
@@ -44,27 +56,31 @@ The host and SSH key are supplied by the environment, matching
 - `KATA_WORK_DIR` — work directory (default `/tmp/kata-d13`)
 - `KATA_EVID` — acts evidence directory (default `$KATA_WORK_DIR/acts`)
 - `KATA_STATE` — state file (default `$KATA_WORK_DIR/STATE.json`)
-- `CONVEYOR_APPROVER_TOOL` — approver tool path (default `scripts/decide-gates.py` in this
-  repository)
+- `CONVEYOR_APPROVER_TOOL` — approver tool named in the driver's stop message (default
+  `scripts/decide-gates.py` in this repository); the driver never runs it
 
 No host, IP, personal key path or credential literal is committed in any file here. The
-approver token is minted at run time from the cluster `conveyor-secrets` fields through
-`scripts/decide-gates.py` and never written to evidence.
+driver holds no approver token.
 
 ## Durable approver tool
 
-`scripts/decide-gates.py` is the repo's designated-approver tool (#2414). For kata it is driven
-in one-shot mode with an explicit tenant and optional delegation reference:
+`scripts/decide-gates.py` lets an AI agent decide a publish gate through the `conveyor-approver`
+account (#2414). It did not exist in this form on 2026-12-29 and was not used for that run.
 
 ```
 python3 -I scripts/decide-gates.py --self-test
-python3 -I scripts/decide-gates.py --approval-id <ID> --note "<note>" \
-    [--delegation-ref <REF>] --tenant kata --out /tmp/kata-d13/decision.json
+python3 -I scripts/decide-gates.py --approval-id <ID> --gate documents.publish \
+    --target document/<ID> --note "<note>" --delegation-ref <REF> --tenant kata \
+    --out /tmp/kata-d13/decision.json
 ```
 
-`--tenant` sets `X-Active-Tenant` (default `nonagentic`); the one-shot mode posts a single
-`approvals.decide` and writes a `decision/v1` receipt; it refuses the batch-only `--dry-run`,
-`--resume` and `--limit`. The existing `--receipt` / `--only-file`
-batch mode is unchanged (`decisions/v1`). `kata.py::decide_human` mints a user token with the same
-tool (`decide-gates.py::mint_token` / `decide_with_token`), refreshes it on HTTP 401, retries
-transient 5xx/429/transport errors, and tolerates a repeated 409 for an already-approved gate.
+- It decides `documents.publish` gates on one document and nothing else. The other kata gates
+  (charter, baseline, change, closure, project close, tranche review and reopen) need a person.
+- It reads the gate first and refuses its own request, a missing requester, another gate name, kind
+  or target, and a gate that is not pending.
+- `--delegation-ref` is required, so the server records `rule`. A decision recorded as anything
+  else is reported as `misrecorded` with a non-zero exit.
+- HTTP 200 with a pending gate is `pending`, not approved. A lost answer is read back, and is
+  `unknown` if the decision is not visible.
+- **It cannot tell whether the same agent run requested the gate.** The record stores accounts, not
+  runs. Keeping requester and decider apart is the caller's duty.

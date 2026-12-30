@@ -71,29 +71,29 @@
  "approver_tool": "scripts/decide-gates.py",
  "files": [
   {
-   "bytes": 4341,
+   "bytes": 5878,
    "path": "README.md",
-   "sha256": "2d1832220bb0fa03d412501bf795e58615762387340aeab755950484192f254f"
+   "sha256": "d533dc8f3fbded4518b1265f653d9995e4627bd849b24603bb7c456c95abad07"
   },
   {
-   "bytes": 7434,
+   "bytes": 9094,
    "path": "SUMMARY.md",
-   "sha256": "e3c2a23c8fd45413401699293b28d4c94f9f18ab18d7f9de5bce580a3c745f4f"
+   "sha256": "11fcf06896f5e04cd712b8a62e546d5d190560abfa4fb7e81215e858b5dc0d3c"
   },
   {
-   "bytes": 22920,
+   "bytes": 23001,
    "path": "bodies.py",
-   "sha256": "b47db084b26f71f6a369ba5591898b5edc5c9116393016954859a32f46f85d40"
+   "sha256": "1d1f203689bf9cb97f6d7110b20a9b47fa0f4170dffb6f02b0fe0e6cc89dc419"
   },
   {
-   "bytes": 53305,
+   "bytes": 43977,
    "path": "driver.py",
-   "sha256": "3390512035f3785519f0f8a4f5e726d4c2dedf815feee0957b971d96052ebe40"
+   "sha256": "bbf7f9f64c84709a0c4ec78bf4863583d7161096fae80b8439e23522485492bf"
   },
   {
-   "bytes": 7297,
+   "bytes": 6696,
    "path": "kata.py",
-   "sha256": "dc3c93480b915767416d27cd65340382df8ece925c2b9d042b84f18fdac2ffe1"
+   "sha256": "fe924124f2dc69810696e4c8a3fc28fef6cffd59e7e50a11b916d9ec6c374ff5"
   },
   {
    "bytes": 8272,
@@ -146,6 +146,7 @@
    "human": 343,
    "rule": 13
   },
+  "decision_kinds_note": "As recorded by the server. An AI agent made 338 of the 343 'human' decisions, through the conveyor-approver account.",
   "delegation_document": {
    "category": "decision",
    "id": "01a2c278-a2b2-7579-a57b-c6030dd7150f",
