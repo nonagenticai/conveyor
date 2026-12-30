@@ -1,0 +1,7 @@
+SET
+strategy_artefact|0
+raci_assignment|387
+strategy_set|2
+ERROR:  relation "documents" does not exist
+LINE 1: ...M strategy_set; SELECT 'documents', count(*) FROM documents;...
+                                                             ^

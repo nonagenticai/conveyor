@@ -1,0 +1,44 @@
+{
+  "artifact_kind": "catalog",
+  "artifact_type_id": "01a1f2c1-1399-75fe-b9ec-33018daf4067",
+  "artifact_version": 1,
+  "author_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "change_initiative": "Architecture runway — ART.16 maturity baseline integrity",
+  "contract_id": null,
+  "document_id": null,
+  "entries": [
+    {
+      "artifact_id": "01a2c1cc-38c8-7fdf-b830-013635a1cc3d",
+      "axis_a": "ART.16",
+      "axis_b": "",
+      "id": "01a2c1cc-38fd-78c0-93c4-eb7505daf2f9",
+      "position": 0,
+      "value": "One retained baseline maturity assessment group 01a1f2c2-3e8c-730f-906d-cd2baf65722a; duplicate 01a1f2ca-fdf6-7698-b685-e1e94dd454be removed",
+      "version": 1
+    }
+  ],
+  "id": "01a2c1cc-38c8-7fdf-b830-013635a1cc3d",
+  "meta": {
+    "concern": "ART.16",
+    "duplicate_assessment_id": "01a1f2ca-fdf6-7698-b685-e1e94dd454be",
+    "evidence": "docs/evidence/t9-live/duplicate-group-20261210T194219Z.json",
+    "retained_assessment_id": "01a1f2c2-3e8c-730f-906d-cd2baf65722a"
+  },
+  "model_binding": "unbacked",
+  "phase_code": "preliminary",
+  "plateau": "psa",
+  "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+  "purpose": "The typed architecture artefact the RUNWAY-ART16 enabler builds: the maturity assessment baseline with one retained group.",
+  "reviewed_at": null,
+  "reviewer_id": null,
+  "scope": "Architecture maturity assessment baseline",
+  "stakeholders": [
+    "programme architect",
+    "architecture board"
+  ],
+  "status": "draft",
+  "superseded_by_id": null,
+  "supersedes_id": null,
+  "title": "Architecture maturity assessment baseline — duplicate-group integrity (ART.16)",
+  "version": 1
+}
