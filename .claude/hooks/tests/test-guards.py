@@ -1067,7 +1067,7 @@ def main() -> int:
     # An unreadable count allows the lane and says so, with the cause. The board is a stand-in
     # that hangs, fails or prints junk, so the real `lane_count` runs and nothing touches GitHub.
     def lane_uncounted(board_source, timeout):
-        """(allowed, reason, the hook's stdout) for a lane creation over a stand-in board."""
+        """(allowed, reason, the hook's stdout, its audit lines) over a stand-in board."""
         with tempfile.TemporaryDirectory() as fake_root:
             os.makedirs(os.path.join(fake_root, "scripts", "ci"))
             with open(
@@ -1079,7 +1079,10 @@ def main() -> int:
                 lane_guard.COUNT_TIMEOUT_SECONDS,
                 sys.stdin,
                 os.environ.pop("WIP_LANE_COUNT", None),
+                os.environ.get("WIP_OVERRIDE_LOG"),
             )
+            log = os.path.join(fake_root, "audit.log")
+            os.environ["WIP_OVERRIDE_LOG"] = log
             lane_guard.REPO_ROOT, lane_guard.COUNT_TIMEOUT_SECONDS = fake_root, timeout
             command = "git switch -c issue/1927-next"
             payload = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": ROOT}
@@ -1094,9 +1097,19 @@ def main() -> int:
                         pass
             finally:
                 lane_guard.REPO_ROOT, lane_guard.COUNT_TIMEOUT_SECONDS, sys.stdin = saved[:3]
-                if saved[3] is not None:
-                    os.environ["WIP_LANE_COUNT"] = saved[3]
-        return ok, reason, out.getvalue()
+                for key, value in (
+                    ("WIP_LANE_COUNT", saved[3]),
+                    ("WIP_OVERRIDE_LOG", saved[4]),
+                ):
+                    if value is None:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = value
+            logged = []
+            if os.path.exists(log):
+                with open(log, encoding="utf-8") as fh:
+                    logged = [json.loads(line) for line in fh if line.strip()]
+        return ok, reason, out.getvalue(), logged
 
     for name, source, timeout, cause in (
         ("lane-count-timeout-visible", "import time\ntime.sleep(5)\n", 0.5, "took longer than"),
@@ -1108,7 +1121,7 @@ def main() -> int:
         ),
         ("lane-count-junk-allow", "print('[]')\n", 20, "no JSON object"),
     ):
-        ok, reason, stdout = lane_uncounted(source, timeout)
+        ok, reason, stdout, logged = lane_uncounted(source, timeout)
         try:
             shown = json.loads(stdout)
         except json.JSONDecodeError:
@@ -1123,6 +1136,16 @@ def main() -> int:
             and "NOT enforced" in shown.get("systemMessage", "")
             and cause in specific.get("additionalContext", "")
             and "permissionDecision" not in specific
+            # One line per decision: `decide` ran once directly and once through `main`.
+            and len(logged) == 2
+            and all(
+                entry.get("tag") == "lane-count-unknown"
+                and entry.get("repo") == "nonagenticai/conveyor"
+                and entry.get("lane") == "issue/1927-next"
+                and cause in entry.get("cause", "")
+                and bool(entry.get("timestamp"))
+                for entry in logged
+            )
         )
         print(f"{'PASS' if unknown_ok else 'FAIL':4} {name:34} allowed={ok} reason={reason}")
         if not unknown_ok:

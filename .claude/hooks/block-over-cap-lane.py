@@ -31,7 +31,8 @@ FAILS OPEN on anything it cannot resolve -- an unparseable command, an unknown r
 unreadable count -- because a wrong deny blocks every lane creation in this repo. Every
 decision that reads the count prints the count and the cap. An unreadable count is also reported
 to the user and the session, with its cause: stderr of an allowed command is shown to nobody, and
-the cap went unenforced unseen while the count took longer than its timeout (2026-12-30).
+the cap went unenforced unseen while the count took longer than its timeout (2026-12-30). The
+same log as an override gets one line for it, with `"tag": "lane-count-unknown"` and the cause.
 
 Tested by `.claude/hooks/tests/test-guards.py` through the same JSON payload the harness sends.
 """
@@ -52,6 +53,8 @@ BRANCH_PREFIX = "issue/"
 COUNT_TIMEOUT_SECONDS = 20
 # The start of the reason `decide` gives when it admits a lane without a count.
 COUNT_UNKNOWN = "lane count unknown"
+# The audit log tag of that admission; an override line carries no tag.
+UNCOUNTED_TAG = "lane-count-unknown"
 # A work-package branch (ADR 0043): `wp/<project-key>-<wp8>-<slug>`, wp8 = first 8 hex of the
 # WBS work_package node UUID. Mirrors `scripts/ci/work_package_lineage.py:WP_BRANCH_RE`.
 WP_BRANCH_RE = re.compile(
@@ -379,17 +382,27 @@ def lane_count() -> dict:
 
 
 def _log_override(lane: str, info: dict, reason: str, cwd: str) -> None:
-    """Append one JSON line to the override audit log. Never fails the command."""
+    """One audit line for a lane admitted at the cap by `WIP_OVERRIDE`."""
+    _append_log(
+        {"lane": lane, "count": info["count"], "cap": info["cap"], "reason": reason, "cwd": cwd}
+    )
+
+
+def _log_uncounted(lane: str, cause: str, cwd: str) -> None:
+    """One audit line for a lane admitted because the count could not be read."""
+    _append_log(
+        {"tag": UNCOUNTED_TAG, "repo": REPO, "lane": lane, "cause": cause, "cwd": cwd}
+    )
+
+
+def _append_log(fields: dict) -> None:
+    """Append one JSON line to the audit log. Never fails the command."""
     path = os.path.expanduser(
         os.environ.get("WIP_OVERRIDE_LOG") or "~/.claude/wip-overrides.log"
     )
     entry = {
         "timestamp": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-        "lane": lane,
-        "count": info["count"],
-        "cap": info["cap"],
-        "reason": reason,
-        "cwd": cwd,
+        **fields,
     }
     try:
         parent = os.path.dirname(path)
@@ -493,6 +506,7 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
             continue  # another repository: out of scope, silently
         info = lane_count()
         if "error" in info:
+            _log_uncounted(lane, info["error"], cwd)
             return True, f"{COUNT_UNKNOWN} ({info['error']}) — `{lane}` allowed (fail open)"
         summary = f"lane count {info['count']}/{info['cap']}"
         if info["count"] < info["cap"]:
