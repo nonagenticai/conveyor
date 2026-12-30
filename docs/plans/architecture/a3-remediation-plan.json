@@ -7708,7 +7708,7 @@
     "plateau": "hld"
    },
    "benefits": [],
-   "boundary": "owns AS-37; supports AS-27, AS-34",
+   "boundary": "owns AS-37; supports AS-27, AS-34, context:inference",
    "canonical_components": [
     "AS-37"
    ],
@@ -7754,7 +7754,8 @@
    "status": "active",
    "supporting_components": [
     "AS-27",
-    "AS-34"
+    "AS-34",
+    "context:inference"
    ],
    "tranche": 1,
    "tranche_before": 15,
@@ -7960,7 +7961,7 @@
     "plateau": "hld"
    },
    "benefits": [],
-   "boundary": "capability-level delivery of C-09 (Software delivery), non-render scope only (video/render deferred until M5V proves parity); owns no application-service, component, interface or data subject",
+   "boundary": "capability-level delivery of C-09 (Software delivery), non-render scope only (video/render deferred until M5V proves parity); owns no application-service, component, interface or data subject; supports AS-25, context:inference",
    "canonical_components": [],
    "canonical_interfaces": [],
    "capability": "C-09",
@@ -8002,7 +8003,10 @@
    "scenario_ids": [],
    "scenarios": [],
    "status": "draft",
-   "supporting_components": [],
+   "supporting_components": [
+    "AS-25",
+    "context:inference"
+   ],
    "tranche": 3,
    "tranche_before": 16,
    "wbs": {
@@ -9435,9 +9439,8 @@
     "plateau": "hld"
    },
    "benefits": [],
-   "boundary": "owns AS-27, AS-36, R-D10",
+   "boundary": "owns AS-36, R-D10; supports AS-27, R-E03",
    "canonical_components": [
-    "AS-27",
     "AS-36",
     "R-D10"
    ],
@@ -9491,7 +9494,10 @@
     "svc-36.4"
    ],
    "status": "closed",
-   "supporting_components": [],
+   "supporting_components": [
+    "AS-27",
+    "R-E03"
+   ],
    "tranche": 4,
    "tranche_before": 4,
    "wbs": {
@@ -9965,7 +9971,7 @@
     "plateau": "hld"
    },
    "benefits": [],
-   "boundary": "capability-level delivery of C-16 (Knowledge and memory); owns no application-service, component, interface or data subject",
+   "boundary": "capability-level delivery of C-16 (Knowledge and memory); owns no application-service, component, interface or data subject; supports context:inference",
    "canonical_components": [],
    "canonical_interfaces": [],
    "capability": "C-16",
@@ -10006,7 +10012,9 @@
    "scenario_ids": [],
    "scenarios": [],
    "status": "closed",
-   "supporting_components": [],
+   "supporting_components": [
+    "context:inference"
+   ],
    "tranche": 7,
    "tranche_before": 7,
    "wbs": {
@@ -10046,13 +10054,9 @@
     "plateau": "hld"
    },
    "benefits": [],
-   "boundary": "owns R-T04; owns interfaces IF-inference; supports context:inference",
-   "canonical_components": [
-    "R-T04"
-   ],
-   "canonical_interfaces": [
-    "IF-inference"
-   ],
+   "boundary": "capability-level delivery of C-07 (Measurement and improvement); owns no application-service, component, interface or data subject; supports IF-inference, context:inference",
+   "canonical_components": [],
+   "canonical_interfaces": [],
    "capability": "C-07",
    "capability_name": "Measurement and improvement",
    "declared_outputs": [
@@ -10094,6 +10098,7 @@
    "scenarios": [],
    "status": "closed",
    "supporting_components": [
+    "IF-inference",
     "context:inference"
    ],
    "tranche": 7,
@@ -10676,7 +10681,7 @@
    "benefits": [
     "B5"
    ],
-   "boundary": "owns AS-10, AS-11, AS-12, BS-04, R-A01, R-A05, R-A06, R-D01, R-D02, R-D03, R-T02, context:organisation, context:spine, context:work; owns interfaces IF-event-bus, IF-storage",
+   "boundary": "owns AS-10, AS-11, AS-12, BS-04, R-A01, R-A05, R-A06, R-D01, R-D02, R-D03, R-T02, context:organisation, context:spine, context:work; owns interfaces IF-event-bus, IF-storage; supports context:inference",
    "canonical_components": [
     "AS-10",
     "AS-11",
@@ -10783,7 +10788,9 @@
     "T0-REC.3"
    ],
    "status": "closed",
-   "supporting_components": [],
+   "supporting_components": [
+    "context:inference"
+   ],
    "tranche": 0,
    "tranche_before": 0,
    "wbs": {
@@ -11314,15 +11321,19 @@
    "benefits": [
     "B2"
    ],
-   "boundary": "owns AS-25, BS-08, R-D11, R-E03, context:inference; supports AS-27, AS-29",
+   "boundary": "owns AS-25, AS-27, BS-08, R-D11, R-E03, R-T04, context:inference; owns interfaces IF-inference; supports AS-29",
    "canonical_components": [
     "AS-25",
+    "AS-27",
     "BS-08",
     "R-D11",
     "R-E03",
+    "R-T04",
     "context:inference"
    ],
-   "canonical_interfaces": [],
+   "canonical_interfaces": [
+    "IF-inference"
+   ],
    "capability": "C-08",
    "capability_name": "Tool governance",
    "declared_outputs": [
@@ -11384,7 +11395,6 @@
    ],
    "status": "closed",
    "supporting_components": [
-    "AS-27",
     "AS-29"
    ],
    "tranche": 3,
@@ -11426,7 +11436,7 @@
     "plateau": "hld"
    },
    "benefits": [],
-   "boundary": "capability-level delivery of C-08 (Tool governance); owns no application-service, component, interface or data subject; supports R-E03",
+   "boundary": "capability-level delivery of C-08 (Tool governance); owns no application-service, component, interface or data subject; supports AS-25, R-E03",
    "canonical_components": [],
    "canonical_interfaces": [],
    "capability": "C-08",
@@ -11469,6 +11479,7 @@
    "scenarios": [],
    "status": "closed",
    "supporting_components": [
+    "AS-25",
     "R-E03"
    ],
    "tranche": 4,
@@ -11509,7 +11520,7 @@
     "plateau": "hld"
    },
    "benefits": [],
-   "boundary": "owns AS-26; supports AS-27",
+   "boundary": "owns AS-26; supports AS-25, AS-27, context:inference",
    "canonical_components": [
     "AS-26"
    ],
@@ -11564,7 +11575,9 @@
    ],
    "status": "closed",
    "supporting_components": [
-    "AS-27"
+    "AS-25",
+    "AS-27",
+    "context:inference"
    ],
    "tranche": 12,
    "tranche_before": 12,
@@ -16602,6 +16615,21 @@
       "basis": "a2-trace-matrix owners map",
       "project": "T13",
       "role": "canonical-owner"
+     },
+     {
+      "basis": "a2-trace-matrix owners map",
+      "project": "M7",
+      "role": "supporting"
+     },
+     {
+      "basis": "a2-trace-matrix owners map",
+      "project": "T14",
+      "role": "supporting"
+     },
+     {
+      "basis": "a2-trace-matrix owners map",
+      "project": "T15",
+      "role": "supporting"
      }
     ],
     "canonical_owner_project": "T13",
@@ -16610,7 +16638,11 @@
     "kind": "application-service",
     "note": null,
     "subject": "AS-25",
-    "supporting_projects": []
+    "supporting_projects": [
+     "M7",
+     "T14",
+     "T15"
+    ]
    },
    {
     "candidate_solutions": [
@@ -16632,7 +16664,7 @@
     "candidate_solutions": [
      {
       "basis": "a2-trace-matrix owners map",
-      "project": "S09",
+      "project": "T13",
       "role": "canonical-owner"
      },
      {
@@ -16642,7 +16674,7 @@
      },
      {
       "basis": "a2-trace-matrix owners map",
-      "project": "T13",
+      "project": "S09",
       "role": "supporting"
      },
      {
@@ -16651,15 +16683,15 @@
       "role": "supporting"
      }
     ],
-    "canonical_owner_project": "S09",
+    "canonical_owner_project": "T13",
     "gaps": [],
     "id": "SB-AS-27",
     "kind": "application-service",
-    "note": "split in the code: S09 delivered secrets.* (migrations/0013_documents.sql, crates/store/src/secret.rs); M5T delivered service_endpoint.* (#1725, crates/actions/src/service_endpoint/), which seals its token in the same secret store; T13 adds binding-scoped credential aliases only",
+    "note": null,
     "subject": "AS-27",
     "supporting_projects": [
      "M5T",
-     "T13",
+     "S09",
      "T15"
     ]
    },
@@ -17391,7 +17423,32 @@
      },
      {
       "basis": "a2-trace-matrix owners map",
+      "project": "M5T",
+      "role": "supporting"
+     },
+     {
+      "basis": "a2-trace-matrix owners map",
+      "project": "M7",
+      "role": "supporting"
+     },
+     {
+      "basis": "a2-trace-matrix owners map",
+      "project": "S15",
+      "role": "supporting"
+     },
+     {
+      "basis": "a2-trace-matrix owners map",
       "project": "S16",
+      "role": "supporting"
+     },
+     {
+      "basis": "a2-trace-matrix owners map",
+      "project": "T0",
+      "role": "supporting"
+     },
+     {
+      "basis": "a2-trace-matrix owners map",
+      "project": "T15",
       "role": "supporting"
      }
     ],
@@ -17399,10 +17456,15 @@
     "gaps": [],
     "id": "SB-context:inference",
     "kind": "data-context",
-    "note": "not settled: the context holds 29 tables of several projects, among them 4 of T13 (0055), 5 of S15 (0020) and 3 of S16 (0024, which owns the model-call record inference_call); no approved record names one owner for the whole context",
+    "note": "inference_call here is the conveyor table; the router has its own table of that name, outside this context",
     "subject": "context:inference",
     "supporting_projects": [
-     "S16"
+     "M5T",
+     "M7",
+     "S15",
+     "S16",
+     "T0",
+     "T15"
     ]
    },
    {
@@ -17750,6 +17812,11 @@
      },
      {
       "basis": "a2-trace-matrix owners map",
+      "project": "S09",
+      "role": "supporting"
+     },
+     {
+      "basis": "a2-trace-matrix owners map",
       "project": "T14",
       "role": "supporting"
      }
@@ -17758,9 +17825,10 @@
     "gaps": [],
     "id": "SB-R-E03",
     "kind": "external-system",
-    "note": "T13 owns the connection, not the external systems: SPEC_V2 10.2 names the broker as the contract to coding and to the tool backends; T14 imported the estate's toolkits onto T13's tool platform",
+    "note": "the connection is meant, not the external systems themselves",
     "subject": "R-E03",
     "supporting_projects": [
+     "S09",
      "T14"
     ]
    },
@@ -17832,7 +17900,7 @@
     "candidate_solutions": [
      {
       "basis": "a2-trace-matrix owners map",
-      "project": "S16",
+      "project": "T13",
       "role": "canonical-owner"
      },
      {
@@ -17844,17 +17912,23 @@
       "basis": "a2-trace-matrix owners map",
       "project": "S13",
       "role": "supporting"
+     },
+     {
+      "basis": "a2-trace-matrix owners map",
+      "project": "S16",
+      "role": "supporting"
      }
     ],
-    "canonical_owner_project": "S16",
+    "canonical_owner_project": "T13",
     "gaps": [],
     "id": "SB-IF-inference",
     "kind": "interface",
-    "note": "SPEC_V2 10.2 names D23 (S16) as the contract of the seam conveyor to inference-router; S10 declared completions.create and S13 inference.chat on it",
+    "note": "only this map names T13; S13 uses the seam through inference.chat",
     "subject": "IF-inference",
     "supporting_projects": [
      "S10",
-     "S13"
+     "S13",
+     "S16"
     ]
    },
    {
@@ -18053,15 +18127,15 @@
     "candidate_solutions": [
      {
       "basis": "a2-trace-matrix owners map",
-      "project": "S16",
+      "project": "T13",
       "role": "canonical-owner"
      }
     ],
-    "canonical_owner_project": "S16",
+    "canonical_owner_project": "T13",
     "gaps": [],
     "id": "SB-R-T04",
     "kind": "technology-node-service",
-    "note": "recommended, not settled: the router is shared infrastructure and never a job tool (ADR 0004, SPEC_V2 11.2); no project's approved contract claims it, and its issues carry T0 or S16 or no project label; S16 is named because it owns the consuming seam IF-inference; the owner's confirmation is open",
+    "note": "only this map names T13; SPEC_V2 11.2 lists the router under \"Deliberately not tools\"",
     "subject": "R-T04",
     "supporting_projects": []
    },

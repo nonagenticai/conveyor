@@ -127,7 +127,7 @@ was modified; governed writes stay in A4.
   → T0). R-A04 is restated as the application-component provider, not a technology service
   (A2-F-15).
 - **Interfaces.** Three interaction surfaces (web UI → T18, GEMBA Walk → GEMBA-WALK, MCP → A1)
-  and nine external seams (publish → W1, inference → S16, laya → T2, strata → T8, identity →
+  and nine external seams (publish → W1, inference → T13, laya → T2, strata → T8, identity →
   PLATFORM, licensing → T11, storage → T0, event bus → T0, k8s ops → PLATFORM) each have one
   canonical owner project.
 - **Canonical owner map.** `a2-trace-matrix.json` `owners` has **138 entries**: 44 AS, 17 BS,
@@ -150,7 +150,7 @@ was modified; governed writes stay in A4.
 - **Nodes and services.** Technology nodes/services `R-T01…R-T09` (PostgreSQL, MinIO, Redis,
   inference-router, laya, strata, Keycloak, Kubernetes, licenses/billing) and technology
   services `TS-01…TS-09` (`capability-model.md` §3.2, §5); each has one canonical owner
-  (R-T01 PLATFORM, R-T02 T0, R-T03 PLATFORM, R-T04 S16 (recommended), R-T05 T2, R-T06 T8, R-T07 PLATFORM,
+  (R-T01 PLATFORM, R-T02 T0, R-T03 PLATFORM, R-T04 T13, R-T05 T2, R-T06 T8, R-T07 PLATFORM,
   R-T08 PLATFORM, R-T09 T11).
 - **Technology standards.** `ADM-PHASES.md` §1.3 lists 20 standards (TS-01…TS-20 there),
   namespaced in the trace matrix as `TECH-STD-01…TECH-STD-20` to remove the service collision

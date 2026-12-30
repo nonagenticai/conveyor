@@ -220,9 +220,9 @@ a reason only if its BDD names it and a test asserts it.
 | AS-22 Coach | T4 | T10; AS-20 |
 | AS-23 Kata | T5 | T11; AS-20 |
 | AS-24 Lessons | T8 | T1; AS-20 |
-| AS-25 Tool estate and broker | T13, T14, T15 | T2 |
+| AS-25 Tool estate and broker | T13, M7, T14, T15 | T2 |
 | AS-26 Tool authoring | T15 | T13, T14; AS-25 |
-| AS-27 Credentials and endpoints | S09, M5T, T13, T15 | T2; AS-25 |
+| AS-27 Credentials and endpoints | T13, M5T, S09, T15 | T2; AS-25 |
 | AS-28 Procedures and asset authoring | T16, T17 | T2; AS-25 |
 | AS-29 Development execution | T6, T13, T16 | T5, T13 |
 | AS-30 Operations | T7 | T13; TS-08 |
@@ -297,19 +297,14 @@ data context, interface and technology standard is recorded in
 Where §7.1 names more than one delivering project, the first column below is the one canonical
 owner; the rest are supporting.
 
-Corrected 2026-12-30 (#4073): three subjects moved out of T13, because T13's approved contracts and
-the code do not carry them. Two stay with T13, with a note. The reason for each is the `note` of its `owners` entry.
+Two levels, 2026-12-30 (#4073). The canonical owner is accountable for the whole subject. A project
+that built a part of it owns that part. `built_by` in the `owners` entry names each part, its
+project and its source. It is filled in for the subjects of T13 and T6. An entry without a project
+means that the source names none.
 
-- **AS-27 is split in the code.** S09 delivered `secrets.*`; M5T delivered `service_endpoint.*`,
-  which seals its token in the same secret store. S09 is the canonical owner; T13 adds only the
-  binding-scoped credential aliases.
-- **IF-inference → S16**: SPEC_V2 §10.2 names D23, S16's inference ledger, as the contract of this seam.
-- **context:inference stays with T13, not settled.** It holds 29 tables of several projects. S16 owns
-  the model-call record in it. No approved record names one owner for the whole context.
-- **R-E03 stays with T13** for the connection through the broker, not for the external systems. T14
-  imported the estate's toolkits onto it.
-- **R-T04 → S16 is a recommendation.** No approved contract claims the router; the owner's
-  confirmation is open.
+- **AS-27:** T13 is accountable. S09 built the secrets and M5T the tenant endpoints.
+- **context:inference:** T13 is accountable. S16 owns the model-call record in it.
+- **R-T04 and IF-inference:** only this map names T13; no approved contract confirms it yet.
 
 | Application service | Canonical owner project | Supporting projects |
 |---|---|---|
@@ -337,9 +332,9 @@ the code do not carry them. Two stay with T13, with a note. The reason for each 
 | AS-22 | T4 | — |
 | AS-23 | T5 | — |
 | AS-24 | T8 | — |
-| AS-25 | T13 | — |
+| AS-25 | T13 | M7, T14, T15 |
 | AS-26 | T15 | — |
-| AS-27 | S09 | M5T, T13, T15 |
+| AS-27 | T13 | M5T, S09, T15 |
 | AS-28 | T17 | T16 |
 | AS-29 | T6 | T13, T16 |
 | AS-30 | T7 | — |
@@ -389,7 +384,7 @@ the code do not carry them. Two stay with T13, with a note. The reason for each 
 | R-T01 | technology-node-service | PLATFORM |
 | R-T02 | technology-node-service | T0 |
 | R-T03 | technology-node-service | PLATFORM |
-| R-T04 | technology-node-service | S16 |
+| R-T04 | technology-node-service | T13 |
 | R-T05 | technology-node-service | T2 |
 | R-T06 | technology-node-service | T8 |
 | R-T07 | technology-node-service | PLATFORM |
@@ -452,7 +447,7 @@ the code do not carry them. Two stay with T13, with a note. The reason for each 
 | IF-walk | interface | GEMBA-WALK |
 | IF-mcp | interface | A1 |
 | IF-publish | interface | W1 |
-| IF-inference | interface | S16 |
+| IF-inference | interface | T13 |
 | IF-laya | interface | T2 |
 | IF-strata | interface | T8 |
 | IF-identity | interface | PLATFORM |
