@@ -4,10 +4,11 @@
 #   bash scripts/ci/tests/t0_closeout_2026_12_29.sh T0CL.1
 #   bash scripts/ci/tests/t0_closeout_2026_12_29.sh        # runs all six scenarios
 #
-# @verify=T0CL.1 the A3 plan claims no tranche-0 acceptance that the design-pack snapshot does not
-#   support: every accepted tranche-0 node has an accepted row in `docs/design/data/msp.json`, or,
-#   where the ids and titles differ, every row of its kind in its project is accepted
-#   (`scripts/ci/plan_acceptance.py`). Accepted `work_package` nodes are all in tranche-0 projects,
+# @verify=T0CL.1 no accepted tranche-0 node of the A3 plan contradicts the live status in the design-pack
+#   snapshot: every accepted node has an accepted row of its project and kind in
+#   `docs/design/data/msp.json`, or, where ids and titles differ, every row of its kind in its
+#   project is accepted (`scripts/ci/plan_acceptance.py`). This compares statuses; it does not
+#   prove the work. Accepted `work_package` nodes are all in tranche-0 projects,
 #   and `python3 -I scripts/check-remediation-plan.py --check` exits 0.
 # @verify=T0CL.2 every tranche-0 manifest declares a CI-evidence pin check (a command check over
 #   `verify-project.py --ci-evidence-pin <KEY>`) or records the G7 governed gap. Each pin
@@ -225,7 +226,10 @@ def scenario_t0cl1() -> None:
     spec = importlib.util.spec_from_file_location("plan_acceptance", PLAN_ACCEPTANCE)
     plan_acceptance = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(plan_acceptance)
-    problems.extend(plan_acceptance.acceptance_problems(plan, ROOT, tranche0))
+    matched, unsupported = plan_acceptance.match_accepted(
+        plan, plan_acceptance.load_snapshot(ROOT), tranche0
+    )
+    problems.extend(unsupported + plan_acceptance.wording_problems(plan, tranche0))
     outside = sorted(
         {
             projects.get(str(node.get("project_id")), str(node.get("project_id")))
@@ -248,8 +252,9 @@ def scenario_t0cl1() -> None:
     if not problems:
         ok(
             "T0CL.1",
-            f"the design-pack snapshot supports every accepted tranche-0 node of the A3 plan "
-            f"({len(accepted)} work packages) and check-remediation-plan.py --check exits 0",
+            "no accepted tranche-0 node contradicts the live snapshot status "
+            f"({matched['id']} matched by id, {matched['title']} by title, {matched['peers']} by "
+            "project peers only); accepted means matches live status, not proven",
         )
 
 

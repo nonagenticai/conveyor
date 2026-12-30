@@ -435,13 +435,25 @@ T0_WORK_PACKAGES = {
         "anchor": 4047,
     },
 }
-# The scenario ids are the manifest's; the plan nodes must carry exactly these.
-T0_SCENARIOS = tuple(
-    str(row["id"]) for row in tomllib.loads(MANIFEST.read_text(encoding="utf-8")).get("scenario") or []
+# The exact scenario ids of T0. Pinned here, not derived, so that an id cannot disappear from the
+# manifest, the plan and the receipt together; change it in the same commit as T0.toml.
+T0_SCENARIOS = (
+    "svc-10.1",
+    "svc-10.2",
+    "svc-10.3",
+    "svc-10.4",
+    "svc-11.1",
+    "svc-11.2",
+    "svc-11.3",
+    "svc-11.4",
+    "svc-12.1",
+    "svc-12.2",
+    "svc-12.3",
+    "svc-12.4",
 )
 # The 13 meta/audit ids the manifest drops (re-authoring decision P2.1, conveyor#4299;
 # acceptance/programme/T0.toml) and the plan's T0 work-package nodes no longer record. The
-# node's scenario list is exactly the manifest's declared ids: no dropped meta id may
+# node's scenario list is exactly T0_SCENARIOS: no dropped meta id may
 # reappear and no other id may appear or disappear silently.
 T0_DROPPED_META = (
     "T0.1",
@@ -473,33 +485,54 @@ class PlanAcceptanceTests(unittest.TestCase):
             snapshot = None if rows is None else {
                 "programme": {"projects": [{"id": "live-k", "key": "K"}, {"id": "live-x", "key": "X"}]},
                 "msp": {"wbs_nodes": [
-                    {"id": i, "project_id": p, "kind": "work_package", "title": t, "status": s}
-                    for i, p, t, s in rows
+                    {"id": i, "project_id": p, "kind": (k or ["work_package"])[0], "title": t, "status": s}
+                    for i, p, t, s, *k in rows
                 ]},
             }
-            return rule.unsupported_acceptance({"wbs_nodes": [plan_node]}, snapshot, {"K"})
+            matched, found = rule.match_accepted({"wbs_nodes": [plan_node]}, snapshot, {"K"})
+            self.assertEqual(sum(matched.values()) + len(found), int(status == "accepted"))
+            return found or [how for how in matched]
 
         a_open, b_accepted = ("l1", "live-k", "A", "open"), ("l2", "live-k", "B", "accepted")
         self.assertEqual(problems("open", [a_open]), [])
         self.assertEqual(problems("open", None), [])
-        self.assertEqual(problems("accepted", [("l1", "live-k", "A", "accepted"), ("l2", "live-k", "B", "open")]), [])
-        self.assertEqual(problems("accepted", [b_accepted]), [], "no title match: all project rows count")
-        self.assertEqual(problems("accepted", [a_open, b_accepted], id="l2"), [], "the id decides first")
+        self.assertEqual(problems("accepted", [("l1", "live-k", "A", "accepted"), ("l2", "live-k", "B", "open")]), ["title"])
+        self.assertEqual(problems("accepted", [b_accepted]), ["peers"])
+        self.assertEqual(problems("accepted", [a_open, b_accepted], id="l2"), ["id"])
+        named = {"evidence": {"deliverable_id": "l2"}}
+        self.assertEqual(problems("accepted", [a_open, b_accepted], **named), ["id"])
         for label, rows in {
             "its row is open": [a_open, b_accepted],
             "one project row is open": [("l1", "live-k", "C", "open"), b_accepted],
             "the project has no row": [("l1", "live-x", "A", "accepted")],
             "there is no snapshot": None,
         }.items():
-            self.assertEqual(len(problems("accepted", rows)), 1, label)
+            self.assertIn("is accepted in the A3 plan, but", problems("accepted", rows)[0], label)
+        # A live id counts only when it is a row of the node's own project and kind, even when the
+        # project's other rows would support the node.
+        for label, row in {
+            "another project's work package": ("l9", "live-x", "A", "accepted"),
+            "its project's phase": ("l9", "live-k", "A", "accepted", "phase"),
+            "its project's deliverable": ("l9", "live-k", "A", "accepted", "deliverable"),
+        }.items():
+            for node in ({"evidence": {"deliverable_id": "l9"}}, {"id": "l9"}):
+                found = problems("accepted", [row, b_accepted], **node)
+                self.assertIn("the live id l9 it names is no work_package row of K", found[0], (label, node))
+        found = problems("accepted", [b_accepted], evidence={"deliverable_id": "missing"})
+        self.assertIn("the live id missing it names is no work_package row", found[0])
 
-        def wording(status, text):
-            node = {"id": "p1", "project_key": "K", "status": status, "acceptance": [text], "evidence": {"result": "pass"}}
+        def wording(status, text, evidence={"result": "pass"}):
+            node = {"id": "p1", "project_key": "K", "status": status, "acceptance": [text], "evidence": evidence}
             return rule.wording_problems({"wbs_nodes": [node]}, {"K"})
 
         self.assertEqual(wording("open", "x passes; acceptance is pending on the live record"), [])
-        self.assertEqual(len(wording("open", "x passes; accepted on merge of #1")), 1)
+        self.assertEqual(wording("open", "x is built", None), [])
+        self.assertEqual(wording("accepted", "Accepted."), [])
         self.assertEqual(len(wording("open", "x passes")), 1)
+        self.assertEqual(len(wording("cancelled", "x passes; acceptance is pending on the live record")), 1)
+        for evidence in ({"result": "pass"}, None):
+            for claim in ("x passes; accepted on merge of #1", "ACCEPTED ON MERGE", "Accepted by the owner"):
+                self.assertEqual(len(wording("open", f"{claim}; acceptance is pending", evidence)), 1, claim)
 
     def test_work_packages_carry_their_evidence_and_true_status(self):
         """Every T0 work package names its proof; its status claims no more than the snapshot."""
@@ -514,9 +547,9 @@ class PlanAcceptanceTests(unittest.TestCase):
         self.assertEqual(set(nodes), set(T0_WORK_PACKAGES))
         rule = load_by_path("plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py")
         self.assertEqual(rule.acceptance_problems(plan, ROOT, {"T0"}), [])
-        declared = T0_SCENARIOS
-        self.assertTrue(declared, "the manifest declares no scenario")
-        self.assertEqual(len(declared), len(set(declared)), "a scenario id is declared twice")
+        manifest = tomllib.loads(MANIFEST.read_text(encoding="utf-8"))
+        declared = tuple(str(row["id"]) for row in manifest.get("scenario") or [])
+        self.assertEqual(declared, T0_SCENARIOS)
         receipt = json.loads(
             (ROOT / "docs" / "evidence" / "rework" / "T0" / "scenario-runs.json").read_text(
                 encoding="utf-8"
