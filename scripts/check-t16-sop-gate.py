@@ -155,6 +155,12 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
 #: the project's own requirements and the named tests that prove them on the ingestion path.
 #: They run and are recorded with the gate; they are not clauses of the manifest gate.
 REQUIREMENTS: dict[str, tuple[tuple[str, str], ...]] = {
+    "the architecture design": (
+        (
+            "crates/actions/tests/sop_ingestion.rs",
+            "the_ingestion_design_names_the_served_actions_and_every_refusal_it_documents_fires",
+        ),
+    ),
     "CON-07": (
         (
             "crates/actions/tests/sop_ingestion.rs",

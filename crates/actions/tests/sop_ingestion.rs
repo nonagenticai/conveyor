@@ -907,9 +907,10 @@ async fn tables_carrying(pg: &support::Pg, needle: &str) -> Vec<String> {
 /// `@verify=T16CON07.1` — one service = one database = one database user (CON-07).
 ///
 /// An ontology belongs to strata's database. Ingestion hands it over on strata's API with the
-/// tenant's own credential and keeps only the pack reference: no conveyor table carries the
+/// tenant's own credential and records the pack reference: no conveyor table carries the
 /// content, the conveyor works in one database as one unprivileged user, and that database has
-/// no link through which it could reach another service's.
+/// no link through which it could reach another service's. The claim is about database tables:
+/// the uploaded file itself stays in the conveyor's object store, named by its `document` row.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_ontology_reaches_strata_by_its_api_and_never_a_conveyor_table() {
     let _env = ENV_LOCK.lock().await;
@@ -1267,6 +1268,162 @@ async fn an_ontology_import_refuses_on_each_missing_dependency() {
     assert_eq!(status, 201, "{body}");
     assert_eq!(pushes.lock().await.len(), 1);
 
+    running.shutdown().await;
+}
+
+/// The first two cells of each row of the design's table under `## heading`.
+fn design_table(design: &str, heading: &str) -> std::collections::BTreeMap<String, String> {
+    design
+        .split_once(&format!("\n## {heading}\n"))
+        .unwrap_or_else(|| panic!("the design has no {heading} section"))
+        .1
+        .lines()
+        .take_while(|line| !line.starts_with("## "))
+        .filter(|line| line.starts_with('|'))
+        .skip(2)
+        .map(|line| {
+            let mut cells = line
+                .trim_matches('|')
+                .split('|')
+                .map(|cell| cell.trim().trim_matches('`').to_owned());
+            (
+                cells.next().expect("a first cell"),
+                cells.next().expect("a second cell"),
+            )
+        })
+        .collect()
+}
+
+/// `@verify=T16ARCH.1` — the architecture design describes the running service.
+///
+/// The design's actions are the ingestion actions the registry serves, and each refusal it
+/// documents is triggered here and answers the documented code and status.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[allow(clippy::await_holding_lock)] // the guard spans the calls to serialise the process env
+async fn the_ingestion_design_names_the_served_actions_and_every_refusal_it_documents_fires() {
+    let _env = ENV_LOCK.lock().await;
+    let design = include_str!("../../../docs/plans/T16/architecture-design.md");
+
+    // Every `procedures.*` action the registry serves, less the lifecycle verbs AS-28 owns.
+    let lifecycle = ["create", "get", "list", "publish", "retire", "update"];
+    let served: std::collections::BTreeSet<String> = registry()
+        .names()
+        .into_iter()
+        .filter(|name| {
+            name.strip_prefix("procedures.")
+                .is_some_and(|verb| !lifecycle.contains(&verb))
+        })
+        .map(str::to_owned)
+        .collect();
+    let designed: std::collections::BTreeSet<String> =
+        design_table(design, "Actions").into_keys().collect();
+    assert_eq!(designed, served);
+
+    let (pg, seeded, running) = fixture().await;
+    let mut fired = std::collections::BTreeMap::<String, String>::new();
+    let mut record = |(status, body): (u16, Value)| {
+        let code = body["type"].as_str().unwrap_or_default().to_owned();
+        assert!(!code.is_empty(), "{status} {body}");
+        fired.insert(code, status.to_string());
+    };
+    let call = async |action: &str, input: Value| {
+        running.invoke(action, TOKEN, input, None, None, None).await
+    };
+    let ontology = json!({
+        "title": "Synthetic receiving ontology",
+        "source_key": "receiving-ontology-arch",
+        "source": {"kind": "rdf", "text": "@prefix ex: <http://example.invalid/t16#> ."},
+        "strata_store_id": "0199c3c6-0000-7000-8000-000000000001",
+    });
+
+    // The strata dependency, one missing or failing part at a time.
+    {
+        let mut env = support::EnvGuard::new();
+        for name in
+            conveyor_actions::integrations::strata_dependency::StrataService::Ingest.env_vars()
+        {
+            env.unset(name);
+        }
+        record(call("procedures.ingest_rdf", ontology.clone()).await);
+    }
+    let failing = stub_inference_failing().await;
+    support::register_service_endpoint(&pg, seeded.tenant, "strata_ingest", &failing, None).await;
+    record(call("procedures.ingest_rdf", ontology.clone()).await);
+    support::seal_tenant_secret(
+        &pg,
+        seeded.tenant,
+        "strata_ingest.token",
+        "test-token-not-a-credential",
+    )
+    .await;
+    {
+        let mut env = support::EnvGuard::new();
+        env.unset("CONVEYOR_S3_BACKEND")
+            .unset("CONVEYOR_S3_ENDPOINT");
+        record(call("procedures.ingest_rdf", ontology.clone()).await);
+    }
+    record(call("procedures.ingest_rdf", ontology).await);
+
+    // A document no converter reads.
+    record(
+        call(
+            "procedures.ingest_process",
+            json!({
+                "title": "Not a diagram",
+                "process_key": "not-a-diagram",
+                "source_key": "not-a-diagram-source",
+                "source": {"kind": "spreadsheet", "text": "a,b,c"},
+            }),
+        )
+        .await,
+    );
+
+    // A recorded source: its key is taken, and its supplier and a machine may not review it.
+    let (base, draft) = stub_inference().await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
+    draft.lock().await.clone_from(&receiving_draft());
+    let sop = sop_input("receiving-arch", "receiving-sop-arch");
+    let (status, accepted) = call("procedures.ingest_sop", sop.clone()).await;
+    assert_eq!(status, 200, "{accepted}");
+    record(call("procedures.ingest_sop", sop).await);
+    let source = field(&accepted, "source_asset_id").to_owned();
+    let decision = json!({"asset_id": source, "decision": "approve", "note": "a review"});
+    record(call("procedures.review_source", decision.clone()).await);
+    let machine = review_direct(&pg, &seeded, reviewer_id(&pg).await, "agent", decision)
+        .await
+        .expect_err("a machine may not review");
+    record((machine.status, json!({"type": machine.code})));
+
+    // An asset that is not a source.
+    let requirement: uuid::Uuid = sqlx::query_scalar(
+        "INSERT INTO governed_asset (tenant_id, kind, key, title)
+         VALUES ($1, 'requirement', 'REQ-T16-ARCH', 'Not a source') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("a governed asset of another kind");
+    record(review_source(&running, &requirement.to_string()).await);
+
+    // A queued conversion whose source is gone.
+    let inputs: Value = sqlx::query_scalar("SELECT inputs FROM run WHERE id = $1")
+        .bind(run_id_of(&accepted))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the queued run");
+    let mut job: IngestJobIn =
+        serde_json::from_value(inputs["job"].clone()).expect("the run's job");
+    job.source_asset_id = uuid::Uuid::now_v7();
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("a tenant-scoped conversion");
+    let gone = run_ingest_job(&mut tx, seeded.tenant, job)
+        .await
+        .expect_err("the source no longer exists");
+    tx.rollback().await.expect("roll back the refusal");
+    record((gone.error.status, json!({"type": gone.error.code})));
+
+    assert_eq!(fired, design_table(design, "Refusals"));
     running.shutdown().await;
 }
 

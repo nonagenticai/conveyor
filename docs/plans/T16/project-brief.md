@@ -63,7 +63,10 @@ the same database, and no request runs as it.
 | `@verify` | What it proves | Where it runs |
 |---|---|---|
 | `T16CON07.1` | an ingested ontology reaches strata's API, and no conveyor table carries its content; the service user has no elevated right and the database has no link to another | `crates/actions/tests/sop_ingestion.rs::an_ontology_reaches_strata_by_its_api_and_never_a_conveyor_table` |
-| `T16CON07.2` | the action code opens no database session, and the schema and configuration name no other database | `python3 -I scripts/ci/tests/test_t16_requirements.py -k CON07` |
+
+A supporting guard, `python3 -I scripts/ci/tests/test_t16_requirements.py -k CON07`, searches the
+action code, the migrations and the configuration for a second database. It only matches text, so it
+is not evidence for the requirement.
 
 ## Not covered here
 
