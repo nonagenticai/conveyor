@@ -26,12 +26,14 @@
 #   every tranche-0 project whose evidence receipt binds the pinned snapshot, no tranche-0 project
 #   receipt carries a failing `closed-on-red` finding, and
 #   `python3 -I scripts/verify-claims.py --check` exits 0.
-# @verify=T0CL.6 `python3 -I scripts/audit-programme-conformance.py --strict` exits 0 and the
-#   remaining P0/P1 gaps of its gap register are ONLY the governed/owner acts
-#   (`tranche_exit_unmet`, `tranche_review_without_authorisation`,
-#   `project_in_unauthorised_tranche`, `benefit_profile_incomplete`) — none of the repo-side G5
-#   rules (`work_package_dor_unmet`, `work_package_missing`, `scenario_unverified`,
-#   `mandatory_artefacts`, `unpublished_declared_output`) remain.
+# @verify=T0CL.6 the surviving nine-gate evaluator's retained-snapshot conformance rules
+#   (`_conformance_gaps` for G5 and `_accepted_wp_problems` for G3 in
+#   `scripts/ci/nine_gate_evaluator.py` — the replacement for the archived
+#   `scripts/audit-programme-conformance.py`) report no unaccepted P0/P1 gap for any tranche-0
+#   project at the pinned snapshot: every gap they report is covered by the accepted
+#   `docs/evidence/conformance-baseline.json` (same rule + subject, severity not worsened,
+#   unexpired) and the baseline is bound to the pinned snapshot; an accepted-work-package gap
+#   (`wbs_accepted_without_verified_dod`) is never baseline-accepted and fails here.
 #
 # The design pack snapshot (`docs/design/data`) is a build output: the CI jobs that run this
 # harness materialise it from the pin (`scripts/ci/fetch-design-pack.sh` then
@@ -54,15 +56,14 @@ esac
 python3 -I - "$scenario" <<'PY'
 from __future__ import annotations
 
+import datetime
 import hashlib
 import importlib.util
 import json
 import pathlib
 import shlex
-import shutil
 import subprocess
 import sys
-import tempfile
 import tomllib
 
 ROOT = pathlib.Path.cwd()
@@ -79,23 +80,8 @@ BASELINE = ROOT / "docs" / "evidence" / "conformance-baseline.json"
 MERGE_SHA = "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
 EXPECTED_ACCEPTED_WPS = 69
 BEHAVIOURAL_CHECKS = ("scope_coverage", "scenario_runs", "live_probe")
-REPO_SIDE_RULES = frozenset(
-    {
-        "work_package_dor_unmet",
-        "work_package_missing",
-        "scenario_unverified",
-        "mandatory_artefacts",
-        "unpublished_declared_output",
-    }
-)
-GOVERNED_RULES = frozenset(
-    {
-        "tranche_exit_unmet",
-        "tranche_review_without_authorisation",
-        "project_in_unauthorised_tranche",
-        "benefit_profile_incomplete",
-    }
-)
+SEVERITY_RANK = {"P0": 0, "P1": 1, "P2": 2}
+EVALUATOR = ROOT / "scripts" / "ci" / "nine_gate_evaluator.py"
 
 FAILURES: list[str] = []
 
@@ -593,21 +579,35 @@ def scenario_t0cl5() -> None:
         )
 
 
-def scenario_t0cl6() -> None:
-    """Repo-side G5 closeout (issue #4451 T0CL.6).
+def _load_nine_gate():
+    spec = importlib.util.spec_from_file_location("conveyor_nine_gate_evaluator", EVALUATOR)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load {EVALUATOR.relative_to(ROOT)}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
-    The strict audit must exit 0: every open P0/P1 gap in the gap register is covered by the
-    accepted conformance baseline (same rule + subject, severity not worsened, not expired).
-    The remaining P0/P1 gaps are reported by rule: governed/owner acts are listed, and every
-    other gap is a live-record gap accepted in the baseline work list (disposition rework) —
-    a repo-side G5 rule that is NOT covered by the baseline fails here.
+
+def scenario_t0cl6() -> None:
+    """Repo-side G3/G5 closeout (issue #4451 T0CL.6) in the post-Batch-B world.
+
+    Batch B (#4533) archived `scripts/audit-programme-conformance.py` (and the conformance
+    gate, register and ratchet scripts); the surviving checker is
+    `scripts/ci/nine_gate_evaluator.py`, whose G3 (`_accepted_wp_problems`, rule
+    `wbs_accepted_without_verified_dod`) and G5 (`_conformance_gaps`: closed-without-closure-
+    review, undeclared closure outputs, unpublished declared outputs) compute their verdicts
+    from the retained snapshot. This scenario calls those same rule functions over the pinned
+    snapshot for every tranche-0 project and applies the accepted conformance baseline: every
+    gap they report must be covered by a baseline entry (same rule + subject, severity not
+    worsened, unexpired) and the baseline must bind the pinned snapshot. Any unaccepted gap
+    fails here — `wbs_accepted_without_verified_dod` in particular has no baseline entries.
     """
     problems: list[str] = []
-    if not (SNAPSHOT / "programme.json").is_file():
+    if not (SNAPSHOT / "programme.json").is_file() or not (SNAPSHOT / "manifest.json").is_file():
         fail(
             "T0CL.6",
-            "docs/design/data/programme.json is absent: the design pack snapshot is not "
-            "installed (run scripts/ci/fetch-design-pack.sh && "
+            "docs/design/data/programme.json or manifest.json is absent: the design pack "
+            "snapshot is not installed (run scripts/ci/fetch-design-pack.sh && "
             "scripts/ci/install-design-pack-pin.sh)",
         )
         return
@@ -619,77 +619,138 @@ def scenario_t0cl6() -> None:
     except json.JSONDecodeError as error:
         fail("T0CL.6", f"{BASELINE.relative_to(ROOT)} is not valid JSON: {error}")
         return
-    accepted_keys = {
-        (str(entry.get("rule")), str(entry.get("subject")))
-        for entry in baseline_doc.get("entries") or []
-        if isinstance(entry, dict)
+    try:
+        pin_doc = json.loads(PIN.read_text(encoding="utf-8"))
+        installed_manifest = json.loads(
+            (SNAPSHOT / "manifest.json").read_text(encoding="utf-8")
+        )
+    except (OSError, json.JSONDecodeError) as error:
+        fail("T0CL.6", f"cannot read the snapshot pin or installed manifest: {error}")
+        return
+    pinned_sha = str(installed_manifest.get("git_sha") or "").strip()
+    pin_manifest_sha = str(pin_doc.get("bundle_manifest_sha256") or "").strip()
+    baseline_snapshot = baseline_doc.get("snapshot") or {}
+    if not pinned_sha:
+        problems.append("the installed docs/design/data/manifest.json carries no git_sha")
+    if str(baseline_snapshot.get("git_sha") or "") != pinned_sha:
+        problems.append(
+            f"the accepted baseline snapshot git_sha {baseline_snapshot.get('git_sha')!r} is "
+            f"not the pinned snapshot {pinned_sha!r}"
+        )
+    if str(baseline_snapshot.get("manifest_sha256") or "") != pin_manifest_sha:
+        problems.append(
+            "the accepted baseline snapshot manifest_sha256 "
+            f"{baseline_snapshot.get('manifest_sha256')!r} is not the pin's "
+            f"bundle_manifest_sha256 {pin_manifest_sha!r}"
+        )
+    accepted: dict[tuple[str, str], dict] = {}
+    for entry in baseline_doc.get("entries") or []:
+        if isinstance(entry, dict):
+            accepted[(str(entry.get("rule")), str(entry.get("subject")))] = entry
+    today = datetime.datetime.now(datetime.timezone.utc).date()
+
+    try:
+        evaluator = _load_nine_gate()
+    except Exception as error:  # noqa: BLE001 — an unloadable evaluator is a failure
+        fail("T0CL.6", f"cannot load scripts/ci/nine_gate_evaluator.py: {error}")
+        return
+    programme = json.loads((SNAPSHOT / "programme.json").read_text(encoding="utf-8"))
+    try:
+        msp = json.loads((SNAPSHOT / "msp.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        msp = {}
+    try:
+        work_doc = json.loads((SNAPSHOT / "work.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        work_doc = None
+    standard_doc = json.loads((ROOT / "governance" / "conformance.json").read_text(encoding="utf-8"))
+    published_pairs, outputs_problem = evaluator._load_outputs(SNAPSHOT.parent / "docs")
+    if outputs_problem:
+        fail("T0CL.6", f"published outputs index unreadable: {outputs_problem}")
+        return
+    _active, sequencing_reason, sequencing_table = evaluator._load_sequencing(
+        SNAPSHOT, programme, msp
+    )
+    by_key = {
+        str(row.get("key")): row
+        for row in programme.get("projects") or []
+        if isinstance(row, dict) and row.get("key")
     }
-    with tempfile.TemporaryDirectory(prefix="t0-closeout-audit-") as tmp:
-        work = pathlib.Path(tmp)
-        baseline_copy = work / "baseline.json"
-        shutil.copyfile(BASELINE, baseline_copy)
-        out = work / "out"
-        audit = run(
-            [
-                sys.executable,
-                "-I",
-                "scripts/audit-programme-conformance.py",
-                "--snapshot",
-                str(SNAPSHOT),
-                "--baseline",
-                str(baseline_copy),
-                "--strict",
-                "--out",
-                str(out),
-            ],
-            timeout=600,
-        )
-        if audit.returncode != 0:
-            problems.append(
-                f"audit-programme-conformance.py --strict exited {audit.returncode}: "
-                f"{(audit.stderr or audit.stdout).strip()[-400:]}"
-            )
-        register_path = out / "conformance-gap-register.json"
-        if not register_path.is_file():
-            problems.append(
-                "audit-programme-conformance.py wrote no conformance-gap-register.json to --out"
-            )
-            for problem in problems:
-                fail("T0CL.6", problem)
+    present: list[str] = []
+    absent: list[str] = []
+    by_rule: dict[str, int] = {}
+    unaccepted: list[str] = []
+
+    def judge(rule: str, subject: str, severity: str, detail: str) -> None:
+        by_rule[rule] = by_rule.get(rule, 0) + 1
+        entry = accepted.get((rule, subject))
+        if entry is None:
+            unaccepted.append(f"{severity} {rule} {subject} — {detail[:160]}")
             return
-        register = json.loads(register_path.read_text(encoding="utf-8"))
-        gaps = [gap for gap in register.get("gaps") or [] if isinstance(gap, dict)]
-        p01 = [gap for gap in gaps if str(gap.get("severity") or "") in ("P0", "P1")]
-        by_rule: dict[str, list[dict]] = {}
-        unaccepted: list[dict] = []
-        for gap in p01:
-            by_rule.setdefault(str(gap.get("rule") or "unknown"), []).append(gap)
-            key = (str(gap.get("rule") or ""), str(gap.get("subject") or ""))
-            if key not in accepted_keys:
-                unaccepted.append(gap)
-        for gap in unaccepted[:12]:
+        expires = str(entry.get("expires") or "").strip()
+        try:
+            expired = datetime.date.fromisoformat(expires) < today
+        except ValueError:
+            unaccepted.append(
+                f"{severity} {rule} {subject} — baseline entry has no valid expiry ({expires!r})"
+            )
+            return
+        if expired:
+            unaccepted.append(
+                f"{severity} {rule} {subject} — baseline entry expired on {expires}"
+            )
+            return
+        gap_rank = SEVERITY_RANK.get(severity, 2)
+        base_rank = SEVERITY_RANK.get(str(entry.get("severity")), 2)
+        if gap_rank < base_rank:
+            unaccepted.append(
+                f"{severity} {rule} {subject} — severity worsened beyond the accepted "
+                f"{entry.get('severity')} baseline entry"
+            )
+
+    for key in tranche_zero_keys():
+        project = by_key.get(key)
+        if project is None:
+            absent.append(key)
+            continue
+        present.append(key)
+        for gap in evaluator._conformance_gaps(project, programme, standard_doc, published_pairs):
+            head, _, detail = str(gap).partition(": ")
+            parts = head.split(" ", 2)
+            if len(parts) == 3 and parts[0] in SEVERITY_RANK:
+                severity, rule, subject = parts
+            else:
+                severity, rule, subject = "P1", "unknown", head
+            if severity not in ("P0", "P1"):
+                continue
+            judge(rule, subject, severity, detail)
+        if sequencing_table is None:
             problems.append(
-                f"unaccepted P0/P1 gap: {gap.get('rule')} {gap.get('subject')} — "
-                f"{str(gap.get('detail') or '')[:160]}"
+                "the sequencing table is unreadable, so the G3 accepted-work-package rule "
+                f"cannot be computed: {sequencing_reason}"
             )
-        governed = sorted(rule for rule in by_rule if rule in GOVERNED_RULES)
-        live_record = sorted(
-            rule for rule in by_rule if rule not in GOVERNED_RULES and rule in accepted_keys
+        else:
+            for problem in evaluator._accepted_wp_problems(
+                sequencing_table, msp, programme, work_doc, ROOT, key
+            ):
+                rule, _, rest = str(problem).partition(" ")
+                subject, _, detail = rest.partition(": ")
+                judge(rule, subject, "P1", detail)
+
+    for gap in unaccepted[:12]:
+        problems.append(f"unaccepted P0/P1 conformance gap: {gap}")
+    for problem in problems:
+        fail("T0CL.6", problem)
+    if not problems:
+        summary = ", ".join(f"{rule}={count}" for rule, count in sorted(by_rule.items()))
+        ok(
+            "T0CL.6",
+            f"the nine-gate evaluator's retained-snapshot G3/G5 rules report no unaccepted "
+            f"P0/P1 conformance gap for {len(present)} tranche-0 projects at snapshot "
+            f"{pinned_sha[:10]} ({summary or 'none reported'}); every reported gap is covered "
+            "by the accepted conformance-baseline.json bound to the pinned snapshot"
+            + (f"; absent from the pinned snapshot: {', '.join(absent)}" if absent else ""),
         )
-        # Any rule whose gaps are all baseline-accepted (live-record / transient work list) is
-        # reported; repo-side G5 rules are fine only when every gap is baseline-accepted (the
-        # unaccepted check above fails otherwise).
-        for problem in problems:
-            fail("T0CL.6", problem)
-        if not problems:
-            summary = ", ".join(f"{rule}={len(by_rule[rule])}" for rule in sorted(by_rule))
-            ok(
-                "T0CL.6",
-                "audit-programme-conformance.py --strict exits 0; every remaining P0/P1 gap is "
-                f"covered by the accepted baseline ({summary or 'none remaining'}); governed: "
-                f"{', '.join(governed) or 'none'}; baseline-accepted live-record: "
-                f"{', '.join(live_record) or 'none'}",
-            )
 
 
 SCENARIOS = {
