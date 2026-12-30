@@ -4,9 +4,11 @@
 #   bash scripts/ci/tests/t0_closeout_2026_12_29.sh T0CL.1
 #   bash scripts/ci/tests/t0_closeout_2026_12_29.sh        # runs all six scenarios
 #
-# @verify=T0CL.1 the 33 Batch A work packages are accepted in the A3 plan: the plan carries 69
-#   accepted `work_package` nodes, all in tranche-0 projects, and
-#   `python3 -I scripts/check-remediation-plan.py --check` exits 0.
+# @verify=T0CL.1 the A3 plan claims no tranche-0 acceptance that the design-pack snapshot does not
+#   support: every accepted tranche-0 node has an accepted row in `docs/design/data/msp.json`, or,
+#   where the ids and titles differ, every row of its kind in its project is accepted
+#   (`scripts/ci/plan_acceptance.py`). Accepted `work_package` nodes are all in tranche-0 projects,
+#   and `python3 -I scripts/check-remediation-plan.py --check` exits 0.
 # @verify=T0CL.2 every tranche-0 manifest declares a CI-evidence pin check (a command check over
 #   `verify-project.py --ci-evidence-pin <KEY>`) or records the G7 governed gap. Each pin
 #   `docs/evidence/rework/<KEY>/ci-evidence.json` is a `gate-evidence/v1` pin validated at the
@@ -38,7 +40,8 @@
 #
 # The design pack snapshot (`docs/design/data`) is a build output: the CI jobs that run this
 # harness materialise it from the pin (`scripts/ci/fetch-design-pack.sh` then
-# `scripts/ci/install-design-pack-pin.sh`). T0CL.4-T0CL.6 fail clearly when it is absent.
+# `scripts/ci/install-design-pack-pin.sh`). T0CL.4-T0CL.6 fail clearly when it is absent, and
+# T0CL.1 fails for each accepted node when neither it nor the pinned bundle commit is available.
 #
 # Offline: reads the committed plan, manifests, receipts, claims, pin and the installed snapshot;
 # runs the real checkers. No network, no database, no compile. Each scenario prints one
@@ -77,10 +80,10 @@ SNAPSHOT = ROOT / "docs" / "design" / "data"
 CLAIMS = ROOT / "docs" / "evidence" / "claims.json"
 BASELINE = ROOT / "docs" / "evidence" / "conformance-baseline.json"
 
-EXPECTED_ACCEPTED_WPS = 69
 BEHAVIOURAL_CHECKS = ("scope_coverage", "scenario_runs", "live_probe")
 SEVERITY_RANK = {"P0": 0, "P1": 1, "P2": 2}
 EVALUATOR = ROOT / "scripts" / "ci" / "nine_gate_evaluator.py"
+PLAN_ACCEPTANCE = ROOT / "scripts" / "ci" / "plan_acceptance.py"
 
 FAILURES: list[str] = []
 
@@ -175,11 +178,10 @@ def scenario_t0cl1() -> None:
         if isinstance(node, dict) and node.get("kind") == "work_package"
     ]
     accepted = [node for node in wps if str(node.get("status") or "").lower() == "accepted"]
-    if len(accepted) != EXPECTED_ACCEPTED_WPS:
-        problems.append(
-            f"a3-remediation-plan.json carries {len(accepted)} accepted work_package nodes, "
-            f"expected {EXPECTED_ACCEPTED_WPS} (36 before Batch A + 33 Batch A)"
-        )
+    spec = importlib.util.spec_from_file_location("plan_acceptance", PLAN_ACCEPTANCE)
+    plan_acceptance = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(plan_acceptance)
+    problems.extend(plan_acceptance.acceptance_problems(plan, ROOT, tranche0))
     outside = sorted(
         {
             projects.get(str(node.get("project_id")), str(node.get("project_id")))
@@ -202,8 +204,8 @@ def scenario_t0cl1() -> None:
     if not problems:
         ok(
             "T0CL.1",
-            f"the A3 plan carries {len(accepted)} accepted work_package nodes in tranche-0 "
-            "projects and check-remediation-plan.py --check exits 0",
+            f"the design-pack snapshot supports every accepted tranche-0 node of the A3 plan "
+            f"({len(accepted)} work packages) and check-remediation-plan.py --check exits 0",
         )
 
 
