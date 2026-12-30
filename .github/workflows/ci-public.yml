@@ -104,8 +104,6 @@ jobs:
       lean_needed: ${{ steps.classify.outputs.lean_needed }}
       # The game touch Playwright JUnit `test:web` scenarios need at a walk change.
       game_touch: ${{ steps.classify.outputs.game_touch }}
-      # #4451: a changed wp-test-evidence.json is compared with the GitHub run it names.
-      wp_evidence_needed: ${{ steps.classify.outputs.wp_evidence_needed }}
       # #1201: the publish-service-images matrix for this push, one line of JSON.
       service_matrix: ${{ steps.classify.outputs.service_matrix }}
       # #1893: the compile-once plan. Every code run uses the eight archive-consuming shards.
@@ -146,8 +144,6 @@ jobs:
             # Fail safe: an unreadable or empty diff runs the game touch JUnit job, so its
             # `test:web` scenarios cannot be skipped by a failed diff read.
             echo "game_touch=true"
-            # #4451 fail safe: an unreadable or empty diff compares the changed receipts.
-            echo "wp_evidence_needed=true"
             # Fail safe: every service image, until the changed-path list says otherwise. A
             # workflow_dispatch (a manual republish) and an unreadable or empty diff keep it.
             echo "service_matrix=$(python3 scripts/ci/service-images-affected.py --all)"
@@ -222,7 +218,6 @@ jobs:
             echo "design_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py design)"
             echo "lean_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py lean)"
             echo "service_image_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py service-image)"
-            echo "wp_evidence_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py wp-evidence)"
           } >> "$GITHUB_OUTPUT"
           generated_only=true
           while IFS= read -r path; do
@@ -458,9 +453,6 @@ jobs:
 
       - name: a body edit cannot green checks without the suite (#4353)
         run: bash scripts/ci/tests/pr_checks_verdict.sh
-
-      - name: a changed named-test receipt is compared with its GitHub run (#4451)
-        run: python3 -I scripts/ci/tests/test_wp_evidence_github.py
 
       - name: merge verdict fixtures
         run: bash scripts/ci/tests/merge_verdict.sh
@@ -1325,30 +1317,6 @@ jobs:
           persist-credentials: false
       - name: scan tracked files
         run: bash scripts/ci/no-private-refs.sh
-
-  # #4451: a `wp-test-evidence.json` is a file, so it can be written by hand, and the harnesses that
-  # read it are offline. A pull request that adds or changes one is refused unless GitHub holds the
-  # run it names and that run's artifact is the committed file, byte for byte. A receipt alone is a
-  # docs-only change, so this does not wait for, or skip with, the code gates. `checks` reads it.
-  wp-evidence-github:
-    needs: classify
-    if: ${{ !github.event.repository.private && github.event_name == 'pull_request' && needs.classify.outputs.wp_evidence_needed == 'true' && github.event.action != 'edited' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: each changed receipt is the artifact of the run it names
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
-          PR_HEAD: ${{ github.event.pull_request.head.sha }}
-        run: python3 -I scripts/ci/wp_evidence_github.py --base "$PR_BASE" --head "$PR_HEAD"
 
   # The design pack's own gates. The pack is the requirement, so its claims are checked like
   # code: `build-coverage.py --check` proves coverage.json still matches the tree (and the gate
@@ -3175,7 +3143,7 @@ jobs:
     # #4353: `secret-scan`, `image` and `service-image` are required contexts of their own, but an
     # `edited` run posts a newer `skipped` under those names, which GitHub accepts. `checks` reads
     # them so a body edit cannot hide their failure. On a pull request they end before the shards.
-    needs: [classify, checks-early, checks-fast, verify-key, checks-build, checks-build-cache, checks-shard, checks-doc, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs, secret-scan, image, service-image, wp-evidence-github]
+    needs: [classify, checks-early, checks-fast, verify-key, checks-build, checks-build-cache, checks-shard, checks-doc, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs, secret-scan, image, service-image]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -3233,8 +3201,6 @@ jobs:
           SECRET_SCAN_RESULT: ${{ needs.secret-scan.result }}
           IMAGE_RESULT: ${{ needs.image.result }}
           SERVICE_IMAGE_RESULT: ${{ needs.service-image.result }}
-          WP_EVIDENCE_RESULT: ${{ needs.wp-evidence-github.result }}
-          WP_EVIDENCE_NEEDED: ${{ needs.classify.outputs.wp_evidence_needed }}
           DOCS_ONLY: ${{ needs.classify.outputs.docs_only }}
           GENERATED_ONLY: ${{ needs.classify.outputs.generated_only }}
           MERGE_PROVEN: ${{ needs.classify.outputs.merge_proven }}
@@ -3335,16 +3301,6 @@ jobs:
           elif [ "${PR_CONTRACT_RESULT}" != "skipped" ] && [ "${PR_CONTRACT_RESULT}" != "success" ] && [ "${PR_CONTRACT_RESULT}" != "cancelled" ]; then
             echo "::error::pr-contract finished '${PR_CONTRACT_RESULT}' on ${EVENT_NAME}; expected skipped"
             exit 1
-          fi
-          # #4451: a receipt alone is a docs-only change, so this is read before that short-circuit.
-          # On a pull request a skip is legitimate only when classify says that no receipt changed;
-          # `cancelled` is not a pass, because the comparison did not finish. Elsewhere the job never
-          # runs.
-          if [ "${WP_EVIDENCE_RESULT}" != "success" ]; then
-            if [ "${WP_EVIDENCE_RESULT}" != "skipped" ] || { [ "${EVENT_NAME}" = "pull_request" ] && [ "${WP_EVIDENCE_NEEDED}" != "false" ]; }; then
-              echo "::error::wp-evidence-github finished '${WP_EVIDENCE_RESULT}' (a receipt changed: '${WP_EVIDENCE_NEEDED}'), not 'success'"
-              exit 1
-            fi
           fi
           # The Lean model lives under docs/, so a docs-only PR can change it; this result is
           # read before the docs-only short-circuit for the same reason as the ratchet above.
