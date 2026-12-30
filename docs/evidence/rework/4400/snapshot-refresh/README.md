@@ -41,8 +41,9 @@ python3 scripts/redact-public-register.py rework.json
 ```
 
 `publish-standards.sh` copies the pack's register to its ledger again in the builder's carry mode,
-which #4533 had also dropped. The conformance baseline was accepted over `1ad0891c9c` and keeps
-that manifest sha256. A later refresh needs the same step until the register has a live producer.
+which #4533 had also dropped. The conformance baseline was re-accepted over this bundle on
+2026-12-30: the pre-cut audit returns the same 475 entries (59 P0 / 416 P1) as over `1ad0891c9c`.
+The owner accepted them that day as work to fix, shrink-only from 475. A later refresh needs the same step until the register has a live producer.
 
 Before the first build the live ADR register was seeded from `docs/decisions` on main
 (`scripts/seed-adr-register.py --apply`: `created=1 updated=2 unchanged=110 transitions=2` —

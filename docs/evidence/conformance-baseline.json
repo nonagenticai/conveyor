@@ -4278,15 +4278,15 @@
       "reason": "accepted in the 2026-12-25 remediation baseline (owner direction 2026-12-25); disposition rework under the remediation plan R1/R2/R8"
     }
   ],
-  "accepted_at": "2026-12-29T18:52:09.496297+00:00",
+  "accepted_at": "2026-12-30T05:31:11.777602+00:00",
   "accepted_by": "the owner's proxy session (Claude Code, conveyor#4400 live-record snapshot refresh lane)",
   "approver": "the programme owner",
-  "acceptance_ref": "owner direction 2026-12-25 (conformance baseline acceptance; see docs/evidence/conformance-baseline.json)",
+  "acceptance_ref": "owner direction 2026-12-25 (conformance baseline acceptance; see docs/evidence/conformance-baseline.json); the owner accepted these 475 entries on 2026-12-30 in the conveyor#4400 session as work to fix, shrink-only from 475",
   "delegation_ref": "owner direction 2026-12-25; proxy session delegation recorded in conveyor#4400",
   "snapshot": {
     "git_sha": "8098254717528539a201b79e0de1bae95d448602",
     "generated_at": "2026-12-29T11:45:22.347708+00:00",
-    "manifest_sha256": "fcafc973c1b7ce208c2d3cd08899a0678320d26725cf6b04dcb48c9b2a772909",
+    "manifest_sha256": "efc8b254392925611099e4381f927c9a708b696bb5ab5cf5d7df410169ad4fbe",
     "outputs": 2279
   }
 }
