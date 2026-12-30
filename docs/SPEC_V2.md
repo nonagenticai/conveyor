@@ -890,8 +890,8 @@ the job tested the scenario, and it does not cover every way to close a package:
   runs the card's own scenario against a `target_url` its caller names, not necessarily the delivered product.
 - `wbs.update` accepts a work-package node on its own typed record (the merged pull request and the caller's scenario
   results) and does not read the card's `card_done` gate.
-- Two real executions are still refused: the delivery executor's own test step (`coding_jobs.get`), until the second
-  PR of conveyor#4596 lands, and `verify.command` called as a tool by an agent, because the step is then the agent's.
+- Two real executions are still refused: the delivery executor's own test step (`coding_jobs.get`), which is not a
+  registered executor, and `verify.command` called as a tool by an agent, because the step is then the agent's.
 - A waiver still closes the card. The nine-gate evaluator's G3 then fails, because no scenario was run.
 
 **Gate order and refusal.** DoR at run start → work → DoD at done. The domain validator refuses first, the action
