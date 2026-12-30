@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>ARCH-MODEL — Project Registers · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-registers" data-provenance-version="1" data-provenance-hash="37cd156c8cd2087ed49a417aa4babd54d6735fcf29a02de70e3e8d423e001cda" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c0ad-a503-7542-9a36-c1a46f64367d" data-provenance-commit="8098254717528539a201b79e0de1bae95d448602"><div><dt>Kind</dt><dd>project-registers</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>37cd156c8cd2087ed49a417aa4babd54d6735fcf29a02de70e3e8d423e001cda</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c0ad-a503-7542-9a36-c1a46f64367d</dd></div><div><dt>Rendered from</dt><dd>8098254717528539a201b79e0de1bae95d448602</dd></div></dl><h1>ARCH-MODEL — Project registers</h1>
+<p>The registers of ARCH-MODEL (<code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code>), from the committed closure
+package (<code>docs/plans/ARCH-MODEL/project-wbs-baseline-registers.md</code>, <code>change-control.md</code>,
+<code>artifact-register.md</code>) and the live record. The 2026-12-29 closure acts recorded one live row of
+each kind — risk <code>ARCH-MODEL-R1</code>, issue <code>ARCH-MODEL-I1</code>, assumption <code>ARCH-MODEL-A1</code>, dependency
+<code>ARCH-MODEL-D1</code> — and the approved change <code>01a2c08e-31a9-7075-a799-256d3264855f</code>.</p>
+<h2>Risks</h2>
+<table><thead><tr><th>ID</th><th>Risk</th><th>Owner</th><th>Control</th><th>Status</th></tr></thead><tbody>
+<tr><td><code>ARCH-MODEL-R1</code> (<code>01a2c08d-7cea-74a6-97fd-41cfd3ad2fd4</code>)</td><td>ARCH-MODEL T0 delivery risk: the WBS work packages wait on the merged PR and the closure gate on tranche 0 authorisation</td><td>programme-manager</td><td>record each acceptance with its typed evidence at the merge SHA; severity medium, probability medium, impact 3, review 2027-01-15, requirement RQ-02</td><td>open</td></tr>
+<tr><td>R-ARCHMODEL-1</td><td>No approved scope baseline; the project cannot close</td><td>programme-manager</td><td>owner/Board act (<code>projects.baseline</code>); anchor #3868</td><td>closed — scope baseline <code>01a2bbb5-e770-776e-acc0-33ba7eff8c23</code> approved 2026-12-28</td></tr>
+<tr><td>R-ARCHMODEL-2</td><td>No approved delivery contract; the Phase-G review has no subject</td><td>programme-architect</td><td>contract request, Board decision, distinct approval; anchor #3868</td><td>closed — delivery contract <code>01a2bdce-d5a1-78f8-9833-0d2bd545c344</code> approved by Board decision <code>01a2bdce-e4ac-77cd-b6d3-e533754150fb</code>; review <code>01a2bdcf-0dff-7726-a3ec-945f831d1cb5</code> level <code>consistent</code></td></tr>
+<tr><td>R-ARCHMODEL-3</td><td>Zero approved <code>architecture_artifact</code> rows for the 4 mandatory types</td><td>programme-architect</td><td>record the artefacts against the project; anchors #3868–#3870</td><td>the four mandatory profile artefacts <code>requirements_catalog</code>, <code>driver_goal_objective</code>, <code>stakeholder_map</code>, <code>solution_concept</code> are created and approved for the project</td></tr>
+<tr><td>R-ARCHMODEL-4</td><td>Two WBS inventories (live 19 nodes vs A3 6 nodes) are not reconciled</td><td>programme-manager</td><td>recorded in the WBS document; no reconciliation in this pack</td><td>open</td></tr>
+<tr><td>R-ARCHMODEL-5</td><td>Offline harnesses only: <code>models.validate</code> / <code>models.publish</code> live results are live-pending</td><td>programme-architect</td><td>harness headers record the limit; live act recorded separately</td><td>open</td></tr>
+</tbody></table>
+<h2>Issues</h2>
+<table><thead><tr><th>ID</th><th>Issue</th><th>Owner</th><th>State</th></tr></thead><tbody>
+<tr><td><code>ARCH-MODEL-I1</code> (<code>01a2c08d-8491-729c-b4ee-738ea1fabb26</code>)</td><td>ARCH-MODEL live record: the WBS work packages and deliverable are open until PR #4338 merges</td><td>programme-manager</td><td>open; review 2027-01-15</td></tr>
+</tbody></table>
+<p>Before PR #4338 merged, the WBS work packages carried no accepted evidence; the acceptance is
+recorded with the typed <code>work_package_acceptance/v1</code> evidence (<code>pr_number</code> 4338, <code>merge_sha</code>
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>, per-scenario results). Tracked work-package anchors:</p>
+<table><thead><tr><th>Anchor</th><th>Work package</th><th>wp uuid</th><th>Requirement</th></tr></thead><tbody>
+<tr><td>#3868</td><td>architecture contract and scope baseline</td><td><code>d0cac381-d29d-5c8a-b1d8-5ec11fb91223</code></td><td>RQ-04</td></tr>
+<tr><td>#3869</td><td>Requirements Catalog types and trace links (RQ-04)</td><td><code>37224e68-b927-58c9-aa46-c726de7e23c8</code></td><td>RQ-04</td></tr>
+<tr><td>#3870</td><td>Strategy claim evidence and person approval (M8) (RQ-12)</td><td><code>14c49271-ff54-580b-bff4-5e7418191ee1</code></td><td>RQ-12</td></tr>
+</tbody></table>
+<p>The seven live WBS work packages P4.M1.1 … P4.M3.3 are accepted at
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>; the deliverable <code>01a2c09d-82b3-74f6-8797-ed1927d6a7a9</code>
+is accepted and the demo credit is recorded (cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code>,
+2026-12-29T07:05:48Z). The re-probe of the scenario receipt at the merge snapshot follows
+publication.</p>
+<h2>Assumptions</h2>
+<table><thead><tr><th>ID</th><th>Assumption</th><th>If false</th></tr></thead><tbody>
+<tr><td><code>ARCH-MODEL-A1</code> (<code>01a2c08d-8c58-7e3f-a75f-fd9c7439680d</code>)</td><td>ARCH-MODEL delivery assumption: the approved scope baseline covers the T0 work packages and the deliverable — the approved frozen scope baseline <code>01a2bbb5-e770-776e-acc0-33ba7eff8c23</code> lists the work packages and deliverable delivered by PR #4338; the T0 acceptance amends no baseline scope beyond it</td><td>re-baseline by change request</td></tr>
+<tr><td>A-ARCHMODEL-1</td><td>The A3 re-baseline WBS is the delivery WBS for tranche 0</td><td>the live buildout WBS governs; re-baseline by change request</td></tr>
+<tr><td>A-ARCHMODEL-2</td><td>The programme model mirror <code>docs/architecture/programme/manifest.json</code> stays the content-hash reference</td><td>the binding scenario ARCHMODEL.2 is re-measured</td></tr>
+<tr><td>A-ARCHMODEL-3</td><td>The live project row stays active at tranche 0</td><td>this baseline lapses</td></tr>
+<tr><td>A-ARCHMODEL-4</td><td>The 18 declared outputs stay as listed in the contract body</td><td>a change request amends the baseline</td></tr>
+</tbody></table>
+<h2>Dependencies</h2>
+<table><thead><tr><th>ID</th><th>Dependency</th><th>What the project consumes</th><th>Affected nodes</th></tr></thead><tbody>
+<tr><td><code>ARCH-MODEL-D1</code> (<code>01a2c08d-9421-7482-96ef-064aa5f9609e</code>)</td><td>ARCH-MODEL delivery dependency: the programme tranche 0 authorisation (U2 reset)</td><td>closure gate needs tranche 0 authorised; tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> is <code>authorised</code> (version 6, 2026-12-29T06:45:07Z, approval <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>)</td><td>closure</td></tr>
+<tr><td>D-ARCHMODEL-1</td><td><code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code></td><td>canonical units C-U2 … C-U9 and the critical path</td><td>WP0–WP2</td></tr>
+<tr><td>D-ARCHMODEL-2</td><td>capability C-18 (<code>capability-model.md</code> §2)</td><td>capability definition and maturity 4 — managed</td><td>all</td></tr>
+<tr><td>D-ARCHMODEL-3</td><td>requirements RQ-04, RQ-12 (<code>a2-trace-matrix.json</code>)</td><td>the requirement rows and objectives GO-01, GO-09</td><td>WP1, WP2</td></tr>
+<tr><td>D-ARCHMODEL-4</td><td>programme model mirror (<code>docs/architecture/programme/manifest.json</code>)</td><td>published model content hash and counts</td><td>ARCHMODEL.2, ARCHMODEL.4</td></tr>
+<tr><td>D-ARCHMODEL-5</td><td>migrations 0233 and 0281</td><td>trace meta column and join anchors</td><td>ARCHMODEL.3, ARCHMODEL.6</td></tr>
+<tr><td>D-ARCHMODEL-6</td><td>owner decisions OD-27, OD-35 (2026-12-27)</td><td>tranche 0 placement; Strategy contract folded into M8 / C-18</td><td>all</td></tr>
+</tbody></table>
+<h2>Benefits</h2>
+<p><strong>None recorded.</strong> <code>benefits: []</code> in the live contract body and the A3 plan; no benefit baseline,
+target or realisation claim is recorded and none is invented here. The benefit status is
+unmeasured.</p>
+<h2>Changes</h2>
+<table><thead><tr><th>Change</th><th>Baseline</th><th>State</th></tr></thead><tbody>
+<tr><td><code>01a2c08e-31a9-7075-a799-256d3264855f</code> — "Accept the ARCH-MODEL T0 work packages and record the deliverable (PR #4338)"</td><td>scope <code>01a2bbb5-e770-776e-acc0-33ba7eff8c23</code></td><td>approved through the <code>change</code> gate (approval <code>01a2c08e-3293-7ee4-9f2c-d216a4c44f27</code>, version 2)</td></tr>
+</tbody></table>
+<p>The committed change-control document (<code>change-control.md</code> §2) records that because the scope
+baseline <code>01a2bbb5-e770-776e-acc0-33ba7eff8c23</code> is approved and frozen, a change to the WBS, the
+scope, the declared outputs or the dependency typing is a change request citing the current
+baseline (<code>baseline_ref</code>), decided by a seat other than the requester (<code>changes.request</code>, then
+<code>projects.baseline</code> with that <code>change_id</code>); an approved artefact is superseded (version +1), never
+rewritten. A WBS mutation requires the approved change request that cites it in <code>change_id</code>.</p>
+<p>Decisions already recorded that shaped the scope (owner decisions, not change requests against a
+baseline): OD-27 (2026-12-27, confirm the five ARCH-* projects in tranche 0); OD-35 (2026-12-27,
+fold Strategy contract into M8 / C-18); the A3 re-baseline (2026-12-27, tranche 17 → 0, disposition
+<code>re-baselined</code>, requirements RQ-04, RQ-12).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-MODEL — Motivation &amp; Strategy model core and trace · conveyor output · published 2026-12-29T11:45:22.347708+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
