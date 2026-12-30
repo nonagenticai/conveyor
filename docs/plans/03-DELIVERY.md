@@ -114,7 +114,7 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
   deterministic topological order.
 - **Per-level CI budget.** Task commits push to `wp/**` and run only the free `preflight.yml`
   compile loop. The project's one PR (carrying its work packages as commits) runs one `ci-public`
-  `pull_request` suite (the nine required contexts plus `branch-model`), no merge queue, strict
+  `pull_request` suite (the eight required contexts plus `branch-model`), no merge queue, strict
   up-to-date, squash merge. A tranche→main PR runs one `pull_request` suite plus the main merge
   queue (HEADGREEN/build-1) and one push-to-main validation. `project/**` and `tranche/**` have
   no push CI — they move only by merged roll-up PRs.
@@ -337,7 +337,10 @@ else the tracked `docs/plans/PROGRAMME-PROGRESS.md`) and re-derive nothing live:
 report what that snapshot records, so a stale snapshot reports stale facts — refresh it after
 recording (#3350).
 
-The `design-pack` job runs `python3 scripts/build-coverage.py --check`. A failure naming `a
+The design-pack core invariants (`bash scripts/ci/design-pack.sh --core`) run the coverage schema
+gate (`docs/design/scripts/check-coverage.cjs`, which derives `coverage.json` through
+`python3 scripts/build-coverage.py` when the build output is absent), standards generation and
+the action registry consistency check. A failure naming `a
 non-built project has no open unit` means the slice that just closed still carries a curated row:
 update its `scripts/v2-slice-artefacts.json` entry to the measured shape and re-run the check.
 
@@ -674,10 +677,9 @@ gate.
   `served-spec.lock.json` on #3149 failed check 1c after 15235 s because the script recorded
   `failed=1` and still ran check 2b's 3h45m test suite; #3148 passed at 15044 s). Order: 1a base
   is current or its merge with the base tip is clean (`git merge-tree --write-tree`, #3464) →
-  3/3b migration collision/edited migration → 1b design-pack data list (only when
-  `classify_paths.py`'s `design` predicate says the diff touches a design input, run with
-  `PACK_DATA_PIN=1`/`PACK_BASE_SHA` pinned to the base commit; 534–554 s + build on m1 when it
-  runs) → check 5 statics (fmt, metadata, migration ledger, perf budgets, gate text, skills,
+  3/3b migration collision/edited migration → 1b design-pack core invariants (`design-pack.sh
+  --core`: coverage schema, standards generation, action registry consistency — offline, cheap)
+  → check 5 statics (fmt, metadata, migration ledger, perf budgets, gate text, skills,
   guard/CI fixtures, signoff, diff check, docs, private refs, evidence ratchet, registry, claims)
   → 1d walk coverage → 0b source-root invalidation → 1c served-spec lock (builds
   conveyor-server and checks the lock **before** clippy; a stale lock is regenerated in place and
@@ -855,8 +857,9 @@ gh pr create --base main --head issue/N-<slug> \
   selection), on a hosted runner with the pinned toolchain, on
   the same events as `checks-fast`) runs before the shards, and both `checks-shard` and
   `checks-merge` wait on it; `checks-fast` (the always-on static gate, run on `pull_request` and
-  `merge_group`) carries clippy, audit, the remaining contract fixtures, `check-skills.py` and
-  the guard tests; package-partitioned `checks-shard` legs (`scripts/ci/shard_packages.py`) run
+  `merge_group`) carries audit, the remaining contract fixtures, `check-skills.py` and
+  the guard tests; `checks-lint` (#4584, the same events, in parallel) carries clippy and the
+  served-spec lock and is read by `checks`; package-partitioned `checks-shard` legs (`scripts/ci/shard_packages.py`) run
   on `pull_request` and `merge_group` from the fail-closed affected plan (`affected:N` legs or
   `full` four shards), weighted by measured nextest runtime from run 50806429469 (shards
   3237/3237/3294/3236, max/min 1.02; a cheap `shard-plan` marker names the plan); `checks-doc`
@@ -870,10 +873,12 @@ gh pr create --base main --head issue/N-<slug> \
   `shard-plan (docs-only)` marker records the waiver; `checks-merge`, `checks`, `verdict.py`
   and `merge_proven.py` accept that skip only with the valid docs-only marker.
   `policy` carries lint, `dco`
-  (`id: dco`), evidence-ratchet and delivery-governance; `design-precheck`, `design-data`
-  (three parallel DATA partitions), `design-surfaces` (independently path-gated on
-  `surfaces_needed`) and the required `design-pack` aggregator over them are path-gated on
-  `design_needed`; the folded `web-gate`/`walk-gate` jobs own their classifiers and suites; and
+  (`id: dco`), evidence-ratchet and delivery-governance; the PR-path design data jobs
+  were removed in conveyor#4578 and the core
+  invariants run through `scripts/ci/design-pack.sh --core` (the policy job runs it inside
+  `ci_theatre_phase3.sh`, and gate-affected check 1b runs it locally). `publish-pack.yml`, a
+  main-only non-required workflow, writes the pack ref the production pods sync; the folded
+  `web-gate`/`walk-gate` jobs own their classifiers and suites; and
   `lean-model` runs on `lean_needed`. `image` and `service-image` skip at job level on `merge_group`
   by design, accepted by the `merge_proven.py` proof since #2844/#2846 (#2844 closed); the #2803
   service-image PR path gate is live (landed, U3). No local Rust compilation: `preflight.yml`
@@ -952,24 +957,23 @@ gh pr create --base main --head issue/N-<slug> \
 - **One validation per merged tree (#2684).** On a push to `main`, `classify` runs
   `scripts/ci/merge_proven.py` for that exact SHA (fail-closed: only a successful `merge_group`
   `ci` run at the SHA with `checks`/`checks-merge`/shards, `policy`, `secret-scan`,
-  `no-private-refs`, `checks-fast` green (skipped only on the generated-only queue path where the
-  job is path-skipped), `image` and `service-image` green or skipped (the queue skips both at job
+  `no-private-refs`, `checks-fast` and `checks-lint` green (skipped only on the generated-only
+  queue path where the jobs are path-skipped), `image` and `service-image` green or skipped (the queue skips both at job
   level by design, #2674/#2844 closed; a red, cancelled or missing job is not proven),
-  `design-pack`/`design-precheck` green
-  or path-skipped, plus the same-SHA `merge_group` `web` and `walk` runs with their `web-gate`
-  and `walk-gate` jobs green — all nine classic required contexts). `merge_proven=true` skips
-  `checks-fast`, `policy`, `design-pack`, `design-precheck`, `secret-scan` and `no-private-refs`
+  plus the same-SHA `merge_group` `web` and `walk` runs with their `web-gate`
+  and `walk-gate` jobs green — all eight classic required contexts). `merge_proven=true` skips
+  `checks-fast`, `checks-lint`, `policy`, `secret-scan` and `no-private-refs`
   on that push, and skips the heavy `web` and `walk` suites too (their `web-gate` and
   `walk-gate` gates pass on the same-SHA merge-group proof); `merge-verdict` remains the
   independent second opinion and `checks` names it. An unproven or direct push runs every gate;
   `lean-model` is never skipped by `merge_proven`. `checks-fast` also runs on `merge_group`, so
   the queue proves the static gate once.
-- **The live required set is nine contexts.** Classic branch protection on `main` requires
-  no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks
-  (measured 2026-12-14; ruleset 27178695 contributes only the merge queue). The workflow comment, this list and
+- **The live required set is eight contexts.** Classic branch protection on `main` requires
+  checks, checks-fast, no-private-refs, secret-scan, image, service-image, web-gate and walk-gate
+  (the kept eight: conveyor#4578 drops design-pack, and protection and rulesets 30623339/30623341 change with that merge; ruleset 27178695 contributes only the merge queue). The workflow comment, this list and
   `scripts/ci/tests/ci_wiring.sh` name the same set; `pr_state.py` reads classic protection and
   the ruleset together. `checks-early` (#2804) and `checks-doc` are internal: they gate the
-  shards/aggregate and are named through `checks`, and the live required set stays nine.
+  shards/aggregate and are named through `checks`, and the live required set stays eight.
   Non-required workflows (`board.yml`, `delivery.yml`, `queue-alarm.yml`) may path-filter their
   `pull_request` trigger; no workflow owning a required context carries a `paths:` filter so a
   required job always reports. Same-repo PRs save rust-cache under the PR-scoped
@@ -999,7 +1003,7 @@ gh pr create --base main --head issue/N-<slug> \
   current head matches the queued content; ambiguous or unreadable groups comment without a
   label, and `queue_heal.py` refuses to push unless exactly one entry is implicated and verified.
   `image` and `service-image` skip at job level on `merge_group` (their required contexts report
-  skipped, like `design-pack` on non-design queue diffs).
+  skipped).
 - **A docs-only PR or merge-queue entry skips the code checks and the build.** When every changed
   path is documentation (`docs/**` including `docs/evidence/*`, any `*.md`, `.claude/**`), the
   public CI's `classify` job sets `docs_only=true` and the code jobs (`checks-early`,

@@ -6,9 +6,9 @@ WHY THIS EXISTS
 Two measured stalls (2026-12-24):
 
   * a PR that conflicts with `main` gets NO `pull_request` workflow run at all (GitHub cannot
-    build the merge ref), so its nine required contexts are ABSENT rather than red and it looks
+    build the merge ref), so its eight required contexts are ABSENT rather than red and it looks
     pending forever (#3449, #3471, #3517 at head d4603cae9d);
-  * a PR whose nine required contexts are all green sits unarmed when no session runs
+  * a PR whose eight required contexts are all green sits unarmed when no session runs
     `gh pr merge --auto` (#3525 head f8d8b8a5b6: `pr_state.py` verdict `ready`, autoMergeRequest
     null, mergeQueueEntry null).
 
@@ -270,7 +270,7 @@ def latest_by_name(runs: list[dict]) -> dict[str, dict]:
 def fallback_readiness(state: dict, runs: list[dict]) -> tuple[bool, str]:
     """Documented fail-closed readiness when classic branch protection cannot be read (#3674).
 
-    The nine required contexts live in classic protection, which needs administration:read; the
+    The eight required contexts live in classic protection, which needs administration:read; the
     sweep's workflow token cannot read it (403). Enqueue only when the head is MERGEABLE (the
     clean merge tree is already proved by merge-tree), every ruleset-required context is PASS,
     and both aggregate contexts `checks` and `checks-fast` completed success on the head.

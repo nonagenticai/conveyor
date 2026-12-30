@@ -88,7 +88,7 @@ bounded check (≤10 min). It is a free GitHub-hosted compile/lint loop: no requ
 test suite.
 
 The diff-scoped pre-PR gate is `bash scripts/ci/gate-affected.sh` — it refuses a branch that does
-not include `origin/main`, runs the design-pack data list and the affected crate checks. The full
+not include `origin/main`, runs the design pack's core invariants and the affected crate checks. The full
 local gate is `scripts/ci/gate.sh`. Both need PostgreSQL 19 and Redis; the wrapper starts
 ephemeral services on random local ports and removes them on exit. On a developer Mac the gate
 can run over tailnet with `GATE_AFFECTED_REMOTE=<ssh-host>` / `GATE_FULL_REMOTE=<ssh-host>`.
@@ -104,26 +104,19 @@ CI (`.github/workflows/ci-public.yml`, running on `pull_request`, `merge_group` 
 is tiered: `classify` computes the path gates; `checks-fast` runs the cheap static checks on PR
 and queue; four package-partitioned `checks-shard` legs run the Rust suite on PR and queue;
 `checks-merge` is the queue-only aggregate; `checks` is the required aggregate; `policy` carries
-lint, `dco`, the evidence ratchet and delivery governance; `design-precheck`/`design-pack`,
-`web`/`walk` and `lean-model` are path-gated; `image` and `service-image` skip on `merge_group` by
+lint, `dco`, the static gates and the design pack's core invariants; `web`/`walk` and `lean-model` are path-gated; `image` and `service-image` skip on `merge_group` by
 design. The compile/lint loop `preflight.yml` is separate and is not a required status.
 
 A docs-only change does not need the Rust suite. CI still runs `secret-scan`, `no-private-refs`
-and `policy` (which carries `dco` and `lint`), runs `design-pack` when the path gate asks, and
+and `policy` (which carries `dco` and `lint`), and
 creates `checks`, `image` and `service-image` as skipped (a job-level `if`, never `paths-ignore`),
-so the required contexts still report. For the design pack, six of the
-`docs/design/scripts/check-*.cjs` checks drive a headless browser (`check-architecture`,
-`check-console`, `check-learning`, `check-studio`, `check-v2`, `check-workbench`) and need
-Playwright. The repository has no root `package.json`, so a fresh clone does not have it — run the
-same pinned install the `design-pack` CI job runs, once per checkout:
+so the required contexts still report. For the design pack, run its core invariants (coverage
+schema, standards generation, action registry consistency); they are offline and need only Node and
+Python:
 
 ```sh
-npm install --no-save --no-package-lock playwright@1.62.1
-npx playwright install --with-deps chromium
+bash scripts/ci/design-pack.sh --core
 ```
-
-Then `node docs/design/scripts/check-docs.cjs` and the other `docs/design/scripts/check-*.cjs`
-checks.
 
 ## How your work is credited
 
@@ -155,9 +148,8 @@ the report in place.
    never add a sign-off to their commit.
 4. Check that every check the pull request runs is green, not only the required contexts. A
    docs-only pull request skips the Rust and image jobs; that is expected. `dco` is a step inside
-   `policy` and reaches `checks` through it (not a standalone required context), and
-   `design-pack` is one of the nine required contexts — read them both; `design-pack` is what
-   validates a design-pack change.
+   `policy` and reaches `checks` through it (not a standalone required context), and so do the
+   design pack's core invariants.
 5. Merge with `gh pr merge <n> --auto` — `main` has a merge queue, so this enqueues the pull
    request and the queue builds it on the latest base. `--squash`/`--delete-branch` are rejected
    while the queue is enabled (the queue squashes; delete the branch after the merge). Confirm
