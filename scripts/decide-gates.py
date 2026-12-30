@@ -14,14 +14,21 @@ memory: this script never prints, returns or writes a credential.
 
 Usage:
     python3 -I scripts/decide-gates.py --self-test
+    python3 -I scripts/decide-gates.py --approval-id ID --note NOTE \\
+        [--delegation-ref REF] --tenant kata [--out /tmp/decision.json]
     python3 -I scripts/decide-gates.py --receipt /tmp/reauth.json --dry-run
     python3 -I scripts/decide-gates.py --receipt /tmp/reauth.json --out /tmp/decisions.json
     python3 -I scripts/decide-gates.py --receipt /tmp/reauth.json \\
         --only-file /tmp/ids.txt --resume /tmp/decisions.json --out /tmp/decisions-2.json
 
+The tenant defaults to `nonagentic` and is sent as `X-Active-Tenant` (`--tenant kata` for
+the kata tenant, #2414). The one-shot mode posts a single `approvals.decide` (no list gate)
+with the optional `delegation_ref` in the input and writes the `decision/v1` receipt; the
+receipt mode reads gates through `approvals.list` and writes the `decisions/v1` receipt.
+`--resume` skips every approval id the prior receipt already recorded.
+
 Environment for the live transport: CONVEYOR_SSH_KEY, CONVEYOR_HOST (the operator path to
-the cluster). The receipt schema is `decisions/v1`; `--resume` skips every approval id the
-prior receipt already recorded. Never prints or writes a credential.
+the cluster). Never prints or writes a credential.
 """
 
 from __future__ import annotations
@@ -42,6 +49,7 @@ import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCHEMA = "decisions/v1"
+DECISION_SCHEMA = "decision/v1"
 DEFAULT_BASE_URL = "https://conveyor.nonagentic.ai"
 DEFAULT_AUTH_URL = (
     "https://auth.nonagentic.ai/realms/conveyor/protocol/openid-connect/token"
@@ -250,6 +258,84 @@ def cluster_secret_reader(
     return read
 
 
+def mint_user_token(
+    secret_reader,
+    *,
+    auth_url: str = DEFAULT_AUTH_URL,
+    client_id: str = APPROVER_CLIENT_ID,
+    username: str = APPROVER_USERNAME,
+    http=_http,
+) -> tuple[str, float]:
+    """Mint the approver's user token from the secret reader; secrets never leave memory."""
+    pw_value = secret_reader(PW_FIELD)
+    client_secret = secret_reader(SECRET_FIELD)
+    status, body = http(
+        "POST",
+        auth_url,
+        form={
+            "grant_type": "password",
+            "client_id": client_id,
+            "username": username,
+            "password": pw_value,
+            "client_secret": client_secret,
+        },
+    )
+    if status != 200 or not body.get("access_token"):
+        raise Refusal(f"the approver token mint answered {status}")
+    return str(body["access_token"]), float(body.get("expires_in") or 300)
+
+
+def mint_token(
+    ssh_key: str,
+    ssh_host: str,
+    *,
+    auth_url: str = DEFAULT_AUTH_URL,
+    client_id: str = APPROVER_CLIENT_ID,
+    username: str = APPROVER_USERNAME,
+    namespace: str = SECRET_NAMESPACE,
+    secret: str = SECRET_NAME,
+    http=_http,
+    secret_reader=None,
+) -> str:
+    """Mint the approver token through the operator path; a durable helper for drivers."""
+    reader = secret_reader or cluster_secret_reader(
+        ssh_key, ssh_host, namespace=namespace, secret=secret
+    )
+    token, _expires = mint_user_token(
+        reader,
+        auth_url=auth_url,
+        client_id=client_id,
+        username=username,
+        http=http,
+    )
+    return token
+
+
+def decide_with_token(
+    token: str,
+    tenant: str,
+    approval_id: str,
+    note: str,
+    *,
+    decision: str = "approve",
+    delegation_ref: str | None = None,
+    base_url: str = DEFAULT_BASE_URL,
+    http=_http,
+):
+    """POST one approvals.decide with a pre-minted user token and explicit tenant header."""
+    payload: dict = {"approval_id": approval_id, "decision": decision, "note": note}
+    if delegation_ref:
+        payload["delegation_ref"] = delegation_ref
+    status, body = http(
+        "POST",
+        f"{base_url.rstrip('/')}/api/actions/approvals.decide/invocations",
+        token=token,
+        body={"input": payload},
+        tenant=tenant,
+    )
+    return status, unwrap(body)
+
+
 class LiveClient:
     """The approver's user-token client: mint from SOPS secrets, list gates, decide."""
 
@@ -279,25 +365,15 @@ class LiveClient:
         with self._token_lock:
             if self._token and time.monotonic() < self._token_expires_at - 30:
                 return self._token
-            pw_value = self.secret_reader(PW_FIELD)
-            client_secret = self.secret_reader(SECRET_FIELD)
-            status, body = self.http(
-                "POST",
-                self.auth_url,
-                form={
-                    "grant_type": "password",
-                    "client_id": self.client_id,
-                    "username": self.username,
-                    "password": pw_value,
-                    "client_secret": client_secret,
-                },
+            token, expires_in = mint_user_token(
+                self.secret_reader,
+                auth_url=self.auth_url,
+                client_id=self.client_id,
+                username=self.username,
+                http=self.http,
             )
-            if status != 200 or not body.get("access_token"):
-                raise Refusal(f"the approver token mint answered {status}")
-            self._token = str(body["access_token"])
-            self._token_expires_at = time.monotonic() + float(
-                body.get("expires_in") or 300
-            )
+            self._token = token
+            self._token_expires_at = time.monotonic() + expires_in
             return self._token
 
     def invalidate_token(self) -> None:
@@ -346,16 +422,23 @@ class LiveClient:
             self.invalidate_token()
         return status, body
 
-    def decide(self, approval_id: str, decision: str, note: str):
+    def decide(
+        self,
+        approval_id: str,
+        decision: str,
+        note: str,
+        delegation_ref: str | None = None,
+    ):
+        payload: dict = {
+            "approval_id": approval_id,
+            "decision": decision,
+            "note": note,
+        }
+        if delegation_ref:
+            payload["delegation_ref"] = delegation_ref
         status, body = self._post(
             "/api/actions/approvals.decide/invocations",
-            {
-                "input": {
-                    "approval_id": approval_id,
-                    "decision": decision,
-                    "note": note,
-                }
-            },
+            {"input": payload},
         )
         return status, unwrap(body)
 
@@ -401,6 +484,7 @@ def decide_batch(
     approver_username: str,
     decision: str = "approve",
     note: str = NOTE,
+    delegation_ref: str | None = None,
     dry_run: bool = False,
     limit: int = 0,
     resume=(),
@@ -495,7 +579,12 @@ def decide_batch(
                     save_locked()
                 say(f"plan decide {approval_id} ({item['target']})")
                 return
-            status, body = client.decide(approval_id, decision, note)
+            if delegation_ref:
+                status, body = client.decide(
+                    approval_id, decision, note, delegation_ref=delegation_ref
+                )
+            else:
+                status, body = client.decide(approval_id, decision, note)
             item["decided_at"] = iso_now()
             item["http_status"] = status
             if status == 200:
@@ -547,6 +636,60 @@ def decide_batch(
                 raise exception
     return receipt
 
+def decide_one(
+    client,
+    approval_id: str,
+    *,
+    decision: str = "approve",
+    note: str = NOTE,
+    delegation_ref: str | None = None,
+    approver_username: str = APPROVER_USERNAME,
+) -> dict:
+    """One-shot approvals.decide (no approvals.list gate): the `--approval-id` mode.
+
+    The kata lane relied on a single POST per gate with an explicit note and optional
+    `delegation_ref` (#4581); the receipt is `decision/v1` and never carries a credential.
+    """
+    approval_id = str(approval_id or "").strip()
+    if not approval_id:
+        raise Refusal("--approval-id is required")
+    if not note or not str(note).strip():
+        raise Refusal("--note is required with --approval-id")
+    if decision not in ("approve", "reject"):
+        raise Refusal(f"--decision must be approve or reject, not {decision!r}")
+    if delegation_ref:
+        status, body = client.decide(
+            approval_id, decision, note, delegation_ref=delegation_ref
+        )
+    else:
+        status, body = client.decide(approval_id, decision, note)
+    receipt = {
+        "schema": DECISION_SCHEMA,
+        "generated_at": iso_now(),
+        "tenant": getattr(client, "tenant", None),
+        "approval_id": approval_id,
+        "decision": decision,
+        "delegation_ref": delegation_ref,
+        "http_status": status,
+        "state": "refused",
+        "approver": approver_username,
+    }
+    if status in (200, 201):
+        receipt["state"] = "approved" if decision == "approve" else "decided"
+        receipt["status"] = body.get("status") or receipt["state"]
+        receipt["approver"] = body.get("decided_by_label") or approver_username
+        if body.get("decided_by_kind"):
+            receipt["decided_by_kind"] = body.get("decided_by_kind")
+        if body.get("id"):
+            receipt["id"] = body.get("id")
+    else:
+        receipt["reason"] = (
+            f"approvals.decide answered {status}: "
+            f"{json.dumps(body, sort_keys=True)[:400]}"
+        )
+    return receipt
+
+
 def _no_credential_in_receipt(receipt: dict) -> None:
     text = json.dumps(receipt, sort_keys=True)
     for word in (
@@ -554,6 +697,7 @@ def _no_credential_in_receipt(receipt: dict) -> None:
         "client_secret",
         "refresh_token",
         "CONVEYOR_APPROVER_PASSWORD",
+        "CONVEYOR_AGENT_APPROVER_CLIENT_SECRET",
     ):
         if word in text:
             raise AssertionError(f"the receipt carries credential material: {word}")
@@ -700,8 +844,25 @@ def self_test() -> int:
     token_calls = []
 
     def fake_http(method, url, *, token=None, body=None, form=None, tenant=None, timeout=30):
-        token_calls.append({"url": url, "form": dict(form or {})})
-        return 200, {"access_token": "fixture-token"}
+        token_calls.append(
+            {
+                "url": url,
+                "form": dict(form or {}),
+                "tenant": tenant,
+                "body": body,
+                "token": token,
+            }
+        )
+        if form is not None:
+            return 200, {"access_token": "fixture-token", "expires_in": 300}
+        return 200, {
+            "output": {
+                "id": "gate-1",
+                "status": "approved",
+                "decided_by_label": APPROVER_USERNAME,
+                "decided_by_kind": "human",
+            }
+        }
 
     live = LiveClient(
         base_url="https://example.invalid",
@@ -715,9 +876,48 @@ def self_test() -> int:
     assert live.token() == "fixture-token"
     assert token_calls[0]["form"]["username"] == APPROVER_USERNAME
     assert token_calls[0]["form"]["client_id"] == APPROVER_CLIENT_ID
+    # The tenant rides every decision request and delegation_ref rides the input.
+    status, body = live.decide("gate-1", "approve", "publish", delegation_ref="doc-1")
+    assert status == 200 and body["status"] == "approved", (status, body)
+    decide_calls = [c for c in token_calls if c["url"].endswith("/approvals.decide/invocations")]
+    assert decide_calls and decide_calls[-1]["tenant"] == DEFAULT_TENANT, decide_calls
+    assert decide_calls[-1]["body"]["input"]["delegation_ref"] == "doc-1", decide_calls
+    assert decide_calls[-1]["token"] == "fixture-token", decide_calls
+    # The one-shot decide builds a decision/v1 receipt with the tenant and delegation ref.
+    single = decide_one(
+        live, "gate-1", note="publish", delegation_ref="doc-1"
+    )
+    _no_credential_in_receipt(single)
+    assert single["schema"] == DECISION_SCHEMA, single
+    assert single["state"] == "approved" and single["tenant"] == DEFAULT_TENANT, single
+    assert single["delegation_ref"] == "doc-1", single
+    # The module-level helpers route through one HTTP call each.
+    call_count = len(token_calls)
+    assert (
+        mint_token(
+            "",
+            "",
+            secret_reader=lambda field: "fixture-secret-" + field,
+            http=fake_http,
+        )
+        == "fixture-token"
+    )
+    assert token_calls[call_count]["form"]["grant_type"] == "password"
+    mint_status, mint_body = decide_with_token(
+        "fixture-token",
+        "kata",
+        "gate-1",
+        "publish",
+        delegation_ref="doc-2",
+        http=fake_http,
+    )
+    assert mint_status == 200 and mint_body["status"] == "approved"
+    assert token_calls[-1]["tenant"] == "kata", token_calls[-1]
+    assert token_calls[-1]["body"]["input"]["delegation_ref"] == "doc-2", token_calls[-1]
     print(
         "decide-gates: self-test — reads each gate, refuses requester==approver, decides as "
-        "the designated approver, skips decided/resumed gates, never posts on dry-run ... ok"
+        "the designated approver, skips decided/resumed gates, never posts on dry-run, "
+        "routes the tenant header and delegation_ref in one-shot mode ... ok"
     )
     return 0
 
@@ -747,7 +947,20 @@ def main(argv=None) -> int:
     parser.add_argument(
         "--workers", type=int, default=1, help="concurrent approvals.decide calls (default 1)"
     )
-    parser.add_argument("--out", type=pathlib.Path, help="write the decisions/v1 receipt here")
+    parser.add_argument(
+        "--approval-id",
+        help="one-shot mode: decide this single approval id (with --note [--delegation-ref])",
+    )
+    parser.add_argument(
+        "--delegation-ref",
+        default=None,
+        help="delegation document id recorded in approvals.decide input",
+    )
+    parser.add_argument(
+        "--out",
+        type=pathlib.Path,
+        help="write the decisions/v1 (or decision/v1) receipt here",
+    )
     parser.add_argument("--tenant", default=DEFAULT_TENANT)
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
     parser.add_argument("--auth-url", default=DEFAULT_AUTH_URL)
@@ -755,7 +968,11 @@ def main(argv=None) -> int:
     parser.add_argument("--approver-username", default=APPROVER_USERNAME)
     parser.add_argument("--approver-user-id", default=APPROVER_USER_ID)
     parser.add_argument("--decision", choices=("approve", "reject"), default="approve")
-    parser.add_argument("--note", default=NOTE)
+    parser.add_argument(
+        "--note",
+        default=None,
+        help="decision note (required with --approval-id; batch mode defaults to the standard note)",
+    )
     parser.add_argument("--ssh-key", default=os.environ.get("CONVEYOR_SSH_KEY", ""))
     parser.add_argument("--ssh-host", default=os.environ.get("CONVEYOR_HOST", ""))
     parser.add_argument("--namespace", default=SECRET_NAMESPACE)
@@ -768,26 +985,38 @@ def main(argv=None) -> int:
         raise Refusal("--limit must be 0 (all) or a positive count")
     if args.workers < 1:
         raise Refusal("--workers must be at least 1")
-    if not args.receipt and not args.only_file:
-        raise Refusal("--receipt or --only-file is required")
-    if not args.dry_run and args.out is None:
-        raise Refusal("--out PATH is required for a live decision run")
-    if args.only_file and not args.receipt:
-        text = args.only_file.read_text(encoding="utf-8").strip()
-        if text.startswith("["):
-            values = json.loads(text)
-        else:
-            values = [line.strip() for line in text.splitlines() if line.strip()]
-        entries = [
-            {"approval_id": str(value), "source_id": None, "document_id": None, "target": None}
-            for value in values
-            if value
-        ]
+    if args.approval_id and (args.receipt or args.only_file):
+        raise Refusal("use --approval-id alone or --receipt/--only-file, not both")
+    single = bool(args.approval_id)
+    if single:
+        if not args.note:
+            raise Refusal("--note is required with --approval-id")
+        entries = []
     else:
-        entries = load_entries(args.receipt or [], args.only_file)
-    if not entries:
-        raise Refusal("the receipts name no approval ids")
-    resume = load_resume(args.resume)
+        if not args.receipt and not args.only_file:
+            raise Refusal("--receipt or --only-file is required (or --approval-id for one gate)")
+        if not args.dry_run and args.out is None:
+            raise Refusal("--out PATH is required for a live decision run")
+        if args.only_file and not args.receipt:
+            text = args.only_file.read_text(encoding="utf-8").strip()
+            if text.startswith("["):
+                values = json.loads(text)
+            else:
+                values = [line.strip() for line in text.splitlines() if line.strip()]
+            entries = [
+                {
+                    "approval_id": str(value),
+                    "source_id": None,
+                    "document_id": None,
+                    "target": None,
+                }
+                for value in values
+                if value
+            ]
+        else:
+            entries = load_entries(args.receipt or [], args.only_file)
+        if not entries:
+            raise Refusal("the receipts name no approval ids")
     reader = cluster_secret_reader(
         args.ssh_key, args.ssh_host, namespace=args.namespace, secret=args.secret
     )
@@ -807,13 +1036,34 @@ def main(argv=None) -> int:
                 json.dumps(current, indent=2, sort_keys=True) + "\n", encoding="utf-8"
             )
 
+    if single:
+        receipt = decide_one(
+            client,
+            args.approval_id,
+            decision=args.decision,
+            note=args.note,
+            delegation_ref=args.delegation_ref,
+            approver_username=args.approver_username,
+        )
+        if args.out:
+            checkpoint(receipt)
+        json.dump(receipt, sys.stdout, indent=2, sort_keys=True)
+        print()
+        print(
+            f"decide-gates: {receipt['approval_id']} {receipt['state']} "
+            f"(HTTP {receipt['http_status']}, tenant {receipt['tenant']})"
+        )
+        return 1 if receipt["state"] == "refused" else 0
+
+    resume = load_resume(args.resume)
     receipt = decide_batch(
         client,
         entries,
         approver_user_id=args.approver_user_id,
         approver_username=args.approver_username,
         decision=args.decision,
-        note=args.note,
+        note=args.note or NOTE,
+        delegation_ref=args.delegation_ref,
         dry_run=args.dry_run,
         limit=args.limit,
         resume=resume,
