@@ -128,6 +128,7 @@ case_5() {
 case_6() {
   static_checks
   expect_exit "test_gate_evidence.py (content-bound matrix + verify-project negative controls)" 0 python3 -I scripts/ci/tests/test_gate_evidence.py
+  expect_exit "test_acceptance_receipt.py (a project scenario judges its own receipt by consistency, not by verdict; #4451)" 0 python3 -I scripts/ci/tests/test_acceptance_receipt.py
   expect_exit "test_audit_t2.py" 0 python3 -I scripts/ci/tests/test_audit_t2.py
   expect_exit "test_audit_t4.py" 0 python3 -I scripts/ci/tests/test_audit_t4.py
   expect_exit "test_audit_gemba_walk.py" 0 python3 -I scripts/ci/tests/test_audit_gemba_walk.py

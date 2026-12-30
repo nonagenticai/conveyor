@@ -25,6 +25,8 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+import acceptance_receipt  # noqa: E402 — the one consistency rule for an own receipt
 
 
 def ensure_design_pack() -> None:
@@ -99,7 +101,7 @@ def status_rule(status: str, p1_pass: bool, p2_pass: bool, gaps_recorded: bool =
 
 class CapabilityManifestTests(unittest.TestCase):
     def test_manifest_discharges_the_gate(self):
-        """@verify=BLOG-PROGRAMME.1 — the manifest carries an executable check and the receipt is green."""
+        """@verify=BLOG-PROGRAMME.1 — the declared gate check runs and passes; the receipt is consistent."""
         manifest = load_toml(MANIFEST)
         project = manifest.get("project", {})
         self.assertEqual(project.get("key"), KEY)
@@ -123,8 +125,7 @@ class CapabilityManifestTests(unittest.TestCase):
 
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         self.assertEqual(receipt.get("project"), KEY)
-        self.assertEqual(receipt.get("verdict"), "green")
-        self.assertEqual(receipt.get("failures"), [])
+        self.assertEqual(acceptance_receipt.receipt_problems(KEY, receipt), [])
         passed = {r["id"]: r["result"] for r in receipt.get("checks", [])}
         self.assertEqual(passed.get("BLOG-PROGRAMME-capability-gate"), "pass")
 
@@ -137,18 +138,20 @@ class CapabilityManifestTests(unittest.TestCase):
         required, detail = verifier.gate_problem(manifest, {"status": "active"}, [])
         self.assertTrue(required)
         self.assertIn("did not run", detail)
-        # The capability-gate receipt alone discharges the capability-gate check; the extended
-        # manifest gate also requires the snapshot checks (scope coverage among them), which
-        # this receipt does not carry.
+        # The recorded capability row alone discharges the capability-gate check; the extended
+        # manifest gate also requires the snapshot checks (scope coverage among them).
+        capability_row = [
+            row for row in receipt["checks"] if row["id"] == "BLOG-PROGRAMME-capability-gate"
+        ]
         capability_only = {
             "project": {**project, "gate_checks": ["BLOG-PROGRAMME-capability-gate"]},
             "check": manifest["check"],
         }
         self.assertEqual(
-            verifier.gate_problem(capability_only, {"status": "active"}, receipt.get("checks", [])),
+            verifier.gate_problem(capability_only, {"status": "active"}, capability_row),
             (True, None),
         )
-        required, detail = verifier.gate_problem(manifest, {"status": "active"}, receipt.get("checks", []))
+        required, detail = verifier.gate_problem(manifest, {"status": "active"}, capability_row)
         self.assertTrue(required)
         self.assertIn("BLOG-PROGRAMME-scope-coverage", detail)
 
@@ -203,10 +206,10 @@ class StatusTruthTests(unittest.TestCase):
         self.assertFalse(status_rule("active", False, False, gaps_recorded=False))
 
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
-        p1_pass = receipt.get("verdict") == "green"
+        self.assertEqual(acceptance_receipt.receipt_problems(KEY, receipt), [])
+        p1_pass = not acceptance_receipt.own_failures(KEY, receipt)
         gap = json.loads(GAP.read_text(encoding="utf-8"))
         p2_pass = gap.get("state") == "CLOSED"
-        self.assertTrue(p1_pass, "P1 receipt is not green")
         self.assertFalse(p2_pass, "P2 must be open in this lane")
 
         readback = json.loads(LIVE.read_text(encoding="utf-8"))

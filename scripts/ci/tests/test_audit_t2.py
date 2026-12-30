@@ -19,8 +19,11 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+import acceptance_receipt  # noqa: E402 — the one consistency rule for an own receipt
 GATE_SCRIPT = ROOT / "scripts" / "check-t2-decision-ladder-gate.py"
 MANIFEST = ROOT / "acceptance" / "programme" / "T2.toml"
+RECEIPT = ROOT / "docs" / "evidence" / "rework" / "T2.json"
 T2_PROJECT_ID = "01a1d039-0d33-7282-b7b0-6dde32c38ab1"
 PLACEHOLDER = re.compile(r"\b(TODO|TBD|placeholder|FIXME|Lorem ipsum)\b", re.IGNORECASE)
 BAD_OWNERS = {"fr test", "conveyor-e2e"}
@@ -94,6 +97,23 @@ def status_action(status: str, p1_green: bool, p2_green: bool) -> str:
 def html_text(html: str) -> str:
     text = re.sub(r"<[^>]+>", " ", html)
     return " ".join(text.split())
+
+
+def t2_outputs():
+    """The project's rows of the installed outputs index."""
+    acceptance_receipt.ensure_design_pack()
+    text = (ROOT / "docs" / "design" / "docs" / "outputs.js").read_text(encoding="utf-8")
+    code = re.sub(r"(?m)^\s*//.*$", "", text)
+    start = code.rfind("window.CONVEYOR_OUTPUTS")
+    body = code[code.index("=", start) + 1 :]
+    end = body.rfind(";")
+    if end >= 0:
+        body = body[:end]
+    return [
+        entry
+        for entry in json.loads(body.strip()).get("outputs", [])
+        if entry.get("project_id") == T2_PROJECT_ID
+    ]
 
 
 class T2Acceptance(unittest.TestCase):
@@ -183,12 +203,8 @@ class T2Acceptance(unittest.TestCase):
 
         # The refreshed T2-gate evidence binds the current tested source and test-file digests
         # and all 22 named decision-ladder tests passed: the receipt's capability row passes.
-        receipt_path = ROOT / "docs" / "evidence" / "rework" / "T2.json"
-        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
-        self.assertEqual(
-            (receipt.get("snapshot") or {}).get("git_sha"),
-            "0233ef455da561b144e34d4ec137709d4d5d0cf8",
-        )
+        receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
+        self.assertEqual(acceptance_receipt.receipt_problems("T2", receipt), [])
         row = next(
             check
             for check in receipt.get("checks", [])
@@ -241,18 +257,7 @@ class T2Acceptance(unittest.TestCase):
 
         index_path = ROOT / "docs" / "design" / "docs" / "outputs.js"
         if index_path.is_file():
-            text = index_path.read_text(encoding="utf-8")
-            code = re.sub(r"(?m)^\s*//.*$", "", text)
-            start = code.rfind("window.CONVEYOR_OUTPUTS")
-            body = code[code.index("=", start) + 1 :]
-            end = body.rfind(";")
-            if end >= 0:
-                body = body[:end]
-            outputs = [
-                entry
-                for entry in json.loads(body.strip()).get("outputs", [])
-                if entry.get("project_id") == T2_PROJECT_ID
-            ]
+            outputs = t2_outputs()
             self.assertGreater(len(outputs), 0)
             docs_root = ROOT / "docs" / "design"
 
@@ -274,20 +279,22 @@ class T2Acceptance(unittest.TestCase):
         self.assertEqual(status_action("active", False, True), "hold_open")
         self.assertEqual(status_action("active", True, True), "eligible_to_close")
 
-        evidence = json.loads(
-            (ROOT / "docs" / "evidence" / "rework" / "T2.json").read_text(encoding="utf-8")
+        # Today: the current receipt is consistent with the snapshot, and the snapshot's row is not
+        # a closed row that must be reopened.
+        receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
+        self.assertEqual(acceptance_receipt.receipt_problems("T2", receipt), [])
+        current = acceptance_receipt.project_row("T2")
+        self.assertEqual(current["id"], T2_PROJECT_ID)
+        p2_pass = not output_problems(t2_outputs())
+        self.assertNotEqual(
+            status_action(
+                current["status"],
+                not acceptance_receipt.own_failures("T2", receipt),
+                p2_pass,
+            ),
+            "reopen",
         )
-        # After the 2026-12-26 programme record reset T2 is reopened (active, its manifest pin
-        # still reads closed) and tranche 2 is planned, so the receipt re-run at the post-reset
-        # snapshot is honestly red: T2-project names the reopened status drift and the
-        # artefact-standard/rework checks name project_in_unauthorised_tranche:T2.
-        self.assertEqual(evidence.get("verdict"), "red")
-        failures = " ".join(evidence.get("failures") or [])
-        self.assertIn("project_in_unauthorised_tranche:T2", failures)
-        self.assertEqual(
-            evidence.get("snapshot", {}).get("git_sha"),
-            "0233ef455da561b144e34d4ec137709d4d5d0cf8",
-        )
+        # History: the read-back that closed the row on the measurements of its own day.
         readback = json.loads(
             (ROOT / "docs" / "evidence" / "rework" / "T2-status-readback.json").read_text(
                 encoding="utf-8"

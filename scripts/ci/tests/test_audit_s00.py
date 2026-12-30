@@ -23,9 +23,12 @@ import sys
 import tempfile
 import tomllib
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+import acceptance_receipt  # noqa: E402 — the one consistency rule for an own receipt
 PROJECT_ID = "01a1d039-0d26-7573-9b0c-e0f60af92003"
 SCRIPT = ROOT / "scripts" / "check-s00-parity-gate.py"
 MANIFEST = ROOT / "acceptance" / "programme" / "S00.toml"
@@ -230,14 +233,12 @@ class AuditS00(unittest.TestCase):
             self.assertIn("other than its requester", gate_refusal.stderr)
 
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
-        self.assertEqual(receipt.get("verdict"), "green")
-        self.assertEqual(receipt.get("failures"), [])
+        self.assertEqual(acceptance_receipt.receipt_problems("S00", receipt), [])
         checks = {check["id"]: check for check in receipt["checks"]}
         self.assertEqual(checks["S00-parity-gate"]["result"], "pass")
         self.assertEqual(
             checks["S00-parity-gate"]["command"], "python3 -I scripts/check-s00-parity-gate.py"
         )
-        self.assertEqual(checks["gate"]["result"], "pass")
         self.assertEqual(checks["S00-contract"]["result"], "pass")
         self.assertEqual(checks["S00-review"]["result"], "pass")
 
@@ -340,15 +341,8 @@ class AuditS00(unittest.TestCase):
         provenance = json.loads(PROVENANCE.read_text(encoding="utf-8"))
         readback = json.loads(STATUS_READBACK.read_text(encoding="utf-8"))
 
-        p1_pass = (
-            receipt.get("verdict") == "green"
-            and receipt.get("failures") == []
-            and all(
-                check.get("result") == "pass"
-                for check in receipt.get("checks", [])
-                if check.get("severity") in ("P0", "P1")
-            )
-        )
+        self.assertEqual(acceptance_receipt.receipt_problems("S00", receipt), [])
+        p1_pass = not acceptance_receipt.own_failures("S00", receipt)
         p2_pass = (
             provenance.get("assertions", {}).get("problems") == []
             and bool(provenance.get("assertions", {}).get("every_s00_output_has_gate"))
@@ -357,16 +351,32 @@ class AuditS00(unittest.TestCase):
             and bool(provenance.get("assertions", {}).get("every_s00_output_page_exists"))
             and bool(provenance.get("assertions", {}).get("no_placeholder_or_todo_marker"))
         )
-        self.assertTrue(p1_pass)
         self.assertTrue(p2_pass)
+
+        # History: the read-back of 2026-12-16 closed the row on the green receipt of that day.
+        self.assertTrue(str(readback.get("read_at")).startswith("2026-12-16T"))
+        measured = readback.get("measured") or {}
+        self.assertTrue(str(measured.get("P1_verify_project")).startswith("green "))
+        self.assertTrue(str(measured.get("P2_output_provenance")).startswith("pass "))
         self.assertEqual(readback.get("project_id"), PROJECT_ID)
         self.assertEqual(readback.get("project"), "S00")
         row = readback.get("project_row") or {}
         self.assertEqual(row.get("id"), PROJECT_ID)
         self.assertEqual(row.get("key"), "S00")
         self.assertEqual(row.get("status"), "closed")
-        self.assertTrue(closure_allowed(p1_pass, p2_pass))
         self.assertIn("P1 and P2 both pass", str(readback.get("decision")))
+
+        # Today: the snapshot row is newer than that read-back, and it is closed only when the
+        # current receipt and the outputs allow it.
+        current = acceptance_receipt.project_row("S00")
+        self.assertEqual(current.get("id"), PROJECT_ID)
+        self.assertGreater(
+            datetime.fromisoformat(current["updated_at"]),
+            datetime.fromisoformat(readback["read_at"]),
+        )
+        self.assertIn(current.get("status"), ("active", "closed"))
+        if current["status"] == "closed":
+            self.assertTrue(closure_allowed(p1_pass, p2_pass))
 
         # Negative fixture: a red verifier with a closed row must not satisfy the rule.
         self.assertFalse(closure_allowed(False, p2_pass))

@@ -25,9 +25,12 @@ import sys
 import tempfile
 import tomllib
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+import acceptance_receipt  # noqa: E402 — the one consistency rule for an own receipt
 MANIFEST = ROOT / "acceptance" / "programme" / "GEMBA-WALK.toml"
 GATE_SCRIPT = ROOT / "scripts" / "check-gemba-walk-gate.py"
 RECEIPT = ROOT / "docs" / "evidence" / "rework" / "GEMBA-WALK.json"
@@ -362,42 +365,30 @@ class GembaWalkAcceptance(unittest.TestCase):
         bad_p2 = dict(p2, missing_commit=1)
         self.assertFalse(p2_passes(bad_p2))
 
-        # After the 2026-12-26 programme record reset GEMBA-WALK is reopened active and the
-        # manifest pins status active. The 2026-12-28 tranche-0 completion backfill declares the
-        # scope_coverage check and the three behavioural scenarios, so scope-coverage-missing is
-        # gone and the scope_coverage check passes. The receipt is still honestly red: the
-        # live-record/owner acts remain open (review, WSJF inputs, tranche authorisation) and the
-        # merged tree carries its own honest reds (the served-spec lock rebuild and the gate
-        # evidence recorded before the census re-freeze). The historical readback (2026-12-16)
-        # keeps the closed status it measured; on the current red receipt P1 is no longer green,
-        # so the honest status is open.
+        # The read-back above is history (2026-12-16); it says nothing about today. The current
+        # state comes only from the current receipt, checked against the installed snapshot and
+        # today's manifest, and from the snapshot's project row. An earlier recording fails here:
+        # another snapshot, another command or a missing check is an inconsistency.
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
-        self.assertEqual(receipt["verdict"], "red")
-        failures = " ".join(receipt.get("failures") or [])
-        self.assertNotIn("scope-coverage-missing", failures)
-        self.assertEqual(
-            receipt.get("snapshot", {}).get("git_sha"),
-            "0233ef455da561b144e34d4ec137709d4d5d0cf8",
-        )
+        self.assertEqual(acceptance_receipt.receipt_problems("GEMBA-WALK", receipt), [])
         by_id = {check["id"]: check for check in receipt["checks"]}
+        self.assertNotIn("scope-coverage-missing", by_id)
         self.assertEqual(by_id["GEMBA-WALK-scope-coverage"].get("check"), "scope_coverage")
-        self.assertEqual(by_id["GEMBA-WALK-scope-coverage"].get("result"), "pass")
+        # The recorded scope coverage includes this scenario's own run, so its result cannot be
+        # required here; that every baseline item maps to a declared scenario can.
+        self.assertEqual(acceptance_receipt.scope_map_problems("GEMBA-WALK"), [])
         self.assertIn("GEMBA-WALK-gate", by_id)
         self.assertEqual(by_id["GEMBA-WALK-walk-gate"].get("result"), "pass")
-        self.assertTrue(
-            any(
-                by_id[identifier].get("result") == "fail"
-                for identifier in (
-                    "GEMBA-WALK-review",
-                    "GEMBA-WALK-wsjf",
-                    "GEMBA-WALK-artefact-standard",
-                    "GEMBA-WALK-rework",
-                )
-            ),
-            "no live-record failure is recorded on the red receipt",
+        current = acceptance_receipt.project_row("GEMBA-WALK")
+        self.assertEqual(current["id"], PROJECT_ID)
+        self.assertGreater(
+            datetime.fromisoformat(current["updated_at"]),
+            datetime.fromisoformat(readback["captured_at"]),
         )
-        self.assertFalse(p1_passes({"exit": 0, "verdict": receipt["verdict"], "checks": receipt["checks"]}))
-        self.assertEqual(honest_status(False, True), "open")
+        self.assertIn(current["status"], ("active", "closed"))
+        p1_ok = not acceptance_receipt.own_failures("GEMBA-WALK", receipt)
+        if current["status"] == "closed":
+            self.assertEqual(honest_status(p1_ok, p2_passes(p2)), "closed")
 
 
 if __name__ == "__main__":
