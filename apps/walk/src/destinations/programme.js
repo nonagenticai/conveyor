@@ -2,7 +2,11 @@
 // `apps/web` renders them — the benefit profiles, benefits map and tranche reviews are not live.
 
 import { problemText as problemLine } from "../api/problem.js";
+import { mapLimit } from "../api/limit.js";
 import { el } from "../dom.js";
+
+/** The most seat reads in flight at once: one benefit is one read, and a programme has dozens. */
+const SEAT_READS = 6;
 
 /** @param {any} value @returns {any[]} */
 function rows(value) {
@@ -170,28 +174,29 @@ export async function render(ctx) {
         ),
       );
       const tbody = el("tbody");
-      for (const benefit of benefits) {
-        let seat = "—";
-        if (ctx.hasAction("benefits.accountable_seat")) {
-          try {
-            const resolved = (
-              await ctx.api.invoke("benefits.accountable_seat", { id: text(benefit, "id") })
-            ).output;
-            seat = `${text(resolved, "title")} · ${text(resolved, "holder_user_id")} · ${text(resolved, "scope_kind")}`;
-          } catch (error) {
-            seat = problemText(error);
-          }
+      const canResolve = ctx.hasAction("benefits.accountable_seat");
+      const seats = await mapLimit(benefits, SEAT_READS, async (benefit) => {
+        if (!canResolve) return "—";
+        try {
+          const resolved = (
+            await ctx.api.invoke("benefits.accountable_seat", { id: text(benefit, "id") })
+          ).output;
+          return `${text(resolved, "title")} · ${text(resolved, "holder_user_id")} · ${text(resolved, "scope_kind")}`;
+        } catch (error) {
+          return problemText(error);
         }
+      });
+      benefits.forEach((benefit, index) => {
         tbody.append(
           el(
             "tr",
             {},
             el("td", { text: text(benefit, "reference") }),
             el("td", { text: text(benefit, "observable_outcome") }),
-            el("td", { text: seat }),
+            el("td", { text: seats[index] }),
           ),
         );
-      }
+      });
       table.append(tbody);
       benefitsBody.append(table);
     };

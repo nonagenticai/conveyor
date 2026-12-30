@@ -4661,7 +4661,10 @@ async fn development_projects_list(
     kind = "internal",
     scopes = ["projects:write"],
     idempotent = true,
-    timeout_ms = 120000,
+    // Doubled from 120000 (2026-12-29): the sync reads ~100 PR head SHAs' check runs and upserts
+    // ~4,450 rows in one transaction; at 120 s it rolled back with a 504 on the conveyor
+    // repository. The reads now run concurrently; the doubled budget is headroom for the writes.
+    timeout_ms = 240000,
     effect = "write",
     confirm = "none",
     tenancy = "tenant"
@@ -4700,23 +4703,36 @@ async fn development_projects_sync_github(
     };
     let client = crate::blog::repository_read_client(&mut *tx, &ctx, &repository, action).await?;
 
-    let issues = client
-        .issues(&repo_ref)
-        .await
-        .map_err(|error| crate::blog::github_failure(action, error))?;
-    let branches = client
-        .branches_with_heads(&repo_ref)
-        .await
-        .map_err(|error| crate::blog::github_failure(action, error))?;
-    let pulls = client
-        .pull_requests(&repo_ref)
-        .await
-        .map_err(|error| crate::blog::github_failure(action, error))?;
+    // The three top-level reads are independent: issue them together rather than one after the
+    // other (the pull list is ~2.5 MB and the issue list ~1.1 MB for a busy repository).
+    let (issues, branches, pulls) = tokio::try_join!(
+        client.issues(&repo_ref),
+        client.branches_with_heads(&repo_ref),
+        client.pull_requests(&repo_ref),
+    )
+    .map_err(|error| crate::blog::github_failure(action, error))?;
 
-    // Check runs are read for every distinct PR head SHA and the default branch head. GitHub
-    // returns the same check-run id more than once across commits; dedupe by its id.
+    // Check runs are read for the newest PR heads (the pre-pagination one-page window) and every
+    // open PR head, bounded to 100 distinct head SHAs so paginating the pull list (conveyor#4557)
+    // does not multiply the per-SHA fan-out past #4437's 240 s timeout. GitHub returns the same
+    // check-run id more than once across commits; dedupe by its id.
+    const CHECK_RUN_HEAD_LIMIT: usize = 100;
     let mut shas: BTreeSet<String> = BTreeSet::new();
+    for pull in pulls
+        .iter()
+        .filter(|pull| pull.state.eq_ignore_ascii_case("open"))
+    {
+        if shas.len() >= CHECK_RUN_HEAD_LIMIT {
+            break;
+        }
+        if !pull.head_sha.trim().is_empty() {
+            shas.insert(pull.head_sha.clone());
+        }
+    }
     for pull in &pulls {
+        if shas.len() >= CHECK_RUN_HEAD_LIMIT {
+            break;
+        }
         if !pull.head_sha.trim().is_empty() {
             shas.insert(pull.head_sha.clone());
         }
@@ -4728,19 +4744,44 @@ async fn development_projects_sync_github(
     {
         shas.insert(default.head_sha.clone());
     }
+    // The per-SHA reads are independent and each takes ~1 s on a busy repository (~100 s for the
+    // conveyor repository when issued one after the other, which overran the action timeout);
+    // they run with bounded concurrency. The dedupe below is unchanged: results are collected in
+    // completion order, so `check_runs` carries the same set of runs as the sequential loop.
+    const CHECK_RUN_FETCHES: usize = 8;
     let mut check_runs = Vec::new();
     let mut seen_checks: BTreeSet<u64> = BTreeSet::new();
-    for sha in &shas {
-        for run in client
-            .check_runs_for(&repo_ref, sha)
-            .await
-            .map_err(|error| crate::blog::github_failure(action, error))?
-        {
+    let mut pending = shas.into_iter();
+    let mut fetches: tokio::task::JoinSet<
+        Result<Vec<crate::integrations::github::CheckRunInfo>, GitHubError>,
+    > = tokio::task::JoinSet::new();
+    loop {
+        while fetches.len() < CHECK_RUN_FETCHES {
+            let Some(sha) = pending.next() else { break };
+            let client = client.clone();
+            let repo = repo_ref.clone();
+            fetches.spawn(async move { client.check_runs_for(&repo, &sha).await });
+        }
+        let Some(joined) = fetches.join_next().await else {
+            break;
+        };
+        let runs = match joined {
+            Ok(Ok(runs)) => runs,
+            Ok(Err(error)) => return Err(crate::blog::github_failure(action, error)),
+            Err(error) => {
+                tracing::error!(%error, action, "sync_github: check-run fetch task failed");
+                return Err(ActionError::internal());
+            }
+        };
+        for run in runs {
             if seen_checks.insert(run.id) {
                 check_runs.push(run);
             }
         }
     }
+    // Two concurrent syncs of one repository update the same rows: write them in one fixed order,
+    // because completion order would let the transactions lock each other's rows (deadlock).
+    check_runs.sort_unstable_by_key(|run| run.id);
 
     let snapshot = store::github_channel::GithubSnapshot {
         issues: issues

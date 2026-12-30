@@ -202,8 +202,8 @@ run merqi-m0-index "the programme index lists the merqi pack" bash -c '
 # (a clean checkout or stale build) and then applies the same gate. Regenerating always is
 # a serial pandoc render of every tracked document (~3.5 min for 2,451 pages) and is why
 # the step used to time out; when the pack is already current the check is sub-second.
-run merqi-m0-build "the design-pack document build stays green" \
-  bash -c '(python3 docs/design/scripts/build-docs.py --check >/dev/null 2>&1 || python3 docs/design/scripts/build-docs.py) && python3 docs/design/scripts/build-docs.py --check'
+run merqi-m0-build "the design-pack standards record stays green" \
+  bash -c 'test ! -e docs/design/data/standards.json || docs/design/scripts/publish-standards.sh --check'
 
 echo "merqi-m0-registration: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]

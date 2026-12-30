@@ -55,7 +55,7 @@ ARCHIVE = "docs/evidence/architecture-preliminary/build-programme-seed-archive.m
 REMAINDER = "docs/evidence/architecture-preliminary/db-truth-remainder-prepared.md"
 SAFE = "crates/store/src/safe_work_items.rs"
 TEST = "crates/actions/tests/safe_work_items.rs"
-ISSUES = "docs/design/data/issues.json"
+PROGRAMME = "docs/design/data/programme.json"
 MIGRATIONS = "migrations"
 
 errors = []
@@ -96,7 +96,6 @@ def archive_errors(text):
         "ap-16",
         "crates/store/src/seed_programme.rs",
         "scripts/build-coverage.py --check",
-        "scripts/audit-programme-conformance.py",
         "no script runs",
     ):
         if needle not in n:
@@ -378,7 +377,6 @@ if publish_data.is_file():
             error(f"docs/design/scripts/publish-data.sh:{lineno} invokes the retired seed script")
 for target in (
     "scripts/build-coverage.py",
-    "scripts/audit-programme-conformance.py",
     "scripts/check-output-standard.py",
     "crates/store/src/seed_programme.rs",
 ):
@@ -491,17 +489,20 @@ else:
         error("0288 changes the tenant-unique capability.code constraint")
 
 # 7. DU4 is the committed canonical drop contract in the issue registry.
-issues_text = read(ISSUES)
-if issues_text:
+programme_path = ROOT / PROGRAMME
+issues = []
+if programme_path.is_file():
     try:
-        issues = json.loads(issues_text)["issues"]
+        programme_doc = json.loads(programme_path.read_text(encoding="utf-8"))
+        embedded = programme_doc.get("issue_registry") if isinstance(programme_doc, dict) else {}
+        issues = embedded.get("issues") or [] if isinstance(embedded, dict) else []
     except (json.JSONDecodeError, KeyError, TypeError) as exc:
-        error(f"docs/design/data/issues.json unreadable: {exc}")
-        issues = []
+        error(f"{PROGRAMME} snapshot issue_registry unreadable: {exc}")
+if issues:
     by_number = {it.get("number"): it for it in issues if isinstance(it, dict)}
     du4 = by_number.get(3165)
     if not du4:
-        error("issue #3165 (DU4 canonical business_capability drop) is absent from docs/design/data/issues.json")
+        error("issue #3165 (DU4 canonical business_capability drop) is absent from the snapshot issue_registry")
     else:
         title = str(du4.get("title") or "")
         if "DU4" not in title or "business_capability" not in title:

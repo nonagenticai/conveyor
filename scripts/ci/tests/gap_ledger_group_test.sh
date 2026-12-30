@@ -33,7 +33,7 @@ bad() { fail=$((fail + 1)); echo "FAIL: $1"; }
 # GATEFIX.6.1: exercise the interpreter-resolution block above against a fake root where
 # /opt/homebrew/bin/python3 is a dangling symlink and /usr/bin/python3 is a working Python 3.11+.
 # The block is extracted from this script and its absolute candidate paths are rewritten under
-# the fake root, exactly as the gate_remote_env fixture rewrites gate_init_env.
+# the fake root, as the retired remote-gate environment fixture did.
 resolver_ok=1
 pyroot="$tmp/pyroot"
 BASH_BIN="$(command -v bash)"

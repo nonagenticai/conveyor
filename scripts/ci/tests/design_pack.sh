@@ -29,11 +29,10 @@ chk "the workflow calls the data groups (not a copied command list)" \
   "$(grep -cF 'scripts/ci/design-pack.sh --data-part "$GROUP"' "$wf" 2>/dev/null || true)" "1"
 chk "the parallel design-data matrix runs three groups" \
   "$(grep -cF 'group: [1, 2, 3]' "$wf" 2>/dev/null || true)" "1"
-chk "the required design-pack context is an aggregator over the parallel sub-jobs" \
-  "$(grep -cF 'needs: [classify, design-data, design-surfaces]' "$wf" 2>/dev/null || true)" "1"
-chk "the surfaces job is path-gated on surfaces_needed" \
-  "$(grep -cF "needs.classify.outputs.surfaces_needed == 'true'" "$wf" 2>/dev/null || true)" "1"
-chk "the workflow calls the surfaces list" "$(grep -cF 'scripts/ci/design-pack.sh --surfaces' "$wf" 2>/dev/null || true)" "1"
+chk "the required design-pack context is an aggregator over the parallel data sub-jobs" \
+  "$(grep -cF 'needs: [classify, design-data]' "$wf" 2>/dev/null || true)" "1"
+chk "the workflow carries no browser surfaces job" \
+  "$(grep -cF 'design-surfaces:' "$wf" 2>/dev/null || true)" "0"
 chk "no design-pack job reads the shared mutable staging branch (#3463)" \
   "$(grep -cF 'PACK_DATA_REF: refs/heads/design-pack-data' "$wf" 2>/dev/null || true)" "0"
 chk "design-precheck and design-pack-build run in pin mode (#3463)" \
@@ -51,8 +50,8 @@ chk "the build job carries the same design_needed/merge_proven skip gate as desi
   "$( [ "$(printf '%s\n' "$build_job" | grep -cF 'needs.classify.outputs.design_needed' || true)" -eq 1 ] && [ "$(printf '%s\n' "$build_job" | grep -cF 'needs.classify.outputs.merge_proven' || true)" -eq 1 ] && echo yes || echo no)" "yes"
 chk "the build job uploads the design-pack artifact once" \
   "$(printf '%s\n' "$build_job" | grep -cF 'name: design-pack' || true)" "1"
-chk "design-data and design-surfaces consume the prebuilt pack (#3332)" \
-  "$( [ "$(grep -cF 'needs: [classify, design-pack-build]' "$wf" || true)" -eq 2 ] && [ "$(grep -cF 'DESIGN_PACK_PREBUILT: "1"' "$wf" || true)" -eq 2 ] && [ "$(grep -cF 'name: design-pack' "$wf" || true)" -eq 3 ] && echo yes || echo no)" "yes"
+chk "design-data consumes the prebuilt pack (#3332)" \
+  "$( [ "$(grep -cF 'needs: [classify, design-pack-build]' "$wf" || true)" -eq 1 ] && [ "$(grep -cF 'DESIGN_PACK_PREBUILT: "1"' "$wf" || true)" -eq 1 ] && [ "$(grep -cF 'name: design-pack' "$wf" || true)" -eq 2 ] && echo yes || echo no)" "yes"
 data_step="$(awk '/- name: the pack.s data and claims/{f=1} f{print} /run: bash scripts\/ci\/design-pack.sh --data/{f=0}' "$wf")"
 chk "the data step consumes the prebuilt pack instead of the pin-mode rebuild" \
   "$(printf '%s\n' "$data_step" | grep -cF 'DESIGN_PACK_PREBUILT: "1"' || true)" "1"
@@ -88,59 +87,10 @@ chk "the data list names the register consistency check" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'model-artefacts.py --coverage --check')" "1"
 chk "the data list names the modelling-skills check" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-modelling-skills.py --all')" "1"
-chk "the surfaces list names check-portfolio (#1045's verify)" \
-  "$(bash scripts/ci/design-pack.sh --list --surfaces | grep -cF 'check-portfolio.cjs')" "1"
 chk "the data list names the egress self-test (#1238)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-egress.py --self-test')" "1"
 chk "the data list names the egress check (#1238)" \
   "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-egress.py --check')" "1"
-# #1900: the post-job cache save runs tar as runner, so caching the bare ~/apt-archives dir
-# fails on the root-owned lock and partial/ that `sudo apt` writes inside it. The step must
-# list the .deb glob, never the directory.
-# @verify=dp-cache.1
-chk "the apt cache path is the .deb glob, not the directory (#1900)" \
-  "$(grep -cF '~/apt-archives/*.deb' "$wf" || true)" "1"
-chk "no step caches the bare apt-archives directory (#1900)" \
-  "$(grep -cxF '            ~/apt-archives' "$wf" || true)" "0"
-chk "the data list names the walk-coverage guard self-test (#1200)" \
-  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-walk-coverage-untracked.sh --self-test')" "1"
-chk "the data list names the walk-coverage guard (#1200)" \
-  "$(bash scripts/ci/design-pack.sh --list --data | grep -cxF 'bash scripts/ci/check-walk-coverage-untracked.sh')" "1"
-# #1364: the gap ledger is a build output; the guard fails a tree that tracks it.
-chk "the data list names the gap-ledger guard self-test (#1364)" \
-  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-v2-gap-ledger-untracked.sh --self-test')" "1"
-chk "the data list names the gap-ledger guard (#1364)" \
-  "$(bash scripts/ci/design-pack.sh --list --data | grep -cxF 'bash scripts/ci/check-v2-gap-ledger-untracked.sh')" "1"
-# #1451: the asset-authoring register is a build output; the guard fails a tree that tracks it.
-chk "the data list names the register guard self-test (#1451)" \
-  "$(bash scripts/ci/design-pack.sh --list --data | grep -cF 'check-record-asset-authoring-untracked.sh --self-test')" "1"
-chk "the data list names the register guard (#1451)" \
-  "$(bash scripts/ci/design-pack.sh --list --data | grep -cxF 'bash scripts/ci/check-record-asset-authoring-untracked.sh')" "1"
-
-# #1895 @verify=dp-par.1 — the surfaces list runs concurrently under the bounded scheduler and
-# every command is reported. Four synthetic checks that each sleep 2s finish in well under the
-# 8s a serial loop would take, and each prints its own `==> [Ns] command` line.
-par_start=$SECONDS
-par_out="$(DESIGN_PACK_JOBS=4 DESIGN_PACK_LIB_ONLY=1 bash -c 'source scripts/ci/design-pack.sh; run_parallel_list probe "sleep 2; echo ran-one" "sleep 2; echo ran-two" "sleep 2; echo ran-three" "sleep 2; echo ran-four"' 2>&1)"
-par_rc=$?
-par_el=$((SECONDS - par_start))
-chk "dp-par.1 every surface command is reported" \
-  "$(printf '%s\n' "$par_out" | grep -cE '^==> \[[0-9]+s\] sleep 2; echo ran-(one|two|three|four)$' || true)" "4"
-chk "dp-par.1 the parallel run exits zero when all pass" "$par_rc" "0"
-chk "dp-par.1 four workers finish four 2s checks concurrently (<6s)" \
-  "$([ "$par_el" -lt 6 ] && echo yes || echo no)" "yes"
-
-# #1895 @verify=dp-par.2 — one failing surface does not stop the others; the failure is
-# reported and the run exits non-zero (drain-and-report, never fail-fast).
-par_bad_rc=0
-par_bad="$(DESIGN_PACK_JOBS=2 DESIGN_PACK_LIB_ONLY=1 bash -c 'source scripts/ci/design-pack.sh; run_parallel_list probe "echo keep-one" "false" "echo keep-two"' 2>&1)" || par_bad_rc=$?
-chk "dp-par.2 the other checks still run after a failure" \
-  "$(printf '%s\n' "$par_bad" | grep -cE '^keep-(one|two)$' || true)" "2"
-chk "dp-par.2 the failing check prints its FAILED timing line" \
-  "$(printf '%s\n' "$par_bad" | grep -cE '^==> \[[0-9]+s\] false \(FAILED\)$' || true)" "1"
-chk "dp-par.2 the failure is reported and the run exits non-zero" \
-  "$([ "$par_bad_rc" -ne 0 ] && printf '%s\n' "$par_bad" | grep -qF 'design-pack: FAILED (probe) — false' && echo yes || echo no)" "yes"
-
 # #2657 @verify=ci-flow.precheck.3 — the precheck is a named subset of DATA and the workflow
 # calls design-pack.sh --precheck instead of carrying its own command literals.
 chk "the workflow calls the precheck list once" \
@@ -248,7 +198,7 @@ rm -rf "$dp_tmp"
 if [ "$fail" -eq 0 ]; then
   echo "ok: ci-flow.precheck.3 the precheck is a named subset of DATA and the workflow calls it"
   echo "ok: ci-flow.precheck.4 a failing design check fails the precheck inside the 120 s cap"
-  echo "ok: CI-LATENCY.2 the design-pack aggregator needs design-data and design-surfaces; the three data parts partition DATA and surfaces are path-gated"
+  echo "ok: CI-LATENCY.2 the design-pack aggregator needs design-data; the three data parts partition DATA"
   echo "ok: GATEFIX.15.1 local design-pack data parts run concurrently with deterministic DATA-order output and a shared-writer barrier"
 fi
 

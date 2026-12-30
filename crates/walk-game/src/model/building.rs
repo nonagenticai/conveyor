@@ -1,6 +1,6 @@
 //! The building data: nine levels, the zone palette and the room seed.
 //!
-//! Extracted from the nine-floor mock (`docs/design/game.html` — the `F` levels table, the
+//! Extracted from the nine-floor mock (`the retired studio game mock` — the `F` levels table, the
 //! `zones` palette and the `makeState()` room seed) for the `bevy/world` part. This is the
 //! P1 scene data, not the simulation's building graph: the full `building.json` with walls and
 //! vertical links is P2's (`crates/walk-world/data/building.json`). The reduced file lives in

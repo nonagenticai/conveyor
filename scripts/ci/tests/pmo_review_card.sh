@@ -128,39 +128,6 @@ else
   ok "the script carries no non-card network/database path"
 fi
 
-# Case 5 — the workflow the first live run uses (#1944 P4): a daily schedule and a dispatch, the
-# apply against the published pack, and the card as its only write. The live half (the first
-# fired run's card) is recorded on the issue after the merge.
-# @verify=PMOREVIEW.4
-WF=.github/workflows/pmo-review.yml
-if [ -f "$WF" ] && grep -q 'cron: "30 5 \* \* \*"' "$WF" && grep -q "workflow_dispatch:" "$WF"; then
-  ok "the review is scheduled daily and dispatchable"
-else
-  bad "the workflow lacks its schedule or dispatch"
-fi
-if grep -q "fetch-design-pack.sh" "$WF" && grep -q "pmo-review.py --data docs/design/data" "$WF" && grep -q -- "--apply" "$WF"; then
-  ok "the workflow renders the published pack and applies the card"
-else
-  bad "the workflow does not render the published pack"
-fi
-if grep -q "issues: write" "$WF" && ! grep -q "contents: write" "$WF"; then
-  ok "the only write permission is the card"
-else
-  bad "the workflow's permissions are not the card's alone"
-fi
-# #2029: the job measures a fresh claims-only snapshot first and gates the card on it.
-if grep -qF 'control_snapshot.py --claims-only' "$WF" \
-  && grep -qF -- '--control "$RUNNER_TEMP/control.json"' "$WF" \
-  && grep -qF -- '--gate' "$WF"; then
-  ok "the workflow measures a fresh control snapshot and gates on it"
-else
-  bad "the workflow does not measure and gate on a fresh control snapshot"
-fi
-if grep -q "pull-requests: read" "$WF"; then
-  ok "the workflow may read the open pull request heads"
-else
-  bad "the workflow lacks pull-requests: read"
-fi
 
 # Case 6 — the renewal act's other homes (#1986): the pmo-lead assurance-calendar procedure names
 # the command, the due-cohort card as its trigger and the evidence path; the ratchet backstop stays

@@ -1,7 +1,7 @@
 //! Procedures — the T16 intake, the PDDL steps, the knowledge-pack pairing and both publication
 //! gates, from the tenant's own rows.
 //!
-//! The reviewed reference is the design pack's `proceduresLive` (`docs/design/v2.js`): a draft
+//! The reviewed reference is the procedures model: a draft
 //! judge (procedure) and a draft executable (process) are produced by an intake; nothing publishes
 //! itself. The screen reads `procedures.list`, `processes.list`, `capabilities.list` and
 //! `approvals.list`, and writes only through the owning slices' actions (`procedures.ingest_*`,

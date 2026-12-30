@@ -20,9 +20,9 @@
 //! **The token is write-only.** It arrives from a sealed `secret`, is held in this struct, and is
 //! never returned, logged or put in an error. [`Debug`] is hand-written to redact it.
 
-use std::time::Duration;
-
+use std::collections::HashSet;
 use std::sync::Arc;
+use std::time::Duration;
 
 use base64::Engine as _;
 use chrono::{DateTime, Utc};
@@ -38,6 +38,13 @@ pub const DEFAULT_API: &str = "https://api.github.com";
 
 /// The per-call timeout. A blob upload is small; a hung GitHub must not hold a job for minutes.
 pub const DEFAULT_TIMEOUT_MS: u64 = 60_000;
+
+/// The GitHub pull-request list page size (`per_page`) and the page cap for one read
+/// (conveyor#4557): 50 pages covers 5,000 PRs, more than the 2,188 PRs measured on
+/// nonagenticai/conveyor on 2026-12-29, so a PR beyond the first page is reached while the loop
+/// stays bounded.
+const PULL_REQUEST_PAGE_SIZE: usize = 100;
+const PULL_REQUEST_MAX_PAGES: usize = 50;
 
 /// The API base from `CONVEYOR_GITHUB_API_BASE` (tests) or the public API.
 fn api_base_from_env() -> String {
@@ -1346,18 +1353,10 @@ impl GitHub {
     }
 
     /// Every pull request of the repository in any state with its head, base and merge facts
-    /// (conveyor#3177). One page of 100.
+    /// (conveyor#3177). Pages `state=all` in created-desc order until a page returns fewer than
+    /// [`PULL_REQUEST_PAGE_SIZE`] rows (at most [`PULL_REQUEST_MAX_PAGES`] pages), deduping by
+    /// number and keeping the first (newest) occurrence (conveyor#4557).
     pub async fn pull_requests(&self, repo: &RepoRef) -> Result<Vec<PullRequestInfo>, GitHubError> {
-        let value = self
-            .send(
-                Method::GET,
-                &format!(
-                    "/repos/{}/{}/pulls?state=all&per_page=100",
-                    repo.owner, repo.name
-                ),
-                "pull requests",
-            )
-            .await?;
         #[derive(Default, serde::Deserialize)]
         struct Ref {
             #[serde(default, rename = "ref")]
@@ -1389,9 +1388,32 @@ impl GitHub {
             #[serde(default)]
             html_url: String,
         }
-        let rows: Vec<Row> = serde_json::from_value(value).map_err(|error| {
-            GitHubError::Protocol(format!("the pull list is not readable: {error}"))
-        })?;
+        let mut rows: Vec<Row> = Vec::new();
+        let mut seen: HashSet<u64> = HashSet::new();
+        for page in 1..=PULL_REQUEST_MAX_PAGES {
+            let value = self
+                .send(
+                    Method::GET,
+                    &format!(
+                        "/repos/{}/{}/pulls?state=all&per_page={}&sort=created&direction=desc&page={page}",
+                        repo.owner, repo.name, PULL_REQUEST_PAGE_SIZE
+                    ),
+                    "pull requests",
+                )
+                .await?;
+            let page_rows: Vec<Row> = serde_json::from_value(value).map_err(|error| {
+                GitHubError::Protocol(format!("the pull list is not readable: {error}"))
+            })?;
+            let short = page_rows.len() < PULL_REQUEST_PAGE_SIZE;
+            for row in page_rows {
+                if seen.insert(row.number) {
+                    rows.push(row);
+                }
+            }
+            if short {
+                break;
+            }
+        }
         let mut pulls = Vec::with_capacity(rows.len());
         for row in rows {
             let merged_at = match row.merged_at.as_deref().filter(|raw| !raw.is_empty()) {

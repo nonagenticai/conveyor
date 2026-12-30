@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 //! The memory-records read model and its additive lifecycle (conveyor#2671;
-//! `docs/design/STUDIO-SPEC.md` § Memory).
+//! the design spec § Memory).
 //!
 //! Records come from both `work_package_memory` (hot work-package rows) and `lesson`
 //! (organisational memory). The read exposes the taxonomy, status, origin, validity and

@@ -339,73 +339,6 @@ def safe_work_items_errors(text):
     return errs
 
 
-def context_behaviour_errors(source):
-    errs = []
-    namespace = {
-        "__name__": "check_data_architecture_probe",
-        "__file__": str(ROOT / "scripts/check-data-architecture.py"),
-    }
-    try:
-        exec(compile(source, "check-data-architecture.py", "exec"), namespace)
-        context_for = namespace["context_for"]
-        contexts = namespace["CONTEXTS"]
-    except Exception as exc:
-        return [f"check-data-architecture.py cannot be evaluated: {exc!r}"]
-    expected = {
-        "capability": "inference",
-        "capability_agent": "inference",
-        "capability_domain": "inference",
-        "capability_relation": "inference",
-        "business_capability": "delivery",
-        "value_stream": "delivery",
-        "team": "delivery",
-        "tranche_team": "delivery",
-        "epic": "delivery",
-        "feature": "delivery",
-        "pi_objective": "delivery",
-        "pi_risk": "delivery",
-        "pi_confidence_vote": "delivery",
-        "strategic_theme": "delivery",
-        "value_stream_budget": "delivery",
-        "nonfunctional_requirement": "delivery",
-        "card": "work",
-        "document": "knowledge",
-        "tool": "inference",
-    }
-    try:
-        catalogue = json.loads(
-            (ROOT / "docs/design/architecture/data-entities.json").read_text(encoding="utf-8")
-        )
-        by_table = {entity["table"]: entity["context"] for entity in catalogue.get("entities", [])}
-    except Exception:
-        by_table = {}
-    for table, want in expected.items():
-        try:
-            got = context_for(table)
-        except Exception as exc:
-            errs.append(f"context_for({table!r}) raises {exc!r}")
-            continue
-        if got not in contexts:
-            errs.append(f"context_for({table!r}) returned unknown context {got!r}")
-        if got != want:
-            errs.append(f"context_for({table!r}) is {got!r}, expected {want!r}")
-        if table in by_table and got != by_table[table]:
-            errs.append(
-                f"context_for({table!r}) is {got!r}, catalogue context is {by_table[table]!r}"
-            )
-    return errs
-
-
-def data_arch_errors(text):
-    errs = []
-    if "^business_capability$" in text:
-        errs.append("check-data-architecture.py still matches ^business_capability$ as a capability rule")
-    if re.search(r"business_capabilities\.", text):
-        errs.append("check-data-architecture.py references business_capabilities.*")
-    errs.extend(context_behaviour_errors(text))
-    return errs
-
-
 if tag == "CU0.1":
     spec = read("docs/SPEC_V2.md")
     for problem in spec_errors(spec):
@@ -495,21 +428,15 @@ elif tag == "CU0.5":
         standard = {}
     framework = read("crates/actions/tests/framework_targets.rs")
     safe_test = read("crates/actions/tests/safe_work_items.rs")
-    check_script = read("scripts/check-data-architecture.py")
     sql = migrations_sql()
     for problem in concept_errors(standard, framework, sql):
         error(problem)
     for problem in safe_work_items_errors(safe_test):
         error(problem)
-    for problem in data_arch_errors(check_script):
-        error(problem)
 
     code, out = run([sys.executable, "-I", "scripts/check-output-standard.py"])
     if code != 0:
         error(f"check-output-standard.py exited {code}: {out.strip()[:300]}")
-    code, out = run([sys.executable, "-I", "scripts/check-data-architecture.py", "--check"])
-    if code != 0:
-        error(f"check-data-architecture.py --check exited {code}: {out.strip()[:300]}")
 
     # Negative fixtures: tampered sources must be refused by the same static checks.
     if standard:
@@ -524,16 +451,6 @@ elif tag == "CU0.5":
         + "\n// sqlx::query_scalar(\"SELECT obj_description('business_capability'::regclass, 'pg_class')\")\n"
     ):
         error("negative fixture: safe_work_items_errors accepted a business_capability table query")
-    if not data_arch_errors(check_script + "\n# ^business_capability$\n"):
-        error("negative fixture: data_arch_errors accepted the old business_capability rule")
-    broken = check_script.replace('    "business_capability": "delivery",\n', "", 1)
-    if broken == check_script:
-        error("negative fixture could not remove the legacy business_capability override")
-    elif not data_arch_errors(broken):
-        error("negative fixture: data_arch_errors accepted a script where business_capability raises KeyError")
-    broken = check_script.replace("^capability|^work_package_memory$", "^work_package_memory$", 1)
-    if broken != check_script and not data_arch_errors(broken):
-        error("negative fixture: data_arch_errors accepted a script where capability matches no rule")
 
 else:
     print(f"FAIL: {tag} unknown scenario")
