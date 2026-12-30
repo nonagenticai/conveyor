@@ -521,7 +521,9 @@ async fn a_meeting_cannot_resolve_a_work_package_card_done_gate() {
 /// A gate named `gate` on the agenda of a live meeting; it needs `quorum` approving seats.
 async fn meeting_on_gate(f: &meetings::Fixture, gate: &str, quorum: i64) -> (String, Uuid) {
     let policy = policy_with(json!([]), quorum, "majority");
-    let meeting = meetings::schedule(f, "board", Some(policy), None).await;
+    // A policy defines a new meeting type, so every meeting gets its own.
+    let key = format!("board_{}", Uuid::now_v7().simple());
+    let meeting = meetings::schedule(f, &key, Some(policy), None).await;
     let meeting_id = meetings::id_of(&meeting);
     meetings::open(f, &meeting_id).await;
     let evidence = json!([{"kind": "document", "ref": "readme.md"}]);
@@ -535,6 +537,16 @@ async fn meeting_on_gate(f: &meetings::Fixture, gate: &str, quorum: i64) -> (Str
         .expect("name the gate");
     meetings::agenda_add(f, &meeting_id, "approval", approval, evidence).await;
     (meeting_id, approval)
+}
+
+/// Register `account` as `kind`.
+async fn register(f: &meetings::Fixture, account: Uuid, kind: &str) {
+    sqlx::query("UPDATE app_user SET kind = $2 WHERE id = $1")
+        .bind(account)
+        .bind(kind)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("register the account");
 }
 
 /// Close the first agenda item, whatever the answer, and read the gate and its decisions.
@@ -587,6 +599,7 @@ async fn an_agent_accounts_seat_is_not_a_persons_decision() {
                 ),
             ),
         ] {
+            register(&f, bob, "human").await;
             let (meeting_id, approval) = meeting_on_gate(&f, gate, 2).await;
             seat(
                 &f,
@@ -598,12 +611,7 @@ async fn an_agent_accounts_seat_is_not_a_persons_decision() {
             )
             .await;
             seat(&f, &meeting_id, "app_user", bob, None, "approve").await;
-            sqlx::query("UPDATE app_user SET kind = $2 WHERE id = $1")
-                .bind(bob)
-                .bind(kind)
-                .execute(&f.pg.super_pool)
-                .await
-                .expect("register bob's account");
+            register(&f, bob, kind).await;
             let read = close_and_read(&f, &meeting_id, approval).await;
             assert_eq!(read, expected, "{gate} with bob as {kind}");
         }
@@ -653,12 +661,7 @@ async fn nobody_votes_on_another_persons_seat_on_a_gate() {
         ("agent", (403, "human_only_gate")),
         ("human", (409, "own_vote_only")),
     ] {
-        sqlx::query("UPDATE app_user SET kind = $2 WHERE id = $1")
-            .bind(bob)
-            .bind(kind)
-            .execute(&f.pg.super_pool)
-            .await
-            .expect("register bob's account");
+        register(&f, bob, kind).await;
         let (status, body) = meetings::call_as(
             &f.running,
             "dev:bob",

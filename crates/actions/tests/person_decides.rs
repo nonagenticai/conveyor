@@ -53,7 +53,9 @@ async fn decide(
     approval: Uuid,
     delegation: Option<&str>,
 ) -> (u16, Value) {
-    let mut input = json!({"approval_id": approval, "decision": "approve"});
+    let mut input = json!({
+        "approval_id": approval, "decision": "approve", "note": "the evidence was read",
+    });
     if let Some(delegation) = delegation {
         input["delegation_ref"] = json!(delegation);
     }
