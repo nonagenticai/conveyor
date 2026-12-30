@@ -87,3 +87,7 @@ inherits = "default"
 
 [profile.ci.junit]
 path = "junit.xml"
+# A test that returns early because a live service is not configured is reported as passed, and only
+# its own output says so. nextest leaves the output of passing tests out by default; the record of
+# what ran on main (scripts/ci/scenario_attest_main.py, #4598) needs it to see such a skip.
+store-success-output = true
