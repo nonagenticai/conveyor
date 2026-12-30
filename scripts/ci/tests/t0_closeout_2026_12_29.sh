@@ -620,10 +620,34 @@ def closed_on_red_verdict(findings: dict[str, str]) -> tuple[list[str], list[str
         for key in sorted(CLOSED_ON_RED_OPEN_GAPS - set(findings))
     ]
     gaps = [
-        f"GAP: T0CL.5 {key} is closed while its manifest is red: {findings[key]}; open, not a pass"
+        f"GAP: T0CL.5 {key} is closed while its manifest is red ({findings[key]}); open gap: not a "
+        "pass and not an exemption, tranche 0 waits for the proof"
         for key in sorted(CLOSED_ON_RED_OPEN_GAPS & set(findings))
     ]
     return problems, gaps
+
+
+def closed_on_red_finding(receipt: object) -> tuple[str, str]:
+    """(finding, unreadable reason) of one receipt; both empty when it records no finding.
+
+    verify-project.py writes the `closed-on-red` row only when a closed project is red, so an absent
+    row is normal, but a receipt without a readable list of checks proves nothing and is refused.
+    """
+    if not isinstance(receipt, dict):
+        return "", "receipt is not a JSON object"
+    checks = receipt.get("checks")
+    if not isinstance(checks, list) or not checks or not all(isinstance(c, dict) for c in checks):
+        return "", "receipt has no readable list of checks"
+    failures = receipt.get("failures")
+    if not isinstance(failures, list):
+        return "", "receipt has no readable list of failures"
+    for check in checks:
+        if check.get("id") == "closed-on-red" and check.get("result") != "pass":
+            return f"result {check.get('result')!r}: {check.get('detail')}", ""
+    for failure in failures:
+        if "closed-on-red" in str(failure):
+            return f"failures[]: {failure}", ""
+    return "", ""
 
 
 def _closed_on_red_controls() -> list[str]:
@@ -636,6 +660,26 @@ def _closed_on_red_controls() -> list[str]:
         broken.append("control: a project that is not named was accepted while closed on red")
     if not closed_on_red_verdict({k: v for k, v in named.items() if k != "ARCH-BIZ"})[0]:
         broken.append("control: a named project without the finding was accepted")
+    green = {"checks": [{"id": "x", "result": "pass"}], "failures": []}
+    red_row = {"id": "closed-on-red", "result": "fail", "detail": "red"}
+    if closed_on_red_finding(green) != ("", ""):
+        broken.append("control: a receipt without the finding was not accepted")
+    for name, bad in {
+        "a list-shaped receipt": [],
+        "no checks": {"failures": []},
+        "empty checks": {**green, "checks": []},
+        "dict checks": {**green, "checks": {"a": 1}},
+        "no failures list": {"checks": green["checks"]},
+    }.items():
+        if not closed_on_red_finding(bad)[1]:
+            broken.append(f"control: {name} was accepted as readable")
+    for name, bad in {
+        "a failing row": {**green, "checks": [red_row]},
+        "a skipped row": {**green, "checks": [{**red_row, "result": "skip"}]},
+        "a finding only in failures[]": {**green, "failures": ["closed-on-red (P0): red"]},
+    }.items():
+        if not closed_on_red_finding(bad)[0]:
+            broken.append(f"control: {name} was not reported")
     return broken
 
 
@@ -694,11 +738,11 @@ def scenario_t0cl5() -> None:
                 f"{key}: receipt snapshot git_sha {receipt_sha or 'none'} is not the pinned "
                 f"snapshot {snapshot_sha}"
             )
-        for check in receipt.get("checks") or []:
-            if not isinstance(check, dict):
-                continue
-            if check.get("id") == "closed-on-red" and str(check.get("result") or "") != "pass":
-                closed_on_red[key] = str(check.get("detail"))
+        finding, unreadable = closed_on_red_finding(receipt)
+        if unreadable:
+            problems.append(f"{key}: {unreadable}")
+        if finding:
+            closed_on_red[key] = finding
     red_problems, gaps = closed_on_red_verdict(closed_on_red)
     problems.extend(red_problems)
     for line in gaps:
