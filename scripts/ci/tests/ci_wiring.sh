@@ -90,8 +90,8 @@ grep -q 'bash scripts/ci/tests/programme_rebaseline_record.sh all' .github/workf
   || { echo "FAIL: ci-public.yml does not run programme_rebaseline_record.sh in a CI step"; fail=1; }
 grep -q 'job_fixture programme_rebaseline_record scripts/ci/tests/programme_rebaseline_record.sh' scripts/ci/early-gate.sh \
   || { echo "FAIL: early-gate.sh does not run the programme_rebaseline_record fixture"; fail=1; }
-# conveyor#4299: the T0 acceptance-manifest fixture (12 behavioural @verify scenarios + scope
-# map + the scope_coverage pass on a fixture snapshot); wired through this roll-up because the
+# conveyor#4299: the T0 acceptance-manifest fixture (15 @verify scenarios with their
+# tests, the open gaps, and scope_coverage failing on exactly those gaps); wired through this roll-up because the
 # design-pack DATA list is a design input.
 bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
 # conveyor#3832: the work-package PR CI budget contract (one ci-public pull_request run per
@@ -99,7 +99,7 @@ bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
 # trigger, the same-head body-edit dedupe and required-check parity).
 bash scripts/ci/tests/work_package_ci_budget.sh || fail=1
 # conveyor#4317: the T0 project-completion harness (scenario-runs receipt at the snapshot pin,
-# the four T0 work packages mapped to the 12 scenarios, the lineage drift detector and PB.1-PB.14).
+# the four T0 work packages mapped to the 15 scenarios, the lineage drift detector and PB.1-PB.14).
 bash scripts/ci/tests/t0_project_completion.sh || fail=1
 # conveyor (close plan P1.3 / B2): the five ARCH-* acceptance-manifest backfill — the manifests,
 # their offline proof harness and the scope_coverage pass on a fixture snapshot.
@@ -143,6 +143,9 @@ bash scripts/ci/tests/m0_acceptance_proof.sh M0.G9 || fail=1
 # BLOG-PROGRAMME/CONTENT PlanAcceptanceTests live in test_audit_blog_programme.py, which needs
 # the design pack and is run whole-file by the gate-evidence truth fixture (PINREFRESH.1).
 python3 -I scripts/ci/tests/test_audit_t0.py || fail=1
+# conveyor#4451: the scope-cover check of verify-project.py on small fixture records
+# (@verify=CTR-4); needs no design pack, network or token.
+python3 -I scripts/ci/tests/test_ctr4.py || fail=1
 # conveyor#4421 / #4443 (batch with #4414): the service-image publish cache harness and the
 # one-dependency-bot harness — both scenarios (@verify svcimgcache.1/.2, depbot.1) run here so
 # the PR's CI actually executes them.

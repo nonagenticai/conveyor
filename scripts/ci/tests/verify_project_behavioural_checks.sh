@@ -11,15 +11,16 @@
 # @verify=VPB.7 omitting a required command script or manifest checker script is refused
 # @verify=VPB.8 a correct receipt passes at HEAD with no ancestry requirement
 # @verify=B6A.4 the G9 per-project benefit_measurement gate passes only on a measured post-transition benefit bound to the project (#4290), or a held baseline under the D9 maintained-benefit rule (fresh post reading + documented declaration); a bare post_value==baseline is refused
+# @verify=CTR-4 every open or accepted work package is in the latest approved scope baseline
 #
 # Offline: builds temporary snapshots, manifests and receipts; runs the real verifier functions.
-# Usage: bash scripts/ci/tests/verify_project_behavioural_checks.sh [VPB.1|...|VPB.8]
+# Usage: bash scripts/ci/tests/verify_project_behavioural_checks.sh [VPB.1|...|VPB.8|B6A.4|CTR-4]
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
 only="${1:-}"
 case "$only" in
-  ""|VPB.1|VPB.2|VPB.3|VPB.4|VPB.5|VPB.6|VPB.7|VPB.8|B6A.4) ;;
+  ""|VPB.1|VPB.2|VPB.3|VPB.4|VPB.5|VPB.6|VPB.7|VPB.8|B6A.4|CTR-4) ;;
   *) echo "verify_project_behavioural_checks: unknown scenario $only" >&2; exit 2 ;;
 esac
 
@@ -29,6 +30,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import pathlib
@@ -36,6 +38,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+import unittest
 
 ROOT = pathlib.Path.cwd()
 ONLY = sys.argv[1] if len(sys.argv) > 1 else ""
@@ -1216,8 +1219,26 @@ def scenario_b6a4() -> None:
     )
 
 
+# ── CTR-4 — the approved scope lists every open or accepted work package ─────────────────
+
+
+def scenario_ctr4() -> None:
+    # The fixtures live in test_ctr4.py only; this runs that class.
+    path = ROOT / "scripts" / "ci" / "tests" / "test_ctr4.py"
+    spec = importlib.util.spec_from_file_location("test_ctr4", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(module.Ctr4FixtureTests)
+    report = io.StringIO()
+    result = unittest.TextTestRunner(stream=report).run(suite)
+    if not result.testsRun or result.skipped or not result.wasSuccessful():
+        fail(f"CTR-4 test_ctr4.py Ctr4FixtureTests did not pass:\n{report.getvalue()}")
+    ok("CTR-4", f"all {result.testsRun} tests of test_ctr4.py Ctr4FixtureTests pass")
+
+
 SCENARIOS = {
     "B6A.4": scenario_b6a4,
+    "CTR-4": scenario_ctr4,
     "VPB.1": scenario_vpb1,
     "VPB.2": scenario_vpb2,
     "VPB.3": scenario_vpb3,
