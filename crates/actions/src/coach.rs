@@ -43,9 +43,9 @@
 //!
 //! An ask opens one approval on the interrupted card, or joins the one already open there; it
 //! starts no run, so a live run or an earlier ask on the card cannot refuse it. The gate names who
-//! may answer. [`ASK_GATE`] is for a card whose failed process can only read or do listed internal
-//! work: a tenant's `approval_policy` row may let an agent decide it, and the decision is recorded
-//! `decided_by_kind = 'agent'`. [`ASK_OWNER_GATE`] is for money, deletion, publishing and outside
+//! may answer. [`ASK_GATE`] is for a card whose failed process can only do listed harmless reads
+//! ([`reads::INTERNAL_READS`]) or listed internal work: a tenant's `approval_policy` row may let an
+//! agent decide it, and the decision is recorded `decided_by_kind = 'agent'`. [`ASK_OWNER_GATE`] is for money, deletion, publishing and outside
 //! contact, and for everything the engine cannot classify: only a person decides it, whatever the
 //! policy says. An [`ASK_GATE`] nobody answers in time becomes an [`ASK_OWNER_GATE`]; the owner's
 //! gate does not expire, and the card starts no new run while either is open.
@@ -68,6 +68,10 @@ use crate::process::views::ProcessRunStartIn;
 use crate::registry::registry;
 use crate::spec::{Effect, HandlerOutput, HandlerRef};
 use crate::views::{Page, PageIn};
+
+pub mod reads;
+
+use reads::INTERNAL_READS;
 
 /// The decision-policy kind the coach reads its window, floor and systemic classes from.
 pub const COACH_POLICY_KIND: &str = "coach.window";
@@ -421,20 +425,14 @@ async fn open_gate_tx(
 }
 
 /// Why only the owner may decide an ask about a run that may call this action; `None` when the
-/// action fetches a record or is listed internal work.
+/// action is a listed harmless read or listed internal work.
 fn owner_reason(action: &str) -> Option<String> {
     let Some(spec) = registry().get(action) else {
         return Some(format!("the engine does not know what `{action}` does"));
     };
-    // `tools.call` is declared `read` and can reach any tool, so a read counts only when its name
-    // says it fetches a record.
-    let fetches = action
-        .rsplit(['.', '_'])
-        .next()
-        .is_some_and(|verb| matches!(verb, "get" | "list"));
     let kind = match spec.effect {
-        Effect::Read if fetches => return None,
-        Effect::Read => return Some(format!("`{action}` may do more than read a record")),
+        Effect::Read if INTERNAL_READS.contains(&action) => return None,
+        Effect::Read => return Some(format!("`{action}` is not listed as a harmless read")),
         Effect::Write if INTERNAL_WRITES.contains(&action) => return None,
         Effect::Write => return Some(format!("`{action}` is not listed as internal work")),
         Effect::Publish => "publishes",
@@ -2272,8 +2270,11 @@ mod tests {
             assert_eq!(spec.effect, Effect::Write, "{action}");
             assert_eq!(owner_reason(action), None);
         }
-        for action in ["cards.get", "documents.list", "research.pack_get"] {
+        for action in INTERNAL_READS {
             assert_eq!(owner_reason(action), None, "{action}");
+        }
+        for action in reads::OWNER_READS {
+            assert!(owner_reason(action).is_some(), "{action} is the owner's");
         }
         for action in [
             "erp.payment_create",

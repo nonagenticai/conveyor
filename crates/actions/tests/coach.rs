@@ -3883,3 +3883,46 @@ fn four_recorded_design_deviations_are_resolved() {
         "the register cites the design review's gap"
     );
 }
+
+/// @verify=COACHHO.11 — a newly registered `get` or `list` action is nobody's by default: this
+/// fails until someone puts it on one of the two lists. A listed harmless read is a read this
+/// service answers itself.
+#[test]
+fn every_get_and_list_action_is_classified_for_the_coach() {
+    use conveyor_actions::coach::reads::{INTERNAL_READS, OWNER_READS};
+    use conveyor_actions::spec::{ActionKind, Effect};
+    use std::collections::BTreeSet;
+
+    let internal: BTreeSet<&str> = INTERNAL_READS.iter().copied().collect();
+    let owner: BTreeSet<&str> = OWNER_READS.iter().copied().collect();
+    assert_eq!(
+        internal.len(),
+        INTERNAL_READS.len(),
+        "a name is listed twice"
+    );
+    assert_eq!(owner.len(), OWNER_READS.len(), "a name is listed twice");
+    let both: Vec<_> = internal.intersection(&owner).collect();
+    assert!(both.is_empty(), "on both lists: {both:?}");
+
+    let registry = conveyor_actions::registry::registry();
+    let registered: BTreeSet<&str> = registry
+        .iter()
+        .map(|spec| spec.name.as_ref())
+        .filter(|name| matches!(name.rsplit(['.', '_']).next(), Some("get" | "list")))
+        .collect();
+    let listed: BTreeSet<&str> = internal.union(&owner).copied().collect();
+    let unlisted: Vec<_> = registered.difference(&listed).collect();
+    assert!(
+        unlisted.is_empty(),
+        "put each on INTERNAL_READS or OWNER_READS in crates/actions/src/coach/reads.rs: \
+         {unlisted:?}"
+    );
+    let gone: Vec<_> = listed.difference(&registered).collect();
+    assert!(gone.is_empty(), "listed but not registered: {gone:?}");
+
+    for name in INTERNAL_READS {
+        let spec = registry.get(name).expect("a listed action is registered");
+        assert_eq!(spec.effect, Effect::Read, "{name}");
+        assert_eq!(spec.kind, ActionKind::Internal, "{name}");
+    }
+}
