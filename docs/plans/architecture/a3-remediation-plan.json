@@ -2366,8 +2366,16 @@
     },
     {
      "project": "PROMPT-PARTS",
-     "reason": "acceptance manifest declares no behavioural [[scenario]] rows; its plan scenario ids are markdown-only or test_audit audit rows",
+     "reason": "the manifest's PMP.1-PMP.8 prove the ADR 0041 prompt loop from CI runs, but work packages 54bb221f, 990f74ee and 7386d18a have no scenario for their own subject, so the project is not yet proven",
      "removed_scenario_ids": [
+      "PMP.1",
+      "PMP.2",
+      "PMP.3",
+      "PMP.4",
+      "PMP.5",
+      "PMP.6",
+      "PMP.7",
+      "PMP.8",
       "PROMPT-PARTS.1"
      ],
      "removed_source": "docs/plans/architecture/owner-decisions-2026-12-27.md",
