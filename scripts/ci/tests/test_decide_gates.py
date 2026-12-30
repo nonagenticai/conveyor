@@ -489,7 +489,7 @@ class DecideGatesTests(unittest.TestCase):
         forbidden = [
             re.compile(r"\b100\.\d{1,3}\.\d{1,3}\.\d{1,3}\b"),
             re.compile(r"/Users/[A-Za-z0-9_.-]+"),
-            re.compile(r"strato-vps"),
+            re.compile(r"strato-(server|vps)"),
             re.compile(r"admin@"),
             re.compile(r"\.ssh/"),
             re.compile(r"CONVEYOR_APPROVER_PASSWORD\s*="),
