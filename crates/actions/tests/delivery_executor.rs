@@ -1724,7 +1724,7 @@ async fn a_gate_decision_restarts_the_deadline_window_for_the_next_deferral() {
     );
 }
 
-/// @verify=T6-WP3.1 — a delivery run with no work-package spec is refused.
+/// @verify=T6-WP3.5 — a delivery run created on a card with no spec fails before any step or call.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_delivery_run_without_a_work_package_spec_is_refused() {
     let _serial = SERIAL.lock().await;
