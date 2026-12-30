@@ -71,21 +71,38 @@ def package(package_id: str, title: str, project_id: str = PLATFORM) -> Docs:
 def fixture() -> Docs:
     """A snapshot where PLATFORM meets every standing condition, and OTHER is an open project."""
     nodes = [package(node_id, title) for node_id, title in PACKAGES.items()]
-    cards, runs = [], []
+    # Runs carry a pinned spec version and an executed step, as #4543's stricter rule needs.
+    cards, runs, steps = [], [], []
     for node in nodes:
         card = node["card_id"]
         cards.append(
             {
                 "id": card,
                 "spec": {
+                    "version": 1,
                     "scenarios": [{"key": "S1", "verify": "S1"}],
-                    "dod": [{"scenario": "S1", "verified": True, "evidence": [EVIDENCE]}],
+                    "dod": [
+                        {
+                            "scenario": "S1",
+                            "verified": True,
+                            "evidence": [
+                                {"scenario": "S1", "run_id": f"run-{card}", "path": EVIDENCE}
+                            ],
+                        }
+                    ],
                 },
             }
         )
         runs.append(
-            {"id": f"run-{card}", "card_id": card, "status": "succeeded", "scenario_keys": ["S1"]}
+            {
+                "id": f"run-{card}",
+                "card_id": card,
+                "status": "succeeded",
+                "scenario_keys": ["S1"],
+                "work_package_spec_version": 1,
+            }
         )
+        steps.append({"id": f"step-{card}", "run_id": f"run-{card}", "status": "succeeded"})
     return {
         "manifest": {"git_sha": HEAD, "generated_at": "2026-12-30T00:00:00Z"},
         "programme": {
@@ -142,7 +159,7 @@ def fixture() -> Docs:
                 }
             ],
         },
-        "work": {"cards": cards, "runs": runs, "run_steps": []},
+        "work": {"cards": cards, "runs": runs, "run_steps": steps},
         "architecture": {},
         "artefacts": {},
         "receipts": {"PLATFORM": (HEAD, "green"), "OTHER": (HEAD, "green")},
