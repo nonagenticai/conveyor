@@ -915,8 +915,6 @@ async fn serve() -> Result<(), RunError> {
     // `slot_sync_outbox` row in their own transaction, and this task pushes pending rows to
     // strata on a short cadence (DB row claims + owner advisory locks make it replica-safe).
     slot_sync_relay::spawn(state.pool.clone());
-    // The public design view takes a minute to build: start now, not at the first reader.
-    state.design.start(&state);
     let listener = TcpListener::bind(bind_addr).await?;
     tracing::info!(addr = %listener.local_addr()?, dev_auth, "listening");
     axum::serve(listener, app(state))
