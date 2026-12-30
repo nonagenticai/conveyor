@@ -36,7 +36,7 @@ pub use agent::{
 pub use definition::{
     AGENT_ACTION, Definition, Edge, EdgeWhen, MAX_BYTES, MAX_LOOP_ITERATIONS, MAX_LOOP_NESTING,
     MAX_NODES, MAX_TIMEOUT_MS, MODEL_ACTION, Node, NodeKindTag, Predicate, PublishError,
-    PublishFacts, SCHEMA_VERSION, validate_publish,
+    PublishFacts, SCENARIO_FROM_INPUTS, SCHEMA_VERSION, validate_publish,
 };
 pub use engine::{
     Advance, Engine, EngineError, NodeOutcome, NodeState, NodeStatus, RecordedStatus, RecordedStep,

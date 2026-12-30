@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-29",
+    "date": "2026-12-30",
     "git_sha": "8cf4741c64929490265f983dbf06e45e7f5ca3a4",
     "prior": {
       "routes": 52,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 96,
-    "actions": 1548,
+    "actions": 1549,
     "attrs": 1432,
-    "manual": 116
+    "manual": 117
   },
   "provenance": {
     "app_sha256": "4e5ddf69f97eda6b52231e3906d0f8a1c9993bf7d78d6f5246bbae735e54b2fc",
-    "actions_sha256": "212431bde7aa3a86e354f16cec494f3c4f1d402786c70538b3f4084a4237ac0e",
-    "actions_json_sha256": "45e0cc12a61ba69ca8f65ed8f72120e7b183b6de5fccd4db6b021c30371d04ec",
+    "actions_sha256": "c54baa2eb7b4a8ee5d0a79618c9c114670b45d0021a5eab53abeea85aeb3b144",
+    "actions_json_sha256": "b34ed9888c7823b4bad07b4e597137384a232528776275da961fdfc8101312ed",
     "scope_map_entries": 87
   },
   "routes": [
@@ -5414,6 +5414,19 @@
         "channels:write"
       ],
       "metadata_complete": true,
+      "status": "absent"
+    },
+    {
+      "name": "ci.scenario_attestation",
+      "source": "manual",
+      "kind": "internal",
+      "effect": "read",
+      "confirm": "none",
+      "tenancy": "tenant",
+      "idempotent": true,
+      "timeout_ms": null,
+      "scopes": null,
+      "metadata_complete": false,
       "status": "absent"
     },
     {

@@ -74,7 +74,31 @@ pub struct BoardOut {
     pub version: i64,
 }
 
-/// `projects.get` / `projects.close`: the project and its boards.
+/// `projects.get`: the project, its boards and its repository links.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ProjectGetOut {
+    /// The project and its boards.
+    #[serde(flatten)]
+    pub view: ProjectView,
+    /// The project's repository links.
+    pub repository_links: Vec<RepositoryLinkOut>,
+}
+
+/// One link between a project and a repository.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RepositoryLinkOut {
+    /// The repository.
+    pub repository_id: String,
+    /// Its clone URL.
+    pub url: String,
+    /// The role the project plays with it.
+    pub role: String,
+    /// When the link was made. A card's spec must be written after it before a CI result can prove
+    /// the card's scenarios.
+    pub linked_at: DateTime<Utc>,
+}
+
+/// `projects.close` and its siblings: the project and its boards.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ProjectView {
     /// The project.

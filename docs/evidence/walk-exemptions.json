@@ -961,6 +961,13 @@
       "surface": "cards.spec_put"
     },
     {
+      "disposition": "exempt",
+      "expires": "2027-03-30",
+      "reason": "engine-only step that records a CI result as a scenario's proof (conveyor#4596); no person or screen can call it",
+      "signer": "conveyor#4596 delivery author",
+      "surface": "ci.scenario_attestation"
+    },
+    {
       "disposition": "plan",
       "expires": "2027-03-06",
       "reason": "web-first: the studio's structured-request surface; the walk's organisation wing adopts it with the organisation destination",

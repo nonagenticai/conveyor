@@ -330,6 +330,8 @@ pub struct SucceededStep {
     /// The step row's version (`run_step.version`): 1 until `runs.checkpoints_edit` replaces the
     /// recorded output, so any other value means the output is not what the step wrote.
     pub version: i64,
+    /// The hash of the output the step wrote (`run_step.output_hash`). An edit does not move it.
+    pub output_hash: Option<String>,
 }
 
 /// The succeeded steps of the card's runs at the card's **current** spec version.
@@ -344,7 +346,8 @@ pub async fn succeeded_steps_for_card_tx(
     card_id: Uuid,
 ) -> Result<Vec<SucceededStep>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT s.id AS step_id, s.run_id, s.action, s.output, s.scenario_keys, s.version
+        "SELECT s.id AS step_id, s.run_id, s.action, s.output, s.scenario_keys, s.version,
+                s.output_hash
            FROM run_step s
            JOIN run r ON r.tenant_id = s.tenant_id AND r.id = s.run_id
           WHERE s.tenant_id = $1 AND r.card_id = $2

@@ -228,6 +228,7 @@ CONVEYOR_ACTIONS_TARGET_SECONDS = {
     'card_done_gate': 116,
     'card_handoff': 49,
     'card_meta': 3,
+    'ci_scenario_attestation': 90,
     'claim_release': 7,
     'close_gate': 61,
     'close_gate_duplicate': 7,

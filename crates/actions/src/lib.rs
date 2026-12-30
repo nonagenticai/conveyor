@@ -60,6 +60,8 @@ pub mod campaign_budget;
 pub mod benefit_trace;
 // S06d: the connector standard — grants, compiled defaults, the machine floor and adapters.
 pub mod channel;
+// conveyor#4596: `ci.scenario_attestation` — a scenario proven by a test CI ran on main.
+pub mod ci_evidence;
 pub mod coach;
 // #2983: the governance & compliance action family — compliance domain plus governance
 // lifecycle extensions over the existing bodies and policy rows.

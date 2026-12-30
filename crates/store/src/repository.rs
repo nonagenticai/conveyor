@@ -604,6 +604,39 @@ pub async fn list_project_repositories_tx(
         .collect())
 }
 
+/// One link between a project and a repository.
+#[derive(Clone, Debug, PartialEq, Eq, sqlx::FromRow)]
+pub struct ProjectLink {
+    /// The repository.
+    pub repository_id: Uuid,
+    /// Its clone URL.
+    pub url: String,
+    /// The role the project plays with it.
+    pub role: String,
+    /// When the link was made, which is not when the repository was registered. A link cannot be
+    /// changed; linking again makes a new one.
+    pub linked_at: DateTime<Utc>,
+}
+
+/// The repository links of one project.
+pub async fn project_links_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Vec<ProjectLink>, RepositoryStoreError> {
+    Ok(sqlx::query_as(
+        "SELECT r.id AS repository_id, r.url, pr.role, pr.created_at AS linked_at
+           FROM project_repository pr
+           JOIN repository r ON r.tenant_id = pr.tenant_id AND r.id = pr.repository_id
+          WHERE pr.tenant_id = $1 AND pr.project_id = $2
+          ORDER BY pr.role, r.url",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_all(&mut *conn)
+    .await?)
+}
+
 /// Read the row `FOR UPDATE` and fail with `NotFound` when it is absent.
 async fn lock_repository_tx(
     conn: &mut PgConnection,

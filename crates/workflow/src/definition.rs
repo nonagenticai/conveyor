@@ -20,6 +20,10 @@ use conveyor_domain::template::{self, TemplateError};
 
 /// The only document schema this build understands.
 pub const SCHEMA_VERSION: u8 = 1;
+
+/// A [`Node::scenario_keys`] entry that stands for the scenario the run's `scenario` input names.
+/// A scenario key is a slug, so no real key can be spelled like this.
+pub const SCENARIO_FROM_INPUTS: &str = "$inputs.scenario";
 /// The publish cap on node count (S13 §5.2).
 pub const MAX_NODES: usize = 200;
 /// The publish cap on the serialised document (the table also carries it as a CHECK).
@@ -250,6 +254,8 @@ pub struct Node {
     /// the INSERT, and the database rejects a blank or repeated key, so a node needs no check of
     /// its own. Empty means the attempt verifies nothing — "a step that verifies nothing is not
     /// evidence". A `gate` row records a decision, not an acceptance, and never reads this.
+    /// [`SCENARIO_FROM_INPUTS`] stands for the scenario the run's inputs name, so one workflow
+    /// serves every card.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scenario_keys: Vec<String>,
 }
@@ -603,6 +609,25 @@ impl Definition {
             });
         }
         Ok(definition)
+    }
+
+    /// Replace a [`SCENARIO_FROM_INPUTS`] declaration by the scenario the run's inputs name.
+    ///
+    /// The start and every tick bind the same stored inputs, so a run keeps its scenario. Without
+    /// a `scenario` input the placeholder stays; no plan holds it, so the start refuses the run.
+    pub fn bind_scenario(&mut self, inputs: &Value) {
+        let Some(scenario) = inputs.get("scenario").and_then(Value::as_str) else {
+            return;
+        };
+        for key in self
+            .nodes
+            .iter_mut()
+            .flat_map(|node| node.scenario_keys.iter_mut())
+        {
+            if key.as_str() == SCENARIO_FROM_INPUTS {
+                scenario.clone_into(key);
+            }
+        }
     }
 
     /// Serialise for storage or for `content_hash = sha256(canonical JSON)`.
