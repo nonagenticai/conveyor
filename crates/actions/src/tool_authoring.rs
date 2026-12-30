@@ -2645,6 +2645,7 @@ async fn toolkits_discover_mcp(
             key,
             method: None,
             path: None,
+            placement: None,
             mcp_tool: Some(tool.name.to_string()),
             summary: tool.description.as_deref().unwrap_or_default().to_owned(),
             input_schema: Value::Object((*tool.input_schema).clone()),
