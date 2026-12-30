@@ -1,7 +1,8 @@
 //! What eight accepted ARCH packages delivered, driven through the product: escalation targets,
 //! phase A and technology content, principle derivations, the capability decision and its concept
 //! map, the business views and the outcome catalogue
-//! (conveyor#3156, #3157, #3161, #3117, #3150, #3165, #3111, #3119).
+//! (conveyor#3156, #3157, #3161, #3117, #3150, #3165, #3111, #3119). Two more read the data
+//! catalogue that #3159 and #3165 changed.
 //!
 //! `arch_adm_content` and `arch_delivered_models` cover the other delivered content.
 
@@ -418,18 +419,41 @@ async fn a_new_tenant_gets_no_business_catalogue() {
     )
     .await
     .expect("provision a tenant");
-    let capabilities: Vec<(String, Option<String>)> =
-        sqlx::query_as("SELECT code, meta->>'catalogue_id' FROM capability WHERE tenant_id = $1")
-            .bind(provisioned.tenant_id)
-            .fetch_all(&pg.super_pool)
-            .await
-            .expect("read the tenant's capabilities");
-    assert!(!capabilities.is_empty(), "the starter set is missing");
-    for (code, catalogue) in capabilities {
-        // The business catalogue numbers its capabilities C-01 to C-24.
-        assert!(!code.to_uppercase().starts_with("C-"), "{code} was seeded");
-        assert_ne!(catalogue.as_deref(), Some("business"), "{code} was seeded");
-    }
+    let tenant = provisioned.tenant_id;
+    let starters = i64::try_from(conveyor_store::provisioning::STARTER_CAPABILITIES.len())
+        .expect("a small count");
+    assert_eq!(business_catalogue_rows(&pg, tenant).await, (starters, 0));
+
+    conveyor_store::seed::seed_catalogue(&pg.runtime, Some("catalogue-check"))
+        .await
+        .expect("run the capability seed");
+    let (seeded, business) = business_catalogue_rows(&pg, tenant).await;
+    assert!(seeded > starters, "the seed added nothing: {seeded}");
+    assert_eq!(business, 0, "the seed wrote business catalogue rows");
+
+    // The control: the same count sees such a row once there is one.
+    sqlx::query("INSERT INTO capability (tenant_id, code, label) VALUES ($1, 'C-01', 'Control')")
+        .bind(tenant)
+        .execute(&pg.super_pool)
+        .await
+        .expect("write a business catalogue row");
+    assert_eq!(
+        business_catalogue_rows(&pg, tenant).await,
+        (seeded + 1, 1),
+        "the count misses a business catalogue row"
+    );
+}
+
+/// All capabilities of a tenant, and those of the business catalogue (`C-01` to `C-24`).
+async fn business_catalogue_rows(pg: &support::Pg, tenant: Uuid) -> (i64, i64) {
+    sqlx::query_as(
+        "SELECT count(*), count(*) FILTER (WHERE code ~* '^c-[0-9]+$' OR meta ? 'catalogue_id')
+           FROM capability WHERE tenant_id = $1",
+    )
+    .bind(tenant)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the tenant's capabilities")
 }
 
 /// @verify=ARCHPK.13
@@ -633,4 +657,94 @@ async fn the_model_holds_exactly_the_confirmed_outcomes_and_goals() {
         })
         .collect();
     assert_eq!(outcomes, confirmed);
+}
+
+/// @verify=ARCHPK.19
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_architecture_anchor_columns_are_described_in_the_data_catalogue() {
+    let f = arch::fixture().await;
+    for (table, columns) in [
+        ("model", &["programme_id", "portfolio_id"][..]),
+        ("strategy_set", &["programme_id", "portfolio_id"][..]),
+        (
+            "campaign",
+            &["programme_id", "project_id", "strategy_set_id"][..],
+        ),
+    ] {
+        let read = arch::ok(
+            &f.running,
+            "data.catalog_get",
+            json!({"table": table}),
+            None,
+        )
+        .await;
+        for column in columns {
+            let entry = rows(&read, "columns")
+                .iter()
+                .find(|entry| entry["name"] == *column)
+                .unwrap_or_else(|| panic!("{table}.{column} is not in the catalogue"));
+            for field in [
+                "definition",
+                "glossary_term",
+                "owner",
+                "classification",
+                "retention_class",
+            ] {
+                assert!(
+                    !text(entry, field).trim().is_empty(),
+                    "{table}.{column} has no {field}"
+                );
+            }
+        }
+    }
+}
+
+/// @verify=ARCHPK.20
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_data_catalogue_equals_the_migrated_database() {
+    let f = arch::fixture().await;
+    let listed = arch::ok(&f.running, "data.catalog_list", json!({}), None).await;
+    let mut catalogued = BTreeSet::new();
+    for entry in rows(&listed, "tables") {
+        let table = text(entry, "table");
+        let read = arch::ok(
+            &f.running,
+            "data.catalog_get",
+            json!({"table": table}),
+            None,
+        )
+        .await;
+        for column in rows(&read, "columns") {
+            catalogued.insert(format!("{table}.{}", text(column, "name")));
+        }
+    }
+    // The migration ledger is sqlx's own table, not application data.
+    let migrated: BTreeSet<String> = sqlx::query_scalar::<_, String>(
+        "SELECT c.relname || '.' || a.attname
+           FROM pg_attribute a JOIN pg_class c ON c.oid = a.attrelid
+          WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p')
+            AND a.attnum > 0 AND NOT a.attisdropped AND c.relname <> '_sqlx_migrations'",
+    )
+    .fetch_all(&f.pg.super_pool)
+    .await
+    .expect("read the migrated columns")
+    .into_iter()
+    .collect();
+    let undescribed: Vec<_> = migrated.difference(&catalogued).collect();
+    let absent: Vec<_> = catalogued.difference(&migrated).collect();
+    assert!(!migrated.is_empty(), "the database has no tables");
+    assert!(
+        undescribed.is_empty(),
+        "not in the catalogue: {undescribed:?}"
+    );
+    assert!(absent.is_empty(), "not in the database: {absent:?}");
+
+    let (status, refused) = arch::call(
+        &f.running,
+        "data.catalog_get",
+        json!({"table": "business_capability"}),
+        None,
+    )
+    .await;
+    assert_eq!(status, 404, "the retired table is catalogued: {refused}");
 }
