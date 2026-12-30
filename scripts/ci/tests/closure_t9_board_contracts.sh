@@ -27,7 +27,7 @@
 #                 `profile_adoption_refuses_an_unknown_board_decision` exists.
 # @verify=CLOWN.T9.4 v1-w2a-4 (contracts_request can retire another project's contract): the
 #                 ledger item is recorded as delivered with its commit and test; `request_contract_tx`
-#                 refuses a cross-project supersede before writing, and
+#                 refuses a supersede across projects, kinds or phases before writing, and
 #                 `a_contract_request_cannot_retire_another_projects_contract` exists.
 set -euo pipefail
 
@@ -208,8 +208,12 @@ if want in ("all", "CLOWN.T9.4"):
     check_carrier("v1-w2a-4")
     require(STORE, [
         "a superseded contract must govern the same project as its replacement",
-        "Some(project) if project != new.project_id",
-        "the two-row chain can never straddle a project boundary",
+        "Some((project, _, _)) if project != new.project_id",
+        "can never straddle a",
+        "a superseded contract must have the same kind and phase as its replacement",
+    ])
+    require("crates/store/tests/architecture_board.rs", [
+        "async fn a_supersede_across_kinds_or_phases_is_refused_and_writes_neither_row",
     ])
     require(COMPLIANCE_TEST, [
         "async fn a_contract_request_cannot_retire_another_projects_contract",

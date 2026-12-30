@@ -293,7 +293,7 @@
         },
         {
           "text": "v1-w2a-4 (P1) — `contracts_request` can retire another project's live contract. Owned by T9.",
-          "carrier": "historical:v1-w2a-4 is delivered by commit fa0ba44ac and tested by crates/store/tests/architecture_board.rs::a_supersede_across_projects_is_refused_and_writes_neither_row (docs/evidence/v1-conformance-findings.json resolved_by); #3067 tracked it",
+          "carrier": "historical:v1-w2a-4 is delivered by commit fa0ba44ac and tested by crates/store/tests/architecture_board.rs::a_supersede_across_projects_is_refused_and_writes_neither_row (docs/evidence/v1-conformance-findings.json resolved_by); the kind and phase half of its acceptance is delivered by #4602 and tested by a_supersede_across_kinds_or_phases_is_refused_and_writes_neither_row in the same file; #3067 tracked it",
           "evidence": "issue #3067's Document References name output-01a26613-a5e8-7490-99f0-d92601ce3543"
         },
         {
