@@ -2044,12 +2044,16 @@ async fn a_missing_github_permission_is_named() {
             assert!(refused.detail.contains(permission), "{}", refused.detail);
         }
     }
-    let output: Option<Value> = sqlx::query_scalar("SELECT output FROM run_step WHERE id = $1")
+    let output: Value = sqlx::query_scalar("SELECT output FROM run_step WHERE id = $1")
         .bind(step)
         .fetch_one(&world.pg.super_pool)
         .await
         .expect("the step");
-    assert_eq!(output, None, "nothing is recorded");
+    assert_eq!(
+        output,
+        json!({}),
+        "nothing is recorded: a new step starts empty"
+    );
 }
 
 // ── the stored output ───────────────────────────────────────────────────────────────────
