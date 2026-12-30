@@ -215,8 +215,8 @@ if lock.get("GET /api/actions") != expected:
     print("batch_a_fold: served-spec.lock GET /api/actions does not hold the 1,548-action hash", file=sys.stderr)
     sys.exit(1)
 claims = json.loads((root / "docs/evidence/claims.json").read_text())
-if len(claims.get("rows", [])) != 4000:
-    print(f"batch_a_fold: claims ledger has {len(claims.get('rows', []))} rows, expected 4000", file=sys.stderr)
+if len(claims.get("rows", [])) != 4002:
+    print(f"batch_a_fold: claims ledger has {len(claims.get('rows', []))} rows, expected 4002", file=sys.stderr)
     sys.exit(1)
 rows = {row["id"]: row for row in claims["rows"]}
 for action in ("authoring.promote_source", "tenant_services.slot_sync_list",
