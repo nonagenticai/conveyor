@@ -1033,6 +1033,29 @@ def self_test() -> int:
             print(f"FAIL: self-test {label}: {needle!r} not named in {found[:3]}")
             failures += 1
 
+    def with_scenario_gap(key: str, unrecorded: tuple[str, ...] = ()) -> dict:
+        """A plan copy in which `key` has no behavioural scenario yet and its gap row records every
+        scenario row its manifest declares except `unrecorded`. The live plan may hold no such
+        project, so the gap cases never depend on which projects it lists."""
+        fixture = copy.deepcopy(plan)
+        project = next(p for p in fixture["projects"] if p.get("key") == key)
+        project.update(scenario_status=SCENARIO_NONE_YET, scenario_ids=[], scenarios=[])
+        manifest = root / "acceptance" / "programme" / f"{key}.toml"
+        declared = _toml_scenario_block_ids(manifest.read_text(encoding="utf-8"))
+        if not declared or not set(unrecorded) <= declared:
+            raise SystemExit(f"self-test fixture: {manifest} does not declare {unrecorded or 'a scenario'}")
+        gap_rows = fixture["dispositions"]["behavioural_scenario_gaps"]
+        rows = [r for r in gap_rows["projects"] if r.get("project") != key]
+        rows.append(
+            {
+                "project": key,
+                "reason": "self-test fixture",
+                "removed_scenario_ids": sorted(declared - set(unrecorded)),
+            }
+        )
+        gap_rows.update(projects=rows, count=len(rows))
+        return fixture
+
     clean = check_plan(plan, snapshot, a2, seed, root)
     if clean:
         print("FAIL: self-test clean plan is not clean:", clean[:5])
@@ -1144,15 +1167,19 @@ def self_test() -> int:
     behavioural["scenario_ids"] = []
     behavioural["scenarios"] = []
     expect("behavioural without scenarios", bad, "declares no scenarios")
-    bad = copy.deepcopy(plan)
-    gap_row = next(p for p in bad["projects"] if p.get("scenario_status") == SCENARIO_NONE_YET)
+    recorded = check_plan(with_scenario_gap("P0"), snapshot, a2, seed, root)
+    if any("behavioural_scenario_gaps" in g for g in recorded):
+        print("FAIL: self-test a fully recorded scenario gap is refused:", recorded[:3])
+        failures += 1
+    bad = with_scenario_gap("P0")
+    gap_row = next(p for p in bad["projects"] if p.get("key") == "P0")
     gap_row["scenario_ids"] = ["GHOST.1"]
     gap_row["scenarios"] = ["GHOST.1"]
     expect("gap with scenarios", bad, "but the project declares scenarios")
-    bad = copy.deepcopy(plan)
+    bad = with_scenario_gap("P0")
     bad["dispositions"]["behavioural_scenario_gaps"]["count"] = 0
     expect("gap count drift", bad, "behavioural_scenario_gaps.count")
-    bad = copy.deepcopy(plan)
+    bad = with_scenario_gap("P0")
     bad["dispositions"]["behavioural_scenario_gaps"]["projects"] = bad["dispositions"][
         "behavioural_scenario_gaps"
     ]["projects"][1:]
@@ -1167,10 +1194,12 @@ def self_test() -> int:
     inv_row = next(i for i in bad["scenario_inventory"] if i["project"] == behavioural_entry["key"] and i["id"] == bid)
     inv_row["source"] = "scripts/ci/tests/test_audit_p0.py"
     expect("audit scenario source", bad, "which is not a behavioural source")
-    bad = copy.deepcopy(plan)
-    gap_row = next(r for r in bad["dispositions"]["behavioural_scenario_gaps"]["projects"] if r["project"] == "P0")
-    gap_row["removed_scenario_ids"] = [s for s in gap_row["removed_scenario_ids"] if s != "P0.1"]
-    expect("gap manifest row not recorded", bad, "not recorded in dispositions.behavioural_scenario_gaps.removed_scenario_ids")
+    expect(
+        "gap manifest row not recorded",
+        with_scenario_gap("P0", unrecorded=("P0.1",)),
+        "its manifest declares scenario rows ['P0.1'] not recorded in "
+        "dispositions.behavioural_scenario_gaps.removed_scenario_ids",
+    )
 
     ids, conflicts = _toml_scenario_rows('[[scenario]]\nid = "X.1"\nverify = "Y.1"\n')
     if ids or conflicts != [("X.1", "Y.1")]:
