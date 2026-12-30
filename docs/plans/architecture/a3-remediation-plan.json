@@ -2357,7 +2357,10 @@
      "project": "PROCESS-FLOW-PROBE-2026-12-24",
      "reason": "acceptance manifest declares no behavioural [[scenario]] rows; its plan scenario ids are markdown-only or test_audit audit rows",
      "removed_scenario_ids": [
-      "PROCESS-FLOW-PROBE.1"
+      "PROCESS-FLOW-PROBE.1",
+      "PFPROBE.1",
+      "PFPROBE.2",
+      "PFPROBE.3"
      ],
      "removed_source": "docs/plans/architecture/owner-decisions-2026-12-27.md",
      "removed_sources": [
