@@ -217,25 +217,29 @@ async fn capability_every_action_resolves() {
             "code": "blog_specific",
             "label": "Blog publish",
             "action_patterns": ["blog.publish"],
-            "status": "active",
         }),
         json!({
             "code": "blog_broad",
             "label": "Blog",
             "action_patterns": ["blog.*"],
-            "status": "active",
         }),
         json!({
             "code": "cards",
             "label": "Cards",
             "action_patterns": ["cards.*"],
-            "status": "active",
         }),
     ] {
         call(&pg, &seeded, "capabilities.create", definition)
             .await
             .expect("capabilities.create");
     }
+    // Resolution reads active rows only. The publication route is proven in `named_verbs_u2`;
+    // here the fixture sets the status directly.
+    sqlx::query("UPDATE capability SET status = 'active' WHERE tenant_id = $1")
+        .bind(seeded.tenant_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("activate the fixture capabilities");
 
     let registry = conveyor_actions::registry();
     let names = registry.names();
@@ -292,7 +296,6 @@ async fn agent_subset_of_patterns() {
             "code": "cards_coverage",
             "label": "Cards coverage",
             "action_patterns": ["cards.create"],
-            "status": "active",
         }),
     )
     .await

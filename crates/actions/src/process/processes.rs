@@ -46,8 +46,8 @@ const PUBLISH_GATE: &str = "processes.publish";
 
 /// T16 P5.1: a derived process cannot publish while its source is unreviewed.
 ///
-/// This is checked BEFORE the approval gate and regardless of the tenant's policy: a waiver lets a
-/// tenant skip the publication approval, never the review of an untrusted document.
+/// This is checked BEFORE the approval gate and regardless of the tenant's policy: the publication
+/// approval never stands in for the review of an untrusted document.
 async fn require_source_reviewed_tx(
     tx: &mut PgConnection,
     tenant: conveyor_domain::TenantId,

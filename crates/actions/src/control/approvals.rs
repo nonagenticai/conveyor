@@ -2712,9 +2712,9 @@ pub(crate) async fn decisions_by_approval(
 /// A gate over one released version, not over a run: the target is the row id the approval must
 /// name, the gate name is the publishing action's own name, and the approval must carry **at
 /// least one `human` decision** — an agent, rule or triage decision is recorded evidence, never a
-/// person's act. A tenant's `approval_policy` row may waive the gate; a missing row is `required`
-/// (the #282 default). The requester-cannot-decide rule is enforced by the store's one decision
-/// writer, so this function never re-checks it.
+/// person's act. The gate is `required` (the #282 default); `approval_policies.set` accepts no
+/// policy for these publication gates. The requester-cannot-decide rule is enforced by the store's
+/// one decision writer, so this function never re-checks it.
 pub async fn require_human_gate_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
