@@ -15,6 +15,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+use conveyor_actions::{InvokeRequest, invoke, registry};
+use conveyor_auth::Role;
 use conveyor_domain::TenantId;
 use conveyor_domain::development::ApproverKind;
 use conveyor_store as store;
@@ -211,6 +213,41 @@ impl Fixture {
         assert_eq!(status, 200, "{decided}");
     }
 
+    /// A machine account decides the gate through the same action a person uses.
+    async fn service_approves(&self, approval_id: Uuid) {
+        let service_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO app_user (oidc_subject, display_name, kind)
+             VALUES ('service:publisher', 'Publisher', 'service')
+             ON CONFLICT (oidc_subject) WHERE oidc_subject IS NOT NULL
+             DO UPDATE SET display_name = excluded.display_name
+             RETURNING id",
+        )
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("the service account");
+        let request = InvokeRequest {
+            action: "approvals.decide".to_owned(),
+            input: json!({"approval_id": approval_id, "decision": "approve"}),
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id: service_id,
+            actor_kind: "service".to_owned(),
+            role: Role::Admin,
+            policy: Default::default(),
+            authority: conveyor_actions::Authority::Internal,
+            request_id: None,
+            trace_id: None,
+            depth: 0,
+            app_key: "conveyor-test".to_owned(),
+            usage: None,
+            credential_alias: None,
+        };
+        invoke(&self.pg.runtime, registry(), self.tenant, request)
+            .await
+            .unwrap_or_else(|error| panic!("the service decides: {}", error.detail));
+    }
+
     async fn approved(&self, draft_id: &str) -> Uuid {
         let approval_id = self.request(draft_id).await;
         self.approve(approval_id).await;
@@ -281,6 +318,52 @@ impl Fixture {
             .execute(&self.pg.super_pool)
             .await
             .expect("remove the content record");
+    }
+
+    /// Ask, as the author, for a gate that covers one change of who approves a publication.
+    async fn ask_change(&self, change: &Value) -> (u16, Value) {
+        self.invoke(
+            "approvals.request",
+            "dev:alice",
+            json!({
+                "gate": "approval_policies.set",
+                "kind": "gate",
+                "description": "as agreed",
+                "action": "approval_policies.set",
+                "input": change
+            }),
+        )
+        .await
+    }
+
+    async fn change_gate(&self, change: &Value) -> Uuid {
+        let (status, gate) = self.ask_change(change).await;
+        assert!(matches!(status, 200 | 201), "{change}: {status} {gate}");
+        uuid_of(&gate["id"])
+    }
+
+    async fn set_approver(&self, input: &Value, approval_id: Option<Uuid>) -> (u16, Value) {
+        let action = "approval_policies.set";
+        match approval_id {
+            Some(approval_id) => {
+                self.running
+                    .invoke_approved(action, "dev:alice", input.clone(), None, approval_id)
+                    .await
+            }
+            None => self.invoke(action, "dev:alice", input.clone()).await,
+        }
+    }
+
+    /// Who approves a publication now; `None` while the default (a person) holds.
+    async fn stored_approver(&self) -> Option<String> {
+        sqlx::query_scalar(
+            "SELECT approver_kind FROM approval_policy
+              WHERE tenant_id = $1 AND action = 'tools.publish'",
+        )
+        .bind(self.tenant_id)
+        .fetch_optional(&self.pg.super_pool)
+        .await
+        .expect("read the stored approver")
     }
 
     async fn policy(&self, approver_kind: ApproverKind, required_decisions: u16) {
@@ -1124,6 +1207,80 @@ async fn a_rejected_draft_does_not_publish() {
     assert_eq!(published["outcome"], "published", "{published}");
 }
 
+// @verify=PUBAP.11
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_decision_counts_only_from_an_admitted_kind() {
+    let fixture = Fixture::new().await;
+    let reviewer = support::reviewer_id(&fixture.pg).await;
+
+    // The tenant names a service as this gate's approver (D43, D50): its decision counts.
+    fixture.policy(ApproverKind::Service, 1).await;
+    let admitted = fixture.ready(&widgets("admitted", "read")).await;
+    let gate = fixture.request(&admitted).await;
+    fixture.service_approves(gate).await;
+    let (status, published) = fixture.publish(&admitted, Some(gate)).await;
+    assert_eq!(status, 200, "{published}");
+    assert_eq!(published["outcome"], "published", "{published}");
+
+    // For a destructive tool only persons' decisions count.
+    fixture.policy(ApproverKind::Human, 1).await;
+    let destructive = fixture.ready(&widgets("removes", "destructive")).await;
+    fixture.review(&destructive, "Alice").await;
+    fixture.publish_with_a_new_gate(&destructive).await;
+    assert_eq!(fixture.versions("removes").await, 1);
+
+    fixture.policy(ApproverKind::Service, 1).await;
+    // One decision by a service, and one gate decided by a service and a person together.
+    let alone = fixture.ready(&widgets("service_alone", "read")).await;
+    let alone_gate = fixture.request(&alone).await;
+    fixture.service_approves(alone_gate).await;
+    fixture.policy(ApproverKind::Service, 2).await;
+    let mixed = fixture.ready(&widgets("mixed", "read")).await;
+    let mixed_gate = fixture.request(&mixed).await;
+    fixture.service_approves(mixed_gate).await;
+    fixture.approve(mixed_gate).await;
+    assert_eq!(fixture.gate(mixed_gate).await.0, "approved");
+    // Two kinds together do not reach the quorum, also while the policy admits both.
+    fixture
+        .assert_refused(
+            &mixed,
+            mixed_gate,
+            "mixed",
+            (403, "approver_kind_not_admitted"),
+        )
+        .await;
+
+    // Under the default only people decide, and every counted decision must be admitted.
+    fixture.policy(ApproverKind::Human, 1).await;
+    for (draft_id, gate, key) in [
+        (&alone, alone_gate, "service_alone"),
+        (&mixed, mixed_gate, "mixed"),
+    ] {
+        fixture
+            .assert_refused(draft_id, gate, key, (403, "approver_kind_not_admitted"))
+            .await;
+        fixture.publish_with_a_new_gate(draft_id).await;
+    }
+
+    // Who counts as a person is read when the approval is used.
+    let register = |kind: &'static str| {
+        sqlx::query("UPDATE app_user SET kind = $2 WHERE id = $1")
+            .bind(reviewer)
+            .bind(kind)
+            .execute(&fixture.pg.super_pool)
+    };
+    let person = fixture.ready(&widgets("person", "read")).await;
+    let gate = fixture.approved(&person).await;
+    register("agent").await.expect("register as an agent");
+    fixture
+        .assert_refused(&person, gate, "person", (403, "approver_kind_not_admitted"))
+        .await;
+    register("human").await.expect("register as a person");
+    let (status, published) = fixture.publish(&person, Some(gate)).await;
+    assert_eq!(status, 200, "{published}");
+    assert_eq!(published["outcome"], "published", "{published}");
+}
+
 // @verify=PUBAP.18
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn a_test_and_a_review_keep_a_change_made_meanwhile() {
@@ -1228,6 +1385,229 @@ async fn the_gate_shows_what_each_operation_does() {
         assert!(description.contains(term), "{term:?}: {description}");
     }
     assert!(!description.contains(r#""item_7" (read"#), "{description}");
+}
+
+/// A policy write for `tools.publish` that names `approver_kind`.
+fn approver(approver_kind: &str) -> Value {
+    let mut input = json!({
+        "action": "tools.publish",
+        "approval": "required",
+        "self_approval": "forbidden",
+        "approver_kind": approver_kind
+    });
+    if approver_kind == "auto" {
+        input["conditions"] = json!({"max_effect": "read"});
+        input["expires_at"] = json!(chrono::Utc::now() + chrono::Duration::hours(1));
+    }
+    input
+}
+
+// @verify=PUBAP.13
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn another_kind_of_approver_is_admitted_with_a_persons_approval() {
+    let fixture = Fixture::new().await;
+    let mut waived = approver("auto");
+    waived["approval"] = json!("waived");
+    waived["conditions"] = json!({"consecutive_green_runs": 1});
+    let mut changes: Vec<Value> = ["triage_agent", "rule", "agent", "service", "auto"]
+        .into_iter()
+        .map(approver)
+        .collect();
+    changes.push(waived);
+
+    for change in &changes {
+        let (status, refused) = fixture.set_approver(change, None).await;
+        assert_eq!(status, 403, "{change}: {refused}");
+        assert_eq!(refused["type"], "approval_required", "{change}: {refused}");
+        assert_eq!(fixture.stored_approver().await, None, "{change}");
+    }
+    for change in &changes {
+        let gate = fixture.change_gate(change).await;
+        fixture.approve(gate).await;
+        let (status, set) = fixture.set_approver(change, Some(gate)).await;
+        assert_eq!(status, 200, "{change}: {set}");
+        assert_eq!(
+            fixture.stored_approver().await.as_deref(),
+            change["approver_kind"].as_str()
+        );
+        // Back to a person needs no approval.
+        let (status, set) = fixture.set_approver(&approver("human"), None).await;
+        assert_eq!(status, 200, "{set}");
+        assert_eq!(fixture.stored_approver().await.as_deref(), Some("human"));
+    }
+
+    // The rule names one action; another gate keeps its own.
+    let mut other = approver("rule");
+    other["action"] = json!("change");
+    let (status, set) = fixture.set_approver(&other, None).await;
+    assert_eq!(status, 200, "{set}");
+}
+
+// @verify=PUBAP.14
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn only_another_persons_decision_admits_another_kind_of_approver() {
+    let fixture = Fixture::new().await;
+    let refused_with = async |gate: Uuid, change: &Value| {
+        assert_eq!(fixture.gate(gate).await.0, "approved");
+        let (status, refused) = fixture.set_approver(change, Some(gate)).await;
+        assert_eq!(status, 403, "{change}: {refused}");
+        assert_eq!(refused["type"], "person_decision_required", "{refused}");
+        assert_eq!(fixture.stored_approver().await, None);
+    };
+    let changes = [approver("service"), approver("auto")];
+
+    // The gate for the change may itself admit a service; that decision is not enough here.
+    let mut tx = store::begin_scoped(&fixture.pg.owner, fixture.tenant)
+        .await
+        .expect("scoped tx");
+    let mut policy = ApprovalPolicy::default_for("approval_policies.set");
+    policy.approver_kind = ApproverKind::Service;
+    store::approval_policy::set(&mut tx, fixture.tenant, &policy, None)
+        .await
+        .expect("admit a service");
+    tx.commit().await.expect("commit the policy");
+    let by_service = fixture.change_gate(&changes[0]).await;
+    fixture.service_approves(by_service).await;
+
+    let document: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, title, category, published_at)
+         VALUES ($1, 'Delegation', 'decision', now()) RETURNING id",
+    )
+    .bind(fixture.tenant_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("publish the delegation document");
+    let delegated = fixture.change_gate(&changes[0]).await;
+    let (status, decided) = fixture
+        .invoke(
+            "approvals.decide",
+            support::REVIEWER,
+            json!({
+                "approval_id": delegated,
+                "decision": "approve",
+                "delegation_ref": document
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "{decided}");
+
+    let by_requester = async |via: Value| {
+        let gate = fixture.change_gate(&changes[0]).await;
+        sqlx::query(
+            "INSERT INTO approval_decision (tenant_id, approval_id, approver_id, decision, note,
+                                            decided_by_kind, via)
+             VALUES ($1, $2, $3, 'approve', '', 'human', $4)",
+        )
+        .bind(fixture.tenant_id)
+        .bind(gate)
+        .bind(fixture.author_id)
+        .bind(via)
+        .execute(&fixture.pg.super_pool)
+        .await
+        .expect("record the requester's decision");
+        sqlx::query("UPDATE approval SET status = 'approved' WHERE id = $1")
+            .bind(gate)
+            .execute(&fixture.pg.super_pool)
+            .await
+            .expect("resolve the gate");
+        gate
+    };
+    let own = by_requester(json!({"channel": "web"})).await;
+
+    for change in &changes {
+        for gate in [by_service, delegated, own] {
+            refused_with(gate, change).await;
+        }
+    }
+
+    // D77: the one-person rule, recorded on the decision, counts here too.
+    let sole = by_requester(json!({"sole_holder_waiver": true})).await;
+    let (status, set) = fixture.set_approver(&changes[0], Some(sole)).await;
+    assert_eq!(status, 200, "{set}");
+}
+
+// @verify=PUBAP.20
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_approval_admits_one_change_of_approver() {
+    let fixture = Fixture::new().await;
+    let service = approver("service");
+    let refused_with = async |change: &Value, gate: Uuid, code: &str| {
+        let before = fixture.stored_approver().await;
+        let (status, refused) = fixture.set_approver(change, Some(gate)).await;
+        assert_eq!(status, 409, "{change}: {refused}");
+        assert_eq!(refused["type"], code, "{change}: {refused}");
+        assert!(
+            refused.to_string().contains("approvals.request"),
+            "the refusal names the way forward: {refused}"
+        );
+        assert_eq!(fixture.stored_approver().await, before, "{change}");
+    };
+
+    // The approver reads the whole change; the requester's text only follows it.
+    let gate = fixture.change_gate(&service).await;
+    let meta = fixture.gate(gate).await.1;
+    let description = meta["description"].as_str().expect("a description");
+    let shown = [
+        r#"Change who approves "tools.publish""#,
+        "New policy: approver service; approval required; decisions 1;",
+        "Policy it replaces: approver human; approval required; decisions 1;",
+        r#"Note by the requester: "as agreed""#,
+    ]
+    .map(|term| {
+        description
+            .find(term)
+            .unwrap_or_else(|| panic!("{term:?}: {description}"))
+    });
+    assert!(shown.is_sorted(), "{description}");
+    assert_eq!(meta["proposed_input"], service, "{meta}");
+
+    // Another kind, another quorum: not the change that was approved.
+    fixture.approve(gate).await;
+    let mut quorum = service.clone();
+    quorum["required_decisions"] = json!(2);
+    for other in [&approver("agent"), &quorum] {
+        refused_with(other, gate, "approval_content_changed").await;
+    }
+    let (status, set) = fixture.set_approver(&service, Some(gate)).await;
+    assert_eq!(status, 200, "{set}");
+
+    // The change is made once.
+    let (status, set) = fixture.set_approver(&approver("human"), None).await;
+    assert_eq!(status, 200, "{set}");
+    refused_with(&service, gate, "approval_already_used").await;
+
+    // The policy it replaces is part of the change.
+    let gate = fixture.change_gate(&service).await;
+    fixture.approve(gate).await;
+    let mut stricter = approver("human");
+    stricter["required_decisions"] = json!(2);
+    let (status, set) = fixture.set_approver(&stricter, None).await;
+    assert_eq!(status, 200, "{set}");
+    refused_with(&service, gate, "approval_content_changed").await;
+
+    // A gate that names only the action records no change.
+    let (status, bare) = fixture
+        .invoke(
+            "approvals.request",
+            "dev:alice",
+            json!({
+                "gate": "approval_policies.set",
+                "kind": "gate",
+                "target": "tools.publish"
+            }),
+        )
+        .await;
+    assert!(matches!(status, 200 | 201), "{status} {bare}");
+    let bare = uuid_of(&bare["id"]);
+    fixture.approve(bare).await;
+    refused_with(&service, bare, "approval_content_unproven").await;
+
+    let (status, refused) = fixture.ask_change(&approver("human")).await;
+    assert_eq!(status, 422, "{refused}");
+    assert!(
+        refused.to_string().contains("needs no approval"),
+        "{refused}"
+    );
 }
 
 /// A tenant's own MCP server; its tool set grows when `extended` is set.

@@ -2319,10 +2319,11 @@ fn listed(items: &[String]) -> String {
     )
 }
 
-/// The gate must record exactly the content that would be published now.
-fn require_approved_content(
+/// The gate must record exactly the content it is used for now.
+pub(crate) fn require_approved_content(
     record: &store::approval::ApprovalRecord,
     content_hash: &str,
+    way_forward: &str,
 ) -> Result<(), ActionError> {
     let id = record.approval.id;
     match record.meta.get("content_hash").and_then(Value::as_str) {
@@ -2330,12 +2331,12 @@ fn require_approved_content(
         Some(_) => Err(ActionError::new(
             409,
             "approval_content_changed",
-            format!("approval {id} was requested for other content; {REQUEST_A_NEW_GATE}"),
+            format!("approval {id} was requested for other content; {way_forward}"),
         )),
         None => Err(ActionError::new(
             409,
             "approval_content_unproven",
-            format!("approval {id} records no content; {REQUEST_A_NEW_GATE}"),
+            format!("approval {id} records no content; {way_forward}"),
         )),
     }
 }
@@ -2374,15 +2375,76 @@ fn is_by_meeting(decision: &store::approval::ApprovalDecisionRecord) -> bool {
         == Some("meeting")
 }
 
+/// Whether persons decided the gate. Every rule here that needs a person asks this, and the
+/// store alone decides who counts as one.
+pub(crate) async fn decided_by_persons_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    approval_id: Uuid,
+) -> Result<bool, ActionError> {
+    store::approval::approved_by_persons_tx(&mut *tx, ctx.tenant, approval_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "read who decided the gate");
+            ActionError::internal()
+        })
+}
+
+/// A gate that only persons other than its requester may have decided.
+///
+/// Changing who approves a publication rests on this: the setting would otherwise be decided by
+/// the kind of approver it admits.
+pub(crate) async fn require_decided_by_other_persons_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    action: &str,
+    approval_id: Uuid,
+) -> Result<store::approval::ApprovalRecord, ActionError> {
+    let read_failed = |error: store::ApprovalStoreError| {
+        tracing::error!(%error, action, "read the gate and its decisions");
+        ActionError::internal()
+    };
+    let record = store::approval::get_approval_tx(&mut *tx, ctx.tenant, approval_id)
+        .await
+        .map_err(read_failed)?
+        .ok_or_else(|| ActionError::resource_not_found("approval"))?;
+    let decisions =
+        store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[approval_id])
+            .await
+            .map_err(read_failed)?;
+    let not_their_own = decisions.iter().any(|decision| {
+        decision.decision == "approve"
+            && (is_self_decision(&record, decision) || is_by_meeting(decision))
+    });
+    if not_their_own || !decided_by_persons_tx(&mut *tx, ctx, approval_id).await? {
+        return Err(ActionError::new(
+            403,
+            "person_decision_required",
+            format!(
+                "approval {approval_id} does not authorise {action}: a person other than the \
+                 requester must approve this change with approvals.decide; request a new gate"
+            ),
+        ));
+    }
+    Ok(record)
+}
+
 /// The gate's quorum, counted again at publication from the recorded decisions.
 ///
 /// Only a decision its approver took directly counts. A meeting's does not. A delegated one
 /// counts only when its document covers this gate and draft; a document has no way to state
 /// that today, so none counts.
+///
+/// People decide by default. The tenant's policy for this gate may admit one more kind of
+/// approver (D43, D50); the policy is the current one, so a kind it no longer names no longer
+/// counts. Persons alone or the admitted kind alone reach the quorum, not both together.
+///
+/// For a destructive tool only persons' decisions count.
 async fn require_counted_quorum_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     record: &store::approval::ApprovalRecord,
+    policy: &ApprovalPolicy,
 ) -> Result<(), ActionError> {
     let id = record.approval.id;
     let refuse = |code: &'static str, reason: &str| {
@@ -2430,6 +2492,21 @@ async fn require_counted_quorum_tx(
         return Err(refuse(
             "approval_quorum_missing",
             "an approving decision is missing",
+        ));
+    }
+    let admitted_kind = match policy.approver_kind {
+        ApproverKind::Human | ApproverKind::Auto => None,
+        kind => Some(kind.as_str()),
+    };
+    let by_admitted_kind = decisions
+        .iter()
+        .filter(|decision| Some(decision.decided_by_kind.as_str()) == admitted_kind)
+        .count();
+    if by_admitted_kind < required && !decided_by_persons_tx(&mut *tx, ctx, id).await? {
+        return Err(refuse(
+            "approver_kind_not_admitted",
+            "neither persons nor the one other kind of approver that the tenant's policy names \
+             reached the quorum alone",
         ));
     }
     Ok(())
@@ -2668,7 +2745,7 @@ async fn tool_authoring_publish(
         ));
     }
     // Before any decision is relied on or taken: the rule below decides this content or none.
-    require_approved_content(&record, &approved_content_hash)?;
+    require_approved_content(&record, &approved_content_hash, REQUEST_A_NEW_GATE)?;
 
     // The earned auto path: only a non-destructive draft inside the policy's terms, and the
     // decision row says `rule` because a policy has no principal.
@@ -2717,7 +2794,7 @@ async fn tool_authoring_publish(
 
     // The policy's own decision was taken above, in this transaction and for this content.
     if !decided_by_policy {
-        require_counted_quorum_tx(&mut *tx, &ctx, &record).await?;
+        require_counted_quorum_tx(&mut *tx, &ctx, &record, &policy).await?;
     }
 
     // ── the version ───────────────────────────────────────────────────────────────────
