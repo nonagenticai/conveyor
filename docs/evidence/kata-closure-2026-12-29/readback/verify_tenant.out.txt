@@ -1,0 +1,13 @@
+projects: archived=53
+tranches: authorised=1, closed=13
+tranche_numbers: 0:closed,1:closed,2:closed,3:closed,4:closed,5:closed,6:closed,7:closed,8:closed,9:closed,10:closed,11:closed,12:closed,13:authorised
+reviews: 13
+pending: [{"id" : "01a260b5-85f9-7cd8-863e-68fa3243f5b1", "gate" : "job_bindings.create", "target" : null, "desc" : "Activate job binding 01a260b5-85c1-73eb-aed2-56c71615f4f6 — internal_agent on release e38168d8983580af5aaf7f5f023a13a6a666c450c2827607abc656e1ee3a3a2c"}, {"id" : "01a2c288-4f22-768e-aac6-13e75c325067", "gate" : "tranches.review", "target" : "tranche/01a232e3-e79f-7c02-bc23-274e7e7e4c46/review", "desc" : "Tranche 13 (Tranche 13): every member project is complete; request the end-of-tranche review. A distinct approver decides; the driver never approves."}]
+decision kinds: human=343, rule=13
+approval status: pending=2, approved=356
+board: [{"key" : "kata-architecture-board", "status" : "active"}]
+prog baselines: [{"kind" : "boundary", "approved" : true}]
+delegation doc: {"id" : "01a2c278-a2b2-7579-a57b-c6030dd7150f", "category" : "decision", "published" : true, "publishable" : true, "project" : "01a232e3-e70e-78b4-b62f-38f5e1582966"}
+platform docs by category: acceptance-criteria=1, architecture-analysis=1, architecture-artifact=1, architecture-design=1, benefits-diagram=1, candidate-solutions=1, change-control=1, closure-review=1, compliance-review=1, decision=1, definition-of-done=1, definition-of-ready=1, delivery-contract=1, evidence=1, gap-analysis=1, inception-analysis=1, project-baseline=1, project-brief=1, project-context-diagram=1, project-registers=1, project-wbs=1, statement-of-architecture-work=1, user-stories=1
+tranche-review docs: 13
+published docs total: 238

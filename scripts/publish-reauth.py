@@ -2,11 +2,12 @@
 """Publish the approved re-authored outputs — the governed last step of #2156/#2414.
 
 `scripts/reauthor-outputs.py` composes each output body as a new version and opens its
-`documents.publish` gate; the designated approver decides every gate through the human-actor
-route (`scripts/decide-gates.py`); this driver performs the publish. It never decides and
-never composes: the engine itself refuses a publish whose gate is missing, stale or the
-requester's own (`approval_required` / `requester cannot decide` 409) — the driver only
-carries the recorded decision through, and every write is read back by the recorder.
+`documents.publish` gate; an AI agent decides each gate through the `conveyor-approver` account
+under a published delegation, recorded as `rule` (`scripts/decide-gates.py`); this driver performs
+the publish. It never decides and never composes: the engine itself refuses a publish whose gate
+is missing, stale or the requester's own (`approval_required` / `requester cannot decide` 409) —
+the driver only carries the recorded decision through, and every write is read back by the
+recorder.
 
 The driver's guards (#2414):
   * always re-reads the live version for `If-Match`; a 412 re-reads once and retries, and a
