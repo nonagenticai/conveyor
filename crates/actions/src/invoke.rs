@@ -3426,6 +3426,11 @@ async fn invoke_internal(
             if let Some(effect) = error.post_rollback.as_deref() {
                 match effect {
                     PostRollback::GateOutage(outage) => {
+                        debug_assert!(
+                            spec.name == crate::ladder::EVALUATE,
+                            "the input of {} was not kept for its gate outage",
+                            spec.name
+                        );
                         let kind = outage_input
                             .get("kind")
                             .and_then(Value::as_str)
@@ -3759,20 +3764,51 @@ fn upstream_retry_after_secs(headers: &reqwest::header::HeaderMap) -> Option<u16
 /// error that stopped it.
 type ExternalResponse = Result<(reqwest::StatusCode, bytes::Bytes, Option<u16>), reqwest::Error>;
 
+/// How long a metered call may go on after its action has timed out. Its request stays in memory
+/// until then, and nothing else ends a call to a service that never answers.
+const DRAIN_LIMIT: Duration = Duration::from_secs(10 * 60);
+
+/// Run a metered call in a task of its own, and wait for it at most `timeout`. The task goes on
+/// for at most `drain` after that. `Err(())` is the timeout, or a task that died without answering.
+async fn detached(
+    work: impl Future<Output = ExternalResponse> + Send + 'static,
+    timeout: Duration,
+    drain: Duration,
+) -> Result<ExternalResponse, ()> {
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    tokio::spawn(async move {
+        let limit = timeout.saturating_add(drain);
+        match tokio::time::timeout(limit, work).await {
+            Ok(out) => {
+                let _ = tx.send(out);
+            }
+            Err(_) => tracing::warn!(
+                limit_secs = limit.as_secs(),
+                "a metered call did not end after its action and is given up; its usage may not \
+                 be booked"
+            ),
+        }
+    });
+    match tokio::time::timeout(timeout, rx).await {
+        // The receiver is dropped and the task drains; the action still reports its timeout.
+        Err(_) | Ok(Err(_)) => Err(()),
+        Ok(Ok(out)) => Ok(out),
+    }
+}
+
 /// Send a METERED request (inference, imagegen, audio) and read its body in a task of its own.
 ///
 /// The provider has already prefilled the prompt when the request is in flight, and the router
 /// books a zero cost event for an attempt whose client leaves. Keeping the send and the body read
 /// in a detached task means an elapsed action timeout or a dropped caller future (a cancelled
-/// run) drains the response to its terminal byte, so the usage is booked; the caller still gets
-/// its timeout. `Err(())` is that timeout (or a task that died without answering).
+/// run) drains the response to its terminal byte, within [`DRAIN_LIMIT`], so the usage is booked;
+/// the caller still gets its timeout ([`detached`]).
 async fn send_metered(
     builder: reqwest::RequestBuilder,
     timeout: Duration,
 ) -> Result<ExternalResponse, ()> {
-    let (tx, rx) = tokio::sync::oneshot::channel();
-    tokio::spawn(async move {
-        let out = match builder.send().await {
+    let work = async move {
+        match builder.send().await {
             Ok(response) => {
                 let status = response.status();
                 let retry_after_secs = upstream_retry_after_secs(response.headers());
@@ -3784,14 +3820,9 @@ async fn send_metered(
                     .map(|body| (status, body, retry_after_secs))
             }
             Err(error) => Err(error),
-        };
-        let _ = tx.send(out);
-    });
-    match tokio::time::timeout(timeout, rx).await {
-        // The receiver is dropped and the task drains; the action still reports its timeout.
-        Err(_) | Ok(Err(_)) => Err(()),
-        Ok(Ok(out)) => Ok(out),
-    }
+        }
+    };
+    detached(work, timeout, DRAIN_LIMIT).await
 }
 
 /// Send a METERED request whose body is an SSE stream, and fold the stream into the response
@@ -3805,16 +3836,12 @@ async fn send_metered_stream(
     timeout: Duration,
     progress: Option<crate::progress::ProgressKey>,
 ) -> Result<ExternalResponse, ()> {
-    let (tx, rx) = tokio::sync::oneshot::channel();
-    tokio::spawn(async move {
-        let out = read_stream(builder, timeout, progress).await;
-        let _ = tx.send(out);
-    });
-    match tokio::time::timeout(timeout, rx).await {
-        // The receiver is dropped and the task drains; the action still reports its timeout.
-        Err(_) | Ok(Err(_)) => Err(()),
-        Ok(Ok(out)) => Ok(out),
-    }
+    detached(
+        read_stream(builder, timeout, progress),
+        timeout,
+        DRAIN_LIMIT,
+    )
+    .await
 }
 
 /// Read an SSE body to its terminator — plus one short grace read for a usage chunk a provider
@@ -6421,6 +6448,24 @@ mod tests {
         assert!(
             !tail.dropped.load(Ordering::SeqCst),
             "the body must not be dropped"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_metered_call_that_never_ends_is_given_up() {
+        let (held, released) = tokio::sync::oneshot::channel::<()>();
+        let work = async move {
+            let _held = held;
+            std::future::pending::<ExternalResponse>().await
+        };
+        let started = std::time::Instant::now();
+        let out = detached(work, Duration::from_millis(50), Duration::from_millis(300)).await;
+        assert!(out.is_err(), "the caller has its timeout");
+        let ended = tokio::time::timeout(Duration::from_secs(30), released).await;
+        assert!(matches!(ended, Ok(Err(_))), "the call is dropped");
+        assert!(
+            started.elapsed() >= Duration::from_millis(350),
+            "not before its limit"
         );
     }
 
