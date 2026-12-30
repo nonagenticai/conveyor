@@ -22,8 +22,9 @@
 #   repository tree unchanged.
 # @verify=NINEGATE.5 the fixture harness is named in scripts/ci/tests/ci_wiring.sh (checks-fast),
 #   scripts/ci/design-pack.sh carries no DATA list (conveyor#4578), and the harness declares every
-#   @verify id. No CI job runs the evaluator against the real T0 snapshot: that needs the design
-#   pack, which no pull-request job installs; it is run by hand on the pinned snapshot.
+#   @verify id. No CI job runs the evaluator against the real T0 snapshot: checks-fast, where
+#   this fixture runs, has no design pack (the pr-contract job installs one); it is run by hand on
+#   the pinned snapshot.
 # @verify=NINEGATE.6 G7 is PASS only when the merge SHA is contained in a live version with a complete
 #   green live run (walk_live.py proof): a newer merge, an incomplete run and an unreadable proof
 #   FAIL it with the reason, although every CI pin passes.
