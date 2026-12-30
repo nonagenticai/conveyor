@@ -607,6 +607,7 @@ async fn the_repository_gate_set_round_trips_and_absent_is_explicit() {
 /// @verify=DGATE.4 — the implementing project's principal cannot set the gate set or decide a
 /// gate-set change, its machine binding cannot decide it, and the change is recorded only after
 /// a separate non-implementer approver approves it.
+/// @verify=T6-WP4.4 — the implementer cannot set or decide its own gate set.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_implementing_project_cannot_set_or_decide_its_gate_set() {
     let pg = support::Pg::fresh().await;

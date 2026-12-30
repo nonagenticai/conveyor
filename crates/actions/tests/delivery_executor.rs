@@ -1011,6 +1011,7 @@ impl Harness {
 
 // ── the chain ───────────────────────────────────────────────────────────────────────────────
 
+/// @verify=T6-WP4.3 — the implementer cannot decide its own review gate in a delivery run.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_bound_delivery_run_drives_the_chain_through_the_human_gates() {
     let _serial = SERIAL.lock().await;
