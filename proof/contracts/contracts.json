@@ -43,7 +43,7 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-09-delivery-project-record.md",
-      "sha256": "5fdcdc092b4287f16c59c25f070551688fcb2436246edde76f32cf1243710ad9",
+      "sha256": "c2c4930af6504931fe97314bdccfcf174c8284586088f338fd9593584e99cf8a",
       "scenarios": 4
     },
     {
@@ -143,7 +143,7 @@
     },
     {
       "path": "docs/plans/architecture/services/AS-29-development-execution.md",
-      "sha256": "e81f32918a5564a40ac19bd7e89248d863b853706b36eebaecd4e9598631aeaa",
+      "sha256": "4431f50aa6d81c967ce664b28693b337d07eadc102ad7003de05566f6c8003a2",
       "scenarios": 4
     },
     {
