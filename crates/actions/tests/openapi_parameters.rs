@@ -33,6 +33,9 @@
 //!
 //! @verify=OAPAR.14
 //! Scenario: a redirect to another origin never carries a credential
+//!
+//! @verify=OAPAR.20
+//! Scenario: a published tool refuses a value its query cannot carry
 
 use std::sync::{Arc, Mutex};
 
@@ -417,6 +420,61 @@ async fn a_tool_without_parameters_is_stored_and_called_as_before() {
     let request = wire.one();
     assert_eq!(request.line, "GET /things?name=a+b%26c HTTP/1.1");
     assert_eq!(request.body, "");
+}
+
+#[tokio::test]
+async fn a_published_tool_refuses_a_value_its_query_cannot_carry() {
+    let fixture = Fixture::new().await;
+    let wire = Wire::start(None).await;
+    let text = json!({"type": "string"});
+    for method in ["get", "delete"] {
+        let operation = json!({method: {
+            "operationId": "call",
+            "requestBody": {"content": {"application/json": {"schema": {
+                "type": "object", "properties": {"name": text}, "additionalProperties": false
+            }}}},
+            "responses": {"200": {"description": "ok"}}
+        }});
+        let toolkit = format!("sent_by_{method}");
+        let tool = Tool::publish(
+            &fixture,
+            &toolkit,
+            document("/things", operation),
+            &wire.base,
+        )
+        .await;
+        // The input an earlier version could have published.
+        let changed = sqlx::query("UPDATE tool SET input_schema = $2 WHERE toolkit_id = $1")
+            .bind(tool.toolkit_id)
+            .bind(json!({
+                "type": "object",
+                "properties": {
+                    "name": text,
+                    "tags": {"type": "array", "items": text},
+                    "filter": {"type": "object"}
+                },
+                "additionalProperties": false
+            }))
+            .execute(&fixture.pg.super_pool)
+            .await
+            .expect("store the input schema");
+        assert_eq!(changed.rows_affected(), 1);
+
+        for (name, value) in [("tags", json!(["a"])), ("filter", json!({"a": 1}))] {
+            let mut input = json!({"name": "n"});
+            input[name] = value;
+            let (status, answer) = tool.call(input).await;
+            assert_eq!(status, 422, "{method} {name}: {answer}");
+            assert_eq!(answer["errors"][0]["field"], name, "{answer}");
+            assert_eq!(answer["errors"][0]["code"], "invalid_type", "{answer}");
+        }
+        assert_eq!(wire.take().len(), 0, "{method}: nothing is sent");
+
+        let (status, answer) = tool.call(json!({"name": "n"})).await;
+        assert_eq!(status, 200, "{method}: {answer}");
+        let line = format!("{} /things?name=n HTTP/1.1", method.to_uppercase());
+        assert_eq!(wire.one().line, line);
+    }
 }
 
 /// `GET {path}` with a required path parameter `id` and the optional query parameters `q` and

@@ -119,6 +119,12 @@ impl Placement {
         }
         check_template(path, &parameters)?;
         if parameters.is_empty() {
+            // Without a placement these two methods send the whole body as a query.
+            if matches!(method, "get" | "delete")
+                && let Some(fault) = body.and_then(query_fault)
+            {
+                return Err(("openapi_request_body_unsupported", fault));
+            }
             return Ok(None);
         }
 
@@ -254,6 +260,25 @@ impl Placement {
     }
 }
 
+/// What of a JSON body a query cannot carry, if anything: each property is one plain scalar, and
+/// the body lists them itself.
+fn query_fault(body: &Value) -> Option<String> {
+    if ["anyOf", "oneOf", "allOf"]
+        .iter()
+        .any(|keyword| body.get(keyword).is_some())
+    {
+        return Some("a request body composed of other schemas on this method".to_owned());
+    }
+    let properties = body.get("properties").and_then(Value::as_object)?;
+    let (name, _) = properties.iter().find(|(_, schema)| {
+        let mut kinds = BTreeSet::new();
+        !kinds_of(schema, &mut kinds) || kinds != BTreeSet::from(["scalar"])
+    })?;
+    Some(format!(
+        "the request body property {name:?} on this method: only a plain scalar is supported"
+    ))
+}
+
 fn too_long() -> ActionError {
     invalid(
         "input",
@@ -338,8 +363,10 @@ fn carried(declared: &Value) -> Result<Option<(Parameter, Value)>, Refusal> {
     let Some(schema) = declared.get("schema") else {
         return refuse("it declares no schema");
     };
+    let mut schema = schema.clone();
+    spell_null(&mut schema);
     let mut kinds = BTreeSet::new();
-    let known = kinds_of(schema, &mut kinds);
+    let known = kinds_of(&schema, &mut kinds);
     let nullable = kinds.remove("null");
     let list = kinds.contains("list");
     if !known || kinds.len() != 1 || (list && location == Location::Path) {
@@ -350,7 +377,6 @@ fn carried(declared: &Value) -> Result<Option<(Parameter, Value)>, Refusal> {
         return refuse("it is required and may be null, which has no written form");
     }
 
-    let mut schema = schema.clone();
     if let (Some(schema), Some(description)) = (schema.as_object_mut(), text("description")) {
         schema
             .entry("description")
@@ -363,6 +389,33 @@ fn carried(declared: &Value) -> Result<Option<(Parameter, Value)>, Refusal> {
         explode: flag("explode").unwrap_or(explode),
     };
     Ok(Some((parameter, schema)))
+}
+
+/// Writes OpenAPI 3.0's `nullable: true` as the `null` type of 3.1, which the input validator
+/// reads. As in 3.0 it counts only beside a `type`.
+fn spell_null(schema: &mut Value) {
+    let Some(schema) = schema.as_object_mut() else {
+        return;
+    };
+    if schema.contains_key("type") && schema.get("nullable") == Some(&Value::Bool(true)) {
+        schema.remove("nullable");
+        let mut types = match schema.remove("type") {
+            Some(Value::Array(types)) => types,
+            single => single.into_iter().collect(),
+        };
+        if !types.iter().any(|kind| kind == "null") {
+            types.push(json!("null"));
+        }
+        schema.insert("type".to_owned(), Value::Array(types));
+    }
+    for keyword in ["anyOf", "oneOf"] {
+        if let Some(branches) = schema.get_mut(keyword).and_then(Value::as_array_mut) {
+            branches.iter_mut().for_each(spell_null);
+        }
+    }
+    if let Some(items) = schema.get_mut("items") {
+        spell_null(items);
+    }
 }
 
 /// Collects what a schema admits: `null`, `scalar` or `list`. False when it admits anything else
@@ -488,26 +541,25 @@ fn dot_segment(path: &str) -> bool {
 }
 
 /// Whether a value holds a dot segment, in plain text or under any number of percent-encodings.
+///
+/// The value is decoded until nothing is left to decode. A decoded byte can complete another
+/// encoding, so the end is read again after each one. Every decoding takes two bytes away, so
+/// the work is bounded by the length of the value. A `.`, `/`, `\` or `;` is never part of an
+/// encoding, so a segment that appears on the way is still there at the end.
 fn hides_dot_segment(value: &str) -> bool {
-    let value = value.to_ascii_lowercase();
-    let mut decoded = String::with_capacity(value.len());
-    let mut rest = value.as_str();
-    while let Some((before, after)) = rest.split_once('%') {
-        decoded.push_str(before);
-        // `%25` is a percent sign, so any number of `25` after one is one more encoding.
-        let mut code = after;
-        while let Some(inner) = code.strip_prefix("25") {
-            code = inner;
+    let digit = |byte: u8| char::from(byte).to_digit(16);
+    let mut decoded: Vec<u8> = Vec::with_capacity(value.len());
+    for byte in value.bytes() {
+        decoded.push(byte);
+        while let [.., b'%', high, low] = decoded[..]
+            && let (Some(high), Some(low)) = (digit(high), digit(low))
+            && let Ok(plain) = u8::try_from(high * 16 + low)
+        {
+            decoded.truncate(decoded.len() - 3);
+            decoded.push(plain);
         }
-        let known = [("2e", '.'), ("2f", '/'), ("5c", '\\'), ("3b", ';')]
-            .into_iter()
-            .find_map(|(hex, plain)| Some((plain, code.strip_prefix(hex)?)));
-        let (plain, following) = known.unwrap_or(('%', code));
-        decoded.push(plain);
-        rest = following;
     }
-    decoded.push_str(rest);
-    dot_segment(&decoded)
+    dot_segment(&String::from_utf8_lossy(&decoded))
 }
 
 /// Whether the URL of a call stays below the path of the registered URL.
@@ -757,6 +809,102 @@ mod tests {
             "a.b", "...", "..a", "1.2.3", "a/b", "%", "%2", "%zz", "a..b", "",
         ] {
             assert!(!hides_dot_segment(value), "{value}");
+        }
+    }
+
+    /// @verify=OAPAR.22
+    #[test]
+    fn a_dot_segment_is_found_when_one_encoding_completes_another() {
+        for value in [
+            "%%32e",
+            "%2%65",
+            "x/%%32%65%%32%65/y",
+            "%%35c.",
+            "a%%32f..",
+            "%25%32%65",
+        ] {
+            assert!(hides_dot_segment(value), "{value}");
+        }
+        for value in ["%%32", "%2%6", "%%33e", "a%%32eb", "%41.", "%c3%a9"] {
+            assert!(!hides_dot_segment(value), "{value}");
+        }
+        assert!(import("/items/%%32e/x", json!([])).is_err());
+    }
+
+    /// @verify=OAPAR.23
+    #[test]
+    fn a_nullable_parameter_is_read_like_a_null_type() {
+        let declare = |place: &str, required: bool, schema: &Value| {
+            let path = if place == "path" {
+                "/items/{q}"
+            } else {
+                "/items"
+            };
+            import(
+                path,
+                json!([{"name": "q", "in": place, "required": required, "schema": schema}]),
+            )
+        };
+        let nullable = json!({"type": "string", "nullable": true});
+        for (place, required, schema) in [
+            ("query", true, nullable.clone()),
+            ("path", true, nullable.clone()),
+            (
+                "query",
+                true,
+                json!({"anyOf": [nullable, {"type": "integer"}]}),
+            ),
+            ("query", false, json!({"type": "array", "items": nullable})),
+        ] {
+            let refused = declare(place, required, &schema);
+            assert!(
+                matches!(&refused, Err((PARAMETER, _))),
+                "{place} {schema}: {refused:?}"
+            );
+        }
+        // An optional one imports, and its input may be null.
+        let not_nullable = json!({"type": "string", "nullable": false});
+        for (schema, stored) in [
+            (&nullable, &json!({"type": ["string", "null"]})),
+            (&not_nullable, &not_nullable),
+        ] {
+            let (_, input) = declare("query", false, schema)
+                .expect("imports")
+                .expect("has a placement");
+            assert_eq!(&input["properties"]["q"], stored);
+        }
+    }
+
+    /// @verify=OAPAR.19
+    #[test]
+    fn a_body_sent_as_a_query_holds_only_plain_scalars() {
+        let body = |properties: Value| json!({"type": "object", "properties": properties, "additionalProperties": false});
+        let text = json!({"type": "string"});
+        let import = |method: &str, body: &Value| {
+            Placement::import(None, &json!({}), method, "/items", Some(body))
+        };
+        let mut composed = body(json!({}));
+        composed["anyOf"] = json!([body(json!({"tags": {"type": "array", "items": text}}))]);
+        for refused in [
+            body(json!({"name": text, "tags": {"type": "array", "items": text}})),
+            body(json!({"filter": {"type": "object"}})),
+            body(json!({"any": {}})),
+            body(json!({"name": {"type": ["string", "null"]}})),
+            composed,
+        ] {
+            for method in ["get", "delete"] {
+                let answer = import(method, &refused);
+                assert!(
+                    matches!(&answer, Err(("openapi_request_body_unsupported", _))),
+                    "{method} {refused}: {answer:?}"
+                );
+            }
+            // Another method sends the body as JSON.
+            assert!(matches!(import("post", &refused), Ok(None)), "{refused}");
+        }
+        let plain = body(json!({"name": text, "n": {"type": "integer"}}));
+        for method in ["get", "delete"] {
+            assert!(matches!(import(method, &plain), Ok(None)), "{method}");
         }
     }
 

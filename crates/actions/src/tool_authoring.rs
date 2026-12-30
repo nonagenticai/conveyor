@@ -759,6 +759,17 @@ fn parse_operation(
     expansion: &mut Expansion,
 ) -> Result<DraftOperation, ActionError> {
     let operation = crate::ingest::resolve(operation, document, 0, expansion).map_err(too_large)?;
+    let at = format!("{method} {path}");
+    require_resolved(&at, &operation)?;
+    // A response that is not read would publish the tool without its output schema.
+    for response in operation
+        .get("responses")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flat_map(serde_json::Map::values)
+    {
+        require_resolved(&at, response)?;
+    }
     let operation_id = operation.get("operationId").and_then(Value::as_str);
     let key = operation_key(operation_id, method, path);
     let unmet = match operation.get("security") {
@@ -1046,6 +1057,18 @@ fn remaining_ref(value: &Value) -> Option<&str> {
     }
 }
 
+/// Refuses a value that is still a reference after `resolve`: its members were never read, so
+/// importing around it would drop them without a word.
+fn require_resolved(at: &str, value: &Value) -> Result<(), ActionError> {
+    match value.get("$ref").and_then(Value::as_str) {
+        None => Ok(()),
+        Some(reference) => Err(unsupported(
+            "openapi_unresolved_ref",
+            format!("{at}: the $ref {reference:?} is nested too deeply to resolve"),
+        )),
+    }
+}
+
 /// Parse an OpenAPI 3.x document into draft operations.
 fn parse_openapi(document: &Value) -> Result<Vec<DraftOperation>, ActionError> {
     parse_within(document, &mut Expansion::new())
@@ -1093,6 +1116,7 @@ fn parse_within(
         // target, so checking the resolved tree could never see the defects this refuses.
         refs.path_item(path, raw_item, expansion)?;
         let item = crate::ingest::resolve(raw_item, document, 0, expansion).map_err(too_large)?;
+        require_resolved(path, &item)?;
         if let Some(method) = ["head", "options", "trace", "query", "additionalOperations"]
             .into_iter()
             .find(|method| item.get(method).is_some_and(Value::is_object))
@@ -3638,8 +3662,8 @@ pub(crate) async fn invoke_destination(
                 }
             } else {
                 match method {
-                    "GET" => client.get(url).query(&query_pairs(&call.arguments)),
-                    "DELETE" => client.delete(url).query(&query_pairs(&call.arguments)),
+                    "GET" => client.get(url).query(&query_pairs(&call.arguments)?),
+                    "DELETE" => client.delete(url).query(&query_pairs(&call.arguments)?),
                     "PUT" => client.put(url).json(&call.arguments),
                     "PATCH" => client.patch(url).json(&call.arguments),
                     _ => client.post(url).json(&call.arguments),
@@ -3743,21 +3767,27 @@ fn destination_client() -> Result<reqwest::Client, ActionError> {
         })
 }
 
-fn query_pairs(arguments: &Value) -> Vec<(String, String)> {
-    arguments
-        .as_object()
-        .map(|object| {
-            object
-                .iter()
-                .filter_map(|(key, value)| match value {
-                    Value::String(text) => Some((key.clone(), text.clone())),
-                    Value::Number(number) => Some((key.clone(), number.to_string())),
-                    Value::Bool(flag) => Some((key.clone(), flag.to_string())),
-                    _ => None,
-                })
-                .collect()
-        })
-        .unwrap_or_default()
+/// The input of a call without a placement as a query. A null is left out. A list or an object
+/// has no written form here, and an earlier version could publish a tool that takes one.
+fn query_pairs(arguments: &Value) -> Result<Vec<(String, String)>, ActionError> {
+    let mut pairs = Vec::new();
+    for (key, value) in arguments.as_object().into_iter().flatten() {
+        let text = match value {
+            Value::Null => continue,
+            Value::String(text) => text.clone(),
+            Value::Number(number) => number.to_string(),
+            Value::Bool(flag) => flag.to_string(),
+            Value::Array(_) | Value::Object(_) => {
+                return Err(invalid(
+                    key,
+                    "invalid_type",
+                    "this tool sends its input as a query, which carries no list or object",
+                ));
+            }
+        };
+        pairs.push((key.clone(), text));
+    }
+    Ok(pairs)
 }
 
 #[cfg(test)]
@@ -3921,6 +3951,49 @@ mod tests {
     fn refusal(document: &Value) -> String {
         let error = parse_openapi(document).expect_err("the document is refused");
         error.errors[0].code.clone()
+    }
+
+    /// @verify=OAPAR.21
+    #[test]
+    fn a_path_item_or_operation_behind_too_many_references_is_refused() {
+        const LINKS: usize = 100;
+        let ok = json!({"200": {"description": "ok"}});
+        let operation = json!({"operationId": "x", "x-effect": "destructive", "responses": ok});
+        // `links` references that end in `target`.
+        let chain = |links: usize, target: &Value| {
+            let mut chain = serde_json::Map::new();
+            for link in 0..links {
+                let next = json!({"$ref": format!("#/components/x-chain/L{}", link + 1)});
+                chain.insert(format!("L{link}"), next);
+            }
+            chain.insert(format!("L{links}"), target.clone());
+            json!({"x-chain": chain})
+        };
+        let first = json!({"$ref": "#/components/x-chain/L0"});
+        for (item, target) in [
+            (first.clone(), json!({"post": operation})),
+            (json!({"post": first}), operation.clone()),
+            (
+                json!({"post": {"operationId": "x", "responses": {"200": first}}}),
+                json!({"description": "ok"}),
+            ),
+        ] {
+            let document = |links: usize| {
+                json!({
+                    "openapi": "3.1.0",
+                    // The import stays possible without `/x`.
+                    "paths": {"/good": {"get": {"operationId": "good", "responses": ok}}, "/x": item},
+                    "components": chain(links, &target)
+                })
+            };
+            assert_eq!(
+                refusal(&document(LINKS)),
+                "openapi_unresolved_ref",
+                "{item}"
+            );
+            let operations = parse_openapi(&document(3)).expect("a short chain imports");
+            assert_eq!(operations.len(), 2, "{item}");
+        }
     }
 
     #[test]
