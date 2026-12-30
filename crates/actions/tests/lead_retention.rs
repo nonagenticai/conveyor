@@ -327,8 +327,8 @@ async fn a_held_enquiry_is_announced_at_most_once_a_day() {
     assert_eq!(notify(&pg, &seeded).await, 0, "nothing waits");
 
     hold(&pg, &seeded).await;
-    // The seed gives this tenant two admins: Alice and the reviewer.
-    assert_eq!(notify(&pg, &seeded).await, 2, "the first one is announced");
+    // The seed gives this tenant three admins: Alice and two reviewers.
+    assert_eq!(notify(&pg, &seeded).await, 3, "the first one is announced");
     assert_eq!(
         notify(&pg, &other).await,
         0,
@@ -340,7 +340,7 @@ async fn a_held_enquiry_is_announced_at_most_once_a_day() {
     age_notices(&pg, 23).await;
     assert_eq!(notify(&pg, &seeded).await, 0, "a day is 24 hours");
     age_notices(&pg, 25).await;
-    assert_eq!(notify(&pg, &seeded).await, 2, "the second one, a day later");
+    assert_eq!(notify(&pg, &seeded).await, 3, "the second one, a day later");
     age_notices(&pg, 25).await;
     assert_eq!(notify(&pg, &seeded).await, 0, "nothing new was held since");
 }
