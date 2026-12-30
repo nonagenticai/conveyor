@@ -230,6 +230,8 @@ mod sse_board;
 mod sse_control;
 #[path = "surface_inventory.rs"]
 mod surface_inventory;
+#[path = "surface_sources.rs"]
+mod surface_sources;
 #[path = "tenant_readiness.rs"]
 mod tenant_readiness;
 #[path = "tenant_rollup.rs"]
