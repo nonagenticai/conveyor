@@ -15,20 +15,19 @@ plateau: hld
 # BLOG-PROGRAMME — the conveyor-native blog programme — WBS, scope baseline, registers and change control
 
 This document satisfies the `project-wbs`, `project-baseline` and `project-registers` outputs of
-the A3 plan. It records the live WBS read back from the record on 2026-12-28 and asserts no
-approved baseline.
+the A3 plan. It records the live WBS and baselines as read on 2026-12-30.
 
 ## 1. Status and authority
 
-- Live project: `development_projects` `01a24d28-ff17-713e-9270-5e00b83ee86a`, status `draft`, version 6,
+- Live project: `development_projects` `01a24d28-ff17-713e-9270-5e00b83ee86a`, status `active`, version 7,
   tranche 0, ADM phase g, `measured_status` proposed.
 - Plan: `docs/plans/blog/00-INDEX.md` (`plan_status` active); re-baseline:
   `docs/plans/architecture/a3-remediation-plan.json`.
-- `pm.get` returns `baselines: []` and `gates: []`.
+- `pm.get` returns 3 baselines and 15 gates.
 
 ## 2. WBS
 
-### 2.1 Live WBS (11 nodes: 9 phase, 2 milestone, all open)
+### 2.1 Live WBS (18 nodes: 11 phase, 2 milestone, 4 work package, 1 deliverable, all open)
 
 | Node | Kind | Title |
 |---|---|---|
@@ -43,10 +42,17 @@ approved baseline.
 | `01a24d29-0128-77fc-b07f-8c2b170a1e64` | phase | Phase h |
 | `01a27f48-3792-70b7-8c98-6ec35955ff0b` | milestone | Wave B — Content & web publishing |
 | `01a27f48-7cf9-7cf5-8532-f964b35ee831` | milestone | Wave D — Pull demand generation |
+| `01a2c1aa-11fc-7728-8823-9345f5cb9ff4` | phase | BLOG-PROGRAMME — Architecture and contract (ADM g, hld) |
+| `01a2c1aa-1b5e-785f-9307-d649cce19961` | phase | BLOG-PROGRAMME — Delivery and closure |
+| `01a2c1aa-5038-7adf-ab9a-1258d6376542` | work package | BLOG-PROGRAMME — architecture contract and scope baseline |
+| `01a2c1aa-3a3e-7f2e-8016-1328f67b2448` | work package | BLOG-PROGRAMME — Video/render deferred (CON-01) |
+| `01a2c1aa-66ea-7af2-9ce5-99f09b4ff966` | work package | BLOG-PROGRAMME — Every model call ledgered and budgeted (RQ-08) |
+| `01a2c1aa-7c39-7a8c-b136-03421e345ca4` | work package | BLOG-PROGRAMME — Campaign is a regular MSP programme with SAFe projects (RQ-13) |
+| `01a2c1aa-24a6-7f44-bd3a-6405fa566899` | deliverable | BLOG-PROGRAMME — Blog programme: declared outputs and accepted evidence |
 
 Every node's `status` is `open`.
 
-### 2.2 A3 re-baseline WBS skeleton
+### 2.2 A3 re-baseline WBS skeleton (ids of the plan nodes)
 
 - Phases 8556dd3c-7b5c-5bf1-9112-320eb2d5b799 (Architecture and contract) and 24afc130-b5d9-5473-adec-eb147cfe3cb1 (Delivery and closure).
 - Work packages: `14dd8deb-0164-57fe-9386-81ba4cd792a3` (output `BLOG-PROGRAMME:architecture-design`, anchor #3879),
@@ -57,18 +63,23 @@ Every node's `status` is `open`.
 
 ## 3. Baseline
 
-No baseline is approved on the live record: `baselines.list` returns 0 rows. The scope baseline
-draft: capability C-10 Marketing, requirements CON-01, RQ-08, RQ-13, 18 declared outputs,
-tranche 0. WBS, scope, schedule and cost baselines are all **not recorded**.
+Three baselines are approved and frozen on the live record, all taken on 2026-12-29:
+
+- scope `01a2c1c8-29cf-7ae9-bd51-c8b932db8736`
+- schedule `01a2c1c8-613f-757c-9269-d9665dfe1af7`
+- cost `01a2c1c8-98a7-7b89-9dd6-a58018062463`
+
+The A3 plan's scope for the project: capability C-10 Marketing, requirements CON-01, RQ-08, RQ-13, 18
+declared outputs, tranche 0.
 
 ## 4. Registers
 
 | ID | Risk | Owner | Mitigation |
 |---|---|---|---|
-| R-BLOG-PROGRAMME-1 | P2 output commit provenance OPEN (53 outputs, 0 commit recorded) | programme-manager | tracked by #2918; never claimed discharged |
-| R-BLOG-PROGRAMME-2 | WSJF value inputs are zero on 11 WBS nodes (`BLOG-PROGRAMME-wsjf` FAIL) | programme-manager | type the four WSJF inputs through the governed action |
-| R-BLOG-PROGRAMME-3 | No approved scope baseline, contract or Phase-G review | programme-architect | approve the contract and baseline via #3879 |
-| R-BLOG-PROGRAMME-4 | Scenario receipt recorded at design-pack snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8` | programme-manager | refresh `scripts/ci/scenario_runs.py --project BLOG-PROGRAMME` at the merge SHA |
+| R-BLOG-PROGRAMME-1 | P2 output commit provenance OPEN (53 outputs, 0 commit recorded) | programme-manager | GitHub issue #2918 is closed, so the gap needs an open owner |
+| R-BLOG-PROGRAMME-2 | The snapshot of 2026-12-27 is older than the baselines, contract, review and WSJF inputs, so their checks FAIL | programme-manager | refresh the snapshot |
+| R-BLOG-PROGRAMME-3 | CON-01, RQ-08, RQ-13 and the deliverable have no scenario (`BLOG-PROGRAMME-scope-coverage` FAIL) | programme-architect | add scenarios for the open gaps in the manifest |
+| R-BLOG-PROGRAMME-4 | Scenario receipt is older than the manifest and the harness (BCPC.2 exits 1) | programme-manager | re-record with `scripts/ci/scenario_runs.py --project BLOG-PROGRAMME` and the final snapshot |
 
 | ID | Assumption | If false |
 |---|---|---|

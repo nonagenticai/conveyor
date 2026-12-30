@@ -16,8 +16,10 @@ plateau: psa
 
 ## Contract state
 
-The live record holds 0 architecture contracts for CONTENT; this design is the draft version 1 of the
-statement of architecture work (`docs/plans/CONTENT/statement-of-architecture-work.md`), unapproved.
+Read on 2026-12-30, the live record holds two contracts for CONTENT: the draft, unapproved
+`statement_of_architecture_work` `01a2b65b-43b6-71bf-8f16-218c7c3abf33`, and the delivery contract
+`01a2c217-0120-7c92-8c8e-53ac0431f225`, live and approved on 2026-12-29. The repository text of the
+statement is `docs/plans/CONTENT/statement-of-architecture-work.md`, draft version 1.
 The A3 plan's compliance gate names `compliance_review` at phase g, status `pending-baseline (A4)`.
 
 ## Target design
@@ -48,5 +50,6 @@ The A3 plan's compliance gate names `compliance_review` at phase g, status `pend
 
 ## Decisions
 
-AD1/AD2/AD10/AD12 (contract, evidence, benchmarks), AD8, the channel boundaries and the deferred
-video ruling (D11/D19) are recorded in `docs/plans/content-production.md` § Decisions.
+The decisions are D1–D21 in `docs/plans/content-production.md`: D1, D2 and D17 on the content
+contract, D8, D12 and D13 on benchmarks and evidence, D15, D16 and D18 on ownership and channels, and
+D19 on the open video question.

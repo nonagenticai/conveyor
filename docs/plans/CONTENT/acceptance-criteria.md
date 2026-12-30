@@ -99,13 +99,14 @@ Feature: a tenant brief becomes a reviewed, evidence-backed, channel-neutral con
     Then it exits 0 and prints `ok: CONTENT.13`
 ```
 
-## Gate checks (29, from the manifest)
+## Checks (29, from the manifest; 27 are gate checks)
 
-`CONTENT-project`, `CONTENT-plan`, `CONTENT.1`–`CONTENT.13` (CONTENT.1–3 on the CI-evidence-pin path; CONTENT.4–13
-bound to the offline harnesses), `PIN.1`, `PIN.2`, `CONTENT-baseline` (P0, approved baseline
+`CONTENT-project`, `CONTENT-plan`, `CONTENT.1`–`CONTENT.13` (CONTENT.1–11 and CONTENT.13 require the CI
+evidence pin; CONTENT.4–11 and CONTENT.13 also run the offline harnesses; CONTENT.12 runs
+`check-content-plan.py --continuity`), `PIN.1` and `PIN.2` (not gate checks), `CONTENT-baseline` (P0, approved baseline
 required), `CONTENT-contract`, `CONTENT-review`, `CONTENT-waivers`, `CONTENT-pi-cadence`, `CONTENT-wsjf`,
 `CONTENT-demo-credits`, `CONTENT-product`, `CONTENT-artefact-standard` (P1), `CONTENT-rework`,
-`CONTENT-scope-coverage` (P0).
+`CONTENT-scope-coverage` (P0), `CONTENT-benefit-measurement` (P1).
 
 ## Scope map
 
@@ -122,5 +123,5 @@ scenario tests the whole subject of a scope item. `CONTENT-scope-coverage` stays
 - The 18 declared outputs: no scenario reads their content.
 
 The manifest's `OPEN GAP` list names every item, the live WBS nodes included, and BCMC.1 refuses a
-scope row for any of them. The A3 plan scenario inventory names exactly these thirteen ids; no prior id
-was dropped.
+scope row for any of them. The A3 plan's `scenario_inventory` and the project's `scenario_ids` name
+exactly these thirteen ids.

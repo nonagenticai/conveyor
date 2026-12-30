@@ -15,9 +15,9 @@ plateau: hld
 # BLOG-PROGRAMME — the conveyor-native blog programme — Artefact register
 
 The typed catalogue of the BLOG-PROGRAMME project set. The live record is `development_projects`
-`01a24d28-ff17-713e-9270-5e00b83ee86a`, status `draft`, version 6, tranche 0, ADM phase
-g. Its 18 declared outputs (`docs/plans/architecture/a3-remediation-plan.json`,
-project key `BLOG-PROGRAMME`) are catalogued below in the plan's order. Every row is draft version 1 in this
+`01a24d28-ff17-713e-9270-5e00b83ee86a`, status `active`, version 7, tranche 0, ADM phase
+g (read 2026-12-30). Its 18 declared outputs (`docs/plans/architecture/a3-remediation-plan.json`,
+project key `BLOG-PROGRAMME`) are catalogued below. Every row is draft version 1 in this
 pack unless a live artefact is named.
 
 ## Declared outputs
@@ -43,12 +43,14 @@ pack unless a live artefact is named.
 | evidence | `docs/plans/BLOG-PROGRAMME/evidence.md` | BLOG-PROGRAMME-A16 |
 | closure-review | `docs/plans/BLOG-PROGRAMME/closure-review.md` | BLOG-PROGRAMME-A17 |
 
-## Live typed architecture artefacts (read 2026-12-28)
+## Live typed architecture artefacts (read 2026-12-30)
 
-`architecture.artifacts_list` returns 29 diagram artefact rows for the project: 14 approved and
-15 superseded, across phases a (1), b (17), c (9) and e (2). The current approved set includes the
-Solution concept (`01a24d2e-44de-7cfb-b3c4-eeb2e1195335`, phase a, plateau psa), Article production
-(`01a24dc1-4e58-7933-8388-c27c83c48785`, phase b, plateau hld), Editorial review, Programme
+`architecture.artifacts_list` returns 34 rows for the project: 19 approved and 15 superseded, across
+phases a (4), b (17), c (10), d (1) and e (2). Five approved rows are not diagrams: the stakeholder
+map (matrix) and the requirements, driver/goal/objective, data entity and technology standards
+catalogs. The 14 approved diagrams are the Solution concept (`01a24d2e-44de-7cfb-b3c4-eeb2e1195335`, phase a, plateau psa), Article production
+(`01a24dc1-4e58-7933-8388-c27c83c48785`, phase b, plateau hld), Business capability map, Business use
+case, Editorial review, Programme
 cadence, Publish and verify, Research and review fan-out, Application communication, Application
 use case, Logical data, Process/application realization, Benefits and Project context diagrams.
 
@@ -61,5 +63,5 @@ binds 8 models (`models/a_psa.archimate.json`, `b_hld.archimate.json`, `b_hld.um
 ## Coverage
 
 All 18 declared outputs map to a document in this folder. The companion package covers the
-model-backed architecture register; no approved scope baseline, contract approval or compliance
-review is asserted here — those are the open work-package anchors #3879–#3882.
+model-backed architecture register. This register asserts no work-package acceptance: the four work
+packages (anchors #3879–#3882) are open in the A3 plan and on the live record.

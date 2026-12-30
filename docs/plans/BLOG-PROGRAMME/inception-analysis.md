@@ -14,8 +14,8 @@ plateau: hld
 
 # BLOG-PROGRAMME — the conveyor-native blog programme — Inception analysis
 
-Baseline: `main@1512f64e3dd077421d29ab55d09da4e0a2f5b647`, measured 2026-12-28. Live record
-snapshot: `docs/design/data/manifest.json` git_sha `0233ef455da561b144e34d4ec137709d4d5d0cf8`.
+Baseline: `main@1512f64e3dd077421d29ab55d09da4e0a2f5b647`, measured 2026-12-28; the acceptance and
+live-record rows were measured again on 2026-12-30. Live record snapshot: `docs/design/data/manifest.json` git_sha `0233ef455da561b144e34d4ec137709d4d5d0cf8`.
 
 ## Current state (measured)
 
@@ -27,11 +27,12 @@ snapshot: `docs/design/data/manifest.json` git_sha `0233ef455da561b144e34d4ec137
 | Typed evidence tables | DONE | `migrations/0167_blog_evidence.sql`: `blog_claim`, `blog_artefact`, `blog_open_question`, `blog_article_evidence`, `blog_review` |
 | Named workflows | DONE | `seed/processes/workflows/catalogue.yaml`: `blog.research`, `blog.divergent_authoring`, `blog.review` |
 | Production seam tests | DONE (pinned) | `crates/actions/tests/blog_seam.rs`, `blog_seam_variable.rs`, `blog_verify_retrieval.rs`; six named tests sha256-pinned in `docs/evidence/rework/BLOG-PROGRAMME/test-pins.json` |
-| Acceptance manifest | DONE (this delivery) | `acceptance/programme/BLOG-PROGRAMME.toml`: 13 checks, 7 scenarios, no scope row (open gaps listed) |
-| Scenario-run receipt | DONE (this delivery) | `docs/evidence/rework/BLOG-PROGRAMME/scenario-runs.json` |
+| Acceptance manifest | DONE (this delivery) | `acceptance/programme/BLOG-PROGRAMME.toml`: 15 checks, 7 scenarios, no scope row (open gaps listed) |
+| Scenario-run receipt | OUTDATED | `docs/evidence/rework/BLOG-PROGRAMME/scenario-runs.json`: 7 of 7 passed, recorded before the last change of the manifest and the proof harness; to be re-recorded with the final snapshot |
 | Closure package | DONE (this delivery) | `docs/plans/BLOG-PROGRAMME/` (16 documents covering the 18 declared outputs) |
-| Output commit provenance (P2) | OPEN | `docs/evidence/rework/BLOG-PROGRAMME/p2-provenance-gap.json`: 53 outputs, gate_recorded 53, commit_recorded 0, owner_recorded 53, placeholder 0, thin 0; owned by #2918 |
-| Live baseline, contract, review | ABSENT | 0 baselines, 1 draft unapproved `statement_of_intent` contract, 0 compliance reviews |
+| Output commit provenance (P2) | OPEN | `docs/evidence/rework/BLOG-PROGRAMME/p2-provenance-gap.json`: 53 outputs, gate_recorded 53, commit_recorded 0, owner_recorded 53, placeholder 0, thin 0; it names #2918 as owner, and that GitHub issue is closed |
+| Live baseline, contract, review | RECORDED 2026-12-29 | scope, schedule and cost baselines approved; delivery contract live; one Phase-G review, level `compliant`; the `statement_of_intent` contract is still a draft |
+| Work packages | OPEN | 4 work packages and the deliverable open in the A3 plan and on the live record |
 
 ## Reuse sources
 
@@ -46,9 +47,9 @@ snapshot: `docs/design/data/manifest.json` git_sha `0233ef455da561b144e34d4ec137
 
 ## Risks
 
-- The P2 output commit provenance gap (53 outputs, 0 commit recorded) stays OPEN until #2918
-  lands; the manifest and closure package record it as OPEN, never discharged.
-- The live project row has no approved scope baseline, no approved contract and no Phase-G
-  compliance review; the T0 work packages close those record acts through the operator path.
+- The P2 output commit provenance gap (53 outputs, 0 commit recorded) is OPEN although
+  GitHub issue #2918 is closed; the manifest and closure package record it as OPEN.
+- The Phase-G review of 2026-12-29 is `compliant` while the four work packages are open and no
+  scenario tests CON-01, RQ-08 or RQ-13. The project must not close on that review alone.
 - Local Rust compilation is withheld (owner direction 2026-11-20); the six pinned seam tests
   execute in CI's checks-shard and the pin makes a gutted or ignored test a red check.

@@ -16,7 +16,7 @@ plateau: hld
 
 ## Live record
 
-The live contract for BLOG-PROGRAMME is `architecture.contracts` row
+The architecture contract for BLOG-PROGRAMME is `architecture.contracts` row
 `01a2b65a-f579-7d31-a18e-c11e47c4026d`: kind `statement_of_intent`, title "Architecture contract
 — BLOG-PROGRAMME Blog programme", phase `g`, version 1, status `draft`,
 `approved_at` null, `approved_by` null, `approval_id` null, created 2026-12-27. It is unapproved.
@@ -44,5 +44,6 @@ bounded to capability C-10 Marketing and requirements CON-01, RQ-08, RQ-13.
 
 ## What this draft does not assert
 
-No contract approval, no approved scope baseline and no compliance review exist on the live
-record. The contract stays draft version 1; approval by the Architecture Board is to record.
+No approval of this statement: the `statement_of_intent` contract stays draft version 1, and its approval
+by the Architecture Board is to record. The separate delivery contract, the baselines and the Phase-G
+review of 2026-12-29 are listed in `compliance-review.md`.
