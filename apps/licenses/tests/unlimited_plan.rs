@@ -29,6 +29,9 @@ const L_RAISED: Uuid = Uuid::from_u128(0x0000_0000_0000_4603_8000_0000_0000_0031
 const L_OVERRIDE: Uuid = Uuid::from_u128(0x0000_0000_0000_4603_8000_0000_0000_0032);
 const L_LARGE: Uuid = Uuid::from_u128(0x0000_0000_0000_4603_8000_0000_0000_0033);
 
+/// `(app_id, token budget, quota, rpm, burst, number of entitlements)`.
+type PlanLimits = (Uuid, Option<i32>, Option<i32>, i32, i32, i32);
+
 async fn apply(pool: &PgPool) {
     sqlx::raw_sql(MIGRATION)
         .execute(pool)
@@ -142,7 +145,7 @@ async fn migration_0008_raises_standard_and_adds_unlimited() {
     assert_eq!(budget_of(pool, BETA_STANDARD).await, Some(7_000_000));
     assert_eq!(budget_of(pool, GAMMA_ONLY).await, Some(50_000_000));
 
-    let unlimited: Vec<(Uuid, Option<i32>, Option<i32>, i32, i32, i32)> = sqlx::query_as(
+    let unlimited: Vec<PlanLimits> = sqlx::query_as(
         "SELECT app_id, token_budget_monthly, quota_monthly, rate_limit_rpm, rate_limit_burst,
                 cardinality(entitlements)
            FROM plan WHERE code = 'unlimited' ORDER BY app_id",
