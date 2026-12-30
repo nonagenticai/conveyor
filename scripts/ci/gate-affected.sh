@@ -35,6 +35,7 @@
 # Exit 0 with a stamp = the PR may open. An empty diff, or a HEAD that is not checked out, exits 0
 # and says NO STAMP. Tracked files that differ from HEAD refuse (check 0). Anything else names the
 # check and the file.
+# Known limit: a stamp covers the diff against the BASE this run was given, and does not record it.
 #
 # It does not replace the PR's CI: a pass here means the static checks and the hosted compile/lint
 # verdict are green, not that the tests ran.
@@ -442,6 +443,7 @@ _run_check() {
     return 0
   fi
   CHECK_RC=1
+  CHECK_EXIT="$rc"
   report_failed_check "$name" "$_check_log" "$rc"
   return 0
 }
@@ -870,6 +872,8 @@ refuse_changed_worktree() { # $1 = when the difference was seen
 }
 
 # ── route ──────────────────────────────────────────────────────────────────────────────────────
+# A run starts without a stamp: a refusal must not leave the pass of an earlier run standing.
+if [ -z "$MODE" ]; then rm -f "$(git rev-parse --absolute-git-dir)/conveyor-gate-ok"; fi
 if [ "$FETCH" = 1 ]; then
   git fetch --quiet origin main 2>/dev/null || echo "WARN: could not fetch origin/main; using the local ref"
 fi
@@ -1250,7 +1254,9 @@ if [ -n "$RUST_SURFACE" ]; then
     fi
     run_check "check 1: clippy verdict (preflight.yml at $HEAD_SHA)" \
       python3 -I scripts/ci/preflight_verdict.py --sha "$HEAD_SHA"
-    if [ "$CHECK_RC" -ne 0 ]; then
+    if [ "$CHECK_RC" -ne 0 ] && [ "$CHECK_EXIT" -eq 2 ]; then
+      echo "check 1: the verdict could not be read, so a new push will not help; check \`gh auth status\` and \`gh api rate_limit\`, then re-run"
+    elif [ "$CHECK_RC" -ne 0 ]; then
       echo "check 1: no Rust compile runs on this host; push the branch and let preflight.yml pass at this commit, then re-run"
       echo "check 1: a push starts preflight.yml only on the branch names it lists; on any other (project/, tranche/, fix/) run: gh workflow run preflight.yml --ref $(git symbolic-ref --short -q HEAD || echo '<branch>')"
       echo "check 1: from a fork no such run can exist here; open the PR, its own CI is the proof of the Rust change"

@@ -82,8 +82,8 @@ acceptance criteria and definition of done — and links the report rather than 
 ## The local gate
 
 **Do not compile Rust locally.** The compile/lint verdict is the repository's `preflight.yml`:
-it runs automatically when you push a branch named `issue/**`, `lane/**` or `slice/**`, or you
-dispatch it with `gh workflow run preflight.yml --ref <branch>`. Read its conclusion once with a
+it runs automatically when you push a branch named `issue/**`, `lane/**`, `slice/**` or `wp/**`, or
+you dispatch it with `gh workflow run preflight.yml --ref <branch>`. Read its conclusion once with a
 bounded check (≤10 min). It is a free GitHub-hosted compile/lint loop: no required status, no
 test suite.
 

@@ -12,7 +12,8 @@ answers for ONE commit and fails closed:
   `success`, and its clippy step ran and passed;
 * exit 1: no run, a run for another SHA only, a run still in progress, a red, skipped or
   cancelled run, or a green run whose clippy step did not run;
-* exit 2: the verdict could not be read (bad arguments, `gh` missing or failing).
+* exit 2: the verdict could not be read (bad arguments, `gh` missing or failing, or an answer
+  that is not a list of runs or jobs).
 
 Only 0 is a pass. It never starts a run and never waits.
 """
@@ -49,23 +50,26 @@ def gh_json(args: list[str]) -> object:
         raise Unreadable(f"gh returned no JSON: {error}") from error
 
 
-def clippy_passed(jobs: object) -> bool:
+def records(value: object, what: str) -> list[dict]:
+    if not isinstance(value, list) or not all(isinstance(item, dict) for item in value):
+        raise Unreadable(f"gh did not return a list of {what}")
+    return value
+
+
+def clippy_passed(answer: object) -> bool:
     """True when a green job ran the clippy step to success; a skipped job proves nothing."""
-    if not isinstance(jobs, dict):
-        return False
+    jobs = records(answer.get("jobs") if isinstance(answer, dict) else None, "jobs")
     return any(
         step.get("name") == CLIPPY_STEP and step.get("conclusion") == "success"
-        for job in jobs.get("jobs") or []
+        for job in jobs
         if job.get("conclusion") == "success"
-        for step in job.get("steps") or []
+        for step in records(job.get("steps") or [], "steps")
     )
 
 
 def verdict(sha: str, runs: object, jobs_of) -> tuple[bool, str]:
     """(passed, reason) for `sha`. `jobs_of(run_id)` reads one run's jobs."""
-    if not isinstance(runs, list):
-        raise Unreadable("the run list is not a list")
-    exact = [run for run in runs if run.get("headSha") == sha]
+    exact = [run for run in records(runs, "runs") if run.get("headSha") == sha]
     if not exact:
         others = sorted({str(run.get("headSha"))[:12] for run in runs})
         if others:

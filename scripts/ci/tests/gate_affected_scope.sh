@@ -142,10 +142,13 @@ case "\$1 \$2" in
       skipped) printf '[%s]\n' "\$(run 7 "\$sha" completed skipped)" ;;
       cancelled) printf '[%s]\n' "\$(run 7 "\$sha" completed cancelled)" ;;
       not-json) echo '<html>rate limited</html>' ;;
+      null-run) echo '[null]' ;;
+      no-jobs) printf '[%s]\n' "\$(run 7 "\$sha" completed success)" ;;
       unreadable) echo 'HTTP 401: Bad credentials' >&2; exit 1 ;;
     esac ;;
   "run view")
     step=success; [ "\$state" = no-clippy ] && step=skipped
+    [ "\$state" != no-jobs ] || { echo '{"message":"Server Error"}'; exit 0; }
     job=success; [ "\$state" = red-job ] && job=failure
     printf '{"jobs":[{"conclusion":"%s","steps":[{"name":"cargo clippy --all-targets -D warnings","conclusion":"%s"}]}]}\n' "\$job" "\$step" ;;
   "api -X")
@@ -242,8 +245,17 @@ refuses skipped 'concluded skipped'
 refuses cancelled 'was cancelled'
 refuses no-clippy 'did not pass'
 refuses red-job 'did not pass'
-refuses unreadable 'UNREADABLE'
-refuses not-json 'gh returned no JSON'
+grep -q 'let preflight.yml pass at this commit' "$SB/out.log" && ok "a verdict that is not green names the route" \
+  || bad "a verdict that is not green must name the route"
+unread() { # <state> <text>: refused, and the advice is about gh, not about another push
+  refuses "$1" "$2"
+  grep -q 'a new push will not help; check `gh auth status`' "$SB/out.log" && ! grep -q 'push the branch and let' "$SB/out.log" \
+    && ok "verdict '$1' sends the reader to gh" || bad "verdict '$1' must send the reader to gh, not to a push"
+}
+unread unreadable 'UNREADABLE'
+unread not-json 'gh returned no JSON'
+unread null-run 'gh did not return a list of runs'
+unread no-jobs 'gh did not return a list of jobs'
 # The gate treats every non-zero exit alike, so the two states a stub `gh` cannot show are read
 # from the verdict script: `gh` not installed, and `gh` hanging past its time limit.
 mkdir -p "$SB/no-gh"
@@ -270,6 +282,13 @@ run_gate "demo-pkg" && [ -s "$stamp" ] \
 grep -Eq "^$head_sha [0-9]+ rust-tests=not-run-locally proven-by=checks$" "$stamp" \
   && ok "the stamp says that no Rust test ran here and where they are proven" \
   || bad "the stamp must say that no Rust test ran here (got: $(cat "$stamp"))"
+
+# A refusal takes back the stamp an earlier run left for the same HEAD.
+echo red > "$SB/preflight-state"
+if ! run_gate "demo-pkg" && [ ! -e "$stamp" ]; then ok "a refusal removes the earlier stamp"; else
+  bad "a refusal must remove the earlier stamp"; fi
+echo green > "$SB/preflight-state"
+run_gate "demo-pkg" || bad "control: the gate must pass again"
 
 # 2-status. The commit status repeats the stamp on request, for the stamped commit only. It is
 # self-reported, so a forged one must buy nothing: the verdict reader never looks at statuses.
@@ -355,6 +374,14 @@ if run_gate "demo-pkg"; then bad "a Rust diff that changes preflight.yml must re
   ok "a Rust diff that changes preflight.yml is refused"; fi
 grep -q 'REFUSED check 1: this branch changes .github/workflows/preflight.yml' "$SB/out.log" \
   && ok "the refusal names the file and the route" || bad "the refusal must name preflight.yml"
+# The same when a later commit of the branch no longer touches the file.
+printf 'assert_eq!(count(), 14);\n' > "$REPO/crates/demo/tests/value.rs"
+git -C "$REPO" commit -qam "a later Rust commit"
+rm -f "$stamp"
+if ! run_gate "demo-pkg" && [ ! -e "$stamp" ] \
+  && grep -q 'REFUSED check 1: this branch changes .github/workflows/preflight.yml' "$SB/out.log"; then
+  ok "preflight.yml changed in an earlier commit is refused too"; else
+  bad "preflight.yml changed in an earlier commit must refuse"; tail -5 "$SB/out.log"; fi
 
 # A Rust file moved under docs/ is a Rust change: both paths of the move count.
 git -C "$REPO" checkout -q -b moved-source main

@@ -37,8 +37,8 @@ files are only named. An empty diff (`BASE=HEAD`) exits 0 with `NO STAMP`: nothi
 The **compile/lint verdict** is the repo's `preflight.yml`, not a local build: a push to
 `issue/**`, `lane/**`, `slice/**` or `wp/**` runs it automatically (or `gh workflow run preflight.yml
 --ref <branch>`), and you read its conclusion once with a bounded check (≤10 min). It writes no
-required status; it runs fmt + clippy only, with no test step and no service images
-(docs/scripts-only diffs skip without compiling; #3332). The gate compiles nothing and runs no Rust
+required status; it runs fmt + clippy only, on every diff, with no test step and no
+service images (#3332). The gate compiles nothing and runs no Rust
 test: it refuses a Rust diff without that verdict at the exact HEAD, and names the affected packages
 and the served-spec lock as not proved here. The PR test verdict is ci-public.
 `~/.claude/scripts/cargo-guard.py` is interactive-only on

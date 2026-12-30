@@ -646,8 +646,8 @@ gate.
 
 - Commit freely on the issue branch (commits are free). A push to `issue/**`, `lane/**` or
   `slice/**` automatically runs `preflight.yml` — the GitHub-hosted compile/lint loop (free, no
-  required status; it runs fmt + clippy only, runs no tests and needs no service images, and a
-  docs/scripts-only diff exits 0 without compiling). The PR suite (`ci-public.yml`) triggers only
+  required status; it runs fmt + clippy only, on every diff, runs no tests and needs no service
+  images). The PR suite (`ci-public.yml`) triggers only
   on `pull_request`, `merge_group` and `push: main`, so a branch push runs no PR CI; pushing to
   "see CI" (the PR suite) is banned. The compile verdict arrives from the preflight triggered by
   the push you make anyway. The test verdict is the PR's required `checks` context; the local
@@ -677,7 +677,8 @@ gate.
   cheapest-first and **fails fast**: once a check fails, no later check runs (previously a stale
   `served-spec.lock.json` on #3149 failed check 1c after 15235 s because the script recorded
   `failed=1` and still ran check 2b's 3h45m test suite; #3148 passed at 15044 s). Order: 0 tracked
-  files equal HEAD (an empty diff passes but gets no stamp) → 1a base
+  files equal HEAD (an empty diff passes but gets no stamp; a stamp covers the diff against the
+  `BASE` the run was given and does not record it) → 1a base
   is current or its merge with the base tip is clean (`git merge-tree --write-tree`, #3464) →
   3/3b migration collision/edited migration → 1b design-pack core invariants (`design-pack.sh
   --core`: coverage schema, standards generation, action registry consistency — offline, cheap)
