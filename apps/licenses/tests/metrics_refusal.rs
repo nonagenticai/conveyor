@@ -1,9 +1,10 @@
 //! The subject-refusal register, through the guard that refuses.
 //!
-//! `metrics_families.rs` asserts the register's empty rendering; this binary asserts the WIRING:
+//! `metrics_families.rs` asserts the register's empty rendering; this file asserts the WIRING:
 //! that the bundle's subject guard actually records a refusal (and does not record an admission).
-//! It is a separate test binary on purpose — the register is process-global, and a refusal
-//! recorded here must not leak into the clean-estate assertions of the other binary.
+//! Both files run in the one merged `integration` binary (`tests/all.rs`), so isolation from the
+//! process-global register is by resetting it with `clear_subject_refusals` at the start of each
+//! test that asserts absolute register counts.
 
 use crate::common;
 
@@ -12,6 +13,7 @@ use axum::http::Request;
 use conveyor_licenses::db::bundle_apply_rows::{
     CreateSubjectError, create_or_get_subject_for_mint,
 };
+use conveyor_licenses::metrics::tenant_subject::clear_subject_refusals;
 use conveyor_licenses::{config::Config, db, router, state::AppState};
 use sqlx::PgPool;
 use tower::ServiceExt;
@@ -74,6 +76,7 @@ async fn insert_tenant(pool: &PgPool, id: Uuid, name: &str) {
 
 #[tokio::test]
 async fn the_guard_populates_the_register_and_admissions_do_not() {
+    clear_subject_refusals();
     let db = common::fresh().await;
     db::migrate(&db.pool).await.expect("migrate");
     sqlx::query("INSERT INTO tenant_owner (key, display_name) VALUES ('owner-r', 'Owner R')")
