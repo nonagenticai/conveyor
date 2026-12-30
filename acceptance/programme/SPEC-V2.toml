@@ -118,8 +118,8 @@ command = "bash scripts/ci/tests/spec_v2_proof.sh SPEC-V2.3"
 # The 12 named Rust tests the declared gate binds (scripts/check-spec-v2-acceptance-gate.py):
 # the closure review and declared outputs gate the close, and the project re-closes through the
 # one gate. Each command asserts the named test is defined and not #[ignore]d; the Rust proof
-# itself runs in preflight.yml / ci-public. No CI-evidence pin binds those runs yet
-# (SPEC-V2-ci-evidence-pin covers the UML model harness only).
+# itself runs in ci-public, and SPEC-V2-ci-evidence-pin names the merge_group run
+# that passed them.
 [[scenario]]
 id = "SPEC-V2.4"
 surface = "code"
@@ -243,13 +243,14 @@ check = "benefit_measurement"
 severity = "P1"
 description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"
 
-# G7 merge-SHA CI (close plan R2): one harness, model_artefacts_spec_v2_uml.sh, ran green in CI at
-# the implementation merge SHA bded11bbf2ad623bb4795051c840d6cbc58665a5 (#4392); the recorded gate-evidence/v1
-# pin binds its test and source digests and verify-project --ci-evidence-pin validates it. The pin
-# covers none of SPEC-V2.1 to SPEC-V2.15: T0CL.2 reports all 15 as unproven in CI.
+# G7 merge-SHA CI (close plan R2): the 12 gate-bound Rust tests behind SPEC-V2.4 to SPEC-V2.15 passed in
+# merge_group run 52672690626 at the main merge SHA ccadabac0b9fcf760b311d175358786bdd0d6c0a (#4548).
+# They replace model_artefacts_spec_v2_uml.sh, which #4578 archived; that harness proved none of the
+# SPEC-V2 scenarios. The check stays red until docs/evidence/rework/SPEC-V2/ci-evidence.json is
+# recorded again for these filters.
 [[check]]
 id = "SPEC-V2-ci-evidence-pin"
 kind = "command"
 severity = "P0"
-description = "the SPEC-V2 model-artefact harness model_artefacts_spec_v2_uml.sh (SVREC.1, SVREC.2 and SVREC.5 over the SPEC-V2 UML use-case model pack and its committed live read-back) ran green in CI at the implementation merge SHA bded11bbf2ad (run 52526366282) and the recorded gate-evidence/v1 pin binds its test and source digests"
-command = "python3 -I scripts/verify-project.py --ci-evidence-pin SPEC-V2 --check-id SPEC-V2-ci-evidence-pin --filter 'scripts/ci/tests/model_artefacts_spec_v2_uml.sh' --merge-sha bded11bbf2ad623bb4795051c840d6cbc58665a5"
+description = "the gate-bound Rust tests behind SPEC-V2.4 to SPEC-V2.15 (closure_gate, closure_evidence, programme_close, close_gate, pm_close_gate) ran green in CI at the main merge SHA ccadabac0b9f (run 52672690626) and the recorded gate-evidence/v1 pin binds their test and source digests; the SPEC-V2.1 to SPEC-V2.3 audit scenarios are not proven by this pin"
+command = "python3 -I scripts/verify-project.py --ci-evidence-pin SPEC-V2 --check-id SPEC-V2-ci-evidence-pin --filter 'crates/actions/tests/closure_gate.rs::a_missing_closure_review_blocks_close' --filter 'crates/actions/tests/closure_gate.rs::an_expected_output_blocks_close' --filter 'crates/actions/tests/closure_gate.rs::all_outputs_published_close_proceeds' --filter 'crates/actions/tests/closure_gate.rs::a_draft_deleted_or_foreign_output_does_not_count' --filter 'crates/actions/tests/closure_gate.rs::the_p0_class_without_the_tranche_review_is_refused' --filter 'crates/actions/tests/closure_gate.rs::a_close_appends_one_project_updated_event' --filter 'crates/actions/tests/closure_evidence.rs::gemba_walk_closed_with_a_human_closure_decision' --filter 'crates/actions/tests/programme_close.rs::a_programme_project_closes_through_the_one_gate' --filter 'crates/actions/tests/programme_close.rs::close_refuses_without_a_closure_gate' --filter 'crates/actions/tests/programme_close.rs::close_refuses_a_pending_closure' --filter 'crates/actions/tests/close_gate.rs::a_human_decision_on_the_superseding_gate_closes' --filter 'crates/api/tests/pm_close_gate.rs::a_project_closes_only_after_the_closure_gate' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a"
