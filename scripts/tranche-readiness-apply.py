@@ -20,8 +20,13 @@ with none the gate is opened (or reused) for `document/<id>`, the shared AWAIT l
 approval, and the document is recorded as awaiting. A person decides; this script never
 decides.
 
+Whoever prepares a PI plan cannot approve it (409 `requester_is_approver`), so the run names two
+active tenant members: `--preparer-id` performs every act except `cadences.approve_plan`, and
+`--approver-id` performs that one. The same id twice is refused before the first act.
+
 Usage:
     python3 scripts/tranche-readiness-apply.py --tranche 12 \
+      --preparer-id <uuid> --approver-id <uuid> \
       --inputs docs/evidence/record/inputs/tr12 \
       --bin /tmp/tr12r/conveyor \
       --out docs/evidence/rework/tranche-12/cadences-exec.json
@@ -47,6 +52,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -70,22 +76,53 @@ def write(path: Path, value: dict) -> None:
     path.write_text(json.dumps(value, indent=1, sort_keys=True) + "\n")
 
 
-class Binary:
-    """One act through the branch-built binary, on the record its env names."""
+def two_people(preparer: str | None, approver: str | None) -> tuple[str, str]:
+    """The plan's preparer and its approver, as two different member ids."""
+    if not preparer or not approver:
+        raise Refused(
+            "name both --preparer-id and --approver-id: whoever prepares a PI plan cannot "
+            "approve it"
+        )
+    try:
+        ids = (str(uuid.UUID(preparer)), str(uuid.UUID(approver)))
+    except ValueError as error:
+        raise Refused(f"--preparer-id and --approver-id must be member ids: {error}") from error
+    if ids[0] == ids[1]:
+        raise Refused(
+            "--preparer-id and --approver-id name the same member: whoever prepares a PI plan "
+            "cannot approve it"
+        )
+    return ids
 
-    def __init__(self, binary: str, tenant: str) -> None:
+
+class Binary:
+    """One act through the branch-built binary, on the record its env names.
+
+    The approver performs `cadences.approve_plan`; the preparer performs everything else.
+    """
+
+    def __init__(
+        self, binary: str, tenant: str, preparer: str | None, approver: str | None
+    ) -> None:
         self.binary = binary
         self.tenant = tenant
+        self.preparer, self.approver = two_people(preparer, approver)
 
-    def invoke(self, action: str, payload: dict, if_match: int | None = None) -> dict:
+    def argv(self, action: str, if_match: int | None = None) -> list[str]:
+        actor = self.approver if action == "cadences.approve_plan" else self.preparer
         argv = [
             self.binary, "admin", "action", "invoke",
             "--tenant", self.tenant,
             "--name", action,
             "--input", "/dev/stdin",
+            "--actor-id", actor,
         ]
         if if_match is not None:
             argv += ["--if-match", str(if_match)]
+        return argv
+
+    def invoke(self, action: str, payload: dict, if_match: int | None = None) -> dict:
+        argv = self.argv(action, if_match)
         completed = subprocess.run(
             argv, input=json.dumps(payload), capture_output=True, text=True, check=False
         )
@@ -508,6 +545,21 @@ def self_test() -> int:
         else:
             raise AssertionError("a publish that returned no published_at was accepted")
 
+        # ── two people: the approver approves the plan and performs nothing else ──────────
+        preparer, approver = fake._id(1), fake._id(2)
+        binary = Binary("conveyor", "t", preparer, approver)
+        for action in sorted(set(actions)):
+            argv = binary.argv(action, 1)
+            expected = approver if action == "cadences.approve_plan" else preparer
+            assert argv[argv.index("--actor-id") + 1] == expected, argv
+        for pair in ((preparer, preparer), (preparer, None), (None, approver), ("x", approver)):
+            try:
+                Binary("conveyor", "t", *pair)
+            except Refused as error:
+                assert "--approver-id" in str(error), error
+            else:
+                raise AssertionError(f"a run without two people was accepted: {pair}")
+
         print(
             "self-test: the ten acts, the id substitutions, the draft-only compose and both "
             "governed publish outcomes (gate awaiting, approved publish) hold"
@@ -521,6 +573,8 @@ def main() -> int:
     parser.add_argument("--inputs", type=Path, help="the committed readiness inputs directory")
     parser.add_argument("--bin", dest="binary", default=os.environ.get("PROGRAMME_RECORD_BIN"))
     parser.add_argument("--tenant", default=os.environ.get("TENANT") or "nonagentic")
+    parser.add_argument("--preparer-id", help="the member who prepares the plan")
+    parser.add_argument("--approver-id", help="another member, who approves the plan")
     parser.add_argument("--out", type=Path, help="where to write the minted ids")
     parser.add_argument("--dry-run", action="store_true", help="print the plan; invoke nothing")
     parser.add_argument("--self-test", action="store_true")
@@ -544,7 +598,7 @@ def main() -> int:
     ] + [
         f"cadences.update {period}/pi/meta (ids remapped)",
         f"cadences.update {period}/refinement/meta (ids remapped)",
-        f"cadences.approve_plan {period} (new pi id)",
+        f"cadences.approve_plan {period} (new pi id; performed by --approver-id)",
         f"lessons.propose {period}/k1 (new retro id)",
         f"cadences.list {period} (read-back)",
     ]
@@ -555,7 +609,8 @@ def main() -> int:
         parser.error("--bin (or PROGRAMME_RECORD_BIN) is required to apply the plan")
 
     try:
-        result = apply_acts(Binary(args.binary, args.tenant), args.inputs, period)
+        transport = Binary(args.binary, args.tenant, args.preparer_id, args.approver_id)
+        result = apply_acts(transport, args.inputs, period)
     except Refused as error:
         print(f"tranche-readiness-apply: {error}", file=sys.stderr)
         return 1

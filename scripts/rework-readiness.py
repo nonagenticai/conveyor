@@ -23,8 +23,13 @@ record's database; the caller supplies DATABASE_URL, DATABASE_MIGRATE_URL,
 DATABASE_LISTEN_URL and APP_KEY in the environment. ``--dry-run`` prints the plan and
 invokes nothing.
 
+Whoever prepares a PI plan cannot approve it (409 ``requester_is_approver``), so a run names two
+active tenant members: ``--preparer-id`` performs every act except ``cadences.approve_plan``, and
+``--approver-id`` performs that one.
+
 Usage:
   python3 scripts/rework-readiness.py --tranche 11 \
+      --preparer-id <uuid> --approver-id <uuid> \
       --inputs docs/evidence/record/inputs/tr11 \
       --out docs/evidence/rework/tranche-11/cadences-exec.json
 """
@@ -35,11 +40,26 @@ import os
 import pathlib
 import subprocess
 import tempfile
+import uuid
 
 KINDS = ("pi", "refinement", "demo", "retro")
 
 
-def invoke(binary, tenant, action, payload, dry, if_match=None):
+def require_two_people(preparer, approver):
+    """Refuse a run whose PI plan would be approved by the member who prepared it."""
+    if not preparer or not approver:
+        raise SystemExit("name both --preparer-id and --approver-id: whoever prepares a PI plan "
+                         "cannot approve it")
+    try:
+        same = uuid.UUID(preparer) == uuid.UUID(approver)
+    except ValueError as error:
+        raise SystemExit(f"--preparer-id and --approver-id must be member ids: {error}")
+    if same:
+        raise SystemExit("--preparer-id and --approver-id name the same member: whoever prepares "
+                         "a PI plan cannot approve it")
+
+
+def invoke(binary, tenant, action, payload, dry, if_match=None, actor=None):
     if dry:
         print(f"DRY-RUN {action} {json.dumps(payload, ensure_ascii=False)[:160]}")
         return {}
@@ -48,6 +68,8 @@ def invoke(binary, tenant, action, payload, dry, if_match=None):
         path = handle.name
     argv = [binary, "admin", "action", "invoke", "--tenant", tenant, "--name", action,
             "--input", path]
+    if actor:
+        argv += ["--actor-id", actor]
     if if_match is not None:
         argv += ["--if-match", str(if_match)]
     try:
@@ -99,12 +121,16 @@ def main():
     parser.add_argument("--out", required=True, help="the executor state / id map")
     parser.add_argument("--tenant", default="nonagentic")
     parser.add_argument("--bin", default=os.environ.get("PROGRAMME_RECORD_LOCAL_BIN"))
+    parser.add_argument("--preparer-id", help="the member who prepares the plan")
+    parser.add_argument("--approver-id", help="another member, who approves the plan")
     parser.add_argument("--snapshot", help="a fresh snapshot dir; resolves lesson card refs")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
     if not args.dry_run and not (args.bin and os.access(args.bin, os.X_OK)):
         raise SystemExit("no record binary: pass --bin or set PROGRAMME_RECORD_LOCAL_BIN")
+    if not args.dry_run:
+        require_two_people(args.preparer_id, args.approver_id)
 
     src = pathlib.Path(args.inputs)
     number = args.tranche
@@ -130,7 +156,8 @@ def main():
     carried = {}
     if not args.dry_run:
         listed = invoke(args.bin, args.tenant, "cadences.list",
-                        {"programme_id": programme_id}, False).get("items", [])
+                        {"programme_id": programme_id}, False,
+                        actor=args.preparer_id).get("items", [])
         carried = {row.get("kind"): row for row in listed if row.get("period") == period}
     for kind in KINDS:
         row = carried.get(kind)
@@ -141,7 +168,8 @@ def main():
             print(f"adopt cadence {kind}: {row.get('id')} v{row.get('version')}")
             continue
         name = f"cadence_tranche-{number}_{kind}.json"
-        created = invoke(args.bin, args.tenant, "cadences.create", payload(name), args.dry_run)
+        created = invoke(args.bin, args.tenant, "cadences.create", payload(name), args.dry_run,
+                         actor=args.preparer_id)
         state["cadences"][kind] = {"id": created.get("id"), "version": created.get("version")}
         act("cadences.create", name, created.get("id"))
         print(f"cadences.create {kind}: {created.get('id')}")
@@ -153,7 +181,8 @@ def main():
         if not args.dry_run:
             page = invoke(args.bin, args.tenant, "documents.list",
                           {"project_id": body.get("project_id"), "category": category,
-                           "unit": body.get("unit"), "limit": 50}, False)
+                           "unit": body.get("unit"), "limit": 50}, False,
+                          actor=args.preparer_id)
             rows = page.get("items", page.get("documents", []))
             match = [d for d in rows if d.get("title") == body.get("title")]
             if match:
@@ -162,7 +191,8 @@ def main():
                 act("adopt", path.name, match[0].get("id"))
                 print(f"adopt document {category}: {match[0].get('id')}")
                 continue
-        composed = invoke(args.bin, args.tenant, "documents.compose", body, args.dry_run)
+        composed = invoke(args.bin, args.tenant, "documents.compose", body, args.dry_run,
+                          actor=args.preparer_id)
         state["documents"][category] = {"id": composed.get("id"),
                                         "title": composed.get("title")}
         act("documents.compose", path.name, composed.get("id"))
@@ -176,7 +206,8 @@ def main():
             print(f"cadences.update {kind} meta: already applied")
             return
         updated = invoke(args.bin, args.tenant, "cadences.update", body, args.dry_run,
-                         if_match=state["cadences"][kind].get("version"))
+                         if_match=state["cadences"][kind].get("version"),
+                         actor=args.preparer_id)
         state["cadences"][kind]["version"] = updated.get(
             "version", state["cadences"][kind].get("version"))
         if updated.get("state"):
@@ -205,7 +236,8 @@ def main():
     if state["cadences"]["pi"].get("state") in (None, "planned"):
         approve = payload(f"pi-plan_{period}.json")
         approve["cadence_id"] = pi_id
-        approved = invoke(args.bin, args.tenant, "cadences.approve_plan", approve, args.dry_run)
+        approved = invoke(args.bin, args.tenant, "cadences.approve_plan", approve, args.dry_run,
+                          actor=args.approver_id)
         state["cadences"]["pi"]["state"] = approved.get("state")
         act("cadences.approve_plan", f"pi-plan_{period}.json", pi_id)
         print(f"cadences.approve_plan: {pi_id}")
@@ -227,7 +259,8 @@ def main():
             else:
                 raise SystemExit("lesson evidence carries rework_key refs; pass --snapshot")
         lesson["cadence_id"] = state["cadences"]["retro"]["id"]
-        proposed = invoke(args.bin, args.tenant, "lessons.propose", lesson, args.dry_run)
+        proposed = invoke(args.bin, args.tenant, "lessons.propose", lesson, args.dry_run,
+                          actor=args.preparer_id)
         state["lessons"][key] = proposed.get("id")
         act("lessons.propose", path.name, proposed.get("id"))
         print(f"lessons.propose {key}: {proposed.get('id')}")
@@ -236,7 +269,8 @@ def main():
         return
 
     listed = invoke(args.bin, args.tenant, "cadences.list",
-                    {"programme_id": programme_id}, False).get("items", [])
+                    {"programme_id": programme_id}, False,
+                    actor=args.preparer_id).get("items", [])
     rows = [c for c in listed if c.get("period") == period]
     missing = sorted({c["id"] for c in state["cadences"].values()} - {c.get("id") for c in rows})
     if missing:

@@ -1650,6 +1650,7 @@ class Runner:
                     self.invoke(
                         "governed_assets.approve",
                         {"id": asset["id"]},
+                        actor=APPROVER,
                         read_action="governed_assets.get",
                         read_input={"id": asset["id"]},
                     )

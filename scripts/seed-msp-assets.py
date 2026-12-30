@@ -35,6 +35,10 @@ Modes
     Print the live state of P0's governed assets and the five carried rows; the acceptance
     read-back after an apply.
 
+Whoever writes or submits a programme artefact cannot approve it (409 ``requester_is_approver``),
+so ``--apply`` needs two active tenant members: ``--preparer-id`` composes and submits,
+``--approver-id`` approves.
+
 The append-only journal is the unit's evidence: a second ``--apply`` must report ``writes=0``.
 """
 
@@ -50,6 +54,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -566,11 +571,28 @@ def apply_plan(client: Any, steps: list[Step], documents: dict[str, dict[str, An
 # ── clients ──────────────────────────────────────────────────────────────────────────────────
 
 
+def require_two_people(preparer: str | None, approver: str | None) -> None:
+    """Refuse an apply whose artefacts would be approved by the member who prepared them."""
+    if not preparer or not approver:
+        raise SeedError("name both --preparer-id and --approver-id: whoever prepares a programme "
+                        "artefact cannot approve it")
+    try:
+        same = uuid.UUID(preparer) == uuid.UUID(approver)
+    except ValueError as error:
+        raise SeedError(f"--preparer-id and --approver-id must be member ids: {error}") from error
+    if same:
+        raise SeedError("--preparer-id and --approver-id name the same member: whoever prepares a "
+                        "programme artefact cannot approve it")
+
+
 class PodTransport:
     """The deployed pod's admin CLI over ssh — the operator transport, no HTTP scopes."""
 
     def __init__(self, host: str, ssh_key: str, namespace: str, deployment: str, tenant: str,
-                 kubeconfig: str) -> None:
+                 kubeconfig: str, preparer: str | None = None,
+                 approver: str | None = None) -> None:
+        self.preparer = preparer
+        self.approver = approver
         self.host = host
         self.ssh_key = os.path.expanduser(ssh_key)
         self.namespace = namespace
@@ -578,12 +600,18 @@ class PodTransport:
         self.tenant = tenant
         self.kubeconfig = kubeconfig
 
-    def invoke(self, name: str, payload: dict[str, Any]) -> Any:
+    def remote_command(self, name: str) -> str:
+        """The pod command; the approver approves and the preparer does everything else."""
+        actor = self.approver if name == "governed_assets.approve" else self.preparer
         remote = (
             f"sudo KUBECONFIG={shlex.quote(self.kubeconfig)} kubectl -n {shlex.quote(self.namespace)} "
             f"exec -i deploy/{shlex.quote(self.deployment)} -- conveyor admin action invoke "
             f"--tenant {shlex.quote(self.tenant)} --name {shlex.quote(name)} --input /dev/stdin"
         )
+        return f"{remote} --actor-id {shlex.quote(actor)}" if actor else remote
+
+    def invoke(self, name: str, payload: dict[str, Any]) -> Any:
+        remote = self.remote_command(name)
         command = ["ssh", "-i", self.ssh_key, "-o", "IdentitiesOnly=yes", self.host, remote]
         proc = subprocess.run(
             command, input=json.dumps(payload), capture_output=True, text=True, timeout=180
@@ -776,6 +804,21 @@ def self_test() -> int:
         assert len(receipts_written) == 20 * 3 + 5, receipts_written
         assert (Path(directory) / "journal.jsonl").exists()
 
+    # 3b. The approver approves; the preparer performs every other act. One person is refused.
+    one, two = (f"00000000-0000-7000-8000-{n:012d}" for n in (1, 2))
+    pod = PodTransport("host", "identity", "ns", "deploy", "t", "config", one, two)
+    assert pod.remote_command("governed_assets.approve").endswith(f"--actor-id {two}")
+    for name in ("governed_assets.compose", "governed_assets.submit", "decisions.transition"):
+        assert pod.remote_command(name).endswith(f"--actor-id {one}"), name
+    require_two_people(one, two)
+    for pair in ((one, one), (one, None), (None, two), ("x", two)):
+        try:
+            require_two_people(*pair)
+        except SeedError as error:
+            assert "--approver-id" in str(error), error
+        else:
+            raise AssertionError(f"an apply without two people was accepted: {pair}")
+
     # 4. A re-homed narrative row is carried into its successor's body and meta.
     client = fixture()
     documents, carried_rows, p0_assets = read_sources(client)
@@ -869,6 +912,8 @@ def main(argv: list[str] | None = None) -> int:
         default=Path("docs/evidence/asset-authoring/p0"),
         help="the register's evidence directory (relative to --root)",
     )
+    parser.add_argument("--preparer-id", help="the member who composes and submits (--apply)")
+    parser.add_argument("--approver-id", help="another member, who approves (--apply)")
     parser.add_argument("--timestamp", default=None, help="the receipt directory name (default: now)")
     args = parser.parse_args(argv)
 
@@ -877,8 +922,16 @@ def main(argv: list[str] | None = None) -> int:
     if not args.ssh_host or not args.ssh_key:
         parser.error("--ssh-host and --ssh-key (or CONVEYOR_SSH_HOST and CONVEYOR_SSH_KEY) are required")
 
+    if args.apply:
+        try:
+            require_two_people(args.preparer_id, args.approver_id)
+        except SeedError as error:
+            print(f"REFUSED: {error}", file=sys.stderr)
+            return 2
+
     transport = PodTransport(
-        args.ssh_host, args.ssh_key, args.namespace, args.deployment, args.tenant, args.kubeconfig
+        args.ssh_host, args.ssh_key, args.namespace, args.deployment, args.tenant, args.kubeconfig,
+        args.preparer_id, args.approver_id,
     )
     documents, carried_rows, p0_assets = read_sources(transport)
 
