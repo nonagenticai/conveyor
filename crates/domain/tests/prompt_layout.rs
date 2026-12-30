@@ -456,3 +456,41 @@ fn a_volatile_process_before_a_long_stable_role_is_flagged_end_to_end() {
         .saturating_add(2 * u32::try_from(stable_layout.len() - 1).expect("fits"));
     assert_eq!(cache_hostile_layout(&stable_layout, stable_total), None);
 }
+
+/// The compiled prompt of `full_facts` with the executor's allowed actions replaced.
+fn compiled_with_actions(actions: &[&str]) -> String {
+    let mut facts = full_facts();
+    facts
+        .capability
+        .as_mut()
+        .expect("the capability facts")
+        .allowed_actions = actions.iter().map(|action| (*action).to_owned()).collect();
+    compile(&recipe(), &facts).expect("compile").text
+}
+
+/// @verify=TOOLLESS.1 — an empty surface is explained, so the model does the work in its reply
+/// instead of reporting a missing permission (#4592).
+#[test]
+fn a_toolless_executor_is_told_to_answer_in_its_reply() {
+    let text = compiled_with_actions(&[]);
+    assert!(text.contains("allowed actions: none"), "{text}");
+    assert!(text.contains("This step needs no tool"), "{text}");
+    assert!(
+        text.contains("The reply itself is the step's result"),
+        "{text}"
+    );
+}
+
+/// @verify=TOOLLESS.2 — an executor with tools keeps the section it had.
+#[test]
+fn an_executor_with_tools_keeps_its_capability_section() {
+    let text = compiled_with_actions(&["cards.get"]);
+    assert!(
+        text.contains(
+            "## Capability\nkey: analysis\ntitle: Analysis\nexecutor: resolver\n\
+             model: model-x\nallowed actions: cards.get\nlimits: 8 turns, 300 s\n"
+        ),
+        "{text}"
+    );
+    assert!(!text.contains("This step needs no tool"), "{text}");
+}
