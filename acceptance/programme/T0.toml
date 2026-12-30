@@ -356,11 +356,10 @@ command = "bash scripts/ci/tests/t0_model_contracts_proof.sh SF-4"
 # OPEN GAP: these live work packages are not mapped, because their scenarios test only a part:
 #   01a2c138-0f51-7c38-88b0-54434917efd8 architecture contract and scope baseline. CTR-1 to CTR-10
 #     test rules of conveyor on test data. T0's own contract, review and baseline are the
-#     T0-contract, T0-review, T0-baseline and T0-scope-packages checks. Not tested: that
-#     changes.request refuses a change without an impact block. Not tested either, and owned by
-#     other projects: that a changed contract re-opens its gate and an approved body cannot change
-#     (T9); that no phase is skipped and each closes on an approved contract (T9); and what a
-#     schedule or cost baseline holds (T1, T3)
+#     T0-contract, T0-review, T0-baseline and T0-scope-packages checks. Not tested:
+#     changes.request without an impact block. No T0 scenario tests the rules on a changed
+#     contract, the body of an approved contract and the order and closing of phases; they belong
+#     to T9. No T0 scenario checks what a schedule or cost baseline contains
 #   01a2c138-21b4-72df-8aa2-52db1737cdc6 delivery-item standard: see RQ-01 and DI-4
 #   01a2c138-34c9-75e7-b2d2-f13b77736a88 decision ladder enforcement: see RQ-05
 #   01a2c138-48bd-71cf-b0bb-ded06f9962f7 three interaction surfaces only: see RQ-11
