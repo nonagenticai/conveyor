@@ -215,6 +215,17 @@ pub(crate) async fn set_protected(pg: &support::Pg, tenant: TenantId, protected:
     assert_eq!(changed.rows_affected(), 1, "one gate set");
 }
 
+/// Register the account of `support::REVIEWER` as `kind`.
+pub(crate) async fn register_reviewer(pg: &support::Pg, kind: &str) {
+    let changed = sqlx::query("UPDATE app_user SET kind = $2 WHERE id = $1")
+        .bind(support::reviewer_id(pg).await)
+        .bind(kind)
+        .execute(&pg.super_pool)
+        .await
+        .expect("register the account's kind");
+    assert_eq!(changed.rows_affected(), 1, "one account");
+}
+
 fn target(head: &str) -> String {
     format!("{SITE}#7@{head}:main")
 }
@@ -613,23 +624,12 @@ async fn own_and_rule_approvals_do_not_count() {
 async fn an_approval_by_an_agent_account_does_not_count() {
     let _serial = SERIAL.lock().await;
     let f = Fixture::new(vec![file("migrations/9.sql")]).await;
-    let reviewer = support::reviewer_id(&f.pg).await;
-    let register = async |kind: &str| {
-        let changed = sqlx::query("UPDATE app_user SET kind = $2 WHERE id = $1")
-            .bind(reviewer)
-            .bind(kind)
-            .execute(&f.pg.super_pool)
-            .await
-            .expect("register the account's kind");
-        assert_eq!(changed.rows_affected(), 1, "one account");
-    };
-
     // The decision is stored as a person's; the account became an agent afterwards.
     f.approve_as(support::REVIEWER, &target(HEAD)).await;
-    register("agent").await;
+    register_reviewer(&f.pg, "agent").await;
     f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &["migrations/9.sql"]);
 
-    register("human").await;
+    register_reviewer(&f.pg, "human").await;
     let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
     assert_eq!(status, 200, "a person's approval counts: {merged}");
     assert_eq!(f.stub.take_writes().len(), 1);

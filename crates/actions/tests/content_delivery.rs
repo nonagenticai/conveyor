@@ -2094,3 +2094,60 @@ async fn page_merge_needs_the_protected_path_approval() {
     assert_eq!(stub.state.lock().expect("stub state").graphql_enqueues, 1);
     running.shutdown().await;
 }
+
+/// @verify=PROTMERGE.22 — the content merge gate counts only an account registered as a person
+/// (#4607 with #4616).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn page_merge_needs_a_registered_person_behind_its_gate() {
+    use crate::protected_merge::register_reviewer;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = GhStub::start().await;
+    let running =
+        support::Running::start_with_config(support::config_with_github(&pg, &stub.base)).await;
+    let repository_id = repository(&pg, &seeded).await;
+    let (delivery_id, plan_sha) = commit_page(&running, repository_id).await;
+    let pr_number = open_pr_flow(&pg, &seeded, &running, &delivery_id, &plan_sha).await;
+    let head = {
+        let state = stub.state.lock().expect("stub state");
+        let pull = state
+            .pulls
+            .iter()
+            .find(|pull| pull.number == pr_number)
+            .expect("the opened pull request");
+        state
+            .refs
+            .get(&pull.branch)
+            .cloned()
+            .expect("the branch head")
+    };
+    let target = conveyor_actions::content::delivery::delivery_gate_target(
+        &delivery_id,
+        &plan_sha,
+        Some(&head),
+    );
+    let gate = request_and_approve(&running, "content.page_merge", &target).await;
+    let merge = || {
+        running.invoke(
+            "content.page_merge",
+            TOKEN,
+            json!({"delivery_document_id": delivery_id, "approval_id": gate}),
+            None,
+            None,
+            None,
+        )
+    };
+
+    // The decision is stored as a person's; the account became an agent afterwards.
+    register_reviewer(&pg, "agent").await;
+    let (status, refused) = merge().await;
+    assert_eq!(status, 403, "{refused}");
+    assert_eq!(refused["type"], json!("approval_not_human"), "{refused}");
+    assert_eq!(stub.state.lock().expect("stub state").graphql_enqueues, 0);
+
+    register_reviewer(&pg, "human").await;
+    let (status, merged) = merge().await;
+    assert_eq!(status, 200, "a person's approval counts: {merged}");
+    assert_eq!(stub.state.lock().expect("stub state").graphql_enqueues, 1);
+    running.shutdown().await;
+}
