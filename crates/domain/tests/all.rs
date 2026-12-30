@@ -12,6 +12,8 @@ mod eval_climb_rules;
 mod eval_grade;
 #[path = "eval_isolation.rs"]
 mod eval_isolation;
+#[path = "generated_draft_boundary.rs"]
+mod generated_draft_boundary;
 #[path = "inference_report.rs"]
 mod inference_report;
 #[path = "profile_bpmn.rs"]

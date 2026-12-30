@@ -228,6 +228,8 @@ mod signup_portal_admin;
 mod sse_board;
 #[path = "sse_control.rs"]
 mod sse_control;
+#[path = "surface_inventory.rs"]
+mod surface_inventory;
 #[path = "tenant_readiness.rs"]
 mod tenant_readiness;
 #[path = "tenant_rollup.rs"]
