@@ -110,7 +110,7 @@ pub async fn anchored_campaign(pg: &Pg, seeded: &Seeded, name: &str) -> Uuid {
 }
 
 /// A campaign from before the anchors existed (0281): no programme and no project. The guard of
-/// 0340 is off for this one insert only, because such a row can no longer be written.
+/// 0341 is off for this one insert only, because such a row can no longer be written.
 pub async fn campaign_from_before_the_anchors(pg: &Pg, seeded: &Seeded, name: &str) -> Uuid {
     let guard = |state: &str| {
         AssertSqlSafe(format!(

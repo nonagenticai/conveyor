@@ -1,4 +1,4 @@
--- 0340_campaign_anchor_guard.sql — RQ-13 (MSP-3): a new campaign belongs to a programme and a
+-- 0341_campaign_anchor_guard.sql — RQ-13 (MSP-3): a new campaign belongs to a programme and a
 -- project, and a campaign that has either anchor keeps it.
 --
 -- A trigger and not a CHECK, NOT VALID included: a CHECK is evaluated on every UPDATE, so a

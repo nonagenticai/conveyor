@@ -83,9 +83,9 @@ migration file, and records the block's files here.
 | `issue/3772-slot-sync-replay` | `0336`–`0336` | `0336_slot_sync_replay.sql` (operator replay history, attribution and failed partial index for `slot_sync_outbox`, conveyor#3772; renumbered from 0335) |
 | `issue/3769-router-judge` | `0337`–`0337` | `0337_capability_agent_timeout_bound_1560.sql` (`capability_agent.timeout_secs` bound raised 1,500 s → 1,560 s, conveyor#3769 P6; renumbered from 0336) |
 | `lane/c1-delivery-charter-workspace` | `0338`–`0338` | `0338_run_started_by.sql` (`run.started_by`, the run's starter so a run-scoped delivery gate refuses their decision, conveyor#4371 Batch B finding 3; reserved above Batch A's `0333`–`0337`) |
-| `msp3-campaign-anchors` | `0340`–`0340` | `0340_campaign_anchor_guard.sql` (trigger on `campaign`: a new row needs its programme and project and neither can be removed; rows from before `0281` stay usable, RQ-13/MSP-3; `0339` is held by `issue/4595-enquiry-limits`) |
-| `issue/4451-t0-closeout` (RQ04.1) | `0341`–`0341` | `0341_requirement_type.sql` (`governed_asset.requirement_type`, the four requirement types of SPEC_V2 §8.1; `0339` is held by `issue/4595-enquiry-limits` and `0340` by the campaign-anchor lane) |
-| `issue/4451-t0-closeout` (C2.LOOSEN) | `0342`–`0342` | `0342_data_quality_threshold_evidence.sql` (`data_quality_threshold.evidence_incident_id`, the breach that justified a looser threshold) |
+| `msp3-campaign-anchors` | `0341`–`0341` | `0341_campaign_anchor_guard.sql` (trigger on `campaign`: a new row needs its programme and project and neither can be removed; rows from before `0281` stay usable, RQ-13/MSP-3; `0339` belongs to #4595 and `0340` to #4616) |
+| `issue/4451-t0-closeout` (RQ04.1) | `0342`–`0342` | `0342_requirement_type.sql` (`governed_asset.requirement_type`, the four requirement types of SPEC_V2 §8.1; `0341` belongs to the campaign-anchor lane) |
+| `issue/4451-t0-closeout` (C2.LOOSEN) | `0343`–`0343` | `0343_data_quality_threshold_evidence.sql` (`data_quality_threshold.evidence_incident_id`, the breach that justified a looser threshold) |
 
-Merged through `0331_tranche_reopen.sql`. The latest migration is `0342_data_quality_threshold_evidence.sql`;
-the next free number is `0343`.
+Merged through `0331_tranche_reopen.sql`. The latest migration is `0343_data_quality_threshold_evidence.sql`;
+the next free number is `0344`.

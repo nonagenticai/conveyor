@@ -1308,15 +1308,15 @@ mod tests {
                 // refuses that person's decision (0338_run_started_by.sql).
                 (338, "run started by".to_owned()),
                 // RQ-13 (MSP-3): a new campaign needs its programme and project, and neither can
-                // be removed; rows from before 0281 stay usable (0340_campaign_anchor_guard.sql).
-                // 0339 belongs to conveyor#4595.
-                (340, "campaign anchor guard".to_owned()),
+                // be removed; rows from before 0281 stay usable (0341_campaign_anchor_guard.sql).
+                // 0339 belongs to conveyor#4595 and 0340 to conveyor#4616.
+                (341, "campaign anchor guard".to_owned()),
                 // SPEC_V2 §8.1: a requirement carries one of four types; older rows stay
-                // unclassified (0341_requirement_type.sql).
-                (341, "requirement type".to_owned()),
+                // unclassified (0342_requirement_type.sql).
+                (342, "requirement type".to_owned()),
                 // RQ-09: a loosened data quality threshold names its evidence
-                // (0342_data_quality_threshold_evidence.sql).
-                (342, "data quality threshold evidence".to_owned()),
+                // (0343_data_quality_threshold_evidence.sql).
+                (343, "data quality threshold evidence".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

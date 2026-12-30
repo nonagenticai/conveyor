@@ -106,7 +106,7 @@ pub enum GovernanceStoreError {
         /// The version the row holds now.
         current: Version,
     },
-    /// A new requirement names no type; only rows older than migration 0341 may be unclassified.
+    /// A new requirement names no type; only rows older than migration 0342 may be unclassified.
     #[error("a requirement needs a type: condition, constraint, assumption or delta")]
     RequirementTypeRequired,
     /// Only a requirement carries a requirement type.
@@ -545,7 +545,7 @@ pub struct GovernedAssetRecord {
     /// Kind-specific fields.
     pub meta: Value,
     /// What the requirement states; `None` for another kind and for a requirement that predates
-    /// migration 0341 and has not been classified since.
+    /// migration 0342 and has not been classified since.
     pub requirement_type: Option<RequirementType>,
     /// When the row was created.
     pub created_at: DateTime<Utc>,

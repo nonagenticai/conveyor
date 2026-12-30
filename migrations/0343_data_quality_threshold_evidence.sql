@@ -1,4 +1,4 @@
--- 0342_data_quality_threshold_evidence.sql — a loosened threshold names its evidence.
+-- 0343_data_quality_threshold_evidence.sql — a loosened threshold names its evidence.
 --
 -- RQ-09 (measured configuration change), scenario C2.LOOSEN: `data.quality_rule_set` refuses a
 -- threshold version that accepts a value the current version rejects, unless the caller names the

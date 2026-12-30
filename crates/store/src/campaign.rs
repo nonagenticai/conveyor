@@ -76,7 +76,7 @@ pub enum CampaignStoreError {
     NoWorkPackage,
 }
 
-/// Type the refusal of the `campaign_anchor_guard` trigger (0340).
+/// Type the refusal of the `campaign_anchor_guard` trigger (0341).
 pub fn campaign_write_error(error: sqlx::Error) -> CampaignStoreError {
     let constraint = error
         .as_database_error()

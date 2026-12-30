@@ -207,7 +207,7 @@ pub enum RequirementType {
 }
 
 impl RequirementType {
-    /// Every requirement type; mirrors `ck_governed_asset_requirement_type` (migration 0341).
+    /// Every requirement type; mirrors `ck_governed_asset_requirement_type` (migration 0342).
     pub const ALL: [RequirementType; 4] = [
         RequirementType::Condition,
         RequirementType::Constraint,

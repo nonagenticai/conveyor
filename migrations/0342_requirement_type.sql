@@ -1,4 +1,4 @@
--- 0341_requirement_type.sql — every requirement states what it is.
+-- 0342_requirement_type.sql — every requirement states what it is.
 --
 -- SPEC_V2 §8.1: the Requirements Catalog types every requirement as
 -- `condition | constraint | assumption | delta`. The column is nullable because no document says
@@ -16,4 +16,4 @@ ALTER TABLE governed_asset
     );
 
 COMMENT ON COLUMN governed_asset.requirement_type IS
-    'What the requirement states: condition, constraint, assumption or delta. NULL on every other kind and on a requirement stored before 0341 that has not been classified.';
+    'What the requirement states: condition, constraint, assumption or delta. NULL on every other kind and on a requirement stored before 0342 that has not been classified.';
