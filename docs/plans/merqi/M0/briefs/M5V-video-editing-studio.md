@@ -20,6 +20,12 @@ executor and every generated asset on the tenant's own registered service. The t
 revisioned conveyor document, AI never writes it without human acceptance, and M5V is the
 production vehicle for the video deliverables of M5A and M5B (D11).
 
+**Owner ruling, 2026-12-30** (`M5V-VIDEO`, `docs/plans/architecture/owner-decisions-2026-12-30-m5v-video.md`):
+M5V makes videos. No provider is designated yet for the tenant's `video_gen` service (D10, D11).
+Generating new footage is refused as `unconfigured` when the tenant has no `video_gen` registration or
+no sealed credential for it; editing, mixing, captioning, rendering and exporting do not use that
+service.
+
 ## Boundary
 
 **In:** a studio project opened from a card, holding one revisioned timeline document and a media
