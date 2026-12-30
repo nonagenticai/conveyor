@@ -39,20 +39,20 @@ mkdir -p "$REPO/scripts/ci/tests" "$REPO/scripts/proof" "$REPO/docs/design/scrip
   "$REPO/crates/demo/src" "$REPO/crates/demo/tests" "$REPO/crates/conveyor-actions/src" "$BIN"
 cp scripts/ci/gate-affected.sh "$REPO/scripts/ci/gate-affected.sh"
 cp scripts/ci/shard_s3_profile.py "$REPO/scripts/ci/shard_s3_profile.py"
-# check 1b classifies the diff with the real `design` predicate (#3464), so the sandbox needs it.
+# the gate classifies the diff with the real predicates, so the sandbox needs the classifier.
 cp scripts/ci/classify_paths.py "$REPO/scripts/ci/classify_paths.py"
 # The gate writes its stamp on success (#2162); the sandbox must carry the writer it calls, or
 # every "must pass" case dies at the last line for a missing dependency rather than a gate verdict.
 cp scripts/ci/gate-stamp.sh "$REPO/scripts/ci/gate-stamp.sh"
 
 # ── stubs: everything the gate calls outside the selection ──────────────────────────────────
-# design-pack records its invocation and the #3464 pin environment so the fixture can assert
-# both "no design-pack command ran" (non-design diff) and the pinned invocation (design diff).
+# design-pack records its invocation and pin environment so the fixture can assert check 1b runs
+# --core with no snapshot pin; design-pack-fail makes it red.
 cat > "$REPO/scripts/ci/design-pack.sh" <<EOF
 #!/usr/bin/env bash
 printf '%s PACK_DATA_PIN=%s PACK_BASE_SHA=%s\n' "\$*" "\${PACK_DATA_PIN:-}" "\${PACK_BASE_SHA:-}" \\
   >> "$SB/design-pack-invocations"
-exit 0
+[ ! -e "$SB/design-pack-fail" ]
 EOF
 printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/tests/release_fetch_retry.sh"
 printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/check-migration-ledger.py"
@@ -321,45 +321,36 @@ grep -q 'check 2b: no Rust package is affected' "$SB/out.log" \
 [ ! -s "$SB/test-invocations" ] \
   && ok "no package test target runs on a docs-only diff" \
   || bad "a docs-only diff must run no package test target"
-# check 1b (#3464): a diff with no design input skips by name and runs no design-pack command.
-grep -Fxq 'check 1b: skipped — the diff has no design input' "$SB/out.log" \
-  && ok "check 1b names the skip on a non-design diff" \
-  || bad "check 1b must print the named skip line on a non-design diff"
-[ ! -s "$SB/design-pack-invocations" ] \
-  && ok "a non-design diff runs no design-pack data command" \
-  || bad "a non-design diff must run no design-pack data command"
+# check 1b (#4578): every diff runs the offline core invariants, never a pack build.
+grep -Fxq -- '--core PACK_DATA_PIN= PACK_BASE_SHA=' "$SB/design-pack-invocations" 2>/dev/null \
+  && ok "check 1b runs design-pack --core on a docs-only diff" \
+  || bad "check 1b must run design-pack --core (got: $(cat "$SB/design-pack-invocations" 2>/dev/null))"
 # @verify=GDOC.1.1 a non-design diff skips check-docs (the generated docs index belongs to no build of this commit)
-grep -Fq "check 5: check-docs — skipped (no design input" "$SB/out.log" \
+grep -Fq "check 5: check-docs — skipped (the generated docs index is not rebuilt" "$SB/out.log" \
   && ok "GDOC.1.1 a non-design diff names the check-docs skip" \
   || bad "GDOC.1.1 a non-design diff must name the check-docs skip"
 [ ! -s "$SB/check-docs-invocations" ] \
   && ok "GDOC.1.1 a non-design diff runs no check-docs" \
   || bad "GDOC.1.1 a non-design diff must run no check-docs"
 
-# 3a. a design-touching diff runs design-pack --data with the snapshot pinned to the base (#3464).
+# 3a. a design-touching diff runs the same core invariants (#4578), and a red one refuses the gate.
 git -C "$REPO" checkout -q -b design-diff origin/main
-dbase="$(git -C "$REPO" rev-parse origin/main)"
 mkdir -p "$REPO/docs/design/data"
 printf '{}\n' > "$REPO/docs/design/data/fixture.json"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m design-diff
 if run_gate ""; then ok "a design-touching diff passes the gate"; else
   bad "a design-touching diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
-grep -q -- "--data PACK_DATA_PIN=1 PACK_BASE_SHA=$dbase" "$SB/design-pack-invocations" 2>/dev/null \
-  && ok "check 1b runs design-pack --data pinned to the base commit (PACK_DATA_PIN=1, PACK_BASE_SHA)" \
-  || bad "check 1b must run design-pack --data with PACK_DATA_PIN=1 and PACK_BASE_SHA=$dbase (got: $(cat "$SB/design-pack-invocations" 2>/dev/null))"
-# @verify=GDOC.1.2 a design diff still runs check-docs against the freshly built pack, and a
-# failing check-docs still fails the gate.
-[ -s "$SB/check-docs-invocations" ] \
-  && ok "GDOC.1.2 a design diff runs check-docs after the design-pack build" \
-  || bad "GDOC.1.2 a design diff must run check-docs"
-touch "$SB/check-docs-fail"
-if run_gate ""; then bad "GDOC.1.2 a failing check-docs must red the gate"; else
-  ok "GDOC.1.2 a failing check-docs reds the gate"; fi
-grep -q "check-docs" "$SB/out.log" \
-  && ok "GDOC.1.2 the gate names check-docs in its refusal" \
-  || bad "GDOC.1.2 the gate must name check-docs in its refusal"
-rm -f "$SB/check-docs-fail"
+grep -Fxq -- '--core PACK_DATA_PIN= PACK_BASE_SHA=' "$SB/design-pack-invocations" 2>/dev/null \
+  && ok "check 1b runs design-pack --core on a design diff" \
+  || bad "check 1b must run design-pack --core (got: $(cat "$SB/design-pack-invocations" 2>/dev/null))"
+touch "$SB/design-pack-fail"
+if run_gate ""; then bad "a red core invariant must red the gate"; else
+  ok "a red core invariant reds the gate"; fi
+grep -q "REFUSED check 1b" "$SB/out.log" \
+  && ok "the gate names check 1b in its refusal" \
+  || bad "the gate must name check 1b in its refusal"
+rm -f "$SB/design-pack-fail"
 
 # 3b. a published migration edited in place is refused; only a restore of its first-published
 # bytes, or a new migration, passes (#2070). The live ledger holds every applied migration's
