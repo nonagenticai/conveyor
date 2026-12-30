@@ -27,7 +27,6 @@ async fn route(f: &arch::Fixture, project: Uuid) -> (u16, Value) {
     .await
 }
 
-/// @verify=T6-WP0.6 — a delivery project with no contract is refused at design.
 #[tokio::test]
 async fn a_delivery_project_without_a_contract_cannot_pass_design() {
     let f = arch::fixture().await;

@@ -29,6 +29,12 @@ SERVICES = (
     "docs/plans/architecture/services/AS-29-development-execution.md",
 )
 DESIGN = "docs/plans/inception/T6/02-architecture-design.md"
+# Two scenarios whose tests live in files that other projects' receipts pin by digest, so the
+# scenario id is bound here and not in the file. This says where the proof is; it proves nothing.
+BOUND = {
+    "T6-WP0.5": "crates/actions/tests/plan_spine.rs::a_wbs_create_after_a_baseline_requires_an_approved_change",
+    "T6-WP0.6": "crates/api/tests/togaf_delivery_design_gate.rs::a_delivery_project_without_a_contract_cannot_pass_design",
+}
 ACTION = re.compile(r"`((?:development_projects|dev)\.[a-z_]+)`")
 
 
@@ -58,6 +64,17 @@ def dangling(text: str) -> list[str]:
         path = ROOT / source
         if not path.is_file() or not re.search(rf"\bfn {name}\(", path.read_text(encoding="utf-8")):
             missing.append(f"{source}::{name}")
+    return missing
+
+
+def unbound(bound: dict[str, str]) -> list[str]:
+    """Scenarios whose named test is absent, is not a test, or is ignored."""
+    missing = []
+    for verify, target in bound.items():
+        source, name = target.split("::")
+        found = re.search(rf"((?:^#\[[^\n]*\]\n)+)^(?:async )?fn {name}\(", read(source), re.M)
+        if not found or "test" not in found[1] or "#[ignore" in found[1]:
+            missing.append(verify)
     return missing
 
 
@@ -115,6 +132,10 @@ class ArchitectureContract(unittest.TestCase):
             dangling(planted),
             ["dev_release", "crates/actions/tests/development_project.rs::a_test_nobody_wrote"],
         )
+
+    def test_the_scenarios_bound_here_name_a_test_that_runs(self) -> None:
+        self.assertEqual(unbound(BOUND), [])
+        self.assertEqual(unbound({"X": BOUND["T6-WP0.5"] + "_gone", **BOUND}), ["X"])
 
     # @verify=T6-WP0.3
     def test_the_record_check_refuses_an_unapproved_contract_and_a_stale_baseline(self) -> None:
