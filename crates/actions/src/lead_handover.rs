@@ -37,7 +37,7 @@ pub const MAX_EVIDENCE: usize = 2000;
 /// The maximum length of a handover note.
 pub const MAX_NOTE: usize = 4000;
 /// Lead card types the qualification and handover actions serve.
-pub const LEAD_CARD_TYPES: [&str; 2] = ["lead", "crm_lead"];
+pub use store::lead_handover::LEAD_CARD_TYPES;
 
 /// One weighted qualification criterion.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]

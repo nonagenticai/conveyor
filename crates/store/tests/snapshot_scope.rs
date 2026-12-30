@@ -1228,11 +1228,23 @@ async fn typed_card(
     parent: Option<Uuid>,
     meta: Value,
 ) -> Uuid {
+    card_on(db, f.tenant, f.bound_board, code, name, parent, meta).await
+}
+
+async fn card_on(
+    db: &common::TestDb,
+    tenant: TenantId,
+    board: Uuid,
+    code: &str,
+    name: &str,
+    parent: Option<Uuid>,
+    meta: Value,
+) -> Uuid {
     let card_type: Uuid = sqlx::query_scalar(
         "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, $2, $2)
          ON CONFLICT (tenant_id, code) DO UPDATE SET label = EXCLUDED.label RETURNING id",
     )
-    .bind(f.tenant.as_uuid())
+    .bind(tenant.as_uuid())
     .bind(code)
     .fetch_one(&db.super_pool)
     .await
@@ -1244,8 +1256,8 @@ async fn typed_card(
                  $3, $4, '', 9, $5, $6)
          RETURNING id",
     )
-    .bind(f.tenant.as_uuid())
-    .bind(f.bound_board)
+    .bind(tenant.as_uuid())
+    .bind(board)
     .bind(card_type)
     .bind(name)
     .bind(parent)
@@ -1504,6 +1516,143 @@ async fn standalone_work_is_public_unless_it_is_a_customers() {
         "Card BOUND",
         "a programme project is not withheld by its board"
     );
+}
+
+/// PUBPROJ.3 for a captured lead: `lead.capture` without a board makes the standalone project
+/// LEADS, which is active. Once it holds a lead, its ordinary card, output, register item and
+/// approval are withheld with it. A pipeline that names the project, on another project's board, is
+/// a tie of its own. Names are invented.
+#[tokio::test]
+async fn a_project_that_holds_a_lead_is_a_customers() {
+    let (db, f) = fixture().await;
+    let tenant = f.tenant.as_uuid();
+    let (leads, board, chore, _, run, approval) =
+        project_tree(&db, f.tenant, None, None, "LEADS").await;
+    let insert = async |sql: &'static str, id: Uuid| -> Uuid {
+        sqlx::query_scalar(sql)
+            .bind(tenant)
+            .bind(id)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect(sql)
+    };
+    insert(
+        "UPDATE card SET name = 'Call Quillon Vastergard' WHERE tenant_id = $1 AND id = $2
+         RETURNING id",
+        chore,
+    )
+    .await;
+    insert(
+        "UPDATE approval SET gate = 'human_approval',
+                meta = jsonb_build_object('reason', 'for Quillon Vastergard')
+          WHERE tenant_id = $1 AND id = $2 RETURNING id",
+        approval,
+    )
+    .await;
+    let register = insert(
+        "INSERT INTO project_register_item (tenant_id, project_id, kind, title)
+         VALUES ($1, $2, 'risk', 'Risk for Quillon Vastergard') RETURNING id",
+        leads,
+    )
+    .await;
+    let outputs = [
+        insert(
+            "INSERT INTO document (tenant_id, title, project_id, kind, status, publishable,
+                                   published_at)
+             VALUES ($1, 'Offer for Quillon Vastergard', $2, 'document', 'active', true, now())
+             RETURNING id",
+            leads,
+        )
+        .await,
+        insert(
+            "INSERT INTO document (tenant_id, title, card_id, kind, status, publishable,
+                                   published_at)
+             VALUES ($1, 'Notes on Quillon Vastergard', $2, 'document', 'active', true, now())
+             RETURNING id",
+            chore,
+        )
+        .await,
+    ];
+    let everything = |data: &store::snapshot::SnapshotData| {
+        [
+            &data.programme,
+            &data.work,
+            &data.msp,
+            &data.artefacts,
+            &data.ops,
+        ]
+        .map(ToString::to_string)
+        .concat()
+    };
+    let assert_public = async |tie: &str| {
+        let data = snapshot(&db, f.tenant).await;
+        let project = row_of(&data.programme["projects"], leads);
+        assert!(project.get("work_withheld").is_none(), "{tie}: {project}");
+        assert_eq!(
+            row_of(&data.work["cards"], chore)["name"],
+            "Call Quillon Vastergard",
+            "{tie}"
+        );
+        assert_eq!(
+            row_of(&data.work["approvals"], approval)["meta"]["reason"],
+            "for Quillon Vastergard",
+            "{tie}"
+        );
+        assert!(has(&data.msp["register_items"], register), "{tie}");
+        for output in outputs {
+            assert!(has(&data.artefacts["documents"], output), "{tie}");
+        }
+    };
+    let assert_withheld_with = async |tie: &str| {
+        let data = snapshot(&db, f.tenant).await;
+        let project = row_of(&data.programme["projects"], leads);
+        assert_eq!(project["work_withheld"], true, "{tie}: {project}");
+        assert_withheld(&row_of(&data.work["cards"], chore));
+        let approval = row_of(&data.work["approvals"], approval);
+        assert_eq!(approval["meta"], serde_json::json!({}), "{tie}: {approval}");
+        assert!(!has(&data.msp["register_items"], register), "{tie}");
+        for output in outputs {
+            assert!(!has(&data.artefacts["documents"], output), "{tie}");
+        }
+        assert!(has(&data.work["runs"], run), "{tie}: the run row stays");
+        assert!(!everything(&data).contains("Vastergard"), "{tie}");
+        // The tie is this project's own: the other standalone project stays public.
+        let other = row_of(&data.work["cards"], f.initiative_card);
+        assert_eq!(other["name"], "Card INITIATIVE", "{tie}");
+    };
+
+    assert_public("no tie").await;
+    for code in store::lead_handover::LEAD_CARD_TYPES {
+        let lead = card_on(
+            &db,
+            f.tenant,
+            board,
+            code,
+            "Quillon Vastergard",
+            None,
+            serde_json::json!({}),
+        )
+        .await;
+        assert_withheld_with(code).await;
+        insert(
+            "DELETE FROM card WHERE tenant_id = $1 AND id = $2 RETURNING id",
+            lead,
+        )
+        .await;
+        assert_public("the lead is gone").await;
+    }
+
+    sqlx::query(
+        "INSERT INTO sales_pipeline (tenant_id, name, board_id, project_id)
+         VALUES ($1, 'Pipeline', $2, $3)",
+    )
+    .bind(tenant)
+    .bind(f.bound_board)
+    .bind(leads)
+    .execute(&db.super_pool)
+    .await
+    .expect("the pipeline");
+    assert_withheld_with("a pipeline that names the project").await;
 }
 
 /// The initiative's card, incident, approval and register item carry no text; the rows that are
