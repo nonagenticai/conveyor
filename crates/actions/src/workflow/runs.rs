@@ -155,7 +155,8 @@ pub async fn start_published_tx(
     // the database CHECKs enforce at the step write. Run creation is the first door and the only
     // one that can answer with a typed 4xx before a run exists. Gate nodes declare nothing and
     // are skipped; a document that does not decode is left to the executor's own refusal.
-    assert_declarations_well_formed(&workflow.definition)?;
+    let declared = declarations(&workflow.definition, &inputs);
+    assert_declarations_well_formed(declared.as_ref())?;
     // A procedure node starts a child procedure under this run and step, and the executor
     // requires the run to be card-scoped for that edge (`node::Host::start_procedure`). Refuse
     // here, before any run row exists, rather than stranding the run on its first tick.
@@ -302,9 +303,9 @@ pub async fn start_published_tx(
                 .map_err(|error| crate::control::run_error(error, action))?
             {
                 Some(parent_run) if parent_run.work_package_spec_version.is_some() => {
-                    assert_declarations_in_plan(&workflow.definition, &parent_run.scenario_keys)?;
+                    assert_declarations_in_plan(declared.as_ref(), &parent_run.scenario_keys)?;
                 }
-                Some(_) => assert_declarations_in_plan(&workflow.definition, &[])?,
+                Some(_) => assert_declarations_in_plan(declared.as_ref(), &[])?,
                 None => {}
             }
             store::run::insert_child_run_tx(&mut *tx, ctx.tenant, parent_run_id, &new_run)
@@ -316,7 +317,7 @@ pub async fn start_published_tx(
             // empty and any declaration is outside it. Refuse before the run row exists; the
             // step write would refuse it later, untyped and permanently.
             if card_id.is_none() {
-                assert_declarations_in_plan(&workflow.definition, &[])?;
+                assert_declarations_in_plan(declared.as_ref(), &[])?;
             }
             let run = store::run::insert_run_tx(&mut *tx, ctx.tenant, &new_run)
                 .await
@@ -342,7 +343,7 @@ pub async fn start_published_tx(
                 // §5.8 (conveyor#1589): every declaration the document makes must be inside the
                 // plan this run records. A key outside it could never become a `run_step` row, so
                 // the start refuses before the run is announced or enqueued.
-                assert_declarations_in_plan(&workflow.definition, &plan)?;
+                assert_declarations_in_plan(declared.as_ref(), &plan)?;
                 store::run::set_run_plan_tx(&mut *tx, ctx.tenant, run.id, &plan, version)
                     .await
                     .map_err(|error| crate::control::run_error(error, action))?;
@@ -456,6 +457,15 @@ fn assert_procedure_requires_card(
     Ok(())
 }
 
+/// The document as this run executes it: a declaration that stands for the run's own scenario is
+/// bound to its inputs. `None` when the document does not decode.
+fn declarations(definition: &Value, inputs: &Value) -> Option<conveyor_workflow::Definition> {
+    let bytes = serde_json::to_vec(definition).ok()?;
+    let mut document = conveyor_workflow::Definition::decode(&bytes).ok()?;
+    document.bind_scenario(inputs);
+    Some(document)
+}
+
 /// Refuse a run whose workflow declares a scenario key its plan does not carry.
 ///
 /// The node worker has no typed error surface (`NodeFailure` carries a message and a retry bit
@@ -464,11 +474,11 @@ fn assert_procedure_requires_card(
 /// before a run row exists. A gate declares nothing it verifies and is skipped. A definition that
 /// does not decode is left to the executor's existing refusal: this check only adds the
 /// declaration rule.
-fn assert_declarations_in_plan(definition: &Value, plan: &[String]) -> Result<(), ActionError> {
-    let Ok(bytes) = serde_json::to_vec(definition) else {
-        return Ok(());
-    };
-    let Ok(document) = conveyor_workflow::Definition::decode(&bytes) else {
+fn assert_declarations_in_plan(
+    document: Option<&conveyor_workflow::Definition>,
+    plan: &[String],
+) -> Result<(), ActionError> {
+    let Some(document) = document else {
         return Ok(());
     };
     for node in &document.nodes {
@@ -498,11 +508,10 @@ fn assert_declarations_in_plan(definition: &Value, plan: &[String]) -> Result<()
 /// it does not depend on the card's plan, so it runs for a project-scoped run and a child too. A
 /// gate declares nothing it verifies and is skipped; a document that does not decode is left to
 /// the executor's existing refusal.
-fn assert_declarations_well_formed(definition: &Value) -> Result<(), ActionError> {
-    let Ok(bytes) = serde_json::to_vec(definition) else {
-        return Ok(());
-    };
-    let Ok(document) = conveyor_workflow::Definition::decode(&bytes) else {
+fn assert_declarations_well_formed(
+    document: Option<&conveyor_workflow::Definition>,
+) -> Result<(), ActionError> {
+    let Some(document) = document else {
         return Ok(());
     };
     for node in &document.nodes {

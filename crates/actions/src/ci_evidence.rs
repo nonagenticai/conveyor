@@ -1,0 +1,1087 @@
+#![forbid(unsafe_code)]
+//! `ci.scenario_attestation` — a card's scenario, proven by a test that CI ran on the default
+//! branch (SPEC_V2 §5.8, conveyor#4596).
+//!
+//! A scenario whose test runs in CI has no runner job of its own. The producer workflow
+//! ([`record::WORKFLOW`]) writes one record per commit of the default branch: which `@verify` ids
+//! had a test that really ran, and whether it passed. This action reads that record for one card
+//! and stores what it found as its step's output. The close gate then judges the stored output
+//! ([`judge_tx`]) and never calls GitHub.
+//!
+//! The caller chooses only the commit. The card, the scenario, the work package and the
+//! repository all come from the step this action runs in, so a workflow cannot point it at
+//! another card's result. Everything about the run is read from GitHub again; the record is
+//! believed only where it agrees.
+//!
+//! The handler is detached: it holds no transaction while GitHub answers, and only the engine can
+//! invoke it.
+
+use std::borrow::Cow;
+use std::io::Read as _;
+use std::time::Duration;
+
+use chrono::{DateTime, Utc};
+use conveyor_domain::TenantId;
+use conveyor_store as store;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+use sha2::{Digest as _, Sha256};
+use sqlx::{PgConnection, PgPool};
+use uuid::Uuid;
+
+use crate::integrations::github::{GitHub, GitHubError, RepoRef};
+use crate::invoke::{ActionError, HandlerCtx};
+use crate::registry::ActionRegistration;
+use crate::spec::{
+    ActionKind, ActionSpec, AgentHints, Confirm, DetachedFuture, Effect, HandlerOutput, HandlerRef,
+    SchemaRef, Scope, Tenancy,
+};
+
+/// The action name; the close gate knows the step by it.
+pub const SCENARIO_ATTESTATION: &str = "ci.scenario_attestation";
+
+/// The schema of the stored output.
+const OUTPUT_SCHEMA: &str = "ci-scenario-attestation/v1";
+const TIMEOUT_MS: u32 = 120_000;
+/// The time one attempt may spend on GitHub; below [`TIMEOUT_MS`], so a slow GitHub is reported as
+/// an outage here and stays bounded.
+const READ_BUDGET: Duration = Duration::from_secs(90);
+
+/// Whether a test of this evidence class proves a scenario.
+///
+/// The one place that decides it, for the record and for the close gate alike (owner ruling
+/// 2026-12-30: only a test that ran the feature counts).
+fn class_counts(class: &str) -> bool {
+    class == "executed"
+}
+
+/// The producer's record: every name and field this module takes from it.
+mod record {
+    use serde::Deserialize;
+    use serde_json::Value;
+
+    pub const SCHEMA: &str = "scenario-attestation/v1";
+    pub const WORKFLOW: &str = ".github/workflows/scenario-attest-main.yml";
+    pub const WORKFLOW_FILE: &str = "scenario-attest-main.yml";
+    pub const JOB: &str = "Scenario attestation (main)";
+    pub const FILE: &str = "scenario-attestation.json";
+    /// The run that executed the tests; a record without it proves nothing.
+    pub const TEST_WORKFLOW: &str = ".github/workflows/ci-public.yml";
+    /// Every workflow a record may name as the source of its results.
+    pub const SOURCES: [&str; 2] = [TEST_WORKFLOW, ".github/workflows/web.yml"];
+    /// The checks of `work_packages` under which a row may pass.
+    pub const PACKAGE_CHECKS: [&str; 2] = ["existence not checked", "in the snapshot"];
+    pub const MAX_ARCHIVE: usize = 8 * 1024 * 1024;
+    pub const MAX_FILE: usize = 32 * 1024 * 1024;
+
+    pub fn artifact(commit: &str) -> String {
+        format!("scenario-attestation-{commit}")
+    }
+
+    #[derive(Deserialize)]
+    pub struct Record {
+        pub schema: String,
+        pub repository: Repository,
+        pub commit: String,
+        pub producer: Run,
+        pub sources: Vec<Run>,
+        pub scenarios: Vec<Row>,
+    }
+
+    #[derive(Deserialize)]
+    pub struct Repository {
+        pub id: u64,
+    }
+
+    #[derive(Deserialize)]
+    pub struct Run {
+        pub workflow: String,
+        pub run_id: u64,
+        pub run_attempt: u64,
+    }
+
+    #[derive(Deserialize)]
+    pub struct Row {
+        pub id: String,
+        pub work_packages: Vec<String>,
+        pub work_package_check: String,
+        pub manifest: String,
+        pub description_sha256: String,
+        pub test: Option<String>,
+        pub evidence_class: String,
+        pub passed: bool,
+        pub detail: String,
+        pub review: Option<Value>,
+    }
+}
+
+// ── the contract ────────────────────────────────────────────────────────────────────────────
+
+/// `ci.scenario_attestation` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ScenarioAttestationIn {
+    /// The commit whose CI result is read: all 40 lower-case hex characters.
+    pub commit: String,
+}
+
+/// One merge-queue run whose test results the record was made from.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AttestationSource {
+    /// The workflow file.
+    pub workflow: String,
+    /// The GitHub Actions run id.
+    pub run_id: u64,
+    /// The run's attempt.
+    pub run_attempt: u64,
+    /// The branch GitHub ran it on. A merge-queue branch names its pull request.
+    pub branch: String,
+}
+
+/// `ci.scenario_attestation` output: the stored proof, and everything the close gate judges.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ScenarioAttestationOut {
+    /// The version of this document.
+    pub schema: String,
+    /// The card the step ran for.
+    pub card_id: Uuid,
+    /// The card's work package (`wbs_node.id`), which the record names for this scenario.
+    pub work_package_id: Uuid,
+    /// The step that read the record.
+    pub step_id: Uuid,
+    /// That step's run.
+    pub run_id: Uuid,
+    /// The scenario key.
+    pub scenario: String,
+    /// The scenario's `@verify` id.
+    pub verify: String,
+    /// The version of the card's spec the scenario was read from.
+    pub spec_version: i64,
+    /// The repository row the project is linked to.
+    pub repository_id: Uuid,
+    /// GitHub's numeric repository id.
+    pub github_repository_id: u64,
+    /// `owner/name`.
+    pub github_repository: String,
+    /// The tested commit, 40 characters.
+    pub commit: String,
+    /// The producer's workflow file.
+    pub workflow: String,
+    /// The producer's GitHub Actions run id.
+    pub ci_run_id: u64,
+    /// The producer run's attempt.
+    pub ci_run_attempt: u64,
+    /// The artifact that holds the record.
+    pub artifact_id: u64,
+    /// The artifact's `sha256:` digest, equal to that of the bytes read.
+    pub artifact_digest: String,
+    /// What kind of evidence the test is.
+    pub evidence_class: String,
+    /// Whether the test passed.
+    pub passed: bool,
+    /// The test that proves the scenario.
+    pub test: String,
+    /// The producer's note on the result.
+    pub detail: String,
+    /// The acceptance manifest that binds the id to the test.
+    pub manifest: String,
+    /// The hash of the scenario's description in that manifest.
+    pub description_sha256: String,
+    /// The review entry that admitted the test.
+    pub review: Value,
+    /// The runs that executed the tests.
+    pub sources: Vec<AttestationSource>,
+}
+
+fn attestation_input() -> schemars::Schema {
+    schemars::schema_for!(ScenarioAttestationIn)
+}
+fn attestation_output() -> schemars::Schema {
+    schemars::schema_for!(ScenarioAttestationOut)
+}
+
+fn scenario_attestation_spec() -> ActionSpec {
+    ActionSpec {
+        name: Cow::Borrowed("ci.scenario_attestation"),
+        version: 1,
+        kind: ActionKind::Internal,
+        input: SchemaRef::Compiled(attestation_input),
+        output: SchemaRef::Compiled(attestation_output),
+        scopes: Cow::Borrowed(&[Scope::RunsRead]),
+        idempotent: true,
+        timeout_ms: TIMEOUT_MS,
+        effect: Effect::Read,
+        confirm: Confirm::None,
+        tenancy: Tenancy::Tenant,
+        agent: AgentHints::default(),
+        task_capable: false,
+        captures_usage: false,
+        artefact: None,
+        approval_target: None,
+        handler: HandlerRef::Detached(scenario_attestation_handler),
+    }
+}
+inventory::submit! { ActionRegistration::new(scenario_attestation_spec) }
+
+fn scenario_attestation_handler(
+    pool: &PgPool,
+    ctx: HandlerCtx,
+    input: Value,
+) -> DetachedFuture<'_> {
+    Box::pin(async move { attest(pool, &ctx, input).await })
+}
+
+// ── the refusals ────────────────────────────────────────────────────────────────────────────
+
+/// A refusal ends the step as failed. The engine keeps only the code, so each cause has its own.
+fn refused(code: &'static str, detail: impl Into<String>) -> ActionError {
+    ActionError::new(422, code, detail)
+}
+
+/// Why the read stopped.
+enum Stop {
+    /// The evidence does not hold.
+    Refused(ActionError),
+    /// GitHub could not answer, which says nothing about the evidence.
+    Outage(String),
+}
+
+impl From<ActionError> for Stop {
+    fn from(error: ActionError) -> Self {
+        Self::Refused(error)
+    }
+}
+
+impl From<GitHubError> for Stop {
+    fn from(error: GitHubError) -> Self {
+        let passing = match &error {
+            GitHubError::Validation { status, .. } => *status == 429,
+            GitHubError::Forbidden { body, .. } => body.to_lowercase().contains("rate limit"),
+            // A cut-off answer is a transport fault too.
+            GitHubError::Protocol(_) => true,
+            _ => false,
+        };
+        if passing || error.retryable() {
+            return Self::Outage(error.to_string());
+        }
+        Self::Refused(match error {
+            GitHubError::NotFound { what } => refused(
+                "ci_evidence_github_not_found",
+                format!("GitHub has no such {what}, or the credential cannot see it"),
+            ),
+            error => refused(
+                "ci_evidence_github_refused",
+                format!(
+                    "GitHub refused a read (it needs actions: read and contents: read): {error}"
+                ),
+            ),
+        })
+    }
+}
+
+fn database(error: impl std::fmt::Display) -> ActionError {
+    tracing::error!(%error, action = SCENARIO_ATTESTATION, "database");
+    ActionError::internal()
+}
+
+/// Whether `value` is a full commit SHA: 40 lower-case hex characters.
+fn full_sha(value: &str) -> bool {
+    lower_hex(value, 40)
+}
+
+fn sha256_digest(value: &str) -> bool {
+    value
+        .strip_prefix("sha256:")
+        .is_some_and(|hex| lower_hex(hex, 64))
+}
+
+fn lower_hex(value: &str, length: usize) -> bool {
+    value.len() == length
+        && value
+            .bytes()
+            .all(|byte| matches!(byte, b'0'..=b'9' | b'a'..=b'f'))
+}
+
+fn digest_of(bytes: &[u8]) -> String {
+    use std::fmt::Write as _;
+    let mut out = String::from("sha256:");
+    for byte in Sha256::digest(bytes) {
+        let _ = write!(out, "{byte:02x}");
+    }
+    out
+}
+
+// ── the subject: what this step may prove ───────────────────────────────────────────────────
+
+/// What the running step proves, from conveyor's own rows.
+struct Subject {
+    step_id: Uuid,
+    run_id: Uuid,
+    card_id: Uuid,
+    spec_version: i64,
+    scenario: conveyor_domain::work_package_spec::Scenario,
+    work_package_id: Uuid,
+    repository: store::repository::RepositoryRecord,
+    /// The step has waited for GitHub long enough.
+    outage_spent: bool,
+}
+
+#[derive(sqlx::FromRow)]
+struct StepRow {
+    action: String,
+    status: String,
+    scenario_keys: Vec<String>,
+    outage_spent: bool,
+    card_id: Option<Uuid>,
+    pinned_version: Option<i64>,
+    current_version: Option<i64>,
+    spec_written_at: Option<DateTime<Utc>>,
+}
+
+async fn subject_tx(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<Subject, ActionError> {
+    let own_step = || {
+        refused(
+            "ci_evidence_step_required",
+            "the action records evidence only as the running step of a workflow run",
+        )
+    };
+    let usage = ctx.usage.as_ref().ok_or_else(own_step)?;
+    let (run_id, step_id) = usage.run_id.zip(usage.run_step_id).ok_or_else(own_step)?;
+    // `created_at` stays when an attempt is started again; `started_at` moves, so it cannot bound
+    // an outage.
+    let step: StepRow = sqlx::query_as(
+        "SELECT s.action, s.status, s.scenario_keys,
+                s.created_at < now() - interval '30 minutes' AS outage_spent,
+                r.card_id, r.work_package_spec_version AS pinned_version,
+                w.version AS current_version, w.updated_at AS spec_written_at
+           FROM run_step s
+           JOIN run r ON r.tenant_id = s.tenant_id AND r.id = s.run_id
+           LEFT JOIN work_package_spec w ON w.tenant_id = r.tenant_id AND w.card_id = r.card_id
+          WHERE s.tenant_id = $1 AND s.id = $2 AND s.run_id = $3",
+    )
+    .bind(ctx.tenant.as_uuid())
+    .bind(step_id)
+    .bind(run_id)
+    .fetch_optional(&mut *conn)
+    .await
+    .map_err(database)?
+    .ok_or_else(own_step)?;
+    // An agent step may hold this action as a tool. Its row carries the agent's action, so what
+    // the tool answers can never become that step's proof.
+    if step.action != SCENARIO_ATTESTATION || step.status != "running" {
+        return Err(own_step());
+    }
+    let [key] = step.scenario_keys.as_slice() else {
+        return Err(refused(
+            "ci_evidence_one_scenario",
+            "the step must declare exactly one scenario",
+        ));
+    };
+    let card_id = step.card_id.ok_or_else(|| {
+        refused(
+            "ci_evidence_card_required",
+            "the run executes no card, so there is no scenario to prove",
+        )
+    })?;
+    let (Some(spec_version), Some(spec_written_at)) = (step.current_version, step.spec_written_at)
+    else {
+        return Err(refused(
+            "ci_evidence_spec_stale",
+            "the card has no work-package spec",
+        ));
+    };
+    if step.pinned_version != Some(spec_version) {
+        return Err(refused(
+            "ci_evidence_spec_stale",
+            format!("the run pinned another version of the card's spec than {spec_version}"),
+        ));
+    }
+    let scenario = crate::board::work_package_specs::resolve_card_scenario(
+        &mut *conn,
+        ctx.tenant,
+        card_id,
+        key,
+        SCENARIO_ATTESTATION,
+    )
+    .await?;
+    let nodes: Vec<(Uuid, Uuid)> = sqlx::query_as(
+        "SELECT id, project_id FROM wbs_node
+          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'work_package'",
+    )
+    .bind(ctx.tenant.as_uuid())
+    .bind(card_id)
+    .fetch_all(&mut *conn)
+    .await
+    .map_err(database)?;
+    let [(work_package_id, project_id)] = nodes.as_slice() else {
+        return Err(refused(
+            "ci_evidence_package_unbound",
+            format!("the card belongs to {} work packages, not one", nodes.len()),
+        ));
+    };
+    let repository = linked_repository_tx(conn, ctx.tenant, *project_id, spec_written_at).await?;
+    Ok(Subject {
+        step_id,
+        run_id,
+        card_id,
+        spec_version,
+        scenario,
+        work_package_id: *work_package_id,
+        repository,
+        outage_spent: step.outage_spent,
+    })
+}
+
+/// The project's one repository: its only `primary` link, or its only link.
+///
+/// The link must be older than the card's spec. Acceptance names where its proof comes from before
+/// it is written, so a project pointed at another repository needs its specs confirmed again.
+async fn linked_repository_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+    spec_written_at: DateTime<Utc>,
+) -> Result<store::repository::RepositoryRecord, ActionError> {
+    let mut links = store::repository::project_links_tx(&mut *conn, tenant, project_id)
+        .await
+        .map_err(database)?;
+    if links.iter().any(|link| link.role == "primary") {
+        links.retain(|link| link.role == "primary");
+    }
+    let count = links.len();
+    let (Some(link), true) = (links.pop(), count == 1) else {
+        return Err(if count == 0 {
+            refused(
+                "ci_evidence_project_not_linked",
+                "the card's project is not linked to a repository: link it with \
+                 repositories.link, then write the card's spec again with cards.spec_put",
+            )
+        } else {
+            refused(
+                "ci_evidence_project_repository_ambiguous",
+                format!(
+                    "the card's project is linked to {count} repositories that could hold its \
+                     proof: keep exactly one as `primary`"
+                ),
+            )
+        });
+    };
+    if link.linked_at > spec_written_at {
+        return Err(refused(
+            "ci_evidence_spec_older_than_link",
+            format!(
+                "the card's spec ({}) is older than its project's repository link ({}): write \
+                 the spec again with cards.spec_put, the same text is enough, then start a new run",
+                spec_written_at.to_rfc3339(),
+                link.linked_at.to_rfc3339()
+            ),
+        ));
+    }
+    store::repository::get_repository_tx(&mut *conn, tenant, link.repository_id)
+        .await
+        .map_err(database)?
+        .ok_or_else(ActionError::internal)
+}
+
+// ── the action ──────────────────────────────────────────────────────────────────────────────
+
+async fn attest(
+    pool: &PgPool,
+    ctx: &HandlerCtx,
+    input: Value,
+) -> Result<HandlerOutput, ActionError> {
+    let input: ScenarioAttestationIn = serde_json::from_value(input)
+        .map_err(|error| refused("ci_evidence_input_invalid", error.to_string()))?;
+    if !full_sha(&input.commit) {
+        return Err(refused(
+            "ci_evidence_commit_invalid",
+            "the commit must be a full SHA: 40 lower-case hex characters",
+        ));
+    }
+    let mut tx = store::begin_scoped(pool, ctx.tenant)
+        .await
+        .map_err(database)?;
+    let subject = subject_tx(&mut tx, ctx).await?;
+    let repo = Some(&subject.repository)
+        .filter(|repository| repository.provider == "github")
+        .and_then(|repository| RepoRef::parse(&repository.url))
+        .ok_or_else(|| {
+            refused(
+                "ci_evidence_repository_not_github",
+                "the project's repository is not a GitHub repository",
+            )
+        })?;
+    let client = crate::blog::repository_client(
+        &mut tx,
+        ctx.tenant,
+        &ctx.sources,
+        &subject.repository,
+        SCENARIO_ATTESTATION,
+    )
+    .await;
+    // No transaction is open while GitHub answers.
+    tx.commit().await.map_err(database)?;
+    let read = match client {
+        Err(error) if error.status >= 500 => Err(Stop::Outage(error.detail)),
+        Err(error) => Err(Stop::Refused(error)),
+        Ok(github) => tokio::time::timeout(
+            READ_BUDGET,
+            read_ci(&github, &repo, &subject, &input.commit),
+        )
+        .await
+        .unwrap_or_else(|_| Err(Stop::Outage("GitHub took too long to answer".to_owned()))),
+    };
+    match read {
+        Ok(proof) => Ok(HandlerOutput::ok(
+            serde_json::to_value(proof).map_err(ActionError::serialize)?,
+        )),
+        Err(Stop::Refused(error)) => Err(error),
+        // The engine tries a 5xx again without end, so the wait is bounded here.
+        Err(Stop::Outage(detail)) if subject.outage_spent => Err(refused(
+            "ci_evidence_github_unavailable",
+            format!("GitHub did not answer for 30 minutes: {detail}"),
+        )),
+        Err(Stop::Outage(detail)) => Err(ActionError::new(
+            503,
+            "ci_evidence_github_unavailable",
+            detail,
+        )),
+    }
+}
+
+/// Read and check the record of `commit`.
+async fn read_ci(
+    github: &GitHub,
+    repo: &RepoRef,
+    subject: &Subject,
+    commit: &str,
+) -> Result<ScenarioAttestationOut, Stop> {
+    let facts = github.read(repo, "", "repository").await?;
+    let full_name = text(&facts, "/full_name");
+    let default_branch = text(&facts, "/default_branch");
+    let repo_id = number(&facts, "/id");
+    // GitHub follows a rename. A name that moved may belong to somebody else now.
+    if repo_id == 0 || default_branch.is_empty() || !full_name.eq_ignore_ascii_case(&repo.slug()) {
+        return Err(refused(
+            "ci_evidence_repository_mismatch",
+            format!("GitHub answers {} as {full_name:?}", repo.slug()),
+        )
+        .into());
+    }
+    let on_default_branch = github.commit_sha(repo, commit).await? == commit
+        && matches!(
+            github.compare(repo, commit, default_branch).await?.as_str(),
+            "ahead" | "identical"
+        );
+    if !on_default_branch {
+        return Err(refused(
+            "ci_evidence_commit_not_on_default_branch",
+            format!("commit {commit} is not on {default_branch}"),
+        )
+        .into());
+    }
+
+    let producer = producer_run(github, repo, repo_id, default_branch, commit).await?;
+    let (artifact_id, artifact_digest, bytes) = download(github, repo, &producer, commit).await?;
+    let record = parse(&bytes)?;
+    if record.schema != record::SCHEMA
+        || record.repository.id != repo_id
+        || record.commit != commit
+        || record.producer.workflow != record::WORKFLOW
+        || record.producer.run_id != producer.run_id
+        || record.producer.run_attempt != producer.run_attempt
+    {
+        return Err(refused(
+            "ci_evidence_record_mismatch",
+            "the record names another repository, commit or run than the one that holds it",
+        )
+        .into());
+    }
+    let mut sources = Vec::with_capacity(record.sources.len());
+    let queue = format!("gh-readonly-queue/{default_branch}/");
+    for source in &record.sources {
+        if !record::SOURCES.contains(&source.workflow.as_str()) {
+            return Err(refused(
+                "ci_evidence_source_refused",
+                format!("{} is not a workflow that runs the tests", source.workflow),
+            )
+            .into());
+        }
+        let run = github
+            .read(repo, &format!("/actions/runs/{}", source.run_id), "run")
+            .await?;
+        let expected = ExpectedRun {
+            workflow: &source.workflow,
+            event: "merge_group",
+            commit,
+            repo_id,
+        };
+        let now = expected.check(&run, |branch| branch.starts_with(&queue))?;
+        if now.run_id != source.run_id || now.run_attempt != source.run_attempt {
+            return Err(refused(
+                "ci_evidence_source_rerun",
+                format!(
+                    "run {} was run again after the record was made",
+                    source.run_id
+                ),
+            )
+            .into());
+        }
+        sources.push(now);
+    }
+    if !sources
+        .iter()
+        .any(|source| source.workflow == record::TEST_WORKFLOW)
+    {
+        return Err(refused(
+            "ci_evidence_source_refused",
+            "the record names no run that executed the tests",
+        )
+        .into());
+    }
+    let (row, test, review) = passing_row(record.scenarios, subject)?;
+    Ok(ScenarioAttestationOut {
+        schema: OUTPUT_SCHEMA.to_owned(),
+        card_id: subject.card_id,
+        work_package_id: subject.work_package_id,
+        step_id: subject.step_id,
+        run_id: subject.run_id,
+        scenario: subject.scenario.key.clone(),
+        verify: subject.scenario.verify.clone(),
+        spec_version: subject.spec_version,
+        repository_id: subject.repository.id,
+        github_repository_id: repo_id,
+        github_repository: full_name.to_owned(),
+        commit: commit.to_owned(),
+        workflow: producer.workflow,
+        ci_run_id: producer.run_id,
+        ci_run_attempt: producer.run_attempt,
+        artifact_id,
+        artifact_digest,
+        evidence_class: row.evidence_class,
+        passed: row.passed,
+        test,
+        detail: row.detail,
+        manifest: row.manifest,
+        description_sha256: row.description_sha256,
+        review,
+        sources,
+    })
+}
+
+/// The one row that proves the subject's scenario, with its test and review entry.
+fn passing_row(
+    rows: Vec<record::Row>,
+    subject: &Subject,
+) -> Result<(record::Row, String, Value), ActionError> {
+    let verify = subject.scenario.verify.as_str();
+    let mut named: Vec<record::Row> = rows.into_iter().filter(|row| row.id == verify).collect();
+    let count = named.len();
+    let (Some(row), true) = (named.pop(), count == 1) else {
+        return Err(refused(
+            "ci_evidence_scenario_missing",
+            format!("the record holds {count} rows for {verify}, not one"),
+        ));
+    };
+    let package = subject.work_package_id.to_string();
+    if !record::PACKAGE_CHECKS.contains(&row.work_package_check.as_str())
+        || !row.work_packages.contains(&package)
+    {
+        return Err(refused(
+            "ci_evidence_other_work_package",
+            format!("the record does not bind {verify} to work package {package}"),
+        ));
+    }
+    if !class_counts(&row.evidence_class) {
+        return Err(refused(
+            "ci_evidence_not_executed",
+            format!(
+                "{verify} is {:?}, not a test that ran: {}",
+                row.evidence_class, row.detail
+            ),
+        ));
+    }
+    if !row.passed {
+        return Err(refused(
+            "ci_evidence_not_passed",
+            format!("{verify} did not pass: {}", row.detail),
+        ));
+    }
+    let test = row.test.clone().filter(|test| !test.trim().is_empty());
+    let review = row.review.clone().filter(|review| !review.is_null());
+    let (Some(test), Some(review)) = (test, review) else {
+        return Err(refused(
+            "ci_evidence_not_reviewed",
+            format!("the record names no reviewed test for {verify}"),
+        ));
+    };
+    Ok((row, test, review))
+}
+
+// ── the runs ────────────────────────────────────────────────────────────────────────────────
+
+fn text<'a>(value: &'a Value, pointer: &str) -> &'a str {
+    value
+        .pointer(pointer)
+        .and_then(Value::as_str)
+        .unwrap_or_default()
+}
+
+/// A positive id; `0` when it is missing.
+fn number(value: &Value, pointer: &str) -> u64 {
+    value
+        .pointer(pointer)
+        .and_then(Value::as_u64)
+        .unwrap_or_default()
+}
+
+fn items<'a>(value: &'a Value, pointer: &str) -> &'a [Value] {
+    value
+        .pointer(pointer)
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+}
+
+/// What a run must be before its outcome means anything.
+struct ExpectedRun<'a> {
+    workflow: &'a str,
+    event: &'a str,
+    commit: &'a str,
+    repo_id: u64,
+}
+
+impl ExpectedRun<'_> {
+    /// Refuse a run of another workflow, event, commit, repository or branch, and one whose latest
+    /// attempt did not succeed.
+    fn check(
+        &self,
+        run: &Value,
+        branch: impl Fn(&str) -> bool,
+    ) -> Result<AttestationSource, ActionError> {
+        let run_id = number(run, "/id");
+        let run_attempt = number(run, "/run_attempt");
+        // A fork's run carries the fork as its head repository.
+        let own = text(run, "/path") == self.workflow
+            && text(run, "/event") == self.event
+            && text(run, "/head_sha") == self.commit
+            && number(run, "/repository/id") == self.repo_id
+            && number(run, "/head_repository/id") == self.repo_id
+            && branch(text(run, "/head_branch"));
+        if !own || run_id == 0 || run_attempt == 0 {
+            return Err(refused(
+                "ci_evidence_run_refused",
+                format!(
+                    "run {run_id} is not this repository's own {} run of {} on commit {}",
+                    self.event, self.workflow, self.commit
+                ),
+            ));
+        }
+        let (status, conclusion) = (text(run, "/status"), text(run, "/conclusion"));
+        if status != "completed" || conclusion != "success" {
+            return Err(refused(
+                "ci_evidence_run_not_successful",
+                format!("run {run_id} of {} is {status} {conclusion}", self.workflow),
+            ));
+        }
+        Ok(AttestationSource {
+            workflow: self.workflow.to_owned(),
+            run_id,
+            run_attempt,
+            branch: text(run, "/head_branch").to_owned(),
+        })
+    }
+}
+
+/// The producer's run for `commit`. Every run it has for the commit must have succeeded, so a
+/// later failure is never hidden by an earlier success.
+async fn producer_run(
+    github: &GitHub,
+    repo: &RepoRef,
+    repo_id: u64,
+    default_branch: &str,
+    commit: &str,
+) -> Result<AttestationSource, Stop> {
+    let listed = github
+        .read(
+            repo,
+            &format!(
+                "/actions/workflows/{}/runs?head_sha={commit}&per_page=100",
+                record::WORKFLOW_FILE
+            ),
+            "workflow",
+        )
+        .await?;
+    let runs = items(&listed, "/workflow_runs");
+    if number(&listed, "/total_count") > runs.len() as u64 {
+        return Err(refused(
+            "ci_evidence_run_refused",
+            format!("commit {commit} has more producer runs than one page holds"),
+        )
+        .into());
+    }
+    let expected = ExpectedRun {
+        workflow: record::WORKFLOW,
+        event: "push",
+        commit,
+        repo_id,
+    };
+    let mut newest: Option<AttestationSource> = None;
+    for run in runs {
+        let run = expected.check(run, |branch| branch == default_branch)?;
+        if newest.as_ref().is_none_or(|seen| seen.run_id < run.run_id) {
+            newest = Some(run);
+        }
+    }
+    let run = newest.ok_or_else(|| {
+        refused(
+            "ci_evidence_run_missing",
+            format!("{} has no run for commit {commit}", record::WORKFLOW),
+        )
+    })?;
+    let jobs = github
+        .read(
+            repo,
+            &format!(
+                "/actions/runs/{}/attempts/{}/jobs?per_page=100",
+                run.run_id, run.run_attempt
+            ),
+            "run",
+        )
+        .await?;
+    let named: Vec<&Value> = items(&jobs, "/jobs")
+        .iter()
+        .filter(|job| text(job, "/name") == record::JOB)
+        .collect();
+    if !matches!(named.as_slice(), [job] if text(job, "/conclusion") == "success") {
+        return Err(refused(
+            "ci_evidence_job_not_successful",
+            format!("run {} has no successful job {:?}", run.run_id, record::JOB),
+        )
+        .into());
+    }
+    Ok(run)
+}
+
+// ── the artifact ────────────────────────────────────────────────────────────────────────────
+
+/// The run's record: the artifact id, its digest and the unpacked file.
+async fn download(
+    github: &GitHub,
+    repo: &RepoRef,
+    run: &AttestationSource,
+    commit: &str,
+) -> Result<(u64, String, Vec<u8>), Stop> {
+    let name = record::artifact(commit);
+    let listed = github
+        .read(
+            repo,
+            &format!(
+                "/actions/runs/{}/artifacts?name={name}&per_page=100",
+                run.run_id
+            ),
+            "run",
+        )
+        .await?;
+    // A rerun uploads the name again. The record says which attempt wrote it, so an older one
+    // cannot stand in for the newest.
+    let artifact = items(&listed, "/artifacts")
+        .iter()
+        .filter(|artifact| text(artifact, "/name") == name)
+        .max_by_key(|artifact| number(artifact, "/id"))
+        .ok_or_else(|| {
+            refused(
+                "ci_evidence_artifact_missing",
+                format!("run {} holds no artifact {name}", run.run_id),
+            )
+        })?;
+    if artifact.pointer("/expired").and_then(Value::as_bool) != Some(false) {
+        return Err(refused(
+            "ci_evidence_artifact_expired",
+            format!("artifact {name} of run {} has expired", run.run_id),
+        )
+        .into());
+    }
+    let id = number(artifact, "/id");
+    let digest = text(artifact, "/digest");
+    if id == 0
+        || number(artifact, "/workflow_run/id") != run.run_id
+        || text(artifact, "/workflow_run/head_sha") != commit
+        || number(artifact, "/size_in_bytes") > record::MAX_ARCHIVE as u64
+        || !sha256_digest(digest)
+    {
+        return Err(refused(
+            "ci_evidence_artifact_refused",
+            format!(
+                "artifact {name} is not a sound record of run {}",
+                run.run_id
+            ),
+        )
+        .into());
+    }
+    let archive = github.artifact_zip(repo, id, record::MAX_ARCHIVE).await?;
+    if digest_of(&archive) != digest {
+        return Err(refused(
+            "ci_evidence_artifact_altered",
+            format!("the bytes of artifact {name} do not match its digest"),
+        )
+        .into());
+    }
+    let file = unpack(&archive, record::FILE, record::MAX_FILE).map_err(|why| {
+        refused(
+            "ci_evidence_archive_refused",
+            format!("artifact {name}: {why}"),
+        )
+    })?;
+    Ok((id, digest.to_owned(), file))
+}
+
+fn parse(bytes: &[u8]) -> Result<record::Record, ActionError> {
+    serde_json::from_slice(bytes).map_err(|error| {
+        refused(
+            "ci_evidence_record_unreadable",
+            format!("the record cannot be read: {error}"),
+        )
+    })
+}
+
+/// The bytes of `name`, which must be the only file in a plain ZIP archive.
+///
+/// The workspace has no ZIP reader to share, and this needs one entry of one known name. All else
+/// a ZIP can do is refused: more entries, another name, encryption, ZIP64, a comment, and a file
+/// that unpacks to more than `max`.
+fn unpack(archive: &[u8], name: &str, max: usize) -> Result<Vec<u8>, &'static str> {
+    const DAMAGED: &str = "the archive is damaged";
+    let short = |at: usize| -> Result<usize, &'static str> {
+        let bytes = archive.get(at..at + 2).ok_or(DAMAGED)?;
+        Ok(usize::from(u16::from_le_bytes([bytes[0], bytes[1]])))
+    };
+    let long = |at: usize| -> Result<u32, &'static str> {
+        let bytes = archive.get(at..at + 4).ok_or(DAMAGED)?;
+        Ok(u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
+    };
+    let end = archive.len().checked_sub(22).ok_or(DAMAGED)?;
+    if long(end)? != 0x0605_4b50 {
+        return Err(DAMAGED);
+    }
+    if short(end + 8)? != 1 || short(end + 10)? != 1 {
+        return Err("the archive does not hold exactly one file");
+    }
+    let entry = long(end + 16)? as usize;
+    if entry >= end || long(entry)? != 0x0201_4b50 {
+        return Err(DAMAGED);
+    }
+    let name_end = entry + 46 + short(entry + 28)?;
+    if archive.get(entry + 46..name_end) != Some(name.as_bytes()) {
+        return Err("the archive holds another file");
+    }
+    if short(entry + 8)? & 1 != 0 {
+        return Err("the file is encrypted");
+    }
+    let method = short(entry + 10)?;
+    let checksum = long(entry + 16)?;
+    let packed = long(entry + 20)?;
+    let size = long(entry + 24)?;
+    let local = long(entry + 42)?;
+    if [packed, size, local].contains(&u32::MAX) {
+        return Err("the archive uses ZIP64");
+    }
+    if size as usize > max {
+        return Err("the file is too large");
+    }
+    let local = local as usize;
+    if local >= entry || long(local)? != 0x0403_4b50 {
+        return Err(DAMAGED);
+    }
+    let start = local + 30 + short(local + 26)? + short(local + 28)?;
+    let stop = start + packed as usize;
+    if stop > entry {
+        return Err(DAMAGED);
+    }
+    let data = archive.get(start..stop).ok_or(DAMAGED)?;
+    let mut file = Vec::new();
+    // One byte more than declared, so a file that lies about its size is seen and not unpacked.
+    let limit = u64::from(size) + 1;
+    match method {
+        0 => data.take(limit).read_to_end(&mut file),
+        8 => flate2::read::DeflateDecoder::new(data)
+            .take(limit)
+            .read_to_end(&mut file),
+        _ => return Err("the file uses an unknown compression"),
+    }
+    .map_err(|_| DAMAGED)?;
+    if file.len() != size as usize || conveyor_zipstore::crc32(&file) != checksum {
+        return Err(DAMAGED);
+    }
+    Ok(file)
+}
+
+// ── the close gate ──────────────────────────────────────────────────────────────────────────
+
+/// What a succeeded [`SCENARIO_ATTESTATION`] step shows for one scenario of one card.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Verdict {
+    /// A test that CI ran on the default branch proves it.
+    Proves,
+    /// The output is not a complete record of a passed, executed test.
+    NoRecord,
+    /// The record is for another card, work package, scenario, step or spec version.
+    Elsewhere,
+    /// The output is not the one the step wrote.
+    Altered,
+}
+
+/// Judge a stored output. Reads conveyor's own rows only.
+pub(crate) async fn judge_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    step: &store::work_package_spec::SucceededStep,
+    scenario: &conveyor_domain::work_package_spec::Scenario,
+) -> Result<Verdict, sqlx::Error> {
+    let output = step.output.clone().unwrap_or(Value::Null);
+    let written = conveyor_workflow::trace::hash_value(&output);
+    if step.output_hash.as_deref() != Some(written.as_str()) {
+        return Ok(Verdict::Altered);
+    }
+    let Ok(proof) = serde_json::from_value::<ScenarioAttestationOut>(output) else {
+        return Ok(Verdict::NoRecord);
+    };
+    let complete = proof.schema == OUTPUT_SCHEMA
+        && proof.workflow == record::WORKFLOW
+        && full_sha(&proof.commit)
+        && sha256_digest(&proof.artifact_digest)
+        && proof.github_repository_id > 0
+        && proof.ci_run_id > 0
+        && proof.ci_run_attempt > 0
+        && proof.artifact_id > 0
+        && class_counts(&proof.evidence_class)
+        && proof.passed;
+    if !complete {
+        return Ok(Verdict::NoRecord);
+    }
+    let (spec_version, packages): (Option<i64>, Vec<Uuid>) = sqlx::query_as(
+        "SELECT (SELECT version FROM work_package_spec WHERE tenant_id = $1 AND card_id = $2),
+                ARRAY(SELECT id FROM wbs_node
+                       WHERE tenant_id = $1 AND card_id = $2 AND kind = 'work_package')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    let here = proof.card_id == card_id
+        && proof.step_id == step.step_id
+        && proof.run_id == step.run_id
+        && proof.scenario == scenario.key
+        && proof.verify == scenario.verify
+        && Some(proof.spec_version) == spec_version
+        && packages == [proof.work_package_id];
+    Ok(if here {
+        Verdict::Proves
+    } else {
+        Verdict::Elsewhere
+    })
+}

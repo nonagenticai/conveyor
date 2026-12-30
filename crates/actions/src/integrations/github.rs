@@ -1901,6 +1901,91 @@ impl GitHub {
             .map(str::to_owned)
             .ok_or_else(|| GitHubError::Protocol("the commit has no sha".to_owned()))
     }
+
+    /// `GET /repos/{o}/{r}{suffix}` as GitHub answers it, for a caller that checks the fields
+    /// itself. `suffix` is built from ids the caller validated, never from free text.
+    pub async fn read(
+        &self,
+        repo: &RepoRef,
+        suffix: &str,
+        what: &'static str,
+    ) -> Result<Value, GitHubError> {
+        self.send(
+            Method::GET,
+            &format!("/repos/{}/{}{suffix}", repo.owner, repo.name),
+            what,
+        )
+        .await
+    }
+
+    /// The bytes of one Actions artifact's ZIP, at most `max_bytes`.
+    ///
+    /// GitHub answers with a redirect to a signed storage address. The redirect is followed by
+    /// hand: the bearer goes to GitHub only, never to the storage host.
+    pub async fn artifact_zip(
+        &self,
+        repo: &RepoRef,
+        artifact_id: u64,
+        max_bytes: usize,
+    ) -> Result<Vec<u8>, GitHubError> {
+        // The signed address is a credential, so it stays out of the error.
+        let transport =
+            |error: reqwest::Error| GitHubError::Transport(error.without_url().to_string());
+        let client = Client::builder()
+            .timeout(Duration::from_millis(DEFAULT_TIMEOUT_MS))
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+            .map_err(transport)?;
+        let bearer = match &self.source {
+            TokenSource::Static(token) => token.clone(),
+            TokenSource::App(app) => app.installation_token().await?,
+        };
+        let path = format!(
+            "/repos/{}/{}/actions/artifacts/{artifact_id}/zip",
+            repo.owner, repo.name
+        );
+        let request = self
+            .authed_request(Method::GET, &path, &bearer)
+            .build()
+            .map_err(transport)?;
+        let response = client.execute(request).await.map_err(transport)?;
+        if !response.status().is_redirection() {
+            self.check(response, Some(&bearer), "artifact").await?;
+            return Err(GitHubError::Protocol(
+                "the artifact download did not redirect".to_owned(),
+            ));
+        }
+        let location = response
+            .headers()
+            .get(reqwest::header::LOCATION)
+            .and_then(|value| value.to_str().ok())
+            .filter(|url| url.starts_with("https://") || url.starts_with(&self.api))
+            .ok_or_else(|| {
+                GitHubError::Protocol("the artifact download names no address".to_owned())
+            })?
+            .to_owned();
+        let mut download = client.get(location).send().await.map_err(transport)?;
+        let status = download.status();
+        if !status.is_success() {
+            let (status, body) = (status.as_u16(), "the artifact storage refused".to_owned());
+            return Err(if status >= 500 {
+                GitHubError::Forbidden { status, body }
+            } else {
+                GitHubError::Validation { status, body }
+            });
+        }
+        let mut bytes = Vec::new();
+        while let Some(chunk) = download.chunk().await.map_err(transport)? {
+            if bytes.len() + chunk.len() > max_bytes {
+                return Err(GitHubError::Validation {
+                    status: 413,
+                    body: format!("the artifact is larger than {max_bytes} bytes"),
+                });
+            }
+            bytes.extend_from_slice(&chunk);
+        }
+        Ok(bytes)
+    }
 }
 
 /// Percent-encode one path segment, keeping `/` so a repository path stays a path.

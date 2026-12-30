@@ -852,9 +852,9 @@ work_package_evidence_unmet`). A waiver is an approval with a recorded reason; i
 never edits a scenario. A step that verifies nothing is not evidence.
 
 **Only an execution is evidence (owner ruling, 2026-12-30; conveyor#4591).** A work package is accepted only on a
-real recorded run of its scenarios. One form of step counts: a **registered scenario executor's own runner attempt**
-(`media.run_gherkin`, `verify.command`), which binds the card and its selected scenario to a succeeded runner attempt
-carrying the executor's report. An agent step that only states that a scenario passed never counts, whether or not its
+real recorded run of its scenarios. Two forms of step count. The first is a **registered scenario executor's own runner
+attempt** (`media.run_gherkin`, `verify.command`), which binds the card and its selected scenario to a succeeded runner
+attempt carrying the executor's report. The second is a **CI result** (`ci.scenario_attestation`, below). An agent step that only states that a scenario passed never counts, whether or not its
 run is bound to an executor; this replaces the owner amendment of 2026-12-15 (conveyor#2691), which admitted a bound
 agent step's recorded keys as `asserted` evidence. A run with no steps, a gate or control-flow step, a tool call, and a
 step of any other action that only declares the key prove nothing either.
@@ -864,9 +864,28 @@ its `@verify` id, but a step recorded only under the `@verify` id proves nothing
 `scenario_keys`: they are the plan the caller declared in `runs.create`. A step whose recorded output was replaced
 through `runs.checkpoints_edit` (its `version` is no longer 1) proves nothing either.
 
+**A CI result (conveyor#4596).** A scenario whose test runs in CI is proven by `ci.scenario_attestation`. The step names
+one commit, by its full 40-character SHA, and one scenario; a workflow node may declare `$inputs.scenario`, so one
+workflow serves every card. The action reads the record that `scenario-attest-main.yml` wrote for that commit and stores
+the result as its step's output: the commit, the run, its attempt, the artifact's digest, the test and its review. It
+refuses unless all of this holds:
+
+- The commit is on the default branch of the one repository the card's project is linked to.
+- GitHub itself says that the record's run, and each run that executed the tests, belongs to that repository, workflow,
+  event and commit, and that its latest attempt succeeded.
+- The record binds the scenario's `@verify` id to the card's work package, by a reviewed test that ran (`executed`) and
+  passed. A test that only reads source code or a saved receipt never counts.
+- The card's spec is the version the run pinned, and was written after the project's repository link.
+
+Prepare it in this order: `repositories.link`, then `cards.spec_put` (the same text is enough), then a new run.
+`projects.get` shows each link with its time. The gate reads only the stored output and refuses one that is altered,
+incomplete, or for another card, work package, scenario, step or spec version. While GitHub does not answer, the step
+waits, for at most 30 minutes; it never passes.
+
 The rule is applied when a `card_done` gate is requested, in every way to supply evidence:
 
-- A request that cites a `step_id` is refused `422 gate_evidence_step_not_executed` unless that step is such an attempt.
+- A request that cites a `step_id` is refused `422 gate_evidence_step_not_executed` unless that step is such an attempt or
+  CI result.
 - A request that cites a `run_id` is refused `422 gate_evidence_run_not_executed` unless that run holds such a step.
 - A request that cites nothing is derived from the card's succeeded steps and refused `422
   work_package_evidence_unmet`, naming each scenario that no such step proves.
@@ -896,6 +915,9 @@ the job tested the scenario, and it does not cover every way to close a package:
   registered executor, and `verify.command` called as a tool by an agent, because the step is then the agent's.
 - A step whose output was edited while it was still running is refused too, although its own output replaced the edit,
   because its `version` stays 2. That scenario must be run again.
+- A CI result shows that the reviewed test passed on that commit; the review, not the gate, judges that the test covers
+  the scenario. The artifact is kept for 90 days, so an older commit can no longer be recorded.
+- Unlinking a repository and linking it again makes every spec of that project too old, without a warning.
 - A waiver still closes the card. The nine-gate evaluator's G3 then fails, because no scenario was run.
 
 **Gate order and refusal.** DoR at run start → work → DoD at done. The domain validator refuses first, the action

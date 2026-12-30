@@ -30,7 +30,9 @@ use uuid::Uuid;
 
 use crate::board::CARD_DONE_GATE;
 use crate::board::events::{self, RawEvent};
+use crate::ci_evidence;
 use crate::invoke::{ActionError, Authority, HandlerCtx, InvokeRequest};
+use crate::scenario_executor::Proof;
 use crate::views::{EmptyIn, Page};
 
 use super::views::{
@@ -1950,8 +1952,12 @@ enum NotProof {
     OtherScenario,
     /// The job the output names is not the executor's own kind.
     OtherJobKind,
+    /// The CI result is for another card, work package, scenario or spec version.
+    OtherCiRecord,
     /// The step names no job.
     NoJob,
+    /// The step stores no complete CI result.
+    NoCiRecord,
     /// The recorded output was replaced after the step wrote it.
     OutputEdited,
     /// The job has no attempt yet.
@@ -1981,7 +1987,13 @@ impl NotProof {
                 "the step's runner job ran another scenario, or another version of this one"
             }
             Self::OtherJobKind => "the job the step names is not one its action dispatches",
+            Self::OtherCiRecord => {
+                "the step's CI result is for another card, work package, scenario or spec version"
+            }
             Self::NoJob => "the step names no runner job",
+            Self::NoCiRecord => {
+                "the step stores no complete CI result of a test that ran the scenario and passed"
+            }
             Self::OutputEdited => {
                 "the step's recorded output was edited afterwards, so it no longer shows what ran"
             }
@@ -2128,6 +2140,9 @@ async fn derive_scenario_evidence(
 /// `runs.checkpoints_edit` can replace it and name another job, and it is the only writer that
 /// moves a step off version 1, so an edited step proves nothing.
 ///
+/// A step that stores the result of a test CI ran has no attempt: [`ci_evidence::judge_tx`]
+/// judges its output (conveyor#4596). The rest is about runner attempts.
+///
 /// The attempt's **instruction** is what the pod was told to run, so it is also the binding
 /// (conveyor#1693): the instruction must name the executor's job kind, carry exactly this
 /// card's scenario — `params.feature` equal to the scenario's selected feature and
@@ -2156,6 +2171,20 @@ async fn step_proves_scenario(
     if step.version != 1 {
         return Ok(Some(NotProof::OutputEdited));
     }
+    let (job_kind, report) = match executor.proof {
+        Proof::RunnerJob(job_kind, report) => (job_kind, report),
+        Proof::CiRecord => {
+            let verdict = ci_evidence::judge_tx(&mut *conn, tenant, card_id, step, scenario)
+                .await
+                .map_err(|error| store_error(error, "approvals.request"))?;
+            return Ok(match verdict {
+                ci_evidence::Verdict::Proves => None,
+                ci_evidence::Verdict::NoRecord => Some(NotProof::NoCiRecord),
+                ci_evidence::Verdict::Elsewhere => Some(NotProof::OtherCiRecord),
+                ci_evidence::Verdict::Altered => Some(NotProof::OutputEdited),
+            });
+        }
+    };
     let Some(job_id) = step
         .output
         .as_ref()
@@ -2172,7 +2201,7 @@ async fn step_proves_scenario(
         return Ok(Some(NotProof::NotStarted));
     };
     let instruction = &attempt.instruction;
-    if instruction.get("kind").and_then(Value::as_str) != Some(executor.job_kind) {
+    if instruction.get("kind").and_then(Value::as_str) != Some(job_kind) {
         return Ok(Some(NotProof::OtherJobKind));
     }
     let params = instruction.get("params");
@@ -2209,7 +2238,7 @@ async fn step_proves_scenario(
         .and_then(Value::as_array)
         .is_some_and(|rows| {
             rows.iter()
-                .any(|row| row.get("name").and_then(Value::as_str) == Some(executor.report))
+                .any(|row| row.get("name").and_then(Value::as_str) == Some(report))
         });
     Ok((!reported).then_some(NotProof::NoReport))
 }

@@ -302,6 +302,7 @@
     "channels.policy_set",
     "channels.test",
     "channels.unbind",
+    "ci.scenario_attestation",
     "coach.escalate",
     "coach.interrupt",
     "coach.list",
