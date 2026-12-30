@@ -8,7 +8,8 @@
 # must turn the proof red, and the spec negative control must downgrade a scenario and break the
 # build.
 #
-# Path-filtered on purpose: it is not on any PR's critical path and it is not a required context.
+# Path-filtered pull_request and workflow_dispatch only (#4580): no branch push triggers it, it is
+# not on any PR's critical path and it is not a required context.
 # A fork PR can edit `runs-on`, so — like ci-public.yml — the job runs only on GitHub-hosted
 # standard runners. Measured 2026-11-12: 4 vCPU, 86 GB free on /, no queue wait. That disk is
 # what makes this job possible at all: mathlib's cache does not fit in a developer's 36.6 GB
@@ -17,9 +18,6 @@ name: proof
 
 on:
   workflow_dispatch:
-  push:
-    branches: ['issue/**', 'lane/**', 'slice/**']
-    paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/domain/src/board.rs', 'crates/domain/src/approval.rs', 'crates/store/src/approval.rs', 'crates/actions/tests/proof_bridge_witnesses.rs', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/verify_route_rules.py', 'scripts/ci/issue_contract.py', 'scripts/ci/tests/proof_audit.sh', 'scripts/ci/tests/proof_bridge.sh', 'scripts/ci/tests/proof_rules.sh', 'scripts/ci/tests/proof_policy.sh', 'scripts/ci/tests/acceptance_routes.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
   pull_request:
     paths: ['proof/**', 'proof/audit/**', 'proof/scripts/audit-witnesses.sh', 'crates/proof-core/**', 'crates/domain/src/board.rs', 'crates/domain/src/approval.rs', 'crates/store/src/approval.rs', 'crates/actions/tests/proof_bridge_witnesses.rs', 'crates/spec-ir/**', 'proof/features/**', 'proof/vocabulary.toml', 'scripts/proof/**', 'scripts/proof/conformance-*', 'scripts/proof/extraction-index.py', 'scripts/proof/tests/**', 'scripts/ci/verify_route_rules.py', 'scripts/ci/issue_contract.py', 'scripts/ci/tests/proof_audit.sh', 'scripts/ci/tests/proof_bridge.sh', 'scripts/ci/tests/proof_rules.sh', 'scripts/ci/tests/proof_policy.sh', 'scripts/ci/tests/acceptance_routes.sh', 'Cargo.toml', 'Cargo.lock', '.github/workflows/proof.yml']
 
@@ -29,8 +27,8 @@ permissions:
 concurrency:
   group: 'proof-${{ github.ref }}'
   # #3332: pull_request runs are superseded per PR branch; a push to main or a merge_group run
-  # is never cancelled (proof has no main/merge_group trigger today, and the expression keeps
-  # that guarantee if one is added).
+  # is never cancelled (proof has no push/main/merge_group trigger today, and the expression
+  # keeps that guarantee if one is added).
   cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref != 'refs/heads/main') }}
 
 jobs:
@@ -97,8 +95,7 @@ jobs:
 
       # The proof runs cargo for spec-ir, proof-core and the actions probes. Reuse the pinned
       # rust-cache action/settings ci-public.yml uses (same prefix and crate-cache policy); a
-      # non-fork PR or a push to the branch refs this workflow runs on may save its own entry,
-      # while a fork PR never writes the base repository cache.
+      # non-fork PR may save its own entry, while a fork PR never writes the base repository cache.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: v1-rust
