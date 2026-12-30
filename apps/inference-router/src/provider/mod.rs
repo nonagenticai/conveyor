@@ -440,34 +440,6 @@ pub struct ProviderStatus {
     pub error_total: u64,
 }
 
-/// The bearer an entry is called with, or `None` to send none.
-fn entry_api_key(entry: &ProviderEntry) -> Result<Option<String>, BuildError> {
-    if let Some(key) = entry
-        .overlay
-        .as_ref()
-        .and_then(|overlay| overlay.api_key.clone())
-    {
-        return Ok(Some(key));
-    }
-    match (&entry.api_key_env, &entry.upstream_auth_env) {
-        // A priced provider's key: absent or blank means "send no bearer", exactly as the
-        // live service treats an unset `api_key_env`.
-        (Some(variable), _) => Ok(std::env::var(variable).ok().filter(|v| !v.is_empty())),
-        // Owner-hardware credential: there is no unauthenticated fallback.
-        (None, Some(variable)) => {
-            let value = std::env::var(variable).unwrap_or_default();
-            if value.trim().is_empty() {
-                return Err(BuildError::MissingCredential {
-                    name: entry.name.clone(),
-                    variable: variable.clone(),
-                });
-            }
-            Ok(Some(value))
-        }
-        (None, None) => Ok(None),
-    }
-}
-
 /// Build the trait object for an enabled catalog entry.
 pub fn build(
     entry: &ProviderEntry,
@@ -476,23 +448,6 @@ pub fn build(
     match entry.protocol {
         crate::catalog::Protocol::Openai => {
             Ok(Box::new(openai::OpenAiProvider::new(entry, slot_wait)?))
-        }
-        crate::catalog::Protocol::Anthropic if entry.overlay.is_some() => {
-            let endpoint = entry
-                .endpoint
-                .clone()
-                .ok_or_else(|| BuildError::MissingEndpoint {
-                    name: entry.name.clone(),
-                })?;
-            Ok(Box::new(anthropic::AnthropicProvider::new(
-                entry.name.clone(),
-                endpoint,
-                entry_api_key(entry)?,
-                entry.model.clone(),
-                Duration::from_secs_f64(entry.timeout),
-                entry.max_concurrent,
-                slot_wait,
-            )?))
         }
         other => Err(BuildError::UnsupportedProtocol {
             name: entry.name.clone(),

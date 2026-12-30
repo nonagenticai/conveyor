@@ -360,7 +360,6 @@ async fn mt3_small_medium_large_route_to_their_providers() {
     let router = router(catalog);
     let entitled = DispatchAccess {
         large_entitled: true,
-        ..DispatchAccess::default()
     };
 
     let small = router.complete(&request("small"), None, None).await;
@@ -629,7 +628,6 @@ async fn mt7_x_provider_deepseek_with_non_large_model_is_refused() {
         None,
         DispatchAccess {
             large_entitled: true,
-            ..DispatchAccess::default()
         },
     )
     .await;
@@ -673,7 +671,6 @@ default_chain: [pgx-local, deepseek]
     let legacy_router = router(legacy);
     let entitled = DispatchAccess {
         large_entitled: true,
-        ..DispatchAccess::default()
     };
     for model in ["deepseek-v4-flash", "tier-flash"] {
         let outcome = legacy_router
@@ -772,7 +769,6 @@ default_chain: [pgx-local]
     };
     let entitled = DispatchAccess {
         large_entitled: true,
-        ..DispatchAccess::default()
     };
 
     // A policy hop to deepseek with a non-large request is refused BEFORE dispatch, even

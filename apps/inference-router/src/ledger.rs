@@ -83,9 +83,6 @@ pub struct LedgerRow {
     /// Provider-reported prompt token count from the response/terminal usage; NULL when the call
     /// never produced usage (refused, or a stream that never reached its usage chunk).
     pub prompt_tokens: Option<i32>,
-    pub completion_tokens: Option<i32>,
-    /// Time to the first relayed chunk; null for a buffered call, which has no first token.
-    pub ttft_ms: Option<i32>,
     /// Number of tool definitions the request declared (`0` when none).
     pub tool_count: Option<i32>,
     pub repetition_penalty: Option<f64>,
@@ -300,11 +297,6 @@ pub fn response_json_valid(response: &ChatCompletionResponse) -> Option<bool> {
     }
 }
 
-/// The columns carry a `>= 0` check; an upstream that reports nonsense must not lose the row.
-fn non_negative(value: Option<i32>) -> Option<i32> {
-    value.filter(|value| *value >= 0)
-}
-
 impl LedgerRow {
     /// Build the row for a SERVED request.
     pub fn served(
@@ -328,8 +320,6 @@ impl LedgerRow {
             seed: request.seed,
             max_tokens: request.max_tokens.map(|value| value as i32),
             prompt_tokens: i32::try_from(response.usage.prompt_tokens).ok(),
-            completion_tokens: non_negative(i32::try_from(response.usage.completion_tokens).ok()),
-            ttft_ms: None,
             tool_count: Some(request.tools.as_ref().map_or(0, Vec::len) as i32),
             repetition_penalty: request.repetition_penalty,
             frequency_penalty: request.frequency_penalty,
@@ -400,8 +390,6 @@ impl LedgerRow {
             seed: request.seed,
             max_tokens: request.max_tokens.map(|value| value as i32),
             prompt_tokens: None,
-            completion_tokens: None,
-            ttft_ms: None,
             tool_count: Some(request.tools.as_ref().map_or(0, Vec::len) as i32),
             repetition_penalty: request.repetition_penalty,
             frequency_penalty: request.frequency_penalty,
@@ -461,8 +449,6 @@ impl LedgerRow {
             seed: request.seed,
             max_tokens: request.max_tokens.map(|value| value as i32),
             prompt_tokens: stream.prompt_tokens,
-            completion_tokens: non_negative(stream.completion_tokens),
-            ttft_ms: non_negative(stream.ttft_ms),
             tool_count: Some(request.tools.as_ref().map_or(0, Vec::len) as i32),
             repetition_penalty: request.repetition_penalty,
             frequency_penalty: request.frequency_penalty,
@@ -509,8 +495,6 @@ pub struct StreamRow<'a> {
     pub response_json_valid: Option<bool>,
     /// The terminal usage chunk's prompt tokens, when the stream carried one.
     pub prompt_tokens: Option<i32>,
-    pub completion_tokens: Option<i32>,
-    pub ttft_ms: Option<i32>,
     /// `ok` when the stream completed, `error` for every other ending; a stream that never
     /// opened carries its HTTP code instead.
     pub status: String,
@@ -533,7 +517,7 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
             policy_version, llm_setup, hop_index, hop_reason, key_owner,
             app_id, route_hint, route_hint_reason,
             request_json, response_json, request_text, response_text, credential_id,
-            prompt_tokens, tool_count, completion_tokens, ttft_ms
+            prompt_tokens, tool_count
          ) VALUES (
             $1, $2, $3, $4,
             $5, $6, $7,
@@ -545,7 +529,7 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
             $29, $30, $31, $32, $33,
             $34, $35, $36,
             $37, $38, $39, $40, $41,
-            $42, $43, $44, $45
+            $42, $43
          )
          ON CONFLICT (request_id) WHERE request_id IS NOT NULL DO NOTHING",
     )
@@ -592,8 +576,6 @@ pub async fn insert(pool: &PgPool, row: &LedgerRow) -> Result<(), sqlx::Error> {
     .bind(row.credential_id)
     .bind(row.prompt_tokens)
     .bind(row.tool_count)
-    .bind(row.completion_tokens)
-    .bind(row.ttft_ms)
     .execute(pool)
     .await
     .map(|_| ())
@@ -913,8 +895,6 @@ mod tests {
             response_sha256: None,
             response_json_valid: None,
             prompt_tokens: None,
-            completion_tokens: None,
-            ttft_ms: None,
             status: "ok".to_owned(),
             stream_status: Some("completed"),
         };
@@ -945,8 +925,6 @@ mod tests {
             response_sha256: None,
             response_json_valid: None,
             prompt_tokens: None,
-            completion_tokens: None,
-            ttft_ms: None,
             status: "error".to_owned(),
             stream_status: Some("upstream_error"),
         };

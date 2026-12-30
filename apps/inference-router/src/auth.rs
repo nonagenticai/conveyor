@@ -19,7 +19,6 @@ use axum::http::{HeaderMap, StatusCode};
 use serde::Deserialize;
 
 use crate::routing::Refusal;
-use crate::tiers::PaidTier;
 
 /// The app every licence must be issued for.
 pub const EXPECTED_APP: &str = "inference-router";
@@ -111,6 +110,10 @@ impl CallerIdentity {
     /// carries `entitlement`.
     pub fn has_entitlement(&self, entitlement: &str) -> bool {
         self.verified && self.entitlements.iter().any(|entry| entry == entitlement)
+    }
+
+    pub fn large_entitled(&self) -> bool {
+        self.has_entitlement(crate::routing::LARGE_ENTITLEMENT)
     }
 }
 
@@ -618,17 +621,16 @@ pub async fn authorize(
     }
 }
 
-/// The forced gate for a paid tier (`large`, `extra-large`).
+/// The forced gate for the `large` model / `deepseek` provider.
 ///
 /// Unlike [`authorize`], this path ignores `introspect_mode` and `fail_open`: a missing token is
 /// refused, an outage is a 503, and only a licence the server actually introspected with the
-/// `plan.entitlements` carrying that tier's entitlement is admitted. It goes
+/// `plan.entitlements` carrying [`crate::routing::LARGE_ENTITLEMENT`] is admitted. It goes
 /// through the same [`Introspector`] and cache, so revocation / plan change stays bounded by the
 /// existing cache TTLs.
-pub async fn authorize_tier(
+pub async fn authorize_large(
     introspector: &Introspector,
     headers: &HeaderMap,
-    tier: PaidTier,
 ) -> Result<CallerIdentity, Refusal> {
     let header = |name: &str| headers.get(name).and_then(|value| value.to_str().ok());
     let caller = crate::metrics::caller_label(header("x-app-id"));
@@ -655,16 +657,12 @@ pub async fn authorize_tier(
             if !licence
                 .entitlements
                 .iter()
-                .any(|entry| entry == tier.entitlement())
+                .any(|entry| entry == crate::routing::LARGE_ENTITLEMENT)
             {
                 return Err(Refusal::detail(
                     StatusCode::FORBIDDEN,
-                    format!(
-                        "The verified licence for this caller does not carry the {} entitlement required for model '{}'",
-                        tier.entitlement(),
-                        tier.model()
-                    ),
-                    tier.refusal(),
+                    "The verified licence for this caller does not carry the inference-router:large entitlement required for model 'large'",
+                    crate::routing::LARGE_REQUIRES_ENTITLEMENT,
                 ));
             }
             Ok(CallerIdentity {
@@ -1094,14 +1092,13 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn authorize_tier_requires_a_verified_entitlement_even_when_unlicensed_or_denied() {
-        let refused = authorize_tier(
+    async fn authorize_large_requires_a_verified_entitlement_even_when_unlicensed_or_denied() {
+        let refused = authorize_large(
             &Introspector::new(
                 "http://127.0.0.1:1/x".to_owned(),
                 Duration::from_millis(100),
             ),
             &HeaderMap::new(),
-            PaidTier::Large,
         )
         .await
         .expect_err("no token");
@@ -1109,10 +1106,9 @@ mod tests {
         assert_eq!(refused.headers[0].1, "unlicensed");
 
         let (_seen, no_entitlement) = introspector(active_payload(), 200).await;
-        let refused = authorize_tier(
+        let refused = authorize_large(
             &no_entitlement,
             &headers(&[("authorization", format!("Bearer {TOKEN}"))]),
-            PaidTier::Large,
         )
         .await
         .expect_err("no entitlement");
@@ -1123,10 +1119,9 @@ mod tests {
         );
 
         let (_seen, inactive) = introspector(json!({"active": false}), 200).await;
-        let refused = authorize_tier(
+        let refused = authorize_large(
             &inactive,
             &headers(&[("authorization", format!("Bearer {TOKEN}"))]),
-            PaidTier::Large,
         )
         .await
         .expect_err("inactive");
@@ -1134,14 +1129,13 @@ mod tests {
 
         let (_seen, entitled) =
             introspector(entitled_payload(json!(["inference-router:large"])), 200).await;
-        let identity = authorize_tier(
+        let identity = authorize_large(
             &entitled,
             &headers(&[("authorization", format!("Bearer {TOKEN}"))]),
-            PaidTier::Large,
         )
         .await
         .expect("entitled");
         assert!(identity.verified);
-        assert!(identity.has_entitlement(PaidTier::Large.entitlement()));
+        assert!(identity.large_entitled());
     }
 }

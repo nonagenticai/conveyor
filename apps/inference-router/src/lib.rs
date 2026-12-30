@@ -23,7 +23,6 @@ pub mod laya_worker;
 pub mod ledger;
 pub mod metering;
 pub mod metrics;
-pub mod platform_model;
 pub mod policy;
 pub mod provider;
 pub mod quality;
@@ -35,7 +34,6 @@ pub mod scheduler;
 pub mod state;
 pub mod stream;
 pub mod tenant_provider;
-pub mod tiers;
 pub mod write_queue;
 
 /// The service name reported by `/` and the `service` log field.
