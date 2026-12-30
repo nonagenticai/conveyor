@@ -5,9 +5,10 @@
 #   - scripts/ci/apply-agent-wiring.py   (the tenant's role-agent wiring)
 #   - scripts/ci/tests/coding_live_proof.sh (the no-bash coding broker proof, LIVE.2)
 #
-# Dispatch-only from .github/workflows/acceptance.yml `live-acceptance`. It needs the
-# operator transport secrets CONVEYOR_SSH_KEY and CONVEYOR_HOST (owner-provisioned; see
-# #2954). A missing secret or a deployed CONVEYOR_GIT_SHA that differs from the merge
+# An operator runs it from a machine that reaches the host, with the operator's own key in
+# CONVEYOR_SSH_KEY (the key's content) and CONVEYOR_HOST. No workflow runs it: it writes tenant
+# wiring and reads the database, which needs an administrator key that CI does not hold
+# (conveyor#4637). A missing value or a deployed CONVEYOR_GIT_SHA that differs from the merge
 # commit is a named refusal, never a silent pass.
 #
 # Usage:

@@ -4,11 +4,15 @@
 WHY THIS EXISTS
 ---------------
 The owner asked for a WIP cap on 2026-12-07 (four lanes), raised it to eight on 2026-12-08, to
-twenty-four on 2026-12-10, to thirty on 2026-12-13, and to fifty on 2026-12-15: the live queue
+twenty-four on 2026-12-10, to thirty on 2026-12-13, to fifty on 2026-12-15, and to one hundred on
+2026-12-30: the live queue
 measured 26 lanes on 2026-12-13 (admitted by audited overrides at twenty-four), so the owner
 raised the cap rather than keep a number the queue routinely exceeds; on 2026-12-15 the live
 queue measured 34 active lanes at cap thirty with 14 ready units, so the owner raised the cap to
-fifty; the cap reports the queue instead of refusing every claim. The four-lane limit had been withdrawn on 2026-11-29
+fifty; on 2026-12-30 the live queue measured 74 active lanes at cap fifty, so the owner raised the
+cap to one hundred, permanently and for all sessions, accepting that more work runs side by side on
+a Mac and CI that are already overloaded; the cap reports the queue instead of refusing every
+claim. The four-lane limit had been withdrawn on 2026-11-29
 because the owner had not asked for it (#993), and the Build Control page recorded "No cap is
 applied here (owner decision 2026-12-04)". The 2026-12-07 direction reverses that, deliberately and
 on the record, and each later decision fixes the number: at most `LANE_CAP` active lanes exist at
@@ -33,6 +37,9 @@ from __future__ import annotations
 import re
 from datetime import datetime, timezone
 
+# Owner decision, 2026-12-30: one hundred lanes, raised from the fifty of 2026-12-15. The live queue
+# measured 74 active lanes at cap fifty on 2026-12-30; the owner chose a permanent raise for all
+# sessions, knowing the Mac and CI are already overloaded.
 # Owner decision, 2026-12-15: fifty lanes, raised from the thirty of 2026-12-13 (the twenty-four
 # of 2026-12-10, the eight of 2026-12-08, the four of 2026-12-07, the withdrawn 2026-11-29
 # policy's number). The live queue measured 34 active lanes at cap thirty on 2026-12-15 with 14
@@ -40,7 +47,7 @@ from datetime import datetime, timezone
 # the cap to thirty from twenty-four because the live queue measured 26 lanes on 2026-12-13,
 # admitted by audited overrides at twenty-four. The number is the owner's, not a session's; do
 # not change it without a dated direction.
-LANE_CAP = 50
+LANE_CAP = 100
 
 # #2029: a live claim with no open pull request and no commit in this many days is stale. Seven
 # days is one weekly PMO cycle and survives a weekend. The number is the gate's, not a session's.
