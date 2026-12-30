@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Scenario harness for conveyor#4543 — the live nine-gate evaluator's G3
-# (`wbs_accepted_without_verified_dod`) accepts the engine's verified work-package DoD
-# evidence shape `{scenario, run_id|step_id|proof_id}` only when its reference resolves
-# against the snapshot's work runs and run steps, and keeps the WBS-node evidence path rule
-# intact.
+# (`wbs_accepted_without_verified_dod`) accepts a verified work-package DoD row only when it cites
+# a real recorded run of the package's own scenario (owner ruling 2026-12-30): a succeeded run or
+# step of the card, at the current spec version, that executed a step. Missing run or step data is
+# UNKNOWN, and the WBS-node evidence path rule stays intact.
 #
-# @verify=DODEV.1 a verified DoD row carrying a succeeded same-card run's run_id passes G3; unknown, failed, other-card and wrong-scenario run references still FAIL with a named detail
-# @verify=DODEV.2 a verified DoD row carrying a succeeded same-card step's step_id passes G3; unknown, failed, other-card and wrong-scenario step references still FAIL with a named detail, and proof_id requires a UUID
-# @verify=DODEV.3 the live evaluator's own fixture harness stays green with the new fixtures and the evaluator declares the DoD evidence helpers
+# @verify=DODEV.1 a run_id passes G3 only for a succeeded same-card run that carries the scenario and executed a succeeded step; an empty run, a run whose step belongs to another run, a run with only failed or control-flow steps, and unknown, failed, other-card, stale-spec and wrong-scenario runs FAIL with a named detail; a snapshot without runs or run_steps is UNKNOWN
+# @verify=DODEV.2 a step_id passes G3 only for a succeeded executing step of such a run that carries the scenario; a proof_id or a string path is never a recorded run and FAILs
+# @verify=DODEV.3 the live evaluator's own fixture harness stays green
 # @verify=DODEV.4 the WBS-node evidence path rule is not weakened by the DoD evidence change
 #
 # Runnable scenarios drive the live evaluator over throwaway snapshots (no network, no design
@@ -45,6 +45,33 @@ KEY = "A"
 KEY_SCENARIO = "fixture-scenario"
 VERIFY = "FIX.1"
 CARD = "card-1"
+PROOF = "11111111-1111-4111-8111-111111111111"
+
+
+def run_row(run_id: str, *, card=CARD, status="succeeded", keys=(KEY_SCENARIO,), version=1) -> dict:
+    return {
+        "id": run_id,
+        "card_id": card,
+        "status": status,
+        "scenario_keys": list(keys),
+        "work_package_spec_version": version,
+    }
+
+
+def step_row(step_id: str, run_id: str, *, status="succeeded", keys=(), action="agent.run") -> dict:
+    return {
+        "id": step_id,
+        "run_id": run_id,
+        "status": status,
+        "action": action,
+        "scenario_keys": list(keys),
+    }
+
+
+# A real run of the scenario. Every refusal below keeps it in the snapshot, so the refusal can only
+# come from the row's own citation.
+REAL_RUN = run_row("run-1")
+REAL_STEP = step_row("step-1", "run-1", keys=[KEY_SCENARIO])
 
 
 def fail(message: str) -> None:
@@ -62,7 +89,7 @@ def write(path: Path, value) -> None:
     path.write_text(json.dumps(value), encoding="utf-8")
 
 
-def spec(dod_evidence: list) -> dict:
+def spec(dod_evidence) -> dict:
     return {
         "story": {
             "persona": "a fixture reader",
@@ -104,10 +131,11 @@ def spec(dod_evidence: list) -> dict:
 def snapshot(
     base: Path,
     *,
-    dod_evidence: list,
+    dod_evidence,
     node_evidence: list | None = None,
     runs: list | None = None,
     run_steps: list | None = None,
+    absent: tuple = (),
 ) -> tuple[Path, Path]:
     snap = base / "snap"
     write(
@@ -190,25 +218,14 @@ def snapshot(
         },
     )
     write(snap / "coverage.json", {"projects": []})
-    write(
-        snap / "work.json",
-        {
-            "cards": [{"id": CARD, "spec": spec(dod_evidence)}],
-            "runs": (
-                runs
-                if runs is not None
-                else [
-                    {
-                        "id": "run-1",
-                        "card_id": CARD,
-                        "status": "succeeded",
-                        "scenario_keys": [KEY_SCENARIO],
-                    }
-                ]
-            ),
-            "run_steps": run_steps if run_steps is not None else [],
-        },
-    )
+    work = {
+        "cards": [{"id": CARD, "spec": spec(dod_evidence)}],
+        "runs": [REAL_RUN] if runs is None else runs,
+        "run_steps": [REAL_STEP] if run_steps is None else run_steps,
+    }
+    for name in absent:
+        del work[name]
+    write(snap / "work.json", work)
     write(base / "claims.json", {"version": 1, "schema": "claims/v1", "rows": []})
     write(base / "closure-seed.json", {"reviews": []})
     write(base / "closure-owners.json", {"issues": []})
@@ -268,256 +285,191 @@ def expect_absent(name: str, **kwargs) -> None:
     )
 
 
-def expect_gap(name: str, needle: str, **kwargs) -> None:
+def expect_refused(name: str, needle: str, want: str = "FAIL", **kwargs) -> None:
     verdict, detail = run_snapshot(name, **kwargs)
-    require(
-        verdict == "FAIL",
-        f"{name}: expected G3 FAIL ({RULE}), got {verdict}: {detail}",
+    require(verdict == want, f"{name}: expected G3 {want} ({RULE}), got {verdict}: {detail}")
+    require(RULE in detail, f"{name}: G3 detail does not name {RULE}: {detail}")
+    require(needle in detail, f"{name}: G3 detail does not name {needle!r}: {detail}")
+
+
+def cite(**reference) -> list:
+    return [{"scenario": KEY_SCENARIO, **reference}]
+
+
+def refuse_run(name: str, needle: str, run: dict, steps: list) -> None:
+    """The row cites `run` beside a real run; the detail must name the cited run."""
+    expect_refused(
+        name,
+        f"cites run {run['id']!r} {needle}",
+        dod_evidence=cite(run_id=run["id"]),
+        runs=[REAL_RUN, run],
+        run_steps=[REAL_STEP, *steps],
     )
-    require(
-        RULE in detail,
-        f"{name}: G3 detail does not name {RULE}: {detail}",
-    )
-    require(
-        needle in detail,
-        f"{name}: G3 detail does not name {needle!r}: {detail}",
+
+
+def refuse_step(name: str, needle: str, step: dict, *runs: dict, **reference) -> None:
+    expect_refused(
+        name,
+        needle,
+        dod_evidence=cite(step_id=step["id"], **reference),
+        runs=[REAL_RUN, *runs],
+        run_steps=[REAL_STEP, step],
     )
 
 
 if CASE == "DODEV.1":
+    expect_absent("run-valid", dod_evidence=cite(run_id="run-1"))
+    # The run plan carries the scenario and its steps declare none: the live workflow-run shape.
     expect_absent(
-        "run-id-valid",
-        dod_evidence=[{"scenario": KEY_SCENARIO, "run_id": "run-1"}],
+        "run-valid-undeclared-step",
+        dod_evidence=cite(run_id="run-1"),
+        run_steps=[step_row("step-1", "run-1")],
     )
     expect_absent(
-        "run-id-verify-alias",
+        "run-valid-after-retry",
+        dod_evidence=cite(run_id="run-1", step_id=None, proof_id=None),
+        run_steps=[step_row("step-0", "run-1", status="failed", keys=[KEY_SCENARIO]), REAL_STEP],
+    )
+    expect_absent(
+        "run-verify-alias",
         dod_evidence=[{"scenario": VERIFY, "run_id": "run-1"}],
-        runs=[
-            {
-                "id": "run-1",
-                "card_id": CARD,
-                "status": "succeeded",
-                "scenario_keys": [VERIFY],
-            }
+        runs=[run_row("run-1", keys=[VERIFY])],
+    )
+
+    empty = run_row("run-empty")
+    refuse_run("run-empty", "that executed nothing: it has no recorded step", empty, [])
+    refuse_run(
+        "run-step-of-another-run",
+        "that executed nothing: it has no recorded step",
+        empty,
+        [step_row("step-x", "run-1", keys=[KEY_SCENARIO])],
+    )
+    # Without the real run, neither the citation nor the scenario itself is satisfied.
+    expect_refused(
+        "run-empty-alone",
+        "has no succeeded scenario run",
+        dod_evidence=cite(run_id="run-empty"),
+        runs=[empty],
+        run_steps=[],
+    )
+    for status in ("failed", "skipped", "running"):
+        refuse_run(
+            f"run-step-{status}",
+            "that has no succeeded executing step",
+            empty,
+            [step_row("step-x", "run-empty", status=status, keys=[KEY_SCENARIO])],
+        )
+    refuse_run(
+        "run-only-control-flow",
+        "that has no succeeded executing step",
+        empty,
+        [step_row("step-x", "run-empty", action="condition")],
+    )
+    refuse_run(
+        "run-scenario-step-failed",
+        "whose steps for the scenario did not succeed",
+        empty,
+        [
+            step_row("step-x", "run-empty", keys=["another-scenario"]),
+            step_row("step-y", "run-empty", status="failed", keys=[KEY_SCENARIO]),
         ],
     )
-    expect_gap(
-        "run-id-unknown",
-        "not in the snapshot's runs",
-        dod_evidence=[{"scenario": KEY_SCENARIO, "run_id": "run-missing"}],
+
+    def refuse_executed_run(name: str, needle: str, run: dict) -> None:
+        refuse_run(name, needle, run, [step_row("step-x", run["id"], keys=[KEY_SCENARIO])])
+
+    refuse_executed_run("run-failed", "whose status is failed", run_row("run-x", status="failed"))
+    refuse_executed_run("run-other-card", "that belongs to card", run_row("run-x", card="card-2"))
+    refuse_executed_run("run-stale-spec", "pinned to spec version 2", run_row("run-x", version=2))
+    refuse_executed_run("run-unpinned", "pinned to spec version None", run_row("run-x", version=None))
+    refuse_executed_run(
+        "run-wrong-scenario", "whose scenario_keys do not carry", run_row("run-x", keys=["other"])
     )
-    expect_gap(
-        "run-id-failed",
-        "not succeeded",
-        dod_evidence=[{"scenario": KEY_SCENARIO, "run_id": "run-failed"}],
-        runs=[
-            {
-                "id": "run-1",
-                "card_id": CARD,
-                "status": "succeeded",
-                "scenario_keys": [KEY_SCENARIO],
-            },
-            {
-                "id": "run-failed",
-                "card_id": CARD,
-                "status": "failed",
-                "scenario_keys": [KEY_SCENARIO],
-            },
-        ],
+    expect_refused(
+        "run-unknown", "that is not in the snapshot's runs", dod_evidence=cite(run_id="run-missing")
     )
-    expect_gap(
-        "run-id-other-card",
-        "belongs to card",
-        dod_evidence=[{"scenario": KEY_SCENARIO, "run_id": "run-other"}],
-        runs=[
-            {
-                "id": "run-1",
-                "card_id": CARD,
-                "status": "succeeded",
-                "scenario_keys": [KEY_SCENARIO],
-            },
-            {
-                "id": "run-other",
-                "card_id": "card-other",
-                "status": "succeeded",
-                "scenario_keys": [KEY_SCENARIO],
-            },
-        ],
+
+    for name in ("run_steps", "runs"):
+        expect_refused(
+            f"no-{name}-projection",
+            f"but the snapshot carries no {name} projection",
+            want="UNKNOWN",
+            dod_evidence=cite(run_id="run-1"),
+            absent=(name,),
+        )
+    # A definite refusal is not softened to UNKNOWN by the missing step data.
+    expect_refused(
+        "no-steps-projection-forged-run",
+        "that is not in the snapshot's runs",
+        dod_evidence=cite(run_id="run-missing"),
+        absent=("run_steps",),
     )
-    expect_gap(
-        "run-id-wrong-scenario",
-        "scenario_keys do not carry",
-        dod_evidence=[{"scenario": KEY_SCENARIO, "run_id": "run-other-scenario"}],
-        runs=[
-            {
-                "id": "run-1",
-                "card_id": CARD,
-                "status": "succeeded",
-                "scenario_keys": [KEY_SCENARIO],
-            },
-            {
-                "id": "run-other-scenario",
-                "card_id": CARD,
-                "status": "succeeded",
-                "scenario_keys": ["another-scenario"],
-            },
-        ],
-    )
-    print("DODEV.1 run_id evidence accepted only for a succeeded same-card run carrying the scenario")
 
 elif CASE == "DODEV.2":
-    step_run = {
-        "id": "run-1",
-        "card_id": CARD,
-        "status": "succeeded",
-        "scenario_keys": [KEY_SCENARIO],
-    }
-    expect_absent(
-        "step-id-valid",
-        dod_evidence=[{"scenario": KEY_SCENARIO, "step_id": "step-1"}],
-        run_steps=[
-            {
-                "id": "step-1",
-                "run_id": "run-1",
-                "status": "succeeded",
-                "scenario_keys": [KEY_SCENARIO],
-            }
-        ],
+    expect_absent("step-valid", dod_evidence=cite(step_id="step-1"))
+    expect_absent("step-valid-with-run", dod_evidence=cite(step_id="step-1", run_id="run-1"))
+
+    keyed = {"keys": [KEY_SCENARIO]}
+    refuse_step("step-failed", "status is failed", step_row("step-x", "run-1", status="failed", **keyed))
+    refuse_step(
+        "step-control-flow", "control-flow node", step_row("step-x", "run-1", action="loop", **keyed)
     )
-    expect_absent(
-        "proof-id-valid",
-        dod_evidence=[
-            {
-                "scenario": KEY_SCENARIO,
-                "proof_id": "11111111-1111-4111-8111-111111111111",
-            }
-        ],
-    )
-    expect_gap(
-        "step-id-unknown",
-        "not in the snapshot's run steps",
-        dod_evidence=[{"scenario": KEY_SCENARIO, "step_id": "step-missing"}],
-    )
-    expect_gap(
-        "step-id-failed",
-        "not succeeded",
-        dod_evidence=[{"scenario": KEY_SCENARIO, "step_id": "step-failed"}],
-        run_steps=[
-            {
-                "id": "step-failed",
-                "run_id": "run-1",
-                "status": "failed",
-                "scenario_keys": [KEY_SCENARIO],
-            }
-        ],
-    )
-    expect_gap(
-        "step-id-run-failed",
-        "not succeeded",
-        dod_evidence=[{"scenario": KEY_SCENARIO, "step_id": "step-on-failed-run"}],
-        runs=[
-            {
-                "id": "run-1",
-                "card_id": CARD,
-                "status": "succeeded",
-                "scenario_keys": [KEY_SCENARIO],
-            },
-            {
-                "id": "run-failed",
-                "card_id": CARD,
-                "status": "failed",
-                "scenario_keys": [KEY_SCENARIO],
-            },
-        ],
-        run_steps=[
-            {
-                "id": "step-on-failed-run",
-                "run_id": "run-failed",
-                "status": "succeeded",
-                "scenario_keys": [KEY_SCENARIO],
-            }
-        ],
-    )
-    expect_gap(
-        "step-id-other-card",
-        "belongs to card",
-        dod_evidence=[{"scenario": KEY_SCENARIO, "step_id": "step-other"}],
-        runs=[
-            step_run,
-            {
-                "id": "run-other",
-                "card_id": "card-other",
-                "status": "succeeded",
-                "scenario_keys": [KEY_SCENARIO],
-            },
-        ],
-        run_steps=[
-            {
-                "id": "step-other",
-                "run_id": "run-other",
-                "status": "succeeded",
-                "scenario_keys": [KEY_SCENARIO],
-            }
-        ],
-    )
-    expect_gap(
-        "step-id-wrong-scenario",
+    refuse_step(
+        "step-wrong-scenario",
         "scenario_keys do not carry",
-        dod_evidence=[{"scenario": KEY_SCENARIO, "step_id": "step-wrong"}],
-        run_steps=[
-            {
-                "id": "step-wrong",
-                "run_id": "run-1",
-                "status": "succeeded",
-                "scenario_keys": ["another-scenario"],
-            }
-        ],
+        step_row("step-x", "run-1", keys=["another-scenario"]),
     )
-    expect_gap(
-        "proof-id-invalid",
-        "not a UUID",
-        dod_evidence=[{"scenario": KEY_SCENARIO, "proof_id": "not-a-uuid"}],
+    refuse_step("step-orphan", "is not in the snapshot's runs", step_row("step-x", "run-gone", **keyed))
+    refuse_step(
+        "step-of-another-run",
+        "that belongs to run 'run-2', not 'run-1'",
+        step_row("step-x", "run-2", **keyed),
+        run_row("run-2"),
+        run_id="run-1",
     )
-    expect_gap(
-        "proof-id-with-run",
-        "a proof_id is exclusive",
-        dod_evidence=[
-            {
-                "scenario": KEY_SCENARIO,
-                "proof_id": "11111111-1111-4111-8111-111111111111",
-                "run_id": "run-1",
-            }
-        ],
+    for name, needle, run in (
+        ("failed-run", "whose status is failed", run_row("run-x", status="failed")),
+        ("other-card", "that belongs to card", run_row("run-x", card="card-2")),
+        ("stale-spec", "pinned to spec version 2", run_row("run-x", version=2)),
+    ):
+        refuse_step(f"step-{name}", needle, step_row("step-x", "run-x", **keyed), run)
+    expect_refused(
+        "step-unknown",
+        "that is not in the snapshot's run steps",
+        dod_evidence=cite(step_id="step-missing"),
     )
-    expect_gap(
-        "empty-evidence",
-        "carries no evidence",
-        dod_evidence=[],
+    for name in ("run_steps", "runs"):
+        expect_refused(
+            f"step-no-{name}-projection",
+            f"but the snapshot carries no {name} projection",
+            want="UNKNOWN",
+            dod_evidence=cite(step_id="step-1"),
+            absent=(name,),
+        )
+
+    certificate = "is a certificate and not a recorded run"
+    expect_refused("proof-uuid", certificate, dod_evidence=cite(proof_id=PROOF))
+    expect_refused("proof-with-run", certificate, dod_evidence=cite(proof_id=PROOF, run_id="run-1"))
+    expect_refused(
+        "string-path", "not a recorded run or step", dod_evidence=["docs/SPEC.md"]
     )
-    expect_gap(
+    expect_refused("path-object", "no run_id or step_id", dod_evidence=cite(path="docs/SPEC.md"))
+    expect_refused(
+        "path-beside-forged-run",
+        "that is not in the snapshot's runs",
+        dod_evidence=cite(path="docs/SPEC.md", run_id="run-missing"),
+    )
+    expect_refused("empty-evidence", "carries no evidence", dod_evidence=[])
+    expect_refused(
         "mismatched-scenario",
-        "cites evidence for scenario",
+        "evidence for scenario 'another-scenario'",
         dod_evidence=[{"scenario": "another-scenario", "run_id": "run-1"}],
     )
-    print("DODEV.2 step_id and proof_id evidence accepted only when genuine")
+    expect_refused(
+        "unnamed-scenario", "evidence for scenario ''", dod_evidence=[{"run_id": "run-1"}]
+    )
 
 elif CASE == "DODEV.3":
-    evaluator_text = EVAL.read_text(encoding="utf-8")
-    for marker in (
-        "def _dod_row_evidence_problems(",
-        "def _execution_evidence_problems(",
-        "def _run_reference_problems(",
-        "def _step_reference_problems(",
-    ):
-        require(marker in evaluator_text, f"the live evaluator lost {marker}")
-    harness_text = (ROOT / "scripts" / "ci" / "tests" / "dod_evidence_shape.sh").read_text(
-        encoding="utf-8"
-    )
-    for number in range(1, 5):
-        require(
-            f"@verify=DODEV.{number}" in harness_text,
-            f"the harness does not declare @verify=DODEV.{number}",
-        )
     proc = subprocess.run(
         ["bash", "scripts/ci/tests/nine_gate_evaluator.sh"],
         cwd=ROOT,
@@ -534,35 +486,33 @@ elif CASE == "DODEV.3":
         "nine_gate_evaluator: OK" in proc.stdout,
         f"nine_gate_evaluator.sh did not print OK: {proc.stdout[-1000:]}",
     )
-    print("DODEV.3 the live evaluator harness stays green and declares the DoD evidence helpers")
 
 elif CASE == "DODEV.4":
-    good_dod = [{"scenario": KEY_SCENARIO, "run_id": "run-1"}]
-    expect_gap(
+    good_dod = cite(run_id="run-1")
+    expect_refused(
         "node-evidence-outside",
         "lies outside the tree",
         dod_evidence=good_dod,
         node_evidence=["/tmp/outside-dod.json"],
     )
-    expect_gap(
+    expect_refused(
         "node-evidence-missing",
         "is not a path in the tree",
         dod_evidence=good_dod,
         node_evidence=["docs/evidence/not-in-the-tree.md"],
     )
-    expect_gap(
+    expect_refused(
         "node-evidence-empty",
         "no evidence path recorded in the tree",
         dod_evidence=good_dod,
         node_evidence=[],
     )
-    expect_gap(
+    expect_refused(
         "node-evidence-engine-shape",
         "no evidence path recorded in the tree",
         dod_evidence=good_dod,
-        node_evidence=[{"scenario": KEY_SCENARIO, "run_id": "run-1"}],
+        node_evidence=cite(run_id="run-1"),
     )
-    print("DODEV.4 node evidence path rule still fires on outside-tree, missing and non-path evidence")
 else:
     fail(f"unknown case {CASE}")
 PY
@@ -583,13 +533,13 @@ run_case() { # <id> <message>
 }
 
 if [ "$only" = "all" ] || [ "$only" = "DODEV.1" ]; then
-  run_case DODEV.1 "run_id evidence accepted only for a succeeded same-card run carrying the scenario"
+  run_case DODEV.1 "run_id evidence accepted only for a same-card run that executed the scenario; missing step data is UNKNOWN"
 fi
 if [ "$only" = "all" ] || [ "$only" = "DODEV.2" ]; then
-  run_case DODEV.2 "step_id and proof_id evidence accepted only when genuine"
+  run_case DODEV.2 "step_id evidence accepted only for an executed step; proof_id and path evidence refused"
 fi
 if [ "$only" = "all" ] || [ "$only" = "DODEV.3" ]; then
-  run_case DODEV.3 "the live evaluator harness stays green and declares the DoD evidence helpers"
+  run_case DODEV.3 "the live evaluator harness stays green"
 fi
 if [ "$only" = "all" ] || [ "$only" = "DODEV.4" ]; then
   run_case DODEV.4 "node evidence path rule still fires on outside-tree, missing and non-path evidence"
