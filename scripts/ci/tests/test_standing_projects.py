@@ -597,6 +597,21 @@ def scenario_4() -> list[str]:
     )
     order = evaluator_order_gate(4)
     expect(order["verdict"] == "PASS", f"control: tranche 4 without PLATFORM: {order}", gaps)
+
+    # Tranche 0 is a number, not a missing one: the review and authorise acts must reach the gate.
+    with tempfile.TemporaryDirectory(prefix="standing-number-") as work:
+        for number, expected in ((0, 0), (None, "has no number")):
+            msp = {
+                "tranches": [{"id": "t", "number": number}],
+                "tranche_reviews": [{"id": "r", "tranche_id": "t"}],
+            }
+            (Path(work) / "msp.json").write_text(json.dumps(msp), encoding="utf-8")
+            for target in ({"tranche_id": "t"}, {"review_id": "r"}):
+                try:
+                    resolved: Any = gate.resolve_tranche_number(Path(work), **target)
+                except ValueError as error:
+                    resolved = "has no number" if "has no number" in str(error) else str(error)
+                expect(resolved == expected, f"number {number} by {target}: {resolved!r}", gaps)
     return gaps
 
 
@@ -676,7 +691,8 @@ def scenario_7() -> list[str]:
         "No `owner`, `approved_by` or `SRO` row",
         "tranche_driver.rs",
         "all seven packages must be accepted before tranche 0 can end",
-        "| `A` (chosen by the owner) |",
+        'answered\n"All seven (Recommended)"',
+        "| `A` (in force) |",
         "| `B` |",
         "| `C` |",
     ):
@@ -688,7 +704,7 @@ def scenario_7() -> list[str]:
     planned = {row["title"] for row in standing._plan_packages(plan, "PLATFORM") or []}
     expect(planned == set(PLAN_PACKAGES.values()), f"the plan packages changed: {planned}", gaps)
     declared = standing.load_declaration()["PLATFORM"]
-    expect(declared["ongoing_packages"] == [], "option A is chosen but not in force", gaps)
+    expect(declared["ongoing_packages"] == [], "option A is recorded but not in force", gaps)
     wiring = (ROOT / "scripts/ci/tests/ci_wiring.sh").read_text(encoding="utf-8")
     expect("bash scripts/ci/tests/standing_projects.sh ||" in wiring, "CI does not run this", gaps)
     return gaps

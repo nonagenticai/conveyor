@@ -8,7 +8,7 @@ review_date: 2027-01-15
 category: programme-governance
 programme: conveyor buildout
 related_project: PLATFORM
-rationale: the owner's ruling of 2026-12-30 that PLATFORM is a standing project, recorded in-tree with the rule the tranche exit gate applies, the classification of its seven packages and the owner's choice that all seven must be accepted.
+rationale: the owner's ruling of 2026-12-30 that PLATFORM is a standing project, recorded in-tree with the rule the tranche exit gate applies, the classification of its seven packages and the owner's answer that all seven must be accepted.
 ---
 
 # Owner decisions — 2026-12-30
@@ -38,6 +38,11 @@ own rule for any other project: a dated owner decision, a row in
   baseline, and the packages in `docs/plans/architecture/a3-remediation-plan.json`. A baseline or plan
   package with no live row, an approved scope baseline with no packages, or a package id on two live
   rows refuses the exit.
+- **Known limit of that check:** a package in an approved scope baseline that an approved change later
+  removes from the live record refuses the exit from then on. Given that change, `wbs.delete` refuses
+  only a node with children, and an approved baseline cannot be edited, so the baseline keeps naming a package with no
+  live row. This fails closed and blocks nothing today: all four baseline packages have live rows. If
+  it happens, the rule needs a reviewed change; the check is not to be loosened in passing.
 - **Delivered:** every one of those packages, unless `ongoing_packages` in the declaration lists it.
 - **Accepted:** the live row says `accepted` and passes the ordinary acceptance rule of gate G3, which
   needs evidence paths in the tree, a succeeded run for each scenario and a verified definition of done.
@@ -60,14 +65,16 @@ Measured on `design-pack-data@0572b41fd0`. All seven are `open` in the live reco
 | `01a2c1ac-10e8-726c-874d-21c3597cdf63` | PLATFORM — One service = one database = one database user (CON-07) | A3 plan `b8e14535` |
 | `01a2c1ac-3cef-70dd-beac-8a5bebc6c836` | PLATFORM — No local Rust compilation (CON-08) | A3 plan `0433984e` |
 
-## 4. The owner's choice — all seven
+## 4. The owner's answer — all seven
 
-The plan and the baseline do not say which packages are delivered once and which are service work. The
-owner was asked and chose option `A`, so the declaration lists no package as ongoing.
+The plan and the baseline do not say which packages are delivered once and which are service work. On
+2026-12-30 the owner was asked which `PLATFORM` packages must be accepted for tranche 0 and answered
+"All seven (Recommended)". The declaration therefore lists no package as ongoing. The table shows the
+readings this session had set out; the answer matches `A`.
 
 | Option | Delivered (must be accepted) | Listed as ongoing |
 |---|---|---|
-| `A` (chosen by the owner) | all seven | none |
+| `A` (in force) | all seven | none |
 | `B` | the three A3 plan packages | the four scope baseline packages, whose titles describe a service being available |
 | `C` | the four scope baseline packages and the architecture contract | CON-07 and CON-08, which are standing rules rather than one-time deliveries |
 
