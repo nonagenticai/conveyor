@@ -707,17 +707,33 @@ const MAX_SCHEMA_LEVELS: usize = 128;
 /// The most work one validation does. Checking one value against one schema is one unit, and a
 /// value is checked once for each branch it is offered to, so this is a multiple of
 /// [`MAX_VALUES`]. Work that grows with the schema or with a text is charged on top.
-const MAX_WORK: usize = 20_000_000;
+const MAX_WORK: usize = 10_000_000;
 
-/// How many entries of a schema's list (`enum`, `required`, `properties`, `type`), or bytes of a
-/// text matched against a pattern, are one unit of work.
+/// How many entries of a schema's list (`enum`, `required`, `properties`, `type`) are one unit of
+/// work.
 const ENTRIES_PER_UNIT: usize = 8;
 
-/// How many bytes of a text whose characters are counted, or of a `$ref`, are one unit of work.
+/// How many bytes of a text that is counted or compared, of a name in the schema, or of a `$ref`,
+/// are one unit of work.
 const BYTES_PER_UNIT: usize = 64;
 
-/// The work of compiling one `pattern`.
+/// How many segments of a `$ref` are one unit of work. An ordinary reference has two or three.
+const SEGMENTS_PER_UNIT: usize = 4;
+
+/// The sizes a `pattern` is compiled at, smallest first, and the work of each attempt. The last
+/// is the default limit of `regex`, so every pattern that compiles by default compiles here.
+const PATTERN_SIZES: [(usize, usize); 3] = [
+    (64 * 1024, PATTERN_WORK),
+    (1024 * 1024, 2 * PATTERN_WORK),
+    (10 * 1024 * 1024, 10 * PATTERN_WORK),
+];
+
+/// The work of compiling a small `pattern`.
 const PATTERN_WORK: usize = 100_000;
+
+/// Matching takes the length of the text times the size of the pattern. For each byte of the text
+/// this many bytes of compiled pattern are one unit of work.
+const PATTERN_BYTES_PER_UNIT: usize = 4096;
 
 /// The most compiled patterns one validation keeps. One past that is compiled each time.
 const MAX_PATTERNS: usize = 16;
@@ -742,7 +758,13 @@ struct Check<'a> {
     /// The schemas with an `allOf`, merged, by where the schema stands. Every schema stands in
     /// `root` or in one of these, and neither moves while the validation runs.
     merged: HashMap<*const Value, Rc<Value>>,
-    patterns: HashMap<String, Option<Rc<regex::Regex>>>,
+    patterns: HashMap<String, Option<Rc<Pattern>>>,
+}
+
+/// A compiled `pattern`, and the work of matching one byte of text against it.
+struct Pattern {
+    regex: regex::Regex,
+    byte_work: usize,
 }
 
 impl Check<'_> {
@@ -760,23 +782,76 @@ impl Check<'_> {
 
     /// Whether `text` matches `pattern`. A pattern that does not compile matches everything.
     fn matches(&mut self, pattern: &str, text: &str) -> bool {
-        self.spend((pattern.len() + text.len()) / ENTRIES_PER_UNIT);
+        self.spend(pattern.len() / BYTES_PER_UNIT);
         let kept = self.patterns.get(pattern).cloned();
         let compiled = match kept {
             Some(compiled) => compiled,
             None => {
-                self.spend(PATTERN_WORK);
+                let compiled = self.compile(pattern).map(Rc::new);
                 if self.exhausted {
                     return true;
                 }
-                let compiled = regex::Regex::new(pattern).ok().map(Rc::new);
                 if self.patterns.len() < MAX_PATTERNS {
                     self.patterns.insert(pattern.to_owned(), compiled.clone());
                 }
                 compiled
             }
         };
-        self.exhausted || compiled.is_none_or(|compiled| compiled.is_match(text))
+        let Some(compiled) = compiled else {
+            return true;
+        };
+        self.spend(text.len().saturating_mul(compiled.byte_work));
+        self.exhausted || compiled.regex.is_match(text)
+    }
+
+    /// Compile `pattern` at the smallest size that holds it.
+    fn compile(&mut self, pattern: &str) -> Option<Pattern> {
+        for (size, work) in PATTERN_SIZES {
+            self.spend(work);
+            if self.exhausted {
+                return None;
+            }
+            match regex::RegexBuilder::new(pattern).size_limit(size).build() {
+                Ok(regex) => {
+                    return Some(Pattern {
+                        regex,
+                        byte_work: size / PATTERN_BYTES_PER_UNIT,
+                    });
+                }
+                Err(regex::Error::CompiledTooBig(_)) => {}
+                Err(_) => return None,
+            }
+        }
+        None
+    }
+
+    /// Whether two values are equal, charged by what is compared.
+    fn same(&mut self, left: &Value, right: &Value) -> bool {
+        match (left, right) {
+            (Value::String(left), Value::String(right)) => {
+                if left.len() != right.len() {
+                    return false;
+                }
+                self.spend(left.len() / BYTES_PER_UNIT);
+                !self.exhausted && left == right
+            }
+            (Value::Array(left), Value::Array(right)) => {
+                left.len() == right.len()
+                    && left.iter().zip(right).all(|(left, right)| {
+                        self.spend(1);
+                        !self.exhausted && self.same(left, right)
+                    })
+            }
+            (Value::Object(left), Value::Object(right)) => {
+                left.len() == right.len()
+                    && left.iter().all(|(name, left)| {
+                        self.spend(1 + name.len() / BYTES_PER_UNIT);
+                        !self.exhausted
+                            && right.get(name).is_some_and(|right| self.same(left, right))
+                    })
+            }
+            _ => left == right,
+        }
     }
 
     fn fail(&mut self, path: &str, code: &str, detail: std::fmt::Arguments<'_>) {
@@ -926,8 +1001,9 @@ impl std::ops::Deref for Read<'_> {
 /// many values are checked against it.
 fn read<'s, 'a: 's>(check: &mut Check<'a>, schema: &'s Value) -> Read<'s> {
     let root: &'s Value = check.root;
-    if let Some(reference) = schema.get("$ref").and_then(Value::as_str) {
-        check.spend(reference.len() / BYTES_PER_UNIT);
+    check.spend(reference_work(schema));
+    if check.exhausted {
+        return Read::Standing(schema);
     }
     let schema = resolve(root, schema);
     let Some(members) = schema.get("allOf").and_then(Value::as_array) else {
@@ -946,7 +1022,18 @@ fn read<'s, 'a: 's>(check: &mut Check<'a>, schema: &'s Value) -> Read<'s> {
     Read::Merged(merged)
 }
 
+/// The work of following the `$ref` of `schema`, if it has one.
+fn reference_work(schema: &Value) -> usize {
+    schema
+        .get("$ref")
+        .and_then(Value::as_str)
+        .map_or(0, |reference| {
+            reference.len() / BYTES_PER_UNIT + reference.matches('/').count() / SEGMENTS_PER_UNIT
+        })
+}
+
 /// The work of [`merged`]: about the bytes it copies, and the comparisons of `required` names.
+/// Stops counting once it is past [`MAX_WORK`].
 fn merge_work(root: &Value, schema: &Value, members: &[Value]) -> usize {
     let required = |schema: &Value| {
         schema
@@ -957,6 +1044,10 @@ fn merge_work(root: &Value, schema: &Value, members: &[Value]) -> usize {
     let mut names = required(schema);
     let mut work = weight(schema);
     for member in members {
+        if work > MAX_WORK {
+            break;
+        }
+        work = work.saturating_add(reference_work(member));
         let member = resolve(root, member);
         let more = required(member);
         work = work
@@ -1068,6 +1159,22 @@ fn validate_members(schema: &Value, value: &Value, path: &str, check: &mut Check
     if check.exhausted {
         return;
     }
+    let name_bytes = |key: &str| -> usize {
+        match schema.get(key) {
+            Some(Value::String(name)) => name.len(),
+            Some(Value::Array(list)) => list.iter().filter_map(Value::as_str).map(str::len).sum(),
+            Some(Value::Object(members)) => members.keys().map(String::len).sum(),
+            _ => 0,
+        }
+    };
+    let mut bytes = name_bytes("type");
+    if value.is_object() {
+        bytes += name_bytes("required") + name_bytes("properties");
+    }
+    check.spend(bytes / BYTES_PER_UNIT);
+    if check.exhausted {
+        return;
+    }
 
     // `anyOf` / `oneOf`: accept when one branch accepts (an Option<T> is the common case).
     for keyword in ["anyOf", "oneOf"] {
@@ -1097,6 +1204,10 @@ fn validate_members(schema: &Value, value: &Value, path: &str, check: &mut Check
                     let branch = read(check, branch);
                     if let Some(required) = branch.get("required").and_then(Value::as_array) {
                         for field in required.iter().filter_map(Value::as_str) {
+                            check.spend(1);
+                            if check.exhausted {
+                                return;
+                            }
                             if bytes > MAX_DETAIL_BYTES {
                                 break 'branches;
                             }
@@ -1150,8 +1261,11 @@ fn validate_members(schema: &Value, value: &Value, path: &str, check: &mut Check
     }
 
     if let Some(choices) = schema.get("enum").and_then(Value::as_array)
-        && !choices.contains(value)
+        && !choices.iter().any(|choice| check.same(choice, value))
     {
+        if check.exhausted {
+            return;
+        }
         check.fail(
             path,
             "invalid_value",
@@ -1163,8 +1277,11 @@ fn validate_members(schema: &Value, value: &Value, path: &str, check: &mut Check
     // `const`: schemars renders an enum of unit variants as a `oneOf` of `const` branches, so a
     // validator that ignored `const` accepted any string for a closed enum's field.
     if let Some(expected) = schema.get("const")
-        && expected != value
+        && !check.same(expected, value)
     {
+        if check.exhausted {
+            return;
+        }
         check.fail(path, "invalid_value", format_args!("must be {expected}"));
         return;
     }
@@ -1561,6 +1678,57 @@ mod tests {
             .collect();
         assert_eq!(fields, ["1000.a", "1000.b"]);
         assert_eq!(check.merged.len(), 1);
+        assert!(check.work < 10_000, "{} units", check.work);
+    }
+
+    /// The validation ran out of work, and says so in one refusal of the whole input.
+    fn assert_out_of_work(schema: &Value, value: &Value) {
+        let check = checked(schema, value);
+        assert!(check.exhausted, "{} units", check.work);
+        assert_eq!(check.errors.len(), 1, "{:?}", check.errors);
+        assert_eq!(check.errors[0].field, "body");
+        assert_eq!(check.errors[0].code, "invalid_value");
+    }
+
+    #[test]
+    fn a_long_const_is_charged_for_each_branch() {
+        let text = "a".repeat(1_000_000);
+        let schema = json!({
+            "$defs": {"c": {"const": format!("{text}b")}},
+            "anyOf": vec![json!({"$ref": "#/$defs/c"}); 1_000],
+        });
+        assert_out_of_work(&schema, &json!(format!("{text}c")));
+        assert_eq!(validate_input(&schema, &json!("short")).len(), 1);
+        assert!(validate_input(&schema, &json!(format!("{text}b"))).is_empty());
+    }
+
+    #[test]
+    fn an_all_of_with_many_references_is_charged_before_it_is_merged() {
+        let properties: serde_json::Map<String, Value> = (0..1_000)
+            .map(|index| (format!("p-{index}"), json!({"type": "string"})))
+            .collect();
+        let schema = json!({
+            "$defs": {"d": {"properties": properties}},
+            "allOf": vec![json!({"$ref": "#/$defs/d"}); 1_000],
+        });
+        assert_out_of_work(&schema, &json!({}));
+    }
+
+    #[test]
+    fn naming_the_accepted_shapes_is_charged_for_each_name() {
+        let schema = json!({
+            "$defs": {"s": {"type": "object", "required": vec!["a"; 20_000]}},
+            "oneOf": vec![json!({"$ref": "#/$defs/s"}); 1_000],
+        });
+        assert_out_of_work(&schema, &json!(1));
+    }
+
+    #[test]
+    fn a_large_pattern_is_charged_by_its_size() {
+        let schema = json!({"pattern": "^[a-z]{10000}$"});
+        assert!(validate_input(&schema, &json!("a".repeat(10_000))).is_empty());
+        assert_eq!(validate_input(&schema, &json!("a")).len(), 1);
+        assert_out_of_work(&schema, &json!("a".repeat(100_000)));
     }
 
     #[test]
