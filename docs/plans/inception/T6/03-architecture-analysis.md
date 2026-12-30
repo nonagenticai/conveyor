@@ -70,9 +70,9 @@ code, which merged on 2026-11-24 (#658).
 | **Three tables beside the project row** | one row per step, enforced by a unique key; closure is append-only | three more tables to govern; the project row and this row can disagree | **built** |
 | A separate `dev_release` table for deploy and rollback | one row for release metrics | a second place for evidence of the same change | chosen in design 1.0 (D5), not built |
 
-Recorded: `02-architecture-design.md` D1 and D5 for the plan; the header of
-`migrations/0068_development_project.sql` for what was built. **No decision that replaces D1 and D5 is
-on main.** An unmerged draft of the design (#4120) describes the built form.
+Recorded: D1 and D5 in version 1.0 of `02-architecture-design.md` for the plan; the header of
+`migrations/0068_development_project.sql` for what was built. Version 1.1 of the design (#4120)
+rewrites D1 and D5 to the built form. **It is a draft, so no approved decision replaces them yet.**
 
 ### 3. What `dev.*` means
 
@@ -142,8 +142,8 @@ Recorded: D4, SPEC_V2 §9.3 and D34.
 | **Patch the workload image after an approved deploy gate** | deploy, read-back and rollback form one record | the running image can differ from the manifest; a delivery needs a cluster right | **built** |
 
 Recorded: D6 for the plan. For the reversal there is code and a drill
-(`docs/evidence/t6/production-deploy-rollback.json`), and the unmerged design draft of #4120. **No
-approved decision was found.** The candidate-solutions catalogue of 2026-12-29 contradicts itself here:
+(`docs/evidence/t6/production-deploy-rollback.json`), and the 1.1 design draft (#4120), which rewrites D6
+but keeps I9, "a dev job performs no cluster write". **No approved decision was found.** The candidate-solutions catalogue of 2026-12-29 contradicts itself here:
 it accepts the deploy applier and rejects direct cluster writes citing D6.
 
 ## Risks
@@ -206,8 +206,8 @@ This analysis takes no new decision. It finds:
 |---|---|
 | Typed row, wrappers, separate gates, human approval | chosen, recorded and built |
 | Refusal on protected paths | chosen and recorded; not built |
-| Own tables instead of existing rows (D1, D5) | built; the replaced decision is not corrected on main |
-| Conveyor applies the deploy (D6) | built against the recorded decision; needs a decision by the Architecture Board |
+| Own tables instead of existing rows (D1, D5) | built; the design draft 1.1 follows it, without approval |
+| Conveyor applies the deploy (D6) | built against design 1.0; the 1.1 draft follows the code; needs a decision by the Architecture Board |
 | Who writes the change (D2) | open |
 | Which dependency repository comes first | open |
 | Ownership of AS-09, AS-29 and BS-09 | open |
@@ -217,7 +217,8 @@ not pin the image, or require a manifest change in the same delivery. This is ad
 
 ## Artefacts
 
-- `docs/plans/inception/T6/02-architecture-design.md` — design 1.0, D1–D8 and I1–I9.
+- `docs/plans/inception/T6/02-architecture-design.md` — the design, D1–D8 and I1–I9. Version 1.0 is published;
+  1.1 is a draft of #4120. "Design 1.0" above means the published version.
 - `docs/plans/inception/T6/01-inception-analysis.md` — current state, scope, requirements and contradictions.
 - `docs/plans/architecture/services/AS-09-delivery-project-record.md` and
   `docs/plans/architecture/services/AS-29-development-execution.md` — service contracts and scenarios.
