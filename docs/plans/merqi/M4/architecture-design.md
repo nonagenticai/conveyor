@@ -41,9 +41,9 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
   calls rather than adding a second scraping or analysis service.
 - **Recording a target as typed cards already has a code path.**
   `crates/actions/src/lead.rs` registers `lead.capture`: one inbound request writes one `lead`
-  card and one `lead_capture` row in the same transaction. A repeat from the same address within a
-  day joins that lead, and enquiries over a limit are held for review
-  (`docs/plans/merqi/M4/enquiry-limits.md`). Schema migrations `migrations/0192_lead_capture.sql`
+  card and one `lead_capture` row in the same transaction. Every different enquiry gets its own lead
+  card; only identical content within 24 hours is recognised as a resend. Enquiries over a limit are
+  held for review (`docs/plans/merqi/M4/enquiry-limits.md`). Schema migrations `migrations/0192_lead_capture.sql`
   and `migrations/0339_lead_held_enquiry.sql` create those records. `crates/actions/src/campaign.rs`
   registers `campaign.create` and `lead.intake`, writing a typed `crm_lead` card with ensured
   custom fields, a consent state and an accountable seat; migration
