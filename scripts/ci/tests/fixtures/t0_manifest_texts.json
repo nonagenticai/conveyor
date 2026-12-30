@@ -45,7 +45,7 @@
   "B5 gap": "one model. Its target is that a second store is refused and the registry has one home; no scenario tests that",
   "96ab38c1-a694-5b39-9f48-b6b406c1b4ab gap": "deliverable, plan node",
   "01a1ff47-4f70-70cd-add0-59feb9b25955 gap": "deliverable, live node",
-  "01a2c138-0f51-7c38-88b0-54434917efd8 gap": "architecture contract and scope baseline. CTR-1 to CTR-8 test rules of conveyor on test data. T0's own contract, review and baseline are the T0-contract, T0-review, T0-baseline and T0-scope-packages checks",
+  "01a2c138-0f51-7c38-88b0-54434917efd8 gap": "architecture contract and scope baseline. CTR-1 to CTR-8 test rules of conveyor on test data. T0's own contract, review and baseline are the T0-contract, T0-review, T0-baseline and T0-scope-packages checks. Not tested: that a changed contract re-opens its gate and an approved body cannot change; that no phase is skipped and each closes on an approved contract; that a change without an impact block is refused; what a schedule or cost baseline holds; and that design is refused when only the statement of intent is missing",
   "01a2c138-21b4-72df-8aa2-52db1737cdc6 gap": "delivery-item standard: see RQ-01 and DI-4",
   "01a2c138-34c9-75e7-b2d2-f13b77736a88 gap": "decision ladder enforcement: see RQ-05",
   "01a2c138-48bd-71cf-b0bb-ded06f9962f7 gap": "three interaction surfaces only: see RQ-11",
