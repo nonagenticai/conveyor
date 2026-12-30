@@ -3765,12 +3765,6 @@ pub async fn request_contract_tx(
                     why: "a superseded contract must govern the same project as its replacement",
                 });
             }
-            Some((_, kind, phase)) if kind != new.kind || phase != new.phase_code => {
-                return Err(ArchitectureStoreError::Conflict {
-                    what: "architecture contract",
-                    why: "a superseded contract must have the same kind and phase as its replacement",
-                });
-            }
             Some(_) => {}
         }
         sqlx::query(
