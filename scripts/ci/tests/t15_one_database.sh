@@ -3,7 +3,8 @@
 # @verify=t15-wp1.1 the tool-authoring tables are created and read by conveyor alone
 # @verify=t15-wp1.2 the tool-authoring route opens no database connection of its own
 # @verify=t15-wp1.3 no tool-authoring row can hold a credential value, only a secret's name
-# Offline. What reaches a destination is proved by the Rust tests the T15 brief names.
+# Offline and source text only: it runs no behaviour. The behaviour is t15-wp1.4 and t15-wp1.5,
+# the Rust tests the T15 brief names.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 case "${1:-all}" in

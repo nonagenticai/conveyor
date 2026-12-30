@@ -85,9 +85,18 @@ credentials; no cross-service DB reuse". For tool authoring it means:
 - **No shared credential.** A row holds a secret's name, never its value. A BYO destination receives
   only the secret its own binding names.
 
-Check: `bash scripts/ci/tests/t15_one_database.sh` (`t15-wp1.1`–`t15-wp1.3`). The destination half is
-`crates/actions/tests/tool_platform.rs::a_call_uses_the_bindings_sealed_credential` and
-`crates/actions/tests/byo_tools.rs::a_structured_credential_never_reaches_the_destination`.
+Checks:
+
+- `crates/actions/tests/tool_one_database.rs::only_conveyors_roles_hold_a_privilege_on_a_tool_authoring_table`
+  (`t15-wp1.4`) reads the privileges of a migrated database.
+- `crates/actions/tests/byo_tools.rs::an_authored_destination_receives_only_its_own_bindings_secret`
+  (`t15-wp1.5`) calls one authored destination under two bindings.
+- `bash scripts/ci/tests/t15_one_database.sh` (`t15-wp1.1`–`t15-wp1.3`) matches source text only: it
+  refuses another service's use of the tables, a connection opened by the route and a column that
+  could hold a credential.
+
+Dependency: `REVOKE CONNECT ON DATABASE … FROM PUBLIC` for a new database is work package T7
+`87cca2a4`, in `scripts/db-roles.sql`.
 
 ## Links
 

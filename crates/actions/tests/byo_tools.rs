@@ -546,6 +546,55 @@ fn assert_not_a_bearer(what: &str, status: u16, body: &Value) {
     assert!(!body.to_string().contains("private_key"), "{what}: {body}");
 }
 
+/// CON-07 — no shared service credential: two runs bound to one authored toolkit each send only
+/// the secret their own binding names, and never the one the source was registered with.
+///
+/// @verify=t15-wp1.5
+#[tokio::test]
+async fn an_authored_destination_receives_only_its_own_bindings_secret() {
+    let fixture = Fixture::new().await;
+    fixture.publish_discovered().await;
+    for (alias, secret) in [
+        ("first.token", "first-secret"),
+        ("second.token", "second-secret"),
+    ] {
+        seal(&fixture, alias, secret).await;
+        let (_project, run_id) = fixture.run().await;
+        let binding_id = fixture.bind(run_id, vec!["echo".to_owned()]).await;
+        let mut tx = store::begin_scoped(&fixture.pg.owner, fixture.tenant)
+            .await
+            .expect("scoped tx");
+        sqlx::query("UPDATE tool_binding SET credential_alias = $1 WHERE id = $2")
+            .bind(alias)
+            .bind(binding_id)
+            .execute(&mut *tx)
+            .await
+            .expect("name the binding's own secret");
+        tx.commit().await.expect("commit the alias");
+
+        let before = fixture.endpoint.bearers().len();
+        let (status, called) = fixture
+            .invoke(
+                "tools.call",
+                "dev:alice",
+                json!({
+                    "run_id": run_id,
+                    "tool": "tenant_mcp.echo",
+                    "input": {"message": "hello"}
+                }),
+            )
+            .await;
+        assert_eq!(status, 200, "{alias}: {called}");
+        let sent = fixture.endpoint.bearers().split_off(before);
+        assert!(!sent.is_empty(), "{alias}: the destination saw a bearer");
+        assert!(
+            sent.iter()
+                .all(|value| *value == format!("Bearer {secret}")),
+            "{alias}: the destination received another secret"
+        );
+    }
+}
+
 /// #4335 — a toolkit source may not carry the sealed GitHub App credential to the tenant's host:
 /// every registration refuses it.
 #[tokio::test]

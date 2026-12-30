@@ -1055,6 +1055,8 @@ mod tool_job_path;
 mod tool_job_storage;
 #[path = "tool_ledger.rs"]
 mod tool_ledger;
+#[path = "tool_one_database.rs"]
+mod tool_one_database;
 #[path = "tool_platform.rs"]
 mod tool_platform;
 #[path = "tool_progress.rs"]
