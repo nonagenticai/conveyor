@@ -676,17 +676,7 @@ import issue_contract
 
 assert issue_contract.phase_r_exempt(4290), "4290 is not in PHASE_R_GATE_REPAIR_UNITS"
 assert issue_contract.phase_r_exempt(3736), "3736 is not in PHASE_R_GATE_REPAIR_UNITS"
-assert issue_contract.phase_r_exempt(4400), "4400 (live-record snapshot refresh) is not in PHASE_R_GATE_REPAIR_UNITS"
 assert not issue_contract.phase_r_exempt(5000), "a non-allowlisted issue is exempt"
-# An allowlisted Phase R remediation unit carries no work-package identity and is exempt from
-# the ADR 0043 identity gap; a non-allowlisted unit without one is still refused.
-body = "## Programme\n\n| Field | Value |\n|---|---|\n| Tranche | none (Phase R remediation) |\n"
-assert issue_contract.lineage_gaps(body, ["unit"], issue_number=4400) == [], (
-    "an allowlisted Phase R unit was refused its work-package identity exemption"
-)
-assert issue_contract.lineage_gaps(body, ["unit"], issue_number=5000), (
-    "a non-allowlisted unit without a wp:<uuid> label was not refused"
-)
 sys.exit(0)
 PY
   then

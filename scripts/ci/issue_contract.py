@@ -1613,18 +1613,12 @@ PHASE_R_GATE_REPAIR_UNITS = frozenset(
         3737,  # U3.3 claims proof
         3788,  # R2 sequencing enforcement mechanics
         4290,  # B6a gate repairs (Python) — scope_coverage alignment, fail-closed sequencing, G9
-        4400,  # live-record snapshot refresh and conformance-baseline re-acceptance (2026-12-29 record)
     }
 )
 
 
 def phase_r_exempt(issue_number) -> bool:
-    """Whether this unit issue is an allowlisted Phase R gate-repair/remediation unit.
-
-    The same allowlist exempts the unit from the sequencing gate (no active-tranche work package)
-    and from the ADR 0043 work-package identity requirement in `lineage_gaps`: these units
-    repair the programme record and its gates rather than deliver a project work package.
-    """
+    """Whether this unit issue is an allowlisted Phase R gate-repair unit."""
     try:
         number = int(issue_number)
     except (TypeError, ValueError):
@@ -2140,7 +2134,6 @@ def lineage_gaps(
     *,
     sequencing_table=None,
     claim: bool = False,
-    issue_number=None,
 ) -> list[str]:
     """ADR 0043 work-package lineage gaps for a work-package anchor, task or new unit.
 
@@ -2177,11 +2170,6 @@ def lineage_gaps(
         return gaps
     identity = info["wp_ids"] or ([info["row_id"]] if info["row_id"] else [])
     if not identity:
-        if phase_r_exempt(issue_number):
-            # An allowlisted Phase R remediation unit repairs the programme record and its gates;
-            # it is programme-level work with no work package (the sequencing gate exempts the
-            # same list).
-            return gaps
         gaps.append(
             "no work-package identity: a unit issue must be a work-package anchor carrying "
             "`wp:<uuid>` (or a `task` issue nested under one)"
@@ -2321,11 +2309,7 @@ def contract_gaps(
         # Both are the new structure whatever their creation date: the 289 anchors were created
         # 2026-12-26, before LINEAGE_SINCE, and are not legacy units.
         structure_gaps = lineage_gaps(
-            body,
-            labels,
-            sequencing_table=sequencing_table,
-            claim=claim,
-            issue_number=current,
+            body, labels, sequencing_table=sequencing_table, claim=claim
         )
         if TASK_LABEL in names:
             return structure_gaps
@@ -2400,7 +2384,6 @@ def contract_gaps(
                 labels,
                 sequencing_table=sequencing_table,
                 claim=claim,
-                issue_number=current,
             )
         )
     if labels is not None or sequencing_table is not None or sequencing_source is not None:

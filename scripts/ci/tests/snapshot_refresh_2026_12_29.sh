@@ -9,6 +9,8 @@
 #
 # Offline: reads the committed pin, evidence, claims, receipts and the page; P4 reads the
 # installed bundle (docs/design/data/snapshot.js) that the design-pack job materialises from the pin.
+# A checkout with no installed pack (scenario-attest runs this harness in one) reads the same file
+# from the pinned bundle commit, which resolve-design-pack-data.sh verifies against the pin.
 # Usage: bash scripts/ci/tests/snapshot_refresh_2026_12_29.sh [RREFRESH2.P1|RREFRESH2.P2|RREFRESH2.P3|RREFRESH2.P4]
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -113,9 +115,18 @@ if wants RREFRESH2.P3; then
 fi
 
 if wants RREFRESH2.P4; then
-  if [ ! -f docs/design/data/snapshot.js ]; then
-    bad "RREFRESH2.P4 docs/design/data/snapshot.js is absent (install the pinned bundle: scripts/ci/install-design-pack-pin.sh)"
-  elif python3 -I scripts/ci/check-study-freshness.py --snapshot docs/design/data/snapshot.js >/dev/null 2>&1 \
+  snapshot="docs/design/data/snapshot.js"
+  if [ ! -f "$snapshot" ]; then
+    snapshot="$(mktemp "${TMPDIR:-/tmp}/snapshot-refresh.XXXXXX")"
+    trap 'rm -f "$snapshot"' EXIT
+    bundle="$(bash scripts/ci/resolve-design-pack-data.sh)" || bundle=""
+    if [ -n "$bundle" ]; then
+      git show "$bundle:docs/design/data/snapshot.js" >"$snapshot" || : >"$snapshot"
+    fi
+  fi
+  if [ ! -s "$snapshot" ]; then
+    bad "RREFRESH2.P4 docs/design/data/snapshot.js is absent and the pinned bundle does not resolve (scripts/ci/install-design-pack-pin.sh)"
+  elif python3 -I scripts/ci/check-study-freshness.py --snapshot "$snapshot" >/dev/null 2>&1 \
       && bash scripts/ci/tests/study_remeasure.sh >/dev/null 2>&1; then
     ok "RREFRESH2.P4 check-study-freshness.py --snapshot and study_remeasure.sh exit 0 at the installed bundle"
   else
