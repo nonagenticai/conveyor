@@ -17,7 +17,7 @@ The lock CANNOT simply be deleted:
 
 WHAT THE CI CHECK IS (the comparison this script matches)
 
-`.github/workflows/ci-public.yml`, job `checks-fast`:
+`.github/workflows/ci-public.yml`, job `checks-lint`:
 
     - name: served-spec lock (a stale lock must not merge)
       run: cargo run --locked -q -p conveyor-server --bin conveyor -- --print-openapi --check-lock >/dev/null
@@ -103,7 +103,7 @@ DEFAULT_GENERATOR = (
     "--print-openapi --write-lock --lock-path"
 )
 
-# The exact CI gate command (checks-fast). Used only by `--check-lock` cross-verification.
+# The exact CI gate command (checks-lint). Used only by `--check-lock` cross-verification.
 CI_CHECK = [
     "cargo",
     "run",

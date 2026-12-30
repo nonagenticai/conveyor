@@ -12,6 +12,11 @@ use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
+/// The card types of a lead: a captured one (`lead.capture`) and one of the sales pipeline. The
+/// qualification and handover actions serve them, and the public projection withholds the work of
+/// a standalone project that holds one (`crate::public_rows`).
+pub const LEAD_CARD_TYPES: [&str; 2] = ["lead", crate::campaign::LEAD_CARD_TYPE_CODE];
+
 /// The band a lead carries when its score meets the threshold.
 pub const BAND_QUALIFIED: &str = "qualified";
 /// The band a lead carries when its score is below the threshold.

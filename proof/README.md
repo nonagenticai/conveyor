@@ -108,7 +108,7 @@ writing a descriptor, not by editing `extract.sh`.
 
 Charon drives `charon-driver` on the image's `nightly-2026-11-25` (the
 toolchain the Charon build needs); the workspace's `rust-toolchain.toml`
-(`1.100.0`) is what cargo auto-installs for the ordinary compile step first.
+(`1.101.0`) is what cargo auto-installs for the ordinary compile step first.
 
 ### Output
 

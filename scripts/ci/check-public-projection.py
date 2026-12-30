@@ -9,6 +9,9 @@ structural by its shape (a timestamp, a status, a count) passes. A name ending i
 `scripts/ci/public-projection.lock.json` lists it. Any other name can carry what a person typed, so
 it must be recorded for that query in the same file.
 
+A column or JSON key published under another name is recorded as `source AS name`, also when the new
+name is structural, so a renamed `description` is a new name to review.
+
 It reads names, not meaning: it cannot see what a reviewed JSON column holds, or text that Rust code
 builds without SQL.
 
@@ -96,6 +99,23 @@ def output_name(item: list[str]) -> str | None:
     return None
 
 
+def renamed(value: list[str], name: str) -> str | None:
+    """What to review when `value` is one column, or one JSON key, published as `name`."""
+    while len(value) > 2 and value[-2] == "::":
+        value = value[:-2]
+    if len(value) >= 3 and value[-2] in {"->", "->>"} and value[-1].startswith("'"):
+        source = value[-1].strip("'")
+    elif len(value) == 1 or (len(value) == 3 and value[1] == "."):
+        source = value[-1].strip('"')
+        if not WORD.match(value[-1]) or source.upper() in {"NULL", "TRUE", "FALSE"}:
+            return None
+    else:
+        return None
+    if source == name or STRUCTURAL.match(source):
+        return None
+    return source if IDENTIFIER.match(source) else f"{source} AS {name}"
+
+
 def projected(sql: str) -> tuple[set[str], list[str]]:
     """The names a query produces at any depth, and its whole-row selects."""
     sql = re.sub(r"--[^\n]*", " ", sql)
@@ -128,11 +148,16 @@ def projected(sql: str) -> tuple[set[str], list[str]]:
                 name = output_name(item)
                 if name:
                     names.add(name)
+                    if len(item) > 2 and item[-2].upper() == "AS":
+                        names.add(renamed(item[:-2], name) or name)
         elif upper in {"JSONB_BUILD_OBJECT", "JSON_BUILD_OBJECT"}:
             end = closing(tokens, index + 1)
-            for item in split_items(tokens[index + 2 : end])[::2]:
+            pairs = split_items(tokens[index + 2 : end])
+            for item, value in zip(pairs[::2], [*pairs[1::2], []]):
                 if len(item) == 1 and item[0].startswith("'"):
-                    names.add(item[0].strip("'"))
+                    name = item[0].strip("'")
+                    names.add(name)
+                    names.add(renamed(value, name) or name)
                 elif item:
                     whole.append("a JSON key that is not a literal: " + "".join(item))
         elif upper in {"TO_JSONB", "TO_JSON", "ROW_TO_JSON"}:

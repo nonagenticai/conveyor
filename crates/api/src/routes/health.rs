@@ -571,31 +571,100 @@ async fn answer(
     }
 }
 
+/// Maximum number of tenant checks in flight at once in one action-surface sweep (#4504).
+///
+/// The runtime pool holds ten connections; a bounded fan-out lets the sweep scale with one
+/// round-trip set instead of one per tenant without starving the pool under a burst.
+const SWEEP_FANOUT: usize = 8;
+
 /// Every active tenant's approved imported rows resolve.
 ///
 /// Discovery skips a malformed approved row and a direct call then fails as malformed; without
 /// this probe that gap is visible only in a log line. One scoped read per active tenant — the
 /// same enumeration the metrics sweep uses — and a tenant with no imported rows costs one empty
 /// query. A compiled name is never a problem: it resolves compiled-first.
+///
+/// The tenants are checked concurrently with a bounded fan-out (#4504). The sweep used to walk
+/// them serially; under the 2026-12-29 load a handful of slow tenant reads exceeded the 10 s
+/// `SWEEP_TIMEOUT` and flapped the pods NotReady. The caller's one `SWEEP_TIMEOUT` deadline
+/// still bounds the whole sweep, and the first failure in active-tenant order is reported — the
+/// same refusal the serial loop named — so a genuinely failing tenant still fails readiness.
 pub(crate) async fn action_surface(pool: &sqlx::PgPool) -> Result<(), String> {
+    action_surface_with_delay(pool, Duration::ZERO).await
+}
+
+/// [`action_surface`] with a per-tenant latency injected before each tenant check.
+///
+/// A test seam (#4504): the concurrency test proves the tenant checks overlap without mocking
+/// the database. Production always passes [`Duration::ZERO`].
+#[doc(hidden)]
+pub async fn action_surface_with_delay(pool: &sqlx::PgPool, delay: Duration) -> Result<(), String> {
     let tenants = conveyor_store::tenants::active_ids(pool)
         .await
         .map_err(|error| format!("read the active tenants: {error}"))?;
-    for tenant in tenants {
-        let report = conveyor_actions::resolve::imported_report(pool, tenant)
-            .await
-            .map_err(|error| format!("resolve the action surface: {error}"))?;
-        if let Some(problem) = report.problems.first() {
-            let slug = conveyor_store::tenants::slug_by_id(pool, tenant.as_uuid())
-                .await
-                .ok()
-                .flatten()
-                .unwrap_or_else(|| tenant.to_string());
-            return Err(format!(
-                "the action surface is not ready: tenant {slug} action {:?}: {}",
-                problem.name, problem.detail
-            ));
+    if tenants.is_empty() {
+        return Ok(());
+    }
+    let mut set = tokio::task::JoinSet::new();
+    let mut next = 0usize;
+    let mut results: Vec<(usize, Result<(), String>)> = Vec::with_capacity(tenants.len());
+    while next < tenants.len() && set.len() < SWEEP_FANOUT {
+        let index = next;
+        next += 1;
+        set.spawn(sweep_one_tenant(pool.clone(), tenants[index], index, delay));
+    }
+    while let Some(joined) = set.join_next().await {
+        match joined {
+            Ok(result) => results.push(result),
+            Err(error) => {
+                return Err(format!("the action-surface sweep task failed: {error}"));
+            }
         }
+        if next < tenants.len() {
+            let index = next;
+            next += 1;
+            set.spawn(sweep_one_tenant(pool.clone(), tenants[index], index, delay));
+        }
+    }
+    results.sort_by_key(|(index, _)| *index);
+    for (_, result) in results {
+        result?;
+    }
+    Ok(())
+}
+
+/// One tenant's slot in the concurrent sweep, carrying its active-tenant index so the first
+/// failure can be reported in tenant order.
+async fn sweep_one_tenant(
+    pool: sqlx::PgPool,
+    tenant: conveyor_store::TenantId,
+    index: usize,
+    delay: Duration,
+) -> (usize, Result<(), String>) {
+    if !delay.is_zero() {
+        tokio::time::sleep(delay).await;
+    }
+    (index, tenant_action_surface(&pool, tenant).await)
+}
+
+/// One active tenant's action surface: its approved imported rows resolve and carry no problem.
+async fn tenant_action_surface(
+    pool: &sqlx::PgPool,
+    tenant: conveyor_store::TenantId,
+) -> Result<(), String> {
+    let report = conveyor_actions::resolve::imported_report(pool, tenant)
+        .await
+        .map_err(|error| format!("resolve the action surface: {error}"))?;
+    if let Some(problem) = report.problems.first() {
+        let slug = conveyor_store::tenants::slug_by_id(pool, tenant.as_uuid())
+            .await
+            .ok()
+            .flatten()
+            .unwrap_or_else(|| tenant.to_string());
+        return Err(format!(
+            "the action surface is not ready: tenant {slug} action {:?}: {}",
+            problem.name, problem.detail
+        ));
     }
     Ok(())
 }

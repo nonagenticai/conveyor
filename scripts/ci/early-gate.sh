@@ -768,7 +768,7 @@ fixture_runs() {
         'scripts/ci/check-public-projection.py' \
         'scripts/ci/check-public-pack.py' \
         'docs/design/scripts/publish-data.sh' \
-        '.github/workflows/design-pack-publish.yml' \
+        '.github/workflows/publish-pack.yml' \
         '.github/workflows/publish-record.yml' \
         'scripts/ci/public-projection.lock.json' \
         'scripts/ci/tests/public_projection.sh' \
