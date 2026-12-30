@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>ARCH-PRELIM — Closure Review · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="fd97ec28dcc0a2cb1d2d4ecd69810181ab81610964995282271a6a6ba87842e3" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c0ae-a984-7a39-8a17-4957aa88bf0c" data-provenance-commit="8098254717528539a201b79e0de1bae95d448602"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>fd97ec28dcc0a2cb1d2d4ecd69810181ab81610964995282271a6a6ba87842e3</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c0ae-a984-7a39-8a17-4957aa88bf0c</dd></div><div><dt>Rendered from</dt><dd>8098254717528539a201b79e0de1bae95d448602</dd></div></dl><h1>ARCH-PRELIM — closure review</h1>
+<p>Live project <code>01a29281-ea0a-765f-8ef6-2b5f0d015b7e</code> — key <code>ARCH-PRELIM</code>, status <code>active</code>, version 4,
+tranche 0, track <code>architecture</code>, ADM phase <code>preliminary</code>, plateau <code>psa</code>. This review is published
+after the live closure acts; the merge commit of PR #4338 is
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>.</p>
+<h2>Outcome vs acceptance</h2>
+<table><thead><tr><th>Acceptance item</th><th>Evidence</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>ARCHPRELIM.1</code> — typed ADM artefacts are model-backed and verified from committed source and tests</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.1</code> (harness <code>arch_model_artefacts.sh CU3.1</code>)</td><td>PASS, exit 0</td></tr>
+<tr><td><code>ARCHPRELIM.2</code> — the ADM phase gate requires the mandatory approved artefacts before a phase advances</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.2</code> (<code>t9_adm_phase_gate.sh ADMP1.1</code>)</td><td>PASS, exit 0</td></tr>
+<tr><td><code>ARCHPRELIM.3</code> — a model-bound stale mandatory artefact is reported not-evidenced</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.3</code> (<code>arch_phase_model_stale.sh PGST.1</code>)</td><td>PASS, exit 0</td></tr>
+<tr><td><code>ARCHPRELIM.4</code> — the governance baseline: Design Board charter, PR-ARCH procedures and the waiver review calendar</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRELIM.4</code> (<code>governance_followup.sh GOVP.1</code>)</td><td>PASS, exit 0</td></tr>
+<tr><td>WBS work packages P1.M1.1–P1.M1.4, P1.M2.1–P1.M2.2 and the deliverable <code>01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9</code></td><td><code>work_package_acceptance/v1</code> and <code>deliverable_acceptance/v1</code> evidence at PR #4338 merge commit <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code></td><td>accepted</td></tr>
+<tr><td>Demo credit for the accepted deliverable</td><td><code>cadences.credit_demo</code> on cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code>, 2026-12-29T07:05:54Z</td><td>recorded</td></tr>
+<tr><td>Registers</td><td>one live row each of <code>risk</code>, <code>issue</code>, <code>assumption</code>, <code>dependency</code>; one approved change</td><td>recorded</td></tr>
+</tbody></table>
+<p>The four scenarios run through the acceptance manifest <code>acceptance/programme/ARCH-PRELIM.toml</code> at
+the merge commit <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>. The manifest declares twelve gate
+checks; the 2026-12-29 closure acts record the live facts that answer the earlier red probe
+(<code>docs/evidence/rework/ARCH-PRELIM.json</code>, snapshot <code>01b1dd7993fc49a4d125b12f2fc19f737469fded</code>):
+WSJF inputs set on all 17 WBS nodes, the accepted deliverable and demo credit, the approved
+mandatory artefacts, the accepted work packages, and the scenario receipt regenerated at the merge
+commit. The re-probed receipts and claims are recorded after this publication.</p>
+<h2>Evidence</h2>
+<p>Live record read 2026-12-28
+(<code>docs/evidence/architecture-buildout/arch-closure-2026-12-28/ARCH-PRELIM/99-readback-*.json</code>):</p>
+<ul>
+<li>Charter asset <code>01a2bbb6-8bf9-78ee-9164-062582658c78</code> approved (charter gate
+<code>01a2bbb6-8d08-7357-b646-b3a65732c16d</code>).</li>
+<li>Baselines approved 2026-12-28 by <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> (distinct from the taker
+<code>01a1efd4-c3e5-7b74-b32b-1b15683a8c4e</code>): scope <code>01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd</code>, schedule
+<code>01a2bbb6-d9e0-7d52-8f8e-3b3610c63e05</code>, cost <code>01a2bbb6-f45c-7caf-9fad-0f2d9c473c88</code>.</li>
+<li>Delivery contract <code>01a2b151-c138-75b7-8c96-fa0fee57ac8e</code> (v2, live, phase f), board approval
+<code>01a2b151-ce88-7987-b7f9-120a99927ae0</code>; Phase-G review <code>01a2bbb7-8237-7d5c-8594-82248cb1e536</code>,
+level <code>consistent</code>, under the standing delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>.</li>
+<li>Contract chain live: request_for_architecture <code>01a2ab51-3d24-73b6-9fc9-53b2367a08f4</code>,
+statement_of_architecture_work <code>01a2ab51-01d4-7076-9b2f-655f40470ccb</code>, statement_of_intent
+<code>01a2b151-f44d-7651-89b1-40d4f87680e6</code>; the draft preliminary SoAW
+<code>01a2b65a-bcfe-75d6-95a9-64e409ee9872</code> remains <code>draft</code>, version 1.</li>
+<li>20 approved <code>architecture_artifact</code> rows (phases preliminary 2, a 4, d 7, e 4, g 1, h 2;
+catalog 10, diagram 6, matrix 4; plateau psa 6, hld 14), ids in
+<code>docs/plans/ARCH-PRELIM/artifact-register.md</code> §2; companion manifest
+<code>docs/architecture/arch-prelim/manifest.json</code> (3 models, 6 artefacts). The project needs no new
+profile artefacts (preliminary/psa mandatory types are <code>principles_catalog</code>,
+<code>principle_derivation</code>, <code>principle_realization</code>).</li>
+<li>WBS: 17 nodes (9 phase, 2 milestone, 6 work_package); the six work packages and the deliverable
+are accepted against PR #4338 merge commit <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code> with
+<code>work_package_acceptance/v1</code> and <code>deliverable_acceptance/v1</code> evidence; the WSJF inputs are
+recorded on all 17 nodes.</li>
+<li>Registers: one live row each of <code>risk</code>, <code>issue</code>, <code>assumption</code>, <code>dependency</code>; one approved change
+against scope baseline <code>01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd</code>.</li>
+</ul>
+<p>2026-12-29 closure acts evidence (<code>/tmp/arch-live/acts-close-2026-12-29/ARCH-PRELIM/</code>):</p>
+<ul>
+<li>Registers: risk <code>ARCH-PRELIM-R1</code> (<code>01a2c08d-a209-7ebf-8dc7-a5aa3feef4bf</code>), issue
+<code>ARCH-PRELIM-I1</code> (<code>01a2c08d-a9c8-7d2e-91ed-801d70bca91b</code>), assumption <code>ARCH-PRELIM-A1</code>
+(<code>01a2c08d-b1a2-76fa-a88f-e8cd606ca5dc</code>), dependency <code>ARCH-PRELIM-D1</code>
+(<code>01a2c08d-b940-7d65-9654-b6dba936d76f</code>).</li>
+<li>Change: <code>01a2c08e-5055-7fdd-8f73-eb5eb350ed6a</code> ("Accept the ARCH-PRELIM T0 work packages and
+record the deliverable (PR #4338)"), citing scope baseline
+<code>01a2bbb6-c362-7476-a3a8-7b6ebf6f69dd</code>, approved under the <code>change</code> gate (approval
+<code>01a2c08e-5147-710c-8417-add9e7074ba2</code>, version 2).</li>
+<li>WSJF: the four typed inputs set on all 17 WBS nodes under that change.</li>
+<li>Work packages: the six nodes P1.M1.1 <code>01a29285-63db-7537-923e-1a3f220f19c7</code>, P1.M1.2
+<code>01a29285-7014-71e5-989b-67a38bea59b3</code>, P1.M1.3 <code>01a29285-7ba5-7230-9190-10280b0161d1</code>, P1.M1.4
+<code>01a29285-859b-7762-948c-750832b070b1</code>, P1.M2.1 <code>01a29285-8f6b-718a-ba93-fc8d3fb874a7</code>, P1.M2.2
+<code>01a29285-990e-7914-82a4-ec9b28887f7d</code> accepted with <code>work_package_acceptance/v1</code> evidence
+(<code>pr_number</code> 4338, <code>merge_sha</code> <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>, scenarios
+ARCHPRELIM.1–4).</li>
+<li>Deliverable: <code>01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9</code> created and accepted with
+<code>deliverable_acceptance/v1</code> evidence (<code>manifest</code> <code>acceptance/programme/ARCH-PRELIM.toml</code>,
+<code>scenario_receipt</code> <code>docs/evidence/rework/ARCH-PRELIM/scenario-runs.json</code>, <code>merge_sha</code>
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>).</li>
+<li>Demo credit: recorded on cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code> at 2026-12-29T07:05:54Z
+for the accepted deliverable.</li>
+<li>Artefacts: no new profile artefact is required for this project; its mandatory artefacts are
+already approved.</li>
+<li>Documents: <code>project-brief</code>, <code>project-wbs</code>, <code>project-registers</code> and <code>closure-review</code> published
+for the project.</li>
+<li>Open cards archived under the <code>cards.archive</code> gate (B14): 7 cards.</li>
+<li>Tranche: tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> authorised 2026-12-29T06:45:07Z (state
+<code>authorised</code>, version 6) under the approved <code>tranche.reopen</code> gate
+<code>01a2be9d-0570-7037-8742-6b108f65d81e</code>; PR facts synced on the programme record (100 pull
+requests, 23 merges).</li>
+</ul>
+<p>Acceptance evidence:</p>
+<ul>
+<li>Manifest <code>acceptance/programme/ARCH-PRELIM.toml</code> — 4 scenarios, 12 gate checks, scope map:
+RQ-02, deliverable <code>c3c6071f-3f90-567e-9303-8a8883898d5c</code>, the 18 declared outputs and the 17
+WBS nodes of the frozen scope baseline.</li>
+<li>Receipt <code>docs/evidence/rework/ARCH-PRELIM/scenario-runs.json</code> — all four scenarios <code>passed</code>,
+exit 0; its <code>snapshot.git_sha</code> and <code>source_sha</code> are the receipt's own fields.</li>
+<li>Harness <code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code>.</li>
+</ul>
+<p>Tranche 0 is authorised, so the closure gate's tranche-authorisation prerequisite is met; the
+closure gate approval and <code>projects.close</code> follow this publication, and the re-probed receipts and
+claims are recorded after it.</p>
+<h2>Open items</h2>
+<p>None.</p>
+<h2>Decision</h2>
+<p><strong>Close.</strong> The project's declared gate is discharged by the four behavioural scenarios
+ARCHPRELIM.1–4 passing through <code>acceptance/programme/ARCH-PRELIM.toml</code> at the merge commit
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>, on the recorded charter, scope, schedule and cost
+baselines, the live delivery contract and its <code>consistent</code> Phase-G review, the 20 approved
+architecture artefacts, the six accepted work packages and the accepted deliverable
+<code>01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9</code> at <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>, the
+approved change <code>01a2c08e-5055-7fdd-8f73-eb5eb350ed6a</code> with WSJF inputs on all 17 WBS nodes, the
+demo credit, the four live registers and the four published documents. Tranche 0
+<code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> is authorised (version 6, 2026-12-29T06:45:07Z, approval
+<code>01a2be9d-0570-7037-8742-6b108f65d81e</code>). The closure gate is opened by <code>projects.close_request</code>
+and decided by the owner/SRO distinct from the requester.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-PRELIM — Preliminary foundations, governance &amp; harness · conveyor output · published 2026-12-29T11:45:22.347708+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
