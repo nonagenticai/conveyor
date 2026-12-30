@@ -89,6 +89,8 @@ document, renders run on the existing media executor, generated media uses the t
 `tts`/`asr`/`image_gen`/`video_gen` services, and AI proposes edits that a human accepts. D7's video
 exclusion is superseded for M5V; D2's "no Studio surface" is amended for M5V (a web surface over
 registered actions, not a second orchestrator or scheduler). Record: `D11-video-editing-studio.md`.
+On 2026-12-30 the owner confirmed that M5V makes videos (`M5V-VIDEO`). No provider is designated yet
+for the tenant's `video_gen` service (D10, D11). Record: `docs/plans/architecture/owner-decisions-2026-12-30-m5v-video.md`.
 
 **D12 — merqi v2 posture: decided 2026-12-13 (rulings of 2026-12-12), amending D6, D7 and D9 in
 part.** The autonomy console is the first product; one capability definition covers business
