@@ -90,10 +90,10 @@ GitHub issue/PR facts; when no source exists the field is **null**, never invent
 | delivery PR merged, node not yet `accepted` (merge receipt outstanding) | `Blocked` |
 | delivery PR open | `In delivery` |
 
-Over the committed A3 plan (80 projects, 14 tranches, 294 work packages) with no PRs, the
-projection yields 56 `Ready` and 238 `Blocked` (the `needs` prerequisites are open); the board
-shows exactly that and no `In delivery`, `Accepted` or `Cancelled` state until GitHub/record facts
-say so.
+Over the committed A3 plan with no PRs, each work package is `Accepted` when its plan node is
+accepted, `Blocked` while a `needs` prerequisite is not, and `Ready` otherwise (PB.8 derives the
+same states from the plan). The board shows no `In delivery` or `Cancelled` state until
+GitHub/record facts say so.
 
 `Status` is a pure function of `State` and whether the delivery PR is merged — the `State`
 vocabulary is unchanged, so existing consumers do not change:

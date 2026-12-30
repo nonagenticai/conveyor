@@ -18,8 +18,8 @@
 # The project is a blog article (project_type_code blog_article; the live row carries
 # meta.blog.backlog_row B-023, series origins, slug visual-management-visible-without-asking).
 # Its two work packages on the A3 plan (architecture contract and scope baseline; inception
-# analysis) are accepted with this manifest, the proof harness and the scenario-run receipt
-# as evidence.
+# analysis) name this manifest's proof harness as evidence; their acceptance is pending on the
+# live record.
 
 [project]
 key = "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING"

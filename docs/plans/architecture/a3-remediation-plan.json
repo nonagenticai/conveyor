@@ -35230,7 +35230,7 @@
       "status": "accepted",
       "title": "ARCH-BIZ — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output ARCH-BIZ:architecture-design is delivered in docs/plans/ARCH-BIZ/ and the project's behavioural scenarios ARCHBIZ.1, ARCHBIZ.2, ARCHBIZ.3, ARCHBIZ.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 7 live work packages of ARCH-BIZ have status accepted. This mirrors the live status and is not proof: 0 of 14 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35266,7 +35266,7 @@
       "status": "accepted",
       "title": "ARCH-BIZ — Typed ADM artefacts and phase gates (D63) (RQ-02)",
       "acceptance": [
-        "the declared output ARCH-BIZ:project-brief is delivered in docs/plans/ARCH-BIZ/ and the project's behavioural scenarios ARCHBIZ.1, ARCHBIZ.2, ARCHBIZ.3, ARCHBIZ.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 7 live work packages of ARCH-BIZ have status accepted. This mirrors the live status and is not proof: 0 of 14 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35322,7 +35322,8 @@
       "title": "ARCH-BIZ — ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate: declared outputs and accepted evidence",
       "acceptance": [
         "the deliverable 01a2c09b-2c72-7256-8787-7b512dfe6311 is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)"
+        "the project is closed: closure gate approved through the conveyor-approver account, projects.close executed (2026-12-29); the live record labels the gate decision human, but docs/evidence/architecture-buildout/arch-closure-2026-12-29/act_close_driver.py submitted it and wrote its note",
+        "Live status only; test execution is not shown."
       ],
       "evidence": {
         "source": "docs/evidence/architecture-buildout/arch-closure-2026-12-29/SUMMARY.json",
@@ -35377,7 +35378,7 @@
       "status": "accepted",
       "title": "ARCH-DATA — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output ARCH-DATA:architecture-design is delivered in docs/plans/ARCH-DATA/ and the project's behavioural scenarios ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 5 live work packages of ARCH-DATA have status accepted. This mirrors the live status and is not proof: 0 of 10 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35415,7 +35416,7 @@
       "status": "accepted",
       "title": "ARCH-DATA — Tenant provisioning outside conveyor (CON-05)",
       "acceptance": [
-        "the declared output ARCH-DATA:project-brief is delivered in docs/plans/ARCH-DATA/ and the project's behavioural scenarios ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 5 live work packages of ARCH-DATA have status accepted. This mirrors the live status and is not proof: 0 of 10 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35453,7 +35454,7 @@
       "status": "accepted",
       "title": "ARCH-DATA — One service = one database = one database user (CON-07)",
       "acceptance": [
-        "the declared output ARCH-DATA:inception-analysis is delivered in docs/plans/ARCH-DATA/ and the project's behavioural scenarios ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 5 live work packages of ARCH-DATA have status accepted. This mirrors the live status and is not proof: 0 of 10 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35491,7 +35492,7 @@
       "status": "accepted",
       "title": "ARCH-DATA — Tenant policy rows over code (RQ-10)",
       "acceptance": [
-        "the declared output ARCH-DATA:architecture-analysis is delivered in docs/plans/ARCH-DATA/ and the project's behavioural scenarios ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 5 live work packages of ARCH-DATA have status accepted. This mirrors the live status and is not proof: 0 of 10 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35529,7 +35530,7 @@
       "status": "accepted",
       "title": "ARCH-DATA — Tenant isolation structural (RQ-14)",
       "acceptance": [
-        "the declared output ARCH-DATA:architecture-design is delivered in docs/plans/ARCH-DATA/ and the project's behavioural scenarios ARCHDATA.1, ARCHDATA.2, ARCHDATA.3, ARCHDATA.4, ARCHDATA.5 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 5 live work packages of ARCH-DATA have status accepted. This mirrors the live status and is not proof: 0 of 10 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35590,7 +35591,8 @@
       "title": "ARCH-DATA — ARCH-DATA — Capability catalogue, data truth & portfolio: declared outputs and accepted evidence",
       "acceptance": [
         "the deliverable 01a2c09b-7ef4-761c-8ab0-9acbc552bcac is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)"
+        "the project is closed: closure gate approved through the conveyor-approver account, projects.close executed (2026-12-29); the live record labels the gate decision human, but docs/evidence/architecture-buildout/arch-closure-2026-12-29/act_close_driver.py submitted it and wrote its note",
+        "Live status only; test execution is not shown."
       ],
       "evidence": {
         "source": "docs/evidence/architecture-buildout/arch-closure-2026-12-29/SUMMARY.json",
@@ -35646,7 +35648,7 @@
       "status": "accepted",
       "title": "ARCH-MODEL — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output ARCH-MODEL:architecture-design is delivered in docs/plans/ARCH-MODEL/ and the project's behavioural scenarios ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5, ARCHMODEL.6 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 7 live work packages of ARCH-MODEL have status accepted. This mirrors the live status and is not proof: 0 of 14 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35686,7 +35688,7 @@
       "status": "accepted",
       "title": "ARCH-MODEL — Requirements Catalog types and trace links (RQ-04)",
       "acceptance": [
-        "the declared output ARCH-MODEL:project-brief is delivered in docs/plans/ARCH-MODEL/ and the project's behavioural scenarios ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5, ARCHMODEL.6 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 7 live work packages of ARCH-MODEL have status accepted. This mirrors the live status and is not proof: 0 of 14 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35726,7 +35728,7 @@
       "status": "accepted",
       "title": "ARCH-MODEL — Strategy claim evidence and person approval (M8) (RQ-12)",
       "acceptance": [
-        "the declared output ARCH-MODEL:inception-analysis is delivered in docs/plans/ARCH-MODEL/ and the project's behavioural scenarios ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.3, ARCHMODEL.4, ARCHMODEL.5, ARCHMODEL.6 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 7 live work packages of ARCH-MODEL have status accepted. This mirrors the live status and is not proof: 0 of 14 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35787,7 +35789,8 @@
       "title": "ARCH-MODEL — ARCH-MODEL — Motivation & Strategy model core and trace: declared outputs and accepted evidence",
       "acceptance": [
         "the deliverable 01a2c09d-82b3-74f6-8797-ed1927d6a7a9 is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)"
+        "the project is closed: closure gate approved through the conveyor-approver account, projects.close executed (2026-12-29); the live record labels the gate decision human, but docs/evidence/architecture-buildout/arch-closure-2026-12-29/act_close_driver.py submitted it and wrote its note",
+        "Live status only; test execution is not shown."
       ],
       "evidence": {
         "source": "docs/evidence/architecture-buildout/arch-closure-2026-12-29/SUMMARY.json",
@@ -35841,7 +35844,7 @@
       "status": "accepted",
       "title": "ARCH-PRELIM — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output ARCH-PRELIM:architecture-design is delivered in docs/plans/ARCH-PRELIM/ and the project's behavioural scenarios ARCHPRELIM.1, ARCHPRELIM.2, ARCHPRELIM.3, ARCHPRELIM.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 6 live work packages of ARCH-PRELIM have status accepted. This mirrors the live status and is not proof: 0 of 12 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35877,7 +35880,7 @@
       "status": "accepted",
       "title": "ARCH-PRELIM — Typed ADM artefacts and phase gates (D63) (RQ-02)",
       "acceptance": [
-        "the declared output ARCH-PRELIM:project-brief is delivered in docs/plans/ARCH-PRELIM/ and the project's behavioural scenarios ARCHPRELIM.1, ARCHPRELIM.2, ARCHPRELIM.3, ARCHPRELIM.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 6 live work packages of ARCH-PRELIM have status accepted. This mirrors the live status and is not proof: 0 of 12 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -35933,7 +35936,8 @@
       "title": "ARCH-PRELIM — ARCH-PRELIM — Preliminary foundations, governance & harness: declared outputs and accepted evidence",
       "acceptance": [
         "the deliverable 01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9 is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)"
+        "the project is closed: closure gate approved through the conveyor-approver account, projects.close executed (2026-12-29); the live record labels the gate decision human, but docs/evidence/architecture-buildout/arch-closure-2026-12-29/act_close_driver.py submitted it and wrote its note",
+        "Live status only; test execution is not shown."
       ],
       "evidence": {
         "source": "docs/evidence/architecture-buildout/arch-closure-2026-12-29/SUMMARY.json",
@@ -35987,7 +35991,7 @@
       "status": "accepted",
       "title": "ARCH-PRINCIPLES — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output ARCH-PRINCIPLES:architecture-design is delivered in docs/plans/ARCH-PRINCIPLES/ and the project's behavioural scenarios ARCHPRINCIPLES.1, ARCHPRINCIPLES.2, ARCHPRINCIPLES.3, ARCHPRINCIPLES.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 3 live work packages of ARCH-PRINCIPLES have status accepted. This mirrors the live status and is not proof: 0 of 7 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -36023,7 +36027,7 @@
       "status": "accepted",
       "title": "ARCH-PRINCIPLES — Requirements Catalog types and trace links (RQ-04)",
       "acceptance": [
-        "the declared output ARCH-PRINCIPLES:project-brief is delivered in docs/plans/ARCH-PRINCIPLES/ and the project's behavioural scenarios ARCHPRINCIPLES.1, ARCHPRINCIPLES.2, ARCHPRINCIPLES.3, ARCHPRINCIPLES.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 3 live work packages of ARCH-PRINCIPLES have status accepted. This mirrors the live status and is not proof: 0 of 7 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -36059,7 +36063,7 @@
       "status": "accepted",
       "title": "ARCH-PRINCIPLES — Dual control on gates (RQ-06)",
       "acceptance": [
-        "the declared output ARCH-PRINCIPLES:inception-analysis is delivered in docs/plans/ARCH-PRINCIPLES/ and the project's behavioural scenarios ARCHPRINCIPLES.1, ARCHPRINCIPLES.2, ARCHPRINCIPLES.3, ARCHPRINCIPLES.4 pass (scripts/ci/tests/arch_projects_acceptance_proof.sh); accepted on merge of the one ARCH-* work-package delivery PR (#4338)"
+        "No live row has this node's id or title. Marked accepted only because all 3 live work packages of ARCH-PRINCIPLES have status accepted. This mirrors the live status and is not proof: 0 of 7 live acceptance criteria are met, DoD evidence is asserted, and no cited run has a succeeded step (read 2026-12-30)."
       ],
       "evidence": {
         "source": "scripts/ci/tests/arch_projects_acceptance_proof.sh",
@@ -36116,7 +36120,8 @@
       "title": "ARCH-PRINCIPLES — ARCH-PRINCIPLES — PF-1 v5 principles & citation truth: declared outputs and accepted evidence",
       "acceptance": [
         "the deliverable 01a2c09e-3016-7a6e-9997-5e5af66c1107 is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)"
+        "the project is closed: closure gate approved through the conveyor-approver account, projects.close executed (2026-12-29); the live record labels the gate decision human, but docs/evidence/architecture-buildout/arch-closure-2026-12-29/act_close_driver.py submitted it and wrote its note",
+        "Live status only; test execution is not shown."
       ],
       "evidence": {
         "source": "docs/evidence/architecture-buildout/arch-closure-2026-12-29/SUMMARY.json",
@@ -36275,10 +36280,10 @@
         "svc-32.3",
         "svc-32.4"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "BLOG-PROGRAMME — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output BLOG-PROGRAMME:architecture-design is delivered in docs/plans/BLOG-PROGRAMME/ and the project's behavioural scenarios BLOG-PROGRAMME.1, BLOG-PROGRAMME.2, BLOG-PROGRAMME.3, svc-32.1, svc-32.2, svc-32.3, svc-32.4 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one BLOG-PROGRAMME work-package delivery PR"
+        "the declared output BLOG-PROGRAMME:architecture-design is delivered in docs/plans/BLOG-PROGRAMME/ and scripts/ci/tests/blog_content_projects_acceptance_proof.sh passes for scenarios BLOG-PROGRAMME.1, BLOG-PROGRAMME.2, BLOG-PROGRAMME.3, svc-32.1, svc-32.2, svc-32.3, svc-32.4: BLOG-PROGRAMME.1 to .3 audit committed records; for svc-32.1 to .4 it checks that the named Rust tests are defined and not ignored, and does not run them; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
@@ -36314,10 +36319,10 @@
         "svc-32.3",
         "svc-32.4"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "BLOG-PROGRAMME — Video/render deferred (CON-01)",
       "acceptance": [
-        "the declared output BLOG-PROGRAMME:project-brief is delivered in docs/plans/BLOG-PROGRAMME/ and the project's behavioural scenarios BLOG-PROGRAMME.1, BLOG-PROGRAMME.2, BLOG-PROGRAMME.3, svc-32.1, svc-32.2, svc-32.3, svc-32.4 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one BLOG-PROGRAMME work-package delivery PR"
+        "the declared output BLOG-PROGRAMME:project-brief is delivered in docs/plans/BLOG-PROGRAMME/ and scripts/ci/tests/blog_content_projects_acceptance_proof.sh passes for scenarios BLOG-PROGRAMME.1, BLOG-PROGRAMME.2, BLOG-PROGRAMME.3, svc-32.1, svc-32.2, svc-32.3, svc-32.4: BLOG-PROGRAMME.1 to .3 audit committed records; for svc-32.1 to .4 it checks that the named Rust tests are defined and not ignored, and does not run them; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
@@ -36353,10 +36358,10 @@
         "svc-32.3",
         "svc-32.4"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "BLOG-PROGRAMME — Every model call ledgered and budgeted (RQ-08)",
       "acceptance": [
-        "the declared output BLOG-PROGRAMME:evidence is delivered in docs/plans/BLOG-PROGRAMME/ and the project's behavioural scenarios BLOG-PROGRAMME.1, BLOG-PROGRAMME.2, BLOG-PROGRAMME.3, svc-32.1, svc-32.2, svc-32.3, svc-32.4 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one BLOG-PROGRAMME work-package delivery PR"
+        "the declared output BLOG-PROGRAMME:evidence is delivered in docs/plans/BLOG-PROGRAMME/ and scripts/ci/tests/blog_content_projects_acceptance_proof.sh passes for scenarios BLOG-PROGRAMME.1, BLOG-PROGRAMME.2, BLOG-PROGRAMME.3, svc-32.1, svc-32.2, svc-32.3, svc-32.4: BLOG-PROGRAMME.1 to .3 audit committed records; for svc-32.1 to .4 it checks that the named Rust tests are defined and not ignored, and does not run them; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
@@ -36392,10 +36397,10 @@
         "svc-32.3",
         "svc-32.4"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "BLOG-PROGRAMME — Campaign is a regular MSP programme with SAFe projects (RQ-13)",
       "acceptance": [
-        "the declared output BLOG-PROGRAMME:inception-analysis is delivered in docs/plans/BLOG-PROGRAMME/ and the project's behavioural scenarios BLOG-PROGRAMME.1, BLOG-PROGRAMME.2, BLOG-PROGRAMME.3, svc-32.1, svc-32.2, svc-32.3, svc-32.4 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one BLOG-PROGRAMME work-package delivery PR"
+        "the declared output BLOG-PROGRAMME:inception-analysis is delivered in docs/plans/BLOG-PROGRAMME/ and scripts/ci/tests/blog_content_projects_acceptance_proof.sh passes for scenarios BLOG-PROGRAMME.1, BLOG-PROGRAMME.2, BLOG-PROGRAMME.3, svc-32.1, svc-32.2, svc-32.3, svc-32.4: BLOG-PROGRAMME.1 to .3 audit committed records; for svc-32.1 to .4 it checks that the named Rust tests are defined and not ignored, and does not run them; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
@@ -37063,10 +37068,10 @@
         "CODINGDRILL.4",
         "CODINGDRILL.5"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "CODING-DRILL — architecture contract and scope baseline",
       "acceptance": [
-        "the project's behavioural scenarios CODINGDRILL.1, CODINGDRILL.2, CODINGDRILL.3, CODINGDRILL.4, CODINGDRILL.5 pass (scripts/ci/tests/coding_drill_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "scripts/ci/tests/coding_drill_acceptance_proof.sh passes for scenarios CODINGDRILL.1, CODINGDRILL.2, CODINGDRILL.3, CODINGDRILL.4, CODINGDRILL.5: it checks that each named Rust test is defined and not ignored, and does not run it; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/coding_drill_acceptance_proof.sh",
@@ -37099,10 +37104,10 @@
         "CODINGDRILL.4",
         "CODINGDRILL.5"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "CODING-DRILL — One service = one database = one database user (CON-07)",
       "acceptance": [
-        "the project's behavioural scenarios CODINGDRILL.1, CODINGDRILL.2, CODINGDRILL.3, CODINGDRILL.4, CODINGDRILL.5 pass (scripts/ci/tests/coding_drill_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "scripts/ci/tests/coding_drill_acceptance_proof.sh passes for scenarios CODINGDRILL.1, CODINGDRILL.2, CODINGDRILL.3, CODINGDRILL.4, CODINGDRILL.5: it checks that each named Rust test is defined and not ignored, and does not run it; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/coding_drill_acceptance_proof.sh",
@@ -37135,10 +37140,10 @@
         "CODINGDRILL.4",
         "CODINGDRILL.5"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "CODING-DRILL — No local Rust compilation (CON-08)",
       "acceptance": [
-        "the project's behavioural scenarios CODINGDRILL.1, CODINGDRILL.2, CODINGDRILL.3, CODINGDRILL.4, CODINGDRILL.5 pass (scripts/ci/tests/coding_drill_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "scripts/ci/tests/coding_drill_acceptance_proof.sh passes for scenarios CODINGDRILL.1, CODINGDRILL.2, CODINGDRILL.3, CODINGDRILL.4, CODINGDRILL.5: it checks that each named Rust test is defined and not ignored, and does not run it; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/coding_drill_acceptance_proof.sh",
@@ -37225,10 +37230,10 @@
         "CONTENT.8",
         "CONTENT.9"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "CONTENT — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output CONTENT:architecture-design is delivered in docs/plans/CONTENT/ and the project's behavioural scenarios CONTENT.1, CONTENT.2, CONTENT.3, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.12, CONTENT.13 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one CONTENT work-package delivery PR"
+        "the declared output CONTENT:architecture-design is delivered in docs/plans/CONTENT/ and scripts/ci/tests/blog_content_projects_acceptance_proof.sh passes for scenarios CONTENT.1, CONTENT.2, CONTENT.3, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.12, CONTENT.13: CONTENT.12 checks the committed plan documents; the other scenarios check that the named tests and source markers exist, and do not run the tests; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
@@ -37279,10 +37284,10 @@
         "CONTENT.8",
         "CONTENT.9"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "CONTENT — Video/render deferred (CON-01)",
       "acceptance": [
-        "the declared output CONTENT:project-brief is delivered in docs/plans/CONTENT/ and the project's behavioural scenarios CONTENT.1, CONTENT.2, CONTENT.3, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.12, CONTENT.13 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one CONTENT work-package delivery PR"
+        "the declared output CONTENT:project-brief is delivered in docs/plans/CONTENT/ and scripts/ci/tests/blog_content_projects_acceptance_proof.sh passes for scenarios CONTENT.1, CONTENT.2, CONTENT.3, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.12, CONTENT.13: CONTENT.12 checks the committed plan documents; the other scenarios check that the named tests and source markers exist, and do not run the tests; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
@@ -37333,10 +37338,10 @@
         "CONTENT.8",
         "CONTENT.9"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "CONTENT — Every model call ledgered and budgeted (RQ-08)",
       "acceptance": [
-        "the declared output CONTENT:inception-analysis is delivered in docs/plans/CONTENT/ and the project's behavioural scenarios CONTENT.1, CONTENT.2, CONTENT.3, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.12, CONTENT.13 pass (scripts/ci/tests/blog_content_projects_acceptance_proof.sh); accepted on merge of the one CONTENT work-package delivery PR"
+        "the declared output CONTENT:inception-analysis is delivered in docs/plans/CONTENT/ and scripts/ci/tests/blog_content_projects_acceptance_proof.sh passes for scenarios CONTENT.1, CONTENT.2, CONTENT.3, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.12, CONTENT.13: CONTENT.12 checks the committed plan documents; the other scenarios check that the named tests and source markers exist, and do not run the tests; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/blog_content_projects_acceptance_proof.sh",
@@ -37449,10 +37454,10 @@
         "DESIGN-PUBLISH.3",
         "DESIGN-PUBLISH.4"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "DESIGN-PUBLISH — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output DESIGN-PUBLISH:architecture-design is published with gate, commit and owner provenance and scenarios DESIGN-PUBLISH.1, DESIGN-PUBLISH.2, DESIGN-PUBLISH.3 pass (scripts/ci/tests/test_audit_design_publish.py); accepted on merge of the one DESIGN-PUBLISH work-package delivery PR"
+        "the declared output DESIGN-PUBLISH:architecture-design is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_design_publish.py passes for scenarios DESIGN-PUBLISH.1, DESIGN-PUBLISH.2, DESIGN-PUBLISH.3: it audits the committed records and the installed design pack; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/test_audit_design_publish.py",
@@ -37484,10 +37489,10 @@
         "DESIGN-PUBLISH.3",
         "DESIGN-PUBLISH.4"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "DESIGN-PUBLISH — Typed ADM artefacts and phase gates (D63) (RQ-02)",
       "acceptance": [
-        "the declared output DESIGN-PUBLISH:project-brief is published with gate, commit and owner provenance and scenarios DESIGN-PUBLISH.1, DESIGN-PUBLISH.2, DESIGN-PUBLISH.3 pass (scripts/ci/tests/test_audit_design_publish.py); accepted on merge of the one DESIGN-PUBLISH work-package delivery PR"
+        "the declared output DESIGN-PUBLISH:project-brief is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_design_publish.py passes for scenarios DESIGN-PUBLISH.1, DESIGN-PUBLISH.2, DESIGN-PUBLISH.3: it audits the committed records and the installed design pack; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/test_audit_design_publish.py",
@@ -37591,10 +37596,10 @@
         "GEMBAWALK.15",
         "GEMBAWALK.16"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "GEMBA-WALK — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output GEMBA-WALK:architecture-design is delivered and the project's behavioural scenarios GEMBAWALK.1, GEMBAWALK.2, GEMBAWALK.3, GEMBAWALK.4, GEMBAWALK.5, GEMBAWALK.6, GEMBAWALK.7, GEMBAWALK.8, GEMBAWALK.9, GEMBAWALK.10, GEMBAWALK.11, GEMBAWALK.12, GEMBAWALK.13, GEMBAWALK.14, GEMBAWALK.15, GEMBAWALK.16 pass (scripts/ci/tests/gemba_walk_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "the declared output GEMBA-WALK:architecture-design is delivered and scripts/ci/tests/gemba_walk_acceptance_proof.sh passes for scenarios GEMBAWALK.1, GEMBAWALK.2, GEMBAWALK.3, GEMBAWALK.4, GEMBAWALK.5, GEMBAWALK.6, GEMBAWALK.7, GEMBAWALK.8, GEMBAWALK.9, GEMBAWALK.10, GEMBAWALK.11, GEMBAWALK.12, GEMBAWALK.13, GEMBAWALK.14, GEMBAWALK.15, GEMBAWALK.16: GEMBAWALK.1 to .8 run offline checks and record audits; for GEMBAWALK.9 to .16 it checks that the named Rust tests are defined and not ignored, and does not run them; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/gemba_walk_acceptance_proof.sh",
@@ -37648,10 +37653,10 @@
         "GEMBAWALK.15",
         "GEMBAWALK.16"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "GEMBA-WALK — Delivery-item standard (D69) (RQ-01)",
       "acceptance": [
-        "the declared output GEMBA-WALK:project-brief is delivered and the project's behavioural scenarios GEMBAWALK.1, GEMBAWALK.2, GEMBAWALK.3, GEMBAWALK.4, GEMBAWALK.5, GEMBAWALK.6, GEMBAWALK.7, GEMBAWALK.8, GEMBAWALK.9, GEMBAWALK.10, GEMBAWALK.11, GEMBAWALK.12, GEMBAWALK.13, GEMBAWALK.14, GEMBAWALK.15, GEMBAWALK.16 pass (scripts/ci/tests/gemba_walk_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "the declared output GEMBA-WALK:project-brief is delivered and scripts/ci/tests/gemba_walk_acceptance_proof.sh passes for scenarios GEMBAWALK.1, GEMBAWALK.2, GEMBAWALK.3, GEMBAWALK.4, GEMBAWALK.5, GEMBAWALK.6, GEMBAWALK.7, GEMBAWALK.8, GEMBAWALK.9, GEMBAWALK.10, GEMBAWALK.11, GEMBAWALK.12, GEMBAWALK.13, GEMBAWALK.14, GEMBAWALK.15, GEMBAWALK.16: GEMBAWALK.1 to .8 run offline checks and record audits; for GEMBAWALK.9 to .16 it checks that the named Rust tests are defined and not ignored, and does not run them; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/gemba_walk_acceptance_proof.sh",
@@ -37705,10 +37710,10 @@
         "GEMBAWALK.15",
         "GEMBAWALK.16"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "GEMBA-WALK — Decision ladder enforcement (RQ-05)",
       "acceptance": [
-        "the declared output GEMBA-WALK:evidence is delivered and the project's behavioural scenarios GEMBAWALK.1, GEMBAWALK.2, GEMBAWALK.3, GEMBAWALK.4, GEMBAWALK.5, GEMBAWALK.6, GEMBAWALK.7, GEMBAWALK.8, GEMBAWALK.9, GEMBAWALK.10, GEMBAWALK.11, GEMBAWALK.12, GEMBAWALK.13, GEMBAWALK.14, GEMBAWALK.15, GEMBAWALK.16 pass (scripts/ci/tests/gemba_walk_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "the declared output GEMBA-WALK:evidence is delivered and scripts/ci/tests/gemba_walk_acceptance_proof.sh passes for scenarios GEMBAWALK.1, GEMBAWALK.2, GEMBAWALK.3, GEMBAWALK.4, GEMBAWALK.5, GEMBAWALK.6, GEMBAWALK.7, GEMBAWALK.8, GEMBAWALK.9, GEMBAWALK.10, GEMBAWALK.11, GEMBAWALK.12, GEMBAWALK.13, GEMBAWALK.14, GEMBAWALK.15, GEMBAWALK.16: GEMBAWALK.1 to .8 run offline checks and record audits; for GEMBAWALK.9 to .16 it checks that the named Rust tests are defined and not ignored, and does not run them; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/gemba_walk_acceptance_proof.sh",
@@ -37762,10 +37767,10 @@
         "GEMBAWALK.15",
         "GEMBAWALK.16"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "GEMBA-WALK — Three interaction surfaces only (RQ-11)",
       "acceptance": [
-        "the declared output GEMBA-WALK:inception-analysis is delivered and the project's behavioural scenarios GEMBAWALK.1, GEMBAWALK.2, GEMBAWALK.3, GEMBAWALK.4, GEMBAWALK.5, GEMBAWALK.6, GEMBAWALK.7, GEMBAWALK.8, GEMBAWALK.9, GEMBAWALK.10, GEMBAWALK.11, GEMBAWALK.12, GEMBAWALK.13, GEMBAWALK.14, GEMBAWALK.15, GEMBAWALK.16 pass (scripts/ci/tests/gemba_walk_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "the declared output GEMBA-WALK:inception-analysis is delivered and scripts/ci/tests/gemba_walk_acceptance_proof.sh passes for scenarios GEMBAWALK.1, GEMBAWALK.2, GEMBAWALK.3, GEMBAWALK.4, GEMBAWALK.5, GEMBAWALK.6, GEMBAWALK.7, GEMBAWALK.8, GEMBAWALK.9, GEMBAWALK.10, GEMBAWALK.11, GEMBAWALK.12, GEMBAWALK.13, GEMBAWALK.14, GEMBAWALK.15, GEMBAWALK.16: GEMBAWALK.1 to .8 run offline checks and record audits; for GEMBAWALK.9 to .16 it checks that the named Rust tests are defined and not ignored, and does not run them; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/gemba_walk_acceptance_proof.sh",
@@ -37882,10 +37887,10 @@
         "M0.1",
         "M0.3"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "M0 — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output M0:inception-analysis is delivered and the project's behavioural scenarios M0.1, M0.2, M0.3 pass (scripts/ci/tests/m0_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "the declared output M0:inception-analysis is delivered and scripts/ci/tests/m0_acceptance_proof.sh passes for scenarios M0.1, M0.2, M0.3: M0.1 and M0.2 check committed records and the installed design pack; for M0.3 it checks that the named Rust test is defined and not ignored, and does not run it; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/m0_acceptance_proof.sh",
@@ -37915,10 +37920,10 @@
         "M0.1",
         "M0.3"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "M0 — SAFe Large Solution excluded (CON-06)",
       "acceptance": [
-        "the declared output M0:blueprint is delivered and the project's behavioural scenarios M0.1, M0.2, M0.3 pass (scripts/ci/tests/m0_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "the declared output M0:blueprint is delivered and scripts/ci/tests/m0_acceptance_proof.sh passes for scenarios M0.1, M0.2, M0.3: M0.1 and M0.2 check committed records and the installed design pack; for M0.3 it checks that the named Rust test is defined and not ignored, and does not run it; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/m0_acceptance_proof.sh",
@@ -37948,10 +37953,10 @@
         "M0.1",
         "M0.3"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "M0 — Campaign is a regular MSP programme with SAFe projects (RQ-13)",
       "acceptance": [
-        "the declared output M0:projects-dossier is delivered and the project's behavioural scenarios M0.1, M0.2, M0.3 pass (scripts/ci/tests/m0_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "the declared output M0:projects-dossier is delivered and scripts/ci/tests/m0_acceptance_proof.sh passes for scenarios M0.1, M0.2, M0.3: M0.1 and M0.2 check committed records and the installed design pack; for M0.3 it checks that the named Rust test is defined and not ignored, and does not run it; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/m0_acceptance_proof.sh",
@@ -39248,10 +39253,10 @@
         "P0.3",
         "P0.4"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "P0 — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output P0:architecture-design is published with gate, commit and owner provenance and scenarios P0.1, P0.2, P0.3 pass (scripts/ci/tests/test_audit_p0.py); accepted on merge of the one P0 work-package delivery PR"
+        "the declared output P0:architecture-design is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_p0.py passes for scenarios P0.1, P0.2, P0.3: it audits the committed records and the installed design pack; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/test_audit_p0.py",
@@ -39283,10 +39288,10 @@
         "P0.3",
         "P0.4"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "P0 — SAFe Large Solution excluded (CON-06)",
       "acceptance": [
-        "the declared output P0:vision is published with gate, commit and owner provenance and scenarios P0.1, P0.2, P0.3 pass (scripts/ci/tests/test_audit_p0.py); accepted on merge of the one P0 work-package delivery PR"
+        "the declared output P0:vision is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_p0.py passes for scenarios P0.1, P0.2, P0.3: it audits the committed records and the installed design pack; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/test_audit_p0.py",
@@ -39318,10 +39323,10 @@
         "P0.3",
         "P0.4"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "P0 — Campaign is a regular MSP programme with SAFe projects (RQ-13)",
       "acceptance": [
-        "the declared output P0:blueprint is published with gate, commit and owner provenance and scenarios P0.1, P0.2, P0.3 pass (scripts/ci/tests/test_audit_p0.py); accepted on merge of the one P0 work-package delivery PR"
+        "the declared output P0:blueprint is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_p0.py passes for scenarios P0.1, P0.2, P0.3: it audits the committed records and the installed design pack; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/test_audit_p0.py",
@@ -39440,10 +39445,10 @@
         "PLATFORM.6",
         "PLATFORM.7"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "PLATFORM — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output PLATFORM:architecture-design is delivered and the project's behavioural scenarios PLATFORM.1, PLATFORM.2, PLATFORM.3, PLATFORM.4, PLATFORM.5, PLATFORM.6, PLATFORM.7 pass (scripts/ci/tests/platform_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "the declared output PLATFORM:architecture-design is delivered and scripts/ci/tests/platform_acceptance_proof.sh passes for scenarios PLATFORM.1, PLATFORM.2, PLATFORM.3, PLATFORM.4, PLATFORM.5, PLATFORM.6, PLATFORM.7: it checks that each named Rust test is defined and not ignored, and does not run it; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/platform_acceptance_proof.sh",
@@ -39482,10 +39487,10 @@
         "PLATFORM.6",
         "PLATFORM.7"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "PLATFORM — One service = one database = one database user (CON-07)",
       "acceptance": [
-        "the declared output PLATFORM:project-brief is delivered and the project's behavioural scenarios PLATFORM.1, PLATFORM.2, PLATFORM.3, PLATFORM.4, PLATFORM.5, PLATFORM.6, PLATFORM.7 pass (scripts/ci/tests/platform_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "the declared output PLATFORM:project-brief is delivered and scripts/ci/tests/platform_acceptance_proof.sh passes for scenarios PLATFORM.1, PLATFORM.2, PLATFORM.3, PLATFORM.4, PLATFORM.5, PLATFORM.6, PLATFORM.7: it checks that each named Rust test is defined and not ignored, and does not run it; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/platform_acceptance_proof.sh",
@@ -39524,10 +39529,10 @@
         "PLATFORM.6",
         "PLATFORM.7"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "PLATFORM — No local Rust compilation (CON-08)",
       "acceptance": [
-        "the declared output PLATFORM:evidence is delivered and the project's behavioural scenarios PLATFORM.1, PLATFORM.2, PLATFORM.3, PLATFORM.4, PLATFORM.5, PLATFORM.6, PLATFORM.7 pass (scripts/ci/tests/platform_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "the declared output PLATFORM:evidence is delivered and scripts/ci/tests/platform_acceptance_proof.sh passes for scenarios PLATFORM.1, PLATFORM.2, PLATFORM.3, PLATFORM.4, PLATFORM.5, PLATFORM.6, PLATFORM.7: it checks that each named Rust test is defined and not ignored, and does not run it; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/platform_acceptance_proof.sh",
@@ -39626,10 +39631,10 @@
         "S00.1",
         "S00.3"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "S00 — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output S00:architecture-design is delivered and the project's behavioural scenarios S00.1, S00.2, S00.3 pass (scripts/ci/tests/s00_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "the declared output S00:architecture-design is delivered and scripts/ci/tests/s00_acceptance_proof.sh passes for scenarios S00.1, S00.2, S00.3: S00.1 runs the gate checker's self-test; S00.2 and S00.3 check committed records; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/s00_acceptance_proof.sh",
@@ -39659,10 +39664,10 @@
         "S00.1",
         "S00.3"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "S00 — SAFe Large Solution excluded (CON-06)",
       "acceptance": [
-        "the declared output S00:project-brief is delivered and the project's behavioural scenarios S00.1, S00.2, S00.3 pass (scripts/ci/tests/s00_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "the declared output S00:project-brief is delivered and scripts/ci/tests/s00_acceptance_proof.sh passes for scenarios S00.1, S00.2, S00.3: S00.1 runs the gate checker's self-test; S00.2 and S00.3 check committed records; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/s00_acceptance_proof.sh",
@@ -39692,10 +39697,10 @@
         "S00.1",
         "S00.3"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "S00 — Campaign is a regular MSP programme with SAFe projects (RQ-13)",
       "acceptance": [
-        "the declared output S00:evidence is delivered and the project's behavioural scenarios S00.1, S00.2, S00.3 pass (scripts/ci/tests/s00_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "the declared output S00:evidence is delivered and scripts/ci/tests/s00_acceptance_proof.sh passes for scenarios S00.1, S00.2, S00.3: S00.1 runs the gate checker's self-test; S00.2 and S00.3 check committed records; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/s00_acceptance_proof.sh",
@@ -39785,10 +39790,10 @@
         "S01.1",
         "S01.3"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "S01 — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output S01:architecture-design is delivered and the project's behavioural scenarios S01.1, S01.2, S01.3 pass (scripts/ci/tests/s01_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "the declared output S01:architecture-design is delivered and scripts/ci/tests/s01_acceptance_proof.sh passes for scenarios S01.1, S01.2, S01.3: S01.1 runs the gate checker's self-test; S01.2 and S01.3 check committed records; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/s01_acceptance_proof.sh",
@@ -39818,10 +39823,10 @@
         "S01.1",
         "S01.3"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "S01 — Delivery-item standard (D69) (RQ-01)",
       "acceptance": [
-        "the declared output S01:project-brief is delivered and the project's behavioural scenarios S01.1, S01.2, S01.3 pass (scripts/ci/tests/s01_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "the declared output S01:project-brief is delivered and scripts/ci/tests/s01_acceptance_proof.sh passes for scenarios S01.1, S01.2, S01.3: S01.1 runs the gate checker's self-test; S01.2 and S01.3 check committed records; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/s01_acceptance_proof.sh",
@@ -39851,10 +39856,10 @@
         "S01.1",
         "S01.3"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "S01 — Decision ladder enforcement (RQ-05)",
       "acceptance": [
-        "the declared output S01:evidence is delivered and the project's behavioural scenarios S01.1, S01.2, S01.3 pass (scripts/ci/tests/s01_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "the declared output S01:evidence is delivered and scripts/ci/tests/s01_acceptance_proof.sh passes for scenarios S01.1, S01.2, S01.3: S01.1 runs the gate checker's self-test; S01.2 and S01.3 check committed records; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/s01_acceptance_proof.sh",
@@ -39884,10 +39889,10 @@
         "S01.1",
         "S01.3"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "S01 — Three interaction surfaces only (RQ-11)",
       "acceptance": [
-        "the declared output S01:inception-analysis is delivered and the project's behavioural scenarios S01.1, S01.2, S01.3 pass (scripts/ci/tests/s01_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "the declared output S01:inception-analysis is delivered and scripts/ci/tests/s01_acceptance_proof.sh passes for scenarios S01.1, S01.2, S01.3: S01.1 runs the gate checker's self-test; S01.2 and S01.3 check committed records; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/s01_acceptance_proof.sh",
@@ -43066,10 +43071,10 @@
         "SPEC-V2.14",
         "SPEC-V2.15"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "SPEC-V2 — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output SPEC-V2:architecture-design is published with gate, commit and owner provenance and scenarios SPEC-V2.1, SPEC-V2.2, SPEC-V2.3 pass (scripts/ci/tests/test_audit_spec_v2.py); accepted on merge of the one SPEC-V2 work-package delivery PR"
+        "the declared output SPEC-V2:architecture-design is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_spec_v2.py audits scenarios SPEC-V2.1, SPEC-V2.2, SPEC-V2.3: it audits the committed records and the installed design pack; it exits 1 because SPEC-V2.3 finds the receipt out of step with the installed snapshot; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/test_audit_spec_v2.py",
@@ -43079,7 +43084,7 @@
           "SPEC-V2.2",
           "SPEC-V2.3"
         ],
-        "result": "pass"
+        "result": "fail"
       }
     },
     {
@@ -43112,10 +43117,10 @@
         "SPEC-V2.14",
         "SPEC-V2.15"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "SPEC-V2 — SAFe Large Solution excluded (CON-06)",
       "acceptance": [
-        "the declared output SPEC-V2:spec is published with gate, commit and owner provenance and scenarios SPEC-V2.1, SPEC-V2.2, SPEC-V2.3 pass (scripts/ci/tests/test_audit_spec_v2.py); accepted on merge of the one SPEC-V2 work-package delivery PR"
+        "the declared output SPEC-V2:spec is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_spec_v2.py audits scenarios SPEC-V2.1, SPEC-V2.2, SPEC-V2.3: it audits the committed records and the installed design pack; it exits 1 because SPEC-V2.3 finds the receipt out of step with the installed snapshot; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/test_audit_spec_v2.py",
@@ -43125,7 +43130,7 @@
           "SPEC-V2.2",
           "SPEC-V2.3"
         ],
-        "result": "pass"
+        "result": "fail"
       }
     },
     {
@@ -43158,10 +43163,10 @@
         "SPEC-V2.14",
         "SPEC-V2.15"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "SPEC-V2 — Campaign is a regular MSP programme with SAFe projects (RQ-13)",
       "acceptance": [
-        "the declared output SPEC-V2:project-brief is published with gate, commit and owner provenance and scenarios SPEC-V2.1, SPEC-V2.2, SPEC-V2.3 pass (scripts/ci/tests/test_audit_spec_v2.py); accepted on merge of the one SPEC-V2 work-package delivery PR"
+        "the declared output SPEC-V2:project-brief is published with gate, commit and owner provenance and scripts/ci/tests/test_audit_spec_v2.py audits scenarios SPEC-V2.1, SPEC-V2.2, SPEC-V2.3: it audits the committed records and the installed design pack; it exits 1 because SPEC-V2.3 finds the receipt out of step with the installed snapshot; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/test_audit_spec_v2.py",
@@ -43171,7 +43176,7 @@
           "SPEC-V2.2",
           "SPEC-V2.3"
         ],
-        "result": "pass"
+        "result": "fail"
       }
     },
     {
@@ -43275,10 +43280,10 @@
         "svc-12.3",
         "svc-12.4"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "T0 — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output T0:architecture-design is evidenced in acceptance/programme/T0.toml and the project's behavioural scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4 pass (scripts/ci/tests/t0_model_contracts_proof.sh); accepted on merge of the one T0 work-package delivery PR"
+        "the declared output T0:architecture-design is evidenced in acceptance/programme/T0.toml and scripts/ci/tests/t0_model_contracts_proof.sh passes for scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4: it checks that each named Rust test is defined and not ignored and that the design documents name the scenarios, and does not run the tests; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
@@ -43327,10 +43332,10 @@
         "svc-12.3",
         "svc-12.4"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "T0 — Delivery-item standard (D69) (RQ-01)",
       "acceptance": [
-        "the declared output T0:project-brief is evidenced in acceptance/programme/T0.toml and the project's behavioural scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4 pass (scripts/ci/tests/t0_model_contracts_proof.sh); accepted on merge of the one T0 work-package delivery PR"
+        "the declared output T0:project-brief is evidenced in acceptance/programme/T0.toml and scripts/ci/tests/t0_model_contracts_proof.sh passes for scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4: it checks that each named Rust test is defined and not ignored and that the design documents name the scenarios, and does not run the tests; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
@@ -43379,10 +43384,10 @@
         "svc-12.3",
         "svc-12.4"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "T0 — Decision ladder enforcement (RQ-05)",
       "acceptance": [
-        "the declared output T0:evidence is evidenced in acceptance/programme/T0.toml and the project's behavioural scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4 pass (scripts/ci/tests/t0_model_contracts_proof.sh); accepted on merge of the one T0 work-package delivery PR"
+        "the declared output T0:evidence is evidenced in acceptance/programme/T0.toml and scripts/ci/tests/t0_model_contracts_proof.sh passes for scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4: it checks that each named Rust test is defined and not ignored and that the design documents name the scenarios, and does not run the tests; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
@@ -43431,10 +43436,10 @@
         "svc-12.3",
         "svc-12.4"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "T0 — Three interaction surfaces only (RQ-11)",
       "acceptance": [
-        "the declared output T0:inception-analysis is evidenced in acceptance/programme/T0.toml and the project's behavioural scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4 pass (scripts/ci/tests/t0_model_contracts_proof.sh); accepted on merge of the one T0 work-package delivery PR"
+        "the declared output T0:inception-analysis is evidenced in acceptance/programme/T0.toml and scripts/ci/tests/t0_model_contracts_proof.sh passes for scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4: it checks that each named Rust test is defined and not ignored and that the design documents name the scenarios, and does not run the tests; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
@@ -47272,10 +47277,10 @@
         "WEBSITEPROSPECTS.8",
         "WEBSITEPROSPECTS.9"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "WEBSITE-PROSPECTS — architecture contract and scope baseline",
       "acceptance": [
-        "the project's behavioural scenarios WEBSITEPROSPECTS.1, WEBSITEPROSPECTS.2, WEBSITEPROSPECTS.3, WEBSITEPROSPECTS.4, WEBSITEPROSPECTS.5, WEBSITEPROSPECTS.6, WEBSITEPROSPECTS.7, WEBSITEPROSPECTS.8, WEBSITEPROSPECTS.9, WEBSITEPROSPECTS.10 pass (scripts/ci/tests/website_prospects_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "scripts/ci/tests/website_prospects_acceptance_proof.sh passes for scenarios WEBSITEPROSPECTS.1, WEBSITEPROSPECTS.2, WEBSITEPROSPECTS.3, WEBSITEPROSPECTS.4, WEBSITEPROSPECTS.5, WEBSITEPROSPECTS.6, WEBSITEPROSPECTS.7, WEBSITEPROSPECTS.8, WEBSITEPROSPECTS.9, WEBSITEPROSPECTS.10: for WEBSITEPROSPECTS.1 to .9 it checks that the named Rust tests are defined and not ignored, and does not run them; WEBSITEPROSPECTS.10 audits the output records; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/website_prospects_acceptance_proof.sh",
@@ -47317,10 +47322,10 @@
         "WEBSITEPROSPECTS.8",
         "WEBSITEPROSPECTS.9"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "WEBSITE-PROSPECTS — Campaign is a regular MSP programme with SAFe projects (RQ-13)",
       "acceptance": [
-        "the project's behavioural scenarios WEBSITEPROSPECTS.1, WEBSITEPROSPECTS.2, WEBSITEPROSPECTS.3, WEBSITEPROSPECTS.4, WEBSITEPROSPECTS.5, WEBSITEPROSPECTS.6, WEBSITEPROSPECTS.7, WEBSITEPROSPECTS.8, WEBSITEPROSPECTS.9, WEBSITEPROSPECTS.10 pass (scripts/ci/tests/website_prospects_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "scripts/ci/tests/website_prospects_acceptance_proof.sh passes for scenarios WEBSITEPROSPECTS.1, WEBSITEPROSPECTS.2, WEBSITEPROSPECTS.3, WEBSITEPROSPECTS.4, WEBSITEPROSPECTS.5, WEBSITEPROSPECTS.6, WEBSITEPROSPECTS.7, WEBSITEPROSPECTS.8, WEBSITEPROSPECTS.9, WEBSITEPROSPECTS.10: for WEBSITEPROSPECTS.1 to .9 it checks that the named Rust tests are defined and not ignored, and does not run them; WEBSITEPROSPECTS.10 audits the output records; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/website_prospects_acceptance_proof.sh",
@@ -47615,10 +47620,10 @@
         "RQ-13"
       ],
       "scenarios": [],
-      "status": "accepted",
+      "status": "open",
       "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:architecture-design is evidenced in acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml and the project's behavioural scenario BLOG-B-023.1 passes (scripts/ci/tests/blog_b023_acceptance_proof.sh); accepted on merge of the one BLOG-B-023 work-package delivery PR"
+        "the declared output BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:architecture-design is evidenced in acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml and scripts/ci/tests/blog_b023_acceptance_proof.sh passes for scenario BLOG-B-023.1: it checks the committed plan and trace matrix; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/blog_b023_acceptance_proof.sh",
@@ -47643,10 +47648,10 @@
         "RQ-13"
       ],
       "scenarios": [],
-      "status": "accepted",
+      "status": "open",
       "title": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING — Campaign is a regular MSP programme with SAFe projects (RQ-13)",
       "acceptance": [
-        "the declared output BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:inception-analysis is evidenced in acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml and the project's behavioural scenario BLOG-B-023.1 passes (scripts/ci/tests/blog_b023_acceptance_proof.sh); accepted on merge of the one BLOG-B-023 work-package delivery PR"
+        "the declared output BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING:inception-analysis is evidenced in acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml and scripts/ci/tests/blog_b023_acceptance_proof.sh passes for scenario BLOG-B-023.1: it checks the committed plan and trace matrix; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/blog_b023_acceptance_proof.sh",
@@ -47949,10 +47954,10 @@
       "scenarios": [
         "REMED.1"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "REMED — Branch and merge hierarchy (ADR 0044)",
       "acceptance": [
-        "the work package's behavioural scenario REMED.1 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "scripts/ci/tests/remed_acceptance_proof.sh passes for scenario REMED.1: it runs the delivered tool on fixtures; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/remed_acceptance_proof.sh",
@@ -47977,10 +47982,10 @@
       "scenarios": [
         "REMED.2"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "REMED — Work-package PR lineage (ADR 0043)",
       "acceptance": [
-        "the work package's behavioural scenario REMED.2 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "scripts/ci/tests/remed_acceptance_proof.sh passes for scenario REMED.2: it runs the delivered tool on fixtures; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/remed_acceptance_proof.sh",
@@ -48005,10 +48010,10 @@
       "scenarios": [
         "REMED.3"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "REMED — Programme board and truth surface",
       "acceptance": [
-        "the work package's behavioural scenario REMED.3 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "scripts/ci/tests/remed_acceptance_proof.sh passes for scenario REMED.3: it runs the delivered tool on fixtures; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/remed_acceptance_proof.sh",
@@ -48033,10 +48038,10 @@
       "scenarios": [
         "REMED.4"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "REMED — Readable work-package and task titles",
       "acceptance": [
-        "the work package's behavioural scenario REMED.4 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "scripts/ci/tests/remed_acceptance_proof.sh passes for scenario REMED.4: it runs the delivered tool on fixtures; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/remed_acceptance_proof.sh",
@@ -48061,10 +48066,10 @@
       "scenarios": [
         "REMED.5"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "REMED — Merge-queue ruleset HEADGREEN",
       "acceptance": [
-        "the work package's behavioural scenario REMED.5 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "scripts/ci/tests/remed_acceptance_proof.sh passes for scenario REMED.5: it runs the delivered tool on fixtures; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/remed_acceptance_proof.sh",
@@ -48089,10 +48094,10 @@
       "scenarios": [
         "REMED.6"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "REMED — Studio programme plan",
       "acceptance": [
-        "the work package's behavioural scenario REMED.6 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "scripts/ci/tests/remed_acceptance_proof.sh passes for scenario REMED.6: it runs the plan projection on the committed plan and on changed copies; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/remed_acceptance_proof.sh",
@@ -48117,10 +48122,10 @@
       "scenarios": [
         "REMED.7"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "REMED — Owner decisions and A4 re-baseline record",
       "acceptance": [
-        "the work package's behavioural scenario REMED.7 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "scripts/ci/tests/remed_acceptance_proof.sh passes for scenario REMED.7: it checks committed records; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/remed_acceptance_proof.sh",
@@ -48145,10 +48150,10 @@
       "scenarios": [
         "REMED.8"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "REMED — Claude Code setup",
       "acceptance": [
-        "the work package's behavioural scenario REMED.8 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "scripts/ci/tests/remed_acceptance_proof.sh passes for scenario REMED.8: it checks committed records; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/remed_acceptance_proof.sh",
@@ -48173,10 +48178,10 @@
       "scenarios": [
         "REMED.9"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "REMED — Seed, ledger and issue registry",
       "acceptance": [
-        "the work package's behavioural scenario REMED.9 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "scripts/ci/tests/remed_acceptance_proof.sh passes for scenario REMED.9: it checks committed records; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/remed_acceptance_proof.sh",
@@ -48201,10 +48206,10 @@
       "scenarios": [
         "REMED.10"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "REMED — Wave-2 acceptance truth",
       "acceptance": [
-        "the work package's behavioural scenario REMED.10 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "scripts/ci/tests/remed_acceptance_proof.sh covers scenario REMED.10: it runs verify-project's refusal checks and self-test; REMED.10 fails because W2BEH.4 exits 1; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/remed_acceptance_proof.sh",
@@ -48212,7 +48217,7 @@
         "scenarios": [
           "REMED.10"
         ],
-        "result": "pass"
+        "result": "fail"
       }
     },
     {
@@ -48229,10 +48234,10 @@
       "scenarios": [
         "REMED.11"
       ],
-      "status": "accepted",
+      "status": "open",
       "title": "REMED — Re-audit of claimed and closed units",
       "acceptance": [
-        "the work package's behavioural scenario REMED.11 passes (scripts/ci/tests/remed_acceptance_proof.sh); accepted on merge of the Batch A work-package delivery PR (#4392)"
+        "scripts/ci/tests/remed_acceptance_proof.sh passes for scenario REMED.11: it only checks that the CODET.8 tag is present in the test file; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/remed_acceptance_proof.sh",

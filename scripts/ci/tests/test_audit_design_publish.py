@@ -112,6 +112,14 @@ DESIGN_PUBLISH_WORK_PACKAGES = {
     },
 }
 DESIGN_PUBLISH_SCENARIOS = ("DESIGN-PUBLISH.1", "DESIGN-PUBLISH.2", "DESIGN-PUBLISH.3")
+# Every scenario id acceptance/programme/DESIGN-PUBLISH.toml declares, those of other harnesses included.
+# Pinned, so that an id cannot disappear from the manifest and the plan together.
+DESIGN_PUBLISH_DECLARED_SCENARIOS = (
+    "DESIGN-PUBLISH.1",
+    "DESIGN-PUBLISH.2",
+    "DESIGN-PUBLISH.3",
+    "DESIGN-PUBLISH.4",
+)
 
 
 def design_publish_work_packages() -> dict:
@@ -290,21 +298,34 @@ class CapabilityManifestTests(unittest.TestCase):
         self.assertEqual(by_id["DESIGN-PUBLISH-review"]["result"], "pass")
         self.assertEqual(by_id["DESIGN-PUBLISH-capability-gate"]["exit"], 0)
 
-        # The two DESIGN-PUBLISH work packages are declared by the A3 plan with their requirement,
-        # their declared output and their requirement and declared output; the project is declared `no behavioural scenario yet` (its scenario rows are administrative audit rows), so its work packages carry no behavioural scenario trace — the delivery identity of the
-        # project board (ADR 0043).
+        # The two DESIGN-PUBLISH work packages are declared by the A3 plan with their requirement, their
+        # declared output and the behavioural scenarios acceptance/programme/DESIGN-PUBLISH.toml declares.
+        # The manifest is the source of the ids: a plan row or a work package that drops,
+        # invents or reorders a scenario is refused (project board identity, ADR 0043).
         nodes = design_publish_work_packages()
         plan = json.loads(PLAN.read_text(encoding="utf-8"))
         project = next(p for p in plan["projects"] if p["key"] == "DESIGN-PUBLISH")
-        self.assertEqual(project.get("scenario_status"), "no behavioural scenario yet")
-        self.assertEqual(project.get("scenario_ids"), [])
+        declared = [
+            str(row["id"])
+            for row in load_toml(MANIFEST).get("scenario") or []
+        ]
+        self.assertEqual(tuple(declared), DESIGN_PUBLISH_DECLARED_SCENARIOS)
+        self.assertEqual(project.get("scenario_status"), "behavioural")
+        self.assertEqual(project.get("scenario_ids"), declared)
         self.assertEqual(set(nodes), set(DESIGN_PUBLISH_WORK_PACKAGES))
         for wp_id, expected in DESIGN_PUBLISH_WORK_PACKAGES.items():
             node = nodes[wp_id]
             self.assertEqual(node.get("outputs"), [expected["output"]], wp_id)
             self.assertEqual(node.get("requirements"), [expected["requirement"]], wp_id)
-            self.assertEqual(node.get("scenarios"), [], wp_id)
-            self.assertIn(node.get("status"), ("open", "accepted"), wp_id)
+            self.assertEqual(node.get("scenarios"), declared, wp_id)
+
+
+class PlanAcceptanceTests(unittest.TestCase):
+    def test_plan_claims_no_acceptance_the_snapshot_does_not_support(self):
+        """An accepted DESIGN-PUBLISH plan node needs an accepted row in the design-pack snapshot."""
+        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        rule = load_by_path("plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py")
+        self.assertEqual(rule.acceptance_problems(plan, ROOT, {"DESIGN-PUBLISH"}), [])
 
 
 class PackMaterialisationTests(unittest.TestCase):

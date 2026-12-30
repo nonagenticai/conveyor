@@ -435,12 +435,25 @@ T0_WORK_PACKAGES = {
         "anchor": 4047,
     },
 }
-T0_SCENARIOS = tuple(
-    f"svc-{group}.{index}" for group in ("10", "11", "12") for index in range(1, 5)
+# The exact scenario ids of T0. Pinned here, not derived, so that an id cannot disappear from the
+# manifest, the plan and the receipt together; change it in the same commit as T0.toml.
+T0_SCENARIOS = (
+    "svc-10.1",
+    "svc-10.2",
+    "svc-10.3",
+    "svc-10.4",
+    "svc-11.1",
+    "svc-11.2",
+    "svc-11.3",
+    "svc-11.4",
+    "svc-12.1",
+    "svc-12.2",
+    "svc-12.3",
+    "svc-12.4",
 )
 # The 13 meta/audit ids the manifest drops (re-authoring decision P2.1, conveyor#4299;
 # acceptance/programme/T0.toml) and the plan's T0 work-package nodes no longer record. The
-# node's scenario list is pinned to the 12 declared behavioural ids: no dropped meta id may
+# node's scenario list is exactly T0_SCENARIOS: no dropped meta id may
 # reappear and no other id may appear or disappear silently.
 T0_DROPPED_META = (
     "T0.1",
@@ -459,9 +472,137 @@ T0_DROPPED_META = (
 )
 
 
+# The only entries PEER_MATCHED in scripts/ci/plan_acceptance.py may hold. Remove entries here when
+# they leave that list; never add one.
+PEER_MATCHED_MAXIMUM = {
+    "b9e20b7d-9223-5649-b4a8-8c8900d7ae4c": "ARCH-BIZ",
+    "e2e77d57-d61a-5f8a-be49-a5b4089644d4": "ARCH-BIZ",
+    "1836d29b-7d81-5ad6-8ba6-e1a16bbdaded": "ARCH-DATA",
+    "02dad2e7-fabe-58f9-91e9-58fa3b59842b": "ARCH-DATA",
+    "e82596a8-89aa-5e6e-badd-ffc4e30465b7": "ARCH-DATA",
+    "195a158a-bec8-5a58-bb4b-8bb57b78bbd6": "ARCH-DATA",
+    "004a6bf0-9401-5193-81e5-c2bd4757830c": "ARCH-DATA",
+    "d0cac381-d29d-5c8a-b1d8-5ec11fb91223": "ARCH-MODEL",
+    "37224e68-b927-58c9-aa46-c726de7e23c8": "ARCH-MODEL",
+    "14c49271-ff54-580b-bff4-5e7418191ee1": "ARCH-MODEL",
+    "7198601b-2eda-5630-ad9d-634b193e073e": "ARCH-PRELIM",
+    "cfdd6ef2-6ddf-57d0-8a4f-beb5d610b7ff": "ARCH-PRELIM",
+    "71698e8a-99bd-5a04-bd9b-f84d7def3e99": "ARCH-PRINCIPLES",
+    "3c1bb130-52d0-52fc-949e-c2232956ec78": "ARCH-PRINCIPLES",
+    "1676f572-7613-55ae-8a13-6ee9cf522c5a": "ARCH-PRINCIPLES",
+}
+
+
 class PlanAcceptanceTests(unittest.TestCase):
-    def test_work_packages_accepted_with_behavioural_evidence(self):
-        """The A3 plan records every T0 work package accepted with its behavioural proof."""
+    def test_the_peer_list_can_only_shrink(self):
+        rule = load_by_path("plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py")
+        added = set(rule.PEER_MATCHED.items()) - set(PEER_MATCHED_MAXIMUM.items())
+        self.assertEqual(added, set(), "an entry was added to PEER_MATCHED")
+        self.assertEqual(len(PEER_MATCHED_MAXIMUM), 15)
+
+    def test_a_moved_node_and_a_shared_row_are_refused(self):
+        rule = load_by_path("plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py")
+        row = {"id": "l1", "project_id": "live-k", "kind": "work_package", "title": "A", "status": "accepted"}
+        snapshot = {
+            "programme": {"projects": [{"id": "live-k", "key": "K"}]}, "msp": {"wbs_nodes": [row]},
+        }
+        node = {
+            "id": "p1", "project_key": "K", "kind": "work_package", "title": "B",
+            "status": "accepted", "evidence": {},
+        }
+        _, found = rule.match_accepted({"wbs_nodes": [node]}, snapshot, {"K"}, {"p1": "X"})
+        self.assertIn("under X, not its own project", found[0])
+        self.assertIn("no work_package row of the project with its id or title", found[1])
+        by_title = {**node, "title": "A"}
+        by_id = {**node, "id": "p2", "evidence": {"deliverable_id": "l1"}}
+        _, found = rule.match_accepted({"wbs_nodes": [by_title, by_id]}, snapshot, {"K"}, {})
+        self.assertEqual(len(found), 1)
+        self.assertIn("live row l1 already supports K work_package p1", found[0])
+
+    def test_accepted_nodes_need_an_accepted_snapshot_row(self):
+        """The rule itself, on fixtures: each accepted node is admitted or refused for its reason."""
+        rule = load_by_path("plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py")
+
+        def problems(status, rows, listed=(), **node):
+            plan_node = {
+                "id": "p1", "project_key": "K", "kind": "work_package", "title": "A",
+                "status": status, "evidence": {}, **node,
+            }
+            snapshot = None if rows is None else {
+                "programme": {"projects": [{"id": "live-k", "key": "K"}, {"id": "live-x", "key": "X"}]},
+                "msp": {"wbs_nodes": [
+                    {"id": i, "project_id": p, "kind": (k or ["work_package"])[0], "title": t, "status": s}
+                    for i, p, t, s, *k in rows
+                ]},
+            }
+            matched, found = rule.match_accepted(
+                {"wbs_nodes": [plan_node]}, snapshot, {"K"}, dict.fromkeys(listed, "K")
+            )
+            return found + list(matched)
+
+        a_open, b_accepted = ("l1", "live-k", "A", "open"), ("l2", "live-k", "B", "accepted")
+        self.assertEqual(problems("open", [a_open]), [])
+        self.assertEqual(problems("open", None), [])
+        self.assertEqual(problems("accepted", [("l1", "live-k", "A", "accepted"), ("l2", "live-k", "B", "open")]), ["title"])
+        self.assertEqual(problems("accepted", [b_accepted], listed=["p1"]), ["peers"])
+        self.assertIn("no work_package row of the project with its id or title", problems("accepted", [b_accepted])[0])
+        self.assertEqual(len(problems("accepted", [b_accepted])), 1)
+        twice = [("l1", "live-k", "A", "accepted"), ("l2", "live-k", "A", "accepted")]
+        self.assertIn("2 work_package rows of the project share its title", problems("accepted", twice)[0])
+        self.assertEqual(len(problems("accepted", twice)), 1)
+        for evidence in ("a string", ["a list"], None):
+            found = problems("accepted", [("l1", "live-k", "A", "accepted")], evidence=evidence)
+            self.assertEqual(len(found), 1)
+            self.assertIn("its evidence is not an object", found[0])
+        # The list can only shrink: each stale entry is reported.
+        a_accepted = ("l1", "live-k", "A", "accepted")
+        for label, found in {
+            "matches by title": problems("accepted", [a_accepted], listed=["p1"]),
+            "matches by id": problems("accepted", [b_accepted], listed=["l2"], id="l2"),
+            "is open again": problems("open", [b_accepted], listed=["p1"]),
+            "is not in the plan": problems("open", [b_accepted], listed=["gone"]),
+        }.items():
+            self.assertIn("remove it from the list", found[0], label)
+        self.assertEqual(problems("accepted", [a_open, b_accepted], id="l2"), ["id"])
+        named = {"evidence": {"deliverable_id": "l2"}}
+        self.assertEqual(problems("accepted", [a_open, b_accepted], **named), ["id"])
+        for label, rows in {
+            "its row is open": [a_open, b_accepted],
+            "one project row is open": [("l1", "live-k", "C", "open"), b_accepted],
+            "the project has no row": [("l1", "live-x", "A", "accepted")],
+            "there is no snapshot": None,
+        }.items():
+            found = problems("accepted", rows, listed=["p1"])
+            self.assertIn("is accepted in the A3 plan, but", found[-1], label)
+        # A live id counts only when it is a row of the node's own project and kind, even when the
+        # project's other rows would support the node.
+        for label, row in {
+            "another project's work package": ("l9", "live-x", "A", "accepted"),
+            "its project's phase": ("l9", "live-k", "A", "accepted", "phase"),
+            "its project's deliverable": ("l9", "live-k", "A", "accepted", "deliverable"),
+        }.items():
+            for node in ({"evidence": {"deliverable_id": "l9"}}, {"id": "l9"}):
+                found = problems("accepted", [row, b_accepted], **node)
+                self.assertEqual(len(found), 1, (label, node))
+                self.assertIn("the live id l9 it names is no work_package row of K", found[0], (label, node))
+        found = problems("accepted", [b_accepted], evidence={"deliverable_id": "missing"})
+        self.assertIn("the live id missing it names is no work_package row", found[0])
+
+        def wording(status, text, evidence={"result": "pass"}):
+            node = {"id": "p1", "project_key": "K", "status": status, "acceptance": [text], "evidence": evidence}
+            return rule.wording_problems({"wbs_nodes": [node]}, {"K"})
+
+        self.assertEqual(wording("open", "x passes; acceptance is pending on the live record"), [])
+        self.assertEqual(wording("open", "x is built", None), [])
+        self.assertEqual(wording("accepted", "Accepted."), [])
+        self.assertEqual(len(wording("open", "x passes")), 1)
+        self.assertEqual(len(wording("cancelled", "x passes; acceptance is pending on the live record")), 1)
+        for evidence in ({"result": "pass"}, None):
+            for claim in ("x passes; accepted on merge of #1", "ACCEPTED ON MERGE", "Accepted by the owner"):
+                self.assertEqual(len(wording("open", f"{claim}; acceptance is pending", evidence)), 1, claim)
+
+    def test_work_packages_carry_their_evidence_and_true_status(self):
+        """Every T0 work package names its proof; its status claims no more than the snapshot."""
         plan = json.loads(PLAN.read_text(encoding="utf-8"))
         nodes = {
             str(node.get("id")): node
@@ -471,6 +612,8 @@ class PlanAcceptanceTests(unittest.TestCase):
             and str(node.get("project_id")) == T0_ID
         }
         self.assertEqual(set(nodes), set(T0_WORK_PACKAGES))
+        rule = load_by_path("plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py")
+        self.assertEqual(rule.acceptance_problems(plan, ROOT, {"T0"}), [])
         manifest = tomllib.loads(MANIFEST.read_text(encoding="utf-8"))
         declared = tuple(str(row["id"]) for row in manifest.get("scenario") or [])
         self.assertEqual(declared, T0_SCENARIOS)
@@ -497,7 +640,6 @@ class PlanAcceptanceTests(unittest.TestCase):
         expected_node_scenarios = set(declared)
         for wp_id, wp in T0_WORK_PACKAGES.items():
             node = nodes[wp_id]
-            self.assertEqual(node.get("status"), "accepted", wp_id)
             self.assertEqual(node.get("outputs"), [wp["output"]], wp_id)
             node_scenarios = set(node.get("scenarios") or [])
             self.assertEqual(node_scenarios, expected_node_scenarios, wp_id)

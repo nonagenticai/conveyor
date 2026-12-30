@@ -169,7 +169,8 @@ WEBSITE-PROSPECTS). The gate requires every member green and fresh at the snapsh
 - `acceptance/programme/DESIGN-PUBLISH.toml`, `SPEC-V2.toml` and their proof harnesses/receipts:
   behavioural standard (DESIGN-PUBLISH G1/G2 PASS, SPEC-V2 G1/G2 PASS).
 - A3 plan: 13 tranche-0 work packages accepted with evidence (BLOG-PROGRAMME 4, CONTENT 3, T0 4,
-  BLOG-B-023 2); 36 accepted in total.
+  BLOG-B-023 2); 36 accepted in total. Corrected 2026-12-30 (#4451): the live record had these
+  13 work packages open, so the plan carries them as open again.
 - `acceptance/programme/BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING.toml`: the
   `pi_cadence` check stays; `scripts/verify-project.py` now records the no-tranche cadence gap as
   a failed check (`the project names no tranche; the SAFe cadence cannot be resolved`) instead of

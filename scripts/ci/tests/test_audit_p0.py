@@ -96,6 +96,14 @@ P0_WORK_PACKAGES = {
     },
 }
 P0_SCENARIOS = ("P0.1", "P0.2", "P0.3")
+# Every scenario id acceptance/programme/P0.toml declares, those of other harnesses included.
+# Pinned, so that an id cannot disappear from the manifest and the plan together.
+P0_DECLARED_SCENARIOS = (
+    "P0.1",
+    "P0.2",
+    "P0.3",
+    "P0.4",
+)
 
 
 def p0_work_packages() -> dict:
@@ -424,20 +432,33 @@ class DeclaredGateTests(unittest.TestCase):
         self.assertTrue(receipt["snapshot"].get("git_sha"))
 
         # The three P0 work packages are declared by the A3 plan with their requirement, their
-        # declared output and their requirement and declared output; the project is declared `no behavioural scenario yet` (its scenario rows are administrative audit rows), so its work packages carry no behavioural scenario trace — the delivery identity of the
-        # project board (ADR 0043).
+        # declared output and the behavioural scenarios acceptance/programme/P0.toml declares.
+        # The manifest is the source of the ids: a plan row or a work package that drops,
+        # invents or reorders a scenario is refused (project board identity, ADR 0043).
         nodes = p0_work_packages()
         plan = json.loads(PLAN.read_text(encoding="utf-8"))
         project = next(p for p in plan["projects"] if p["key"] == "P0")
-        self.assertEqual(project.get("scenario_status"), "no behavioural scenario yet")
-        self.assertEqual(project.get("scenario_ids"), [])
+        declared = [
+            str(row["id"])
+            for row in tomllib.loads(MANIFEST.read_text(encoding="utf-8")).get("scenario") or []
+        ]
+        self.assertEqual(tuple(declared), P0_DECLARED_SCENARIOS)
+        self.assertEqual(project.get("scenario_status"), "behavioural")
+        self.assertEqual(project.get("scenario_ids"), declared)
         self.assertEqual(set(nodes), set(P0_WORK_PACKAGES))
         for wp_id, expected in P0_WORK_PACKAGES.items():
             node = nodes[wp_id]
             self.assertEqual(node.get("outputs"), [expected["output"]], wp_id)
             self.assertEqual(node.get("requirements"), [expected["requirement"]], wp_id)
-            self.assertEqual(node.get("scenarios"), [], wp_id)
-            self.assertIn(node.get("status"), ("open", "accepted"), wp_id)
+            self.assertEqual(node.get("scenarios"), declared, wp_id)
+
+
+class PlanAcceptanceTests(unittest.TestCase):
+    def test_plan_claims_no_acceptance_the_snapshot_does_not_support(self) -> None:
+        """An accepted P0 plan node needs an accepted row in the design-pack snapshot."""
+        plan = json.loads(PLAN.read_text(encoding="utf-8"))
+        rule = load_by_path("plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py")
+        self.assertEqual(rule.acceptance_problems(plan, ROOT, {"P0"}), [])
 
 
 class OutputProvenanceTests(unittest.TestCase):
