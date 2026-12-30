@@ -46,7 +46,9 @@ wp11() {
   # Control: PostgreSQL lets PUBLIC connect to a new database, so the refusal below is the script's.
   out="$(as "$other" "$db" -c 'SELECT current_user')" || die "t7-wp1.1 control: $other was refused before the script ran: $out"
 
-  # Twice: the script is re-run on live databases and must stay idempotent.
+  # Twice: setting up a development or test database again must stay idempotent. Never run the
+  # script on production: it resets both role passwords to the public development values. A
+  # production database that needs this refusal gets the one REVOKE CONNECT statement, nothing else.
   out="$(as postgres "$db" < scripts/db-roles.sql)" || die "t7-wp1.1 db-roles.sql failed: $out"
   out="$(as postgres "$db" < scripts/db-roles.sql)" || die "t7-wp1.1 db-roles.sql failed on a second run: $out"
 
