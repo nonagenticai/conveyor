@@ -40,6 +40,7 @@ use conveyor_store::outbox::{self, NewEvent};
 
 use crate::error::ApiError;
 use crate::extract::{Caller, RequireLicence};
+use crate::memory::Bounded;
 use crate::state::AppState;
 
 use super::conversations::turn_out;
@@ -254,7 +255,7 @@ pub async fn create(
     Path(conversation_id): Path<Uuid>,
     Query(mode): Query<TurnMode>,
     headers: HeaderMap,
-    Json(input): Json<TurnRequest>,
+    Bounded(input): Bounded<TurnRequest>,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     let (body, run_id) = input.resolve()?;
     let run_agent_input = input.is_run_agent_input();

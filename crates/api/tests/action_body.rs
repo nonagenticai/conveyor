@@ -119,7 +119,8 @@ async fn a_body_nested_too_deeply_is_refused_as_invalid_input() {
     );
 }
 
-/// The caller is identified before the body is looked at, on both surfaces.
+/// The caller is identified before the body is looked at, on both surfaces. A regression guard:
+/// this held before bodies were measured as well.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_caller_without_a_credential_is_refused_before_the_body() {
     let fixture = fixture().await;

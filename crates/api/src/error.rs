@@ -51,6 +51,7 @@ pub struct ApiError {
     code: &'static str,
     detail: String,
     errors: Vec<FieldError>,
+    retry_after_secs: Option<u16>,
 }
 
 impl ApiError {
@@ -61,6 +62,7 @@ impl ApiError {
             code,
             detail: detail.into(),
             errors: Vec::new(),
+            retry_after_secs: None,
         }
     }
 
@@ -101,6 +103,17 @@ impl ApiError {
             "service_unavailable",
             detail,
         )
+    }
+
+    /// 503 — this process has no memory for the request now; the same request may be sent again.
+    pub fn overloaded() -> Self {
+        let mut error = Self::new(
+            StatusCode::SERVICE_UNAVAILABLE,
+            "overloaded",
+            "the service is handling too many large requests; try again shortly",
+        );
+        error.retry_after_secs = Some(5);
+        error
     }
 
     /// 500 — an internal failure. The detail never includes a database message.
@@ -201,7 +214,7 @@ impl IntoResponse for ApiError {
             request_id: None,
             errors: self.errors,
         };
-        (
+        let mut response = (
             self.status,
             [(
                 header::CONTENT_TYPE,
@@ -209,7 +222,13 @@ impl IntoResponse for ApiError {
             )],
             Json(problem),
         )
-            .into_response()
+            .into_response();
+        if let Some(seconds) = self.retry_after_secs {
+            response
+                .headers_mut()
+                .insert(header::RETRY_AFTER, HeaderValue::from(seconds));
+        }
+        response
     }
 }
 

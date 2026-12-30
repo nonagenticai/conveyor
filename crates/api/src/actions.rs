@@ -28,8 +28,10 @@ use conveyor_actions::views::ActionManifest;
 use conveyor_actions::{ActionError, Authority, InvokeRequest, Precondition, UsageContext};
 use serde_json::Value;
 
+use crate::body_budget::MAX_PARSED_BYTES;
 use crate::error::ApiError;
 use crate::extract::{Caller, RequireLicence};
+use crate::memory::{self, Claim, Unparsed};
 use crate::request_id::RequestId;
 use crate::state::AppState;
 
@@ -112,10 +114,7 @@ impl FromRequestParts<AppState> for Invoiced {
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
         let name = parts.uri.path().split('/').nth(3).unwrap_or_default();
-        if matches!(
-            name,
-            "andon.engage" | "andon.release" | "andon.state" | "andon.history"
-        ) {
+        if memory::is_control(name) {
             return Ok(Invoiced);
         }
         let caller = Caller::from_request_parts(parts, state).await?;
@@ -131,8 +130,11 @@ impl FromRequestParts<AppState> for Invoiced {
 /// always returned.
 ///
 /// The bytes are measured before they are parsed: a body whose values would take too much memory
-/// is refused as invalid input without building them.
-pub struct ActionBody(Value);
+/// is refused as invalid input without building them, and one the process has no room for now as
+/// `503`. A malformed body past a limit is refused for the limit (`invalid_value`).
+///
+/// The claim comes along, so an invocation that outlives the request keeps its room.
+pub struct ActionBody(Value, Option<Claim>);
 
 impl FromRequest<AppState> for ActionBody {
     type Rejection = Response;
@@ -152,14 +154,19 @@ impl FromRequest<AppState> for ActionBody {
             }]);
             problem(&error, &instance, &request_id)
         };
+        let extensions = request.extensions().clone();
         let body = Bytes::from_request(request, state)
             .await
             .map_err(|rejection| refused("invalid_json", rejection.body_text()))?;
-        if let Some(detail) = crate::body_budget::refusal(&body) {
-            return Err(refused("invalid_value", detail.to_owned()));
+        match memory::admit(&extensions, &body, MAX_PARSED_BYTES, 1) {
+            Ok(()) => {}
+            Err(Unparsed::Values(detail)) => {
+                return Err(refused("invalid_value", detail.to_owned()));
+            }
+            Err(Unparsed::NoRoom) => return Err(ApiError::overloaded().into_response()),
         }
         match Json::<Value>::from_bytes(&body) {
-            Ok(Json(value)) => Ok(ActionBody(value)),
+            Ok(Json(value)) => Ok(ActionBody(value, extensions.get().cloned())),
             Err(rejection) => Err(refused("invalid_json", rejection.body_text())),
         }
     }
@@ -262,7 +269,7 @@ pub async fn invoke_http(
     request_id: axum::Extension<RequestId>,
     headers: HeaderMap,
     _licensed: Invoiced,
-    body: ActionBody,
+    ActionBody(body, claim): ActionBody,
 ) -> Response {
     let request_id = request_id.0.0.clone();
     // The name is the path segment the client sent: a literal route has no `{name}`
@@ -276,7 +283,7 @@ pub async fn invoke_http(
         .and_then(|value| value.split('-').nth(1))
         .map(str::to_owned);
 
-    let (input, approval_id) = match parse_body(body.0) {
+    let (input, approval_id) = match parse_body(body) {
         Ok(parsed) => parsed,
         Err(error) => return problem(&error, &instance, &request_id),
     };
@@ -375,6 +382,8 @@ pub async fn invoke_http(
         // #1480: the integration credentials the action resolves against, from the same Config.
         let sources = state.config.integration_sources();
         tokio::spawn(async move {
+            // The input lives as long as this job, so its room is released with it.
+            let _claim = claim;
             let settled =
                 conveyor_actions::invoke_with_build(&pool, registry(), tenant, job, build, sources)
                     .await;

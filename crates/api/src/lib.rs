@@ -28,6 +28,7 @@ pub mod issues;
 pub mod job_routes;
 pub mod jobs_artefacts;
 pub mod meetings;
+pub mod memory;
 pub mod metrics;
 pub mod models;
 pub mod provisioning;
@@ -103,7 +104,6 @@ fn api_router() -> OpenApiRouter<AppState> {
     let authoring_sources = OpenApiRouter::new()
         .routes(routes!(authoring_sources::upload_source))
         .routes(routes!(authoring_sources::list_sources))
-        .routes(routes!(authoring_sources::promote_source))
         .layer(DefaultBodyLimit::max(
             conveyor_actions::documents::MAX_VIDEO_UPLOAD_BYTES + 1024 * 1024,
         ));
@@ -134,6 +134,7 @@ fn api_router() -> OpenApiRouter<AppState> {
         // router panics at startup.
         .routes(routes!(documents::document_content))
         .merge(authoring_sources)
+        .routes(routes!(authoring_sources::promote_source))
         // #144 — the runner's pod-side routes. They carry a job token, never a session: a pod has
         // no Caller and no licence, and the fence is the job row itself (ADR 0007 §Decision 4).
         .routes(routes!(job_routes::job_input))
@@ -245,6 +246,10 @@ pub fn app(state: AppState) -> Router {
                 conveyor_actions::documents::MAX_DOCUMENT_CREATE_BODY_BYTES,
             ));
         }
+        // The andon cord has a small pool of its own, and needs no more than a reason.
+        if memory::is_control(spec.name.as_ref()) {
+            route = route.layer(DefaultBodyLimit::max(MAX_CONTROL_BODY_BYTES));
+        }
         router = router.route(&spec.route_path(), route);
     }
 
@@ -256,7 +261,8 @@ pub fn app(state: AppState) -> Router {
                 app_key: state.config.app_key.clone(),
             }),
         )
-        .route_layer(middleware::from_fn_with_state(state.clone(), mcp_auth));
+        .route_layer(middleware::from_fn_with_state(state.clone(), mcp_auth))
+        .layer(DefaultBodyLimit::max(conveyor_actions::mcp::MAX_BODY_BYTES));
     router = router.merge(mcp);
 
     router
@@ -273,6 +279,11 @@ pub fn app(state: AppState) -> Router {
         // transport envelope, not a rule — `documents.create` still enforces the 10 MiB byte cap, and this
         // only makes sure the request reaches it.
         .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
+        // Every body claims memory while it is read, whichever route reads it.
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            memory::claim_bodies,
+        ))
         // Inner of the request-id layer, so the problem body it builds is completed with
         // `instance` and `request_id` on the way out.
         .layer(middleware::from_fn(framework_problems))
@@ -344,7 +355,7 @@ async fn framework_problems(request: Request, next: Next) -> Response {
 /// request extensions for the handler.
 ///
 /// A body whose parsed values would take too much memory is refused here as well, because rmcp
-/// parses the whole message itself. A body over rmcp's own limit is left to rmcp to refuse.
+/// parses the whole message itself. The body is read up to rmcp's own limit.
 async fn mcp_auth(State(state): State<AppState>, request: Request, next: Next) -> Response {
     let (mut parts, body) = request.into_parts();
     if let Err(error) = ready(&mut parts, state).await {
@@ -357,11 +368,25 @@ async fn mcp_auth(State(state): State<AppState>, request: Request, next: Next) -
         Ok(body) => body,
         Err(rejection) => return rejection.into_response(),
     };
-    if let Some(detail) = body_budget::refusal(&body) {
-        return mcp_refusal(detail);
+    match memory::admit(&parts.extensions, &body, MAX_MCP_PARSED_BYTES, MCP_COPIES) {
+        Ok(()) => {}
+        Err(memory::Unparsed::Values(detail)) => return mcp_refusal(detail),
+        Err(memory::Unparsed::NoRoom) => return ApiError::overloaded().into_response(),
     }
+    // The claim travels in the extensions: rmcp hands them to the call, which may outlive this
+    // request.
     next.run(Request::from_parts(parts, Body::from(body))).await
 }
+
+/// How many copies of a message's values rmcp holds while it reads one: it buffers them to tell the
+/// kinds of message apart before it builds the values themselves.
+const MCP_COPIES: usize = 3;
+
+/// The most memory the parsed values of one MCP message may take, each copy.
+const MAX_MCP_PARSED_BYTES: usize = 160 * 1024 * 1024;
+
+/// The transport limit of the andon cord's own actions.
+const MAX_CONTROL_BODY_BYTES: usize = 16 * 1024;
 
 /// The answer rmcp gives to a message it cannot read: `400` with a JSON-RPC "invalid request".
 fn mcp_refusal(detail: &str) -> Response {

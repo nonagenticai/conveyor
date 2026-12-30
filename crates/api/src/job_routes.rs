@@ -49,6 +49,7 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::error::ApiError;
+use crate::memory::{Bounded, BoundedRejection};
 use crate::state::AppState;
 
 /// The longest progress document a run may post. Progress is a status line, not a data channel.
@@ -77,13 +78,11 @@ impl FromRequest<AppState> for ProgressBody {
                 format!("progress is limited to {MAX_PROGRESS_BYTES} bytes"),
             )
         };
-        // The router's transport limit is 16 MiB; the progress cap is the route's own rule.
-        let bytes = axum::body::to_bytes(request.into_body(), 16 * 1024 * 1024)
+        // The router's transport limit is 16 MiB; the progress cap is the route's own rule, and no
+        // more than that is read.
+        let bytes = axum::body::to_bytes(request.into_body(), MAX_PROGRESS_BYTES)
             .await
             .map_err(|_| too_large())?;
-        if bytes.len() > MAX_PROGRESS_BYTES {
-            return Err(too_large());
-        }
         let mut request = Request::new(Body::from(bytes));
         request.headers_mut().insert(
             header::CONTENT_TYPE,
@@ -110,9 +109,10 @@ impl FromRequest<AppState> for ResultBody {
             header::CONTENT_TYPE,
             HeaderValue::from_static("application/json"),
         );
-        match Json::<RunResult>::from_request(request, state).await {
-            Ok(Json(value)) => Ok(ResultBody(value)),
-            Err(rejection) => Err(ApiError::unprocessable(format!(
+        match Bounded::<RunResult>::from_request(request, state).await {
+            Ok(Bounded(value)) => Ok(ResultBody(value)),
+            Err(BoundedRejection::Unparsed(unparsed)) => Err(unparsed.into()),
+            Err(BoundedRejection::Json(rejection)) => Err(ApiError::unprocessable(format!(
                 "the result is not runner/v1: {}",
                 rejection.body_text()
             ))),

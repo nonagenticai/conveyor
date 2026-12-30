@@ -39,6 +39,8 @@ pub struct AppState {
     /// (#1918), so a slow sweep cannot time the 1 s readiness probe out of the load balancer.
     pub readiness: std::sync::Arc<crate::routes::health::ReadinessCache>,
     pub metrics: Metrics,
+    /// The memory that request bodies have claimed in this process.
+    pub memory: Arc<crate::memory::RequestMemory>,
 }
 
 impl AppState {
@@ -87,6 +89,7 @@ impl AppState {
             record: std::sync::Arc::new(crate::record::RecordCache::new()),
             readiness,
             metrics: Metrics::install(),
+            memory: Arc::default(),
         })
     }
 }

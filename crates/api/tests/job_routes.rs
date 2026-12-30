@@ -1055,6 +1055,12 @@ async fn a_result_that_is_not_runner_v1_is_refused() {
         status, 422,
         "a JSON object is not a runner/v1 result: {body}"
     );
+
+    // Too many values is refused before any of them is built.
+    let many = format!("[{}]", vec![r#"{"":0}"#; 400_000].join(","));
+    let (status, body) = post_bytes(&harness, &path, &token, many.into_bytes()).await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["detail"], "the body holds too many values", "{body}");
 }
 
 /// The human read path is authenticated by a session, not the pod's job token: `dev:alice` is

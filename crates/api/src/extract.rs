@@ -19,6 +19,7 @@ use conveyor_auth::Session;
 use conveyor_auth::licence::{Verdict, evaluate};
 
 use crate::error::ApiError;
+use crate::memory::Claim;
 use crate::state::AppState;
 
 /// The authenticated caller of this request.
@@ -44,6 +45,9 @@ impl FromRequestParts<AppState> for Caller {
         }
         let session = state.auth.session(&state.pool, &parts.headers).await?;
         parts.extensions.insert(session.clone());
+        if let Some(claim) = parts.extensions.get::<Claim>() {
+            claim.attribute(session.tenant.as_uuid());
+        }
         Ok(Self(session))
     }
 }

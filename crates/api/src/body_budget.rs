@@ -12,12 +12,14 @@
 //!
 //! The estimate is for a 64-bit target and leans high. A `Value` is 32 bytes and a `String` 24.
 //! The pass does not check the JSON: a parser stops at the first fault, and everything it built
-//! up to there has been counted here.
+//! up to there has been counted here. A body that is both malformed and past a limit is therefore
+//! refused for the limit.
 
 /// The most memory the parsed values of one body may take, text aside.
 ///
-/// The largest known input is a workbook of 250,000 cells (`conveyor_sheets::MAX_CELLS`) in up to
-/// 100,000 rows. With a value, a formula and a format in every cell it is estimated at 240 MB.
+/// The largest realistic input is a workbook of 250,000 cells (`conveyor_sheets::MAX_CELLS`) in up
+/// to 100,000 rows. With a value, a formula and a format in every cell it is estimated at 240 MB.
+/// A workbook that adds several hundred thousand empty cells to that is refused.
 pub(crate) const MAX_PARSED_BYTES: usize = 256 * 1024 * 1024;
 
 /// The most levels of nesting in a body: the 64 levels an action's input may have, and the
@@ -39,13 +41,17 @@ const ITEM_BYTES: usize = 64;
 /// What a string that is not empty takes beyond its text.
 const STRING_BYTES: usize = 32;
 
-/// Why `body` may not be parsed, or `None` when it may.
-pub(crate) fn refusal(body: &[u8]) -> Option<&'static str> {
-    let (bytes, deep) = parsed_bytes(body, MAX_PARSED_BYTES);
+/// The estimated memory of the values in `body`, or why it may not be parsed: they would take more
+/// than `limit`, or are nested past [`MAX_DEPTH`].
+pub(crate) fn measure(body: &[u8], limit: usize) -> Result<usize, &'static str> {
+    let (bytes, deep) = parsed_bytes(body, limit);
     if deep {
-        return Some("the body is nested too deeply");
+        return Err("the body is nested too deeply");
     }
-    (bytes > MAX_PARSED_BYTES).then_some("the body holds too many values")
+    if bytes > limit {
+        return Err("the body holds too many values");
+    }
+    Ok(bytes)
 }
 
 /// The estimated memory of the values in `body`, and whether it is nested past [`MAX_DEPTH`].
@@ -114,9 +120,29 @@ fn string_end(body: &[u8], mut at: usize) -> usize {
     body.len()
 }
 
+/// The largest workbook known: 250,000 cells in 100,000 rows, with a value, a formula and a format
+/// in every cell.
+#[cfg(test)]
+pub(crate) fn largest_workbook() -> Vec<u8> {
+    let cell = r#"{"v":"1","f":"A1","fmt":"decimal"}"#;
+    let row = |cells: usize| format!("[{}]", vec![cell; cells].join(","));
+    let (long, short) = (row(3), row(2));
+    let mut rows = vec![long.as_str(); 50_000];
+    rows.extend(vec![short.as_str(); 50_000]);
+    format!(
+        r#"{{"input":{{"workbook":{{"sheets":[{{"name":"S","rows":[{}]}}]}}}}}}"#,
+        rows.join(",")
+    )
+    .into_bytes()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn refusal(body: &[u8]) -> Option<&'static str> {
+        measure(body, MAX_PARSED_BYTES).err()
+    }
 
     fn cost(body: &str) -> usize {
         parsed_bytes(body.as_bytes(), usize::MAX).0
@@ -180,18 +206,11 @@ mod tests {
     /// 250,000 cells in 100,000 rows, each with a value, a formula and a format.
     #[test]
     fn the_largest_workbook_is_within_the_budget() {
-        let cell = r#"{"v":"1","f":"A1","fmt":"decimal"}"#;
-        let row = |cells: usize| format!("[{}]", vec![cell; cells].join(","));
-        let (long, short) = (row(3), row(2));
-        let mut rows = vec![long.as_str(); 50_000];
-        rows.extend(vec![short.as_str(); 50_000]);
-        let body = format!(
-            r#"{{"input":{{"workbook":{{"sheets":[{{"name":"S","rows":[{}]}}]}}}}}}"#,
-            rows.join(",")
-        );
+        let body = largest_workbook();
         assert!(body.len() < 16 * 1024 * 1024, "{} bytes", body.len());
-        assert_eq!(refusal(body.as_bytes()), None);
-        assert!(cost(&body) > 230_000_000, "{} bytes", cost(&body));
+        assert_eq!(refusal(&body), None);
+        let cost = parsed_bytes(&body, usize::MAX).0;
+        assert!(cost > 230_000_000, "{cost} bytes");
     }
 
     /// Text is bounded by the transport limit, so one long string costs nothing extra.

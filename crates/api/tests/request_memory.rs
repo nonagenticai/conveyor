@@ -1,0 +1,344 @@
+//! What request bodies may take in this process, over the real routes: each body is measured
+//! before it is parsed, all of them together stay inside the pools of
+//! `conveyor_api::memory`, and what a request claimed is free again once it has ended.
+
+use crate::support;
+
+use std::time::Duration;
+
+use conveyor_api::memory::{Claim, Pool};
+use serde_json::{Value, json};
+use tokio::io::AsyncWriteExt as _;
+use uuid::Uuid;
+
+const MIB: usize = 1024 * 1024;
+
+/// What the smallest request with a body claims.
+const FLOOR: usize = 64 * 1024;
+
+const INVOKE: &str = "/api/actions/departments.create/invocations";
+
+struct Fixture {
+    pg: support::Pg,
+    running: support::Running,
+}
+
+async fn fixture() -> Fixture {
+    let pg = support::Pg::fresh().await;
+    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    Fixture { pg, running }
+}
+
+impl Fixture {
+    async fn post(&self, path: &str, token: &str, body: String) -> reqwest::Response {
+        reqwest::Client::new()
+            .post(format!("{}{path}", self.running.base()))
+            .header("authorization", format!("Bearer {token}"))
+            .header("accept", "application/json, text/event-stream")
+            .header("content-type", "application/json")
+            .body(body)
+            .send()
+            .await
+            .expect("the route answers")
+    }
+
+    fn used(&self) -> usize {
+        let memory = &self.running.state.memory;
+        memory.used(Pool::General) + memory.used(Pool::Spare)
+    }
+
+    /// Claim all of the general pool for two other tenants.
+    fn fill(&self) -> Vec<Claim> {
+        self.hold(&[(Pool::General, 1, 512), (Pool::General, 2, 128)])
+    }
+
+    /// Claim the spare pool as well.
+    fn fill_spare(&self) -> Vec<Claim> {
+        self.hold(&[(Pool::Spare, 1, 16), (Pool::Spare, 2, 16)])
+    }
+
+    fn hold(&self, claims: &[(Pool, u128, usize)]) -> Vec<Claim> {
+        let memory = &self.running.state.memory;
+        claims
+            .iter()
+            .map(|(pool, tenant, mib)| {
+                memory
+                    .hold(*pool, Some(Uuid::from_u128(*tenant)), mib * MIB)
+                    .expect("there is room")
+            })
+            .collect()
+    }
+
+    /// Wait until `done` accepts what is claimed. A claim ends with its request, which can be
+    /// just after the client has the answer.
+    async fn wait_for(&self, what: &str, done: impl Fn(usize) -> bool) {
+        for _ in 0..200 {
+            if done(self.used()) {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        panic!("{what}: {} bytes are claimed", self.used());
+    }
+}
+
+/// `count` small objects: a few bytes each on the wire, and far more once parsed.
+fn small_objects(count: usize) -> String {
+    vec![r#"{"":0}"#; count].join(",")
+}
+
+/// An invocation that is small on the wire and takes several megabytes once parsed.
+fn medium_invocation() -> String {
+    format!(r#"{{"input":{{"name":[{}]}}}}"#, small_objects(20_000))
+}
+
+async fn assert_overloaded(response: reqwest::Response) {
+    assert_eq!(response.status().as_u16(), 503);
+    assert_eq!(response.headers()["retry-after"], "5");
+    assert_eq!(
+        response.headers()["content-type"],
+        "application/problem+json"
+    );
+    let body: Value = response.json().await.expect("a problem");
+    assert_eq!(body["type"], "overloaded", "{body}");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_json_route_measures_its_body() {
+    let fixture = fixture().await;
+    sqlx::query(
+        "INSERT INTO platform_admin (user_id)
+         SELECT id FROM app_user WHERE oidc_subject = 'dev:alice'
+         ON CONFLICT (user_id) DO NOTHING",
+    )
+    .execute(&fixture.pg.owner)
+    .await
+    .expect("grant platform_admin");
+    let id = Uuid::from_u128(7);
+    let body = format!("[{}]", small_objects(400_000));
+    for path in [
+        "/api/copilot/conversations".to_owned(),
+        format!("/api/copilot/conversations/{id}/ask"),
+        format!("/api/copilot/conversations/{id}/turns"),
+        format!("/api/copilot/conversations/{id}/surface/actions"),
+        "/api/platform/tenants".to_owned(),
+        format!("/api/platform/tenants/{id}/invite-admin"),
+        format!("/api/authoring/intakes/{id}/sources/{id}/promote"),
+    ] {
+        let response = fixture.post(&path, "dev:alice", body.clone()).await;
+        let status = response.status().as_u16();
+        let answer: Value = response.json().await.expect("a problem");
+        assert_eq!(status, 422, "{path}: {answer}");
+        assert_eq!(
+            answer["detail"], "the body holds too many values",
+            "{path}: {answer}"
+        );
+    }
+    fixture
+        .wait_for("after the refusals", |used| used == 0)
+        .await;
+}
+
+/// 250,000 cells, each with a value, a formula and a format, through the action route.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_largest_workbook_is_admitted() {
+    let fixture = fixture().await;
+    let row = |cells: usize| {
+        let cell = r#"{"v":"1","f":"A1","fmt":"decimal"}"#;
+        format!("[{}]", vec![cell; cells].join(","))
+    };
+    let (long, short) = (row(3), row(2));
+    let mut rows = vec![long.as_str(); 50_000];
+    rows.extend(vec![short.as_str(); 50_000]);
+    let body = format!(
+        r#"{{"input":{{"workbook":{{"sheets":[{{"name":"S","rows":[{}]}}]}}}}}}"#,
+        rows.join(",")
+    );
+    let started = std::time::Instant::now();
+    let response = fixture
+        .post("/api/actions/sheets.export/invocations", "dev:alice", body)
+        .await;
+    let status = response.status().as_u16();
+    let answer: Value = response.json().await.expect("a JSON answer");
+    println!("sheets.export answered {status} in {:?}", started.elapsed());
+    assert_eq!(
+        status, 200,
+        "{} {} {}",
+        answer["type"], answer["detail"], answer["errors"]
+    );
+    fixture.wait_for("after the export", |used| used == 0).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_mcp_message_is_read_up_to_the_transport_limit() {
+    let fixture = fixture().await;
+    let mut mcp = support::Mcp::connect(&fixture.running, "dev:alice").await;
+    let limit = conveyor_actions::mcp::MAX_BODY_BYTES;
+    let answer = mcp
+        .raw(
+            "tools/call",
+            json!({"name": "departments_create", "arguments": {"name": "a".repeat(limit - 1024)}}),
+        )
+        .await;
+    assert_eq!(answer["jsonrpc"], "2.0");
+    assert!(answer["id"].is_number());
+
+    let response = fixture
+        .post("/mcp", "dev:alice", " ".repeat(limit + 1))
+        .await;
+    assert_eq!(response.status().as_u16(), 413);
+}
+
+/// The session outlives its requests, and keeps nothing of them claimed.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_open_mcp_session_claims_nothing() {
+    let fixture = fixture().await;
+    let mut mcp = support::Mcp::connect(&fixture.running, "dev:alice").await;
+    fixture.wait_for("after initialize", |used| used == 0).await;
+    mcp.list_tools().await;
+    fixture.wait_for("after tools/list", |used| used == 0).await;
+    let answer = mcp
+        .raw(
+            "tools/call",
+            json!({"name": "departments_create", "arguments": {"name": 7}}),
+        )
+        .await;
+    assert_eq!(answer["jsonrpc"], "2.0");
+    fixture
+        .wait_for("after a refused call", |used| used == 0)
+        .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_request_without_room_is_answered_with_retry_after() {
+    let fixture = fixture().await;
+    let general = fixture.fill();
+    assert_overloaded(fixture.post(INVOKE, "dev:alice", medium_invocation()).await).await;
+    let message = format!(
+        r#"{{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{{"arguments":[{}]}}}}"#,
+        small_objects(20_000)
+    );
+    assert_overloaded(fixture.post("/mcp", "dev:alice", message).await).await;
+
+    // A small request still has the spare pool.
+    let small = r#"{"input":{"name":7}}"#.to_owned();
+    let response = fixture.post(INVOKE, "dev:alice", small.clone()).await;
+    assert_eq!(response.status().as_u16(), 422);
+    let spare = fixture.fill_spare();
+    assert_overloaded(fixture.post(INVOKE, "dev:alice", small).await).await;
+
+    // With room again, the same request is judged on its input.
+    drop((general, spare));
+    let response = fixture.post(INVOKE, "dev:alice", medium_invocation()).await;
+    assert_eq!(response.status().as_u16(), 422);
+    fixture
+        .wait_for("after the answers", |used| used == 0)
+        .await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_andon_cord_and_sign_in_work_without_room() {
+    let fixture = fixture().await;
+    let _held = (fixture.fill(), fixture.fill_spare());
+    for (action, input) in [
+        ("andon.engage", json!({"reason": "no room left"})),
+        ("andon.state", json!({})),
+        ("andon.release", json!({})),
+    ] {
+        let (status, body) = fixture
+            .running
+            .invoke(action, "dev:alice", input, None, None, None)
+            .await;
+        assert_eq!(status, 200, "{action}: {body}");
+    }
+    let (status, me) = fixture
+        .running
+        .http(
+            reqwest::Method::GET,
+            "/api/me",
+            Some("dev:alice"),
+            &[],
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{me}");
+    let login = reqwest::Client::builder()
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .expect("a client")
+        .post(format!(
+            "{}/__dev/login?login=alice",
+            fixture.running.base()
+        ))
+        .send()
+        .await
+        .expect("the route answers");
+    assert_eq!(login.status().as_u16(), 303);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn one_tenant_at_its_share_leaves_room_for_another() {
+    let fixture = fixture().await;
+    let other = support::seed(&fixture.pg, "dev-b", "bob", "Bob").await;
+    let _held = fixture
+        .running
+        .state
+        .memory
+        .hold(Pool::General, Some(other.tenant_id), 512 * MIB)
+        .expect("there is room");
+    assert_overloaded(fixture.post(INVOKE, "dev:bob", medium_invocation()).await).await;
+    let response = fixture.post(INVOKE, "dev:alice", medium_invocation()).await;
+    assert_eq!(response.status().as_u16(), 422);
+}
+
+/// The answer to an asynchronous invocation comes first; its room is free when its work ends.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_asynchronous_invocation_keeps_its_claim_until_it_ends() {
+    let fixture = fixture().await;
+    let mut blocker = fixture.pg.super_pool.begin().await.expect("begin");
+    sqlx::query("LOCK TABLE department IN ACCESS EXCLUSIVE MODE")
+        .execute(&mut *blocker)
+        .await
+        .expect("lock the table");
+    let (status, body) = fixture
+        .running
+        .http(
+            reqwest::Method::POST,
+            INVOKE,
+            Some("dev:alice"),
+            &[("prefer", "respond-async")],
+            Some(json!({"input": {"name": "Operations"}})),
+        )
+        .await;
+    assert_eq!(status, 202, "{body}");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(fixture.used(), FLOOR, "the job still holds its claim");
+
+    blocker.rollback().await.expect("release the table");
+    fixture.wait_for("after the job", |used| used == 0).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_broken_connection_releases_its_claim() {
+    let fixture = fixture().await;
+    let mut socket = tokio::net::TcpStream::connect(fixture.running.addr)
+        .await
+        .expect("connect");
+    let head = format!(
+        "POST {INVOKE} HTTP/1.1\r\nhost: conveyor\r\nauthorization: Bearer dev:alice\r\n\
+         content-type: application/json\r\ncontent-length: 5000000\r\n\r\n"
+    );
+    socket.write_all(head.as_bytes()).await.expect("the head");
+    socket
+        .write_all(&vec![b' '; 200_000])
+        .await
+        .expect("a part of the body");
+    fixture
+        .wait_for("while the body arrives", |used| used >= 200_000)
+        .await;
+    drop(socket);
+    fixture
+        .wait_for("after the connection", |used| used == 0)
+        .await;
+}

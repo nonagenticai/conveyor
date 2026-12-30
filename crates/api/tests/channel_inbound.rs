@@ -70,6 +70,7 @@ async fn stub() -> Stub {
 /// The app under test.
 struct Served {
     base: String,
+    state: conveyor_api::AppState,
     task: tokio::task::JoinHandle<()>,
 }
 
@@ -87,12 +88,13 @@ async fn serve(pg: &support::Pg) -> Served {
         .await
         .expect("bind an ephemeral port");
     let addr = listener.local_addr().expect("local addr");
-    let app = conveyor_api::app(state);
+    let app = conveyor_api::app(state.clone());
     let task = tokio::spawn(async move {
         let _ = axum::serve(listener, app).await;
     });
     Served {
         base: format!("http://{addr}"),
+        state,
         task,
     }
 }
@@ -299,6 +301,48 @@ async fn a_mapped_senders_reply_is_that_principals_decision_with_its_transport()
     // The chat got an acknowledgement through the binding's own (DB-stored) token.
     assert!(fixture.stub.hits.load(Ordering::SeqCst) >= 1);
     let _ = fixture.tenant;
+}
+
+/// The gateway sends the update again after a `503`, so nothing is lost.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_update_without_room_in_memory_is_refused_for_a_retry() {
+    use conveyor_api::memory::Pool;
+
+    let pg = support::Pg::fresh().await;
+    let fixture = fixture(&pg).await;
+    let served = serve(&pg).await;
+    let mut held = Vec::new();
+    for (pool, tenant, mib) in [
+        (Pool::General, 1, 512),
+        (Pool::General, 2, 128),
+        (Pool::Spare, 1, 16),
+        (Pool::Spare, 2, 16),
+    ] {
+        let claim =
+            served
+                .state
+                .memory
+                .hold(pool, Some(Uuid::from_u128(tenant)), mib * 1024 * 1024);
+        held.push(claim.expect("there is room"));
+    }
+    let reply = update(12, format!("approve {}", fixture.approval_id));
+    let (status, body) = post(
+        &served,
+        fixture.binding_id,
+        Some(INCOMING_VALUE),
+        reply.clone(),
+    )
+    .await;
+    assert_eq!(status, 503, "{body}");
+    drop(held);
+    let (status, body) = post(&served, fixture.binding_id, Some(INCOMING_VALUE), reply).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        decisions(&pg, fixture.tenant_id, fixture.approval_id)
+            .await
+            .len(),
+        1
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

@@ -66,6 +66,7 @@ use conveyor_store::surface as surface_store;
 
 use crate::error::ApiError;
 use crate::extract::{Caller, RequireLicence};
+use crate::memory::Bounded;
 use crate::request_id::RequestId;
 use crate::state::AppState;
 
@@ -1177,7 +1178,7 @@ pub async fn surface_action(
     Path(id): Path<Uuid>,
     request_id: axum::Extension<RequestId>,
     headers: HeaderMap,
-    Json(input): Json<SurfaceActionIn>,
+    Bounded(input): Bounded<SurfaceActionIn>,
 ) -> Result<Json<Value>, ApiError> {
     let request_id = request_id.0.0.clone();
     // The caller's trace id: the W3C `traceparent` trace-id when supplied, else the request id.
@@ -1217,15 +1218,16 @@ async fn run_surface_action(
 ) -> Result<Value, ApiError> {
     validate_action_timestamp(input.timestamp.as_deref())?;
     let action_nonce = normalise_action_nonce(input.action_nonce.as_deref())?;
+    let empty = json!({});
     let context = match &input.context {
-        None | Some(Value::Null) => json!({}),
-        Some(value @ Value::Object(_)) => value.clone(),
+        None | Some(Value::Null) => &empty,
+        Some(value @ Value::Object(_)) => value,
         Some(_) => {
             return Err(invalid_context("context must be a JSON object"));
         }
     };
     // Pre-hydration cap: before any conversation/surface lookup or JSON path resolution.
-    check_context_total_bounds(&context)?;
+    check_context_total_bounds(context)?;
 
     let tenant = caller.tenant;
 
@@ -1278,8 +1280,8 @@ async fn run_surface_action(
             })?;
         let declared = declared_context(button, &document);
         // Every dispatch branch gets the same whitelist and the same value sanitiser.
-        check_declared_context_keys(&context, &declared)?;
-        let sanitized_context = sanitize_context_value(&context, 0)?;
+        check_declared_context_keys(context, &declared)?;
+        let sanitized_context = sanitize_context_value(context, 0)?;
         let dispatch = dispatch_for(
             &mut tx,
             tenant,

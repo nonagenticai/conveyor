@@ -34,6 +34,7 @@ use conveyor_store::TenantId;
 
 use crate::error::ApiError;
 use crate::extract::{Caller, RequireLicence};
+use crate::memory::Claim;
 use crate::state::AppState;
 
 fn require_scope(caller: &Caller, scope: conveyor_actions::spec::Scope) -> Result<(), ApiError> {
@@ -378,6 +379,7 @@ pub async fn promote_source(
     caller: Caller,
     _licence: RequireLicence,
     Path((id, artifact)): Path<(Uuid, Uuid)>,
+    claim: axum::Extension<Claim>,
     body: axum::body::Bytes,
 ) -> Result<(StatusCode, Json<Value>), ApiError> {
     require_scope(&caller, conveyor_actions::spec::Scope::OrganisationWrite)?;
@@ -385,6 +387,7 @@ pub async fn promote_source(
     input.insert("artifact_id".to_owned(), json!(artifact));
     input.insert("intake_id".to_owned(), json!(id));
     if !body.is_empty() {
+        claim.admit(&body)?;
         let parsed: Value = serde_json::from_slice(&body).map_err(|error| {
             ApiError::new(
                 StatusCode::UNPROCESSABLE_ENTITY,

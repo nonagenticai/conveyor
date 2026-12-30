@@ -30,6 +30,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::error::{ApiError, ProblemDetail};
+use crate::memory::{Claim, Unparsed};
 use crate::state::AppState;
 
 /// One inbound acknowledgement. Always `200` unless the platform must retry.
@@ -59,6 +60,7 @@ pub async fn channel_inbound(
     State(state): State<AppState>,
     Path(binding_id): Path<Uuid>,
     headers: HeaderMap,
+    claim: axum::Extension<Claim>,
     body: Bytes,
 ) -> Result<Json<InboundAck>, ApiError> {
     let Some((tenant, binding)) = store::channel::find_binding_by_id(&state.pool, binding_id)
@@ -111,6 +113,16 @@ pub async fn channel_inbound(
         ));
     }
 
+    match claim.admit(&body) {
+        Ok(()) => {}
+        Err(Unparsed::NoRoom) => return Err(ApiError::overloaded()),
+        // The gateway would send the same update again, so it is acknowledged like any other
+        // update that cannot be read.
+        Err(Unparsed::Values(detail)) => {
+            tracing::warn!(binding = %binding_id, detail, "an inbound update was not read");
+            return Ok(Json(ack(None)));
+        }
+    }
     let Some(inbound) = (spec.parse)(&body, &binding.config) else {
         tracing::info!(binding = %binding_id, "an inbound update was consumed as a no-op");
         return Ok(Json(ack(None)));
