@@ -21,6 +21,7 @@ Provider: `apps/server` (R-A01), `crates/actions` (R-A05). Source:
 |---|---|
 | `development_projects.charter`, `development_projects.get`, `development_projects.list` | the delivery-project record and its charter |
 | `development_projects.record_step`, `development_projects.review_gate`, `development_projects.merge_gate`, `development_projects.deploy_gate` | the lane → PR → CI → merge → deploy → live-verify steps and their gates |
+| `development_projects.pr_open`, `development_projects.pr_merge` | open and merge the project's one pull request through the coding gateway; the merge requires green CI, an approved human review gate, an approved merge gate and the exact CI head |
 | `development_projects.deploy`, `development_projects.live_verify`, `development_projects.rollback`, `development_projects.close` | deploy, live verification, rollback and the closure receipt |
 | `development_projects.change_judging_surface`, `development_projects.github_state`, `development_projects.sync_github` | judging-surface change, GitHub state and sync |
 
