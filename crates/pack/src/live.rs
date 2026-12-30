@@ -14,7 +14,7 @@
 //! non-http(s)/mailto URLs. Only `published_at IS NOT NULL AND status='active'` rows with a body are visible —
 //! the same filter the CLI writer uses.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use conveyor_domain::TenantId;
 use conveyor_store as store;
@@ -76,6 +76,8 @@ pub struct SiteArgs<'a> {
 /// Build the live view for one tenant in exactly one read-only transaction.
 pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, SnapshotError> {
     let mut tx = store::begin_scoped_read_only(pool, args.tenant).await?;
+    // Before the cards themselves: see `card_facts_tx`.
+    let facts = store::public_rows::card_facts_tx(&mut tx, args.tenant).await?;
     let mut data = store::snapshot::snapshot_tx(&mut tx, args.tenant).await?;
     let records = store::document::list_published_output_rows_tx(&mut tx, args.tenant)
         .await
@@ -90,7 +92,7 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
     // ⛔ The live view is the PROGRAMME's view. A project outside a programme is a session
     // fixture (a proof, a scratch reproduction), so its page row and its published documents are
     // not public — the same rule `snapshot_tx` applies to the work sections (SPEC_V2 §5).
-    let bound: std::collections::HashSet<Uuid> = projects
+    let bound: HashSet<Uuid> = projects
         .iter()
         .filter(|project| project.programme_id.is_some())
         .map(|project| project.id)
@@ -103,7 +105,7 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
     let attachments = in_programme(attachments, &bound, |attachment| attachment.project_id);
 
     let generated_at = snapshot_generated_at(&data);
-    let shown = shown_rows(&data, &records, &attachments, &projects);
+    let shown = shown_rows(&data, facts, &records, &attachments, &projects);
 
     // The issue registry is a commit-time artefact, not a database row: inject it before the
     // wrapper is built, exactly as `snapshot::run_with_pool` does — including the provenance
@@ -219,6 +221,7 @@ pub async fn output_page_html(
 /// The rows a built view shows, read from the data it was built from.
 fn shown_rows(
     data: &store::snapshot::SnapshotData,
+    facts: Vec<ShownCard>,
     records: &[store::document::DocumentRecord],
     attachments: &[store::document::DocumentRecord],
     projects: &[conveyor_domain::Project],
@@ -241,6 +244,22 @@ fn shown_rows(
         let at = chrono::DateTime::parse_from_rfc3339(row.get("published_at")?.as_str()?).ok()?;
         Some((id, at.to_utc()))
     }));
+    // A withheld card (#4599) is in the section as ids only, with no name to withdraw.
+    let mut described: HashSet<Uuid> = rows(&data.work, "cards")
+        .filter(|(_, row)| row.get("name").is_some_and(Value::is_string))
+        .map(|(id, _)| id)
+        .collect();
+    let mut cards = facts;
+    cards.retain(|card| described.remove(&card.id));
+    // A card created after the facts were read has none. The empty type matches no card, so the
+    // check discards this view instead of leaving the card unwatched.
+    cards.extend(described.into_iter().map(|id| ShownCard {
+        id,
+        type_code: String::new(),
+        in_programme: false,
+        parent_id: None,
+        interrupted_id: None,
+    }));
     PublicRows {
         documents: documents.into_iter().collect(),
         attachments: attachments.iter().map(|row| row.id).collect(),
@@ -248,17 +267,7 @@ fn shown_rows(
             .map(|(id, _)| id)
             .collect(),
         programme_projects: projects.iter().map(|project| project.id).collect(),
-        // A row without a type or a board is a withheld card: it shows no text to withdraw.
-        cards: rows(&data.work, "cards")
-            .filter_map(|(id, row)| {
-                let field = |key: &str| row.get(key)?.as_str()?.parse().ok();
-                Some(ShownCard {
-                    id,
-                    board_id: field("board_id")?,
-                    card_type_id: field("card_type_id")?,
-                })
-            })
-            .collect(),
+        cards,
     }
 }
 
@@ -423,7 +432,7 @@ fn generated_at(records: &[DocumentRecord]) -> String {
 /// note the tenant chose to publish) stays: the filter removes fixtures, not orphans.
 fn in_programme<T>(
     rows: Vec<T>,
-    bound: &std::collections::HashSet<Uuid>,
+    bound: &HashSet<Uuid>,
     project_of: impl Fn(&T) -> Option<Uuid>,
 ) -> Vec<T> {
     rows.into_iter()
@@ -480,7 +489,7 @@ mod tests {
     fn an_unbound_project_is_not_public() {
         let t0 = Uuid::now_v7();
         let t1 = Uuid::now_v7();
-        let bound: std::collections::HashSet<Uuid> = [t0, t1].into_iter().collect();
+        let bound: HashSet<Uuid> = [t0, t1].into_iter().collect();
         let unbound = Uuid::now_v7();
         let rows = vec![
             (Some(t0), "the programme's own"),

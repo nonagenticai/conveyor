@@ -460,7 +460,7 @@ async fn the_live_window_serves_published_rows_and_hides_the_rest() {
         .and_then(|value| value.to_str().ok())
         .unwrap_or_default()
         .to_owned();
-    assert!(cache.contains("must-revalidate"), "{cache}");
+    assert_eq!(cache, "private, no-cache");
     let etag = response
         .headers()
         .get("etag")
@@ -1023,18 +1023,21 @@ async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
         .fetch_one(&pg.super_pool)
         .await
         .expect("list");
-        let card: Uuid = sqlx::query_scalar(
-            "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
-             VALUES ($1, $2, $3, $4, 'c', 0) RETURNING id",
-        )
-        .bind(owner)
-        .bind(board)
-        .bind(list)
-        .bind(card_type)
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("card");
-        cards.push(card);
+        for position in 0..2 {
+            let card: Uuid = sqlx::query_scalar(
+                "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
+             VALUES ($1, $2, $3, $4, 'c', $5) RETURNING id",
+            )
+            .bind(owner)
+            .bind(board)
+            .bind(list)
+            .bind(card_type)
+            .bind(position)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("card");
+            cards.push(card);
+        }
     }
     let document = async |project: Option<Uuid>, parent: Option<Uuid>| -> Uuid {
         let id: Uuid = sqlx::query_scalar(if parent.is_none() {
@@ -1082,7 +1085,12 @@ async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
     assert_eq!(rows.attachments, [attachment]);
     assert_eq!(rows.projects.len(), 2, "{rows:?}");
     assert_eq!(rows.programme_projects.len(), 2, "{rows:?}");
-    assert_eq!(rows.cards.len(), 2, "{rows:?}");
+    assert!(
+        cards[..2]
+            .iter()
+            .all(|id| rows.cards.iter().any(|card| card.id == *id)),
+        "{rows:?}"
+    );
 
     // Each change runs in a transaction that is rolled back, so every case starts from the view.
     let withdrawn = async |change: &'static str, id: Uuid| -> i64 {
@@ -1098,12 +1106,12 @@ async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
         tx.rollback().await.expect("rollback");
         withdrawn
     };
-    let nothing = "UPDATE document SET title = 'renamed' WHERE id = $1";
-    assert_eq!(
-        withdrawn(nothing, shown).await,
-        0,
-        "an edit is no withdrawal"
-    );
+    for (edit, id) in [
+        ("UPDATE document SET title = 'renamed' WHERE id = $1", shown),
+        ("UPDATE card SET name = 'renamed' WHERE id = $1", cards[0]),
+    ] {
+        assert_eq!(withdrawn(edit, id).await, 0, "{edit}");
+    }
     for (change, id) in [
         (
             "UPDATE document SET published_at = NULL WHERE id = $1",
@@ -1132,7 +1140,18 @@ async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
             bound,
         ),
         ("DELETE FROM card WHERE id = $1", cards[0]),
-        // The public rule for card text reads the type and the board.
+        // The facts the public rule for card text reads (#4599).
+        (
+            "UPDATE card SET meta = '{\"interrupted_card_id\": \"x\"}' WHERE id = $1",
+            cards[0],
+        ),
+        (
+            "UPDATE card SET parent_card_id =
+                    (SELECT id FROM card other
+                      WHERE other.board_id = card.board_id AND other.id <> card.id)
+              WHERE id = $1",
+            cards[0],
+        ),
         (
             "UPDATE card SET card_type_id =
                     (SELECT id FROM card_type WHERE tenant_id = card.tenant_id AND code = 'other')
@@ -1142,6 +1161,147 @@ async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
     ] {
         assert!(withdrawn(change, id).await > 0, "{change}");
     }
+}
+
+/// @verify=DVIEW.14 — an attachment's bytes follow the page's project boundary, for its own
+/// project and for its parent's.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_attachment_leaves_with_its_project() {
+    use conveyor_store::document::get_public_document_bytes_tx;
+
+    let pg = support::Pg::fresh().await;
+    let tenant = support::seed(&pg, "public", "alice", "Alice").await.tenant;
+    let owner = tenant.as_uuid();
+    let programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'checked') RETURNING id",
+    )
+    .bind(owner)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("programme");
+    let mut projects = Vec::new();
+    for key in ["PARENT", "CHILD"] {
+        let project: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name, status, programme_id)
+             VALUES ($1, $2, $2, 'active', $3) RETURNING id",
+        )
+        .bind(owner)
+        .bind(key)
+        .bind(programme)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("project");
+        projects.push(project);
+    }
+    let parent: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, project_id, kind, title, status, body, publishable,
+                               published_at)
+         VALUES ($1, $2, 'document', 'd', 'active', 'text', true, now()) RETURNING id",
+    )
+    .bind(owner)
+    .bind(projects[0])
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("parent");
+    let attachment: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, project_id, parent_document_id, kind, title, status,
+                               object_key, content_hash)
+         VALUES ($1, $2, $3, 'attachment', 'a', 'active', 'attachments/a', 'hash') RETURNING id",
+    )
+    .bind(owner)
+    .bind(projects[1])
+    .bind(parent)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("attachment");
+
+    for outside in [None, Some(projects[0]), Some(projects[1])] {
+        let mut tx = pg.super_pool.begin().await.expect("begin");
+        sqlx::query("UPDATE project SET programme_id = NULL WHERE id = $1")
+            .bind(outside)
+            .execute(&mut *tx)
+            .await
+            .expect("the project leaves the programme");
+        let public = get_public_document_bytes_tx(&mut tx, tenant, attachment)
+            .await
+            .expect("the read");
+        assert_eq!(public.is_some(), outside.is_none(), "{outside:?} left");
+        tx.rollback().await.expect("rollback");
+    }
+}
+
+/// @verify=DVIEW.15 — publishing a published row keeps its instant, so it is no withdrawal; a
+/// publish after an unpublish has a new one.
+#[tokio::test(flavor = "multi_thread")]
+async fn publishing_a_published_row_keeps_its_instant() {
+    use conveyor_store::document::set_publishable_tx;
+
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let (id, first): (Uuid, chrono::DateTime<chrono::Utc>) = sqlx::query_as(
+        "INSERT INTO document (tenant_id, kind, title, status, body, publishable, published_at)
+         VALUES ($1, 'document', 'd', 'active', 'text', true, now() - interval '1 day')
+         RETURNING id, published_at",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("document");
+    let set = async |publish: bool| {
+        let mut tx = pg.super_pool.begin().await.expect("begin");
+        let row = set_publishable_tx(
+            &mut tx,
+            seeded.tenant,
+            id,
+            conveyor_domain::Version::INITIAL,
+            publish,
+            seeded.user_id,
+            None,
+        )
+        .await
+        .expect("the change");
+        tx.commit().await.expect("commit");
+        row.published_at
+    };
+    assert_eq!(set(true).await, Some(first), "still the first publication");
+    assert_eq!(set(false).await, None);
+    assert!(set(true).await > Some(first), "a new publication");
+}
+
+/// @verify=DVIEW.16 — a slow transaction commits an event whose number is below the newest one.
+/// The marker moves, so the change does not wait for the view's age.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_event_that_commits_late_moves_the_marker() {
+    use conveyor_store::public_rows::{PublicRows, check_tx};
+
+    const EVENT: &str = "INSERT INTO event (tenant_id, topic, type, aggregate_type, aggregate_id)
+                         VALUES ($1, 'document', 'document.updated', 'document', uuidv7())";
+    let pg = support::Pg::fresh().await;
+    let tenant = support::seed(&pg, "public", "alice", "Alice").await.tenant;
+    let marker = async || {
+        let mut conn = pg.super_pool.acquire().await.expect("connection");
+        check_tx(&mut conn, tenant, &PublicRows::default())
+            .await
+            .expect("the check")
+            .marker()
+    };
+    let mut slow = pg.super_pool.begin().await.expect("begin");
+    sqlx::query(EVENT)
+        .bind(tenant.as_uuid())
+        .execute(&mut *slow)
+        .await
+        .expect("the slow event");
+    sqlx::query(EVENT)
+        .bind(tenant.as_uuid())
+        .execute(&pg.super_pool)
+        .await
+        .expect("the later event");
+    let before = marker().await;
+    assert_eq!(marker().await, before, "nothing changed");
+    slow.commit().await.expect("commit");
+    let after = marker().await;
+    assert_eq!(after.0, before.0, "the newest number is the same");
+    assert_ne!(after, before, "and the marker still moved");
 }
 
 /// @verify=DVIEW.10 — a client that accepts gzip gets the same bytes compressed, and the ETag
@@ -1167,6 +1327,8 @@ async fn the_large_files_are_compressed_and_revalidate() {
     assert_eq!(compressed.status(), 200);
     assert_eq!(compressed.headers()["content-encoding"], "gzip");
     assert_eq!(compressed.headers()["vary"], "accept-encoding");
+    // A proxy that adds a `max-age` to a script does not undo `no-cache`.
+    assert_eq!(compressed.headers()["cache-control"], "private, no-cache");
     let etag = compressed.headers()["etag"]
         .to_str()
         .expect("the ETag")

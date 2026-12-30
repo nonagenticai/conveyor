@@ -23,13 +23,13 @@
 //!
 //! **Cache correctness.** A missing asset must never be cached as a 404: Cloudflare held a
 //! static 404 for four hours on 2026-11-14. Every miss is `Cache-Control: no-store`; a hit
-//! carries a content `ETag` and `max-age=0, must-revalidate`, so a client never reuses a copy
+//! carries a content `ETag` and `private, no-cache`, so a client never reuses a copy
 //! without asking.
 //!
 //! **One background refresh (#4600).** The snapshot, the programme download and the outputs index
-//! are one built view, refreshed by one task per process (`design/refresh.rs`); a request never builds.
-//! A row that stops being public leaves them within 30 s, and a view that cannot be checked or
-//! refreshed closes with a `503`. A failed refresh serves the last good view with `Warning: 110`
+//! are one built view, refreshed by one task per process (`design/refresh.rs`); a request never
+//! builds. A row that stops being public leaves them within 30 s at the origin, and a view that
+//! cannot be checked or refreshed closes with a `503`. A failed refresh serves the last good view with `Warning: 110`
 //! until its data is 15 minutes old. An output page and an attachment are read from their own
 //! rows on every request, so an unpublish removes them at once.
 
@@ -55,7 +55,7 @@ use crate::state::AppState;
 
 mod refresh;
 
-use refresh::{Checked, PACE, Reason, Refresher, Source};
+use refresh::{Checked, Marker, PACE, Reason, Refresher, Source};
 
 // The shared integration-test harness (an ephemeral Postgres 18 and per-test databases), used
 // by the record-page route tests. Declared at file scope because the `#[path]` base must be a
@@ -64,9 +64,12 @@ use refresh::{Checked, PACE, Reason, Refresher, Source};
 #[path = "../../../apps/server/tests/common/mod.rs"]
 mod test_common;
 
-/// The HTTP cache directive on a live hit. `max-age=0` + `must-revalidate` means every reuse is
-/// validated against the ETag; the content is never served stale from a CDN after a publish.
-const HIT_CACHE: &str = "public, max-age=0, must-revalidate";
+/// The HTTP cache directive on a live hit. `no-cache` lets a browser keep a copy and makes it ask
+/// before every reuse; `private` keeps the copy out of shared caches. There is no `max-age` on
+/// purpose: Cloudflare raised `max-age=0` on the `.js` files to four hours (measured
+/// 2026-12-30), so a browser could show withdrawn text for that long. `no-cache` holds beside
+/// any `max-age` a proxy adds.
+const HIT_CACHE: &str = "private, no-cache";
 
 /// The directive on a miss. A 404 here may become a 200 the moment someone publishes; caching
 /// the absence is the failure measured on 2026-11-14.
@@ -501,7 +504,7 @@ fn unavailable(error: impl std::fmt::Display) -> Reason {
 impl Source for Database {
     type View = PublicView;
 
-    async fn build(&self) -> Result<(PublicView, i64), Reason> {
+    async fn build(&self) -> Result<(PublicView, Marker), Reason> {
         let tenant = store::tenants::id_by_slug(&self.pool, &self.slug)
             .await
             .map_err(unavailable)?
@@ -531,7 +534,7 @@ impl Source for Database {
             .await
             .map_err(unavailable)?
             .map_err(unavailable)?;
-        Ok((view, before.newest_event))
+        Ok((view, before.marker()))
     }
 
     async fn check(&self, view: &PublicView) -> Result<Checked, Reason> {
@@ -541,7 +544,7 @@ impl Source for Database {
             .map_err(unavailable)?;
         Ok(Checked {
             withdrawn: checked.withdrawn > 0,
-            marker: checked.newest_event,
+            marker: checked.marker(),
         })
     }
 }

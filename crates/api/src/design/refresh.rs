@@ -6,13 +6,18 @@
 //! **Freshness.** Every [`Pace::check_every`] the task runs one cheap check. A rebuild starts when
 //! the tenant's newest event moved and [`Pace::min_interval`] has passed since the last build
 //! ended, or when the view is [`Pace::rebuild_after`] old. With a build that takes `B`, a change
-//! is visible after at most `2 B + min_interval + check_every`.
+//! that writes an event is visible after at most `2 B + min_interval + check_every`. A change
+//! that writes none, or whose event the marker misses, waits for the age instead: at most
+//! `2 B + rebuild_after + check_every`.
 //!
 //! **Withdrawal.** The same check asks whether every row the view shows is still public. One that
 //! is not drops the view: requests then wait for a build that has read the withdrawal. A view is
 //! served only while its last good check is younger than [`Pace::check_bound`], so a check that
 //! is slow or fails closes the window instead of extending it. A finished build is checked
 //! before it is served, because a row can be withdrawn while the build runs.
+//!
+//! Each withdrawal therefore costs the readers one build. When rows that a running build has
+//! read are withdrawn all the time, no build is ever served.
 //!
 //! **Failure.** A failed build keeps the last view, marked stale, until its data is
 //! [`Pace::max_age`] old. After that nothing is served until a build succeeds.
@@ -74,13 +79,16 @@ pub(super) enum Reason {
     Building,
 }
 
+/// The change marker of [`conveyor_store::public_rows::PublicCheck`].
+pub(super) type Marker = (i64, i64);
+
 /// What a check found.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Checked {
     /// A row the view shows is no longer public.
     pub withdrawn: bool,
     /// The change marker now; a view built at another marker is out of date.
-    pub marker: i64,
+    pub marker: Marker,
 }
 
 /// Where views come from. The routes use the database; the tests drive the task directly.
@@ -88,7 +96,7 @@ pub(super) trait Source: Send + Sync + 'static {
     /// One built view.
     type View: Send + Sync + 'static;
     /// Build a view and name the change marker read before it.
-    fn build(&self) -> impl Future<Output = Result<(Self::View, i64), Reason>> + Send;
+    fn build(&self) -> impl Future<Output = Result<(Self::View, Marker), Reason>> + Send;
     /// Check a view against the data as it is now.
     fn check(&self, view: &Self::View) -> impl Future<Output = Result<Checked, Reason>> + Send;
 }
@@ -96,7 +104,7 @@ pub(super) trait Source: Send + Sync + 'static {
 /// A view that may be served.
 struct Held<V> {
     view: Arc<V>,
-    marker: i64,
+    marker: Marker,
     /// When the build that read this data started.
     read_at: Instant,
     /// When the last check that found nothing withdrawn started.
@@ -194,7 +202,7 @@ impl<V: Send + Sync + 'static> Refresher<V> {
 }
 
 /// A build in flight: when it started and its own task.
-type Build<V> = (Instant, JoinHandle<Result<(V, i64), Reason>>);
+type Build<V> = (Instant, JoinHandle<Result<(V, Marker), Reason>>);
 
 async fn run<S: Source>(source: Arc<S>, slot: watch::Sender<Slot<S::View>>, pace: Pace) {
     let mut build: Option<Build<S::View>> = None;
@@ -227,7 +235,12 @@ async fn run<S: Source>(source: Arc<S>, slot: watch::Sender<Slot<S::View>>, pace
                     Ok((view, marker)) => admit(&*source, view, marker, read_at, &pace).await,
                     Err(reason) => Err(Some(reason)),
                 };
-                let pause = if outcome.is_ok() { pace.min_interval } else { pace.retry_after };
+                // A build overtaken by a withdrawal is not a failure, and readers wait for the next.
+                let pause = match &outcome {
+                    Ok(_) => pace.min_interval,
+                    Err(None) => Duration::ZERO,
+                    Err(Some(_)) => pace.retry_after,
+                };
                 not_before = Instant::now() + pause;
                 changed = false;
                 slot.send_modify(|slot| {
@@ -254,7 +267,7 @@ async fn run<S: Source>(source: Arc<S>, slot: watch::Sender<Slot<S::View>>, pace
 }
 
 /// The build in flight, when it ends. Safe to drop and call again.
-async fn finished<V>(build: &mut Option<Build<V>>) -> (Instant, Result<(V, i64), Reason>) {
+async fn finished<V>(build: &mut Option<Build<V>>) -> (Instant, Result<(V, Marker), Reason>) {
     let Some((read_at, task)) = build else {
         return std::future::pending().await;
     };
@@ -273,7 +286,7 @@ async fn finished<V>(build: &mut Option<Build<V>>) -> (Instant, Result<(V, i64),
 async fn admit<S: Source>(
     source: &S,
     view: S::View,
-    marker: i64,
+    marker: Marker,
     read_at: Instant,
     pace: &Pace,
 ) -> Result<Held<S::View>, Option<Reason>> {
@@ -381,14 +394,14 @@ mod tests {
     impl Source for Arc<Fake> {
         type View = i64;
 
-        async fn build(&self) -> Result<(i64, i64), Reason> {
+        async fn build(&self) -> Result<(i64, Marker), Reason> {
             self.builds.fetch_add(1, Ordering::SeqCst);
             let marker = self.marker.load(Ordering::SeqCst);
             self.gate.acquire().await.expect("the gate").forget();
             if self.build_fails.load(Ordering::SeqCst) {
                 return Err(Reason::Database);
             }
-            Ok((marker, marker))
+            Ok((marker, (marker, 0)))
         }
 
         async fn check(&self, view: &i64) -> Result<Checked, Reason> {
@@ -397,7 +410,7 @@ mod tests {
             }
             Ok(Checked {
                 withdrawn: *view < self.withdrawn_below.load(Ordering::SeqCst),
-                marker: self.marker.load(Ordering::SeqCst),
+                marker: (self.marker.load(Ordering::SeqCst), 0),
             })
         }
     }
@@ -575,7 +588,12 @@ mod tests {
     #[tokio::test]
     async fn a_build_overtaken_by_a_withdrawal_is_discarded() {
         let fake = Fake::new(0);
-        let refresher = started(&fake, pace());
+        // The next build starts at once: a pause here would outlast the test.
+        let slow = Pace {
+            retry_after: Duration::from_secs(600),
+            ..pace()
+        };
+        let refresher = started(&fake, slow);
         until("the build read its data", || fake.builds() == 1).await;
         fake.marker.store(2, Ordering::SeqCst);
         fake.withdrawn_below.store(2, Ordering::SeqCst);
