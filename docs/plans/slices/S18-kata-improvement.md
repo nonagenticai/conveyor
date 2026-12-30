@@ -104,7 +104,7 @@ Tests: `crates/api/tests/benchmark_arm.rs`, `crates/api/tests/benchmark_trend.rs
 1. The producer seam: a function that, given an instance and a subject, starts the run through the action layer and
    returns the patch; unit tests for the three failure classes (`no_attempt`, `fail`, typed refusal).
 2. `benchmark_runs.trend` — the query and its read model; the regression rule (McNemar p < 0.05 with a negative
-   delta); no new table.
+   delta; the bar is the tenant setting `benchmark_limits.significance_alpha`, default 0.05); no new table.
 3. The improvement job: enqueue, wait, compare, record; a dead job is reaped by S17's `benchmark.reap`, never a
    second state machine.
 4. The `conveyor` arm wiring in the S17 driver (the arm value already exists; the producer is the only addition).
@@ -167,5 +167,5 @@ comparison against the promoted baseline under a metric declared on the run befo
 |---|---|---|
 | 1 | May a kata **agent** invoke `benchmark_runs.start` directly? | no — the loop runs as a procedure/job as a service principal; `AGENT_TOOLS` stays unchanged |
 | 2 | How many candidate versions may be in flight per suite? | one; a second start while a candidate is `queued/running` is a 409 |
-| 3 | What counts as a regression worth flagging? | McNemar p < 0.05 with a negative delta, and both runs `control_ok=true`; otherwise "inconclusive". A run's declared `verdict_metric` governs the verdict and the regression flag; a coverage-only candidate can be kept under `all_cases`; otherwise the rule is unchanged. |
+| 3 | What counts as a regression worth flagging? | McNemar p < 0.05 (the default of the tenant setting `benchmark_limits.significance_alpha`) with a negative delta, and both runs `control_ok=true`; otherwise "inconclusive". A run's declared `verdict_metric` governs the verdict and the regression flag; a coverage-only candidate can be kept under `all_cases`; otherwise the rule is unchanged. |
 | 4 | Does the improvement job auto-start the next candidate? | no — it records the verdict; the kata procedure chooses the next candidate |

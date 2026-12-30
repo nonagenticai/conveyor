@@ -27,6 +27,7 @@ use crate::benchmark::runs::ARMS;
 use crate::benchmark::{CompareView, benchmark_error, compare_two_tx, invalid, withheld_count};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
+use crate::tenant_limits::benchmark_limits_tx;
 
 /// `benchmark_runs.trend` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
@@ -93,9 +94,10 @@ pub struct TrendPoint {
     /// Why the improvement job reached that verdict.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub improvement_note: Option<String>,
-    /// A **significant** regression: this point is comparable, `p_value < 0.05`, and the baseline
-    /// resolved more cases (S18 §10 Q3). A raw negative sign is not a regression — that is the
-    /// claim the screen's Regressions tile makes, so only this flag may drive it.
+    /// A **significant** regression: this point is comparable, its p-value is below the tenant's
+    /// significance limit ([`TrendView::significance_alpha`]), and the baseline resolved more
+    /// cases (S18 §10 Q3). A raw negative sign is not a regression — that is the claim the
+    /// screen's Regressions tile makes, so only this flag may drive it.
     #[serde(default)]
     pub regression: bool,
     /// The verdict metric the run declared (`graded | all_cases`); absent means `graded`.
@@ -120,6 +122,9 @@ pub struct TrendView {
     /// The suite's promoted baseline run, when one exists.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub baseline_run_id: Option<Uuid>,
+    /// The tenant's significance limit every `regression` flag here was read at (default 0.05).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub significance_alpha: Option<f64>,
     /// The points, newest first (the store's own order).
     pub points: Vec<TrendPoint>,
 }
@@ -148,11 +153,11 @@ fn direction(view: &CompareView, metric: Option<&str>) -> Option<String> {
     )
 }
 
-/// A **significant** regression: comparable, `p < 0.05`, and the baseline resolved more cases
+/// A **significant** regression: comparable, `p < alpha`, and the baseline resolved more cases
 /// (S18 §10 Q3). The raw sign alone is noise until the exact test says otherwise.
 ///
 /// Like [`direction`], it reads the view the run's declared metric names.
-fn regression(view: &CompareView, metric: Option<&str>) -> bool {
+fn regression(view: &CompareView, metric: Option<&str>, alpha: f64) -> bool {
     let (a_only, b_only, p_value) = if metric == Some("all_cases") {
         let Some(all_cases) = view.all_cases.as_ref() else {
             return false;
@@ -164,7 +169,7 @@ fn regression(view: &CompareView, metric: Option<&str>) -> bool {
         };
         (view.a_only.unwrap_or(0), view.b_only.unwrap_or(0), p_value)
     };
-    view.comparable && p_value < 0.05 && b_only > a_only
+    view.comparable && p_value < alpha && b_only > a_only
 }
 
 /// The suite's runs as a trend, with each point's delta against the promoted baseline.
@@ -226,6 +231,8 @@ async fn benchmark_runs_trend(
         None => None,
     };
 
+    let (limits, _) = benchmark_limits_tx(&mut *tx, ctx.tenant, ACTION).await?;
+    let alpha = limits.significance_alpha;
     let mut points = Vec::with_capacity(runs.len());
     for run in &runs {
         let metric = run
@@ -278,10 +285,12 @@ async fn benchmark_runs_trend(
                     run.arm
                 ))
             } else {
-                compare_two_tx(&mut *tx, ctx.tenant, run, baseline, ACTION).await?
+                compare_two_tx(&mut *tx, ctx.tenant, run, baseline, ACTION)
+                    .await?
+                    .judged_at(alpha)
             };
             point.direction = direction(&view, metric);
-            point.regression = regression(&view, metric);
+            point.regression = regression(&view, metric, alpha);
             point.vs_baseline = Some(view);
         }
 
@@ -292,6 +301,7 @@ async fn benchmark_runs_trend(
 
     Ok(HandlerOutput::ok(TrendView {
         baseline_run_id: suite.baseline_run_id,
+        significance_alpha: Some(alpha),
         points,
     }))
 }
@@ -300,6 +310,7 @@ async fn benchmark_runs_trend(
 mod tests {
     use super::*;
     use crate::benchmark::AllCasesView;
+    use conveyor_domain::tenant_limits::DEFAULT_SIGNIFICANCE_ALPHA as ALPHA;
 
     fn comparable(a_only: usize, b_only: usize) -> CompareView {
         with_p(a_only, b_only, 1.0)
@@ -315,6 +326,7 @@ mod tests {
             b_only: Some(b_only),
             discordant: Some(a_only + b_only),
             p_value: Some(p_value),
+            significance_alpha: Some(ALPHA),
             missing_in_one: Some(0),
             all_cases: None,
             all_cases_reason: None,
@@ -345,13 +357,19 @@ mod tests {
     #[test]
     fn a_regression_needs_significance_and_a_negative_delta() {
         // A negative sign with p = 1.0 is noise, not a regression.
-        assert!(!regression(&comparable(1, 3), None));
+        assert!(!regression(&comparable(1, 3), None, ALPHA));
         // A significant negative delta is a regression.
-        assert!(regression(&with_p(0, 8, 0.007_812_5), None));
+        assert!(regression(&with_p(0, 8, 0.007_812_5), None, ALPHA));
         // A significant positive delta is not.
-        assert!(!regression(&with_p(8, 0, 0.007_812_5), None));
+        assert!(!regression(&with_p(8, 0, 0.007_812_5), None, ALPHA));
         // A refusal carries no p-value and is never a regression.
-        assert!(!regression(&CompareView::refused("arms differ"), None));
+        assert!(!regression(
+            &CompareView::refused("arms differ"),
+            None,
+            ALPHA
+        ));
+        // The limit is the caller's: the same delta is not significant at a stricter one.
+        assert!(!regression(&with_p(0, 8, 0.007_812_5), None, 0.005));
     }
 
     fn with_all_cases(view: &mut CompareView, a_only: usize, b_only: usize, p_value: f64) {
@@ -379,14 +397,14 @@ mod tests {
             direction(&view, Some("all_cases")).as_deref(),
             Some("baseline_better")
         );
-        assert!(regression(&view, Some("all_cases")));
+        assert!(regression(&view, Some("all_cases"), ALPHA));
         // The graded view of the same CompareView still reads its own table.
         assert_eq!(direction(&view, None).as_deref(), Some("unchanged"));
-        assert!(!regression(&view, None));
+        assert!(!regression(&view, None, ALPHA));
 
         // A declared all-cases metric with no all-cases view has nothing to read.
         let absent = with_p(8, 0, 0.007_812_5);
         assert_eq!(direction(&absent, Some("all_cases")), None);
-        assert!(!regression(&absent, Some("all_cases")));
+        assert!(!regression(&absent, Some("all_cases"), ALPHA));
     }
 }

@@ -200,5 +200,85 @@ async fn the_trend_reads_the_declared_metric_and_still_exposes_the_graded_view()
         point["vs_baseline"]["p_value"], 1.0,
         "the graded view is still exposed beside the all-cases view: {point}"
     );
+
+    // ── RQ-10: the significance limit is the tenant's setting, read by trend and compare ──
+    assert_eq!(body["output"]["significance_alpha"], 0.05, "{body}");
+    let trend_point = async || {
+        let (status, body) = running
+            .invoke(
+                "benchmark_runs.trend",
+                TOKEN,
+                json!({"suite_id": suite.id}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{body}");
+        body["output"]["points"]
+            .as_array()
+            .expect("the trend points")
+            .iter()
+            .find(|point| point["run_id"] == json!(candidate))
+            .cloned()
+            .expect("the candidate point")
+    };
+    // p = 0.0078125 is significant at 0.05 and not at 0.005. Tightening needs no evidence.
+    let (status, body) = support::put_tenant_setting(
+        &running,
+        TOKEN,
+        "benchmark_limits",
+        json!({"significance_alpha": 0.005}),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    let point = trend_point().await;
+    assert_eq!(point["regression"], false, "the stricter limit: {point}");
+    assert_eq!(point["direction"], "baseline_better", "{point}");
+    let (status, body) = running
+        .invoke(
+            "benchmark_runs.compare",
+            TOKEN,
+            json!({"a_run_id": candidate, "b_run_id": baseline}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(body["output"]["significance_alpha"], 0.005, "{body}");
+
+    // Loosening is refused while no judged comparison exists, dropping the setting included.
+    for value in [json!({"significance_alpha": 0.01}), json!(null)] {
+        let (status, body) =
+            support::put_tenant_setting(&running, TOKEN, "benchmark_limits", value).await;
+        assert_eq!(status, 409, "{body}");
+        assert_eq!(body["type"], "threshold_unmeasured", "{body}");
+    }
+    let point = trend_point().await;
+    assert_eq!(point["regression"], false, "nothing was stored: {point}");
+
+    // One judged pair of finished, graded, comparable runs is the evidence.
+    let judged = conveyor_run(&pg, tenant, suite.id, agent, &json!({}), true).await;
+    let mut tx = begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("scope the verdict");
+    let recorded = store::benchmark::set_improvement_tx(
+        &mut tx,
+        tenant,
+        judged,
+        "inconclusive",
+        baseline,
+        "graded p = 1.0000",
+    )
+    .await
+    .expect("record the verdict");
+    assert!(recorded, "the verdict is written once");
+    tx.commit().await.expect("commit the verdict");
+    let (status, body) =
+        support::put_tenant_setting(&running, TOKEN, "benchmark_limits", json!(null)).await;
+    assert_eq!(status, 200, "{body}");
+    let point = trend_point().await;
+    assert_eq!(point["regression"], true, "the default is back: {point}");
     running.shutdown().await;
 }

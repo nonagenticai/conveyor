@@ -656,6 +656,12 @@ grade, compare, display. There is no Python in the product, no external runner a
   terminal outcome — including a producer `no_attempt` from the run's own turn/tool/attempt limits — is
   unresolved; only a grader `infra_error` is excluded and reported. The graded pairing (CONTRACT §19's existing
   one) is unchanged and remains the default (owner 2026-12-11).
+- **The significance limit is one tenant setting.** `settings.benchmark_limits.significance_alpha` (default 0.05,
+  above 0 and at most 0.10) is read by `benchmark_runs.compare` and `benchmark_runs.trend`, and both answers carry
+  it as `significance_alpha`; the improvement job judges by the value its comparison carries. Lowering it is free.
+  Raising it is refused `409 threshold_unmeasured` until the tenant's ledger holds one judged, comparable pair of
+  finished runs — the `metrics.threshold_update` rule. A recorded verdict is never re-judged; the trend's
+  `regression` flag follows the setting in force.
 - **One driver.** `benchmark.run.poll` is the only writer of a run's progress — it starts up to `concurrency`
   cases, polls running sandbox Jobs, captures logs, grades and finalises, then re-enqueues the next tick as a
   new job (`max_attempts = 1`, per-tick dedupe key). `benchmark.reap` fails a run whose

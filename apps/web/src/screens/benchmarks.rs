@@ -603,6 +603,7 @@ impl BenchmarkCompare {
             b_only: None,
             discordant: None,
             p_value: None,
+            significance_alpha: None,
             missing_in_one: None,
         }
     }
@@ -771,7 +772,8 @@ fn RunDetailBody(
             })}
             {compare.as_ref().and_then(|outcome| outcome.as_ref().ok()).filter(|outcome| outcome.comparable).map(|outcome| {
                 let p = outcome.p_value.unwrap_or(1.0);
-                view! { <Tile label="McNemar exact".to_owned() value=format!("p={p:.2}") detail=if p < 0.05 { "significant".to_owned() } else { "not significant".to_owned() }/> }
+                let significant = outcome.significance_alpha.is_some_and(|alpha| p < alpha);
+                view! { <Tile label="McNemar exact".to_owned() value=format!("p={p:.2}") detail=if significant { "significant".to_owned() } else { "not significant".to_owned() }/> }
             })}
         </div>
 

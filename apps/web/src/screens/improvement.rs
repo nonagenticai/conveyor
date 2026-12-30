@@ -125,6 +125,9 @@ struct Point {
 struct Trend {
     #[serde(default)]
     baseline_run_id: Option<String>,
+    /// The tenant's significance limit the regression flags were read at.
+    #[serde(default)]
+    significance_alpha: Option<f64>,
     #[serde(default)]
     points: Vec<Point>,
 }
@@ -167,6 +170,7 @@ fn load_trend(
             let Some(suite) = suite else {
                 return Ok(Trend {
                     baseline_run_id: None,
+                    significance_alpha: None,
                     points: Vec::new(),
                 });
             };
@@ -415,12 +419,16 @@ pub fn Improvement() -> impl IntoView {
                                 .iter()
                                 .filter(|point| point.regression)
                                 .count();
+                            let regression_rule = match view_data.significance_alpha {
+                                Some(alpha) => format!("significant (p<{alpha}), baseline better"),
+                                None => "significant, baseline better".to_owned(),
+                            };
                             view! {
                                 <div class="tiles">
                                     <Tile label="Baseline".to_owned() value=view_data.baseline_run_id.as_deref().map(|id| short_id(Some(id))).unwrap_or_else(|| "none".to_owned()) detail="the suite's promoted run".to_owned()/>
                                     <Tile label="Points".to_owned() value=total.to_string() detail="succeeded runs, oldest first".to_owned()/>
                                     <Tile label="Comparable".to_owned() value=format!("{plotted}/{total}") detail="plotted against the baseline".to_owned()/>
-                                    <Tile label="Regressions".to_owned() value=regressions.to_string() detail="significant (p<0.05), baseline better".to_owned()/>
+                                    <Tile label="Regressions".to_owned() value=regressions.to_string() detail=regression_rule/>
                                 </div>
                                 {if view_data.points.is_empty() {
                                     view! { <Empty message="This suite has no succeeded run yet. Start a control (gold/empty) on the Benchmarks screen, or a candidate below.".to_owned()/> }.into_any()

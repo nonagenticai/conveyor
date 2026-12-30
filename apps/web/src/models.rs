@@ -1088,6 +1088,9 @@ pub struct BenchmarkCompare {
     pub discordant: Option<i64>,
     #[serde(default)]
     pub p_value: Option<f64>,
+    /// The tenant's significance limit the p-value is read against.
+    #[serde(default)]
+    pub significance_alpha: Option<f64>,
     #[serde(default)]
     pub missing_in_one: Option<i64>,
 }

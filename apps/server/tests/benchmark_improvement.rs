@@ -563,3 +563,54 @@ async fn an_all_cases_candidate_keeps_on_the_full_suite_pairing() {
         graded_after.improvement_note
     );
 }
+
+/// RQ-10 — the improvement verdict is judged at the tenant's significance limit.
+///
+/// The same six discordant resolutions (p = 0.03125) are `keep` at the default 0.05
+/// (`the_loop_reads_and_compares_through_the_public_actions`) and `inconclusive` at 0.01.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_tenants_stricter_significance_limit_changes_the_verdict() {
+    let db = common::TestDb::fresh().await;
+    let f = fixture(&db).await;
+    sqlx::query(
+        "UPDATE tenant
+            SET settings = '{\"benchmark_limits\": {\"significance_alpha\": 0.01}}'::jsonb
+          WHERE id = $1",
+    )
+    .bind(f.tenant.as_uuid())
+    .execute(&db.super_pool)
+    .await
+    .expect("set the tenant's significance limit");
+
+    let mut tx = begin_scoped(&db.runtime, f.tenant)
+        .await
+        .expect("a scoped transaction");
+    let candidate = finished_run(
+        &mut tx,
+        f.tenant,
+        f.suite,
+        f.agent,
+        &(0..N).collect::<Vec<_>>(),
+    )
+    .await;
+    tx.commit().await.expect("commit the candidate");
+
+    run(
+        &db.runtime,
+        f.tenant,
+        APP_KEY,
+        &json!({"run_id": candidate, "baseline_run_id": f.baseline}),
+    )
+    .await
+    .expect("the improvement job");
+
+    let after = read_run(&db, f.tenant, candidate).await;
+    assert_eq!(
+        after.improvement_verdict.as_deref(),
+        Some("inconclusive"),
+        "{after:?}"
+    );
+    let note = after.improvement_note.unwrap_or_default();
+    assert!(note.contains("is not below 0.01"), "{note}");
+    assert!(note.contains("tenant's alpha 0.01"), "{note}");
+}

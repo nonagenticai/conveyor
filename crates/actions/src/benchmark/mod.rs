@@ -310,6 +310,10 @@ pub struct CompareView {
     /// The exact two-sided McNemar p-value.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub p_value: Option<f64>,
+    /// The tenant's significance limit: a p-value below it is significant. Present when the runs
+    /// were compared; the default is 0.05.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub significance_alpha: Option<f64>,
     /// Instances graded in exactly one run (reported, never dropped).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub missing_in_one: Option<usize>,
@@ -333,10 +337,18 @@ impl CompareView {
             b_only: None,
             discordant: None,
             p_value: None,
+            significance_alpha: None,
             missing_in_one: None,
             all_cases: None,
             all_cases_reason: None,
         }
+    }
+
+    /// Carry the tenant's significance limit on a comparison, so every reader of the p-value — the
+    /// improvement job, the trend, the screen — judges it by the same bar.
+    pub(crate) fn judged_at(mut self, alpha: f64) -> Self {
+        self.significance_alpha = self.comparable.then_some(alpha);
+        self
     }
 }
 
@@ -408,6 +420,7 @@ pub(crate) async fn compare_two_tx(
             b_only: Some(result.counts.b_only),
             discordant: Some(result.counts.a_only + result.counts.b_only),
             p_value: Some(result.p_value),
+            significance_alpha: None,
             missing_in_one: Some(result.counts.missing_in_one),
             all_cases: None,
             all_cases_reason: None,

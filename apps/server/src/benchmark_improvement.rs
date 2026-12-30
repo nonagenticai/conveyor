@@ -8,14 +8,16 @@
 //! promotes (Q2: that stays a person's act).
 //!
 //! **The rule is the slice's** (S18 §10 Q3): a verdict is `keep` or `revert` only when the two runs
-//! are comparable, both controls passed, and the exact McNemar p is below 0.05; anything else is
-//! `inconclusive` with the reason recorded. An inconclusive verdict is data, not a failure.
+//! are comparable, both controls passed, and the exact McNemar p is below the tenant's significance
+//! limit (`settings.benchmark_limits.significance_alpha`, default 0.05), which the comparison
+//! carries; anything else is `inconclusive` with the reason recorded. An inconclusive verdict is data, not a failure.
 
 use chrono::{Duration as ChronoDuration, Utc};
 use conveyor_actions::invoke::{Authority, InvokeRequest, invoke};
 use conveyor_actions::registry::registry;
 use conveyor_auth::Role;
 use conveyor_domain::TenantId;
+use conveyor_domain::tenant_limits::DEFAULT_SIGNIFICANCE_ALPHA;
 use conveyor_store as store;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -33,8 +35,6 @@ const TICK: ChronoDuration = ChronoDuration::seconds(60);
 /// would otherwise be re-checked for ever (measured 2026-12-11: 281 improvement rows on one
 /// running candidate). A 50-case run legitimately takes hours, so the cap sits far above one.
 pub const MAX_TICKS: u32 = 720;
-/// The significance bar (S18 §10 Q3).
-const ALPHA: f64 = 0.05;
 
 /// The job payload: the candidate a person already started through `benchmark_runs.start` with
 /// `baseline_run_id`, and that baseline.
@@ -143,6 +143,15 @@ pub async fn run(
         )
         .await;
     }
+    // The bar is the comparison's own (S18 §10 Q3), so the verdict and the trend cannot disagree.
+    let alpha = compare
+        .get("significance_alpha")
+        .and_then(Value::as_f64)
+        .ok_or_else(|| {
+            JobFailure::permanent(
+                "benchmark_runs.compare answered a comparison without its significance limit",
+            )
+        })?;
     let graded_p = compare
         .get("p_value")
         .and_then(Value::as_f64)
@@ -196,11 +205,11 @@ pub async fn run(
             other,
         )
     };
-    let (verdict, note) = if p >= ALPHA {
+    let (verdict, mut note) = if p >= alpha {
         (
             "inconclusive",
             format!(
-                "{metric_name} p = {p:.4} is not below {ALPHA}: the candidate has not moved the \
+                "{metric_name} p = {p:.4} is not below {alpha}: the candidate has not moved the \
                  result ({other_note})"
             ),
         )
@@ -221,6 +230,9 @@ pub async fn run(
             ),
         )
     };
+    if (alpha - DEFAULT_SIGNIFICANCE_ALPHA).abs() > f64::EPSILON {
+        note.push_str(&format!("; judged at this tenant's alpha {alpha}"));
+    }
     record(pool, tenant, run_id, baseline_run_id, verdict, &note).await
 }
 

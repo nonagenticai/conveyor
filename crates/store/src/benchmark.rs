@@ -1276,6 +1276,34 @@ pub async fn set_improvement_tx(
     Ok(result.rows_affected() == 1)
 }
 
+/// The newest judged `(candidate, baseline)` pairs in which both runs finished and graded a case.
+///
+/// The evidence a looser significance limit needs (RQ-10): the caller still has to check that a
+/// pair is comparable, because a verdict is also recorded for a pair that was not.
+pub async fn judged_pairs_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    limit: i64,
+) -> Result<Vec<(Uuid, Uuid)>, BenchmarkStoreError> {
+    Ok(sqlx::query_as(
+        "SELECT candidate.id, baseline.id
+           FROM benchmark_run candidate
+           JOIN benchmark_run baseline
+             ON baseline.tenant_id = candidate.tenant_id
+            AND baseline.id = candidate.improvement_of_run_id
+          WHERE candidate.tenant_id = $1
+            AND candidate.improvement_verdict IS NOT NULL
+            AND candidate.status = 'succeeded' AND candidate.n_graded > 0
+            AND baseline.status = 'succeeded' AND baseline.n_graded > 0
+          ORDER BY candidate.created_at DESC, candidate.id DESC
+          LIMIT $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(limit)
+    .fetch_all(&mut *conn)
+    .await?)
+}
+
 /// A case whose sandbox Job is running, or whose session Job is being produced in (#1735 P4).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RunningCase {

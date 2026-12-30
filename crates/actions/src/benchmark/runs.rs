@@ -19,6 +19,7 @@ use crate::benchmark::{
 };
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
+use crate::tenant_limits::benchmark_limits_tx;
 use crate::views::Page;
 
 /// The arms a run may name. `conveyor` exists in the schema and is refused until S18.
@@ -580,7 +581,10 @@ async fn benchmark_runs_compare(
     let b = store::benchmark::get_run_tx(&mut *tx, ctx.tenant, input.b_run_id)
         .await
         .map_err(|error| benchmark_error(error, ACTION))?;
-    let view = compare_two_tx(&mut *tx, ctx.tenant, &a, &b, ACTION).await?;
+    let (limits, _) = benchmark_limits_tx(&mut *tx, ctx.tenant, ACTION).await?;
+    let view = compare_two_tx(&mut *tx, ctx.tenant, &a, &b, ACTION)
+        .await?
+        .judged_at(limits.significance_alpha);
     Ok(HandlerOutput::ok(view))
 }
 

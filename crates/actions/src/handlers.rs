@@ -448,6 +448,25 @@ async fn tenants_update_settings(
         }]));
     }
     crate::tenant_limits::validate_settings(&input.settings)?;
+    let current = store::actions::tenant_get(&mut *tx, ctx.tenant)
+        .await
+        .map_err(|error| store_error(error, "tenants.update_settings"))?
+        .ok_or_else(|| ActionError::resource_not_found("tenant"))?;
+    // Checked first, so the evidence rule below compares with the row this write replaces.
+    if current.version != version {
+        return Err(ActionError::precondition(format!(
+            "the tenant moved to version {}",
+            current.version
+        )));
+    }
+    crate::tenant_limits::require_alpha_evidence_tx(
+        &mut *tx,
+        ctx.tenant,
+        &current.settings,
+        &input.settings,
+        "tenants.update_settings",
+    )
+    .await?;
     match store::actions::tenant_update_settings(
         &mut *tx,
         ctx.tenant,

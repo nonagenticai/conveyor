@@ -7,11 +7,14 @@
 //! that cannot be read refuses `409 *_not_ready` instead of falling back to a default.
 
 use conveyor_domain::TenantId;
-use conveyor_domain::tenant_limits::{BenchmarkLimits, ClimbLimits, LimitError, setting_errors};
+use conveyor_domain::tenant_limits::{
+    BENCHMARK_SECTION, BenchmarkLimits, ClimbLimits, LimitError, setting_errors,
+};
 use conveyor_store as store;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 
+use crate::benchmark::{benchmark_error, compare_two_tx};
 use crate::invoke::ActionError;
 use crate::spec::FieldError;
 
@@ -47,6 +50,62 @@ pub(crate) fn validate_settings(settings: &Value) -> Result<(), ActionError> {
     } else {
         Err(ActionError::invalid_input(errors))
     }
+}
+
+/// How many judged pairs are read when looking for a measured comparison.
+const EVIDENCE_PAIRS: i64 = 20;
+
+/// Refuse a looser significance limit without measured evidence.
+///
+/// The product's rule is `metrics.threshold_update`'s (AS-20 svc-20.2): a threshold is not
+/// loosened on the caller's word, the evidence is computed from the ledger, and the refusal
+/// happens before any write. Here the ledger is the tenant's own benchmark: at least one judged
+/// comparison of two finished runs. Dropping a stricter setting is a loosening too, because the
+/// limit in force rises; a stricter limit needs no evidence.
+pub(crate) async fn require_alpha_evidence_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    current: &Value,
+    proposed: &Value,
+    action: &str,
+) -> Result<(), ActionError> {
+    // A stored section that cannot be read is in force nowhere, so it is repaired against the
+    // platform's default.
+    let from = BenchmarkLimits::from_settings(current)
+        .unwrap_or_default()
+        .significance_alpha;
+    let to = BenchmarkLimits::from_settings(proposed)
+        .map_err(|error| ActionError::invalid_input(vec![field_error(&error)]))?
+        .significance_alpha;
+    if to <= from {
+        return Ok(());
+    }
+    let pairs = store::benchmark::judged_pairs_tx(&mut *conn, tenant, EVIDENCE_PAIRS)
+        .await
+        .map_err(|error| benchmark_error(error, action))?;
+    for (candidate, baseline) in pairs {
+        let candidate = store::benchmark::get_run_tx(&mut *conn, tenant, candidate)
+            .await
+            .map_err(|error| benchmark_error(error, action))?;
+        let baseline = store::benchmark::get_run_tx(&mut *conn, tenant, baseline)
+            .await
+            .map_err(|error| benchmark_error(error, action))?;
+        if compare_two_tx(&mut *conn, tenant, &candidate, &baseline, action)
+            .await?
+            .comparable
+        {
+            return Ok(());
+        }
+    }
+    Err(ActionError::new(
+        409,
+        "threshold_unmeasured",
+        format!(
+            "{action}: raising settings.{BENCHMARK_SECTION}.significance_alpha from {from} to {to} \
+             is refused without a measured benchmark comparison (a judged candidate against a \
+             comparable baseline); the stored setting is unchanged"
+        ),
+    ))
 }
 
 async fn settings_tx(
