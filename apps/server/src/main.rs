@@ -380,6 +380,13 @@ enum AdminCommand {
         #[arg(long, conflicts_with = "expect")]
         write: Option<PathBuf>,
     },
+    /// Report, for every enabled tool binding of a tenant, the KIND of secret it names and whether
+    /// a call would send it (read-only; calls nothing; never prints a secret).
+    BindingCredentials {
+        /// The tenant slug.
+        #[arg(long)]
+        tenant: String,
+    },
     /// Seed the canonical `media_discovery` BYO row and `media_discovery.token` from each
     /// tenant's existing sealed `licence.token` (idempotent; never prints a token).
     MediaDiscoveryBackfill {
@@ -1529,6 +1536,15 @@ async fn admin(command: AdminCommand) -> Result<(), RunError> {
                 }
             }
             return Ok(());
+        }
+        AdminCommand::BindingCredentials { tenant } => {
+            let tenant_id = store::tenants::id_by_slug(&pool, &tenant)
+                .await?
+                .ok_or_else(|| RunError::Refused(format!("no tenant {tenant:?}")))?;
+            let report = conveyor_actions::toolkits::credential_kinds::report(&pool, tenant_id)
+                .await
+                .map_err(RunError::Refused)?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
         }
         AdminCommand::MediaDiscoveryBackfill { dry_run } => {
             let report = admin::media_discovery_backfill::run(&pool, dry_run)

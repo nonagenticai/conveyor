@@ -595,3 +595,96 @@ async fn a_stored_alias_on_an_internal_toolkit_is_refused_at_the_call_and_can_be
 
     running.shutdown().await;
 }
+
+/// RQ-07 — the rollout check: for every enabled binding, the kind of secret it names and what a
+/// call does with it, never a value. The verdicts are the engine's own rule: the tests above prove
+/// the same refusals at the call.
+// @verify=T13.RQ07.15
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_rollout_check_reports_kinds_and_never_a_value() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    publish(&running).await;
+    for (alias, value) in [
+        ("svc.raw", "sealed-value"),
+        (
+            "svc.app",
+            r#"{"app_id":1,"installation_id":2,"note":"sealed-value"}"#,
+        ),
+        (
+            "svc.minted",
+            r#"{"token":"sealed-value","source":"licences"}"#,
+        ),
+    ] {
+        seal(&pg, seeded.tenant, alias, value).await;
+    }
+    let run_id = seed_run(&pg, seeded.tenant).await;
+    for (toolkit, alias) in [
+        ("coding", Some("svc.raw")),
+        ("discovery", Some("svc.app")),
+        ("github", Some("svc.minted")),
+        ("webscraper", Some("svc.unsealed")),
+        ("retrieval", Some("strata_rag.token")),
+        ("erp", None),
+    ] {
+        let (status, body) = grant(&running, run_id, toolkit, alias).await;
+        assert_eq!(status, 200, "bind {toolkit}: {body}");
+    }
+    // Two rows from before the grant refused them; the disabled one is not reported.
+    for (toolkit, enabled) in [("media_production", true), ("ops", false)] {
+        sqlx::query(
+            "INSERT INTO tool_binding (tenant_id, run_id, toolkit_id, effect_ceiling, enabled,
+                                       credential_alias)
+             SELECT $1, $2, id, 'read', $4, 'svc.raw' FROM toolkit
+              WHERE tenant_id = $1 AND key = $3",
+        )
+        .bind(seeded.tenant.as_uuid())
+        .bind(run_id)
+        .bind(toolkit)
+        .bind(enabled)
+        .execute(&pg.super_pool)
+        .await
+        .expect("insert the older row");
+    }
+
+    let report = conveyor_actions::toolkits::credential_kinds::report(&pg.runtime, seeded.tenant)
+        .await
+        .expect("the report");
+    let document = serde_json::to_value(&report).expect("the report serialises");
+    assert!(
+        !document.to_string().contains("sealed-value"),
+        "no value leaves: {document}"
+    );
+    let mut rows: Vec<(&str, &Value, &str)> = document
+        .as_array()
+        .expect("a list of bindings")
+        .iter()
+        .map(|row| {
+            (
+                row["toolkit_key"].as_str().unwrap_or_default(),
+                &row["kind"],
+                row["call"].as_str().unwrap_or_default(),
+            )
+        })
+        .collect();
+    rows.sort_by_key(|row| row.0);
+    assert_eq!(
+        rows,
+        [
+            ("coding", &json!("raw_bearer"), "sent"),
+            ("discovery", &json!("app_json"), "refused"),
+            ("erp", &Value::Null, "no_alias"),
+            (
+                "github",
+                &json!("minted_envelope"),
+                "standard_destination_only"
+            ),
+            ("media_production", &json!("raw_bearer"), "refused"),
+            ("retrieval", &json!("missing"), "standard_destination_only"),
+            ("webscraper", &json!("missing"), "refused"),
+        ]
+    );
+
+    running.shutdown().await;
+}

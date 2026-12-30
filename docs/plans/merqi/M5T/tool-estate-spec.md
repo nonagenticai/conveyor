@@ -136,6 +136,11 @@ would name one secret while the work used another, so `tool_bindings.create` and
 call through a row that already carries one is refused `409 tool_not_ready`. Clearing the alias
 repairs the row.
 
+Before a rollout, `conveyor admin binding-credentials --tenant <slug>` lists every enabled binding
+with the KIND of secret its alias names (`raw_bearer`, `minted_envelope`, `token_envelope`, `app_json`,
+`no_bearer`, `missing`, `unreadable`) and what a call does with it. It reads in a read-only
+transaction, calls nothing and never prints a secret.
+
 A licence-gated destination's refusal maps to `403 action-licence-refused` naming the required
 app key: `speech` for `tts`, `transcription` for `asr`, and `conveyor` for `image_gen`.
 
