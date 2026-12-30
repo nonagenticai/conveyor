@@ -2,6 +2,15 @@
   "schema": "v4-release-receipt/v1",
   "deployed_revision": "fa3f6da2fb350f00c7049eccaa9f2069f14ff692",
   "image_digest": "sha256:26d09414cf78f85797ceaa4562910e05fa220cdb8beb220e120cb0bf7c80700c",
+  "hosted_run": {
+    "repository": "nonagenticai/conveyor",
+    "workflow": ".github/workflows/ci-public.yml",
+    "event": "push",
+    "run_id": "49454829404",
+    "head_sha": "fa3f6da2fb350f00c7049eccaa9f2069f14ff692",
+    "status": "completed",
+    "conclusion": "success"
+  },
   "build_time": "2026-12-15T03:40:55Z",
   "measured_at": "2026-12-15T04:27:42Z",
   "probes": [

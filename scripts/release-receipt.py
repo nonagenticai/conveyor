@@ -3,7 +3,8 @@
 
 A V4 receipt asserts one thing: at the revision the release path deployed, eight named probes
 passed and a rollback measured ≤15 minutes. The ledger's job is to refuse a receipt whose
-revision is not the deployed one, or whose probe set is short (a missing probe is named), or whose
+revision is not the deployed one, whose revision no hosted CI run passed (CON-08: the image is
+built from a commit CI proved), whose probe set is short (a missing probe is named), or whose
 rollback exceeded the bound. A receipt that merely *exists* is not evidence; a receipt that
 *validates against the deployed revision* is.
 
@@ -13,6 +14,7 @@ Schema `v4-release-receipt/v1`:
       "schema": "v4-release-receipt/v1",
       "deployed_revision": "<40-hex>",
       "image_digest": "sha256:...",
+      "hosted_run": { … },            # the passing run of that commit, scripts/ci/hosted_run.py
       "measured_at": "2026-12-10T…Z",
       "probes": [ {"id": "<one of PROBE_IDS>", "status": "PASS|NEEDS-LIVE|FAIL",
                    "observed": "...", "source": "..."} , … ],
@@ -30,6 +32,7 @@ is an absent probe, named in the refusal.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import pathlib
 import re
@@ -56,6 +59,18 @@ PROBE_IDS = (
 ROLLBACK_MAX_SECONDS = 15 * 60
 
 
+def _load_hosted_run():
+    path = pathlib.Path(__file__).resolve().parent / "ci" / "hosted_run.py"
+    spec = importlib.util.spec_from_file_location("hosted_run", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.dont_write_bytecode = True
+    spec.loader.exec_module(module)
+    return module
+
+
+hosted_run = _load_hosted_run()
+
+
 def normalize_sha(value: str) -> str:
     return (value or "").strip().lower()
 
@@ -79,6 +94,9 @@ def validate(receipt: dict, deployed: str | None = None) -> list[str]:
             failures.append(
                 f"revision mismatch: receipt {revision or '<absent>'} != deployed {want or '<absent>'}"
             )
+
+    # @verify=S14-CON08.1 — the image revision is a commit a hosted CI run passed.
+    failures.extend(hosted_run.hosted_run_problems(receipt.get("hosted_run"), commit=revision))
 
     rows = receipt.get("probes") or []
     by_id = {row.get("id"): row for row in rows if isinstance(row, dict)}
@@ -109,6 +127,15 @@ def complete_receipt(revision: str) -> dict:
     return {
         "schema": SCHEMA,
         "deployed_revision": revision,
+        "hosted_run": {
+            "repository": hosted_run.REPOSITORY,
+            "workflow": hosted_run.SUITE_WORKFLOW,
+            "event": "push",
+            "run_id": "4242424242",
+            "head_sha": revision,
+            "status": "completed",
+            "conclusion": "success",
+        },
         "probes": [
             {"id": pid, "status": "PASS", "observed": "fixture", "source": "self-test"}
             for pid in PROBE_IDS
