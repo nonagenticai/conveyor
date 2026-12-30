@@ -6,18 +6,15 @@
 # which CONTENT.4–9, 11 and 13 were file-existence (paperwork) checks; neither declared
 # evidence_class behavioural, <KEY>-scope-coverage, [[scenario]] rows or a [[scope]] map.
 # This fixture proves the backfilled manifests: each declares evidence_class behavioural, its
-# scope-coverage check, its behavioural @verify scenarios bound to the offline proof harness, and
-# the [[scope]] map of the project's requirements, declared outputs and deliverable; each
-# scenario command runs at HEAD and prints its ok line; verify-project.py:check_scope_coverage
-# passes for each project on a fixture snapshot whose approved frozen scope baseline carries its
-# requirements and deliverable, and fails naming the uncovered item or scenario when a scope row
-# or a run is removed. BLOG-PROGRAMME is the exception: its deliverable is a published
-# commissioned article, its scenarios pass without one, so the manifest must leave the deliverable
-# unmapped, name the gap, and scope coverage must fail on that deliverable alone.
+# scope-coverage check and its behavioural @verify scenarios bound to the offline proof harness;
+# each scenario command runs at HEAD and prints its ok line. A scope item is mapped only to the
+# scenarios that test its own subject (SUBJECT_ROWS). Every other requirement, deliverable and
+# declared output of the plan is a named open gap, so verify-project.py:check_scope_coverage must
+# fail for both projects on exactly those gaps; it passes only on a fixture copy that maps them.
 #
-# @verify=BCMC.1 — each BLOG-PROGRAMME/CONTENT manifest declares evidence_class behavioural, <KEY>-scope-coverage, its behavioural scenarios bound to the proof harness, the scope map of the plan's requirements, declared outputs and deliverable (BLOG-PROGRAMME leaves its deliverable unmapped and names the gap), records that no prior id was dropped, and CONTENT binds CONTENT.4–13 to the committed offline harnesses (CONTENT.10 to content_wp4.sh contentwp4.10)
+# @verify=BCMC.1 — each BLOG-PROGRAMME/CONTENT manifest declares evidence_class behavioural, <KEY>-scope-coverage and its behavioural scenarios bound to the proof harness, maps a scope item only to the scenarios that test its subject, names every other requirement, deliverable and declared output of the plan as an open gap and refuses a row for one, records that no prior id was dropped, and CONTENT binds CONTENT.4–13 to the committed offline harnesses (CONTENT.10 to content_wp4.sh contentwp4.10) and CONTENT.1–11 and .13 to the CI evidence pin with the exact check id, test filters and merge SHA of the proof harness
 # @verify=BCMC.2 — every BLOG-PROGRAMME/CONTENT manifest scenario command runs at HEAD, exits 0 and prints ok: <scenario-id>; the proof harness refuses an unknown filter and a named Rust test that is ignored or missing
-# @verify=BCMC.3 — verify-project.py:check_scope_coverage passes for CONTENT on a fixture snapshot whose approved frozen scope baseline carries its requirements and deliverable, fails for BLOG-PROGRAMME on its unmapped deliverable alone, and fails for each naming the uncovered requirement or scenario when a scope row or a run is removed
+# @verify=BCMC.3 — verify-project.py:check_scope_coverage fails for BLOG-PROGRAMME and CONTENT on exactly their unmapped requirements and deliverable on a fixture snapshot whose approved frozen scope baseline carries them, passes on a fixture copy that maps those items, and then fails naming the uncovered requirement or scenario when a scope row or a run is removed
 #
 # Offline: temp snapshots and receipts only; no network, no database, no compile.
 # Usage: bash scripts/ci/tests/blog_content_manifest_coverage.sh [BCMC.1|BCMC.2|BCMC.3]
@@ -37,6 +34,8 @@ import hashlib
 import importlib.util
 import json
 import pathlib
+import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -57,9 +56,18 @@ EXPECTED = {
     ],
     "CONTENT": [f"CONTENT.{n}" for n in range(1, 14)],
 }
-# The project's deliverable is a published article and no scenario fails without one: the
-# deliverable must stay an open gap until such a scenario exists.
-OPEN_DELIVERABLES = {"BLOG-PROGRAMME"}
+# The scope rows allowed today: an item is listed only when a scenario tests its own subject.
+# Everything else in the plan is an open gap that the manifest must name. To map another item,
+# first add the scenario that fails when the item is not delivered, then list the item here.
+SUBJECT_ROWS = {
+    "BLOG-PROGRAMME": {},
+    "CONTENT": {
+        # video/render deferred, and its live baseline node
+        ("requirement", "CON-01"): ["CONTENT.10"],
+        ("output", "01a2c1aa-c6a5-7058-acdd-09ce46c0fc08"): ["CONTENT.10"],
+    },
+}
+CONTENT_PIN_MERGE_SHA = "ccadabac0b9fcf760b311d175358786bdd0d6c0a"
 RUST_ROW_ID = "CONTENT.1"
 RUST_ROW_FILE = "crates/actions/tests/content_spec.rs"
 RUST_ROW_FN = "spec_v2_and_legacy_v1"
@@ -74,6 +82,51 @@ CONTENT_HARNESS_CHECKS = {
     "CONTENT.11": "content_wp2.sh",
     "CONTENT.12": "check-content-plan.py",
     "CONTENT.13": "content_wp5.sh",
+}
+# The tests each CONTENT row must find in the CI evidence pin, as <file stem>::<fn>.
+CONTENT_PIN_TESTS = {
+    "CONTENT.1": ["content_spec::spec_v2_and_legacy_v1"],
+    "CONTENT.2": ["content_evidence::ledger_trace_and_supersedes"],
+    "CONTENT.3": [
+        "content_benchmarks::benchmark_record_paired_and_comparability",
+        "content_benchmarks::leaderboard_snapshot_official_rank_false",
+    ],
+    "CONTENT.4": [
+        "media_content_render::mermaid_and_html_render_extensions",
+        "content_figures::chart_from_ledger_records_plan",
+        "content_figures::provenance_freshness_svg_safety",
+    ],
+    "CONTENT.5": [
+        "content_checks::copy_evidence_seo_link",
+        "content_checks::clean_content_passes_with_checklist_version",
+    ],
+    "CONTENT.6": [
+        "content_qa::qa_page_runner_viewport_matrix",
+        "content_qa::qa_report_and_gate",
+        "content_qa::qa_plan_sha_gate",
+    ],
+    "CONTENT.7": [
+        "content_build_verify::sandbox_profile_only",
+        "content_build_verify::report_and_changed_outputs",
+        "content_delivery::commit_adopts_plan_bounded_retry",
+        "content_delivery::build_verify_one_pr_no_merge",
+        "content_delivery::status_approval_merge_cleanup",
+    ],
+    "CONTENT.8": [
+        "content_website_adapter::manifest_body_assets_handoff",
+        "content_website_adapter::w1_publish_seam_stays_unchanged",
+        "content_website_adapter::contract_fixture_pinned_commit",
+    ],
+    "CONTENT.9": [
+        "content_newsletter::issue_preview_and_qa",
+        "content_newsletter::approval_gated_send_no_transport",
+    ],
+    "CONTENT.10": ["content_video_inputs::pack_handoff_without_render"],
+    "CONTENT.11": ["content_multimedia_assets::shared_asset_plan_and_checks"],
+    "CONTENT.13": [
+        "content_e2e::deterministic_vertical_slice",
+        "content_e2e::orchestration_slice_proof",
+    ],
 }
 
 
@@ -125,6 +178,77 @@ def load_verify_project():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def plan_scope_items(plan: dict, key: str) -> list[tuple[str, str]]:
+    """The plan's requirements, deliverable and declared outputs of one project."""
+    proj = plan_project(plan, key)
+    return (
+        [("requirement", str(req)) for req in proj["requirements"]]
+        + [("output", str(plan_deliverable(plan, key)["id"]))]
+        + [("output", str(output)) for output in proj["declared_outputs"]]
+    )
+
+
+def named_gaps(raw: str) -> set[str]:
+    """The id that starts each list line of the manifest's `# OPEN GAP:` comment paragraphs."""
+    names: set[str] = set()
+    inside = False
+    for line in raw.splitlines():
+        if not line.startswith("# ") or line.startswith("# ──"):
+            inside = False
+            continue
+        if line.startswith("# OPEN GAP:"):
+            inside = True
+        listed = re.match(r"#   (\S+)", line)
+        if inside and listed:
+            names.add(listed.group(1))
+    return names
+
+
+def content_pin_problem(identifier: str, command: str) -> str:
+    """Why a CONTENT row's CI-evidence-pin call is not the expected one; empty when it is."""
+    calls = [
+        line for line in command.splitlines()
+        if "--ci-evidence-pin" in line and not line.lstrip().startswith("#")
+    ]
+    if len(calls) != 1:
+        return f"makes {len(calls)} CI-evidence-pin calls, expected 1"
+    head, separator, handler = calls[0].partition("||")
+    if separator and handler.strip() != "{":
+        return f"handles a pin failure with {handler.strip()!r}"
+    if separator and "\n    exit 1\n" not in command:
+        return "does not exit 1 when the pin call fails"
+    argv = shlex.split(head)
+    if argv[:3] != ["python3", "-I", "scripts/verify-project.py"] or len(argv) % 2 != 1:
+        return f"pin call is {head.strip()!r}"
+    options: dict[str, list[str]] = {}
+    for flag, value in zip(argv[3::2], argv[4::2]):
+        options.setdefault(flag, []).append(value)
+    expected = {
+        "--ci-evidence-pin": ["CONTENT"],
+        "--check-id": [identifier],
+        "--filter": sorted(
+            "crates/actions/tests/{}.rs::{}".format(*test.split("::"))
+            for test in CONTENT_PIN_TESTS[identifier]
+        ),
+        "--merge-sha": [CONTENT_PIN_MERGE_SHA],
+    }
+    options["--filter"] = sorted(options.get("--filter") or [])
+    for flag in sorted(set(expected) | set(options)):
+        if options.get(flag) != expected.get(flag):
+            return f"pin call has {flag} {options.get(flag)}, expected {expected.get(flag)}"
+    return ""
+
+
+def proof_pins() -> tuple[str, dict[str, list[str]]]:
+    """The proof harness's pin merge SHA and the tests each of its `pin` rows names."""
+    raw = (ROOT / PROOF).read_text(encoding="utf-8")
+    sha = re.search(r'^CONTENT_PIN_MERGE_SHA="([^"]*)"$', raw, re.M)
+    rows = {}
+    for identifier, spec in re.findall(r'^  "([^"|]+)\|pin\|([^"|]*)\|', raw, re.M):
+        rows[identifier] = spec.split(";", 1)[1].split(",")
+    return (sha.group(1) if sha else ""), rows
 
 
 # ── BCMC.1 — each manifest declares only executable scenarios and maps its scope ──────────
@@ -179,24 +303,22 @@ def scenario_bcmc1() -> None:
             if unknown:
                 fail(f"BCMC.1 {key} scope row {(kind, ref)} names undeclared scenario(s) {unknown}")
             mapping[(kind, ref)] = scenarios
-        proj = plan_project(plan, key)
-        for req in proj["requirements"]:
-            if ("requirement", req) not in mapping:
-                fail(f"BCMC.1 {key} no [[scope]] row maps requirement {req}")
-        deliverable = plan_deliverable(plan, key)["id"]
-        if key in OPEN_DELIVERABLES:
-            if ("output", deliverable) in mapping:
+        allowed = SUBJECT_ROWS[key]
+        for item, scenarios in sorted(mapping.items()):
+            if item not in allowed:
+                fail(f"BCMC.1 {key} maps {item[0]} {item[1]}, but no scenario tests its subject")
+            if scenarios != allowed[item]:
                 fail(
-                    f"BCMC.1 {key} maps the deliverable {deliverable} to scenarios that pass "
-                    "when no article is published"
+                    f"BCMC.1 {key} maps {item[0]} {item[1]} to {scenarios}; only "
+                    f"{allowed[item]} test its subject"
                 )
-            if "OPEN GAP: the deliverable is not mapped" not in raw or deliverable not in raw:
-                fail(f"BCMC.1 {key} does not name its unmapped deliverable {deliverable} as an open gap")
-        elif ("output", deliverable) not in mapping:
-            fail(f"BCMC.1 {key} no [[scope]] row maps the deliverable output {deliverable}")
-        for output in proj["declared_outputs"]:
-            if ("output", output) not in mapping:
-                fail(f"BCMC.1 {key} no [[scope]] row maps the declared output {output}")
+        for item in allowed:
+            if item not in mapping:
+                fail(f"BCMC.1 {key} no [[scope]] row maps {item[0]} {item[1]}")
+        gaps = named_gaps(raw)
+        for item in plan_scope_items(plan, key):
+            if item not in allowed and item[1] not in gaps:
+                fail(f"BCMC.1 {key} does not name its unmapped {item[0]} {item[1]} as an open gap")
 
         if key == "BLOG-PROGRAMME":
             if "BLOG-PROGRAMME-capability-gate" not in checks:
@@ -213,19 +335,28 @@ def scenario_bcmc1() -> None:
                     )
                 if "pathlib" in command or "acceptance target present" in command:
                     fail(f"BCMC.1 CONTENT {identifier} is still a file-existence paperwork check")
-            for identifier in EXPECTED["CONTENT"]:
-                if identifier == "CONTENT.12":
-                    continue
-                row = checks.get(identifier) or {}
-                if "--ci-evidence-pin CONTENT" not in str(row.get("command") or ""):
-                    fail(f"BCMC.1 CONTENT {identifier} lost its CI-evidence-pin check path")
+            harness_sha, harness_pins = proof_pins()
+            if harness_sha != CONTENT_PIN_MERGE_SHA:
+                fail(f"BCMC.1 the proof harness pins merge SHA {harness_sha!r}, expected {CONTENT_PIN_MERGE_SHA}")
+            if sorted(harness_pins) != sorted(CONTENT_PIN_TESTS):
+                fail(f"BCMC.1 the proof harness has pin rows {sorted(harness_pins)}")
+            for identifier, tests in CONTENT_PIN_TESTS.items():
+                problem = content_pin_problem(
+                    identifier, str((checks.get(identifier) or {}).get("command") or "")
+                )
+                if problem:
+                    fail(f"BCMC.1 CONTENT {identifier} {problem}")
+                wanted = sorted("crates/actions/tests/{}.rs::{}".format(*t.split("::")) for t in tests)
+                if sorted(harness_pins[identifier]) != wanted:
+                    fail(f"BCMC.1 the proof harness pins {harness_pins[identifier]} for {identifier}, expected {wanted}")
     ok(
         "BCMC.1",
         "the BLOG-PROGRAMME and CONTENT manifests declare evidence_class behavioural, "
-        "<KEY>-scope-coverage, their behavioural scenarios bound to the proof harness, the scope "
-        "map of the plan's requirements, declared outputs and deliverable (BLOG-PROGRAMME's "
-        "deliverable is a named open gap), record that no prior id was dropped, and CONTENT binds "
-        "CONTENT.4–13 to the offline harnesses and every Rust-backed row to its CI evidence pin",
+        "<KEY>-scope-coverage and their behavioural scenarios bound to the proof harness, map "
+        "only the scope items whose subject a scenario tests, name every other requirement, "
+        "deliverable and declared output as an open gap, record that no prior id was dropped, "
+        "and CONTENT binds CONTENT.4–13 to the offline harnesses and every Rust-backed row to "
+        "its CI evidence pin with the exact check id, test filters and merge SHA",
     )
 
 
@@ -286,7 +417,7 @@ def scenario_bcmc2() -> None:
     )
 
 
-# ── BCMC.3 — scope coverage passes for each project on a fixture and fails on a gap ───────
+# ── BCMC.3 — scope coverage fails on exactly the open gaps and passes once they are mapped ──
 
 
 def required_scripts(module, key: str, manifest: dict) -> list[str]:
@@ -417,28 +548,40 @@ def scenario_bcmc3() -> None:
             manifest = load_manifest(key)
             receipt = scenario_runs_receipt(key, manifest, base, module)
             passed, detail = run_scope_coverage(module, base, key, manifest, receipt)
-            if key in OPEN_DELIVERABLES:
-                title = plan_deliverable(plan, key)["title"]
-                gap = (
-                    f"baseline output {key}-deliverable: {title} maps to no @verify scenario "
-                    "(no matching [[scope]] row with scenarios)"
-                )
-                if passed or detail != gap:
-                    fail(f"BCMC.3 {key} coverage must fail on its open deliverable alone: {detail}")
-            else:
-                if not passed:
-                    fail(f"BCMC.3 check_scope_coverage failed for {key} on the fixture: {detail}")
-                expected_items = len(plan_project(plan, key)["requirements"]) + 1
-                if f"{expected_items} baseline item(s)" not in detail:
-                    fail(f"BCMC.3 {key} coverage detail is not {expected_items} items: {detail}")
-                if f"{len(EXPECTED[key])} @verify scenario(s)" not in detail:
-                    fail(f"BCMC.3 {key} coverage detail is not {len(EXPECTED[key])} scenarios: {detail}")
-
             proj = plan_project(plan, key)
+            deliverable = plan_deliverable(plan, key)
+            baseline = [
+                (("requirement", req), f"requirement {req}: {req}") for req in proj["requirements"]
+            ]
+            baseline.append(
+                (("output", deliverable["id"]), f"output {key}-deliverable: {deliverable['title']}")
+            )
+            gaps = [(item, label) for item, label in baseline if item not in SUBJECT_ROWS[key]]
+            expected = "; ".join(
+                f"baseline {label} maps to no @verify scenario (no matching [[scope]] row with scenarios)"
+                for _item, label in gaps
+            )
+            if passed or detail != expected:
+                fail(f"BCMC.3 {key} coverage must fail on exactly its open gaps: {detail}")
+
+            # The fixture copy maps the open gaps, so a pass here shows that nothing else fails.
+            mapped = dict(manifest)
+            mapped["scope"] = list(manifest.get("scope") or []) + [
+                {"kind": kind, "id": ref, "scenarios": [EXPECTED[key][0]]}
+                for (kind, ref), _label in gaps
+            ]
+            passed, detail = run_scope_coverage(module, base, key, mapped, receipt)
+            if not passed:
+                fail(f"BCMC.3 {key} coverage failed on the fully mapped fixture copy: {detail}")
+            if f"{len(baseline)} baseline item(s)" not in detail:
+                fail(f"BCMC.3 {key} coverage detail is not {len(baseline)} items: {detail}")
+            if f"{len(EXPECTED[key])} @verify scenario(s)" not in detail:
+                fail(f"BCMC.3 {key} coverage detail is not {len(EXPECTED[key])} scenarios: {detail}")
+
             first_req = proj["requirements"][0]
-            dropped = dict(manifest)
+            dropped = dict(mapped)
             dropped["scope"] = [
-                row for row in manifest["scope"]
+                row for row in mapped["scope"]
                 if not (row.get("kind") == "requirement" and row.get("id") == first_req)
             ]
             failed, why = run_scope_coverage(module, base, key, dropped, receipt)
@@ -447,15 +590,14 @@ def scenario_bcmc3() -> None:
 
             last_scenario = EXPECTED[key][-1]
             partial = scenario_runs_receipt(key, manifest, base, module, drop=last_scenario)
-            failed, why = run_scope_coverage(module, base, key, manifest, partial)
+            failed, why = run_scope_coverage(module, base, key, mapped, partial)
             if failed or last_scenario not in why:
                 fail(f"BCMC.3 dropping the {last_scenario} run was not refused naming it: {why}")
     ok(
         "BCMC.3",
-        "check_scope_coverage passes for CONTENT and fails for BLOG-PROGRAMME on its open "
-        "deliverable alone on the fixture (the other baseline items mapped to scenarios with passing keyed "
-        "runs at the snapshot SHA), and fails naming the requirement or scenario when a scope "
-        "row or a run is removed",
+        "check_scope_coverage fails for BLOG-PROGRAMME and CONTENT on exactly their unmapped "
+        "requirements and deliverable, passes on a fixture copy that maps them, and then fails "
+        "naming the requirement or scenario when a scope row or a run is removed",
     )
 
 

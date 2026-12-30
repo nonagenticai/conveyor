@@ -427,133 +427,58 @@ surface = "code"
 description = "a deterministic vertical slice proves the pipeline end to end"
 command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.13"
 
-# ── the scope map: the project's requirements, declared outputs and deliverable ──
+# ── the scope map: only items whose own subject a scenario tests ──
+#
+# scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.1 refuses a row for a named gap.
+#
+# OPEN GAP: this requirement is not mapped:
+#   RQ-08 every model call ledgered and budgeted: no blog or content test reads a ledger row or a
+#     budget refusal for a model call. content_evidence.rs tests the claims ledger and
+#     content_newsletter.rs counts one usage row per email sent, not per model call
+# OPEN GAP: the deliverable is not mapped. The project's gate is a tenant brief that becomes a
+# reviewed content package delivered to its channel, and all 13 scenarios pass in tests when no
+# package is delivered. It needs a scenario that fails until one is:
+#   724327ce-b3e2-56ed-83fc-be2c8f937d8f deliverable, plan node
+#   01a2c1aa-b191-71b6-b68b-54a6a8a0d6f1 deliverable, live node
+# OPEN GAP: these live nodes (scope baseline 01a2c1c9-3930-746d-9149-c6aa50ff0577) have no
+# scenario on their own subject, so CONTENT-scope-coverage stays red:
+#   01a2c1aa-f792-7039-b0e0-2c2b77882533 every model call ledgered and budgeted (RQ-08)
+#   01a2c1aa-dc87-74e7-8b2e-4390a6279365 architecture contract and scope baseline
+#   the 11 phase nodes (preliminary, a to h, architecture and contract, delivery and closure)
+# OPEN GAP: the declared output documents are not mapped. No scenario reads their content:
+#   CONTENT:project-brief
+#   CONTENT:evidence
+#   CONTENT:inception-analysis
+#   CONTENT:architecture-analysis
+#   CONTENT:architecture-design
+#   CONTENT:architecture-artifact
+#   CONTENT:statement-of-architecture-work
+#   CONTENT:delivery-contract
+#   CONTENT:compliance-review
+#   CONTENT:project-wbs
+#   CONTENT:project-baseline
+#   CONTENT:project-registers
+#   CONTENT:change-control
+#   CONTENT:user-stories
+#   CONTENT:acceptance-criteria
+#   CONTENT:definition-of-ready
+#   CONTENT:definition-of-done
+#   CONTENT:closure-review
 
+# video/render deferred: CONTENT.10 asserts that the handoff renders nothing
 [[scope]]
 kind = "requirement"
 id = "CON-01"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+scenarios = ["CONTENT.10"]
 
-[[scope]]
-kind = "requirement"
-id = "RQ-08"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
+# the live node of the same constraint
 [[scope]]
 kind = "output"
-id = "724327ce-b3e2-56ed-83fc-be2c8f937d8f"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:project-brief"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:inception-analysis"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:architecture-design"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:architecture-analysis"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:architecture-artifact"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:statement-of-architecture-work"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:delivery-contract"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:compliance-review"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:project-wbs"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:project-baseline"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:project-registers"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:change-control"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:user-stories"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:acceptance-criteria"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:definition-of-ready"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:definition-of-done"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:evidence"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:closure-review"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+id = "01a2c1aa-c6a5-7058-acdd-09ce46c0fc08"
+scenarios = ["CONTENT.10"]
 
 [[check]]
 id = "CONTENT-benefit-measurement"
 check = "benefit_measurement"
 severity = "P1"
 description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"
-
-# live baseline nodes (scope baseline 01a2c1c9-3930-746d-9149-c6aa50ff0577) whose own subject a
-# scenario tests. The deliverable's row covers the production pipeline's behaviour in tests, not
-# a content package delivered live.
-# OPEN GAP: these live nodes have no scenario on their own subject and are deliberately not
-# mapped, so CONTENT-scope-coverage stays red:
-#   01a2c1aa-f792-7039-b0e0-2c2b77882533 every model call ledgered and budgeted (RQ-08)
-#   01a2c1aa-dc87-74e7-8b2e-4390a6279365 architecture contract and scope baseline
-#   the 11 phase nodes (preliminary, a to h, architecture and contract, delivery and closure)
-[[scope]]
-kind = "output"
-id = "01a2c1aa-c6a5-7058-acdd-09ce46c0fc08"
-scenarios = ["CONTENT.10"]
-
-[[scope]]
-kind = "output"
-id = "01a2c1aa-b191-71b6-b68b-54a6a8a0d6f1"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]

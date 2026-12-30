@@ -11,9 +11,10 @@
 # CONTENT.1–11 and CONTENT.13 are `pin` rows: naming a test proves nothing about its result, so
 # the row also requires the recorded CI evidence pin (docs/evidence/rework/CONTENT/
 # ci-evidence.json) to show that every named test PASSED in the successful merge_group run at
-# CONTENT_PIN_MERGE_SHA and that the test and source files still have the digests that run
-# compiled. A changed content source or test makes the scenario fail until the pin is re-recorded
-# from a run that executed the change.
+# CONTENT_PIN_MERGE_SHA and that the files the pin lists still have the digests that run
+# compiled. Only those listed files (the pin's test_files and source_files) are bound: a change to
+# one makes the scenarios fail until the pin is re-recorded from a run that executed the change.
+# A change to any other file the tests depend on is not detected here.
 #
 # The BLOG-PROGRAMME.1–3 ids are bound to scripts/ci/tests/test_audit_blog_programme.py (their
 # @verify tags live there, one file per id); the proof harness executes those tests by name.
