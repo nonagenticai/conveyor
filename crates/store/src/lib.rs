@@ -253,6 +253,7 @@ pub mod prompts;
 // S16: the prompt audit's rows, decisions and cadence helpers.
 pub mod prompt_audit;
 pub mod prune;
+pub mod public_rows;
 pub mod quality;
 pub mod rbac;
 pub mod repository;

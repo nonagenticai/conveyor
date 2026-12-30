@@ -192,11 +192,10 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry,id=cargo-registry-web \
     && cp -a docs/design/assets/. /out/site/design/assets/ \
     && cp -a docs/design/data/. /out/site/design/data/ \
     && if [ -d docs/design/docs/standards ]; then cp -a docs/design/docs/standards /out/site/design/docs/; fi \
-    && for f in docs/design/docs/outputs.js docs/design/docs/control.json; do \
-         if [ -f "$$f" ]; then cp "$$f" /out/site/design/docs/; fi; \
-       done \
-    && for f in docs/design/docs/output-*.html; do \
-         if [ -f "$$f" ]; then cp "$$f" /out/site/design/docs/; fi; \
+    # control.json is served from here when the synced pack lacks it. The output pages are not
+    # served (the live route reads the database): the record worker checks its citations in them.
+    && for f in docs/design/docs/control.json docs/design/docs/output-*.html; do \
+         if [ -f "$f" ]; then cp "$f" /out/site/design/docs/; fi; \
        done \
     # The Gemba Walk (2026-11-27, ADR 0024): the static tree is served at the game host's root
     # and under /walk/ on a no-host dev origin; pkg/ is the wasm build above.
