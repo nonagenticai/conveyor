@@ -791,3 +791,37 @@ async fn pm_close_refuses_an_approval_used_before_a_reopening() {
     assert_eq!(status, 201, "a fresh approval closes: {body}");
     running.shutdown().await;
 }
+
+/// conveyor#4627: a recorded reopening time that is not a time refuses the close.
+/// @verify=CLOSEFACT.8
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn pm_close_refuses_a_malformed_reopening_time() {
+    let (pg, running, seeded, bindings) = fixture().await;
+    let (project_id, _) = chartered(&running, bindings.pm).await;
+    let baseline = baselined(&pg, &running, bindings.pm, project_id).await;
+    satisfy_mandatory_set(&pg, &running, &seeded, project_id, baseline).await;
+    approved_closure(&pg, &running, &seeded, bindings.pm, project_id, baseline).await;
+    let store = async |sql: &str| {
+        sqlx::query(sqlx::AssertSqlSafe(sql.to_owned()))
+            .bind(seeded.tenant_id)
+            .bind(project_id)
+            .execute(&pg.super_pool)
+            .await
+            .expect("write the metadata");
+    };
+
+    store(
+        "UPDATE project SET meta = meta || '{\"reopened_at\": \"yesterday\"}'::jsonb
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .await;
+    let (status, body) = close(&pg, seeded.tenant, &running, bindings.pm, project_id).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_fact_malformed", "{body}");
+    assert!(body.to_string().contains("`reopened_at`"), "{body}");
+
+    store("UPDATE project SET meta = meta - 'reopened_at' WHERE tenant_id = $1 AND id = $2").await;
+    let (status, body) = close(&pg, seeded.tenant, &running, bindings.pm, project_id).await;
+    assert_eq!(status, 201, "a project never reopened closes: {body}");
+    running.shutdown().await;
+}
