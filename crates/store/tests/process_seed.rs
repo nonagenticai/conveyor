@@ -163,18 +163,16 @@ fn the_coach_steps_carry_their_own_sop() {
     // remedy. The SOPs therefore carry a deterministic checker — a laya verdict on a one-shot
     // step added noise (measured 0.8796 accept / 0.6093 reject on equivalent triages) and its
     // reject could not rerun the action (coach#1642). The criteria texts stay the contract.
-    for sop in [triage_sop, remedy_sop] {
+    // The triage must also land its call: an agent that stopped on a refused tool recorded no
+    // triage, and `tools_accepted` rejects the step instead of handing the remedy nothing (#4594).
+    for (sop, rule) in [(triage_sop, "tools_accepted"), (remedy_sop, "non_empty")] {
         let inspection = &sop.inspection;
         assert_eq!(
             inspection["kind"],
             serde_json::json!("checker"),
             "{inspection}"
         );
-        assert_eq!(
-            inspection["rule"],
-            serde_json::json!("non_empty"),
-            "{inspection}"
-        );
+        assert_eq!(inspection["rule"], serde_json::json!(rule), "{inspection}");
     }
     // The structural criteria are engine tests: no SOP may carry them as judge criteria.
     // `one_interruption_one_card` is bound to

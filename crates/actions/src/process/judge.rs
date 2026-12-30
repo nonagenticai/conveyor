@@ -327,26 +327,52 @@ pub fn checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
     }
 }
 
+/// Whether an `agent.run` output records a call that may have changed something.
+///
+/// A call the registry does not know is counted as a write: the rerun must be safe, and an
+/// unknown tool cannot be shown to be.
+fn agent_wrote(calls: &[Value]) -> bool {
+    calls.iter().any(|call| {
+        let refused = call.get("is_error").and_then(Value::as_bool) == Some(true);
+        let reads = call
+            .get("name")
+            .and_then(Value::as_str)
+            .and_then(|name| crate::registry::registry().get(name))
+            .is_some_and(|spec| spec.effect == crate::spec::Effect::Read);
+        !refused && !reads
+    })
+}
+
 /// The checker's verdict on an `agent.run` step (#4594).
 ///
 /// The step's output document always carries `turns` and `tool_calls`, so `non_empty` on the
-/// document can never reject. The rule reads the agent's answer instead: it rejects a blank one,
-/// and one given after the last tool call was refused or failed, because an agent stops when a
-/// tool refuses. An earlier error the agent recovered from does not count.
+/// document can never reject. Both rules read the agent's answer instead and reject a blank one.
+/// `tools_accepted` also rejects an answer given after the last tool call was refused or failed;
+/// an earlier error the agent recovered from does not count.
+///
+/// A reject reruns the whole step, so a step that already wrote is never rejected here: its
+/// rerun would repeat the write, or be refused for it and lose the work that did succeed.
 pub fn agent_checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
     let verdict = checker_verdict(rule, output);
-    if rule != CheckerRule::NonEmpty || !verdict.accepted {
+    if rule == CheckerRule::Always || !verdict.accepted {
+        return verdict;
+    }
+    let calls = output
+        .get("tool_calls")
+        .and_then(Value::as_array)
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    if agent_wrote(calls) {
         return verdict;
     }
     let blank = output
         .get("output")
         .and_then(Value::as_str)
         .is_none_or(|answer| answer.trim().is_empty());
-    let stopped_on = output
-        .get("tool_calls")
-        .and_then(Value::as_array)
-        .and_then(|calls| calls.last())
-        .filter(|call| call.get("is_error").and_then(Value::as_bool) == Some(true));
+    let stopped_on = calls.last().filter(|call| {
+        rule == CheckerRule::ToolsAccepted
+            && call.get("is_error").and_then(Value::as_bool) == Some(true)
+    });
     let reason = match stopped_on {
         _ if blank => "the agent gave no answer".to_owned(),
         Some(call) => format!(

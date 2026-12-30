@@ -497,7 +497,11 @@ async fn a_checker_rejects_an_agent_step_that_stopped_on_a_refused_tool() {
     support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
     let card = board_card_and_lane(&running).await;
     let (capability, agent) = seed_agent(&pg, &seeded).await;
-    let sop = publish_sop(&running, json!({"kind": "checker", "rule": "non_empty"})).await;
+    let sop = publish_sop(
+        &running,
+        json!({"kind": "checker", "rule": "tools_accepted"}),
+    )
+    .await;
     let run = published_and_started(&pg, &seeded, &running, &sop, capability, agent, &card).await;
 
     execute(&pg, &seeded, &run, 1, 1).await;
@@ -516,11 +520,11 @@ async fn a_checker_rejects_an_agent_step_that_stopped_on_a_refused_tool() {
     );
 }
 
-/// An `agent.run` output with one tool call per entry of `errors`.
-fn agent_output(answer: &str, errors: &[bool]) -> Value {
-    let calls: Vec<Value> = errors
+/// An `agent.run` output with one tool call per `(action, is_error)`.
+fn agent_output(answer: &str, calls: &[(&str, bool)]) -> Value {
+    let calls: Vec<Value> = calls
         .iter()
-        .map(|is_error| json!({"id": "call", "name": "cards.get", "is_error": is_error}))
+        .map(|(name, is_error)| json!({"id": "call", "name": name, "is_error": is_error}))
         .collect();
     json!({"output": answer, "turns": 2, "tool_calls": calls})
 }
@@ -528,17 +532,51 @@ fn agent_output(answer: &str, errors: &[bool]) -> Value {
 /// @verify=AGCHK.2 — an error the agent recovered from is not a reject.
 #[test]
 fn a_checker_accepts_an_agent_step_that_recovered_from_a_tool_error() {
-    for errors in [&[true, false][..], &[false][..], &[][..]] {
+    for calls in [
+        &[("cards.get", true), ("cards.get", false)][..],
+        &[("cards.get", false)][..],
+        &[][..],
+    ] {
         let verdict =
-            agent_checker_verdict(CheckerRule::NonEmpty, &agent_output("triaged", errors));
-        assert!(verdict.accepted, "{errors:?}: {}", verdict.reason);
+            agent_checker_verdict(CheckerRule::ToolsAccepted, &agent_output("triaged", calls));
+        assert!(verdict.accepted, "{calls:?}: {}", verdict.reason);
     }
 }
 
 /// @verify=AGCHK.3 — a blank answer is not an output; `always` still accepts anything.
 #[test]
 fn a_checker_rejects_a_blank_agent_answer() {
-    let blank = agent_output("  ", &[]);
+    let blank = agent_output("  ", &[("cards.get", false)]);
     assert!(!agent_checker_verdict(CheckerRule::NonEmpty, &blank).accepted);
+    assert!(!agent_checker_verdict(CheckerRule::ToolsAccepted, &blank).accepted);
     assert!(agent_checker_verdict(CheckerRule::Always, &blank).accepted);
+}
+
+/// @verify=AGCHK.4 — a step that already wrote is not rerun: the coach's triage is recorded, so a
+/// second attempt would be refused `coach.already_triaged` and the remedy would never run.
+#[test]
+fn a_checker_never_reruns_an_agent_step_that_already_wrote() {
+    for calls in [
+        &[("coach.triage", false), ("cards.get", true)][..],
+        // A tool this build does not know cannot be shown to be read-only.
+        &[("vendor.unknown", false), ("cards.get", true)][..],
+    ] {
+        for answer in ["triaged", " "] {
+            let verdict =
+                agent_checker_verdict(CheckerRule::ToolsAccepted, &agent_output(answer, calls));
+            assert!(verdict.accepted, "{calls:?}: {}", verdict.reason);
+        }
+    }
+    let refused = agent_output(
+        "I stopped.",
+        &[("cards.get", false), ("coach.triage", true)],
+    );
+    assert!(!agent_checker_verdict(CheckerRule::ToolsAccepted, &refused).accepted);
+}
+
+/// @verify=AGCHK.5 — a step whose SOP keeps `non_empty` may report a refusal as its result.
+#[test]
+fn a_non_empty_checker_accepts_an_agent_that_reports_a_refusal() {
+    let report = agent_output("The card is not readable: 403.", &[("cards.get", true)]);
+    assert!(agent_checker_verdict(CheckerRule::NonEmpty, &report).accepted);
 }
