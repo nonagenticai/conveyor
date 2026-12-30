@@ -4603,7 +4603,7 @@ async fn assert_review_gate_current(
             "tranche_review_approval_stale",
             format!(
                 "approval {approval_id} was requested at {}, before the tranche was last \
-                 authorised, paused or stopped at {}; request a new {TRANCHE_REVIEW_GATE} approval",
+                 authorised, reopened, paused or stopped at {}; request a new {TRANCHE_REVIEW_GATE} approval",
                 requested_at.to_rfc3339(),
                 floor.to_rfc3339(),
             ),

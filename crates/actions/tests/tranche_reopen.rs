@@ -1940,3 +1940,45 @@ async fn rounds_stay_apart_when_the_clock_is_behind_the_last_review() {
     );
     running.shutdown().await;
 }
+
+/// Reopened twice: the gate requested between the two is newer than the first reopening and older
+/// than the last. The tranche is back in the plan, so it has no `authorised_at` to compare with.
+///
+/// @verify=TRREV.11
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_review_gate_from_before_the_last_return_to_the_plan_is_refused() {
+    let (pg, running, seeded, programme, delegation) = review_fixture().await;
+    let tenant = seeded.tenant_id;
+    let genesis = tranche(&pg, tenant, programme, 0, "authorised").await;
+    let next = tranche(&pg, tenant, programme, 1, "planned").await;
+    let input = review_input(
+        &pg,
+        &running,
+        &seeded,
+        programme,
+        genesis,
+        &delegation,
+        "continue",
+    )
+    .await;
+
+    reopen(&pg, &seeded, genesis, "authorised").await;
+    let between = support::review_gate(&running, "dev:alice", &input).await;
+    reopen(&pg, &seeded, genesis, "planned").await;
+    let returned = tranche_row(&pg, tenant, genesis).await;
+    assert!(returned["authorised_at"].is_null(), "{returned}");
+    let planned = tranche_row(&pg, tenant, next).await;
+
+    let (status, body) = review_under(&running, &input, between).await;
+    assert_gate_stale(status, &body);
+    assert_eq!(tranche_row(&pg, tenant, genesis).await, returned);
+    assert_eq!(tranche_row(&pg, tenant, next).await, planned);
+    assert!(reviews(&pg, tenant, genesis).await.is_empty());
+
+    // A gate requested after the last reopening carries the same review.
+    let gate = support::review_gate(&running, "dev:alice", &input).await;
+    let (status, body) = review_under(&running, &input, gate).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["state"], "closed", "{body}");
+    running.shutdown().await;
+}

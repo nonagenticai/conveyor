@@ -1879,9 +1879,10 @@ const AUTHORISED_AT: &str = "GREATEST(clock_timestamp(), authorised_at,
 /// does.
 ///
 /// A gate is not used up by the act it authorises, so its age is what tells it apart. It must be
-/// newer than the tranche's current authorisation, and newer than the last `pause` or `stop`: the
-/// two decisions another review may follow. The tranche row is locked, so the time stays true for
-/// the caller's transaction.
+/// newer than the tranche's current authorisation, newer than the last `pause` or `stop` (the two
+/// decisions another review may follow), and newer than the last reopening: a tranche returned to
+/// `planned` has no `authorised_at`, and its reopenings are on record only on their gates. The
+/// tranche row is locked, so the time stays true for the caller's transaction.
 pub async fn tranche_gate_floor_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1897,13 +1898,21 @@ pub async fn tranche_gate_floor_tx(
     .await?
     .ok_or(PlanStoreError::NotFound { what: "tranche" })?;
     Ok(sqlx::query_scalar(
-        "SELECT GREATEST($3::timestamptz, max(reviewed_at))
-           FROM programme_tranche_review
-          WHERE tenant_id = $1 AND tranche_id = $2 AND decision IN ('pause', 'stop')",
+        "SELECT GREATEST(
+                    $3::timestamptz,
+                    (SELECT max(reviewed_at)
+                       FROM programme_tranche_review
+                      WHERE tenant_id = $1 AND tranche_id = $2
+                        AND decision IN ('pause', 'stop')),
+                    (SELECT max((meta->'reopen'->>'reopened_at')::timestamptz)
+                       FROM approval
+                      WHERE tenant_id = $1 AND gate = 'tranche.reopen'
+                        AND meta->>'target' = $4))",
     )
     .bind(tenant.as_uuid())
     .bind(id)
     .bind(authorised_at)
+    .bind(id.to_string())
     .fetch_one(&mut *conn)
     .await?)
 }
