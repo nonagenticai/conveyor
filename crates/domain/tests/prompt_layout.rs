@@ -474,11 +474,8 @@ fn compiled_with_actions(actions: &[&str]) -> String {
 fn a_toolless_executor_is_told_to_answer_in_its_reply() {
     let text = compiled_with_actions(&[]);
     assert!(text.contains("allowed actions: none"), "{text}");
-    assert!(text.contains("This step needs no tool"), "{text}");
-    assert!(
-        text.contains("The reply itself is the step's result"),
-        "{text}"
-    );
+    assert!(text.contains("This step has no tools"), "{text}");
+    assert!(text.contains("put its full result in your reply"), "{text}");
 }
 
 /// @verify=TOOLLESS.2 — an executor with tools keeps the section it had.
@@ -492,5 +489,15 @@ fn an_executor_with_tools_keeps_its_capability_section() {
         ),
         "{text}"
     );
-    assert!(!text.contains("This step needs no tool"), "{text}");
+    assert!(!text.contains("This step has no tools"), "{text}");
+}
+
+/// @verify=TOOLLESS.3 — the note never invites a claimed action: an executor that cannot act is
+/// told to say an asked-for action was not done.
+#[test]
+fn a_toolless_executor_is_told_not_to_claim_an_action() {
+    let text = compiled_with_actions(&[]);
+    assert!(text.contains("never say that you did"), "{text}");
+    assert!(text.contains("say plainly that it was not done"), "{text}");
+    assert!(!text.contains("finished work"), "{text}");
 }

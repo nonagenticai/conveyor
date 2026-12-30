@@ -893,10 +893,12 @@ fn heading(source: PromptSource) -> &'static str {
 ///
 /// The bare word `none` under an instruction to act only by calling tools reads as a missing
 /// permission: the model answered that it was blocked instead of doing the step's work.
-const TOOLLESS_NOTE: &str = "\nThis step needs no tool, and the empty list is intended: it is \
-not a missing permission or a blocker. Do the step's work in your reply, from the process and the \
-project and card sections. The reply itself is the step's result, so write the finished work, not \
-a summary of what you did.";
+const TOOLLESS_NOTE: &str = "\nThis step has no tools, and the empty list is intended: it is \
+not a missing permission or a blocker. Do the part of the step that is thinking and writing, from \
+the process and the project and card sections, and put its full result in your reply. You cannot \
+change, send, publish or look up anything in this step, so never say that you did; report an \
+action only when a tool call recorded above shows it. If the step also asks for such an action, \
+say plainly that it was not done.";
 
 /// Render one section's body, or `None` when the run has no such source.
 fn render(source: PromptSource, section: &PromptSection, facts: &PromptFacts) -> Option<String> {
