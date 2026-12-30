@@ -3123,6 +3123,10 @@ default_chain: [pgx-local, deepseek]
         catalog: Catalog,
         providers: BTreeMap<String, Arc<dyn Provider>>,
     ) -> RouterService {
+        let sources = CatalogSources {
+            base: catalog.clone(),
+            platform: Vec::new(),
+        };
         let snapshot = CatalogSnapshot {
             catalog: Arc::new(catalog),
             providers,
@@ -3138,6 +3142,7 @@ default_chain: [pgx-local, deepseek]
             scheduler: Arc::new(Scheduler::new(SchedulerConfig::default())),
             last_rejection: Arc::new(std::sync::Mutex::new(None)),
             tenant_providers: None,
+            sources: Arc::new(std::sync::Mutex::new(sources)),
         }
     }
 

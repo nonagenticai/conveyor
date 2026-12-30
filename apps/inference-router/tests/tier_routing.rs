@@ -357,6 +357,24 @@ fn a_name_the_catalog_declares_keeps_its_own_meaning() {
 #[tokio::test]
 async fn each_paid_tier_needs_its_own_entitlement() {
     let fleet = Fleet::start(200).await;
+
+    // An unlimited budget is not an entitlement: the default budget gate allows everything, and a
+    // licence without the entitlement is still refused under every name of a paid tier.
+    let unlimited = fleet.state(Some(start_licences(&[]).await), None);
+    for (model, refusal) in [
+        ("large", "large_requires_entitlement"),
+        ("claude-opus-5-6", "large_requires_entitlement"),
+        ("extra-large", "extra_large_requires_entitlement"),
+        ("claude-fable-5-2", "extra_large_requires_entitlement"),
+    ] {
+        let answer = ask(&unlimited, model).await;
+        assert_eq!(answer.status, StatusCode::FORBIDDEN, "{model}");
+        assert_eq!(answer.classification.as_deref(), Some(refusal), "{model}");
+    }
+    assert_eq!(ask(&unlimited, "medium").await.status, StatusCode::OK);
+    assert!(fleet.large.models().is_empty());
+    assert!(fleet.extra_large.models().is_empty());
+
     let large_only = fleet.state(Some(start_licences(&[LARGE_ENTITLEMENT]).await), None);
     assert_eq!(ask(&large_only, "large").await.status, StatusCode::OK);
     for model in ["extra-large", "claude-fable-5-2"] {
