@@ -40,6 +40,7 @@
 //! `conveyor_defect` systemic.
 
 use chrono::{DateTime, Duration, Utc};
+use conveyor_domain::ladder::{FailAction, Outcome};
 use conveyor_domain::{ListKind, RunStatus, TenantId};
 use conveyor_store as store;
 use rust_decimal::Decimal;
@@ -1371,6 +1372,15 @@ pub(crate) async fn flow_inputs_after_move(
     }
 }
 
+/// Whether the decision's policy hands it to a human: escalated, with `action = handover`.
+///
+/// CONTRACT §23: a handover parks, it does not fail. Any other outcome short of `accepted` is a
+/// refusal (#4593).
+fn handed_to_human(decision: &crate::decision_case::CaseDecision) -> bool {
+    decision.outcome == Outcome::Escalated.as_str()
+        && decision.action == FailAction::Handover.as_str()
+}
+
 // ── coach.triage ─────────────────────────────────────────────────────────────────────────
 
 /// Record the closed-set triage and the model's diagnosis narrative.
@@ -1438,11 +1448,16 @@ async fn coach_triage(
     .await?
     {
         Some(decision) => {
-            if !decision.accepted() {
+            let answer = decision.answer.trim().to_owned();
+            let known = store::coach::TRIAGE_CLASSES.contains(&answer.as_str());
+            // An escalated decision that names a class is recorded with its real confidence, and
+            // `coach.remedy` derives the human ask from it (#4593). An outage names no class, so
+            // there is nothing to record and it stays a refusal.
+            let handed_over = known && handed_to_human(&decision);
+            if !decision.accepted() && !handed_over {
                 return Err(crate::decision_case::refusal("coach.triage", &decision));
             }
-            let answer = decision.answer.trim().to_owned();
-            if !store::coach::TRIAGE_CLASSES.contains(&answer.as_str()) {
+            if !known {
                 return Err(ActionError::new(
                     503,
                     "gate_unavailable",
@@ -1451,7 +1466,15 @@ async fn coach_triage(
                     ),
                 ));
             }
-            (answer, decision.confidence.unwrap_or(0.0))
+            let confidence = decision.confidence.unwrap_or(0.0);
+            // The column keeps three decimals. Round an escalated confidence down, or 0.6998
+            // would be stored as 0.700 and read as having met a 0.7 threshold.
+            let confidence = if handed_over {
+                (confidence * 1000.0).floor() / 1000.0
+            } else {
+                confidence
+            };
+            (answer, confidence)
         }
         None => {
             if !(0.0..=1.0).contains(&input.confidence) {
@@ -1601,21 +1624,35 @@ async fn coach_remedy(
         "confidence": confidence,
         "signature": interruption.signature,
     });
-    let decided_remedy = match crate::decision_case::decide(
-        &mut *tx,
-        &ctx,
-        crate::decision_case::CaseInput {
-            kind: "coach.remedy",
-            gate: None,
-            question: "Which remedy fits this interruption?",
-            facts: &remedy_facts,
-            project_id: None,
-            card_id: Some(interruption.coach_card_id),
-            meta: Some(json!({"interruption_id": interruption.id})),
-        },
-    )
-    .await?
-    {
+    // Below the floor there is nothing to decide: the coach asks a human. The floor is the
+    // higher of the coach's own and the triage policy's threshold, so a triage its policy
+    // escalated always reaches a person (#4593).
+    let triage_threshold =
+        store::ladder::effective_policy_tx(&mut *tx, ctx.tenant, "coach.triage", None)
+            .await
+            .map_err(|error| store_failure("coach.remedy: read the triage policy", error))?
+            .and_then(|policy| policy.threshold());
+    let floor = triage_threshold.map_or(policy.floor, |threshold| threshold.max(policy.floor));
+    let decision = if confidence < floor {
+        None
+    } else {
+        crate::decision_case::decide(
+            &mut *tx,
+            &ctx,
+            crate::decision_case::CaseInput {
+                kind: "coach.remedy",
+                gate: None,
+                question: "Which remedy fits this interruption?",
+                facts: &remedy_facts,
+                project_id: None,
+                card_id: Some(interruption.coach_card_id),
+                meta: Some(json!({"interruption_id": interruption.id})),
+            },
+        )
+        .await?
+    };
+    let decided_remedy = match decision {
+        Some(decision) if handed_to_human(&decision) => Some("ask".to_owned()),
         Some(decision) => {
             if !decision.accepted() {
                 return Err(crate::decision_case::refusal("coach.remedy", &decision));
@@ -1642,7 +1679,7 @@ async fn coach_remedy(
         &triage_class,
         named,
         confidence,
-        policy.floor,
+        floor,
     )
     .map_err(|resolution| match resolution {
         store::coach::RemedyResolution::BelowFloor { floor } => ActionError::new(
