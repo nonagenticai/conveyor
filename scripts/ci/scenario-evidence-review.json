@@ -2,10 +2,18 @@
   "schema": "scenario-evidence-review/v1",
   "tests": {
     "crates/actions/tests/support/mod.rs::ROLES_SQL": {
-      "reason": "shared database setup: the file is SQL that is executed to create the two test roles, never a source text that a test inspects"
+      "reason": "shared database setup: SQL that is executed to create the two test roles, not a source text that a test inspects",
+      "reads": "scripts/db-roles.sql",
+      "sha256": "ea4de42be566d70b0223b874659d1b1b19c57402099bc0137ddb4286b0fee2fa",
+      "reviewed_by": "Claude agent that wrote #4598; independent review pending",
+      "reviewed_at": "2026-12-30"
     },
     "apps/server/tests/common/mod.rs::ROLES_SQL": {
-      "reason": "shared database setup: the same role SQL, executed for the server tests"
+      "reason": "shared database setup: the same role SQL, executed for the server tests",
+      "reads": "scripts/db-roles.sql",
+      "sha256": "ea4de42be566d70b0223b874659d1b1b19c57402099bc0137ddb4286b0fee2fa",
+      "reviewed_by": "Claude agent that wrote #4598; independent review pending",
+      "reviewed_at": "2026-12-30"
     }
   }
 }

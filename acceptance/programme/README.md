@@ -30,7 +30,23 @@ commit. A row passes only when its evidence class is `executed`. An id may be de
 all manifests. A test that was skipped, or that passed only on a retry, does not pass.
 
 A script, a Python test, and a Rust or browser test that reads files also need an entry in
-`scripts/ci/scenario-evidence-review.json`, with a reason that says how the test runs the feature. A
-check that only finds text in source files, or reads a saved receipt, does not qualify. An entry
-that names nothing in the tree is ignored on `main` and fails the check on a pull request. Doctests
-write no test results, so they cannot be named here.
+`scripts/ci/scenario-evidence-review.json`:
+
+| Field | Meaning |
+|---|---|
+| `reason` | How the test runs the feature. A check that only finds text in source files, or reads a saved receipt, does not qualify. |
+| `sha256` | `shasum -a 256` of the whole test file, as reviewed. |
+| `reviewed_by`, `reviewed_at` | Who read the test, and the date (`YYYY-MM-DD`). |
+
+An entry stops counting when its file changes, when the test it names is gone, or when a field is
+missing. `main` ignores it with a warning; a pull request that causes it fails. To renew it, have the
+changed file reviewed again, then set the last three fields. The pull request job prints every added,
+changed or removed entry, and says when the test changed in the same pull request.
+
+The hash covers the test file only. If a script or test calls a helper that does the real work, a
+change to that helper does not end the approval, so name the helper in `reason` and review it too.
+
+An entry with `reads` is for a shared constant that only includes one data file, such as the SQL that
+creates the test roles. Its `sha256` is that of the data file, and it proves no scenario.
+
+Doctests write no test results, so they cannot be named here.

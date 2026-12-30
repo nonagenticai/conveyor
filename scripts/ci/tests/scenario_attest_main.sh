@@ -11,12 +11,13 @@
 # @verify=ATMAIN.8 the workflow has read access only and runs only on main
 # @verify=ATMAIN.9 an unproven scenario of a later closed issue fails the PR check
 # @verify=ATMAIN.10 one id bound to two commands is refused
+# @verify=ATMAIN.11 a pull request shows every changed review entry and fails when one is invalid
 #
 # Usage: bash scripts/ci/tests/scenario_attest_main.sh [ATMAIN.<n>]
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
 
-ids=(ATMAIN.{1..10})
+ids=(ATMAIN.{1..11})
 if [ $# -gt 0 ]; then
   case " ${ids[*]} " in
     *" $1 "*) ids=("$1") ;;

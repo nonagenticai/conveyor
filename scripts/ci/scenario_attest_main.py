@@ -291,27 +291,144 @@ def read_manifests(root: Path) -> tuple[dict[str, str], list[dict]]:
     return digests, rows
 
 
-def read_review(root: Path) -> dict[str, str]:
-    """The reviewed entries: {test or `file::NAME` helper: reason}."""
+def read_review(root: Path) -> tuple[dict[str, dict], dict[str, str]]:
+    """The entries that count, and {key: why} of those that do not.
+
+    An entry approves content, not a name: `sha256` is that of the whole test file. An entry with
+    `reads` is about a shared constant instead: it may include that one data file, whose hash it
+    gives, and it never proves a scenario.
+    """
     try:
-        document = json.loads((root / REVIEW_FILE).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
+        entries = _entries((root / REVIEW_FILE).read_text(encoding="utf-8"))
+    except OSError as error:
+        raise Refused(f"{REVIEW_FILE} cannot be read: {error}") from error
+    faults = {key: _fault(root, key, entry) for key, entry in entries.items()}
+    return (
+        {key: entry for key, entry in entries.items() if not faults[key]},
+        {key: why for key, why in faults.items() if why},
+    )
+
+
+def _entries(text: str) -> dict[str, object]:
+    def once(pairs: list[tuple[str, object]]) -> dict[str, object]:
+        if len({key for key, _ in pairs}) != len(pairs):
+            raise ValueError("a key is given twice")
+        return dict(pairs)
+
+    try:
+        document = json.loads(text, object_pairs_hook=once)
+    except ValueError as error:
         raise Refused(f"{REVIEW_FILE} cannot be read: {error}") from error
     entries = document.get("tests") if isinstance(document, dict) else None
     if not isinstance(entries, dict) or document.get("schema") != REVIEW_SCHEMA:
         raise Refused(f"{REVIEW_FILE} is not a {REVIEW_SCHEMA} document")
-    out: dict[str, str] = {}
-    for key, entry in entries.items():
-        reason = entry.get("reason") if isinstance(entry, dict) else None
-        if not isinstance(reason, str) or not reason.strip():
-            raise Refused(f"{REVIEW_FILE}: {key} gives no reason")
-        out[key] = reason.strip()
-    return out
+    return entries
 
 
-def stale_reviews(root: Path, review: dict[str, str]) -> list[str]:
-    """Entries that name nothing in this tree. They never count; a PR that leaves one fails."""
-    return [key for key in review if not _names_something(root, key)]
+def _reviewed_file(key: str, entry: object) -> str:
+    reads = entry.get("reads") if isinstance(entry, dict) else None
+    return reads if isinstance(reads, str) else key.partition("::")[0]
+
+
+def _fault(root: Path, key: str, entry: object) -> str:
+    """Why one entry does not count, or ''."""
+    if not _names_something(root, key):
+        return "names nothing in this tree"
+    if not isinstance(entry, dict):
+        return "is not an object"
+    for field in ("reason", "reviewed_by"):
+        if not isinstance(entry.get(field), str) or not entry[field].strip():
+            return f"gives no {field}"
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(entry.get("reviewed_at") or "")):
+        return "gives no reviewed_at date (YYYY-MM-DD)"
+    if not re.fullmatch(r"[0-9a-f]{64}", str(entry.get("sha256") or "")):
+        return "has no valid sha256 (64 lowercase hex digits)"
+    path = _reviewed_file(key, entry)
+    file = root / path
+    if ".." in path.split("/") or not file.is_file():
+        return f"names the missing file {path}"
+    if "reads" in entry and not _only_includes(root, key, file):
+        return f"is not a constant that only includes {path}"
+    if hashlib.sha256(file.read_bytes()).hexdigest() != entry["sha256"]:
+        return (
+            f"no longer counts: {path} changed after {_line(entry['reviewed_by'])} reviewed it on "
+            f"{entry['reviewed_at']}. To renew it, have the changed file reviewed again, then set "
+            f"sha256 (shasum -a 256 {path}), reviewed_by and reviewed_at"
+        )
+    return ""
+
+
+def _only_includes(root: Path, key: str, wanted: Path) -> bool:
+    """Is `file.rs::NAME` one constant whose whole value is `include_str!` of `wanted`?"""
+    path, _, name = key.partition("::")
+    file = root / path
+    bodies = rust_items(file).get(name, []) if RUST_RE.fullmatch(key) else []
+    if len(bodies) != 1:
+        return False
+    match = INCLUDE_RE.fullmatch(" ".join(bodies[0].split()))
+    if not match:
+        return False
+    crate = next((p for p in file.parents if (p / "Cargo.toml").is_file()), root)
+    found = crate / match["crate"].lstrip("/") if match["crate"] else file.parent / match["file"]
+    return found.resolve() == wanted.resolve()
+
+
+def _line(text: object) -> str:
+    """One printable line, so an entry cannot write workflow commands or hide in the log."""
+    return " ".join(str(text).split())
+
+
+def check_review(root: Path, base: str) -> int:
+    """The PR check: print every added, changed or removed entry, and fail on a fault it causes."""
+    def git(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True, check=False)
+
+    fork = git("merge-base", base, "HEAD")
+    if fork.returncode != 0:
+        raise Refused(f"no common commit with {base}: {_line(fork.stderr.decode())}")
+    start = fork.stdout.decode().strip()
+
+    def before(path: str) -> bytes | None:
+        shown = git("show", f"{start}:{path}")
+        return shown.stdout if shown.returncode == 0 else None
+
+    def moved(path: str) -> bool:
+        file = root / path
+        return before(path) != (file.read_bytes() if file.is_file() else None)
+
+    good, faults = read_review(root)
+    now = _entries((root / REVIEW_FILE).read_text(encoding="utf-8"))
+    then = _entries((before(REVIEW_FILE) or b"").decode() or json.dumps({"schema": REVIEW_SCHEMA, "tests": {}}))
+    lines, failed = [], False
+    for key in sorted({*now, *then}):
+        entry, old = now.get(key), then.get(key)
+        if entry == old and key in now and key in then:
+            continue
+        if key not in now:
+            lines.append(f"review entry REMOVED: {_line(key)}")
+            continue
+        fields = entry if isinstance(entry, dict) else {}
+        path = _reviewed_file(key, entry)
+        lines.append(
+            f"review entry {'CHANGED' if key in then else 'ADDED'}: {_line(key)}"
+            f" | {_line(path)} {'ALSO CHANGED in this pull request' if moved(path) else 'unchanged'}"
+            f" | sha256 {_line(fields.get('sha256'))}"
+            f" | reviewed by {_line(fields.get('reviewed_by'))} on {_line(fields.get('reviewed_at'))}"
+            f" | {_line(fields.get('reason'))}"
+        )
+    for line in lines:
+        print(f"::notice file={REVIEW_FILE}::{line}")
+    for key, why in faults.items():
+        # A fault that is already on the base branch warns: it must not stop every other PR.
+        caused = key not in then or now[key] != then[key] or moved(_reviewed_file(key, now[key]))
+        caused = caused or moved(key.partition("::")[0])
+        failed = failed or caused
+        print(f"::{'error' if caused else 'warning'} file={REVIEW_FILE}::{_line(key)} {why}")
+    print(f"{REVIEW_FILE}: {len(good)} of {len(now)} entries count; {len(lines)} changed since {start}")
+    if lines and os.environ.get("GITHUB_STEP_SUMMARY"):
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
+            handle.write("".join(f"- {line}\n" for line in ["Evidence review list:", *lines]))
+    return 1 if failed else 0
 
 
 def _names_something(root: Path, key: str) -> bool:
@@ -350,6 +467,11 @@ RUST_READS_RE = re.compile(
 ITEM_RE = re.compile(
     r"(?<![*'\w])(?:(?:const\s+)?fn|const|static|macro_rules!)\s+(?:mut\s+)?(\w+)"
 )
+INCLUDE_RE = re.compile(
+    r"""(?:const|static) \w+: &(?:'static )?str = include_str!\( ?(?:"(?P<file>[^"]+)"|"""
+    r"""concat!\( ?env!\("CARGO_MANIFEST_DIR"\), "(?P<crate>[^"]+)",? ?\)),? ?\);"""
+)
+PRINT_RE = re.compile(r"\b(?:e?println|e?print|dbg)!\s*\([^()]*(?:\([^()]*\)[^()]*)*\)")
 MOD_RE = re.compile(
     r"""(?:\#\[path\s*=\s*"([^"]+)"\]\s*)?(?:\#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;"""
 )
@@ -432,7 +554,7 @@ def _modules_named(path: Path) -> list[str]:
     return sorted(set(re.findall(r"\b(?:crate|super)::(\w+)", code)))
 
 
-def rust_reads(root: Path, crate: Path, file: Path, function: str, review: dict[str, str]) -> str:
+def rust_reads(root: Path, crate: Path, file: Path, function: str, review: dict[str, dict]) -> str:
     """The first file read reachable from the test through the test code it uses, or ''."""
     sources = {path: rust_items(path) for path in test_sources(crate, file)}
     root, file = root.resolve(), file.resolve()
@@ -443,7 +565,7 @@ def rust_reads(root: Path, crate: Path, file: Path, function: str, review: dict[
             continue
         seen.add((path, name))
         where = f"{path.relative_to(root).as_posix()}::{name}"
-        if name != function and where in review:
+        if "reads" in review.get(where, {}):
             continue
         for body in sources[path].get(name, []):
             hit = RUST_READS_RE.search(body)
@@ -454,6 +576,12 @@ def rust_reads(root: Path, crate: Path, file: Path, function: str, review: dict[
                 homes = [path] if used in sources[path] else [p for p in sources if used in sources[p]]
                 todo.extend((home, used) for home in homes)
     return ""
+
+
+def runs_nothing(body: str) -> bool:
+    """A function that calls nothing, or only prints: it passes whatever the product does."""
+    inner = _mask(body, True).partition("{")[2]
+    return not re.search(r"\w!?\s*\(|\w!\s*[\[{]", PRINT_RE.sub("", inner))
 
 
 def rust_target(root: Path, path: str, tail: str) -> tuple[Path, str, str]:
@@ -525,7 +653,7 @@ def unnamed(root: Path, command: str) -> tuple[str, bool, str]:
 class Judge:
     """Decides one row at a time against the results of this commit."""
 
-    def __init__(self, root: Path, review: dict[str, str], rust: list[dict], web: list[dict] | None):
+    def __init__(self, root: Path, review: dict[str, dict], rust: list[dict], web: list[dict] | None):
         self.root, self.review, self.web = root, review, web
         self.rust: dict[tuple[str, str], list[dict]] = {}
         for case in rust:
@@ -549,6 +677,10 @@ class Judge:
                 return judge(row, match.group(1), match.group(2))
         return "unbound", False, f"`{test}` is not a test reference this producer knows"
 
+    def approved(self, row: dict) -> bool:
+        """Is there a valid entry for this very test? A helper's entry proves no scenario."""
+        return "reads" not in self.review.get(row["test"], {"reads": ""})
+
     def _rust(self, row: dict, path: str, tail: str) -> tuple[str, bool, str]:
         try:
             crate, classname, name = rust_target(self.root, path, tail)
@@ -557,7 +689,9 @@ class Judge:
         file, function = self.root / path, tail.rsplit("::", 1)[-1]
         if function not in rust_items(file):
             return "unbound", False, f"{path} defines no `{function}`"
-        if row["test"] not in self.review:
+        if any(runs_nothing(body) for body in rust_items(file)[function]):
+            return "not-run", False, f"`{function}` calls nothing, so it cannot fail"
+        if not self.approved(row):
             reads = rust_reads(self.root, crate, file, function, self.review)
             if reads:
                 return "file-reading", False, f"the test reads files ({reads}) and is not reviewed"
@@ -569,7 +703,7 @@ class Judge:
         spec = self.root / path
         if not spec.is_file():
             return "unbound", False, f"{path} does not exist on this commit"
-        if row["test"] not in self.review and re.search(
+        if not self.approved(row) and re.search(
             r"""["'](?:node:)?fs(?:/promises)?["']""", spec.read_text(encoding="utf-8")
         ):
             return "file-reading", False, f"{path} reads files and the test is not reviewed"
@@ -583,8 +717,8 @@ class Judge:
     def _reviewed(self, row: dict, path: str) -> tuple[str, bool, str] | None:
         if not (self.root / path).is_file():
             return "unbound", False, f"{path} does not exist on this commit"
-        if row["test"] not in self.review:
-            return "unreviewed", False, f"`{row['test']}` has no entry in {REVIEW_FILE}"
+        if not self.approved(row):
+            return "unreviewed", False, f"`{row['test']}` has no valid entry in {REVIEW_FILE}"
         if time.monotonic() >= self.deadline:
             return "not-run", False, "the time for tests run by this producer was used up"
         return None
@@ -719,10 +853,9 @@ def build(api, root: Path, repo: str, commit: str, producer: dict, wait: int = 0
         raise Refused(f"the default branch is {facts.get('default_branch')!r}, not main")
     repo_id = facts["id"]
     digests, rows = read_manifests(root)
-    review = read_review(root)
-    for key in stale_reviews(root, review):
-        print(f"::warning::{REVIEW_FILE}: {key} names nothing on this commit and is ignored")
-        del review[key]
+    review, faults = read_review(root)
+    for key, why in faults.items():
+        print(f"::warning file={REVIEW_FILE}::{_line(key)} {why}")
     source, rust = collect(api, CI_WORKFLOW, r"junit-\d+", commit, repo_id, wait)
     sources = [source]
     web = None
@@ -751,7 +884,7 @@ def build(api, root: Path, repo: str, commit: str, producer: dict, wait: int = 0
                 "evidence_class": verdict[0],
                 "passed": verdict[1],
                 "detail": verdict[2],
-                "review": review.get(row["test"], ""),
+                "review": review[row["test"]] if judge.approved(row) else None,
             }
         )
     return {
@@ -788,18 +921,13 @@ def main() -> int:
     parser.add_argument("--root", default=str(Path(__file__).resolve().parents[2]))
     parser.add_argument("--wait", type=int, default=0, help="seconds to wait for the queue run")
     parser.add_argument("--out", help="where the record is written")
-    parser.add_argument("--check-review", action="store_true", help="only check the review list")
+    parser.add_argument("--check-review", metavar="BASE", help="only check the review list against BASE")
     parser.add_argument("--dry-run", action="store_true", help="report only; write no record")
     args = parser.parse_args()
     env = os.environ
     try:
         if args.check_review:
-            review = read_review(Path(args.root))
-            stale = stale_reviews(Path(args.root), review)
-            if stale:
-                raise Refused(f"{REVIEW_FILE} names tests that do not exist: {', '.join(stale)}")
-            print(f"{REVIEW_FILE}: all {len(review)} entries name something in this tree")
-            return 0
+            return check_review(Path(args.root), args.check_review)
         if not SHA_RE.fullmatch(args.commit) or not args.repo:
             raise Refused("a repository and a full commit SHA are required")
         if bool(args.out) == args.dry_run:

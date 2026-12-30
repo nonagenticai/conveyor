@@ -2730,8 +2730,10 @@ jobs:
           fi
           find "$WORK/web-junit" -name '*.xml' -print || true
       - name: check the record's review list and rules (#4598)
+        env:
+          BASE_REF: ${{ github.base_ref }}
         run: |
-          python3 scripts/ci/scenario_attest_main.py --check-review
+          python3 scripts/ci/scenario_attest_main.py --check-review "origin/$BASE_REF"
           bash scripts/ci/tests/scenario_attest_main.sh
       - name: prove every DoD row against the executed tests
         env:
