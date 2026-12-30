@@ -38,8 +38,9 @@ derived from it can bind, and the publication gate is a human decision.
 the published `procedure.author` process. If the converter fails, the source and a retryable job
 remain. Diagrams are converted in the action itself, without a model.
 
-**D-T16-5 — Missing configuration refuses first (RQ-07).** An action resolves the endpoints and
-credentials it needs before it writes or sends anything.
+**D-T16-5 — Refuse before sending (RQ-07).** An action makes every refusal it can know before it
+sends a document to strata: missing endpoints and credentials, and its own state (source key,
+board, lane, authoring process, open draft). Rows already written roll back with the refusal.
 
 **D-T16-6 — Re-ingestion never edits a published row.** It creates the next draft version; the
 published version keeps its source and pack.
