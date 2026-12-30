@@ -571,12 +571,14 @@ files = {name: dict(stamp) for name in (
     "organisation", "config", "artefacts", "compliance", "ops", "measure", "delivery", "proofs",
     "secrets",
 )}
-files |= {"work": {**stamp, **work}, "programme": {**stamp, "projects": []},
-          "msp": {**stamp, "msp": "fresh", "wbs_nodes": []},
+files |= {"work": {**stamp, **work}, "programme": {**stamp, "projects": [], "withheld_projects": []},
+          "msp": {**stamp, "msp": "fresh", "wbs_nodes": [], "project_baselines": []},
+          "artefacts": {**stamp, "documents": []},
           "architecture": {**stamp, "board_decisions": []}}
 for name, value in files.items():
     (out / f"{name}.json").write_text(json.dumps(value) + "\n", encoding="utf-8")
-wrapper = {**stamp, **{key: files[key] for key in ("work", "programme", "msp", "architecture")}}
+wrapped = ("work", "programme", "msp", "artefacts", "architecture")
+wrapper = {**stamp, **{key: files[key] for key in wrapped}}
 (out / "snapshot.js").write_text(
     f"window.CONVEYOR_SNAPSHOT = {json.dumps(wrapper)};\n", encoding="utf-8")
 PY

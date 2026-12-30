@@ -1283,3 +1283,17 @@ async fn the_rendered_bundle_carries_no_withheld_text() {
     assert_eq!(checked().status.code(), Some(1));
     std::fs::remove_dir_all(&dir).expect("remove the snapshot dir");
 }
+
+/// @verify=PUBPROJ.15 — the check the record worker and the design publish job run before anything
+/// leaves the pod refuses a pack it cannot read, and a root without the check is an error too.
+#[test]
+fn an_unchecked_pack_stops_the_pass() {
+    use conveyor_server::record_worker::check_public_pack;
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let data = std::env::temp_dir().join(format!("pubproj-{}", Uuid::now_v7()));
+    std::fs::create_dir_all(&data).expect("the data directory");
+    let refused = check_public_pack(&root, &data).expect_err("an empty pack");
+    assert!(refused.contains("public-pack"), "{refused}");
+    assert!(check_public_pack(&data, &data).is_err());
+    std::fs::remove_dir(&data).expect("remove the data directory");
+}
