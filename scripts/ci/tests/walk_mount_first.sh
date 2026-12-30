@@ -15,6 +15,10 @@
 #                passes and the CI manifest check exits 0
 #
 # Offline: node:test only. No network, browser, database or backend.
+#
+# Delivery-contract @verify binding (pr_contract reads these literal ids):
+# @verify=WALKMOUNT.1
+# @verify=WALKMOUNT.2
 set -uo pipefail
 
 root="$(git rev-parse --show-toplevel 2>/dev/null || true)"
