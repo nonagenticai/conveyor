@@ -69,6 +69,26 @@ Verify: #86's scenarios (`crates/actions/tests/` targets, to create there); at i
 - Credential leakage into the ledger → check: the `tool_call` schema has no credential field (to create with T13).
 - Seed claims read as built → check: `git grep 'toolkit coding@4'` matches only `seed/organisation.json`.
 
+## Constraint CON-07 — one service, one database, one database user
+
+Added 2026-12-30, work package `88e3dd3b` (#4081). The constraint reads "no shared service
+credentials; no cross-service DB reuse". For tool authoring it means:
+
+- **One database.** `toolkit`, `tool`, `tool_binding`, `tool_call`, `tool_source` and
+  `tool_promotion` exist only in conveyor's database, and no other service in this repository
+  creates, reads or links them.
+- **One user.** The authoring route opens no connection; it runs in the transaction the service
+  hands it. Live catalog, read 2026-12-30 on the primary: only `conveyor_migrate` (schema owner)
+  and `conveyor_runtime` can connect to `conveyor`; neither is a superuser nor bypasses row
+  security, and besides `conveyor` they can connect only to the maintenance database
+  `postgres`.
+- **No shared credential.** A row holds a secret's name, never its value. A BYO destination receives
+  only the secret its own binding names.
+
+Check: `bash scripts/ci/tests/t15_one_database.sh` (`t15-wp1.1`–`t15-wp1.3`). The destination half is
+`crates/actions/tests/tool_platform.rs::a_call_uses_the_bindings_sealed_credential` and
+`crates/actions/tests/byo_tools.rs::a_structured_credential_never_reaches_the_destination`.
+
 ## Links
 
 - Issue #86 (delivery; blocked).
