@@ -15,14 +15,17 @@
 #   merge SHA its pin records (commit == head_sha, exit 0, tests_passed covers every declared
 #   filter, `verify-project.py --ci-evidence-pin` exits 0 at that SHA); there is no single global
 #   merge SHA. A project whose manifest records the governed gap is unproven: it is reported by
-#   name as a gap, not counted as a pass.
+#   name as a gap, not counted as a pass. A declared scenario that a pin's description does not
+#   claim, or whose pin does not validate, is unproven too. Each gap prints a `GAP: T0CL.2` line;
+#   a recorded gap does not fail the scenario, a missing or invalid pin does.
 # @verify=T0CL.3 every tranche-0 manifest declares the G1 `project_baseline` check, at least one
 #   G2 behavioural check (`scope_coverage` / `scenario_runs` / `live_probe`) and a `[project]
 #   evidence_class`, so the evaluator's G1/G2 read a receipt or FAIL naming missing evidence and
 #   are never UNKNOWN for a missing manifest check.
 # @verify=T0CL.4 every tranche-0 scenario-run receipt `docs/evidence/rework/<KEY>/scenario-runs.json`
-#   binds the pinned design-pack snapshot (`snapshot.git_sha` equals the installed manifest's
-#   `git_sha`, whose sha256 equals the pin's `bundle_manifest_sha256`) and the HEAD scenario
+#   binds the pinned design-pack snapshot (`snapshot.git_sha` equals the `git_sha` of the pinned
+#   bundle's manifest, whose sha256 in git equals the pin's `bundle_manifest_sha256` and whose
+#   entries and files the installed snapshot carries unchanged) and the HEAD scenario
 #   files (`verify-project.evaluate_scenario_runs`: schema, project, source_sha, scenario_files
 #   sha256 digests at HEAD, every declared scenario id passed and none failed).
 # @verify=T0CL.5 the claims ledger `docs/evidence/claims.json` carries a `project:<KEY>` row for
@@ -36,7 +39,8 @@
 #   project at the pinned snapshot: every gap they report is covered by the accepted
 #   `docs/evidence/conformance-baseline.json` (same rule + subject, severity not worsened,
 #   unexpired) and the baseline is bound to the pinned snapshot; an accepted-work-package gap
-#   (`wbs_accepted_without_verified_dod`) is never baseline-accepted and fails here.
+#   (`wbs_accepted_without_verified_dod`) is never baseline-accepted: it fails here even when the
+#   baseline lists it. Each run first proves the baseline rule on negative controls.
 #
 # The design pack snapshot (`docs/design/data`) is a build output: the CI jobs that run this
 # harness materialise it from the pin (`scripts/ci/fetch-design-pack.sh` then
@@ -65,6 +69,7 @@ import hashlib
 import importlib.util
 import json
 import pathlib
+import re
 import shlex
 import subprocess
 import sys
@@ -113,11 +118,57 @@ def load_manifest(key: str) -> dict:
     return tomllib.loads((MANIFEST_DIR / f"{key}.toml").read_text(encoding="utf-8"))
 
 
+# Bundle entries the installer (scripts/ci/install-design-pack-data.sh) deliberately does not install
+# as the bundle carries them: the retired issue registry (conveyor#4369) is dropped, and the
+# tracked actions.json stays the branch's own. Every other entry must be installed unchanged.
+NOT_INSTALLED_FROM_BUNDLE = {"issues.json", "actions.json"}
+
+
+def installed_bundle_problems(bundle: dict) -> list[str]:
+    """Every way the installed docs/design tree differs from the verified bundle manifest."""
+    try:
+        installed = json.loads((SNAPSHOT / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"installed docs/design/data/manifest.json is unreadable: {error}"]
+    problems = [
+        f"installed manifest {field} {installed.get(field)!r} is not the pinned bundle's "
+        f"{bundle.get(field)!r}"
+        for field in sorted((set(bundle) | set(installed)) - {"files"})
+        if installed.get(field) != bundle.get(field)
+    ]
+    listed = {str(entry.get("path")): entry for entry in installed.get("files") or []}
+    expected = {str(entry.get("path")): entry for entry in bundle.get("files") or []}
+    for path, entry in expected.items():
+        if path in NOT_INSTALLED_FROM_BUNDLE:
+            continue
+        sha = entry.get("sha256")
+        if (listed.get(path) or {}).get("sha256") != sha:
+            problems.append(f"installed manifest entry {path} is not the pinned bundle's")
+        try:
+            actual = hashlib.sha256((SNAPSHOT / path).read_bytes()).hexdigest()
+        except OSError:
+            actual = "absent"
+        if actual != sha:
+            problems.append(f"installed file {path} sha256 {actual} is not the pinned bundle's {sha}")
+    # Entries carried from the live pack are legitimate; an output page the bundle lacks is not.
+    problems += [
+        f"installed manifest names {path}, which the pinned bundle does not carry"
+        for path in sorted(set(listed) - set(expected))
+        if path.startswith("../docs/output-")
+    ]
+    if len(problems) > 5:
+        problems = problems[:5] + [f"... and {len(problems) - 5} more installed-snapshot mismatches"]
+    return problems
+
+
 def pinned_snapshot_sha() -> tuple[str | None, list[str]]:
     """The design-pack data pin's `git_sha` (what `scenario_runs.py` writes as snapshot.git_sha).
 
-    Read from the installed `docs/design/data/manifest.json` (verified against the pin's
-    `bundle_manifest_sha256`), else from the pinned bundle commit's manifest in git.
+    `bundle_manifest_sha256` is the hash of the bundle's own manifest, so it is verified against
+    that manifest in git at the pinned commit. The installed manifest is a merge the installer
+    writes (retired entries dropped, live-pack entries carried), so its hash is never the pin's;
+    when a snapshot is installed, its header, entries and files are checked against the verified
+    bundle manifest instead.
     """
     problems: list[str] = []
     try:
@@ -130,37 +181,30 @@ def pinned_snapshot_sha() -> tuple[str | None, list[str]]:
     expected_manifest_sha = str(pin.get("bundle_manifest_sha256") or "").strip()
     if not bundle or not expected_manifest_sha:
         return None, problems + ["the pin names no bundle_commit / bundle_manifest_sha256"]
-    installed = SNAPSHOT / "manifest.json"
-    if installed.is_file():
-        raw = installed.read_bytes()
-        actual_sha = hashlib.sha256(raw).hexdigest()
-        if actual_sha != expected_manifest_sha:
-            problems.append(
-                f"installed docs/design/data/manifest.json sha256 {actual_sha} is not the pin's "
-                f"bundle_manifest_sha256 {expected_manifest_sha} (snapshot is not the pinned bundle)"
-            )
-            return None, problems
-        document = json.loads(raw.decode("utf-8"))
-        sha = str(document.get("git_sha") or "").strip()
-        if not sha:
-            return None, problems + ["the installed manifest carries no git_sha"]
-        return sha, problems
-    show = run(["git", "show", f"{bundle}:docs/design/data/manifest.json"], timeout=60)
-    if show.returncode == 0:
-        raw = show.stdout.encode("utf-8")
-        actual_sha = hashlib.sha256(raw).hexdigest()
-        if actual_sha != expected_manifest_sha:
-            problems.append(
-                f"bundle {bundle[:10]} manifest sha256 {actual_sha} is not the pin's "
-                f"bundle_manifest_sha256 {expected_manifest_sha}"
-            )
-            return None, problems
-        document = json.loads(raw.decode("utf-8"))
-        return str(document.get("git_sha") or "").strip() or None, problems
-    return None, problems + [
-        "docs/design/data is not installed and the pinned bundle commit is not in this "
-        "checkout (run scripts/ci/fetch-design-pack.sh && scripts/ci/install-design-pack-pin.sh)"
-    ]
+    show = subprocess.run(
+        ["git", "show", f"{bundle}:docs/design/data/manifest.json"],
+        cwd=str(ROOT), capture_output=True, timeout=60,
+    )
+    if show.returncode != 0:
+        return None, problems + [
+            f"the pinned bundle commit {bundle[:10]} is not in this checkout "
+            "(run scripts/ci/fetch-design-pack.sh && scripts/ci/install-design-pack-pin.sh)"
+        ]
+    actual_sha = hashlib.sha256(show.stdout).hexdigest()
+    if actual_sha != expected_manifest_sha:
+        return None, problems + [
+            f"bundle {bundle[:10]} manifest sha256 {actual_sha} is not the pin's "
+            f"bundle_manifest_sha256 {expected_manifest_sha}"
+        ]
+    document = json.loads(show.stdout.decode("utf-8"))
+    if (SNAPSHOT / "manifest.json").is_file():
+        mismatches = installed_bundle_problems(document)
+        if mismatches:
+            return None, problems + mismatches
+    sha = str(document.get("git_sha") or "").strip()
+    if not sha:
+        return None, problems + ["the pinned bundle manifest carries no git_sha"]
+    return sha, problems
 
 
 def scenario_t0cl1() -> None:
@@ -209,6 +253,36 @@ def scenario_t0cl1() -> None:
         )
 
 
+def claimed_scenarios(key: str, declared: list[str], description: str) -> set[str]:
+    """The declared scenario ids a CI-evidence pin check's description claims its filters prove.
+
+    A clause (`;`-separated) that says "not proven" claims nothing, and an id it names is never
+    claimed. `the <KEY> behavioural scenarios ran green` claims every declared id. Otherwise only
+    ids named in the text, alone or in an `X.1 to X.4` range, are claimed: a description that
+    names no scenario proves none.
+    """
+
+    def named(text: str) -> set[str]:
+        ids = {
+            item for item in declared
+            if re.search(rf"(?<![\w.-]){re.escape(item)}(?![\w-]|\.\d)", text)
+        }
+        for prefix, first, last in re.findall(r"([\w-]+)\.(\d+) to \1\.(\d+)", text):
+            ids |= {f"{prefix}.{n}" for n in range(int(first), int(last) + 1)} & set(declared)
+        return ids
+
+    claimed: set[str] = set()
+    denied: set[str] = set()
+    for clause in description.split(";"):
+        if "not proven" in clause:
+            denied |= named(clause)
+        elif f"the {key} behavioural scenarios ran green" in clause:
+            claimed |= set(declared)
+        else:
+            claimed |= named(clause)
+    return claimed - denied
+
+
 def scenario_t0cl2() -> None:
     """G7 CI-evidence pins (issue #4451 T0CL.2).
 
@@ -224,6 +298,8 @@ def scenario_t0cl2() -> None:
     keys = tranche_zero_keys()
     pinned: list[str] = []
     gaps: list[str] = []
+    claimed: dict[str, set[str]] = {}
+    declared: dict[str, list[str]] = {}
 
     def check_pin_file(key: str, check_id: str) -> dict | None:
         pin_path = REWORK / key / "ci-evidence.json"
@@ -250,6 +326,7 @@ def scenario_t0cl2() -> None:
         rows = [r for r in manifest.get("check") or [] if isinstance(r, dict)]
         rows_by_id = {str(r.get("id")): r for r in rows}
         check_id = f"{key}-ci-evidence-pin"
+        declared[key] = [str(r.get("id")) for r in manifest.get("scenario") or []]
         raw_manifest = (MANIFEST_DIR / f"{key}.toml").read_text(encoding="utf-8")
 
         if check_id in gate_checks or check_id in rows_by_id:
@@ -279,6 +356,7 @@ def scenario_t0cl2() -> None:
                     named_sha = tokens[index + 1]
                 elif token == "--filter" and index + 1 < len(tokens):
                     filters.append(tokens[index + 1])
+            claimed[key] = claimed_scenarios(key, declared[key], str(row.get("description") or ""))
             if named_key != key:
                 problems.append(f"{key}: {check_id} names --ci-evidence-pin {named_key!r}")
             if named_check != check_id:
@@ -362,6 +440,7 @@ def scenario_t0cl2() -> None:
                         problems.append(f"{key}: pin tests_passed does not record the filter {target!r} as passed")
                 if not filters:
                     continue
+                claimed.setdefault(key, set()).add(named_check or str(row.get("id") or ""))
                 argv = [
                     sys.executable, "-I", "scripts/verify-project.py",
                     "--ci-evidence-pin", key, "--check-id", named_check or str(row.get("id") or ""),
@@ -386,6 +465,23 @@ def scenario_t0cl2() -> None:
             "check, and no recorded G7 governed gap"
         )
 
+    unproven = 0
+    for key in keys:
+        if any(problem.startswith(f"{key}: ") for problem in problems):
+            missing, reason = declared[key], "its CI-evidence pin is absent or does not validate"
+        elif key in gaps:
+            missing, reason = declared[key], "recorded governed gap, no CI-evidence pin at all"
+        else:
+            missing = [item for item in declared[key] if item not in claimed.get(key, set())]
+            reason = "the pin validates but does not claim them"
+        if missing:
+            unproven += len(missing)
+            print(
+                f"GAP: T0CL.2 {key} UNPROVEN in CI: {len(missing)} of {len(declared[key])} "
+                f"scenarios ({', '.join(missing)}) — {reason}"
+            )
+    total = sum(len(ids) for ids in declared.values())
+    print(f"GAP: T0CL.2 total: {unproven} of {total} declared tranche-0 scenarios UNPROVEN in CI")
     for problem in problems:
         fail("T0CL.2", problem)
     if not problems:
@@ -393,7 +489,8 @@ def scenario_t0cl2() -> None:
             "T0CL.2",
             f"{len(pinned)} tranche-0 projects carry a valid gate-evidence/v1 CI-evidence pin "
             "whose merge SHA and filters verify-project --ci-evidence-pin accepts; recorded "
-            f"governed gaps (no behavioural CI filter): {', '.join(gaps) or 'none'}",
+            f"governed gaps (no behavioural CI filter): {', '.join(gaps) or 'none'}; this is not "
+            f"a pass for the {unproven} scenarios reported as GAP above",
         )
 
 
@@ -589,6 +686,58 @@ def _load_nine_gate():
     return module
 
 
+# Rules no baseline entry can accept: an accepted work package needs its evidence and verified DoD.
+NEVER_BASELINE_ACCEPTED = frozenset({"wbs_accepted_without_verified_dod"})
+
+
+def baseline_refusal(
+    rule: str,
+    subject: str,
+    severity: str,
+    accepted: dict[tuple[str, str], dict],
+    today: datetime.date,
+) -> str | None:
+    """Why the accepted conformance baseline does not cover a gap, or None when it does."""
+    entry = accepted.get((rule, subject))
+    if rule in NEVER_BASELINE_ACCEPTED:
+        listed = " (the baseline lists it, which accepts nothing)" if entry is not None else ""
+        return f"this rule is never baseline-accepted{listed}"
+    if entry is None:
+        return "no baseline entry"
+    expires = str(entry.get("expires") or "").strip()
+    try:
+        expired = datetime.date.fromisoformat(expires) < today
+    except ValueError:
+        return f"baseline entry has no valid expiry ({expires!r})"
+    if expired:
+        return f"baseline entry expired on {expires}"
+    if SEVERITY_RANK.get(severity, 2) < SEVERITY_RANK.get(str(entry.get("severity")), 2):
+        return f"severity worsened beyond the accepted {entry.get('severity')} baseline entry"
+    return None
+
+
+def baseline_rule_problems() -> list[str]:
+    """Controls for `baseline_refusal`: one covered gap is accepted, every other case refused."""
+    today = datetime.date(2026, 12, 30)
+    entry = {"severity": "P1", "expires": "2027-12-31"}
+    ordinary = ("unpublished_declared_output", "K:out")
+    accepted_wp = ("wbs_accepted_without_verified_dod", "K:wp")
+    cases = (
+        ("a gap with a valid entry", ordinary, "P1", entry, True),
+        ("a gap with no entry", ordinary, "P1", None, False),
+        ("a gap with an expired entry", ordinary, "P1", {**entry, "expires": "2026-12-29"}, False),
+        ("a gap with an entry without expiry", ordinary, "P1", {"severity": "P1"}, False),
+        ("a gap worse than its entry", ordinary, "P0", entry, False),
+        ("an accepted-work-package gap with no entry", accepted_wp, "P1", None, False),
+        ("an accepted-work-package gap with a valid entry", accepted_wp, "P1", entry, False),
+    )
+    return [
+        f"negative control: {label} is {'refused' if covered else 'accepted'} by the baseline rule"
+        for label, gap, severity, row, covered in cases
+        if (baseline_refusal(*gap, severity, {gap: row} if row else {}, today) is None) != covered
+    ]
+
+
 def scenario_t0cl6() -> None:
     """Repo-side G3/G5 closeout (issue #4451 T0CL.6) in the post-Batch-B world.
 
@@ -601,9 +750,10 @@ def scenario_t0cl6() -> None:
     snapshot for every tranche-0 project and applies the accepted conformance baseline: every
     gap they report must be covered by a baseline entry (same rule + subject, severity not
     worsened, unexpired) and the baseline must bind the pinned snapshot. Any unaccepted gap
-    fails here — `wbs_accepted_without_verified_dod` in particular has no baseline entries.
+    fails here, and `wbs_accepted_without_verified_dod` fails even when the baseline lists it
+    (`baseline_refusal`).
     """
-    problems: list[str] = []
+    problems: list[str] = baseline_rule_problems()
     if not (SNAPSHOT / "programme.json").is_file() or not (SNAPSHOT / "manifest.json").is_file():
         fail(
             "T0CL.6",
@@ -628,6 +778,8 @@ def scenario_t0cl6() -> None:
     except (OSError, json.JSONDecodeError) as error:
         fail("T0CL.6", f"cannot read the snapshot pin or installed manifest: {error}")
         return
+    _bundle_sha, pin_problems = pinned_snapshot_sha()
+    problems += pin_problems
     pinned_sha = str(installed_manifest.get("git_sha") or "").strip()
     pin_manifest_sha = str(pin_doc.get("bundle_manifest_sha256") or "").strip()
     baseline_snapshot = baseline_doc.get("snapshot") or {}
@@ -684,30 +836,9 @@ def scenario_t0cl6() -> None:
 
     def judge(rule: str, subject: str, severity: str, detail: str) -> None:
         by_rule[rule] = by_rule.get(rule, 0) + 1
-        entry = accepted.get((rule, subject))
-        if entry is None:
-            unaccepted.append(f"{severity} {rule} {subject} — {detail[:160]}")
-            return
-        expires = str(entry.get("expires") or "").strip()
-        try:
-            expired = datetime.date.fromisoformat(expires) < today
-        except ValueError:
-            unaccepted.append(
-                f"{severity} {rule} {subject} — baseline entry has no valid expiry ({expires!r})"
-            )
-            return
-        if expired:
-            unaccepted.append(
-                f"{severity} {rule} {subject} — baseline entry expired on {expires}"
-            )
-            return
-        gap_rank = SEVERITY_RANK.get(severity, 2)
-        base_rank = SEVERITY_RANK.get(str(entry.get("severity")), 2)
-        if gap_rank < base_rank:
-            unaccepted.append(
-                f"{severity} {rule} {subject} — severity worsened beyond the accepted "
-                f"{entry.get('severity')} baseline entry"
-            )
+        refusal = baseline_refusal(rule, subject, severity, accepted, today)
+        if refusal is not None:
+            unaccepted.append(f"{severity} {rule} {subject} — {refusal}: {detail[:160]}")
 
     for key in tranche_zero_keys():
         project = by_key.get(key)

@@ -31,7 +31,7 @@ The evaluator COMPOSES the existing checkers and never duplicates their rules:
   G8  order                                 sequencing.py + issue_contract.active_tranche +
                                              check-tranche-exit.py
   G9  benefit measurement                   verify-project.py `benefit_measurement` (per-project,
-                                             when declared) with the `benefit_baseline` fallback
+                                             a recorded transition); no benefit_baseline fallback
 
 A gate whose checker is missing or fail-open is UNKNOWN, never PASS: no unique authorised active
 tranche (G3/G8), no per-project benefit measurement checker (G9), no ci-evidence-pin check in the
@@ -1252,17 +1252,16 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
                                     detail=f"check-tranche-exit exit {te_result['exit']}: {_tail(te_result['stderr'] or te_result['stdout'], 200)}")
 
         # ── G9 benefit measurement ───────────────────────────────────────────────────
-        # The per-project `benefit_measurement` checker (#4290, the recorded transition) is
-        # authoritative when the manifest declares it; a manifest that declares only the
-        # programme-wide `benefit_baseline` check (P0, T0) keeps that fallback. A manifest
-        # declaring neither is UNKNOWN: the per-project measurement needs a benefit profile
-        # bound to the project and a recorded benefit transition, which are governed rows,
-        # never invented here.
+        # Only the per-project `benefit_measurement` checker (#4290, the recorded transition)
+        # decides G9. Owner ruling D1 (docs/plans/architecture/owner-decisions-2026-12-29.md,
+        # section 2): "every manifest declares `benefit_measurement`", "no N/A pass". The ruling
+        # does not name the earlier `benefit_baseline` fallback; its removal follows from it,
+        # because a programme-wide baseline says nothing about this project's own benefit. A
+        # manifest without the check is UNKNOWN: the measurement needs a benefit profile bound to
+        # the project and a recorded benefit transition, which are governed rows, never invented
+        # here.
         benefit_rows = _rows(receipt, checks=frozenset({"benefit_measurement"}))
         benefit_checker = "verify-project.py benefit_measurement"
-        if not benefit_rows:
-            benefit_rows = _rows(receipt, checks=frozenset({"benefit_baseline"}))
-            benefit_checker = "verify-project.py benefit_baseline"
         components = [
             _comp("verify-project.py", vp_result["exit"], receipt_display, _row_label(row))
             for row in benefit_rows
@@ -1274,7 +1273,7 @@ def evaluate(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
         elif not benefit_rows:
             gates["G9"] = _gate(UNKNOWN, "verify-project.py benefit_measurement",
                                 exit_code=vp_result["exit"], receipt=receipt_display, sha=sha,
-                                detail="no per-project benefit measurement checker: manifest declares no benefit_measurement or benefit_baseline check (B6a #4290 / benefits.measure)",
+                                detail="no per-project benefit measurement checker: manifest declares no benefit_measurement check (B6a #4290 / benefits.measure)",
                                 components=components)
         elif _failing(benefit_rows):
             gates["G9"] = _gate(FAIL, benefit_checker, exit_code=vp_result["exit"], receipt=receipt_display,
