@@ -47,6 +47,8 @@ if [ -n "${RUSTUP_TOOLCHAIN:-}" ]; then clean_env+=("RUSTUP_TOOLCHAIN=$RUSTUP_TO
 # wired into CI through it (ci-public.yml job bodies are owned by #2635).
 bash scripts/ci/tests/design_pack_publish_guard.sh || fail=1
 bash scripts/ci/tests/preflight_affected_tests.sh || fail=1
+# CON-08: compiled-code evidence names a passing hosted run of the same commit.
+python3 -I scripts/ci/tests/test_hosted_run.py || fail=1
 # #3261: the static currency check for the preflight reusable-workflow SHA pin.
 bash scripts/ci/tests/preflight_pin_currency.sh || fail=1
 # conveyor#4289: the scenario-runs/v1 receipt producer fixture (scripts/ci/scenario_runs.py) —
