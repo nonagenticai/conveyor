@@ -165,6 +165,12 @@ def classification(repo: Path) -> None:
     got = classify(repo, mutant, "pull_request", write(prompt))
     check("mutation control: without the block the prompt is docs-only",
           mutant != script and got.get("docs_only") == "true", got)
+    # A short-circuited call gives no answer, so the pure docs case above would lose the fast path.
+    call = "$(python3 scripts/ci/rust_inputs.py"
+    mutant = script.replace(call, call.replace("$(", "$(true || "))
+    got = classify(repo, mutant, "pull_request", write("docs/plain.md"))
+    check("mutation control: a short-circuited script turns the pure docs case red",
+          mutant != script and flags(got) == ("false", "false"), got)
 
 
 def runs(job: str, event: str, docs: str, generated: str) -> bool:

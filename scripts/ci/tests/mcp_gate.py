@@ -59,6 +59,15 @@ def scenario_1():
     check("a draft is refused", code == 1 and "draft_pr" in out, out)
     code, out = admit({"body": "a change"})
     check("a PR that names no unit issue is refused", code == 1 and "unit_reference_missing" in out, out)
+    code, out = admit({"body": "a typo", "head": {"ref": "fix/typo", "sha": SHA}})
+    check("a small fix from fix/<slug> needs no unit issue and says so (CONTRIBUTING.md)",
+          code == 0 and "::notice" in out and "small fix" in out and "::error" not in out, out)
+    check("CONTRIBUTING.md still documents that route",
+          "Branch from `main` as `fix/<short-slug>`" in (ROOT / "CONTRIBUTING.md").read_text(), "route gone")
+    code, out = admit({"draft": True, "body": "a typo", "head": {"ref": "fix/typo", "sha": SHA}})
+    check("a draft from fix/<slug> is still refused", code == 1 and "draft_pr" in out, out)
+    code, out = admit({"body": "a typo", "head": {"ref": "prefix/typo", "sha": SHA}})
+    check("another head name is not a small fix", code == 1 and "unit_reference_missing" in out, out)
     for head in ("automation/issue-registry-1", "dependabot/cargo/x"):
         code, out = admit({"body": "refresh", "head": {"ref": head, "sha": SHA}})
         check(f"{head.split('/')[0]} heads are exempt", code == 0, out)
@@ -70,11 +79,54 @@ def scenario_1():
           code == 0 and "unfinished commit subject" in out and "\n::error" not in out, out)
     code, out = admit({"head": None})
     check("unreadable input is not a pass", code == 2, out)
-    step = (ROOT / ".github/workflows/ci-public.yml").read_text()
-    job = step[step.index("\n  pr-contract:\n"):]
-    check("the required pr-contract job runs the admission check",
-          "scripts/ci/pr_admission.py" in job[: job.index("\n  checks:\n")] if "\n  checks:\n" in job
-          else "scripts/ci/pr_admission.py" in job, "not wired")
+    admission_step()
+
+
+def admission_step():
+    """Run the workflow's own step with a `gh` stub: its exit code must be the admission verdict."""
+    workflow = (ROOT / ".github/workflows/ci-public.yml").read_text()
+    job = re.split(r"\n  [\w-]+:\n", workflow.split("\n  pr-contract:\n", 1)[1])[0]
+    found = [step for step in re.split(r"\n(?=      - )", job) if "scripts/ci/pr_admission.py" in step]
+    check("one step of the required pr-contract job runs the admission check", len(found) == 1, len(found))
+    if len(found) != 1:
+        return
+    header, body = found[0].split("        run: |\n", 1)
+    check("the step cannot fail softly, and runs unless the job was cancelled or is redundant",
+          "continue-on-error" not in found[0] and re.findall(r"(?m)^        if: (.*)$", header)
+          == ["${{ !cancelled() && steps.in_flight.outputs.redundant != 'true' }}"], header)
+    # Only the block's own lines: comments of the next job follow at a smaller indent.
+    lines = []
+    for line in body.split("\n"):
+        if line.strip() and not line.startswith(" " * 10):
+            break
+        lines.append(line[10:])
+    script = "\n".join(lines)
+    stub = SB / "step-gh"
+    stub.mkdir()
+    (stub / "gh").write_text(f"""#!/usr/bin/env bash
+case "$*" in
+  *commits*) cat "{SB}/step-commit.json" ;;
+  *) cat "{SB}/step-pr.json" ;;
+esac
+""")
+    (stub / "gh").chmod(0o755)
+    dump("step-commit.json", {"sha": SHA, "commit": {"message": "#12 add: x"}})
+    env = {**os.environ, "PATH": f"{stub}:{os.environ['PATH']}", "RUNNER_TEMP": str(SB),
+           "REPO": REPO, "PR_NUMBER": "50"}
+
+    def step(text, draft):
+        dump("step-pr.json", {"draft": draft, "body": "Closes #12", "head": {"ref": "issue/12-x", "sha": SHA}})
+        return run("bash", "-c", text, env=env)
+
+    code, out = step(script, False)
+    check("the step passes a ready PR", code == 0 and "pr-admission: admitted" in out, out)
+    code, out = step(script, True)
+    check("the step fails on a draft", code == 1 and "draft_pr" in out, out)
+    call = "python3 scripts/ci/pr_admission.py"
+    mutant = script.replace(call, f"true || {call}")
+    code, out = step(mutant, True)
+    check("mutation control: a short-circuited call lets the draft through, so the case above can fail",
+          mutant != script and code == 0, out)
 
 
 STORY = "As a delivery session, I want the contract checked, so that the standard is evidenced."
@@ -171,9 +223,10 @@ def issue(number=1233, body=ISSUE_BODY, created=CREATED, state="open", labels=("
 
 def bundle(pr_body=PR_BODY, **over):
     pull = {"number": 50, "state": "open", "created_at": CREATED, "merged_at": None, "body": pr_body,
-            "labels": [], "head": {"ref": "issue/1233-x", "sha": SHA}, "base": {"ref": "main"}}
+            "labels": [], "head": {"ref": "issue/1233-x", "sha": SHA}, "base": {"ref": "main"},
+            "changed_files": 1, "commits": 1}
     data = {"schema": "contract-bundle/v1", "repo": REPO, "issue": issue(), "open_units": [issue()],
-            "issues": {}, "pull_request": pull, "changed_files": ["scripts/ci/tests/x.sh"],
+            "open_units_complete": True, "issues": {}, "pull_request": pull, "changed_files": ["scripts/ci/tests/x.sh"],
             "commits": [SHA], "runs": {}, "open_pull_requests": [pull]}
     data.update(over)
     return data
@@ -220,7 +273,20 @@ def scenario_2():
         code, out = contract(without(bundle(), *keys))
         named = keys[0] if keys[0] != "issue" else "issue"
         check(f"absent {'.'.join(keys)} is refused by name", code == 2 and named in out and "bundle refused" in out, out)
-    cited = PR_BODY + "\nRecorded run: https://github.com/nonagenticai/conveyor/actions/runs/1234567\n"
+    for key in ("changed_files", "commits"):
+        for total in (0, 2):
+            short = bundle()
+            short["pull_request"][key] = total
+            code, out = contract(short)
+            check(f"{key} that disagrees with the PR's count of {total} is refused",
+                  code == 2 and f"`{key}` carries 1 of the {total}" in out, out)
+        code, out = contract(without(bundle(), "pull_request", key))
+        check(f"a PR object without its {key} count is refused", code == 2 and f"pull_request.{key}" in out, out)
+    padded = bundle(changed_files=["scripts/ci/tests/x.sh"] * 2)
+    padded["pull_request"]["changed_files"] = 2
+    code, out = contract(padded)
+    check("a repeated path does not fill a cut list", code == 2 and "carries 1 of the 2" in out, out)
+    cited = PR_BODY +"\nRecorded run: https://github.com/nonagenticai/conveyor/actions/runs/1234567\n"
     code, out = contract(bundle(cited))
     check("a cited run with no conclusion in the bundle is refused by name", code == 2 and "runs.1234567" in out, out)
     code, out = contract(bundle(issue=issue(99)))
@@ -251,6 +317,11 @@ def scenario_3():
     check("absent open units are refused by name", code == 2 and "open_units" in out, out)
     code, out = dor(bundle(issue=guarded, open_units=[issue(5)]))
     check("a partial open-unit list is refused", code == 2 and "not the whole queue" in out, out)
+    whole = bundle(issue=guarded, open_units=[guarded])
+    code, out = dor(without(whole, "open_units_complete"))
+    check("an open-unit list not marked complete is refused", code == 2 and "open_units_complete" in out, out)
+    code, out = dor({**whole, "open_units_complete": False})
+    check("an open-unit list marked incomplete is refused", code == 2 and "every page" in out, out)
     blocked = issue(body=ISSUE_BODY + "\nBlocker: #77\n", labels=("unit", "status:ready"))
     code, out = dor(bundle(issue=blocked, open_units=[blocked]))
     check("an absent blocker state is refused by name", code == 2 and "issues.77.state" in out, out)
@@ -279,6 +350,10 @@ def scenario_4():
         check(f"{name} names live MCP tools", tools and tools <= listed, tools - listed or "no tool named")
         check(f"{name} prefers the MCP route and keeps the current one",
               "MCP route (preferred" in text and "fallback" in text and current in text, current)
+    verify = " ".join((ROOT / ".claude/skills/issue-verify/SKILL.md").read_text().split())
+    check("issue-verify's MCP route refuses a skipped clippy step and a branch's own preflight.yml",
+          "a green run whose clippy step was skipped" in verify
+          and "changes both Rust and `.github/workflows/preflight.yml`" in verify, "missing refusal")
     code, out = run(PY, "scripts/check-skills.py", "--check")
     check("check-skills.py passes", code == 0, out)
 

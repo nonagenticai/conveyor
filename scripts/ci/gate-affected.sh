@@ -1244,6 +1244,8 @@ if [ -n "$RUST_SURFACE" ]; then
       python3 -I scripts/ci/preflight_verdict.py --sha "$HEAD_SHA"
     if [ "$CHECK_RC" -ne 0 ]; then
       echo "check 1: no Rust compile runs on this host; push the branch and let preflight.yml pass at this commit, then re-run"
+      echo "check 1: a push starts preflight.yml only on the branch names it lists; on any other (project/, tranche/, fix/) run: gh workflow run preflight.yml --ref $(git symbolic-ref --short -q HEAD || echo '<branch>')"
+      echo "check 1: from a fork no such run can exist here; open the PR, its own CI is the proof of the Rust change"
     elif [ -n "$PKGS" ]; then
       echo "check 1: the verdict covers the affected packages: $(printf '%s' "$PKGS" | tr '\n' ' ')"
     fi

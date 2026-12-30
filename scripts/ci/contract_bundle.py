@@ -7,9 +7,11 @@ Objects are GitHub's own, unchanged, so MCP tool output can be pasted in:
   {"schema": "contract-bundle/v1", "repo": "owner/name",
    "issue": <issue>,                      github_issues_get
    "open_units": [<issue>, ...],          github_issues_list (open, label `unit`), every page
+   "open_units_complete": true,           set only after the last page was read
    "issues": {"<n>": <issue>},            each blocker, and each issue an open PR closes
    "pull_request": <pull request>,        github_pulls_get
-   "changed_files": ["path", ...], "commits": ["<sha>", ...],
+   "changed_files": ["path", ...],        as many as `pull_request.changed_files` counts
+   "commits": ["<sha>", ...],             as many as `pull_request.commits` counts
    "runs": {"<run id>": "<conclusion>"},  each run the PR body cites
    "open_pull_requests": [<pull request>, ...]}
 
@@ -67,6 +69,14 @@ class Bundle:
             raise MissingFact(f"`{key}` must be a list of strings")
         return rows
 
+    def counted(self, key: str) -> list[str]:
+        """A list from the PR that must be as long as the PR object says; a cut page is refused."""
+        rows, total = self.strings(key), self.need("pull_request", key, kind=int)
+        found = len(set(rows))
+        if found != total:
+            raise MissingFact(f"`{key}` carries {found} of the {total} that `pull_request.{key}` counts")
+        return rows
+
     def objects(self, key: str) -> list[dict]:
         rows = self.need(key, kind=list)
         if not all(isinstance(row, dict) for row in rows):
@@ -109,6 +119,8 @@ class Bundle:
 
     def open_units(self) -> list[dict]:
         rows = [self.board_row(row, "open_units") for row in self.objects("open_units")]
+        if not self.need("open_units_complete", kind=bool):
+            raise MissingFact("`open_units_complete` is false: read every page of the open units")
         # The queue contains the unit itself; a list without it is some other or a partial list.
         if self.need("issue", "number", kind=int) not in {row["number"] for row in rows}:
             raise MissingFact("`open_units` does not list the issue itself, so it is not the whole queue")

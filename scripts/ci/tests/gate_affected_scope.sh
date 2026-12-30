@@ -221,6 +221,9 @@ refuses() { # <state> <text the refusal must carry>
   echo green > "$SB/preflight-state"
 }
 refuses missing 'no preflight.yml run for this commit'
+grep -qF 'gh workflow run preflight.yml --ref issue' "$SB/out.log" && grep -qF 'from a fork' "$SB/out.log" \
+  && ok "the refusal names the dispatch command for this branch and the route from a fork" \
+  || bad "the refusal must name the dispatch command and the fork route"
 refuses wrong-sha 'runs exist only for 000000000000'
 refuses red 'concluded failure'
 refuses red-after-green 'run 8'

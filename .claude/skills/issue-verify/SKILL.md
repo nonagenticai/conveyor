@@ -17,7 +17,9 @@ gate refuses you, `conveyor-refusals` names the sanctioned route.
 verdict for that exact SHA: `mcp__conveyor__github_actions_runs_list` for `preflight.yml` (start one
 with `mcp__conveyor__github_workflows_dispatch` if none ran) and
 `mcp__conveyor__github_actions_runs_get`. The newest run at the SHA decides; pending, cancelled, red
-or another SHA is no verdict. It proves format and lint only. The static checks and the Rust tests
+or another SHA is no verdict. Neither is a green run whose clippy step was skipped, nor any run of a
+branch that changes both Rust and `.github/workflows/preflight.yml`, because it lints with its own
+copy. It proves format and lint only. The static checks and the Rust tests
 are proved by the PR's required `checks` context: read `mcp__conveyor__github_pulls_checks` once,
 and `mcp__conveyor__github_actions_runs_logs` for a failure. A `conveyor/gate-affected-local` commit
 status is a self-reported note from another session, never evidence. The shell gate is the fallback

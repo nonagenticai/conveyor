@@ -8,6 +8,7 @@ work-package lineage, and `policy` reads the sign-off. This adds what was left:
   refused   `draft_pr`               a draft (block-pr-flags.py)
   refused   `unit_reference_missing` no `Closes #N` (block-unissued-pr.py); automation, roll-up and
                                      batch heads are exempt
+  notice    `fix/` head, no unit     the small-fix route of CONTRIBUTING.md needs no unit issue
   notice    unfinished subjects      `wip`/`fixup!` commits (block-unfinished-push.py); the queue
                                      squashes them and a repair would need a force push
 
@@ -32,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pr_contract  # noqa: E402
 
 AUTOMATION_HEADS = ("automation/", "dependabot/")
+SMALL_FIX_HEAD = "fix/"
 # The subjects scripts/ci/push-check.sh refuses.
 UNFINISHED_RE = re.compile(r"^(?:(?:wip|tmp|temp|partial|checkpoint)(?![A-Za-z0-9_])|fixup!|amend!)", re.I)
 
@@ -46,7 +48,13 @@ def admission(pr: dict, commits: list) -> tuple[list[str], list[str]]:
     if pr["draft"]:
         gaps.append("`draft_pr`: open the PR ready for review, then re-run this job")
     if pr_contract.linked_issue(body) is None and not exempt_head(head_ref):
-        gaps.append("`unit_reference_missing`: the body names no unit issue; add `Closes #N`")
+        if head_ref.startswith(SMALL_FIX_HEAD):
+            notices.append(
+                "no unit issue: admitted as a small fix from a `fix/` branch (CONTRIBUTING.md); "
+                "a change in behaviour needs a unit issue and `Closes #N`"
+            )
+        else:
+            gaps.append("`unit_reference_missing`: the body names no unit issue; add `Closes #N`")
     for row in commits:
         subject = str(row["commit"]["message"]).split("\n", 1)[0]
         if UNFINISHED_RE.match(subject):

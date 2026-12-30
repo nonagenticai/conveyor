@@ -1094,8 +1094,8 @@ def _bundle_inputs(args: argparse.Namespace, work: Path) -> contract_bundle.Bund
 
     args.pr_body = write("pr.md", body)
     args.pr_file = write("pr.json", json.dumps(bundle.pr_row(pull, "pull_request")))
-    args.changed_files = write("changed.txt", "\n".join(bundle.strings("changed_files")))
-    args.commit_shas = write("commits.txt", "\n".join(bundle.strings("commits")))
+    args.changed_files = write("changed.txt", "\n".join(bundle.counted("changed_files")))
+    args.commit_shas = write("commits.txt", "\n".join(bundle.counted("commits")))
     args.head_sha = bundle.need("pull_request", "head", "sha")
     args.head_ref = bundle.need("pull_request", "head", "ref")
     args.base_ref = bundle.need("pull_request", "base", "ref")
