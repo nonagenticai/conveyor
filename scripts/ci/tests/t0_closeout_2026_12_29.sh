@@ -28,8 +28,10 @@
 #   sha256 digests at HEAD, every declared scenario id passed and none failed).
 # @verify=T0CL.5 the claims ledger `docs/evidence/claims.json` carries a `project:<KEY>` row for
 #   every tranche-0 project whose evidence receipt binds the pinned snapshot, no tranche-0 project
-#   receipt carries a failing `closed-on-red` finding, and
-#   `python3 -I scripts/verify-claims.py --check` exits 0.
+#   receipt carries a failing `closed-on-red` finding except the five ARCH projects named in
+#   CLOSED_ON_RED_OPEN_GAPS, and `python3 -I scripts/verify-claims.py --check` exits 0. Each named
+#   project prints a `GAP: T0CL.5` line: it is an open gap that tranche 0 waits for, not a pass. A
+#   named project without the finding fails, so the list cannot go stale.
 # @verify=T0CL.6 the nine-gate evaluator's retained-snapshot G3 and G5 rules
 #   (G3 `_accepted_wp_problems`, G5 `_conformance_gaps`, in
 #   `scripts/ci/nine_gate_evaluator.py` — the replacement for the archived
@@ -597,13 +599,54 @@ def scenario_t0cl4() -> None:
         )
 
 
+# Owner decision 2026-12-30: the 28 accepted packages of these five projects must be proven with
+# real tests; the projects stay closed meanwhile and tranche 0 waits for the result. Until then
+# their closed-on-red finding is reported as an open gap. No other project may be added here
+# without an owner decision.
+CLOSED_ON_RED_OPEN_GAPS = frozenset(
+    {"ARCH-BIZ", "ARCH-DATA", "ARCH-MODEL", "ARCH-PRELIM", "ARCH-PRINCIPLES"}
+)
+
+
+def closed_on_red_verdict(findings: dict[str, str]) -> tuple[list[str], list[str]]:
+    """(problems, gap lines) for the projects whose receipt fails `closed-on-red`."""
+    problems = [
+        f"{key}: receipt carries a closed-on-red finding: {findings[key]}"
+        for key in sorted(set(findings) - CLOSED_ON_RED_OPEN_GAPS)
+    ]
+    problems += [
+        f"{key} is named in CLOSED_ON_RED_OPEN_GAPS but its receipt has no closed-on-red finding; "
+        "remove it from the list"
+        for key in sorted(CLOSED_ON_RED_OPEN_GAPS - set(findings))
+    ]
+    gaps = [
+        f"GAP: T0CL.5 {key} is closed while its manifest is red: {findings[key]}; open, not a pass"
+        for key in sorted(CLOSED_ON_RED_OPEN_GAPS & set(findings))
+    ]
+    return problems, gaps
+
+
+def _closed_on_red_controls() -> list[str]:
+    """The rule must refuse a sixth project and a stale name before it is trusted."""
+    named = {key: "red" for key in CLOSED_ON_RED_OPEN_GAPS}
+    broken = []
+    if closed_on_red_verdict(named)[0] or len(closed_on_red_verdict(named)[1]) != len(named):
+        broken.append("control: exactly the named projects must be gaps and nothing else")
+    if not closed_on_red_verdict({**named, "T0": "red"})[0]:
+        broken.append("control: a project that is not named was accepted while closed on red")
+    if not closed_on_red_verdict({k: v for k, v in named.items() if k != "ARCH-BIZ"})[0]:
+        broken.append("control: a named project without the finding was accepted")
+    return broken
+
+
 def scenario_t0cl5() -> None:
     snapshot_sha, pin_problems = pinned_snapshot_sha()
     for problem in pin_problems:
         fail("T0CL.5", problem)
     if not snapshot_sha:
         return
-    problems: list[str] = []
+    problems: list[str] = _closed_on_red_controls()
+    closed_on_red: dict[str, str] = {}
     keys = tranche_zero_keys()
     try:
         ledger = json.loads(CLAIMS.read_text(encoding="utf-8"))
@@ -655,9 +698,11 @@ def scenario_t0cl5() -> None:
             if not isinstance(check, dict):
                 continue
             if check.get("id") == "closed-on-red" and str(check.get("result") or "") != "pass":
-                problems.append(
-                    f"{key}: receipt carries a closed-on-red finding: {check.get('detail')}"
-                )
+                closed_on_red[key] = str(check.get("detail"))
+    red_problems, gaps = closed_on_red_verdict(closed_on_red)
+    problems.extend(red_problems)
+    for line in gaps:
+        print(line)
     check = run([sys.executable, "-I", "scripts/verify-claims.py", "--check"])
     if check.returncode != 0:
         problems.append(
@@ -670,7 +715,8 @@ def scenario_t0cl5() -> None:
         ok(
             "T0CL.5",
             f"claims.json carries project:<KEY> rows for all {len(keys)} tranche-0 projects at "
-            f"snapshot {snapshot_sha[:10]}, no closed-on-red finding remains, and "
+            f"snapshot {snapshot_sha[:10]}, no closed-on-red finding outside the {len(gaps)} projects "
+            "reported as GAP above, and "
             "verify-claims.py --check exits 0",
         )
 
