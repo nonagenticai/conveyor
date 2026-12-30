@@ -3,12 +3,12 @@
 #
 # Usage: bash scripts/ci/tests/shared_acceptance_rules.sh [SHACC.1|SHACC.3|SHACC.4|SHACC.5|all]
 #
-# @verify=SHACC.1 the output standard cannot claim or drop an excluded Large Solution concept
-# @verify=SHACC.3 SPEC_V2 and the concept map agree on the exclusion
-# @verify=SHACC.4 a role that owns two databases is refused
-# @verify=SHACC.5 a login that can reach a second database is refused
+# SHACC.1 the output standard cannot claim or drop an excluded Large Solution concept
+# SHACC.3 SPEC_V2 and the concept map agree on the exclusion
+# SHACC.4 a role that owns two databases is refused
+# SHACC.5 a login that can reach a second database is refused
 #
-# Every id runs one unittest class of scripts/ci/tests/test_shared_acceptance_rules.py.
+# Each id runs one unittest class of scripts/ci/tests/test_shared_acceptance_rules.py, which carries its tag.
 # SHACC.2, SHACC.6, SHACC.7 and SHACC.8 are Rust tests in crates/actions/tests.
 set -euo pipefail
 
