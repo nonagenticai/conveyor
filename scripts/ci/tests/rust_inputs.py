@@ -6,6 +6,8 @@ a pull request and once as a merge group. The jobs that compile are found by the
 never by job name, so the fixture holds before and after `checks-fast` is split.
 
 `CI_WORKFLOW=<file>` runs the same fixtures against another copy of the workflow.
+
+@verify=rust-compiled-inputs.1
 """
 
 from __future__ import annotations

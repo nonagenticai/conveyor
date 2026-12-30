@@ -683,9 +683,11 @@ gate.
   → 1d walk coverage → 1c served-spec lock (named, not proved) → 1 the hosted clippy verdict at
   this HEAD → 2 tests that still carry a changed constant's old value (named, not run) → 2b the
   affected packages' tests (named, not run). Nothing in it compiles Rust. Preflight
-  proves neither the lock nor the tests: the PR's required `checks` context decides both, and it
-  can skip Rust jobs for some paths, so read which jobs ran. A branch behind `origin/main` passes check 1a when its merge is clean and is refused
-  only on a real conflict, which names the conflicted paths (#3464). Check 2 ignores a const
+  proves neither the lock nor the tests: the PR's required `checks` context decides both, on the PR
+  and in the merge queue. A docs-only or generated-only diff keeps the Rust jobs when it changes a
+  file that Rust compiles in (`scripts/ci/rust_inputs.py`, #4588); a file that a test only reads at
+  run time is not covered by that rule. A branch behind `origin/main` passes check 1a when its merge
+  is clean and is refused only on a real conflict, which names the conflicted paths (#3464). Check 2 ignores a const
   defined inside a test file and an old number that is still present in the new const value
   (e.g. an array literal gaining an element).
 

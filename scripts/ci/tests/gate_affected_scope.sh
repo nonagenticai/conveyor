@@ -40,8 +40,7 @@ BIN="$SB/bin"
 mkdir -p "$REPO/scripts/ci/tests" "$REPO/scripts/proof" "$REPO/docs/design/scripts" \
   "$REPO/crates/demo/src" "$REPO/crates/demo/tests" "$REPO/crates/conveyor-actions/src" "$BIN"
 cp scripts/ci/gate-affected.sh "$REPO/scripts/ci/gate-affected.sh"
-cp scripts/ci/shard_s3_profile.py "$REPO/scripts/ci/shard_s3_profile.py"
-cp scripts/ci/preflight_verdict.py "$REPO/scripts/ci/preflight_verdict.py"
+cp scripts/ci/preflight_verdict.py scripts/ci/rust_inputs.py scripts/ci/gate-status.sh "$REPO/scripts/ci/"
 # check 1b classifies the diff with the real `design` predicate (#3464), so the sandbox needs it.
 cp scripts/ci/classify_paths.py "$REPO/scripts/ci/classify_paths.py"
 # The gate writes its stamp on success (#2162); the sandbox must carry the writer it calls, or
@@ -53,7 +52,7 @@ cp scripts/ci/gate-stamp.sh "$REPO/scripts/ci/gate-stamp.sh"
 # both "no design-pack command ran" (non-design diff) and the pinned invocation (design diff).
 cat > "$REPO/scripts/ci/design-pack.sh" <<EOF
 #!/usr/bin/env bash
-printf '%s PACK_DATA_PIN=%s PACK_BASE_SHA=%s\n' "\$*" "\${PACK_DATA_PIN:-}" "\${PACK_BASE_SHA:-}" \\
+printf '%s PACK_DATA_PIN=%s PACK_BASE_SHA=%s cargo=%s\n' "\$*" "\${PACK_DATA_PIN:-}" "\${PACK_BASE_SHA:-}" "\${SHORTCUT_CARGO:-off}" \\
   >> "$SB/design-pack-invocations"
 exit 0
 EOF
@@ -121,7 +120,7 @@ cat > "$BIN/gh" <<EOF
 state="\$(cat "$SB/preflight-state" 2>/dev/null || echo green)"
 sha=""; prev=""
 for a in "\$@"; do [ "\$prev" = "--commit" ] && sha="\$a"; prev="\$a"; done
-run() { printf '{"databaseId":%s,"headSha":"%s","status":"%s","conclusion":"%s","url":"https://example.invalid/%s"}' "\$1" "\$2" "\$3" "\$4" "\$1"; }
+run() { printf '{"databaseId":%s,"headSha":"%s","event":"push","status":"%s","conclusion":"%s","url":"https://example.invalid/%s"}' "\$1" "\$2" "\$3" "\$4" "\$1"; }
 other=0000000000000000000000000000000000000000
 case "\$1 \$2" in
   "run list")
@@ -132,6 +131,9 @@ case "\$1 \$2" in
       wrong-sha) printf '[%s]\n' "\$(run 7 "\$other" completed success)" ;;
       red) printf '[%s]\n' "\$(run 7 "\$sha" completed failure)" ;;
       red-after-green) printf '[%s,%s]\n' "\$(run 7 "\$sha" completed success)" "\$(run 8 "\$sha" completed failure)" ;;
+      green-then-running) printf '[%s,%s]\n' "\$(run 7 "\$sha" completed success)" "\$(run 8 "\$sha" in_progress '')" ;;
+      green-then-cancelled) printf '[%s,%s]\n' "\$(run 7 "\$sha" completed success)" "\$(run 8 "\$sha" completed cancelled)" ;;
+      foreign-event) printf '[%s]\n' "\$(run 7 "\$sha" completed success | sed 's/"push"/"pull_request"/')" ;;
       running) printf '[%s]\n' "\$(run 7 "\$sha" in_progress '')" ;;
       skipped) printf '[%s]\n' "\$(run 7 "\$sha" completed skipped)" ;;
       cancelled) printf '[%s]\n' "\$(run 7 "\$sha" completed cancelled)" ;;
@@ -140,6 +142,9 @@ case "\$1 \$2" in
   "run view")
     step=success; [ "\$state" = no-clippy ] && step=skipped
     printf '{"jobs":[{"conclusion":"success","steps":[{"name":"cargo clippy --all-targets -D warnings","conclusion":"%s"}]}]}\n' "\$step" ;;
+  "api -X")
+    printf '%s\n' "\$*" >> "$SB/status-posts"
+    [ ! -e "$SB/status-refused" ] || exit 1 ;;
 esac
 exit 0
 EOF
@@ -171,7 +176,7 @@ git -C "$REPO" commit -q -m head
 run_gate() { # $1 = the affected closure the stub returns
   printf '%s\n' "$1" > "$SB/affected.txt"
   rm -f "$SB/design-pack-invocations" "$SB/check-docs-invocations" "$SB/verdict-shas"
-  ( cd "$REPO" && env -u BASE -u HEAD -u TEST_DATABASE_URL -u REDIS_URL \
+  ( cd "$REPO" && env -u BASE -u HEAD -u TEST_DATABASE_URL -u REDIS_URL SHORTCUT_CARGO=1 \
       PATH="$BIN:$PATH" CARGO_GUARD="$BIN/cargo-guard" \
       bash scripts/ci/gate-affected.sh --no-fetch ) > "$SB/out.log" 2>&1
 }
@@ -220,6 +225,9 @@ refuses wrong-sha 'runs exist only for 000000000000'
 refuses red 'concluded failure'
 refuses red-after-green 'run 8'
 refuses running 'is still in_progress'
+refuses green-then-running 'run 8'
+refuses green-then-cancelled 'run 8'
+refuses foreign-event 'was started by pull_request'
 refuses skipped 'concluded skipped'
 refuses cancelled 'was cancelled'
 refuses no-clippy 'did not pass'
@@ -227,6 +235,70 @@ refuses unreadable 'UNREADABLE'
 # Control: the stamp the refusals must not write is written on a pass.
 run_gate "demo-pkg" && [ -s "$stamp" ] \
   && ok "control: a pass writes the gate stamp" || bad "control: a pass must write the gate stamp"
+grep -Eq "^$head_sha [0-9]+ rust-tests=not-run-locally proven-by=checks$" "$stamp" \
+  && ok "the stamp says that no Rust test ran here and where they are proven" \
+  || bad "the stamp must say that no Rust test ran here (got: $(cat "$stamp"))"
+
+# 2-status. The commit status repeats the stamp on request, for the stamped commit only. It is
+# self-reported, so a forged one must buy nothing: the verdict reader never looks at statuses.
+# @verify=gate-hosted-verdict.5
+status() { ( cd "$REPO" && PATH="$BIN:$PATH" bash scripts/ci/gate-status.sh ) > "$SB/status.log" 2>&1; }
+[ ! -e "$SB/status-posts" ] && ok "a gate run publishes no status unless asked" \
+  || bad "a gate run must not publish a status by itself"
+status && grep -q "statuses/$head_sha .*state=success.*NOT run locally.*target_url=https://example.invalid/7" "$SB/status-posts" \
+  && ok "the status names the stamped commit, the missing Rust tests and the preflight run" \
+  || { bad "the status must describe the stamped commit"; cat "$SB/status.log"; }
+rm -f "$SB/status-posts"
+printf '%040d 1\n' 0 > "$stamp"
+status && [ ! -e "$SB/status-posts" ] && grep -q "no gate stamp for $head_sha" "$SB/status.log" \
+  && ok "a stamp for another commit publishes nothing" || bad "a stamp for another commit must publish nothing"
+run_gate "demo-pkg" || bad "control: the gate must pass again"
+touch "$SB/status-refused"
+status && grep -q 'WARN: gate status not published' "$SB/status.log" && [ -s "$stamp" ] \
+  && ok "a refused status is a warning and leaves the stamp" || bad "a refused status must only warn"
+rm -f "$SB/status-refused"
+grep -qiE 'statuses|/status|conveyor/gate-affected-local' "$REPO/scripts/ci/preflight_verdict.py" "$REPO/scripts/ci/gate-affected.sh" \
+  && bad "the gate must not read commit statuses" || ok "a forged status changes nothing: the gate reads none"
+
+# A pass for another commit must not stamp the one that is checked out.
+rm -f "$stamp"
+other_sha="$(git -C "$REPO" commit-tree -p HEAD -m other 'HEAD^{tree}')"
+( cd "$REPO" && env -u BASE HEAD="$other_sha" PATH="$BIN:$PATH" bash scripts/ci/gate-affected.sh --no-fetch ) \
+  > "$SB/out.log" 2>&1 || true
+[ ! -e "$stamp" ] && grep -q "NO STAMP: the checkout is at $head_sha" "$SB/out.log" \
+  && ok "judging another commit writes no stamp for this one" \
+  || { bad "judging $other_sha must not stamp $head_sha"; tail -5 "$SB/out.log"; }
+
+# A branch that changes preflight.yml cannot use its own run as the verdict of its Rust diff.
+git -C "$REPO" checkout -q -b own-preflight issue
+mkdir -p "$REPO/.github/workflows"
+printf 'name: preflight\n' > "$REPO/.github/workflows/preflight.yml"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m own-preflight
+if run_gate "demo-pkg"; then bad "a Rust diff that changes preflight.yml must refuse"; else
+  ok "a Rust diff that changes preflight.yml is refused"; fi
+grep -q 'REFUSED check 1: this branch changes .github/workflows/preflight.yml' "$SB/out.log" \
+  && ok "the refusal names the file and the route" || bad "the refusal must name preflight.yml"
+
+# A document that Rust compiles in needs the verdict; the docs-only case below needs none.
+base_main="$(git -C "$REPO" rev-parse main)"
+git -C "$REPO" checkout -q -b note-base main
+printf 'pub const NOTE: &str = include_str!("../../../docs/note.md");\n' >> "$REPO/crates/demo/src/lib.rs"
+printf 'one\n' > "$REPO/docs/note.md"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m "a compiled-in note"
+git -C "$REPO" update-ref refs/remotes/origin/main HEAD
+git -C "$REPO" checkout -q -b note-change
+printf 'two\n' > "$REPO/docs/note.md"
+git -C "$REPO" commit -qam note-change
+echo missing > "$SB/preflight-state"
+if run_gate "demo-pkg"; then bad "a compiled-in document must need the verdict"; else
+  ok "a compiled-in document needs the hosted verdict"; fi
+grep -q 'failing: check 1: clippy verdict' "$SB/out.log" \
+  && ok "the compiled-in document is refused at check 1" \
+  || { bad "the compiled-in document must be refused at check 1"; tail -5 "$SB/out.log"; }
+echo green > "$SB/preflight-state"
+git -C "$REPO" update-ref refs/remotes/origin/main "$base_main"
 # A docs-only diff needs no verdict: case 3 below runs with none.
 
 # 2b-skip. A CI-only diff has no Rust surface, so 2b skips with a named line and runs no test (#1762).
@@ -348,6 +420,9 @@ if run_gate ""; then ok "a design-touching diff passes the gate"; else
 grep -q -- "--data PACK_DATA_PIN=1 PACK_BASE_SHA=$dbase" "$SB/design-pack-invocations" 2>/dev/null \
   && ok "check 1b runs design-pack --data pinned to the base commit (PACK_DATA_PIN=1, PACK_BASE_SHA)" \
   || bad "check 1b must run design-pack --data with PACK_DATA_PIN=1 and PACK_BASE_SHA=$dbase (got: $(cat "$SB/design-pack-invocations" 2>/dev/null))"
+grep -q 'cargo=off$' "$SB/design-pack-invocations" 2>/dev/null \
+  && ok "check 1b drops an inherited SHORTCUT_CARGO=1, which would make a design check compile" \
+  || bad "check 1b must not pass SHORTCUT_CARGO on"
 # @verify=GDOC.1.2 a design diff still runs check-docs against the freshly built pack, and a
 # failing check-docs still fails the gate.
 [ -s "$SB/check-docs-invocations" ] \
@@ -595,6 +670,12 @@ else
   bad "the gate script's self-test must pass (see $SB/selftest.log)"
   cat "$SB/selftest.log"
 fi
+
+# 4b. No workflow runs the gate itself, so its refusals cannot change a CI verdict. A comment, a
+# fixture and --self-test are not a run.
+# @verify=gate-hosted-verdict.6
+ci_runs="$(grep -rnE '(bash|sh|\./)[^#]*scripts/ci/gate-affected\.sh' .github/workflows | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#|--self-test' || true)"
+[ -z "$ci_runs" ] && ok "no workflow runs gate-affected.sh" || bad "a workflow runs gate-affected.sh: $ci_runs"
 
 # 5. across every case above, the gate made no compiling call (owner direction 2026-11-20).
 # @verify=gate-hosted-verdict.4

@@ -8,8 +8,8 @@ workspace on a GitHub-hosted runner. No Rust compile runs on local hardware (own
 2026-11-20), so the local gate asks for that run's verdict instead of compiling. This command
 answers for ONE commit and fails closed:
 
-* exit 0: the newest run that was not cancelled, for exactly this SHA, concluded `success`, and
-  its clippy step ran and passed;
+* exit 0: the newest run for exactly this SHA, started by a push or a dispatch, concluded
+  `success`, and its clippy step ran and passed;
 * exit 1: no run, a run for another SHA only, a run still in progress, a red, skipped or
   cancelled run, or a green run whose clippy step did not run;
 * exit 2: the verdict could not be read (bad arguments, `gh` missing or failing).
@@ -27,7 +27,8 @@ import sys
 
 WORKFLOW = "preflight.yml"
 CLIPPY_STEP = "cargo clippy --all-targets -D warnings"
-RUN_FIELDS = "databaseId,headSha,status,conclusion,url"
+RUN_FIELDS = "databaseId,headSha,event,status,conclusion,url"
+EVENTS = ("push", "workflow_dispatch")
 
 
 class Unreadable(Exception):
@@ -70,13 +71,16 @@ def verdict(sha: str, runs: object, jobs_of) -> tuple[bool, str]:
         if others:
             return False, f"no {WORKFLOW} run for this commit (runs exist only for {', '.join(others)})"
         return False, f"no {WORKFLOW} run for this commit; push the branch or dispatch the workflow"
-    live = [run for run in exact if run.get("conclusion") != "cancelled"]
-    if not live:
-        return False, f"every {WORKFLOW} run for this commit was cancelled"
-    run = max(live, key=lambda item: int(item.get("databaseId") or 0))
+    # The newest run decides. An older green run does not outvote a newer one that is still
+    # running, was cancelled or failed: someone asked again, and that answer is not in yet.
+    run = max(exact,key=lambda item: int(item.get("databaseId") or 0))
     where = f"run {run.get('databaseId')} {run.get('url') or ''}".strip()
     if run.get("status") != "completed":
         return False, f"{where} is still {run.get('status')}; it is not a verdict yet"
+    if run.get("event") not in EVENTS:
+        return False, f"{where} was started by {run.get('event')}, not by a push or a dispatch"
+    if run.get("conclusion") == "cancelled":
+        return False, f"{where} was cancelled; dispatch {WORKFLOW} on the branch again"
     if run.get("conclusion") != "success":
         return False, f"{where} concluded {run.get('conclusion')}"
     if not clippy_passed(jobs_of(run.get("databaseId"))):

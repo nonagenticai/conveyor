@@ -29,7 +29,7 @@
 #   1c, 2, 2b. what this gate does NOT prove, by name: the served-spec lock, the tests that still
 #       carry a changed constant's old value (#1079) and the affected packages' tests (#1678).
 #       Each needs a compiled binary and preflight runs none of them. The PR's required `checks`
-#       context is where they are proved, when that run does not skip its Rust jobs.
+#       context is where they are proved, on the PR and again in the merge queue.
 #
 # NOTHING HERE COMPILES RUST (owner direction 2026-11-20): cargo is called for `fmt` and
 # `metadata` only. scripts/ci/tests/gate_affected_scope.sh runs the gate end to end and
@@ -59,6 +59,9 @@ for arg in "$@"; do
     *) echo "gate-affected: unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
+
+# A design check runs the named cargo tests itself when this is 1; nothing under this gate compiles.
+unset SHORTCUT_CARGO
 
 # ── pure extractors (self-tested below; no git, no cargo) ─────────────────────────────────────
 
@@ -173,124 +176,11 @@ spec_surface_of() {
     grep -Ev '(^|/)tests/|(^|/)tests\.rs$' || true
 }
 
-# Map matched test files to the cargo test targets that own them, instead of `affected.sh`'s
-# reverse-dependency closure: a changed constant in `crates/store` selected every dependent
-# package's tests (33 packages, ~3.5 h on 2026-12-20). Each output line is
-# `package<TAB>kind<TAB>target` where kind is `lib`, `test`, `bin`, `module` (a matched
-# `tests/<module>.rs` included by a test target rather than a target's own src), or `*` (all the
-# package's tests). `*` is the safe fallback when a file cannot be tied to one target. Exits
-# non-zero when a file belongs to no workspace package, so the caller can fall back to the closure.
-const_test_specs() {
-  [ "$#" -gt 0 ] || return 0
-  local root meta
-  root="$(git rev-parse --show-toplevel)"
-  if ! meta="$(cargo metadata --format-version 1 --no-deps --locked 2>/dev/null)"; then
-    return 1
-  fi
-  printf '%s' "$meta" | python3 -c '
-import json, os, sys
-# realpath on both sides: on macOS /tmp and /var are symlinks to /private/..., and cargo
-# metadata may report the unresolved or resolved form of the checkout path.
-root = os.path.realpath(sys.argv[1])
-files = [os.path.realpath(os.path.join(root, f)) for f in sys.argv[2:]]
-try:
-    meta = json.load(sys.stdin)
-except Exception:
-    raise SystemExit(1)
-pkgs = []
-for p in meta.get("packages", []):
-    mp = p.get("manifest_path") or ""
-    if mp:
-        pkgs.append((os.path.realpath(os.path.dirname(mp)), p))
-def owner(path):
-    best = None
-    for d, p in pkgs:
-        if path == d or path.startswith(d + os.sep):
-            if best is None or len(d) > len(best[0]):
-                best = (d, p)
-    return best[1] if best else None
-specs = []
-seen = set()
-def emit(p, kind, name):
-    key = (p, kind, name)
-    if key not in seen:
-        seen.add(key)
-        specs.append("\t".join(key))
-for f in files:
-    p = owner(f)
-    if p is None:
-        raise SystemExit(2)
-    pname = p["name"]
-    targets = p.get("targets") or []
-    matched = None
-    for t in targets:
-        sp = t.get("src_path") or ""
-        if sp and os.path.realpath(sp) == f:
-            matched = t
-            break
-    if matched is not None:
-        kinds = matched.get("kind") or []
-        tname = matched.get("name") or ""
-        if "test" in kinds and tname:
-            emit(pname, "test", tname)
-        elif ("lib" in kinds or "proc-macro" in kinds) and tname:
-            emit(pname, "lib", tname)
-        elif "bin" in kinds and tname:
-            emit(pname, "bin", tname)
-        else:
-            emit(pname, "*", "*")
-        continue
-    if not targets:
-        # Fixture metadata without targets: still narrow to the owning package.
-        emit(pname, "*", "*")
-        continue
-    src_dir = os.path.realpath(os.path.join(os.path.dirname(p.get("manifest_path") or ""), "src"))
-    if f.startswith(src_dir + os.sep):
-        lib = next((t for t in targets if "lib" in (t.get("kind") or []) and t.get("name")), None)
-        if lib is not None:
-            emit(pname, "lib", lib["name"])
-            continue
-    # A matched tests/<module>.rs included by a test target (e.g. tests/all.rs carries `mod
-    # timeout_budget;`), not the target src_path itself: name the module so the gate can filter
-    # nextest to its `<module>::*` test names instead of running the whole package.
-    tests_dir = os.path.realpath(os.path.join(os.path.dirname(p.get("manifest_path") or ""), "tests"))
-    if f.startswith(tests_dir + os.sep) and f.endswith(".rs"):
-        rel = os.path.relpath(f, tests_dir)
-        if os.sep not in rel:
-            emit(pname, "module", rel[:-3])
-            continue
-    emit(pname, "*", "*")
-for line in specs:
-    print(line)
-' "$root" "$@"
-}
-
 # The packages whose own tests this diff can red: `affected.sh`'s closure over the diff — the
 # same set check 1 clippy-scopes. An empty diff (or a diff with no Rust package) prints nothing,
 # and check 2b then runs no test target (#1678).
 affected_test_packages() {
   bash scripts/ci/affected.sh --base "$1" --head "$2"
-}
-
-# Whether the exact selected cargo/nextest targets include the real-S3 wire proof (#1744). The
-# wire package/target names live in one place — scripts/ci/shard_s3_profile.py, the same
-# predicate ci-public's checks-shard selector uses — and the selection is fed in its
-# `-p <pkg> [--test <target>]` argv-line shape so a renamed or added wire target cannot drift
-# between CI and the local gate. Returns 0 when S3 is needed, 1 when not, 2 when the predicate
-# could not be evaluated (the caller refuses by name instead of running wire tests against the
-# in-memory backend).
-selection_needs_s3() {
-  local script_dir helper rc=0 detail
-  script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  helper="$script_dir/shard_s3_profile.py"
-  [ -f "$helper" ] || return 2
-  command -v python3 >/dev/null 2>&1 || return 2
-  detail="$(python3 -I "$helper" 2>&1)" || rc=$?
-  case "$rc" in
-    0) return 0 ;;
-    1) return 1 ;;
-    *) echo "selection_needs_s3: ${detail:-shard_s3_profile.py exited $rc}" >&2; return 2 ;;
-  esac
 }
 
 # Published migration files this diff changed or deleted, from `git diff --name-status` lines
@@ -1110,6 +1000,13 @@ CHANGED="$(git diff --name-only "$BASE...$HEAD")"
 # checks-shard still runs it.
 RUST_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
   grep -Ev '^(\.github/|\.claude/|\.githooks/|scripts/|docs/|acceptance/)|\.md$' || true)"
+# A prompt or a catalogue under docs/ that Rust compiles in is Rust surface too; CI's `classify`
+# asks the same script (#4588). No answer counts as yes.
+if [ -n "$CHANGED" ] && [ -z "$RUST_SURFACE" ]; then
+  RUST_INPUT="$(python3 -I scripts/ci/rust_inputs.py --range "$BASE...$HEAD")" || RUST_INPUT=true
+  if [ "$RUST_INPUT" != "false" ]; then RUST_SURFACE="$CHANGED"; fi
+fi
+HEAD_SHA="$(git rev-parse --verify "$HEAD^{commit}")"
 [ -n "$CHANGED" ] || echo "check 0: empty diff vs $BASE — only the cheap checks run"
 
 # ── 5. the cheap invariants — FIRST, so a static failure refuses before the compile ─────────
@@ -1337,7 +1234,12 @@ if [ -n "$RUST_SURFACE" ]; then
     echo "REFUSED check 1: scripts/ci/affected.sh failed to compute the diff closure"
     failed=1; record_failure "check 1: affected closure"
   else
-    HEAD_SHA="$(git rev-parse --verify "$HEAD^{commit}")"
+    # The run lints with the branch's own preflight.yml, so a branch cannot vouch for a new one.
+    if printf '%s\n' "$CHANGED" | grep -qx '.github/workflows/preflight.yml'; then
+      echo "REFUSED check 1: this branch changes .github/workflows/preflight.yml, the workflow whose verdict its Rust diff needs; land that file in a PR with no Rust change first, then merge main here"
+      failed=1; record_failure "check 1: clippy verdict (the branch changes preflight.yml)"
+      refuse_now
+    fi
     run_check "check 1: clippy verdict (preflight.yml at $HEAD_SHA)" \
       python3 -I scripts/ci/preflight_verdict.py --sha "$HEAD_SHA"
     if [ "$CHECK_RC" -ne 0 ]; then
@@ -1378,7 +1280,7 @@ elif [ "$test_closure_failed" -ne 0 ]; then
   failed=1; record_failure "check 2b: affected closure"
 elif [ -n "$TEST_PKGS" ]; then
   echo "check 2b: NOT PROVED HERE — no test ran for the affected packages: $(printf '%s' "$TEST_PKGS" | tr '\n' ' ')"
-  echo "check 2b: the PR's required \`checks\` context decides them; it can skip Rust jobs for some paths, so read which jobs ran"
+  echo "check 2b: the PR's required \`checks\` context decides them, on the PR and in the merge queue"
 else
   echo "check 2b: no Rust package is affected"
 fi
@@ -1406,6 +1308,11 @@ if [ -n "$END_MAIN_TIP" ]; then
   echo "check 1a (end): origin/main $END_MAIN_TIP still merge-clean"
 fi
 
+# The stamp names the checked-out commit, so it may only follow a judgement of that commit.
+if [ "$HEAD_SHA" != "$(git rev-parse HEAD)" ]; then
+  echo "gate-affected: OK for $HEAD_SHA — NO STAMP: the checkout is at $(git rev-parse HEAD)"
+  exit 0
+fi
 # The stamp is the last write. Capture it so a failing gate-stamp.sh is named and recorded
 # instead of exiting rc=1 silently after check 2b.
 stamp_log="$(mktemp "${TMPDIR:-/tmp}/gate-stamp.XXXXXX")"
@@ -1417,4 +1324,5 @@ fi
 cat "$stamp_log" 2>/dev/null || true
 rm -f "$stamp_log" 2>/dev/null || true
 rm -rf "$CHECK_TMP" 2>/dev/null || true
+if [ "${GATE_PUBLISH_STATUS:-0}" = 1 ]; then bash scripts/ci/gate-status.sh; fi
 echo "gate-affected: OK — the PR may open ($((SECONDS - START))s)"
