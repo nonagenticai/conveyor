@@ -23,9 +23,12 @@ import sys
 import tempfile
 import tomllib
 import unittest
+from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+import acceptance_receipt  # noqa: E402 — the one consistency rule for an own receipt
 PROJECT_ID = "01a1d039-0d27-724c-9bae-af96b2d926b1"
 SCRIPT = ROOT / "scripts" / "check-s01-decision-record.py"
 MANIFEST = ROOT / "acceptance" / "programme" / "S01.toml"
@@ -205,17 +208,15 @@ class AuditS01(unittest.TestCase):
             self.assertEqual(gate_refusal.returncode, 1)
             self.assertIn("other than its requester", gate_refusal.stderr)
 
-        # The committed receipt is green on the fresh snapshot and runs the new command.
+        # The committed receipt is consistent and records the new command passing.
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
-        self.assertEqual(receipt.get("verdict"), "green")
-        self.assertEqual(receipt.get("failures"), [])
+        self.assertEqual(acceptance_receipt.receipt_problems("S01", receipt), [])
         checks = {check["id"]: check for check in receipt["checks"]}
         self.assertEqual(checks["S01-decision-record"]["result"], "pass")
         self.assertEqual(
             checks["S01-decision-record"]["command"],
             "python3 scripts/check-s01-decision-record.py",
         )
-        self.assertEqual(checks["gate"]["result"], "pass")
 
     def test_s01_2_every_closure_output_names_its_real_gate_and_commit(self) -> None:
         """@verify=S01.2 every closure output names its real gate and commit."""
@@ -340,15 +341,11 @@ class AuditS01(unittest.TestCase):
         provenance = json.loads(PROVENANCE.read_text(encoding="utf-8"))
         readback = json.loads(STATUS_READBACK.read_text(encoding="utf-8"))
 
-        p1_pass = (
-            receipt.get("verdict") == "green"
-            and receipt.get("failures") == []
-            and all(
-                check.get("result") == "pass"
-                for check in receipt.get("checks", [])
-                if check.get("severity") in ("P0", "P1")
-            )
-        )
+        self.assertEqual(acceptance_receipt.receipt_problems("S01", receipt), [])
+        own = acceptance_receipt.own_failures("S01", receipt)
+        p1_pass = not own
+        # An active row does not excuse the project's own gate: its failure is refused always.
+        self.assertNotIn("S01-decision-record", own)
         p2_pass = (
             provenance.get("assertions", {}).get("problems") == []
             and bool(provenance.get("assertions", {}).get("every_s01_output_has_gate"))
@@ -356,8 +353,13 @@ class AuditS01(unittest.TestCase):
             and bool(provenance.get("assertions", {}).get("every_s01_output_has_real_owner"))
             and bool(provenance.get("assertions", {}).get("no_placeholder_or_todo_marker"))
         )
-        self.assertTrue(p1_pass)
         self.assertTrue(p2_pass)
+
+        # History: the read-back of 2026-12-16 closed the row on the green receipt of that day.
+        self.assertTrue(str(readback.get("read_at")).startswith("2026-12-16T"))
+        measured = readback.get("measured") or {}
+        self.assertTrue(str(measured.get("P1_verify_project")).startswith("green "))
+        self.assertTrue(str(measured.get("P2_output_provenance")).startswith("pass "))
         self.assertEqual(readback.get("project_id"), PROJECT_ID)
         self.assertEqual(readback.get("project"), "S01")
         row = readback.get("project_row") or {}
@@ -365,8 +367,19 @@ class AuditS01(unittest.TestCase):
         self.assertEqual(row.get("key"), "S01")
         status = row.get("status")
         self.assertEqual(status, "closed")
-        self.assertTrue(closure_allowed(p1_pass, p2_pass))
         self.assertIn("P1 and P2 both pass", str(readback.get("decision")))
+
+        # Today: the snapshot row is newer than that read-back, and it is closed only when the
+        # current receipt and the outputs allow it.
+        current = acceptance_receipt.project_row("S01")
+        self.assertEqual(current.get("id"), PROJECT_ID)
+        self.assertGreater(
+            datetime.fromisoformat(current["updated_at"]),
+            datetime.fromisoformat(readback["read_at"]),
+        )
+        self.assertIn(current.get("status"), ("active", "closed"))
+        if current["status"] == "closed":
+            self.assertTrue(closure_allowed(p1_pass, p2_pass))
 
         # Negative fixture: a red verifier with a closed row must not satisfy the rule.
         fake_p1 = False

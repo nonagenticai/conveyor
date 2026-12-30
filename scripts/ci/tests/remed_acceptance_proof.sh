@@ -30,27 +30,26 @@ ok() { echo "ok: $1 ${2:-}"; }
 bad() { echo "FAIL: $1 ${2:-}"; fail=1; }
 
 # id|kind|spec|description
-#   harness spec = <script>.sh:<filter>        (runs the committed offline harness with its filter)
+#   harness spec = scripts/ci/tests/<script>.sh:<filter>  (runs the committed offline harness with its filter)
 #   cmd     spec = <success-marker>::<command> (runs the committed offline check)
 #   py      spec = <file>::<Class[.method]>     (runs the committed unittest by its selector)
 ROWS=(
-  "REMED.1|harness|branch_model.sh:BM.1|WP0 — a branch ref parses to its level, a task branch parses as kind task and an unknown shape is refused"
-  "REMED.2|harness|work_package_lineage.sh:WPPR.3|WP1 — one PR per work package; a second PR or a task-owned PR/branch is refused"
-  "REMED.3|harness|project_board.sh:PB.1|WP2 — one conveyor project projects to one board with the required fields and lineage states"
-  "REMED.4|harness|wp_titles.sh:WPT.1|WP3 — the anchor title carries the tranche, project, work-package name and wp8"
+  "REMED.1|harness|scripts/ci/tests/branch_model.sh:BM.1|WP0 — a branch ref parses to its level, a task branch parses as kind task and an unknown shape is refused"
+  "REMED.2|harness|scripts/ci/tests/work_package_lineage.sh:WPPR.3|WP1 — one PR per work package; a second PR or a task-owned PR/branch is refused"
+  "REMED.3|harness|scripts/ci/tests/project_board.sh:PB.1|WP2 — one conveyor project projects to one board with the required fields and lineage states"
+  "REMED.4|harness|scripts/ci/tests/wp_titles.sh:WPT.1|WP3 — the anchor title carries the tranche, project, work-package name and wp8"
   "REMED.5|py|scripts/ci/tests/test_queue_sweep.py::SelectSuperseded.test_ruleset_gate_requires_headgreen_build_1_and_fails_closed|WP4 — the merge-queue ruleset gate requires HEADGREEN/build-1 and fails closed"
   "REMED.6|cmd|ok: programme-plan Ready::python3 -I scripts/ci/tests/programme_plan_ready.py|WP5 — a work package is Ready only when it has no unaccepted needs prerequisite"
-  "REMED.7|harness|owner_decisions_record.sh:ODREC.6|WP6 — REMED is a traced tranche 0 project under C-04 with 11 deterministic work packages"
+  "REMED.7|harness|scripts/ci/tests/owner_decisions_record.sh:ODREC.6|WP6 — REMED is a traced tranche 0 project under C-04 with 11 deterministic work packages"
   "REMED.8|cmd|ok: P1.1::python3 -I scripts/ci/tests/test_claude_code_setup_docs.py P1.1|WP7 — the owner-direction note records the direction, the proposed project CLAUDE-SETUP and the WBS skeleton"
-  "REMED.9|harness|seed_rebaseline.sh:A3SEED.1|WP8 — seed/programme.json carries the 86 A3 projects at the A3 tranches and the typed needs edges"
-  "REMED.10|harness|wave2_acceptance_truth.sh:W2BEH.4|WP9 — verify-project resolves the evidence root past the design-pack pages and refuses a scenario-run receipt missing source_sha/scenario_files or with a changed scenario file"
+  "REMED.9|harness|scripts/ci/tests/seed_rebaseline.sh:A3SEED.1|WP8 — seed/programme.json carries the 86 A3 projects at the A3 tranches and the typed needs edges"
+  "REMED.10|harness|scripts/ci/tests/wave2_acceptance_truth.sh:W2BEH.4|WP9 — verify-project resolves the evidence root past the design-pack pages and refuses a scenario-run receipt missing source_sha/scenario_files or with a changed scenario file"
   "REMED.11|cmd|ok: CODET.8 literal tag::grep -qF '@verify=CODET.8' crates/actions/tests/keybind_gap_coding_toolkit.rs && echo 'ok: CODET.8 literal tag on the keybind_gap_coding_toolkit test'|WP10 — the CODET-8 key is a literal @verify tag on the keybind_gap_coding_toolkit test"
 )
 
 run_harness() { # <id> <spec> <desc>
   local id="$1" spec="$2" desc="$3"
-  local script="${spec%%:*}" scenario="${spec#*:}"
-  local path="scripts/ci/tests/$script"
+  local path="${spec%%:*}" scenario="${spec#*:}"
   if [ ! -f "$path" ]; then
     bad "$id" "missing harness $path"
     return
@@ -66,7 +65,7 @@ run_harness() { # <id> <spec> <desc>
     bad "$id" "$path $scenario printed no success line for $scenario"
     return
   fi
-  ok "$id" "$desc — $script $scenario passed"
+  ok "$id" "$desc — $path $scenario passed"
 }
 
 run_cmd() { # <id> <spec> <desc>

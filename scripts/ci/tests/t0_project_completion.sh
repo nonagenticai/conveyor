@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # T0 project completion — the consolidated delivery harness for project 19 (T0).
 #
-# @verify=T0C.1 the T0 scenario-runs receipt records a run of exactly the 15 declared scenarios at the snapshot pin, and names every one that did not pass; the scope gate decides about passes
+# @verify=T0C.1 the T0 scenario-runs receipt records a run of exactly the 21 declared scenarios at the snapshot pin, and names every one that did not pass; the scope gate decides about passes
 # @verify=T0C.2 the four T0 work packages in the A3 plan divide the declared scenarios, and each records the result its runs have in the receipt; it names every scenario that did not pass, and an accepted package needs a pass
 # @verify=T0C.3 the work-package lineage drift rules are declared in the conformance standard and standards-coverage register
 # @verify=T0C.4 the board projection harness PB.1-PB.14 passes on the consolidated tree
@@ -79,7 +79,7 @@ def t0c1(receipt, _packages):
     snapshot = (receipt.get("snapshot") or {}).get("git_sha")
     assert snapshot == pin, f"the receipt is for snapshot {snapshot}, not {pin}"
     assert len(str(receipt.get("source_sha") or "")) == 40, receipt.get("source_sha")
-    assert len(declared) == 15, declared
+    assert len(declared) == 21, declared
     passed = verdicts(receipt)
     differ = sorted(set(passed) ^ set(declared))
     assert not differ, f"recorded and declared scenarios differ: {', '.join(differ)}"

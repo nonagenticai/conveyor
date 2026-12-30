@@ -66,8 +66,8 @@ commit (`source_sha`) where the commands actually ran — the data pin is not a 
     equals the installed design-pack data pin; `source_sha` is the 40-hex source commit whose
     tree was tested (provenance only — squash merges rewrite ancestry and may drop the branch
     commit, so ancestry is NOT required); `scenario_files` binds sha256 digests at HEAD of the
-    scripts each `runs[].command` invokes, the acceptance manifest and the checker scripts its
-    command checks reference (the enforced content binding that survives squash and archive
+    scripts each `runs[].command` invokes, the acceptance manifest, the checker scripts its
+    command checks reference and the files all these declare (`_named_scripts`; the enforced content binding that survives squash and archive
     verification; every required entry must be present and match); `runs[]` carry `command`,
     `status` passing, `exit` 0 and non-empty `scenario_keys` naming the declared `@verify` ids;
   * `docs/evidence/rework/<KEY>/live-probe.json` (`live-probe/v1`) — `proven: true`, a
@@ -1920,6 +1920,103 @@ def _manifest_command_scripts(manifest: dict[str, Any]) -> list[tuple[str, str]]
     return found
 
 
+# A repository script named in a shell script: bare, or after `./`, `$ROOT/`, `"$ROOT"/`, `$(…)/`.
+_NAMED_SCRIPT_RE = re.compile(
+    r"""(?:(?<![\w./-])(?:\./|\$\{?\w+\}?"?/)?|(?<=\)/)|(?<=\)"/))"""
+    r"""((?:(?:docs/design/)?scripts|\.claude)/[\w./-]+\.(?:sh|bash|py|cjs|mjs|js))(?![\w/-])"""
+)
+# ` # …` to the end of the line, when no quote follows that could make the `#` part of a string.
+_SHELL_COMMENT_RE = re.compile(r"""(?:^|\s)#[^"']*$""")
+# A line that only prints: no substitution, second command, pipe or file it writes.
+_SHELL_PRINT_RE = re.compile(r"""^\s*(?:echo|printf)\b(?!.*(?:\$\(|`|[|;<]|&&|>(?!&\d)))""")
+
+
+# These name every CI fixture. A script that reads or runs one of them binds that file alone, or its
+# receipt would go stale with any CI change; a fixture it really starts is bound by the producer.
+_ROLL_UPS = frozenset(
+    {
+        "scripts/ci/early-gate.sh",
+        "scripts/ci/gate-affected.sh",
+        "scripts/ci/tests/ci_wiring.sh",
+    }
+)
+_PYTHON_IMPORT_RE = re.compile(r"^[ \t]*(?:from[ \t]+(\w+)[ \t]+import|import[ \t]+(\w[\w, \t]*))", re.M)
+
+
+def _named_scripts(root: Path, start: list[str]) -> list[str]:
+    """The repository files the scripts in `start` declare that they use, transitively.
+
+    This is the one reading of that declaration: the producer (`scripts/ci/scenario_runs.py`)
+    records a digest for each file and `_scenario_files_problems` requires it.
+
+      * A shell script declares a file by its whole repository path (a dispatch-table row,
+        `bash scripts/…`, `source "$ROOT/scripts/…"`). Comments and lines that only print do not
+        count. A path put together at run time is not a declaration; the producer refuses a run
+        in which a shell script starts a repository script that is not declared.
+      * A Python script declares the modules of `scripts/` and `scripts/ci/` that it imports.
+
+    This is no parser of either language. In doubt a name counts: one digest too many only makes a receipt
+    stale earlier.
+    """
+    found: list[str] = []
+    queue = list(start)
+    while queue:
+        relative = queue.pop(0)
+        source = root / relative
+        if relative in _ROLL_UPS or not source.is_file():
+            continue
+        named: list[str] = []
+        if relative.endswith((".sh", ".bash")):
+            for line in source.read_text(encoding="utf-8", errors="replace").splitlines():
+                line = _SHELL_COMMENT_RE.sub("", line)
+                if not _SHELL_PRINT_RE.search(line):
+                    named += _NAMED_SCRIPT_RE.findall(line)
+        elif relative.endswith(".py"):
+            text = source.read_text(encoding="utf-8", errors="replace")
+            modules = [
+                name.split()[0]
+                for one, many in _PYTHON_IMPORT_RE.findall(text)
+                for name in ([one] if one else many.split(","))
+                if name.strip()
+            ]
+            folders = dict.fromkeys((Path(relative).parent.as_posix(), "scripts/ci", "scripts"))
+            named = [f"{folder}/{name}.py" for name in modules for folder in folders]
+        for item in named:
+            if item in start or item in found or ".." in Path(item).parts:
+                continue
+            if (root / item).is_file():
+                found.append(item)
+                queue.append(item)
+    return found
+
+
+# The scenario-runs.json files recorded before the named scripts were bound (#4451): project key →
+# sha256 of the file. They stay valid without those digests until they are recorded again; the
+# entry then no longer matches and must be removed. Remove entries, never add one. No tranche-0
+# project may be here (scenario_runs_producer.sh, SRP.6).
+RUNS_WITHOUT_NAMED_SCRIPTS: dict[str, str] = {
+    "S09": "4eaeaa230384dbffa99e1978637893a228d7eef07acc7b23497ba4885bb43906",
+    "S17": "09f6806bb5e5543ba1e98cee56f59b6986df74b3ad21966440e90cea44c29282",
+    "T10": "766501aafd7a0d7c5bc109987460e4efc35682204e89e493fc4fbf829fcb391e",
+    "T13": "2155a9b41b7c3510db97cd6b6b64c39081b195f00b76155a9439a2a327bcba4f",
+    "T15": "3937ea3277eab4c533847f642969e9cdd7ebabcd80f67369766d7f131aeefbeb",
+    "T16": "38c7b2edf24d6c6da0550a3019601a93cf4cded6ebf47888f0e62b7caca58f34",
+    "T19": "772dde9fe92d79938e0e0f19ff9f55aea8ea21ed41733bd96a433c1801d5f769",
+    "T3": "8b5ec668e72f534ce387ad3bbd81698e8589e3e7a2399f1c95004ed9deb45b32",
+    "T4": "fd3ac4ee2bce6ec7c371011990bdd2029de9158236d36122f55622f5d101fd76",
+    "T5": "75f7f94fd106a9f7d07559f694c1bea1c315dac473725db10b2dcef0e95bde11",
+    "T6": "3fbf8d9ee9b6e7022bc4b881d421d2d7b9a5c67541441c67a477408c3adfce05",
+    "T7": "a4559b591d6c227ef68f8fef24045530e9ebc82db0d5500a9232ada2f0ddb89f",
+    "T8": "a9e622726b7005c811697734d47a453523417c783b0fed6030b9641e8a9c7168",
+    "T9": "4aa393d735ecb90452669291bc49da724c6059d7245f2ea42c71d7f98b01a31c",
+}
+
+
+def _document_digest(document: dict[str, Any]) -> str:
+    """The sha256 of a scenario-run receipt in the form its producer writes it."""
+    return hashlib.sha256((json.dumps(document, indent=2) + "\n").encode()).hexdigest()
+
+
 def _scenario_files_problems(
     document: dict[str, Any],
     root: Path,
@@ -1932,8 +2029,8 @@ def _scenario_files_problems(
     `scenario_files` maps repo-relative scenario command script / manifest paths to their
     `sha256:...` digest in the tree being verified. The required entries are derived from the
     recorded evidence itself: every script invoked by `runs[].command`, the acceptance manifest,
-    and the checker scripts referenced by manifest command checks. Each is required in the map
-    with its sha256 at HEAD. This is the binding that survives a squash merge and binds the
+    the checker scripts referenced by manifest command checks, and every file those scripts
+    declare (`_named_scripts`). Each is required in the map with its sha256 at HEAD. This is the binding that survives a squash merge and binds the
     recorded runs to the actual scenario definitions at HEAD.
     """
     raw = document.get("scenario_files")
@@ -1977,6 +2074,11 @@ def _scenario_files_problems(
             continue
         for script in scripts:
             required.setdefault(script, f"run {index} command script")
+
+    allowed = RUNS_WITHOUT_NAMED_SCRIPTS.get(str(document.get("project") or ""))
+    if allowed is None or allowed != _document_digest(document):
+        for script in _named_scripts(root, list(required)):
+            required.setdefault(script, "named by a scenario command script")
 
     for relative, expected in sorted(raw.items()):
         if (

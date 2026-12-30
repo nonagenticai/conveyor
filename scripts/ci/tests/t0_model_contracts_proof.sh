@@ -47,14 +47,22 @@ CHECK_ID = "T0-ci-evidence-pin"
 MANIFEST = tomllib.loads(Path("acceptance/programme/T0.toml").read_text(encoding="utf-8"))
 
 
-def load(name: str):
-    spec = importlib.util.spec_from_file_location(name, Path(f"scripts/ci/{name}.py").resolve())
+# The helpers by whole path, so that a receipt of this script binds them (`_named_scripts` in
+# verify-project.py). ci_evidence_pin.py loads the second one by itself.
+READER = "scripts/ci/ci_evidence_pin.py"
+DIGESTS = "scripts/ci/gate_evidence.py"
+
+
+def load(path: str):
+    spec = importlib.util.spec_from_file_location(Path(path).stem, Path(path).resolve())
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
-evidence = load("ci_evidence_pin")
+evidence = load(READER)
+if Path(evidence.gate_evidence.__file__).resolve() != Path(DIGESTS).resolve():
+    sys.exit(f"{READER} does not load {DIGESTS}")
 
 
 def pin_merge_sha() -> str:

@@ -25,7 +25,7 @@ ok() { echo "ok: $1 ${2:-}"; }
 bad() { echo "FAIL: $1 ${2:-}"; fail=1; }
 
 # id|kind|spec|description
-#   harness  spec = <harness-script.sh>:<scenario-filter>  (runs the committed offline harness)
+#   harness  spec = scripts/ci/tests/<harness>.sh:<scenario-filter>  (runs the committed offline harness)
 #   rust     spec = <rust-test-file>::<fn-name>            (asserts the test is defined, not ignored)
 ROWS=(
   "PLATFORM.1|rust|crates/actions/tests/rework_path.rs::an_existing_project_is_chartered_then_baselined|an existing project is chartered, approved by a distinct principal and baselined"
@@ -55,8 +55,7 @@ PY
 
 run_harness() { # <id> <spec> <desc>
   local id="$1" spec="$2" desc="$3"
-  local script="${spec%%:*}" scenario="${spec#*:}"
-  local path="scripts/ci/tests/$script"
+  local path="${spec%%:*}" scenario="${spec#*:}"
   if [ ! -f "$path" ]; then
     bad "$id" "missing harness $path"
     return
@@ -79,7 +78,7 @@ run_harness() { # <id> <spec> <desc>
     bad "$id" "$path $scenario printed no success line for $scenario"
     return
   fi
-  ok "$id" "$desc — $script $scenario passed"
+  ok "$id" "$desc — $path $scenario passed"
 }
 
 run_rust() { # <id> <spec> <desc>

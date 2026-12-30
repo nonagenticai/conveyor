@@ -29,9 +29,9 @@ approve things through Telegram. Which applies?"
 - "Keep Telegram for approvals": Telegram stays as an extra way to approve work, and D83 gets that
   exception.
 
-| Decision | Owner answer (2026-12-30) |
+| Decision | Option chosen (2026-12-30) |
 |---|---|
-| `TELEGRAM-APPROVALS` | "Keep Telegram for approvals" |
+| `TELEGRAM-APPROVALS` | Keep Telegram for approvals |
 
 ## 2. What it means
 

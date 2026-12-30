@@ -25,6 +25,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+import acceptance_receipt  # noqa: E402 — the one consistency rule for an own receipt
 
 
 def ensure_design_pack() -> None:
@@ -381,6 +383,7 @@ class DeclaredGateTests(unittest.TestCase):
 
         self.assertTrue(RECEIPT.is_file(), "the refreshed SPEC-V2 receipt is missing")
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
+        self.assertEqual(acceptance_receipt.receipt_problems("SPEC-V2", receipt), [])
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["SPEC-V2-acceptance-gate"].get("result"), "pass")
 
@@ -536,7 +539,8 @@ class StatusTruthTests(unittest.TestCase):
         self.assertFalse(status_rule("active", False, True, False))
 
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
-        p1_pass = receipt.get("verdict") == "green"
+        self.assertEqual(acceptance_receipt.receipt_problems("SPEC-V2", receipt), [])
+        p1_pass = not acceptance_receipt.own_failures("SPEC-V2", receipt)
         p2_pass = pack_p2_pass()
         self.assertTrue(READBACK.is_file(), "the live projects.get read-back is missing")
         readback = json.loads(READBACK.read_text(encoding="utf-8"))
@@ -559,32 +563,6 @@ class StatusTruthTests(unittest.TestCase):
             self.assertEqual(checks_by_id.get("SPEC-V2-review", {}).get("result"), "pass")
             failures = " ".join(receipt.get("failures") or [])
             self.assertNotIn("SPEC-V2-review", failures)
-            # The receipt must name the mandatory artefact package(s) the current snapshot
-            # records open for SPEC-V2 — derived, not pinned to an earlier snapshot's package.
-            verify_project = load_by_path(
-                "verify_project_spec_v2", ROOT / "scripts" / "verify-project.py"
-            )
-            snapshot = verify_project.Snapshot(ROOT / "docs" / "design" / "data")
-            evidenced, detail = verify_project.check_artefact_standard(
-                snapshot, "SPEC-V2", {}
-            )
-            if not evidenced:
-                open_keys = re.findall(r"[a-z0-9-]+(?::SPEC-V2)", detail)
-                self.assertTrue(
-                    open_keys, f"the artefact-standard check named no open package: {detail}"
-                )
-                self.assertTrue(
-                    any(key in failures for key in open_keys),
-                    f"receipt failures {failures!r} name none of the open packages "
-                    f"{open_keys!r}",
-                )
-            else:
-                self.assertNotIn(
-                    "mandatory artefact package",
-                    failures,
-                    f"the snapshot has no open mandatory artefact package but the receipt "
-                    f"failures say otherwise: {failures!r}",
-                )
         self.assertEqual(row.get("status"), "active")
         self.assertIn("provenance.commit=null", str(meta.get("reopen_reason") or ""))
 

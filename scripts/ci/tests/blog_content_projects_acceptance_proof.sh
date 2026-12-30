@@ -48,7 +48,7 @@ ok() { echo "ok: $1 ${2:-}"; }
 bad() { echo "FAIL: $1 ${2:-}"; fail=1; }
 
 # id|kind|spec|description
-#   harness  spec = <harness-script.sh>:<filter>[,<filter>][+<harness-script.sh>:<filter>...]
+#   harness  spec = scripts/ci/tests/<harness>.sh:<filter>[,<filter>][+scripts/ci/tests/<harness>.sh:<filter>...]
 #                   (runs the committed offline harness with each scenario filter)
 #   rust     spec = <rust-test-file>::<fn-name>[,<rust-test-file>::<fn-name>...]
 #                   (asserts each named test is defined and not #[ignore]d)
@@ -68,16 +68,16 @@ ROWS=(
   "CONTENT.1|pin|;crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1|a content spec is valid at /2 and legacy /1 stays accepted"
   "CONTENT.2|pin|;crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes|claims trace to pinned evidence and corrections supersede"
   "CONTENT.3|pin|;crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability,crates/actions/tests/content_benchmarks.rs::leaderboard_snapshot_official_rank_false|benchmarks and leaderboards carry caveats and never an official rank"
-  "CONTENT.4|pin|content_wp2.sh:contentwp2.1,contentwp2.2,contentwp2.3;crates/actions/tests/media_content_render.rs::mermaid_and_html_render_extensions,crates/actions/tests/content_figures.rs::chart_from_ledger_records_plan,crates/actions/tests/content_figures.rs::provenance_freshness_svg_safety|figures carry source-to-render provenance and freshness"
-  "CONTENT.5|pin|content_wp2.sh:contentwp2.4,contentwp2.5;crates/actions/tests/content_checks.rs::copy_evidence_seo_link,crates/actions/tests/content_checks.rs::clean_content_passes_with_checklist_version|deterministic checks gate copy, evidence, SEO/a11y and links"
-  "CONTENT.6|pin|content_wp3.sh:contentwp3.1,contentwp3.2,contentwp3.3;crates/actions/tests/content_qa.rs::qa_page_runner_viewport_matrix,crates/actions/tests/content_qa.rs::qa_report_and_gate,crates/actions/tests/content_qa.rs::qa_plan_sha_gate|browser QA produces a report that gates delivery"
-  "CONTENT.7|pin|content_wp3.sh:contentwp3.4,contentwp3.5+content_wp4.sh:contentwp4.4,contentwp4.5,contentwp4.6;crates/actions/tests/content_build_verify.rs::sandbox_profile_only,crates/actions/tests/content_build_verify.rs::report_and_changed_outputs,crates/actions/tests/content_delivery.rs::commit_adopts_plan_bounded_retry,crates/actions/tests/content_delivery.rs::build_verify_one_pr_no_merge,crates/actions/tests/content_delivery.rs::status_approval_merge_cleanup|build/verify runs in a sandbox and delivery opens exactly one PR and never merges"
-  "CONTENT.8|pin|content_wp4.sh:contentwp4.1,contentwp4.2,contentwp4.3;crates/actions/tests/content_website_adapter.rs::manifest_body_assets_handoff,crates/actions/tests/content_website_adapter.rs::w1_publish_seam_stays_unchanged,crates/actions/tests/content_website_adapter.rs::contract_fixture_pinned_commit|the website adapter emits the renderer contract and keeps the W1 seam"
-  "CONTENT.9|pin|content_wp4.sh:contentwp4.8,contentwp4.9;crates/actions/tests/content_newsletter.rs::issue_preview_and_qa,crates/actions/tests/content_newsletter.rs::approval_gated_send_no_transport|a newsletter issue sends only behind a distinct approval and suppression"
-  "CONTENT.10|pin|content_wp4.sh:contentwp4.10;crates/actions/tests/content_video_inputs.rs::pack_handoff_without_render|a video-input pack hands off to the video studio without rendering"
-  "CONTENT.11|pin|content_wp2.sh:contentwp2.6,contentwp2.7,contentwp2.8;crates/actions/tests/content_multimedia_assets.rs::shared_asset_plan_and_checks|the blog programme is reused unchanged and other multimedia shares the asset plan"
+  "CONTENT.4|pin|scripts/ci/tests/content_wp2.sh:contentwp2.1,contentwp2.2,contentwp2.3;crates/actions/tests/media_content_render.rs::mermaid_and_html_render_extensions,crates/actions/tests/content_figures.rs::chart_from_ledger_records_plan,crates/actions/tests/content_figures.rs::provenance_freshness_svg_safety|figures carry source-to-render provenance and freshness"
+  "CONTENT.5|pin|scripts/ci/tests/content_wp2.sh:contentwp2.4,contentwp2.5;crates/actions/tests/content_checks.rs::copy_evidence_seo_link,crates/actions/tests/content_checks.rs::clean_content_passes_with_checklist_version|deterministic checks gate copy, evidence, SEO/a11y and links"
+  "CONTENT.6|pin|scripts/ci/tests/content_wp3.sh:contentwp3.1,contentwp3.2,contentwp3.3;crates/actions/tests/content_qa.rs::qa_page_runner_viewport_matrix,crates/actions/tests/content_qa.rs::qa_report_and_gate,crates/actions/tests/content_qa.rs::qa_plan_sha_gate|browser QA produces a report that gates delivery"
+  "CONTENT.7|pin|scripts/ci/tests/content_wp3.sh:contentwp3.4,contentwp3.5+scripts/ci/tests/content_wp4.sh:contentwp4.4,contentwp4.5,contentwp4.6;crates/actions/tests/content_build_verify.rs::sandbox_profile_only,crates/actions/tests/content_build_verify.rs::report_and_changed_outputs,crates/actions/tests/content_delivery.rs::commit_adopts_plan_bounded_retry,crates/actions/tests/content_delivery.rs::build_verify_one_pr_no_merge,crates/actions/tests/content_delivery.rs::status_approval_merge_cleanup|build/verify runs in a sandbox and delivery opens exactly one PR and never merges"
+  "CONTENT.8|pin|scripts/ci/tests/content_wp4.sh:contentwp4.1,contentwp4.2,contentwp4.3;crates/actions/tests/content_website_adapter.rs::manifest_body_assets_handoff,crates/actions/tests/content_website_adapter.rs::w1_publish_seam_stays_unchanged,crates/actions/tests/content_website_adapter.rs::contract_fixture_pinned_commit|the website adapter emits the renderer contract and keeps the W1 seam"
+  "CONTENT.9|pin|scripts/ci/tests/content_wp4.sh:contentwp4.8,contentwp4.9;crates/actions/tests/content_newsletter.rs::issue_preview_and_qa,crates/actions/tests/content_newsletter.rs::approval_gated_send_no_transport|a newsletter issue sends only behind a distinct approval and suppression"
+  "CONTENT.10|pin|scripts/ci/tests/content_wp4.sh:contentwp4.10;crates/actions/tests/content_video_inputs.rs::pack_handoff_without_render|a video-input pack hands off to the video studio without rendering"
+  "CONTENT.11|pin|scripts/ci/tests/content_wp2.sh:contentwp2.6,contentwp2.7,contentwp2.8;crates/actions/tests/content_multimedia_assets.rs::shared_asset_plan_and_checks|the blog programme is reused unchanged and other multimedia shares the asset plan"
   "CONTENT.12|script|python3 -I scripts/ci/check-content-plan.py --continuity|the CONTENT row is registered without duplicating a row or unit"
-  "CONTENT.13|pin|content_wp5.sh:contentwp5.6,contentwp5.7;crates/actions/tests/content_e2e.rs::deterministic_vertical_slice,crates/actions/tests/content_e2e.rs::orchestration_slice_proof|a deterministic vertical slice proves the pipeline end to end"
+  "CONTENT.13|pin|scripts/ci/tests/content_wp5.sh:contentwp5.6,contentwp5.7;crates/actions/tests/content_e2e.rs::deterministic_vertical_slice,crates/actions/tests/content_e2e.rs::orchestration_slice_proof|a deterministic vertical slice proves the pipeline end to end"
 )
 
 not_ignored() { # <file> <fn-name>: exit 0 when the test is not #[ignore]d
@@ -98,13 +98,12 @@ PY
 
 run_harness() { # <id> <spec> <desc>
   local id="$1" spec="$2" desc="$3"
-  local part script filters filter path out rc ran=""
+  local part filters filter path out rc ran=""
   local -a parts
   IFS='+' read -r -a parts <<<"$spec"
   for part in "${parts[@]}"; do
-    script="${part%%:*}"
+    path="${part%%:*}"
     filters="${part#*:}"
-    path="scripts/ci/tests/$script"
     if [ ! -f "$path" ]; then
       bad "$id" "missing harness $path"
       return
@@ -122,7 +121,7 @@ run_harness() { # <id> <spec> <desc>
         bad "$id" "$path $filter printed no success line for $filter"
         return
       fi
-      ran="$ran${ran:+ }$script:$filter"
+      ran="$ran${ran:+ }$path:$filter"
     done
   done
   ok "$id" "$desc — $ran passed"

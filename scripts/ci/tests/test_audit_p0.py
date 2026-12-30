@@ -30,6 +30,8 @@ import os
 
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+import acceptance_receipt  # noqa: E402 — the one consistency rule for an own receipt
 
 
 def ensure_design_pack() -> None:
@@ -410,21 +412,15 @@ class DeclaredGateTests(unittest.TestCase):
             any("P0-definition-set-gate" in failure for failure in receipt.get("failures") or []),
             receipt.get("failures"),
         )
-        # At the fresh snapshot 0233ef455d the receipt is honestly red: the fresh design data
-        # leaves P0's WBS nodes without WSJF inputs, has no accepted deliverable to demo, and
-        # keeps the open project_in_unauthorised_tranche:P0 package (artefact-standard and
-        # rework); the live charter command check also needs the transport key. The Phase-G
-        # review and the capability check itself stay green.
+        # Whatever the verdict is, it must be the one the snapshot gives: every manifest check is
+        # present and no failure is hidden, invented or missing. The Phase-G review and the
+        # capability check are required to pass.
+        self.assertEqual(acceptance_receipt.receipt_problems("P0", receipt), [])
         self.assertEqual(by_id["P0-review"]["result"], "pass")
-        self.assertEqual(receipt.get("verdict"), "red")
-        failures = " ".join(receipt.get("failures") or [])
-        self.assertTrue(failures, "the red receipt must record its remaining gaps")
         self.assertFalse(
             any("P0-review" in failure for failure in receipt["failures"]),
             receipt["failures"],
         )
-        self.assertIn("project_in_unauthorised_tranche:P0", failures)
-        self.assertIn("P0-wsjf", failures)
         self.assertTrue(
             receipt["snapshot"]["path"].startswith("docs/design/data"),
             receipt["snapshot"],
@@ -619,12 +615,8 @@ class StatusTruthTests(unittest.TestCase):
 
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         checks = {check.get("id"): check for check in receipt.get("checks", [])}
-        p1_pass = (
-            receipt.get("verdict") == "green"
-            and receipt.get("failures") == []
-            and checks.get("gate", {}).get("result") == "pass"
-            and checks.get("P0-definition-set-gate", {}).get("result") == "pass"
-        )
+        self.assertEqual(acceptance_receipt.receipt_problems("P0", receipt), [])
+        p1_pass = not acceptance_receipt.own_failures("P0", receipt)
         # The executable capability check itself is proved green on fresh evidence.
         self.assertEqual(checks.get("P0-definition-set-gate", {}).get("result"), "pass")
         evidence = json.loads(OUTPUTS_EVIDENCE.read_text(encoding="utf-8"))
@@ -662,12 +654,6 @@ class StatusTruthTests(unittest.TestCase):
             self.assertIn("provenance", reason)
             self.assertIn("p0-review", reason)
         self.assertEqual(checks.get("P0-review", {}).get("result"), "pass")
-        # At the fresh snapshot 0233ef455d the receipt is honestly red (see DeclaredGateTests):
-        # the open project_in_unauthorised_tranche:P0 package and the WSJF gap stay recorded.
-        self.assertEqual(receipt.get("verdict"), "red")
-        failures = " ".join(receipt.get("failures") or [])
-        self.assertIn("project_in_unauthorised_tranche:P0", failures)
-        self.assertIn("P0-wsjf", failures)
 
         # ADR 0043 acceptance: a work_package_acceptance/v1 record for each P0 work package is
         # admitted only with a merged PR that names it, that PR's merge SHA and a passing

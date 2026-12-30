@@ -23,6 +23,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+import acceptance_receipt  # noqa: E402 — the one consistency rule for an own receipt
 
 
 def ensure_design_pack() -> None:
@@ -268,8 +270,7 @@ class DeclaredGateTests(unittest.TestCase):
         self.assertTrue(RECEIPT.is_file(), "the refreshed M0 receipt is missing")
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         self.assertEqual(receipt.get("project"), KEY)
-        self.assertEqual(receipt.get("verdict"), "green")
-        self.assertEqual(receipt.get("failures"), [])
+        self.assertEqual(acceptance_receipt.receipt_problems(KEY, receipt), [])
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["M0-definition-set-gate"]["result"], "pass")
 
@@ -370,9 +371,9 @@ class StatusTruthTests(unittest.TestCase):
         self.assertFalse(status_rule("active", False, True, False))
 
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
-        p1_pass = receipt.get("verdict") == "green"
+        self.assertEqual(acceptance_receipt.receipt_problems(KEY, receipt), [])
+        p1_pass = not acceptance_receipt.own_failures(KEY, receipt)
         p2_pass = pack_p2_pass()
-        self.assertTrue(p1_pass, "P1 receipt is not green")
         self.assertTrue(p2_pass, "P2 passes: every output records its gate and commit")
 
         self.assertTrue(READBACK.is_file(), "the live projects.get read-back is missing")

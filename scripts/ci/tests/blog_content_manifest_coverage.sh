@@ -232,19 +232,19 @@ PROOF_ROWS = {
     ),
     "REMED.1": (
         "harness",
-        "branch_model.sh:BM.1"
+        "scripts/ci/tests/branch_model.sh:BM.1"
     ),
     "REMED.2": (
         "harness",
-        "work_package_lineage.sh:WPPR.3"
+        "scripts/ci/tests/work_package_lineage.sh:WPPR.3"
     ),
     "REMED.3": (
         "harness",
-        "project_board.sh:PB.1"
+        "scripts/ci/tests/project_board.sh:PB.1"
     ),
     "REMED.4": (
         "harness",
-        "wp_titles.sh:WPT.1"
+        "scripts/ci/tests/wp_titles.sh:WPT.1"
     ),
     "REMED.5": (
         "py",
@@ -257,7 +257,7 @@ PROOF_ROWS = {
     ),
     "REMED.7": (
         "harness",
-        "owner_decisions_record.sh:ODREC.6"
+        "scripts/ci/tests/owner_decisions_record.sh:ODREC.6"
     ),
     "REMED.8": (
         "cmd",
@@ -265,11 +265,11 @@ PROOF_ROWS = {
     ),
     "REMED.9": (
         "harness",
-        "seed_rebaseline.sh:A3SEED.1"
+        "scripts/ci/tests/seed_rebaseline.sh:A3SEED.1"
     ),
     "REMED.10": (
         "harness",
-        "wave2_acceptance_truth.sh:W2BEH.4"
+        "scripts/ci/tests/wave2_acceptance_truth.sh:W2BEH.4"
     ),
     "REMED.11": (
         "cmd",
@@ -308,46 +308,46 @@ RUST_ROW_FN = "spec_v2_and_legacy_v1"
 # The offline harness scenarios each CONTENT row runs before its pin.
 CONTENT_HARNESS_CALLS = {
     "CONTENT.4": [
-        ("content_wp2.sh", "contentwp2.1"),
-        ("content_wp2.sh", "contentwp2.2"),
-        ("content_wp2.sh", "contentwp2.3"),
+        ("scripts/ci/tests/content_wp2.sh", "contentwp2.1"),
+        ("scripts/ci/tests/content_wp2.sh", "contentwp2.2"),
+        ("scripts/ci/tests/content_wp2.sh", "contentwp2.3"),
     ],
     "CONTENT.5": [
-        ("content_wp2.sh", "contentwp2.4"),
-        ("content_wp2.sh", "contentwp2.5"),
+        ("scripts/ci/tests/content_wp2.sh", "contentwp2.4"),
+        ("scripts/ci/tests/content_wp2.sh", "contentwp2.5"),
     ],
     "CONTENT.6": [
-        ("content_wp3.sh", "contentwp3.1"),
-        ("content_wp3.sh", "contentwp3.2"),
-        ("content_wp3.sh", "contentwp3.3"),
+        ("scripts/ci/tests/content_wp3.sh", "contentwp3.1"),
+        ("scripts/ci/tests/content_wp3.sh", "contentwp3.2"),
+        ("scripts/ci/tests/content_wp3.sh", "contentwp3.3"),
     ],
     "CONTENT.7": [
-        ("content_wp3.sh", "contentwp3.4"),
-        ("content_wp3.sh", "contentwp3.5"),
-        ("content_wp4.sh", "contentwp4.4"),
-        ("content_wp4.sh", "contentwp4.5"),
-        ("content_wp4.sh", "contentwp4.6"),
+        ("scripts/ci/tests/content_wp3.sh", "contentwp3.4"),
+        ("scripts/ci/tests/content_wp3.sh", "contentwp3.5"),
+        ("scripts/ci/tests/content_wp4.sh", "contentwp4.4"),
+        ("scripts/ci/tests/content_wp4.sh", "contentwp4.5"),
+        ("scripts/ci/tests/content_wp4.sh", "contentwp4.6"),
     ],
     "CONTENT.8": [
-        ("content_wp4.sh", "contentwp4.1"),
-        ("content_wp4.sh", "contentwp4.2"),
-        ("content_wp4.sh", "contentwp4.3"),
+        ("scripts/ci/tests/content_wp4.sh", "contentwp4.1"),
+        ("scripts/ci/tests/content_wp4.sh", "contentwp4.2"),
+        ("scripts/ci/tests/content_wp4.sh", "contentwp4.3"),
     ],
     "CONTENT.9": [
-        ("content_wp4.sh", "contentwp4.8"),
-        ("content_wp4.sh", "contentwp4.9"),
+        ("scripts/ci/tests/content_wp4.sh", "contentwp4.8"),
+        ("scripts/ci/tests/content_wp4.sh", "contentwp4.9"),
     ],
     "CONTENT.10": [
-        ("content_wp4.sh", "contentwp4.10"),
+        ("scripts/ci/tests/content_wp4.sh", "contentwp4.10"),
     ],
     "CONTENT.11": [
-        ("content_wp2.sh", "contentwp2.6"),
-        ("content_wp2.sh", "contentwp2.7"),
-        ("content_wp2.sh", "contentwp2.8"),
+        ("scripts/ci/tests/content_wp2.sh", "contentwp2.6"),
+        ("scripts/ci/tests/content_wp2.sh", "contentwp2.7"),
+        ("scripts/ci/tests/content_wp2.sh", "contentwp2.8"),
     ],
     "CONTENT.13": [
-        ("content_wp5.sh", "contentwp5.6"),
-        ("content_wp5.sh", "contentwp5.7"),
+        ("scripts/ci/tests/content_wp5.sh", "contentwp5.6"),
+        ("scripts/ci/tests/content_wp5.sh", "contentwp5.7"),
     ],
 }
 # The tests each CONTENT row must find in the CI evidence pin, as <file stem>::<fn>.
@@ -492,7 +492,7 @@ def content_command(identifier: str) -> str:
     """The whole command of one Rust-backed CONTENT row."""
     lines = ["set -e"]
     lines += [
-        f"bash scripts/ci/tests/{script} {scenario}"
+        f"bash {script} {scenario}"
         for script, scenario in CONTENT_HARNESS_CALLS.get(identifier, [])
     ]
     tests = " + ".join(f"test(={test})" for test in CONTENT_PIN_TESTS[identifier])

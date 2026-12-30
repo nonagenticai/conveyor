@@ -25,6 +25,8 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+import acceptance_receipt  # noqa: E402 — the one consistency rule for an own receipt
 T13_ID = "01a1d039-0d37-730f-8f8a-2f50e5a0933d"
 MANIFEST = ROOT / "acceptance" / "programme" / "T13.toml"
 RECEIPT = ROOT / "docs" / "evidence" / "rework" / "T13.json"
@@ -419,16 +421,8 @@ class DeclaredGateTests(unittest.TestCase):
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["T13-tool-platform-gate"]["result"], "pass")
-        # After the 2026-12-27 record reset tranches 0-13 are planned: the T13 receipt re-run
-        # at the live snapshot is honestly red naming project_in_unauthorised_tranche:T13, and
-        # the capability check still passes.
-        if receipt.get("verdict") == "red":
-            joined = " ".join(str(item) for item in receipt.get("failures") or [])
-            self.assertIn(
-                "project_in_unauthorised_tranche:T13", joined, receipt.get("failures")
-            )
-        else:
-            self.assertEqual(receipt.get("verdict"), "green", receipt.get("failures"))
+        # Any verdict, as long as it is the one the snapshot gives.
+        self.assertEqual(acceptance_receipt.receipt_problems("T13", receipt), [])
 
 
 class OutputProvenanceTests(unittest.TestCase):
@@ -559,7 +553,8 @@ class StatusTruthTests(unittest.TestCase):
         self.assertFalse(status_rule("active", False, True, False))
 
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
-        p1_pass = receipt.get("verdict") == "green"
+        self.assertEqual(acceptance_receipt.receipt_problems("T13", receipt), [])
+        p1_pass = not acceptance_receipt.own_failures("T13", receipt)
         p2_pass = pack_p2_pass() if OUTPUTS_JS.is_file() else False
         self.assertTrue(READBACK.is_file(), "the live projects.get read-back is missing")
         readback = json.loads(READBACK.read_text(encoding="utf-8"))
@@ -579,9 +574,6 @@ class StatusTruthTests(unittest.TestCase):
             self.assertTrue(meta.get("reopen_cost"))
             self.assertTrue(meta.get("reopen_decision_ref"))
             self.assertIn("provenance.commit", str(meta.get("reopen_reason")))
-        if not p1_pass:
-            failures = " ".join(receipt.get("failures") or [])
-            self.assertIn("T13-", failures)
 
 
 if __name__ == "__main__":
