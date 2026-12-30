@@ -1061,6 +1061,23 @@ pub async fn list_work_packages_by_cards_tx(
         .await?)
 }
 
+/// The ids of the tenant's `wbs_node(kind='work_package', status='open')` rows — work packages
+/// still awaiting acceptance (conveyor#4577).
+pub async fn list_open_work_package_ids_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<Uuid>, sqlx::Error> {
+    let rows: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM wbs_node
+          WHERE tenant_id = $1 AND kind = 'work_package' AND status = 'open'
+          ORDER BY id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows)
+}
+
 /// Update a register row under `If-Match`.
 #[allow(clippy::too_many_arguments)]
 pub async fn update_register_tx(
