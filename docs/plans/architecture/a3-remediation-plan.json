@@ -3255,6 +3255,8 @@
           "CTR-6",
           "CTR-7",
           "CTR-8",
+          "CTR-9",
+          "CTR-10",
           "DI-1",
           "DI-2",
           "DI-3",
@@ -10750,6 +10752,8 @@
         "CTR-6",
         "CTR-7",
         "CTR-8",
+        "CTR-9",
+        "CTR-10",
         "DI-1",
         "DI-2",
         "DI-3",
@@ -10780,6 +10784,8 @@
         "CTR-6",
         "CTR-7",
         "CTR-8",
+        "CTR-9",
+        "CTR-10",
         "DI-1",
         "DI-2",
         "DI-3",
@@ -14564,6 +14570,16 @@
     },
     {
       "id": "CTR-8",
+      "project": "T0",
+      "source": "acceptance/programme/T0.toml"
+    },
+    {
+      "id": "CTR-9",
+      "project": "T0",
+      "source": "acceptance/programme/T0.toml"
+    },
+    {
+      "id": "CTR-10",
       "project": "T0",
       "source": "acceptance/programme/T0.toml"
     },
@@ -43330,16 +43346,18 @@
         "CTR-5",
         "CTR-6",
         "CTR-7",
-        "CTR-8"
+        "CTR-8",
+        "CTR-9",
+        "CTR-10"
       ],
       "status": "open",
       "title": "T0 — architecture contract and scope baseline",
       "acceptance": [
-        "scenarios CTR-1, CTR-2, CTR-3, CTR-4, CTR-5, CTR-6, CTR-7 and CTR-8 are declared in acceptance/programme/T0.toml, one test each; scripts/ci/tests/t0_model_contracts_proof.sh exits 1 for them: none is proven, because the CI evidence pin records no run of their tests; no scenario tests the declared output T0:architecture-design; acceptance is pending on the live record"
+        "scenarios CTR-1, CTR-2, CTR-3, CTR-4, CTR-5, CTR-6, CTR-7, CTR-8, CTR-9 and CTR-10 are declared in acceptance/programme/T0.toml, one test each; scripts/ci/tests/t0_model_contracts_proof.sh exits 1 for them: none is proven, because the CI evidence pin records no run of their tests; no scenario tests the declared output T0:architecture-design; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
-        "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-1 CTR-2 CTR-3 CTR-4 CTR-5 CTR-6 CTR-7 CTR-8",
+        "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-1 CTR-2 CTR-3 CTR-4 CTR-5 CTR-6 CTR-7 CTR-8 CTR-9 CTR-10",
         "scenarios": [
           "CTR-1",
           "CTR-2",
@@ -43348,7 +43366,9 @@
           "CTR-5",
           "CTR-6",
           "CTR-7",
-          "CTR-8"
+          "CTR-8",
+          "CTR-9",
+          "CTR-10"
         ],
         "result": "fail"
       }
@@ -43513,6 +43533,8 @@
         "CTR-6",
         "CTR-7",
         "CTR-8",
+        "CTR-9",
+        "CTR-10",
         "DI-1",
         "DI-2",
         "DI-3",

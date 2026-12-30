@@ -421,7 +421,7 @@ T0_WORK_PACKAGES = {
     "1d8b9fcb-babc-533b-b370-ffabcb19f89f": {
         "output": "T0:architecture-design",
         "anchor": 4044,
-        "scenarios": tuple(f"CTR-{number}" for number in range(1, 9)),
+        "scenarios": tuple(f"CTR-{number}" for number in range(1, 11)),
     },
     "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d": {
         "output": "T0:project-brief",

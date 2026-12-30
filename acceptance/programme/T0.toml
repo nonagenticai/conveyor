@@ -153,7 +153,7 @@ command = "python3 -I scripts/check-t0-ad-gate.py --self-test"
 id = "T0-ci-evidence-pin"
 kind = "command"
 severity = "P0"
-description = "the recorded gate-evidence/v1 pin lists the test of DI-2 as passed in CI run 52672690626 at the main merge SHA ccadabac0b9f and binds its test and source digests; this check reads the file only, not GitHub; CTR-1, CTR-2, CTR-3, CTR-4, CTR-5, CTR-6, CTR-7, CTR-8, DI-1, DI-3, DL-1, DL-2, DL-3, DL-4, SF-1, SF-2, SF-3 and SF-4 are not proven by this pin"
+description = "the recorded gate-evidence/v1 pin lists the test of DI-2 as passed in CI run 52672690626 at the main merge SHA ccadabac0b9f and binds its test and source digests; this check reads the file only, not GitHub; CTR-1, CTR-2, CTR-3, CTR-4, CTR-5, CTR-6, CTR-7, CTR-8, CTR-9, CTR-10, DI-1, DI-3, DL-1, DL-2, DL-3, DL-4, SF-1, SF-2, SF-3 and SF-4 are not proven by this pin"
 command = "python3 -I scripts/verify-project.py --ci-evidence-pin T0 --check-id T0-ci-evidence-pin --filter 'crates/actions/tests/pr-arch-07.rs::spec_and_readiness' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a"
 
 [[scenario]]
@@ -219,6 +219,22 @@ wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
 test = "crates/actions/tests/write_path.rs::contract_cannot_self_approve"
 description = "The principal that requested an architecture contract cannot approve it: architecture.contracts_approve answers 409 requester_is_approver. The test does not read the contract again after the refusal."
 command = "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-8"
+
+[[scenario]]
+id = "CTR-9"
+surface = "code"
+wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
+test = "crates/actions/tests/spine_gates.rs::a_change_with_no_impact_analysis_is_refused"
+description = "registers.create refuses a change without an impact analysis: when the impact block is missing, empty, null, a number, a list, or holds only a null scope, it answers 422 change_impact_missing and no change row is written. The database also refuses a direct insert of a change with an empty block or a null scope. A change whose block holds only a scope, one of the four impact keys, is created. The test does not call changes.request."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-9"
+
+[[scenario]]
+id = "CTR-10"
+surface = "code"
+wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
+test = "crates/actions/tests/togaf_phase_g.rs::the_design_gate_refuses_a_missing_or_unlive_statement_of_intent"
+description = "On a project with a live delivery contract and a compliant review of it, but no statement of intent, pm.route_gate for the design gate answers 409 architecture_soi_missing and writes no approval row. While the statement of intent is a draft it answers the same 409. After that statement is approved it answers 201 with an approval id."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-10"
 
 [[scenario]]
 id = "DI-1"
@@ -338,13 +354,13 @@ command = "bash scripts/ci/tests/t0_model_contracts_proof.sh SF-4"
 #   96ab38c1-a694-5b39-9f48-b6b406c1b4ab deliverable, plan node
 #   01a1ff47-4f70-70cd-add0-59feb9b25955 deliverable, live node
 # OPEN GAP: these live work packages are not mapped, because their scenarios test only a part:
-#   01a2c138-0f51-7c38-88b0-54434917efd8 architecture contract and scope baseline. CTR-1 to CTR-8
+#   01a2c138-0f51-7c38-88b0-54434917efd8 architecture contract and scope baseline. CTR-1 to CTR-10
 #     test rules of conveyor on test data. T0's own contract, review and baseline are the
-#     T0-contract, T0-review, T0-baseline and T0-scope-packages checks. Not tested: that a changed
-#     contract re-opens its gate and an approved body cannot change; that no phase is skipped and
-#     each closes on an approved contract; that a change without an impact block is refused; what
-#     a schedule or cost baseline holds; and that design is refused when only the statement of
-#     intent is missing
+#     T0-contract, T0-review, T0-baseline and T0-scope-packages checks. Not tested: that
+#     changes.request refuses a change without an impact block. Not tested either, and owned by
+#     other projects: that a changed contract re-opens its gate and an approved body cannot change
+#     (T9); that no phase is skipped and each closes on an approved contract (T9); and what a
+#     schedule or cost baseline holds (T1, T3)
 #   01a2c138-21b4-72df-8aa2-52db1737cdc6 delivery-item standard: see RQ-01 and DI-4
 #   01a2c138-34c9-75e7-b2d2-f13b77736a88 decision ladder enforcement: see RQ-05
 #   01a2c138-48bd-71cf-b0bb-ded06f9962f7 three interaction surfaces only: see RQ-11

@@ -6,7 +6,7 @@
 # SUBJECT_ROWS lists it, and SUBJECT_ROWS lists an item only when scenarios test its whole subject.
 # Today it is empty: T0-scope-coverage must fail on exactly the named gaps.
 #
-# @verify=T0M.1 — the T0 manifest declares exactly the 19 scenarios with their Rust test, live work package and command, exactly the expected check ids, a pin description that claims only the tests its filters name, no scope row for an item that is tested only in part, and every such item, DI-4 and the dropped ids by name under a fixed heading; the plan and the manifest carry exactly the 37 items this harness lists; the SF-1 description says that some actions have no declared status; every description and every open gap text is the pinned one in fixtures/t0_manifest_texts.json; every tampered copy is refused for its own reason
+# @verify=T0M.1 — the T0 manifest declares exactly the 21 scenarios with their Rust test, live work package and command, exactly the expected check ids, a pin description that claims only the tests its filters name, no scope row for an item that is tested only in part, and every such item, DI-4 and the dropped ids by name under a fixed heading; the plan and the manifest carry exactly the 37 items this harness lists; the SF-1 description says that some actions have no declared status; every description and every open gap text is the pinned one in fixtures/t0_manifest_texts.json; every tampered copy is refused for its own reason
 # @verify=T0M.2 — a Rust scenario command exits 0 only when the CI evidence pin or a named-test receipt is a consistent record of a pass of exactly this test, on the test file git holds at the commit in the file, and its ok line says that this does not show that the run is genuine; a test that is only defined, ignored, missing or changed since, an inconsistent pin and a receipt that is malformed or records anything but one pass are refused; an unknown id exits 2
 # @verify=T0M.3 — verify-project.py:check_scope_coverage fails for T0 on exactly the open gaps on a fixture record that carries them, passes on a fixture copy that maps them, and then fails naming the item or the scenario when a scope row or a run is removed
 # @verify=T0M.4 — these inconsistent evidence files are refused for every Rust scenario: a pin that lists every test and its current digest over output without their PASS lines, a pin or receipt with a wrong or missing commit or a changed test file, and a receipt of ignored, absent, self-skipped or failed tests or of another repository; a consistent pin and a consistent receipt on the same files are accepted, also when written by hand as here, so acceptance does not show that a run exists
@@ -66,6 +66,8 @@ WORK_PACKAGES = {
         "CTR-6": "crates/api/tests/pm_baseline_change.rs::approved_change_request_advances_the_baseline",
         "CTR-7": "crates/actions/tests/plan_spine.rs::a_baseline_does_not_move_when_rows_change",
         "CTR-8": "crates/actions/tests/write_path.rs::contract_cannot_self_approve",
+        "CTR-9": "crates/actions/tests/spine_gates.rs::a_change_with_no_impact_analysis_is_refused",
+        "CTR-10": "crates/actions/tests/togaf_phase_g.rs::the_design_gate_refuses_a_missing_or_unlive_statement_of_intent",
     },
     "01a2c138-21b4-72df-8aa2-52db1737cdc6": {
         "DI-1": "crates/actions/tests/card_done_gate.rs::a_run_on_a_work_package_with_an_unmet_invest_criterion_is_refused",
