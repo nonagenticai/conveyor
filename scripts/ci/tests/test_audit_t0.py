@@ -416,45 +416,36 @@ class StatusTruthTests(unittest.TestCase):
 
 PLAN = ROOT / "docs" / "plans" / "architecture" / "a3-remediation-plan.json"
 PROOF = "scripts/ci/tests/t0_model_contracts_proof.sh"
-# The four tranche-0 T0 work packages: each names its declared output and its anchor issue.
+# The four tranche-0 T0 work packages: the declared output, the anchor issue and the scenarios.
 T0_WORK_PACKAGES = {
     "1d8b9fcb-babc-533b-b370-ffabcb19f89f": {
         "output": "T0:architecture-design",
         "anchor": 4044,
+        "scenarios": ("CTR-1", "CTR-2", "CTR-3", "CTR-4"),
     },
     "9c5ba6b7-0d5b-5820-8f6b-75e54bbb294d": {
         "output": "T0:project-brief",
         "anchor": 4045,
+        "scenarios": ("DI-1", "DI-2", "DI-3"),
     },
     "a0d47bc5-79da-55a7-a946-82b2b3162c85": {
         "output": "T0:evidence",
         "anchor": 4046,
+        "scenarios": ("DL-1", "DL-2", "DL-3", "DL-4"),
     },
     "5f68c2a1-c4d5-5cd7-ae99-e24b259947c5": {
         "output": "T0:inception-analysis",
         "anchor": 4047,
+        "scenarios": ("SF-1", "SF-2", "SF-3", "SF-4"),
     },
 }
 # The exact scenario ids of T0. Pinned here, not derived, so that an id cannot disappear from the
 # manifest, the plan and the receipt together; change it in the same commit as T0.toml.
-T0_SCENARIOS = (
-    "svc-10.1",
-    "svc-10.2",
-    "svc-10.3",
-    "svc-10.4",
-    "svc-11.1",
-    "svc-11.2",
-    "svc-11.3",
-    "svc-11.4",
-    "svc-12.1",
-    "svc-12.2",
-    "svc-12.3",
-    "svc-12.4",
-)
+T0_SCENARIOS = tuple(sid for wp in T0_WORK_PACKAGES.values() for sid in wp["scenarios"])
 # The 13 meta/audit ids the manifest drops (re-authoring decision P2.1, conveyor#4299;
-# acceptance/programme/T0.toml) and the plan's T0 work-package nodes no longer record. The
-# node's scenario list is exactly T0_SCENARIOS: no dropped meta id may
-# reappear and no other id may appear or disappear silently.
+# acceptance/programme/T0.toml) and the plan's T0 work-package nodes no longer record. A node's
+# scenario list is exactly its package's: no dropped id may reappear and no other id may appear or
+# disappear silently.
 T0_DROPPED_META = (
     "T0.1",
     "T0.2",
@@ -617,6 +608,42 @@ class PlanAcceptanceTests(unittest.TestCase):
         manifest = tomllib.loads(MANIFEST.read_text(encoding="utf-8"))
         declared = tuple(str(row["id"]) for row in manifest.get("scenario") or [])
         self.assertEqual(declared, T0_SCENARIOS)
+        self.assertFalse(set(declared) & set(T0_DROPPED_META), "a dropped id is declared again")
+        for wp_id, wp in T0_WORK_PACKAGES.items():
+            node = nodes[wp_id]
+            self.assertEqual(node.get("outputs"), [wp["output"]], wp_id)
+            scenarios = list(wp["scenarios"])
+            self.assertEqual(node.get("scenarios"), scenarios, wp_id)
+            acceptance = node.get("acceptance")
+            self.assertIsInstance(acceptance, list, wp_id)
+            self.assertEqual(len(acceptance), 1, wp_id)
+            sentence = str(acceptance[0])
+            self.assertIn(wp["output"], sentence, wp_id)
+            self.assertIn(PROOF, sentence, wp_id)
+            for sid in scenarios:
+                self.assertIn(sid, sentence, (wp_id, sid))
+            evidence = dict(node.get("evidence") or {})
+            result = evidence.pop("result", None)
+            self.assertEqual(
+                evidence,
+                {
+                    "source": PROOF,
+                    "command": f"bash {PROOF} {' '.join(scenarios)}",
+                    "scenarios": scenarios,
+                },
+                wp_id,
+            )
+            # The result is what the command returns now, never a copied verdict.
+            run = subprocess.run(
+                ["bash", PROOF, *scenarios], cwd=ROOT, capture_output=True, text=True
+            )
+            self.assertIn(run.returncode, (0, 1), (wp_id, run.stderr))
+            self.assertEqual(result, "fail" if run.returncode else "pass", (wp_id, run.stdout))
+            if node.get("status") == "accepted":
+                self.assertEqual(result, "pass", wp_id)
+
+    def test_the_receipt_records_every_declared_scenario(self):
+        """The receipt is for exactly the declared ids; the scope gate decides if they passed."""
         receipt = json.loads(
             (ROOT / "docs" / "evidence" / "rework" / "T0" / "scenario-runs.json").read_text(
                 encoding="utf-8"
@@ -628,43 +655,11 @@ class PlanAcceptanceTests(unittest.TestCase):
         self.assertRegex(
             str((receipt.get("snapshot") or {}).get("git_sha") or ""), r"^[0-9a-f]{40}$"
         )
-        runs = receipt.get("runs") or []
-        self.assertEqual(len(runs), len(declared))
-        passed = set()
-        for run in runs:
-            self.assertEqual(run.get("status"), "passed", run.get("id"))
-            self.assertEqual(run.get("exit"), 0, run.get("id"))
-            passed.update(str(item) for item in run.get("scenario_keys") or [])
-        self.assertEqual(passed, set(declared))
-        self.assertFalse(set(declared) & set(T0_DROPPED_META), "a dropped id is declared again")
-        expected_node_scenarios = set(declared)
-        for wp_id, wp in T0_WORK_PACKAGES.items():
-            node = nodes[wp_id]
-            self.assertEqual(node.get("outputs"), [wp["output"]], wp_id)
-            node_scenarios = set(node.get("scenarios") or [])
-            self.assertEqual(node_scenarios, expected_node_scenarios, wp_id)
-            self.assertFalse(
-                node_scenarios & set(T0_DROPPED_META),
-                f"a dropped meta id is on the node: {sorted(node_scenarios & set(T0_DROPPED_META))}",
-            )
-            acceptance = node.get("acceptance")
-            self.assertIsInstance(acceptance, list, wp_id)
-            self.assertEqual(len(acceptance), 1, wp_id)
-            sentence = str(acceptance[0])
-            self.assertIn(wp["output"], sentence, wp_id)
-            self.assertIn(PROOF, sentence, wp_id)
-            for sid in declared:
-                self.assertIn(sid, sentence, (wp_id, sid))
-            self.assertEqual(
-                node.get("evidence"),
-                {
-                    "source": PROOF,
-                    "command": f"bash {PROOF}",
-                    "scenarios": list(declared),
-                    "result": "pass",
-                },
-                wp_id,
-            )
+        recorded = []
+        for run in receipt.get("runs") or []:
+            self.assertEqual(run.get("status") == "passed", run.get("exit") == 0, run.get("id"))
+            recorded.extend(str(item) for item in run.get("scenario_keys") or [])
+        self.assertEqual(sorted(recorded), sorted(T0_SCENARIOS))
 
     def test_work_package_acceptance_verdict_admits_and_refuses(self):
         """ADR 0043: a passing receipt at the merge SHA is admitted; failures are refused."""

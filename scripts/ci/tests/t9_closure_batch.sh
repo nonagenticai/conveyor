@@ -4,7 +4,7 @@
 #
 # @verify=T9CL.1 — the five manifests declare evidence_class behavioural, their scope_coverage check, their scenario rows with executable commands and their scope maps; T9 and P0 gate on no closure check while active
 # @verify=T9CL.2 — every declared scenario command runs at HEAD and prints ok: <scenario-id>; the proof harness refuses an unknown filter and a named test that is missing or ignored
-# @verify=T9CL.3 — check_scope_coverage passes for each of the six projects on a fixture snapshot and fails naming the uncovered item or the missing scenario when a scope row or a run is removed
+# @verify=T9CL.3 — check_scope_coverage passes for T9, P0, T1, T2 and T3 on a fixture snapshot and fails naming the uncovered item or the missing scenario when a scope row or a run is removed
 # @verify=T9CL.4 — the committed scenario-run receipts bind the snapshot sha and the HEAD scenario_files digests and pass evaluate_scenario_runs for the six projects
 # @verify=T9CL.5 — the rebuilt claims ledger records project:T1, T2 and T3 PROVEN and project:T9, P0 and T0 honestly UNPROVEN naming the snapshot's closure-review item or red receipt
 #
@@ -98,9 +98,9 @@ PROJECTS = {
         "active_no_closure": False,
     },
 }
-T0_SCENARIOS = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2",
-                "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
 ALL_KEYS = ("T9", "P0", "T0", "T1", "T2", "T3")
+# T0 maps no scope item (its gaps are open), so its coverage must fail: t0_manifest_coverage.sh T0M.3.
+MAPPED_KEYS = tuple(key for key in ALL_KEYS if key != "T0")
 
 
 def fail(message: str) -> None:
@@ -254,7 +254,7 @@ def scenario_t9cl2() -> None:
     )
 
 
-# ── T9CL.3 — check_scope_coverage passes for the six projects on a fixture ────────────────
+# ── T9CL.3 — check_scope_coverage passes for the five mapped projects on a fixture ────────
 
 
 def build_fixture(base: pathlib.Path, key: str, manifest: dict) -> tuple[pathlib.Path, pathlib.Path]:
@@ -358,7 +358,7 @@ def run_scope_coverage(base: pathlib.Path, key: str, manifest_doc: dict, manifes
 
 
 def scenario_t9cl3() -> None:
-    for key in ALL_KEYS:
+    for key in MAPPED_KEYS:
         manifest = load_manifest(key)
         with tempfile.TemporaryDirectory(prefix=f"t9cl3-{key}-") as tmp:
             base = pathlib.Path(tmp)
@@ -384,7 +384,7 @@ def scenario_t9cl3() -> None:
                 fail(f"T9CL.3 dropping the {victim} run was not refused naming {victim}: {why}")
     ok(
         "T9CL.3",
-        "check_scope_coverage passes for T9, P0, T0, T1, T2 and T3 on the fixture and fails "
+        "check_scope_coverage passes for T9, P0, T1, T2 and T3 on the fixture and fails "
         "naming the uncovered output or the missing scenario when a scope row or a run is removed",
     )
 

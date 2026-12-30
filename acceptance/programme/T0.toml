@@ -3,7 +3,7 @@ key = "T0"
 name = "Model and contracts"
 evidence_class = "behavioural"
 gate = "a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses `409 job_binding_stale`; no concept has two stores; a test-only third executor kind registers without editing the run path"
-gate_checks = ["T0-project", "T0-baseline", "T0-charter", "T0-contract", "T0-review", "T0-waivers", "T0-pi-cadence", "T0-wsjf", "T0-demo-credits", "T0-product", "T0-artefact-standard", "T0-rework", "T0-scope-coverage", "T0-ad-gate", "T0-benefit-baseline", "T0-ci-evidence-pin", "T0-benefit-measurement"]
+gate_checks = ["T0-project", "T0-baseline", "T0-scope-packages", "T0-charter", "T0-contract", "T0-review", "T0-waivers", "T0-pi-cadence", "T0-wsjf", "T0-demo-credits", "T0-product", "T0-artefact-standard", "T0-rework", "T0-scope-coverage", "T0-ad-gate", "T0-benefit-baseline", "T0-ci-evidence-pin", "T0-benefit-measurement"]
 [[check]]
 id = "T0-project"
 check = "project"
@@ -17,6 +17,15 @@ check = "project_baseline"
 require_approved = true
 severity = "P0"
 description = "the scope baseline is approved; the close gate reads the approved row"
+
+# CTR-4 on the live record. T0's first scope baseline 01a1ff47-5043 lists none of its four work
+# packages, so this check is red until the final snapshot carries T0's latest approved scope
+# baseline, 01a2c54e-310d-7d13-834c-bc5903c4fc7f.
+[[check]]
+id = "T0-scope-packages"
+check = "scope_covers_open_packages"
+severity = "P0"
+description = "the latest approved scope baseline in the snapshot lists every open or accepted T0 work package"
 
 [[check]]
 id = "T0-charter"
@@ -109,7 +118,7 @@ severity = "P0"
 description = "a job is created in the conveyor, a release is published, a binding pins its hash, and a run on a retired binding refuses `409 job_binding_stale`; no concept has two stores; a test-only third executor kind registers without editing the run path"
 command = "python3 -I scripts/check-t0-ad-gate.py --self-test"
 
-# ── T0's behavioural scenarios (AS-10, AS-11, AS-12) ────────────────────────────────────────
+# ── T0's behavioural scenarios, by work package ─────────────────────────────────────────────
 #
 # Re-authoring decision (P2.1, conveyor#4299): the 13 meta/audit ids the plan records for T0 —
 # T0.1, T0.2, T0.3, T0-CLAIM.1, T0-CLAIM.2, T0-GATE.1, T0-GATE.2, T0-GATE.3, T0-LIVE.1,
@@ -120,208 +129,210 @@ command = "python3 -I scripts/check-t0-ad-gate.py --self-test"
 # test_record_generators.py, programme_progress_docs.sh, test_coverage_live_status.py).
 # A behavioural gate declares only the project's own executable scenarios.
 #
-# Each [[scenario]] command is the offline proof harness for the named Rust test
-# (scripts/ci/tests/t0_model_contracts_proof.sh <file>::<test>): it asserts the test is
-# defined and not #[ignore]d; the Rust proof itself runs in preflight.yml / ci-public.
+# The 12 svc ids that replaced them (svc-10.1 to svc-10.4, svc-11.1 to svc-11.4 and svc-12.1 to
+# svc-12.4) are dropped too: their command only checked that a test was defined. The AS-10, AS-11
+# and AS-12 design documents still declare them; no T0 work package claims them.
+#
+# Each scenario names one test (`test`) and the live work package it belongs to (`wp`). The Rust
+# tests do not run on a developer machine. Their command,
+# scripts/ci/tests/t0_model_contracts_proof.sh, passes only when the CI evidence pin below
+# records a passing run of that test and the pinned files are unchanged; otherwise it exits 1 and
+# says so. That a test is defined is never a pass.
 
-# G7 merge-SHA CI (close plan R2): the project's behavioural scenarios ran green in CI at
-# the main merge SHA ccadabac0b9fcf760b311d175358786bdd0d6c0a (#4548); the recorded gate-evidence/v1
-# pin binds the test and source digests and verify-project --ci-evidence-pin validates it.
+# G7 merge-SHA CI. The pin docs/evidence/rework/T0/ci-evidence.json was recorded for the dropped
+# svc ids; DI-2 is the only scenario below whose test it lists. After a new pin is recorded, change
+# the merge SHA, the filters and the description here.
 [[check]]
 id = "T0-ci-evidence-pin"
 kind = "command"
 severity = "P0"
-description = "the T0 behavioural scenarios ran green in CI at the main merge SHA ccadabac0b9f (run 52672690626) and the recorded gate-evidence/v1 pin binds their test and source digests"
-command = "python3 -I scripts/verify-project.py --ci-evidence-pin T0 --check-id T0-ci-evidence-pin --filter 'crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http' --filter 'crates/actions/tests/board_satellites.rs::cards_move_obeys_the_matrix_emits_one_event_and_races_on_one_if_match' --filter 'crates/actions/tests/pr-arch-07.rs::spec_and_readiness' --filter 'crates/actions/tests/card_done_gate.rs::done_without_evidence_is_refused_with_409_and_the_card_is_not_done' --filter 'crates/actions/tests/runs.rs::the_run_carries_its_executor_and_binding_pin' --filter 'crates/actions/tests/runs_nudge.rs::a_nudge_to_a_finished_run_is_refused_with_its_state_named' --filter 'crates/actions/tests/runs_job_link.rs::the_driving_job_travels_with_the_run' --filter 'crates/actions/tests/runs.rs::checkpoint_edit_is_versioned_and_refuses_stale' --filter 'crates/actions/tests/approval_standalone.rs::a_standalone_gate_authorises_the_call_it_names' --filter 'crates/actions/tests/approval_standalone.rs::a_second_principal_decides_a_gate_the_first_requested' --filter 'crates/actions/tests/approval_evidence.rs::a_destructive_gate_refuses_an_evidence_less_request' --filter 'crates/actions/tests/approval_policies.rs::the_default_policy_is_required' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a"
+description = "the test of DI-2 ran green in CI at the main merge SHA ccadabac0b9f (run 52672690626) and the recorded gate-evidence/v1 pin binds its test and source digests; CTR-1, CTR-2, CTR-3, DI-1, DI-3, DL-1, DL-2, DL-3, DL-4, SF-1, SF-2, SF-3 and SF-4 are not proven by this pin; CTR-4 runs offline and is not proven by this pin"
+command = "python3 -I scripts/verify-project.py --ci-evidence-pin T0 --check-id T0-ci-evidence-pin --filter 'crates/actions/tests/pr-arch-07.rs::spec_and_readiness' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a"
 
 [[scenario]]
-id = "svc-10.1"
+id = "CTR-1"
 surface = "code"
-description = "a card is created in a board (crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http)"
-command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http"
+wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
+test = "crates/actions/tests/togaf_phase_g.rs::the_design_gate_requires_the_phase_g_review"
+description = "On a project with a live delivery contract and no compliance review, pm.route_gate for the design gate answers 409, names the compliance review and writes no approval row. After a compliant review of that contract and a live statement of intent, it answers 201 with an approval id."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-1"
 
 [[scenario]]
-id = "svc-10.2"
+id = "CTR-2"
 surface = "code"
-description = "an invalid transition is refused (crates/actions/tests/board_satellites.rs::cards_move_obeys_the_matrix_emits_one_event_and_races_on_one_if_match)"
-command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/board_satellites.rs::cards_move_obeys_the_matrix_emits_one_event_and_races_on_one_if_match"
+wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
+test = "crates/actions/tests/plan_spine.rs::a_wbs_create_after_a_baseline_requires_an_approved_change"
+description = "On a project with an approved baseline, wbs.create without a change, or with one that is not approved, answers 409 rebaseline_requires_change; the create without a change writes no row. With an approved change it answers 201. wbs.delete answers 409 without the change and 204 with it."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-2"
 
 [[scenario]]
-id = "svc-10.3"
+id = "CTR-3"
 surface = "code"
-description = "a spec missing the delivery-item shape is refused (crates/actions/tests/pr-arch-07.rs::spec_and_readiness)"
-command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/pr-arch-07.rs::spec_and_readiness"
+wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
+test = "crates/actions/tests/plan_spine.rs::a_project_baseline_change_cannot_self_approve"
+description = "The person who requested a change to a project baseline cannot approve it: approvals.decide answers 409, requester cannot decide. A second person's approval answers 200 and the change then reads approved."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-3"
 
 [[scenario]]
-id = "svc-10.4"
+id = "CTR-4"
 surface = "code"
-description = "completion without evidence is refused (crates/actions/tests/card_done_gate.rs::done_without_evidence_is_refused_with_409_and_the_card_is_not_done)"
-command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/card_done_gate.rs::done_without_evidence_is_refused_with_409_and_the_card_is_not_done"
+wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
+test = "scripts/ci/tests/test_ctr4.py::Ctr4FixtureTests"
+description = "On fixture records, the scope check passes only when the latest approved scope baseline of the project lists every open or accepted work package; otherwise it names each missing one. The live record is measured by the T0-scope-packages check, not here."
+command = "python3 -I scripts/ci/tests/test_ctr4.py"
 
 [[scenario]]
-id = "svc-11.1"
+id = "DI-1"
 surface = "code"
-description = "a run records its executor and binding pin at creation (crates/actions/tests/runs.rs::the_run_carries_its_executor_and_binding_pin)"
-command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/runs.rs::the_run_carries_its_executor_and_binding_pin"
+wp = "01a2c138-21b4-72df-8aa2-52db1737cdc6"
+test = "crates/actions/tests/card_done_gate.rs::a_run_on_a_work_package_with_an_unmet_invest_criterion_is_refused"
+description = "A delivery card whose spec marks one INVEST criterion (small) as unmet cannot start a run: runs.create answers 422 work_package_dor_unmet. The spec itself is stored."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh DI-1"
 
 [[scenario]]
-id = "svc-11.2"
+id = "DI-2"
 surface = "code"
-description = "a finished run refuses a nudge and writes no nudge row (crates/actions/tests/runs_nudge.rs::a_nudge_to_a_finished_run_is_refused_with_its_state_named)"
-command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/runs_nudge.rs::a_nudge_to_a_finished_run_is_refused_with_its_state_named"
+wp = "01a2c138-21b4-72df-8aa2-52db1737cdc6"
+test = "crates/actions/tests/pr-arch-07.rs::spec_and_readiness"
+description = "A spec with one scenario tagged @verify is stored and reads back with that scenario and one definition-of-done row. A spec whose scenario has no @verify tag is refused 422 work_package_scenarios_missing."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh DI-2"
 
 [[scenario]]
-id = "svc-11.3"
+id = "DI-3"
 surface = "code"
-description = "runs.get names the driving job or returns null (crates/actions/tests/runs_job_link.rs::the_driving_job_travels_with_the_run)"
-command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/runs_job_link.rs::the_driving_job_travels_with_the_run"
+wp = "01a2c138-21b4-72df-8aa2-52db1737cdc6"
+test = "crates/actions/tests/card_done_gate.rs::a_work_package_with_one_uncovered_scenario_cannot_enter_done"
+description = "A delivery card with two scenarios and approved evidence for only the first cannot move to done: the move answers 409 work_package_evidence_unmet and names the second scenario."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh DI-3"
 
 [[scenario]]
-id = "svc-11.4"
+id = "DL-1"
 surface = "code"
-description = "a checkpoint edit is versioned and a stale edit writes nothing (crates/actions/tests/runs.rs::checkpoint_edit_is_versioned_and_refuses_stale)"
-command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/runs.rs::checkpoint_edit_is_versioned_and_refuses_stale"
+wp = "01a2c138-34c9-75e7-b2d2-f13b77736a88"
+test = "crates/actions/tests/decision_ladder.rs::a_generated_draft_cannot_transition_a_card"
+description = "A generated draft is not attached to a card without a decision for it: ladder.apply_draft with a decision that does not name the draft answers 422, and documents.update answers 409 draft_requires_gate. An accepted laya decision that names the draft attaches it. The test does not move a card between lists."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh DL-1"
 
 [[scenario]]
-id = "svc-12.1"
+id = "DL-2"
 surface = "code"
-description = "a standalone gate authorises exactly the call it names (crates/actions/tests/approval_standalone.rs::a_standalone_gate_authorises_the_call_it_names)"
-command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/approval_standalone.rs::a_standalone_gate_authorises_the_call_it_names"
+wp = "01a2c138-34c9-75e7-b2d2-f13b77736a88"
+test = "crates/domain/tests/generated_draft_boundary.rs::a_generated_draft_has_no_conversion_to_a_card_move"
+description = "No From, Into, TryFrom or TryInto conversion to a card Move exists for GeneratedDraft, or for a shared reference, mutable reference or Box of it."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh DL-2"
 
 [[scenario]]
-id = "svc-12.2"
+id = "DL-3"
 surface = "code"
-description = "the requester cannot decide the gate that judges their own request (crates/actions/tests/approval_standalone.rs::a_second_principal_decides_a_gate_the_first_requested)"
-command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/approval_standalone.rs::a_second_principal_decides_a_gate_the_first_requested"
+wp = "01a2c138-34c9-75e7-b2d2-f13b77736a88"
+test = "crates/actions/tests/ladder_human_gate.rs::a_human_decision_without_an_approved_human_gate_is_refused"
+description = "ladder.record refuses a human decision about a card when it cites no approval, a pending one, one approved only by a service, or an approved one that names no card."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh DL-3"
 
 [[scenario]]
-id = "svc-12.3"
+id = "DL-4"
 surface = "code"
-description = "a destructive gate refuses an evidence-less request unless a waiver is recorded (crates/actions/tests/approval_evidence.rs::a_destructive_gate_refuses_an_evidence_less_request)"
-command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/approval_evidence.rs::a_destructive_gate_refuses_an_evidence_less_request"
+wp = "01a2c138-34c9-75e7-b2d2-f13b77736a88"
+test = "crates/actions/tests/ladder_laya.rs::an_outage_follows_the_fail_policy"
+description = "When laya gives no readable answer, the gate evaluation answers 503 gate_unavailable. It records refused under a closed policy and escalated under an open policy with handover, and it writes no laya decision row."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh DL-4"
 
 [[scenario]]
-id = "svc-12.4"
+id = "SF-1"
 surface = "code"
-description = "approval policy is tenant data with a strict default and no stored self-approval allowance (crates/actions/tests/approval_policies.rs::the_default_policy_is_required)"
-command = "bash scripts/ci/tests/t0_model_contracts_proof.sh crates/actions/tests/approval_policies.rs::the_default_policy_is_required"
+wp = "01a2c138-48bd-71cf-b0bb-ded06f9962f7"
+test = "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp"
+description = "Every registered action is called over HTTP and over MCP and returns the same body, apart from the request id, the duration and the generation time of actions.list. A task-capable action returns over MCP a task id equal to the HTTP run id. An action without a sample fails the test."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh SF-1"
 
-# ── the scope map: T0's requirements, declared outputs and benefit B5 ──────────────────────
+[[scenario]]
+id = "SF-2"
+surface = "code"
+wp = "01a2c138-48bd-71cf-b0bb-ded06f9962f7"
+test = "crates/api/tests/web_hosts.rs::the_walk_host_keeps_health_and_api_and_refuses_mcp"
+description = "On the walk host, POST /mcp answers 404, /health answers 200 as JSON, an unknown /api path answers 404 as a problem document, and /api/me without a token answers 401."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh SF-2"
 
-[[scope]]
-kind = "requirement"
-id = "RQ-01"
-scenarios = ["svc-10.3", "svc-10.4"]
+[[scenario]]
+id = "SF-3"
+surface = "code"
+wp = "01a2c138-48bd-71cf-b0bb-ded06f9962f7"
+test = "crates/api/tests/surface_inventory.rs::the_built_surfaces_match_the_approved_lists"
+description = "The router built for the test configuration has only the listed route families, the connector registry has only the listed kinds, and the API configuration under development auth asks for only the listed HOST or ORIGIN settings. No request is sent. The lists record what is built today, Telegram included; whether Telegram stays is pending the owner's ruling."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh SF-3"
 
-[[scope]]
-kind = "requirement"
-id = "RQ-05"
-scenarios = ["svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
+[[scenario]]
+id = "SF-4"
+surface = "code"
+wp = "01a2c138-48bd-71cf-b0bb-ded06f9962f7"
+test = "crates/api/tests/web_hosts.rs::the_game_host_refuses_operator_surfaces_and_answers_its_own_client"
+description = "On the game host, POST /mcp answers 404 and /config.json names the client conveyor-game. The operator host keeps the client conveyor-web and still routes /mcp. /walk/ paths redirect 308 to the configured game host, whatever the Host header says."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh SF-4"
 
-[[scope]]
-kind = "requirement"
-id = "RQ-11"
-scenarios = ["svc-10.1", "svc-10.2", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4"]
-
-[[scope]]
-kind = "benefit"
-id = "B5"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "01a1ff47-4f70-70cd-add0-59feb9b25955"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:project-brief"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:evidence"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:inception-analysis"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:architecture-analysis"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:architecture-design"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:architecture-artifact"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:statement-of-architecture-work"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:delivery-contract"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:compliance-review"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:project-wbs"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:project-baseline"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:project-registers"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:change-control"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:user-stories"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:acceptance-criteria"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:definition-of-ready"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:definition-of-done"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
-
-[[scope]]
-kind = "output"
-id = "T0:closure-review"
-scenarios = ["svc-10.1", "svc-10.2", "svc-10.3", "svc-10.4", "svc-11.1", "svc-11.2", "svc-11.3", "svc-11.4", "svc-12.1", "svc-12.2", "svc-12.3", "svc-12.4"]
+# ── the scope map: empty, because no scenario tests the whole subject of a scope item ───────
+#
+# scope_coverage counts any row as covered, so a row is allowed only when scenarios test the
+# item's whole subject. None do, and T0-scope-coverage stays red.
+# scripts/ci/tests/t0_manifest_coverage.sh T0M.1 refuses a row for an item named here.
+#
+# OPEN GAP: one scenario of the delivery-item work package has no test yet, so that package stays
+# open:
+#   DI-4 a run that executed nothing is not evidence. Today a run without steps still counts
+# OPEN GAP: these requirements are not mapped, because their scenarios test only a part:
+#   RQ-01 delivery-item standard (D69). Tested by DI-1 to DI-3: one unmet INVEST criterion, a
+#     missing @verify tag and one unproven scenario are refused. Not tested: DI-4, the three
+#     clauses of the user story, and the scenario keys on runs and steps
+#   RQ-05 decision ladder enforcement. Tested by DL-1 to DL-4: the draft boundary, the human rung
+#     and a laya outage. Not tested: that a rule is tried before laya and laya before a person, an
+#     answer below the threshold, and the policy versions a decision records
+#   RQ-11 three interaction surfaces only. Tested by SF-1 to SF-4: the API process. SF-3 compares
+#     its route families, connectors and host settings with lists of what is built. Not tested: a
+#     new page under a listed family, a path answered outside the router, another server, and the
+#     deployed hosts. Not decided: Telegram is built and listed, D83 names three surfaces without
+#     it, and other lines of the specification call it an approval channel; the owner's ruling is
+#     pending
+# OPEN GAP: this benefit is not mapped:
+#   B5 one model. Its target is that a second store is refused and the registry has one home; no
+#     scenario tests that
+# OPEN GAP: the deliverable is not mapped. It needs all of its work packages proved:
+#   96ab38c1-a694-5b39-9f48-b6b406c1b4ab deliverable, plan node
+#   01a1ff47-4f70-70cd-add0-59feb9b25955 deliverable, live node
+# OPEN GAP: these live work packages are not mapped, because their scenarios test only a part:
+#   01a2c138-0f51-7c38-88b0-54434917efd8 architecture contract and scope baseline. CTR-1 to CTR-4
+#     test the rules on fixtures. T0's own contract, review and baseline are the T0-contract,
+#     T0-review, T0-baseline and T0-scope-packages checks
+#   01a2c138-21b4-72df-8aa2-52db1737cdc6 delivery-item standard: see RQ-01 and DI-4
+#   01a2c138-34c9-75e7-b2d2-f13b77736a88 decision ladder enforcement: see RQ-05
+#   01a2c138-48bd-71cf-b0bb-ded06f9962f7 three interaction surfaces only: see RQ-11
+# OPEN GAP: no scenario covers these live phases:
+#   01a2b637-cc2f-768b-afca-5598205cf348 phase preliminary
+#   01a2b637-cc48-7a86-813f-407e5ab6c0ff phase a
+#   01a2b637-cc61-7b15-a2d5-da22aef2b2b1 phase b
+#   01a2b637-cc7b-7085-83af-643f20778ab6 phase c
+#   01a2b637-cc93-7d63-a44e-39f3db167069 phase d
+#   01a2b637-ccac-7c68-9bf8-1e453b7e7f8b phase e
+#   01a2b637-ccc6-70c9-915a-548b34c332b2 phase f
+#   01a2b637-cce0-7c25-9b16-448f87943014 phase g
+#   01a2b637-cd04-794e-8bd8-8705a5005362 phase h
+# OPEN GAP: these declared outputs are documents, and no scenario tests a document's content:
+#   T0:project-brief document
+#   T0:evidence document
+#   T0:inception-analysis document
+#   T0:architecture-analysis document
+#   T0:architecture-design document
+#   T0:architecture-artifact document
+#   T0:statement-of-architecture-work document
+#   T0:delivery-contract document
+#   T0:compliance-review document
+#   T0:project-wbs document
+#   T0:project-baseline document
+#   T0:project-registers document
+#   T0:change-control document
+#   T0:user-stories document
+#   T0:acceptance-criteria document
+#   T0:definition-of-ready document
+#   T0:definition-of-done document
+#   T0:closure-review document
 
 [[check]]
 id = "T0-benefit-measurement"

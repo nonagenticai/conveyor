@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # T0 project completion — the consolidated delivery harness for project 19 (T0).
 #
-# @verify=T0C.1 the T0 scenario-runs receipt records the 12 behavioural scenarios passing at the snapshot pin
-# @verify=T0C.2 every T0 work package in the A3 plan maps to the declared scenarios and every one has a passing run
+# @verify=T0C.1 the T0 scenario-runs receipt records a run of exactly the 15 declared scenarios at the snapshot pin; the scope gate decides whether they passed
+# @verify=T0C.2 the four T0 work packages in the A3 plan divide the declared scenarios, and each records the result its runs have in the receipt; an accepted one needs a pass
 # @verify=T0C.3 the work-package lineage drift rules are declared in the conformance standard and standards-coverage register
 # @verify=T0C.4 the board projection harness PB.1-PB.14 passes on the consolidated tree
 set -uo pipefail
@@ -26,6 +26,7 @@ if wants T0C.1; then
   if python3 - <<'PY'
 import json
 from pathlib import Path
+import tomllib
 
 receipt = json.loads(Path("docs/evidence/rework/T0/scenario-runs.json").read_text(encoding="utf-8"))
 assert receipt.get("schema") == "scenario-runs/v1", receipt.get("schema")
@@ -36,18 +37,19 @@ assert pin, "the conformance baseline carries no snapshot git_sha"
 assert (receipt.get("snapshot") or {}).get("git_sha") == pin, (receipt.get("snapshot"), pin)
 assert len(str(receipt.get("source_sha") or "")) == 40, receipt.get("source_sha")
 runs = receipt.get("runs") or []
-assert len(runs) == 12, len(runs)
-keys = set()
+keys = []
 for run in runs:
-    assert run.get("status") == "passed" and run.get("exit") == 0, run
-    keys.update(run.get("scenario_keys") or [])
-expected = {f"svc-{group}.{i}" for group in ("10", "11", "12") for i in range(1, 5)}
-assert keys == expected, sorted(keys ^ expected)
+    assert (run.get("status") == "passed") == (run.get("exit") == 0), run
+    keys.extend(run.get("scenario_keys") or [])
+manifest = tomllib.loads(Path("acceptance/programme/T0.toml").read_text(encoding="utf-8"))
+expected = [row["id"] for row in manifest.get("scenario") or []]
+assert len(expected) == 15, expected
+assert sorted(keys) == sorted(expected), sorted(set(keys) ^ set(expected))
 PY
   then
-    ok "T0C.1 the T0 scenario-runs receipt records the 12 behavioural scenarios (svc-10.1..svc-12.4) passing at the snapshot pin"
+    ok "T0C.1 the T0 scenario-runs receipt records a run of each of the 15 declared scenarios at the snapshot pin"
   else
-    bad "T0C.1 the T0 scenario-runs receipt is missing or does not bind the 12 scenarios at the snapshot pin"
+    bad "T0C.1 the T0 scenario-runs receipt is missing or does not record exactly the 15 declared scenarios at the snapshot pin; re-record it with scripts/ci/scenario_runs.py"
   fi
 fi
 
@@ -65,22 +67,26 @@ work_packages = [
 ]
 assert len(work_packages) == 4, [n.get("id") for n in work_packages]
 manifest = tomllib.loads(Path("acceptance/programme/T0.toml").read_text(encoding="utf-8"))
-declared = {row["id"] for row in manifest.get("scenario") or []}
-assert len(declared) == 12, sorted(declared)
+declared = [row["id"] for row in manifest.get("scenario") or []]
+assert len(declared) == 15, declared
 receipt = json.loads(Path("docs/evidence/rework/T0/scenario-runs.json").read_text(encoding="utf-8"))
-passed = set()
+passed = {}
 for run in receipt.get("runs") or []:
-    if run.get("status") == "passed" and run.get("exit") == 0:
-        passed.update(run.get("scenario_keys") or [])
+    for sid in run.get("scenario_keys") or []:
+        passed[sid] = run.get("status") == "passed" and run.get("exit") == 0
+planned = [sid for node in work_packages for sid in node.get("scenarios") or []]
+assert sorted(planned) == sorted(declared), sorted(set(planned) ^ set(declared))
 for node in work_packages:
-    planned = set(node.get("scenarios") or [])
-    assert declared <= planned, (node["id"], sorted(declared - planned))
-    assert declared <= passed, (node["id"], sorted(declared - passed))
+    missing = [sid for sid in node["scenarios"] if sid not in passed]
+    assert not missing, (node["id"], "no recorded run", missing)
+    measured = "pass" if all(passed[sid] for sid in node["scenarios"]) else "fail"
+    assert node["evidence"]["result"] == measured, (node["id"], measured)
+    assert node["status"] != "accepted" or measured == "pass", (node["id"], measured)
 PY
   then
-    ok "T0C.2 all four T0 work packages (WP0-WP3) map to the 12 declared scenarios and every one has a passing run"
+    ok "T0C.2 the four T0 work packages (WP0-WP3) divide the 15 declared scenarios and record the result of their runs"
   else
-    bad "T0C.2 a T0 work package is missing from the A3 plan or lacks a passing run for a declared scenario"
+    bad "T0C.2 a T0 work package is missing from the A3 plan or its scenarios or result differ from the manifest and the receipt"
   fi
 fi
 

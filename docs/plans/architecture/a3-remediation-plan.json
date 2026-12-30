@@ -3247,18 +3247,21 @@
           "T0.3"
         ],
         "replaced_by": [
-          "svc-10.1",
-          "svc-10.2",
-          "svc-10.3",
-          "svc-10.4",
-          "svc-11.1",
-          "svc-11.2",
-          "svc-11.3",
-          "svc-11.4",
-          "svc-12.1",
-          "svc-12.2",
-          "svc-12.3",
-          "svc-12.4",
+          "CTR-1",
+          "CTR-2",
+          "CTR-3",
+          "CTR-4",
+          "DI-1",
+          "DI-2",
+          "DI-3",
+          "DL-1",
+          "DL-2",
+          "DL-3",
+          "DL-4",
+          "SF-1",
+          "SF-2",
+          "SF-3",
+          "SF-4",
           "T0-CLAIM.1",
           "T0-CLAIM.2",
           "T0-GATE.1",
@@ -10735,18 +10738,21 @@
         "RQ-11"
       ],
       "scenario_ids": [
-        "svc-10.1",
-        "svc-10.2",
-        "svc-10.3",
-        "svc-10.4",
-        "svc-11.1",
-        "svc-11.2",
-        "svc-11.3",
-        "svc-11.4",
-        "svc-12.1",
-        "svc-12.2",
-        "svc-12.3",
-        "svc-12.4",
+        "CTR-1",
+        "CTR-2",
+        "CTR-3",
+        "CTR-4",
+        "DI-1",
+        "DI-2",
+        "DI-3",
+        "DL-1",
+        "DL-2",
+        "DL-3",
+        "DL-4",
+        "SF-1",
+        "SF-2",
+        "SF-3",
+        "SF-4",
         "T0-CLAIM.1",
         "T0-CLAIM.2",
         "T0-GATE.1",
@@ -10758,18 +10764,21 @@
         "T0-REC.3"
       ],
       "scenarios": [
-        "svc-10.1",
-        "svc-10.2",
-        "svc-10.3",
-        "svc-10.4",
-        "svc-11.1",
-        "svc-11.2",
-        "svc-11.3",
-        "svc-11.4",
-        "svc-12.1",
-        "svc-12.2",
-        "svc-12.3",
-        "svc-12.4",
+        "CTR-1",
+        "CTR-2",
+        "CTR-3",
+        "CTR-4",
+        "DI-1",
+        "DI-2",
+        "DI-3",
+        "DL-1",
+        "DL-2",
+        "DL-3",
+        "DL-4",
+        "SF-1",
+        "SF-2",
+        "SF-3",
+        "SF-4",
         "T0-CLAIM.1",
         "T0-CLAIM.2",
         "T0-GATE.1",
@@ -14507,62 +14516,77 @@
       "source": "scripts/ci/tests/test_record_generators.py"
     },
     {
-      "id": "svc-10.1",
+      "id": "CTR-1",
       "project": "T0",
       "source": "acceptance/programme/T0.toml"
     },
     {
-      "id": "svc-10.2",
+      "id": "CTR-2",
       "project": "T0",
       "source": "acceptance/programme/T0.toml"
     },
     {
-      "id": "svc-10.3",
+      "id": "CTR-3",
       "project": "T0",
       "source": "acceptance/programme/T0.toml"
     },
     {
-      "id": "svc-10.4",
+      "id": "CTR-4",
       "project": "T0",
       "source": "acceptance/programme/T0.toml"
     },
     {
-      "id": "svc-11.1",
+      "id": "DI-1",
       "project": "T0",
       "source": "acceptance/programme/T0.toml"
     },
     {
-      "id": "svc-11.2",
+      "id": "DI-2",
       "project": "T0",
       "source": "acceptance/programme/T0.toml"
     },
     {
-      "id": "svc-11.3",
+      "id": "DI-3",
       "project": "T0",
       "source": "acceptance/programme/T0.toml"
     },
     {
-      "id": "svc-11.4",
+      "id": "DL-1",
       "project": "T0",
       "source": "acceptance/programme/T0.toml"
     },
     {
-      "id": "svc-12.1",
+      "id": "DL-2",
       "project": "T0",
       "source": "acceptance/programme/T0.toml"
     },
     {
-      "id": "svc-12.2",
+      "id": "DL-3",
       "project": "T0",
       "source": "acceptance/programme/T0.toml"
     },
     {
-      "id": "svc-12.3",
+      "id": "DL-4",
       "project": "T0",
       "source": "acceptance/programme/T0.toml"
     },
     {
-      "id": "svc-12.4",
+      "id": "SF-1",
+      "project": "T0",
+      "source": "acceptance/programme/T0.toml"
+    },
+    {
+      "id": "SF-2",
+      "project": "T0",
+      "source": "acceptance/programme/T0.toml"
+    },
+    {
+      "id": "SF-3",
+      "project": "T0",
+      "source": "acceptance/programme/T0.toml"
+    },
+    {
+      "id": "SF-4",
       "project": "T0",
       "source": "acceptance/programme/T0.toml"
     },
@@ -43267,42 +43291,26 @@
         "RQ-01"
       ],
       "scenarios": [
-        "svc-10.1",
-        "svc-10.2",
-        "svc-10.3",
-        "svc-10.4",
-        "svc-11.1",
-        "svc-11.2",
-        "svc-11.3",
-        "svc-11.4",
-        "svc-12.1",
-        "svc-12.2",
-        "svc-12.3",
-        "svc-12.4"
+        "CTR-1",
+        "CTR-2",
+        "CTR-3",
+        "CTR-4"
       ],
       "status": "open",
       "title": "T0 — architecture contract and scope baseline",
       "acceptance": [
-        "the declared output T0:architecture-design is evidenced in acceptance/programme/T0.toml and scripts/ci/tests/t0_model_contracts_proof.sh passes for scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4: it checks that each named Rust test is defined and not ignored and that the design documents name the scenarios, and does not run the tests; acceptance is pending on the live record"
+        "scenarios CTR-1, CTR-2, CTR-3 and CTR-4 are declared in acceptance/programme/T0.toml, one test each; scripts/ci/tests/t0_model_contracts_proof.sh exits 1 for them: CTR-4 runs here and passes, and CTR-1, CTR-2 and CTR-3 are not proven, because the CI evidence pin records no run of their tests; no scenario tests the declared output T0:architecture-design; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
-        "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh",
+        "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-1 CTR-2 CTR-3 CTR-4",
         "scenarios": [
-          "svc-10.1",
-          "svc-10.2",
-          "svc-10.3",
-          "svc-10.4",
-          "svc-11.1",
-          "svc-11.2",
-          "svc-11.3",
-          "svc-11.4",
-          "svc-12.1",
-          "svc-12.2",
-          "svc-12.3",
-          "svc-12.4"
+          "CTR-1",
+          "CTR-2",
+          "CTR-3",
+          "CTR-4"
         ],
-        "result": "pass"
+        "result": "fail"
       }
     },
     {
@@ -43319,42 +43327,24 @@
         "RQ-01"
       ],
       "scenarios": [
-        "svc-10.1",
-        "svc-10.2",
-        "svc-10.3",
-        "svc-10.4",
-        "svc-11.1",
-        "svc-11.2",
-        "svc-11.3",
-        "svc-11.4",
-        "svc-12.1",
-        "svc-12.2",
-        "svc-12.3",
-        "svc-12.4"
+        "DI-1",
+        "DI-2",
+        "DI-3"
       ],
       "status": "open",
       "title": "T0 — Delivery-item standard (D69) (RQ-01)",
       "acceptance": [
-        "the declared output T0:project-brief is evidenced in acceptance/programme/T0.toml and scripts/ci/tests/t0_model_contracts_proof.sh passes for scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4: it checks that each named Rust test is defined and not ignored and that the design documents name the scenarios, and does not run the tests; acceptance is pending on the live record"
+        "scenarios DI-1, DI-2 and DI-3 are declared in acceptance/programme/T0.toml, one test each; scripts/ci/tests/t0_model_contracts_proof.sh exits 1 for them: DI-2 passes, because the CI evidence pin records a passing run of its test, and DI-1 and DI-3 are not proven, because that pin records no run of their tests; DI-4, a run that executed nothing is not evidence, has no test; no scenario tests the declared output T0:project-brief; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
-        "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh",
+        "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh DI-1 DI-2 DI-3",
         "scenarios": [
-          "svc-10.1",
-          "svc-10.2",
-          "svc-10.3",
-          "svc-10.4",
-          "svc-11.1",
-          "svc-11.2",
-          "svc-11.3",
-          "svc-11.4",
-          "svc-12.1",
-          "svc-12.2",
-          "svc-12.3",
-          "svc-12.4"
+          "DI-1",
+          "DI-2",
+          "DI-3"
         ],
-        "result": "pass"
+        "result": "fail"
       }
     },
     {
@@ -43371,42 +43361,26 @@
         "RQ-05"
       ],
       "scenarios": [
-        "svc-10.1",
-        "svc-10.2",
-        "svc-10.3",
-        "svc-10.4",
-        "svc-11.1",
-        "svc-11.2",
-        "svc-11.3",
-        "svc-11.4",
-        "svc-12.1",
-        "svc-12.2",
-        "svc-12.3",
-        "svc-12.4"
+        "DL-1",
+        "DL-2",
+        "DL-3",
+        "DL-4"
       ],
       "status": "open",
       "title": "T0 — Decision ladder enforcement (RQ-05)",
       "acceptance": [
-        "the declared output T0:evidence is evidenced in acceptance/programme/T0.toml and scripts/ci/tests/t0_model_contracts_proof.sh passes for scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4: it checks that each named Rust test is defined and not ignored and that the design documents name the scenarios, and does not run the tests; acceptance is pending on the live record"
+        "scenarios DL-1, DL-2, DL-3 and DL-4 are declared in acceptance/programme/T0.toml, one test each; scripts/ci/tests/t0_model_contracts_proof.sh exits 1 for them: DL-1, DL-2, DL-3 and DL-4 are not proven, because the CI evidence pin records no run of their tests; no scenario tests the declared output T0:evidence; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
-        "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh",
+        "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh DL-1 DL-2 DL-3 DL-4",
         "scenarios": [
-          "svc-10.1",
-          "svc-10.2",
-          "svc-10.3",
-          "svc-10.4",
-          "svc-11.1",
-          "svc-11.2",
-          "svc-11.3",
-          "svc-11.4",
-          "svc-12.1",
-          "svc-12.2",
-          "svc-12.3",
-          "svc-12.4"
+          "DL-1",
+          "DL-2",
+          "DL-3",
+          "DL-4"
         ],
-        "result": "pass"
+        "result": "fail"
       }
     },
     {
@@ -43423,42 +43397,26 @@
         "RQ-11"
       ],
       "scenarios": [
-        "svc-10.1",
-        "svc-10.2",
-        "svc-10.3",
-        "svc-10.4",
-        "svc-11.1",
-        "svc-11.2",
-        "svc-11.3",
-        "svc-11.4",
-        "svc-12.1",
-        "svc-12.2",
-        "svc-12.3",
-        "svc-12.4"
+        "SF-1",
+        "SF-2",
+        "SF-3",
+        "SF-4"
       ],
       "status": "open",
       "title": "T0 — Three interaction surfaces only (RQ-11)",
       "acceptance": [
-        "the declared output T0:inception-analysis is evidenced in acceptance/programme/T0.toml and scripts/ci/tests/t0_model_contracts_proof.sh passes for scenarios svc-10.1, svc-10.2, svc-10.3, svc-10.4, svc-11.1, svc-11.2, svc-11.3, svc-11.4, svc-12.1, svc-12.2, svc-12.3, svc-12.4: it checks that each named Rust test is defined and not ignored and that the design documents name the scenarios, and does not run the tests; acceptance is pending on the live record"
+        "scenarios SF-1, SF-2, SF-3 and SF-4 are declared in acceptance/programme/T0.toml, one test each; scripts/ci/tests/t0_model_contracts_proof.sh exits 1 for them: SF-1, SF-2, SF-3 and SF-4 are not proven, because the CI evidence pin records no run of their tests; no scenario tests the declared output T0:inception-analysis; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
-        "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh",
+        "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh SF-1 SF-2 SF-3 SF-4",
         "scenarios": [
-          "svc-10.1",
-          "svc-10.2",
-          "svc-10.3",
-          "svc-10.4",
-          "svc-11.1",
-          "svc-11.2",
-          "svc-11.3",
-          "svc-11.4",
-          "svc-12.1",
-          "svc-12.2",
-          "svc-12.3",
-          "svc-12.4"
+          "SF-1",
+          "SF-2",
+          "SF-3",
+          "SF-4"
         ],
-        "result": "pass"
+        "result": "fail"
       }
     },
     {
@@ -43507,18 +43465,21 @@
         "T0-REC.1",
         "T0-REC.2",
         "T0-REC.3",
-        "svc-10.1",
-        "svc-10.2",
-        "svc-10.3",
-        "svc-10.4",
-        "svc-11.1",
-        "svc-11.2",
-        "svc-11.3",
-        "svc-11.4",
-        "svc-12.1",
-        "svc-12.2",
-        "svc-12.3",
-        "svc-12.4"
+        "CTR-1",
+        "CTR-2",
+        "CTR-3",
+        "CTR-4",
+        "DI-1",
+        "DI-2",
+        "DI-3",
+        "DL-1",
+        "DL-2",
+        "DL-3",
+        "DL-4",
+        "SF-1",
+        "SF-2",
+        "SF-3",
+        "SF-4"
       ],
       "status": "open",
       "title": "T0 — Model and contracts: declared outputs and accepted evidence"

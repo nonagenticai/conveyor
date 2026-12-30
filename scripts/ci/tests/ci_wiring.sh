@@ -90,8 +90,8 @@ grep -q 'bash scripts/ci/tests/programme_rebaseline_record.sh all' .github/workf
   || { echo "FAIL: ci-public.yml does not run programme_rebaseline_record.sh in a CI step"; fail=1; }
 grep -q 'job_fixture programme_rebaseline_record scripts/ci/tests/programme_rebaseline_record.sh' scripts/ci/early-gate.sh \
   || { echo "FAIL: early-gate.sh does not run the programme_rebaseline_record fixture"; fail=1; }
-# conveyor#4299: the T0 acceptance-manifest fixture (12 behavioural @verify scenarios + scope
-# map + the scope_coverage pass on a fixture snapshot); wired through this roll-up because the
+# conveyor#4299: the T0 acceptance-manifest fixture (15 @verify scenarios with their
+# tests, the open gaps, and scope_coverage failing on exactly those gaps); wired through this roll-up because the
 # design-pack DATA list is a design input.
 bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
 # conveyor#3832: the work-package PR CI budget contract (one ci-public pull_request run per
@@ -99,7 +99,7 @@ bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
 # trigger, the same-head body-edit dedupe and required-check parity).
 bash scripts/ci/tests/work_package_ci_budget.sh || fail=1
 # conveyor#4317: the T0 project-completion harness (scenario-runs receipt at the snapshot pin,
-# the four T0 work packages mapped to the 12 scenarios, the lineage drift detector and PB.1-PB.14).
+# the four T0 work packages mapped to the 15 scenarios, the lineage drift detector and PB.1-PB.14).
 bash scripts/ci/tests/t0_project_completion.sh || fail=1
 # conveyor (close plan P1.3 / B2): the five ARCH-* acceptance-manifest backfill — the manifests,
 # their offline proof harness and the scope_coverage pass on a fixture snapshot.
