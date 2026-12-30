@@ -575,7 +575,6 @@ async fn a_wbs_edit_after_a_baseline_requires_an_approved_change() {
 
 /// v1-p5-4 — the same guard covers create and delete; a project with no approved baseline is
 /// untouched (every other WBS test in this file is that half).
-/// @verify=T6-WP0.5 — an approved baseline refuses new WBS without an approved change.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_wbs_create_after_a_baseline_requires_an_approved_change() {
     let (pg, running, seeded) = fixture().await;
