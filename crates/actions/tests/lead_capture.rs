@@ -520,6 +520,27 @@ async fn fill_held(pg: &support::Pg, seeded: &support::Seeded, source: &str, cou
     .expect("fill the held list");
 }
 
+/// A resend of a held enquiry is recognised for 24 hours, as the document promises. Later the same
+/// words are a new enquiry, held on its own.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_held_enquiry_recognises_a_resend_for_24_hours() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let first = one_held(&pg, &seeded, "please call me").await;
+    for (age, same) in [("23 hours 59 minutes", true), ("24 hours", false)] {
+        sqlx::query("UPDATE lead_held_enquiry SET created_at = now() - $2::interval WHERE id = $1")
+            .bind(Uuid::parse_str(&first).expect("uuid"))
+            .bind(age)
+            .execute(&pg.super_pool)
+            .await
+            .expect("age the held enquiry");
+        let resend = enquiry("second@example.com", "site", "please call me");
+        let again = capture(&pg, &seeded, resend).await;
+        assert_eq!(output(&again)["capture_id"] == json!(first), same, "{age}");
+    }
+    assert_eq!(total(&pg, &seeded, "lead_held_enquiry").await, 2);
+}
+
 /// @verify=LEADLIM.7
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_oversized_message_is_refused_and_not_stored() {

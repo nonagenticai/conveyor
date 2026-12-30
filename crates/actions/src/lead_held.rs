@@ -179,7 +179,8 @@ pub(crate) async fn limit_reached_tx(
     })
 }
 
-/// Find an undecided held enquiry with identical content.
+/// Find an undecided held enquiry with identical content from the last 24 hours, the same window as
+/// for a recorded one.
 pub(crate) async fn find_identical_held_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -191,6 +192,7 @@ pub(crate) async fn find_identical_held_tx(
         "SELECT id
            FROM lead_held_enquiry
           WHERE tenant_id = $1 AND source = $2 AND status = 'held' AND content_sha256 = $3
+            AND created_at > now() - interval '24 hours'
           ORDER BY id
           LIMIT 1",
     )

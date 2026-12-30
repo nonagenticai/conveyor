@@ -71,9 +71,9 @@ restrict it further.
 carry the text, so it always answers directly (never through a stored asynchronous reply), and each
 decision deletes the tenant's stored replies of that list.
 
-**Retention: open owner question.** An undecided enquiry, with its personal data, is kept without a
-time limit today; the Sales screen says so. Proposed: delete it after 90 days, with a notice on the
-screen from day 60. Nothing is built until the owner decides.
+**Retention.** An undecided enquiry, with its personal data, is kept without a time limit until
+#4618 lands; the Sales screen says so. Owner decision, 2026-12-30: delete it automatically after 90
+days, with a notice in conveyor from day 60. #4618 builds that.
 
 ## What the sender's website learns
 
