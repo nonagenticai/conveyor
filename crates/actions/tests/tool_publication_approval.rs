@@ -459,9 +459,10 @@ async fn a_pending_gate_follows_the_draft() {
 // @verify=PUBAP.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_approval_covers_only_the_content_it_was_requested_for() {
+    type Change = fn(&Value) -> Value;
     let fixture = Fixture::new().await;
     // One changed term each: everything else in the import stays equal.
-    let changes: [(&str, fn(&Value) -> Value); 6] = [
+    let changes: [(&str, Change); 6] = [
         ("effect", |input| {
             with(
                 input,
