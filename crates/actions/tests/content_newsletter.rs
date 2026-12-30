@@ -750,3 +750,79 @@ async fn approval_gated_send_no_transport() {
     );
     running.shutdown().await;
 }
+
+/// @verify=PROTMERGE.23 — the newsletter send gate counts only an account registered as a person
+/// (#4607 with #4616).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_send_needs_a_registered_person_behind_its_gate() {
+    use crate::protected_merge::register_reviewer;
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (seen, graph_base) = start_graph_stub().await;
+    seed_sender(&pg, &seeded, &graph_base).await;
+    let running = support::Running::start(&pg).await;
+    let issue_id = compose_issue(&running).await;
+    let (status, previewed) = running
+        .invoke(
+            "content.newsletter_preview",
+            TOKEN,
+            json!({"document_id": issue_id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "preview: {previewed}");
+    let previewed = output(&previewed);
+    let recipients = ["alice@example.com".to_owned(), "bob@example.com".to_owned()];
+    for recipient in &recipients {
+        seed_server_consent(&pg, &running, recipient).await;
+    }
+    let target = conveyor_actions::content::newsletter::newsletter_send_target(
+        Uuid::parse_str(&issue_id).expect("issue uuid"),
+        previewed["issue_plan_sha"]
+            .as_str()
+            .expect("issue plan sha"),
+        &recipients,
+        None,
+    );
+    let gate = request_and_approve(&running, "content.newsletter_send", &target).await;
+    let input = json!({
+        "issue_document_id": issue_id,
+        "qa_report_document_id": previewed["qa_report_document_id"],
+        "recipient_set": {"recipients": recipients, "approved": true},
+        "approval_id": gate,
+    });
+    let send = || {
+        running.invoke(
+            "content.newsletter_send",
+            TOKEN,
+            input.clone(),
+            None,
+            None,
+            None,
+        )
+    };
+
+    // The decision is stored as a person's; the account became an agent afterwards.
+    register_reviewer(&pg, "agent").await;
+    let (status, refused) = send().await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(
+        refused["type"],
+        json!("newsletter_not_approved"),
+        "{refused}"
+    );
+    let detail = refused["detail"].as_str().expect("detail");
+    assert!(
+        detail.contains("no human approving decision"),
+        "refused for its approver: {detail}"
+    );
+    assert!(seen.lock().expect("seen").is_empty(), "nothing was sent");
+
+    register_reviewer(&pg, "human").await;
+    let (status, sent) = send().await;
+    assert_eq!(status, 200, "a person's approval counts: {sent}");
+    assert_eq!(seen.lock().expect("seen").len(), 2);
+    running.shutdown().await;
+}
