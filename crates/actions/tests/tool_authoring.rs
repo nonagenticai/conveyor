@@ -1514,6 +1514,14 @@ async fn publication_requires_a_passing_replay_for_every_operation() {
             "/widgets/{id}": {
                 "get": {
                     "operationId": "getWidget",
+                    "parameters": [
+                        {
+                            "name": "id",
+                            "in": "path",
+                            "required": true,
+                            "schema": {"type": "string"}
+                        }
+                    ],
                     "responses": {"200": {"description": "one widget"}}
                 }
             }
