@@ -876,10 +876,17 @@ refuses unless all of this holds:
   event and commit, and that its latest attempt succeeded.
 - The record binds the scenario's `@verify` id to the card's work package, by a reviewed test that ran (`executed`) and
   passed. A test that only reads source code or a saved receipt never counts.
-- The card's spec is the version the run pinned, and was written after the project's repository link. GitHub made the
-  test runs after that spec was written, so evidence always needs a commit that is newer than the spec.
+- The card's spec is the version the run pinned, and was written after the project's repository link. The
+  record's run and each run that executed the tests started after that spec was written, in the attempt that is read.
+- That attempt ran every job itself and made every test result itself. A rerun of only the failed jobs keeps the others'
+  earlier results, so it does not count.
 
-Prepare it in this order: `repositories.link`, then `cards.spec_put` (the same text is enough), then a new run.
+The order is fixed: link the repository (`repositories.link`), write every spec (`cards.spec_put`; the same text is
+enough), run the tests, then start a new conveyor run that records their result. The tests run at the next merge into the default
+branch. Without one, use GitHub's `Re-run all jobs` on the merge-queue runs of a commit that is at most 20 behind, and
+when they have succeeded on that commit's `scenario-attest-main` run. GitHub allows that for 30 days after a run. A spec
+that is written again needs the tests to run again.
+
 `projects.get` shows each link with its time. The gate reads only the stored output and refuses one that is altered,
 incomplete, or for another card, work package, scenario, step or spec version. While GitHub does not answer, the step
 waits, for at most 30 minutes; it never passes.

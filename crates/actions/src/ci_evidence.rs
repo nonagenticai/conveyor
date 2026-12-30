@@ -87,7 +87,7 @@ mod record {
         pub repository: Repository,
         pub commit: String,
         pub producer: Run,
-        pub sources: Vec<Run>,
+        pub sources: Vec<Source>,
         pub scenarios: Vec<Row>,
     }
 
@@ -101,6 +101,19 @@ mod record {
         pub workflow: String,
         pub run_id: u64,
         pub run_attempt: u64,
+    }
+
+    /// A run that executed tests, and the artifacts its results were read from.
+    #[derive(Deserialize)]
+    pub struct Source {
+        #[serde(flatten)]
+        pub run: Run,
+        pub artifacts: Vec<Artifact>,
+    }
+
+    #[derive(Deserialize)]
+    pub struct Artifact {
+        pub id: u64,
     }
 
     #[derive(Deserialize)]
@@ -140,8 +153,8 @@ pub struct AttestationSource {
     pub run_attempt: u64,
     /// The branch GitHub ran it on. A merge-queue branch names its pull request.
     pub branch: String,
-    /// When GitHub made the run; running it again does not move it.
-    pub created_at: DateTime<Utc>,
+    /// When this attempt started.
+    pub started_at: DateTime<Utc>,
 }
 
 /// `ci.scenario_attestation` output: the stored proof, and everything the close gate judges.
@@ -178,8 +191,8 @@ pub struct ScenarioAttestationOut {
     pub ci_run_id: u64,
     /// The producer run's attempt.
     pub ci_run_attempt: u64,
-    /// When GitHub made the producer's run.
-    pub ci_run_created_at: DateTime<Utc>,
+    /// When that attempt started.
+    pub ci_run_started_at: DateTime<Utc>,
     /// The artifact that holds the record.
     pub artifact_id: u64,
     /// The artifact's `sha256:` digest, equal to that of the bytes read.
@@ -609,7 +622,23 @@ async fn read_ci(
     }
 
     let producer = producer_run(github, repo, repo_id, default_branch, commit).await?;
-    made_after_spec(&producer, subject.spec_written_at)?;
+    let jobs = jobs_of(github, repo, &producer).await?;
+    let named: Vec<&Value> = jobs
+        .iter()
+        .filter(|job| text(job, "/name") == record::JOB)
+        .collect();
+    if !matches!(named.as_slice(), [job] if text(job, "/conclusion") == "success") {
+        return Err(refused(
+            "ci_evidence_job_not_successful",
+            format!(
+                "run {} has no successful job {:?}",
+                producer.run_id,
+                record::JOB
+            ),
+        )
+        .into());
+    }
+    ran_after_spec(&producer, &jobs, subject.spec_written_at)?;
     let (artifact_id, artifact_digest, bytes) = download(github, repo, &producer, commit).await?;
     let record = parse(&bytes)?;
     if record.schema != record::SCHEMA
@@ -627,7 +656,11 @@ async fn read_ci(
     }
     let mut sources = Vec::with_capacity(record.sources.len());
     let queue = format!("gh-readonly-queue/{default_branch}/");
-    for source in &record.sources {
+    for record::Source {
+        run: source,
+        artifacts,
+    } in &record.sources
+    {
         if !record::SOURCES.contains(&source.workflow.as_str()) {
             return Err(refused(
                 "ci_evidence_source_refused",
@@ -649,13 +682,24 @@ async fn read_ci(
             return Err(refused(
                 "ci_evidence_source_rerun",
                 format!(
-                    "run {} was run again after the record was made",
-                    source.run_id
+                    "run {} was run again after the record was made: run all jobs of the {} run \
+                     again too",
+                    source.run_id,
+                    record::WORKFLOW
                 ),
             )
             .into());
         }
-        made_after_spec(&now, subject.spec_written_at)?;
+        let jobs = jobs_of(github, repo, &now).await?;
+        ran_after_spec(&now, &jobs, subject.spec_written_at)?;
+        if artifacts.is_empty() {
+            return Err(refused(
+                "ci_evidence_source_refused",
+                format!("the record names no test results of run {}", now.run_id),
+            )
+            .into());
+        }
+        results_are_new(github, repo, &now, artifacts).await?;
         sources.push(now);
     }
     if !sources
@@ -685,7 +729,7 @@ async fn read_ci(
         workflow: producer.workflow,
         ci_run_id: producer.run_id,
         ci_run_attempt: producer.run_attempt,
-        ci_run_created_at: producer.created_at,
+        ci_run_started_at: producer.started_at,
         artifact_id,
         artifact_digest,
         evidence_class: row.evidence_class,
@@ -699,25 +743,112 @@ async fn read_ci(
     })
 }
 
-/// A run made before the card's spec cannot show what that spec asks for.
-fn made_after_spec(
+/// The jobs of a run's attempt.
+async fn jobs_of(
+    github: &GitHub,
+    repo: &RepoRef,
     run: &AttestationSource,
+) -> Result<Vec<Value>, Stop> {
+    let listed = github
+        .read(
+            repo,
+            &format!(
+                "/actions/runs/{}/attempts/{}/jobs?per_page=100",
+                run.run_id, run.run_attempt
+            ),
+            "run",
+        )
+        .await?;
+    let jobs = items(&listed, "/jobs");
+    if number(&listed, "/total_count") != jobs.len() as u64 {
+        return Err(refused(
+            "ci_evidence_run_refused",
+            format!("GitHub lists only some of the jobs of run {}", run.run_id),
+        )
+        .into());
+    }
+    Ok(jobs.to_vec())
+}
+
+/// Refuse an attempt that started before the card's spec was written, or that kept a job of an
+/// earlier attempt.
+///
+/// "Re-run failed jobs" lists the kept jobs under the new attempt's number. Only their start time
+/// tells them apart.
+fn ran_after_spec(
+    run: &AttestationSource,
+    jobs: &[Value],
     spec_written_at: DateTime<Utc>,
 ) -> Result<(), ActionError> {
-    if run.created_at > spec_written_at {
-        return Ok(());
+    if run.started_at <= spec_written_at {
+        return Err(refused(
+            "ci_evidence_run_older_than_spec",
+            format!(
+                "run {} of {} started at {}, before the card's spec was written at {}: this needs \
+                 a new merge into the default branch, or `Re-run all jobs` of the test runs and \
+                 then of the {} run; starting only a new conveyor run does not help",
+                run.run_id,
+                run.workflow,
+                run.started_at.to_rfc3339(),
+                spec_written_at.to_rfc3339(),
+                record::WORKFLOW
+            ),
+        ));
     }
-    Err(refused(
-        "ci_evidence_run_older_than_spec",
-        format!(
-            "run {} of {} was made at {}, before the card's spec was written at {}: record the \
-             result of a newer commit",
-            run.run_id,
-            run.workflow,
-            run.created_at.to_rfc3339(),
-            spec_written_at.to_rfc3339()
-        ),
-    ))
+    let kept = jobs
+        .iter()
+        .filter(|job| text(job, "/conclusion") != "skipped")
+        .find(|job| time(job, "/started_at").is_none_or(|started| started < run.started_at));
+    if let Some(job) = kept {
+        return Err(refused(
+            "ci_evidence_run_partial",
+            format!(
+                "job {:?} of run {} was not run by attempt {}: use `Re-run all jobs`, not only \
+                 the failed ones, and then the same for the {} run",
+                text(job, "/name"),
+                run.run_id,
+                run.run_attempt,
+                record::WORKFLOW
+            ),
+        ));
+    }
+    Ok(())
+}
+
+/// Refuse test results that the run's attempt did not make itself.
+///
+/// The results of an earlier attempt stay in the run, so a job that made none this time would
+/// otherwise be judged by its old ones.
+async fn results_are_new(
+    github: &GitHub,
+    repo: &RepoRef,
+    run: &AttestationSource,
+    results: &[record::Artifact],
+) -> Result<(), Stop> {
+    for result in results {
+        let artifact = github
+            .read(
+                repo,
+                &format!("/actions/artifacts/{}", result.id),
+                "artifact",
+            )
+            .await?;
+        if number(&artifact, "/workflow_run/id") != run.run_id
+            || time(&artifact, "/created_at").is_none_or(|made| made < run.started_at)
+        {
+            return Err(refused(
+                "ci_evidence_results_outdated",
+                format!(
+                    "test results {:?} were not made by attempt {} of run {}",
+                    text(&artifact, "/name"),
+                    run.run_attempt,
+                    run.run_id
+                ),
+            )
+            .into());
+        }
+    }
+    Ok(())
 }
 
 /// The one row that proves the subject's scenario, with its test and review entry.
@@ -786,6 +917,10 @@ fn number(value: &Value, pointer: &str) -> u64 {
         .unwrap_or_default()
 }
 
+fn time(value: &Value, pointer: &str) -> Option<DateTime<Utc>> {
+    text(value, pointer).parse().ok()
+}
+
 fn items<'a>(value: &'a Value, pointer: &str) -> &'a [Value] {
     value
         .pointer(pointer)
@@ -819,8 +954,8 @@ impl ExpectedRun<'_> {
             && number(run, "/repository/id") == self.repo_id
             && number(run, "/head_repository/id") == self.repo_id
             && branch(text(run, "/head_branch"));
-        let created_at = text(run, "/created_at").parse::<DateTime<Utc>>().ok();
-        let (Some(created_at), true) = (created_at, own && run_id > 0 && run_attempt > 0) else {
+        let started_at = time(run, "/run_started_at");
+        let (Some(started_at), true) = (started_at, own && run_id > 0 && run_attempt > 0) else {
             return Err(refused(
                 "ci_evidence_run_refused",
                 format!(
@@ -841,7 +976,7 @@ impl ExpectedRun<'_> {
             run_id,
             run_attempt,
             branch: text(run, "/head_branch").to_owned(),
-            created_at,
+            started_at,
         })
     }
 }
@@ -886,34 +1021,13 @@ async fn producer_run(
             newest = Some(run);
         }
     }
-    let run = newest.ok_or_else(|| {
+    newest.ok_or_else(|| {
         refused(
             "ci_evidence_run_missing",
             format!("{} has no run for commit {commit}", record::WORKFLOW),
         )
-    })?;
-    let jobs = github
-        .read(
-            repo,
-            &format!(
-                "/actions/runs/{}/attempts/{}/jobs?per_page=100",
-                run.run_id, run.run_attempt
-            ),
-            "run",
-        )
-        .await?;
-    let named: Vec<&Value> = items(&jobs, "/jobs")
-        .iter()
-        .filter(|job| text(job, "/name") == record::JOB)
-        .collect();
-    if !matches!(named.as_slice(), [job] if text(job, "/conclusion") == "success") {
-        return Err(refused(
-            "ci_evidence_job_not_successful",
-            format!("run {} has no successful job {:?}", run.run_id, record::JOB),
-        )
-        .into());
-    }
-    Ok(run)
+        .into()
+    })
 }
 
 // ── the artifact ────────────────────────────────────────────────────────────────────────────
@@ -1118,7 +1232,7 @@ pub(crate) async fn describe_tx(
                 serde_json::json!({
                     "commit": output["commit"],
                     "ci_run_id": output["ci_run_id"],
-                    "ci_run_created_at": output["ci_run_created_at"],
+                    "ci_run_started_at": output["ci_run_started_at"],
                 })
             })
             .collect();

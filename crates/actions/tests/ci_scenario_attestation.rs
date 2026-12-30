@@ -42,6 +42,7 @@ const TESTS: &str = ".github/workflows/ci-public.yml";
 const PRODUCER_RUN: u64 = 900;
 const TEST_RUN: u64 = 800;
 const ARTIFACT: u64 = 700;
+const RESULTS: u64 = 600;
 const FILE: &str = "scenario-attestation.json";
 const QUEUE_BRANCH: &str = "gh-readonly-queue/main/pr-12-0123456789abcdef0123456789abcdef01234567";
 const KEY: &str = "the-first-part";
@@ -58,6 +59,11 @@ struct Ci {
     ahead_by: Value,
     runs: Vec<Value>,
     jobs: Vec<Value>,
+    test_jobs: Vec<Value>,
+    /// How many jobs GitHub says the test run has.
+    test_jobs_total: usize,
+    /// The artifact with the test results.
+    results: Value,
     artifacts: Vec<Value>,
     test_runs: Vec<Value>,
     record: Value,
@@ -69,12 +75,20 @@ struct Ci {
     down: Option<(u16, &'static str)>,
 }
 
+/// The time so many hours from now. The specs these tests write are from now.
+fn at(hours: i64) -> Value {
+    json!((chrono::Utc::now() + chrono::Duration::hours(hours)).to_rfc3339())
+}
+
+fn job(name: &str) -> Value {
+    json!({"name": name, "conclusion": "success", "started_at": at(2)})
+}
+
 fn run(id: u64, workflow: &str, event: &str, branch: &str) -> Value {
     json!({
         "id": id, "run_attempt": 1, "path": workflow, "event": event, "head_sha": COMMIT,
         "head_branch": branch, "status": "completed", "conclusion": "success",
-        // After any spec these tests write.
-        "created_at": (chrono::Utc::now() + chrono::Duration::hours(1)).to_rfc3339(),
+        "created_at": at(1), "run_started_at": at(1),
         "repository": {"id": REPO_ID}, "head_repository": {"id": REPO_ID},
     })
 }
@@ -87,7 +101,13 @@ impl Ci {
             compare: "ahead",
             ahead_by: json!(20),
             runs: vec![run(PRODUCER_RUN, PRODUCER, "push", "main")],
-            jobs: vec![json!({"name": "Scenario attestation (main)", "conclusion": "success"})],
+            jobs: vec![job("Scenario attestation (main)")],
+            test_jobs: vec![job("checks-shard (1)"), job("checks-shard (2)")],
+            test_jobs_total: 2,
+            results: json!({
+                "id": RESULTS, "name": "junit-1", "created_at": at(2),
+                "workflow_run": {"id": TEST_RUN},
+            }),
             artifacts: vec![json!({
                 "id": ARTIFACT,
                 "name": format!("scenario-attestation-{COMMIT}"),
@@ -101,7 +121,8 @@ impl Ci {
                 "repository": {"id": REPO_ID, "full_name": REPO},
                 "commit": COMMIT,
                 "producer": {"workflow": PRODUCER, "run_id": PRODUCER_RUN, "run_attempt": 1},
-                "sources": [{"workflow": TESTS, "run_id": TEST_RUN, "run_attempt": 1}],
+                "sources": [{"workflow": TESTS, "run_id": TEST_RUN, "run_attempt": 1,
+                             "artifacts": [{"id": RESULTS, "name": "junit-1"}]}],
                 "scenarios": [{
                     "id": "V1",
                     "work_packages": [package],
@@ -119,6 +140,16 @@ impl Ci {
             digest: None,
             down: None,
         }
+    }
+
+    /// Runs made before the spec, of which every job ran again after it.
+    fn run_again(&mut self) {
+        for run in [&mut self.runs[0], &mut self.test_runs[0]] {
+            run["created_at"] = at(-1);
+            run["run_attempt"] = json!(2);
+        }
+        self.record["producer"]["run_attempt"] = json!(2);
+        self.record["sources"][0]["run_attempt"] = json!(2);
     }
 
     fn row(&mut self) -> &mut Value {
@@ -231,6 +262,10 @@ async fn answer(State(hub): State<Shared>, uri: Uri, headers: HeaderMap) -> Resp
         json!({"status": ci.compare, "ahead_by": ci.ahead_by})
     } else if rest == "/actions/workflows/scenario-attest-main.yml/runs" {
         json!({"total_count": ci.runs.len(), "workflow_runs": ci.runs})
+    } else if rest == format!("/actions/artifacts/{RESULTS}") {
+        ci.results.clone()
+    } else if rest.starts_with(&format!("/actions/runs/{TEST_RUN}/attempts/")) {
+        json!({"total_count": ci.test_jobs_total, "jobs": ci.test_jobs})
     } else if rest.ends_with("/jobs") {
         json!({"total_count": ci.jobs.len(), "jobs": ci.jobs})
     } else if rest.ends_with("/artifacts") {
@@ -622,10 +657,10 @@ async fn an_executed_scenario_is_recorded_and_cited() {
         Some(json!([{"scenario": KEY, "step_id": step, "ci_results": [{
             "commit": COMMIT,
             "ci_run_id": PRODUCER_RUN,
-            "ci_run_created_at": proof["ci_run_created_at"],
+            "ci_run_started_at": proof["ci_run_started_at"],
         }]}]))
     );
-    assert!(proof["ci_run_created_at"].is_string());
+    assert!(proof["ci_run_started_at"].is_string());
     assert_eq!(source.as_deref(), Some("executed"));
     approve(&world.pg, &world.seeded, &gate).await;
     let moved = move_to_done(
@@ -1130,28 +1165,133 @@ async fn a_commit_too_far_behind_the_default_branch_is_refused() {
     }
 }
 
-/// Tests that ran before the spec was written cannot show what it asks for. Running such a run
-/// again does not make it newer.
+/// Tests that started before the spec was written cannot show what it asks for, in a first
+/// attempt or a later one.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_run_made_before_the_spec_is_refused() {
+async fn a_run_started_before_the_spec_is_refused() {
     let world = World::new().await;
     world.proves().await;
-    let before = json!((chrono::Utc::now() - chrono::Duration::hours(1)).to_rfc3339());
     world
         .refuses("ci_evidence_run_older_than_spec", "the producer", |ci| {
-            ci.runs[0]["created_at"] = before.clone();
-            ci.runs[0]["run_started_at"] =
-                json!((chrono::Utc::now() + chrono::Duration::hours(1)).to_rfc3339());
+            ci.runs[0]["run_started_at"] = at(-1);
         })
         .await;
     world
         .refuses("ci_evidence_run_older_than_spec", "the tests", |ci| {
-            ci.test_runs[0]["created_at"] = before.clone();
+            ci.test_runs[0]["run_started_at"] = at(-1);
         })
         .await;
     world
+        .refuses("ci_evidence_run_older_than_spec", "a rerun", |ci| {
+            ci.run_again();
+            ci.test_runs[0]["run_started_at"] = at(-1);
+        })
+        .await;
+    world.change(|ci| ci.test_runs[0]["run_started_at"] = at(-1));
+    let told = world
+        .attest(&world.run, COMMIT)
+        .await
+        .expect_err("the run is older than the spec")
+        .detail;
+    for needed in ["a new merge into the default branch", "`Re-run all jobs`"] {
+        assert!(told.contains(needed), "{told}");
+    }
+    world
         .refuses("ci_evidence_run_refused", "no time", |ci| {
-            ci.runs[0]["created_at"] = Value::Null;
+            ci.runs[0]["run_started_at"] = Value::Null;
+        })
+        .await;
+}
+
+/// All jobs run again after the spec prove as much as a new run, up to the same distance.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_full_rerun_after_the_spec_is_accepted() {
+    let world = World::new().await;
+    world.change(Ci::run_again);
+    let (step, proof) = world
+        .attest(&world.run, COMMIT)
+        .await
+        .unwrap_or_else(|error| panic!("refused: {} — {}", error.code, error.detail));
+    assert_eq!(proof["ci_run_attempt"], 2);
+    assert_eq!(proof["sources"][0]["run_attempt"], 2);
+    world.cite(step).await.expect("the rerun is evidence");
+    world
+        .refuses("ci_evidence_commit_too_old", "an old commit", |ci| {
+            ci.run_again();
+            ci.ahead_by = json!(21);
+        })
+        .await;
+}
+
+/// GitHub lists a job that a partial rerun kept under the new attempt, with its old start time.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_partial_rerun_is_refused() {
+    let world = World::new().await;
+    world.proves().await;
+    let kept = |job: &mut Value| job["started_at"] = at(-1);
+    world
+        .refuses("ci_evidence_run_partial", "a kept test job", |ci| {
+            ci.run_again();
+            kept(&mut ci.test_jobs[1]);
+        })
+        .await;
+    world
+        .refuses("ci_evidence_run_partial", "a kept producer job", |ci| {
+            ci.run_again();
+            kept(&mut ci.jobs[0]);
+        })
+        .await;
+    world
+        .refuses("ci_evidence_run_partial", "no start time", |ci| {
+            ci.test_jobs[1]["started_at"] = Value::Null;
+        })
+        .await;
+    world
+        .refuses("ci_evidence_run_refused", "a cut-off job list", |ci| {
+            ci.test_jobs_total = 101;
+        })
+        .await;
+    world.change(|ci| {
+        ci.run_again();
+        kept(&mut ci.test_jobs[1]);
+    });
+    let told = world
+        .attest(&world.run, COMMIT)
+        .await
+        .expect_err("a job was kept")
+        .detail;
+    assert!(told.contains("checks-shard (2)"), "{told}");
+    // A job that did not run in either attempt has no result to be old.
+    world.change(|ci| {
+        ci.run_again();
+        kept(&mut ci.test_jobs[1]);
+        ci.test_jobs[1]["conclusion"] = json!("skipped");
+    });
+    world
+        .attest(&world.run, COMMIT)
+        .await
+        .expect("a skipped job is no kept result");
+}
+
+/// The results of an earlier attempt stay in the run beside the new ones.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn test_results_of_an_earlier_attempt_are_refused() {
+    let world = World::new().await;
+    world.proves().await;
+    world
+        .refuses("ci_evidence_results_outdated", "old results", |ci| {
+            ci.run_again();
+            ci.results["created_at"] = at(-1);
+        })
+        .await;
+    world
+        .refuses("ci_evidence_results_outdated", "another run", |ci| {
+            ci.results["workflow_run"]["id"] = json!(TEST_RUN + 1);
+        })
+        .await;
+    world
+        .refuses("ci_evidence_source_refused", "no results", |ci| {
+            ci.record["sources"][0]["artifacts"] = json!([]);
         })
         .await;
 }
