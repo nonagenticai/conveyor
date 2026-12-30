@@ -164,11 +164,11 @@ if [ "$want" = all ] || [ "$want" = cicut4.1 ]; then
     if git grep -n -F -- "$base" -- .github/workflows scripts/ci/design-pack.sh >/dev/null 2>&1; then
       echo "FAIL: workflow/design-pack still names archived file $base" >&2; f=1
     fi
-    if git grep -n -F -- "$base" -- scripts/ci/tests crates apps ':!scripts/ci/tests/ci_theatre_phase4.sh' ':!scripts/ci/tests/ci_theatre_phase1.sh' ':!scripts/ci/tests/studio_removal.sh' >/dev/null 2>&1; then
+    if git grep -n -F -- "$base" -- scripts/ci/tests crates apps ':!scripts/ci/tests/ci_theatre_phase4.sh' ':!scripts/ci/tests/ci_theatre_phase1.sh' ':!scripts/ci/tests/studio_removal.sh' ':!scripts/ci/tests/ci_theatre_phase3.sh' >/dev/null 2>&1; then
       echo "FAIL: kept test or Rust source still names archived file $base" >&2; f=1
     fi
   done
-  if git grep -n -F -- 'archive/ci-theatre' -- .github scripts crates apps ':!scripts/ci/tests/ci_theatre_phase4.sh' ':!scripts/ci/tests/ci_theatre_phase1.sh' ':!scripts/ci/tests/studio_removal.sh' >/dev/null 2>&1; then
+  if git grep -n -F -- 'archive/ci-theatre' -- .github scripts crates apps ':!scripts/ci/tests/ci_theatre_phase4.sh' ':!scripts/ci/tests/ci_theatre_phase1.sh' ':!scripts/ci/tests/studio_removal.sh' ':!scripts/ci/tests/ci_theatre_phase3.sh' >/dev/null 2>&1; then
     echo "FAIL: a kept workflow/script/source reads or names archive/ci-theatre" >&2; f=1
   fi
   for needle in \

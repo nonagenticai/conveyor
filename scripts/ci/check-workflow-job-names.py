@@ -43,7 +43,6 @@ from pathlib import Path
 # walk-live.yml since 2026-12-28, beside the live corpus whose pass it publishes).
 RENAMES = (
     ("gate-evidence.yml", "walk-gate", "gate-evidence-walk"),
-    ("design-pack-publish.yml", "publish", "design-pack-publish"),
     ("publish-record.yml", "publish", "publish-record"),
     ("release.yml", "publish", "release-publish"),
 )

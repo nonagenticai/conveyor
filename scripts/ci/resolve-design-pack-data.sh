@@ -10,7 +10,8 @@
 #      a concurrent publish cannot change it (#3463). A malformed pin, a manifest sha mismatch, or
 #      a commit that is not a data+docs bundle is refused (exit 1); an unreachable pin commit warns
 #      and falls through to the base-tag resolution below.
-#   2. Base pin: the main-only publisher (.github/workflows/design-pack-publish.yml) tags every
+#   2. Base pin: the design-pack publisher (archived in conveyor#4578; existing tags remain)
+#      tagged every
 #      snapshot it publishes as refs/tags/design-pack-data-at/<main-sha>, pointing at the
 #      published pack commit. A PR gate resolves its base — PACK_BASE_SHA (the
 #      pull_request/merge_group base, or github.sha on a main push) or, locally, the merge-base

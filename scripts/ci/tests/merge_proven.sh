@@ -51,7 +51,7 @@ ci_jobs = [
     {"name": n, "conclusion": "success"}
     for n in ("checks", "policy", "secret-scan", "no-private-refs", "checks-fast",
               "checks-merge", "checks-build", "checks-doc",
-              "image", "service-image", "design-pack", "design-precheck")
+              "image", "service-image")
 ] + [{"name": "shard-plan (full)", "conclusion": "success"}] \
   + [{"name": f"checks-shard ({i})", "conclusion": "success"} for i in range(1, 9)]
 green = {"id": 1, "head_sha": sha, "status": "completed", "conclusion": "success", "jobs": ci_jobs}
@@ -252,8 +252,7 @@ base_jobs = [
     job("checks-merge"), job("shard-plan (docs-only)", "skipped"),
     *[job(f"checks-shard ({n})", "skipped") for n in range(1, 9)],
     job("checks-fast", "skipped"), job("checks-build", "skipped"),
-    job("checks-doc", "skipped"), job("design-pack", "skipped"),
-    job("design-precheck", "skipped"), job("image", "skipped"), job("service-image", "skipped"),
+    job("checks-doc", "skipped"), job("image", "skipped"), job("service-image", "skipped"),
 ]
 web = tmp / "docs-web.json"
 web.write_text(json.dumps({"id": 2, "head_sha": sha, "conclusion": "success",
