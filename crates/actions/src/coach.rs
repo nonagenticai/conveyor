@@ -421,13 +421,20 @@ async fn open_gate_tx(
 }
 
 /// Why only the owner may decide an ask about a run that may call this action; `None` when the
-/// action reads or is listed internal work.
+/// action fetches a record or is listed internal work.
 fn owner_reason(action: &str) -> Option<String> {
     let Some(spec) = registry().get(action) else {
         return Some(format!("the engine does not know what `{action}` does"));
     };
+    // `tools.call` is declared `read` and can reach any tool, so a read counts only when its name
+    // says it fetches a record.
+    let fetches = action
+        .rsplit(['.', '_'])
+        .next()
+        .is_some_and(|verb| matches!(verb, "get" | "list"));
     let kind = match spec.effect {
-        Effect::Read => return None,
+        Effect::Read if fetches => return None,
+        Effect::Read => return Some(format!("`{action}` may do more than read a record")),
         Effect::Write if INTERNAL_WRITES.contains(&action) => return None,
         Effect::Write => return Some(format!("`{action}` is not listed as internal work")),
         Effect::Publish => "publishes",
@@ -2265,7 +2272,9 @@ mod tests {
             assert_eq!(spec.effect, Effect::Write, "{action}");
             assert_eq!(owner_reason(action), None);
         }
-        assert_eq!(owner_reason("cards.get"), None);
+        for action in ["cards.get", "documents.list", "research.pack_get"] {
+            assert_eq!(owner_reason(action), None, "{action}");
+        }
         for action in [
             "erp.payment_create",
             "erp.invoice_pay",
