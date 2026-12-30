@@ -234,3 +234,64 @@ async fn an_alias_resolves_to_the_sealed_profile() {
 
     running.shutdown().await;
 }
+
+/// RQ-07 / AS-25 svc-25.4 — a binding whose alias names no sealed secret fails closed: a typed
+/// `409 tool_not_ready` naming the alias, no destination call, no `tool_call` row, and never the
+/// tenant's own `coding.token` in its place.
+// @verify=T13.RQ07.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unsealed_alias_fails_closed_and_names_the_alias() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = AuthStub::start().await;
+    support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
+
+    let run_id = seed_run(&pg, seeded.tenant).await;
+    seed_credentialed_tool(&pg, seeded.tenant, run_id, "svc.missing").await;
+    // The engine's fallback credential IS sealed: a broker that let the call through would send
+    // this one, and the call would look healthy.
+    seal(&pg, seeded.tenant, "coding.token", "fallback-token").await;
+
+    let running = support::Running::start(&pg).await;
+    let call = json!({
+        "run_id": run_id,
+        "tool": "coding.jobs.create",
+        "input": {"kind": "test", "input": {"source": {"kind": "inline", "files": []}}}
+    });
+    let (status, body) = running
+        .invoke("tools.call", "dev:alice", call.clone(), None, None, None)
+        .await;
+
+    assert_eq!(status, 409, "an unsealed alias is not ready: {body}");
+    assert_eq!(body["type"], "tool_not_ready", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("svc.missing")),
+        "the refusal names the missing alias: {body}"
+    );
+    assert_eq!(body["errors"][0]["field"], "credential_alias", "{body}");
+    assert_eq!(stub.hits(), 0, "no destination call: {body}");
+    assert_eq!(stub.auth(), None, "no credential left the process: {body}");
+    assert!(
+        !body.to_string().contains("fallback-token"),
+        "the refusal carries no sealed plaintext: {body}"
+    );
+    let rows: i64 = sqlx::query_scalar("SELECT count(*) FROM tool_call WHERE tenant_id = $1")
+        .bind(seeded.tenant.as_uuid())
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the ledger rows");
+    assert_eq!(rows, 0, "a refusal before dispatch writes no tool_call row");
+
+    // Sealing the named secret is the whole repair: the same call then executes with it.
+    seal(&pg, seeded.tenant, "svc.missing", "binding-token").await;
+    let (status, body) = running
+        .invoke("tools.call", "dev:alice", call, None, None, None)
+        .await;
+    assert_eq!(status, 200, "the sealed alias is admitted: {body}");
+    assert_eq!(stub.hits(), 1, "exactly one destination call: {body}");
+    assert_eq!(stub.auth().as_deref(), Some("Bearer binding-token"));
+
+    running.shutdown().await;
+}
