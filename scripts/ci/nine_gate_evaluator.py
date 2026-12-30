@@ -12,10 +12,11 @@ The evaluator COMPOSES the existing checkers and never duplicates their rules:
                                              `live_probe` + behavioural manifest findings)
   G3  work package accepted, verified DoD   the snapshot WBS nodes + work projection:
                                              accepted work_package evidence paths exist and its
-                                             linked card spec scenarios have a succeeded run with a
-                                             succeeded executing step and a verified DoD row citing
-                                             such a run (`wbs_accepted_without_verified_dod`, gated
-                                             on sequencing)
+                                             linked card spec scenarios each have a verified DoD
+                                             row citing a run in which a registered scenario
+                                             executor ran the scenario
+                                             (`wbs_accepted_without_verified_dod`, gated on
+                                             sequencing)
   G4  claims PROVEN                         docs/evidence/claims.json row `project:<KEY>`
                                              (+ verify-claims.py --check when the ledger is the repo one)
   G5  conformance clean                     retained snapshot conformance: P0/P1 gaps for the
@@ -35,9 +36,10 @@ The evaluator COMPOSES the existing checkers and never duplicates their rules:
                                              `benefit_baseline`) when declared
 
 A gate whose checker is missing or fail-open is UNKNOWN, never PASS: no unique authorised active
-tranche (G3/G8), no runs or run_steps projection in the snapshot (G3), no per-project benefit
-measurement checker (G9), no ci-evidence-pin check in the manifest (G7), no behavioural check in the manifest (G2), the snapshot lacks the data the engine
-close composition reads (G6), no retained closure owner-state input (G6). The evaluator is read-only on the
+tranche (G3/G8), no WBS, card, run or step projection or no readable scenario executor list (G3),
+no per-project benefit measurement checker (G9), no ci-evidence-pin check in the manifest (G7), no
+behavioural check in the manifest (G2), the snapshot lacks the data the engine close composition
+reads (G6), no retained closure owner-state input (G6). The evaluator is read-only on the
 repository: the tranche report and the freshly-run receipts go to `--out` (default a temporary
 directory) and the repository's committed receipts are read, never rewritten. The removed
 conformance audit is not called: G3 and G5 compute their verdicts from the retained snapshot,
@@ -56,12 +58,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
 import tomllib
+import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -300,167 +304,206 @@ def _evidence_problems(node: dict[str, Any], repo_root: Path) -> list[str]:
 
 # ── Verified DoD-row evidence (SPEC_V2 §5.8) ───────────────────────────────────────────────
 #
-# Owner ruling 2026-12-30: only a real recorded run of the package's own scenarios counts. The
-# engine projects a verified DoD row as `{scenario, run_id|step_id|proof_id}` objects
-# (crates/store/src/work_package_spec.rs `verified_dod_tx`), but a run can be `succeeded` with no
-# step at all, so the reference is resolved here down to a step that executed:
+# Owner rulings 2026-12-30: only a real recorded run of the package's own scenarios counts, and an
+# AI step that only states a pass never does. The caller of `runs.create` chooses a run's
+# `scenario_keys`, so they prove nothing on their own. A cited `run_id` or `step_id` counts only
+# through a succeeded step that itself carries the scenario key and whose action is a registered
+# scenario executor, on a succeeded run of this card pinned to its current spec version. A
+# `proof_id` certifies the spec text and a string path names a file; neither is a recorded run.
 #
-# * a `run_id` needs a succeeded run of this card, pinned to the card's current spec version,
-#   carrying the scenario, with at least one succeeded executing step. When steps of the run
-#   declare the scenario themselves, one of those steps must have succeeded.
-# * a `step_id` needs a succeeded executing step that carries the scenario, on such a run.
-# * a `proof_id` names a certificate about the spec text and a string path names a file. Neither
-#   is a recorded run, so neither counts.
-#
-# A snapshot without the `runs` or `run_steps` projection cannot answer: that is UNKNOWN. The
-# snapshot projects no `tool_call` rows, so a run whose only record is tool calls has no step
-# here and fails.
+# As in the engine (crates/store/src/work_package_spec.rs `verified_dod_tx`), the citation may name
+# the scenario by its key or its `@verify` id, recorded rows carry the key only, and an id that is
+# not a UUID string is no id. Missing run, step or executor data is UNKNOWN, never PASS. The
+# snapshot carries no runner attempt, so the executor's report is checked by the engine alone.
 
-# Workflow control-flow nodes write a succeeded step without doing any of the scenario's work.
-CONTROL_FLOW_ACTIONS = frozenset({"condition", "loop"})
+SCENARIO_EXECUTOR_SOURCE = "crates/actions/src/scenario_executor.rs"
 
 
-def _projection(work_doc: dict[str, Any], name: str) -> list[dict[str, Any]] | None:
-    """The rows of one work.json projection, or None when the snapshot does not carry it."""
-    rows = work_doc.get(name)
+def _rust_source(path: Path) -> str:
+    """The file without its comments; empty when it cannot be read."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return ""
+    return re.sub(r"/\*.*?\*/|//[^\n]*", "", text, flags=re.S)
+
+
+def _scenario_executor_actions(repo_root: Path) -> frozenset[str] | None:
+    """The actions of the engine's `SCENARIO_EXECUTORS`, or None when any part is unreadable."""
+    source = _rust_source(repo_root / SCENARIO_EXECUTOR_SOURCE)
+    listed = re.search(
+        r"const SCENARIO_EXECUTORS: &\[ScenarioExecutor\] = &\[(.*?)\];", source, flags=re.S
+    )
+    if listed is None:
+        return None
+    entry = r"ScenarioExecutor\s*\{([^{}]*)\}"
+    entries = re.findall(entry, listed.group(1))
+    if not entries or re.sub(entry, "", listed.group(1)).replace(",", "").strip():
+        return None
+    actions: set[str] = set()
+    for body in entries:
+        named = re.search(r"\baction:\s*crate::([a-z0-9_:]+)::([A-Z0-9_]+)\s*,", body)
+        if named is None:
+            return None
+        module, constant = named.groups()
+        values = re.findall(
+            rf'\bconst {constant}: &str = "([^"\\]+)";',
+            _rust_source(repo_root / "crates/actions/src" / (module.replace("::", "/") + ".rs")),
+        )
+        if len(values) != 1:
+            return None
+        actions.add(values[0])
+    return frozenset(actions)
+
+
+def _projection(doc: dict[str, Any], name: str) -> list[dict[str, Any]] | None:
+    """The rows of one snapshot projection, or None when the snapshot does not carry it."""
+    rows = doc.get(name)
     if not isinstance(rows, list):
         return None
     return [row for row in rows if isinstance(row, dict)]
 
 
-def _carries(row: dict[str, Any], names: set[str]) -> bool:
-    return any(str(key).strip() in names for key in (row.get("scenario_keys") or []))
+def _row_id(value: Any) -> str:
+    """The canonical row id, or empty when the value is not a UUID string."""
+    try:
+        return str(uuid.UUID(value)) if isinstance(value, str) else ""
+    except ValueError:
+        return ""
 
 
-def _step_executed(step: dict[str, Any]) -> bool:
-    return step.get("status") == "succeeded" and step.get("action") not in CONTROL_FLOW_ACTIONS
+def _carries(row: dict[str, Any], key: str) -> bool:
+    keys = row.get("scenario_keys")
+    return isinstance(keys, list) and key in keys
 
 
 class _CardRuns:
-    """One card's recorded runs and steps, answering whether a reference really executed.
+    """One card's recorded runs and steps, answering whether a citation really executed.
 
     Each check returns `(verdict, reason)`; the reason is empty on PASS.
     """
 
-    def __init__(self, work_doc: dict[str, Any], card_id: Any, spec_version: Any) -> None:
+    def __init__(
+        self,
+        work_doc: dict[str, Any],
+        card_id: Any,
+        spec_version: Any,
+        executors: frozenset[str] | None,
+    ) -> None:
         self.runs = _projection(work_doc, "runs")
         self.steps = _projection(work_doc, "run_steps")
         self.card_id = str(card_id)
         self.spec_version = spec_version
+        self.executors = executors
 
-    def _run_problem(self, run: dict[str, Any]) -> str:
-        """Why this run is not a succeeded run of this card at its current spec version."""
-        name = f"run {str(run.get('id'))!r}"
+    def _run(self, reference: str, key: str = "") -> tuple[str, str]:
+        """Whether this is a succeeded run of the card at its spec version, planned for `key`."""
+        name = f"run {reference!r}"
+        if self.runs is None:
+            return UNKNOWN, f"{name}, but the snapshot carries no runs projection"
+        run = next((row for row in self.runs if _row_id(row.get("id")) == reference), None)
+        if run is None:
+            return FAIL, f"{name} that is not in the snapshot's runs"
         if run.get("status") != "succeeded":
-            return f"{name} whose status is {run.get('status') or 'missing'}, not succeeded"
+            return FAIL, f"{name} whose status is {run.get('status') or 'missing'}, not succeeded"
         if str(run.get("card_id")) != self.card_id:
-            return (
+            return FAIL, (
                 f"{name} that belongs to card {run.get('card_id')!r}, not this node's card "
                 f"{self.card_id!r}"
             )
         pinned = run.get("work_package_spec_version")
         if pinned is None or pinned != self.spec_version:
-            return f"{name} pinned to spec version {pinned}, not the current {self.spec_version}"
-        return ""
-
-    def check_run(self, reference: str, names: set[str]) -> tuple[str, str]:
-        if self.runs is None:
-            return UNKNOWN, f"run {reference!r}, but the snapshot carries no runs projection"
-        run = next((row for row in self.runs if str(row.get("id")) == reference), None)
-        if run is None:
-            return FAIL, f"run {reference!r} that is not in the snapshot's runs"
-        problem = self._run_problem(run)
-        if problem:
-            return FAIL, problem
-        if not _carries(run, names):
-            return FAIL, f"run {reference!r} whose scenario_keys do not carry the scenario"
-        if self.steps is None:
-            return UNKNOWN, (
-                f"run {reference!r}, but the snapshot carries no run_steps projection, so "
-                "whether it executed anything cannot be told"
+            return FAIL, (
+                f"{name} pinned to spec version {pinned}, not the current {self.spec_version}"
             )
-        steps = [step for step in self.steps if str(step.get("run_id")) == reference]
-        if not steps:
-            return FAIL, f"run {reference!r} that executed nothing: it has no recorded step"
-        if not any(_step_executed(step) for step in steps):
-            return FAIL, f"run {reference!r} that has no succeeded executing step"
-        declaring = [step for step in steps if _carries(step, names)]
-        if declaring and not any(_step_executed(step) for step in declaring):
-            return FAIL, f"run {reference!r} whose steps for the scenario did not succeed"
+        if key and not _carries(run, key):
+            return FAIL, f"{name} whose scenario_keys do not carry the scenario"
         return PASS, ""
 
-    def check_step(self, reference: str, names: set[str], cited_run: str = "") -> tuple[str, str]:
-        if self.steps is None:
-            return UNKNOWN, f"step {reference!r}, but the snapshot carries no run_steps projection"
-        step = next((row for row in self.steps if str(row.get("id")) == reference), None)
-        if step is None:
-            return FAIL, f"step {reference!r} that is not in the snapshot's run steps"
+    def _step(self, step: dict[str, Any], key: str) -> tuple[str, str]:
+        """Whether this step is a registered executor's succeeded attempt at the scenario."""
+        name = f"step {step.get('id')!r}"
         if step.get("status") != "succeeded":
-            return FAIL, (
-                f"step {reference!r} whose status is {step.get('status') or 'missing'}, "
-                "not succeeded"
+            return FAIL, f"{name} whose status is {step.get('status') or 'missing'}, not succeeded"
+        if not _carries(step, key):
+            return FAIL, f"{name} whose scenario_keys do not carry the scenario"
+        if self.executors is None:
+            return UNKNOWN, (
+                f"{name}, but the scenario executors cannot be read from {SCENARIO_EXECUTOR_SOURCE}"
             )
-        if not _step_executed(step):
-            return FAIL, f"step {reference!r} that is a {step.get('action')!r} control-flow node"
-        if not _carries(step, names):
-            return FAIL, f"step {reference!r} whose scenario_keys do not carry the scenario"
-        run_id = str(step.get("run_id"))
-        if cited_run and cited_run != run_id:
-            return FAIL, f"step {reference!r} that belongs to run {run_id!r}, not {cited_run!r}"
-        if self.runs is None:
-            return UNKNOWN, f"step {reference!r}, but the snapshot carries no runs projection"
-        run = next((row for row in self.runs if str(row.get("id")) == run_id), None)
-        if run is None:
-            return FAIL, f"step {reference!r} whose run {run_id!r} is not in the snapshot's runs"
-        problem = self._run_problem(run)
-        return (FAIL, f"step {reference!r} on {problem}") if problem else (PASS, "")
+        if step.get("action") not in self.executors:
+            return FAIL, f"{name} whose action {step.get('action')!r} is not a scenario executor"
+        return PASS, ""
 
-    def check_evidence(self, item: Any, names: set[str]) -> tuple[str, str]:
-        """Whether one DoD evidence item names a real recorded run or step of the scenario."""
+    def _cited_run(self, reference: str, key: str) -> tuple[str, str]:
+        verdict, reason = self._run(reference, key)
+        if verdict != PASS:
+            return verdict, reason
+        name = f"run {reference!r}"
+        if self.steps is None:
+            return UNKNOWN, f"{name}, but the snapshot carries no run_steps projection"
+        steps = [step for step in self.steps if _row_id(step.get("run_id")) == reference]
+        if not steps:
+            return FAIL, f"{name} that executed nothing: it has no recorded step"
+        results = [self._step(step, key) for step in steps]
+        for wanted in (PASS, UNKNOWN):
+            for verdict, reason in results:
+                if verdict == wanted:
+                    return verdict, reason
+        return FAIL, f"{name} that did not execute the scenario: " + ", ".join(
+            reason for _, reason in results
+        )
+
+    def _cited_step(self, reference: str, key: str, cited_run: str) -> tuple[str, str]:
+        name = f"step {reference!r}"
+        if self.steps is None:
+            return UNKNOWN, f"{name}, but the snapshot carries no run_steps projection"
+        step = next((row for row in self.steps if _row_id(row.get("id")) == reference), None)
+        if step is None:
+            return FAIL, f"{name} that is not in the snapshot's run steps"
+        run_id = _row_id(step.get("run_id"))
+        if cited_run and cited_run != run_id:
+            return FAIL, f"{name} that belongs to run {run_id!r}, not {cited_run!r}"
+        # A definite refusal by either half outranks data the other half is missing.
+        run_verdict, run_reason = self._run(run_id)
+        results = [self._step(step, key), (run_verdict, f"{name} on {run_reason}")]
+        for wanted in (FAIL, UNKNOWN):
+            for verdict, reason in results:
+                if verdict == wanted:
+                    return verdict, reason
+        return PASS, ""
+
+    def check(self, item: Any, key: str, verify: str) -> tuple[str, str]:
+        """Whether one DoD evidence item cites a real recorded run of the scenario."""
         if not isinstance(item, dict):
             return FAIL, f"{item!r}, which is not a recorded run or step"
-        cited = str(item.get("scenario") or item.get("scenario_id") or "").strip()
-        if cited not in names:
+        cited = next(
+            (item[name] for name in ("scenario", "scenario_id") if isinstance(item.get(name), str)),
+            "",
+        )
+        if not cited or cited not in (key, verify):
             return FAIL, f"evidence for scenario {cited!r}, not this one"
         run_id, step_id, proof_id = (
-            str(item.get(field) or "").strip() for field in ("run_id", "step_id", "proof_id")
+            _row_id(item.get(field)) for field in ("run_id", "step_id", "proof_id")
         )
         if proof_id:
             return FAIL, f"proof {proof_id!r}, which is a certificate and not a recorded run"
         if step_id:
-            return self.check_step(step_id, names, run_id)
+            return self._cited_step(step_id, key, run_id)
         if run_id:
-            return self.check_run(run_id, names)
-        return FAIL, "evidence with no run_id or step_id"
-
-    def covers(self, names: set[str]) -> tuple[str, str]:
-        """Whether any recorded run or step of the card executed the scenario."""
-        if self.runs is None or self.steps is None:
-            return UNKNOWN, "the snapshot carries no runs or run_steps projection"
-        results = [
-            self.check_run(str(run.get("id")), names)
-            for run in self.runs
-            if str(run.get("card_id")) == self.card_id and _carries(run, names)
-        ]
-        results += [
-            self.check_step(str(step.get("id")), names)
-            for step in self.steps
-            if _carries(step, names)
-        ]
-        if any(verdict == PASS for verdict, _ in results):
-            return PASS, ""
-        return FAIL, "no run of this card executed it"
+            return self._cited_run(run_id, key)
+        return FAIL, "evidence with no run_id or step_id that is a UUID"
 
 
 def _verification_problems(
-    node: dict[str, Any], work_doc: dict[str, Any] | None
+    node: dict[str, Any], work_doc: dict[str, Any] | None, executors: frozenset[str] | None
 ) -> tuple[list[str], list[str]]:
-    """`(failures, unknowns)`: why an accepted work_package has no verified run or DoD row."""
-    if str(node.get("kind") or "").strip().lower() != "work_package":
-        return [], []
+    """`(failures, unknowns)`: why an accepted work_package has an unproven scenario."""
     if work_doc is None:
         return ["the snapshot carries no work projection to verify the DoD"], []
-    cards = [row for row in work_doc.get("cards", []) if isinstance(row, dict)]
+    cards = _projection(work_doc, "cards")
+    if cards is None:
+        return [], ["the snapshot carries no cards projection to verify the DoD"]
     card_id = node.get("card_id")
     card = next(
         (row for row in cards if card_id is not None and str(row.get("id")) == str(card_id)),
@@ -472,7 +515,7 @@ def _verification_problems(
     scenarios = [row for row in (spec.get("scenarios") or []) if isinstance(row, dict)]
     if not scenarios:
         return ["the linked card spec carries no scenarios"], []
-    card_runs = _CardRuns(work_doc, card_id, spec.get("version"))
+    card_runs = _CardRuns(work_doc, card_id, spec.get("version"), executors)
     dod_rows = {
         str(row.get("scenario")): row
         for row in (spec.get("dod") or [])
@@ -484,17 +527,11 @@ def _verification_problems(
         key = str(scenario.get("key") or "")
         verify = str(scenario.get("verify") or "")
         label = key or verify or "?"
-        names = {name for name in (key, verify) if name}
-        verdict, reason = card_runs.covers(names)
-        if verdict == FAIL:
-            failures.append(f"scenario {label!r} has no succeeded scenario run: {reason}")
-        elif verdict == UNKNOWN:
-            unknowns.append(f"scenario {label!r} cannot be matched to a run: {reason}")
         row = dod_rows.get(key)
         if row is None:
             failures.append(f"scenario {label!r} has no DoD row")
             continue
-        if not row.get("verified"):
+        if row.get("verified") is not True:
             failures.append(f"the DoD row for scenario {label!r} is not verified")
             continue
         evidence = row.get("evidence")
@@ -503,7 +540,7 @@ def _verification_problems(
             failures.append(f"the DoD row for scenario {label!r} carries no evidence")
             continue
         # One real run is enough; otherwise an undecidable item outranks a refuted one.
-        results = [card_runs.check_evidence(item, names) for item in items]
+        results = [card_runs.check(item, key, verify) for item in items]
         verdicts = {verdict for verdict, _ in results}
         if PASS in verdicts:
             continue
@@ -532,14 +569,14 @@ def _accepted_wp_problems(
         for project in (programme.get("projects") or [])
         if isinstance(project, dict)
     }
-    nodes = table.get("wbs_nodes")
-    if not isinstance(nodes, list):
-        nodes = msp.get("wbs_nodes") if isinstance(msp.get("wbs_nodes"), list) else []
+    # The sequencing table reads an absent list as empty, so ask the snapshot itself.
+    nodes = _projection(msp, "wbs_nodes")
+    if nodes is None:
+        return [], ["the snapshot carries no wbs_nodes projection to find accepted work packages"]
+    executors = _scenario_executor_actions(repo_root)
     failures: list[str] = []
     unknowns: list[str] = []
     for node in nodes:
-        if not isinstance(node, dict):
-            continue
         if str(node.get("kind") or "").strip().lower() != "work_package":
             continue
         if str(node.get("status") or "").strip().lower() != "accepted":
@@ -547,7 +584,7 @@ def _accepted_wp_problems(
         project_key = project_keys.get(str(node.get("project_id")))
         if project_key != key and str(node.get("project_id")) != key:
             continue
-        node_failures, node_unknowns = _verification_problems(node, work_doc)
+        node_failures, node_unknowns = _verification_problems(node, work_doc, executors)
         node_failures = _evidence_problems(node, repo_root) + node_failures
         subject = f"{project_key or node.get('project_id')}:{node.get('title') or node.get('id')}"
         for reasons, rows in ((node_failures, failures), (node_unknowns, unknowns)):

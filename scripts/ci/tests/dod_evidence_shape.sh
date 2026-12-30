@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Scenario harness for conveyor#4543 — the live nine-gate evaluator's G3
 # (`wbs_accepted_without_verified_dod`) accepts a verified work-package DoD row only when it cites
-# a real recorded run of the package's own scenario (owner ruling 2026-12-30): a succeeded run or
-# step of the card, at the current spec version, that executed a step. Missing run or step data is
+# a real recorded run of the package's own scenario (owner rulings 2026-12-30): a succeeded step
+# that carries the scenario and was run by a registered scenario executor. Missing data is
 # UNKNOWN, and the WBS-node evidence path rule stays intact.
 #
-# @verify=DODEV.1 a run_id passes G3 only for a succeeded same-card run that carries the scenario and executed a succeeded step; an empty run, a run whose step belongs to another run, a run with only failed or control-flow steps, and unknown, failed, other-card, stale-spec and wrong-scenario runs FAIL with a named detail; a snapshot without runs or run_steps is UNKNOWN
-# @verify=DODEV.2 a step_id passes G3 only for a succeeded executing step of such a run that carries the scenario; a proof_id or a string path is never a recorded run and FAILs
+# @verify=DODEV.1 a run_id passes G3 only for a succeeded same-card run at the current spec version holding a succeeded registered-executor step that carries the scenario; an empty run, a gate, action-less, control, unregistered, asserted-agent or other-scenario step, another run's step, a failed step, and unknown, failed, other-card, stale-spec and wrong-scenario runs FAIL with a named detail; missing projections or an unreadable executor list are UNKNOWN
+# @verify=DODEV.2 a step_id passes G3 only for such a step; a proof_id, a string path, a non-UUID id and a row that is not verified: true FAIL
 # @verify=DODEV.3 the live evaluator's own fixture harness stays green
 # @verify=DODEV.4 the WBS-node evidence path rule is not weakened by the DoD evidence change
 #
@@ -34,6 +34,7 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
+import uuid
 from pathlib import Path
 
 ROOT = Path(sys.argv[1]).resolve()
@@ -46,11 +47,17 @@ KEY_SCENARIO = "fixture-scenario"
 VERIFY = "FIX.1"
 CARD = "card-1"
 PROOF = "11111111-1111-4111-8111-111111111111"
+EXECUTOR = "verify.command"
+
+
+def uid(label: str) -> str:
+    """The row id a fixture label stands for: recorded ids are UUIDs."""
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, label))
 
 
 def run_row(run_id: str, *, card=CARD, status="succeeded", keys=(KEY_SCENARIO,), version=1) -> dict:
     return {
-        "id": run_id,
+        "id": uid(run_id),
         "card_id": card,
         "status": status,
         "scenario_keys": list(keys),
@@ -58,10 +65,12 @@ def run_row(run_id: str, *, card=CARD, status="succeeded", keys=(KEY_SCENARIO,),
     }
 
 
-def step_row(step_id: str, run_id: str, *, status="succeeded", keys=(), action="agent.run") -> dict:
+def step_row(
+    step_id: str, run_id: str, *, status="succeeded", keys=(KEY_SCENARIO,), action=EXECUTOR
+) -> dict:
     return {
-        "id": step_id,
-        "run_id": run_id,
+        "id": uid(step_id),
+        "run_id": uid(run_id),
         "status": status,
         "action": action,
         "scenario_keys": list(keys),
@@ -71,7 +80,7 @@ def step_row(step_id: str, run_id: str, *, status="succeeded", keys=(), action="
 # A real run of the scenario. Every refusal below keeps it in the snapshot, so the refusal can only
 # come from the row's own citation.
 REAL_RUN = run_row("run-1")
-REAL_STEP = step_row("step-1", "run-1", keys=[KEY_SCENARIO])
+REAL_STEP = step_row("step-1", "run-1")
 
 
 def fail(message: str) -> None:
@@ -89,7 +98,7 @@ def write(path: Path, value) -> None:
     path.write_text(json.dumps(value), encoding="utf-8")
 
 
-def spec(dod_evidence) -> dict:
+def spec(dod_evidence, verified) -> dict:
     return {
         "story": {
             "persona": "a fixture reader",
@@ -123,7 +132,7 @@ def spec(dod_evidence) -> dict:
                 "testable",
             )
         },
-        "dod": [{"scenario": KEY_SCENARIO, "verified": True, "evidence": dod_evidence}],
+        "dod": [{"scenario": KEY_SCENARIO, "verified": verified, "evidence": dod_evidence}],
         "version": 1,
     }
 
@@ -136,6 +145,8 @@ def snapshot(
     runs: list | None = None,
     run_steps: list | None = None,
     absent: tuple = (),
+    null: tuple = (),
+    verified=True,
 ) -> tuple[Path, Path]:
     snap = base / "snap"
     write(
@@ -162,37 +173,34 @@ def snapshot(
             ],
         },
     )
-    write(
-        snap / "msp.json",
-        {
-            "tranches": [
-                {
-                    "id": "tr-4",
-                    "number": 4,
-                    "state": "in_review",
-                    "entry_criteria": "x",
-                    "exit_criteria": "y",
-                }
-            ],
-            "tranche_reviews": [],
-            "project_baselines": [],
-            "wbs_dependencies": [],
-            "dependencies": {},
-            "wbs_nodes": [
-                {
-                    "id": "wp-1",
-                    "project_id": "pA",
-                    "kind": "work_package",
-                    "title": "fixture work package",
-                    "status": "accepted",
-                    "card_id": CARD,
-                    "evidence": (
-                        ["docs/SPEC.md"] if node_evidence is None else node_evidence
-                    ),
-                }
-            ],
-        },
-    )
+    msp = {
+        "tranches": [
+            {
+                "id": "tr-4",
+                "number": 4,
+                "state": "in_review",
+                "entry_criteria": "x",
+                "exit_criteria": "y",
+            }
+        ],
+        "tranche_reviews": [],
+        "project_baselines": [],
+        "wbs_dependencies": [],
+        "dependencies": {},
+        "wbs_nodes": [
+            {
+                "id": "wp-1",
+                "project_id": "pA",
+                "kind": "work_package",
+                "title": "fixture work package",
+                "status": "accepted",
+                "card_id": CARD,
+                "evidence": (
+                    ["docs/SPEC.md"] if node_evidence is None else node_evidence
+                ),
+            }
+        ],
+    }
     write(snap / "artefacts.json", {"governed_assets": [], "documents": []})
     write(
         snap / "architecture.json",
@@ -219,12 +227,15 @@ def snapshot(
     )
     write(snap / "coverage.json", {"projects": []})
     work = {
-        "cards": [{"id": CARD, "spec": spec(dod_evidence)}],
+        "cards": [{"id": CARD, "spec": spec(dod_evidence, verified)}],
         "runs": [REAL_RUN] if runs is None else runs,
         "run_steps": [REAL_STEP] if run_steps is None else run_steps,
     }
     for name in absent:
-        del work[name]
+        (msp if name in msp else work).pop(name)
+    for name in null:
+        (msp if name in msp else work)[name] = None
+    write(snap / "msp.json", msp)
     write(snap / "work.json", work)
     write(base / "claims.json", {"version": 1, "schema": "claims/v1", "rows": []})
     write(base / "closure-seed.json", {"reviews": []})
@@ -235,7 +246,7 @@ def snapshot(
     return snap, base / "evidence"
 
 
-def run_snapshot(name: str, **kwargs) -> tuple[str, str]:
+def run_snapshot(name: str, repo_root: Path = ROOT, **kwargs) -> tuple[str, str]:
     base = TMP / name
     snap, evidence = snapshot(base, **kwargs)
     proc = subprocess.run(
@@ -250,7 +261,7 @@ def run_snapshot(name: str, **kwargs) -> tuple[str, str]:
             "--claims-ledger", str(base / "claims.json"),
             "--standard", str(ROOT / "governance" / "conformance.json"),
             "--seed-dir", str(ROOT / "seed"),
-            "--repo-root", str(ROOT),
+            "--repo-root", str(repo_root),
             "--tree-root", str(ROOT),
             "--closure-seed", str(base / "closure-seed.json"),
             "--closure-outputs", str(base / "outputs"),
@@ -293,16 +304,23 @@ def expect_refused(name: str, needle: str, want: str = "FAIL", **kwargs) -> None
 
 
 def cite(**reference) -> list:
-    return [{"scenario": KEY_SCENARIO, **reference}]
+    """One evidence item; `run` and `step` name fixture labels, anything else is passed through."""
+    item = {"scenario": KEY_SCENARIO}
+    for name, value in reference.items():
+        if name in ("run", "step"):
+            item[f"{name}_id"] = uid(value)
+        else:
+            item[name] = value
+    return [item]
 
 
-def refuse_run(name: str, needle: str, run: dict, steps: list) -> None:
-    """The row cites `run` beside a real run; the detail must name the cited run."""
+def refuse_run(name: str, needle: str, *steps: dict, **run) -> None:
+    """The row cites `run-x`, holding `steps`, beside a real run; the detail must name `run-x`."""
     expect_refused(
         name,
-        f"cites run {run['id']!r} {needle}",
-        dod_evidence=cite(run_id=run["id"]),
-        runs=[REAL_RUN, run],
+        f"cites run {uid('run-x')!r} {needle}",
+        dod_evidence=cite(run="run-x"),
+        runs=[REAL_RUN, run_row("run-x", **run)],
         run_steps=[REAL_STEP, *steps],
     )
 
@@ -311,163 +329,228 @@ def refuse_step(name: str, needle: str, step: dict, *runs: dict, **reference) ->
     expect_refused(
         name,
         needle,
-        dod_evidence=cite(step_id=step["id"], **reference),
+        dod_evidence=cite(step="step-x", **reference),
         runs=[REAL_RUN, *runs],
         run_steps=[REAL_STEP, step],
     )
 
 
+# Steps that succeeded without a registered executor running the scenario.
+NOT_EXECUTED = {
+    "gate": {"action": "gate"},
+    "start": {"action": "start"},
+    "end": {"action": "end"},
+    "wait": {"action": "wait"},
+    "condition": {"action": "condition"},
+    "no-action": {"action": ""},
+    "null-action": {"action": None},
+    "asserted-agent": {"action": "agent.run"},
+    "unregistered": {"action": "cards.get"},
+}
+
 if CASE == "DODEV.1":
-    expect_absent("run-valid", dod_evidence=cite(run_id="run-1"))
-    # The run plan carries the scenario and its steps declare none: the live workflow-run shape.
-    expect_absent(
-        "run-valid-undeclared-step",
-        dod_evidence=cite(run_id="run-1"),
-        run_steps=[step_row("step-1", "run-1")],
-    )
+    for action in ("verify.command", "media.run_gherkin"):
+        expect_absent(
+            f"run-valid-{action}",
+            dod_evidence=cite(run="run-1"),
+            run_steps=[step_row("step-1", "run-1", action=action)],
+        )
     expect_absent(
         "run-valid-after-retry",
-        dod_evidence=cite(run_id="run-1", step_id=None, proof_id=None),
-        run_steps=[step_row("step-0", "run-1", status="failed", keys=[KEY_SCENARIO]), REAL_STEP],
+        dod_evidence=cite(run="run-1", step_id=None, proof_id=None),
+        run_steps=[step_row("step-0", "run-1", status="failed"), REAL_STEP],
     )
     expect_absent(
-        "run-verify-alias",
-        dod_evidence=[{"scenario": VERIFY, "run_id": "run-1"}],
-        runs=[run_row("run-1", keys=[VERIFY])],
+        "run-cited-by-verify-id", dod_evidence=[{"scenario": VERIFY, "run_id": uid("run-1")}]
+    )
+    expect_absent(
+        "run-valid-beside-refused",
+        dod_evidence=cite(run="run-missing") + cite(run="run-1"),
     )
 
-    empty = run_row("run-empty")
-    refuse_run("run-empty", "that executed nothing: it has no recorded step", empty, [])
-    refuse_run(
-        "run-step-of-another-run",
-        "that executed nothing: it has no recorded step",
-        empty,
-        [step_row("step-x", "run-1", keys=[KEY_SCENARIO])],
-    )
-    # Without the real run, neither the citation nor the scenario itself is satisfied.
-    expect_refused(
-        "run-empty-alone",
-        "has no succeeded scenario run",
-        dod_evidence=cite(run_id="run-empty"),
-        runs=[empty],
-        run_steps=[],
-    )
+    empty = "that executed nothing: it has no recorded step"
+    refuse_run("run-empty", empty)
+    refuse_run("run-step-of-another-run", empty, step_row("step-x", "run-1"))
+    for label, step in NOT_EXECUTED.items():
+        refuse_run(
+            f"run-{label}-step",
+            f"that did not execute the scenario: step {uid('step-x')!r} whose action "
+            f"{step['action']!r} is not a scenario executor",
+            step_row("step-x", "run-x", **step),
+        )
+    # The live workflow shape: one agent step, no keys; the run's own plan names the scenario.
+    undeclared = "whose scenario_keys do not carry the scenario"
+    for label, step in (
+        ("undeclared-agent", {"action": "agent.run", "keys": []}),
+        ("undeclared-executor", {"keys": []}),
+        ("other-scenario", {"keys": ["another-scenario"]}),
+        ("verify-id-only", {"keys": [VERIFY]}),
+    ):
+        refuse_run(
+            f"run-{label}-step",
+            f"that did not execute the scenario: step {uid('step-x')!r} {undeclared}",
+            step_row("step-x", "run-x", **step),
+        )
     for status in ("failed", "skipped", "running"):
         refuse_run(
             f"run-step-{status}",
-            "that has no succeeded executing step",
-            empty,
-            [step_row("step-x", "run-empty", status=status, keys=[KEY_SCENARIO])],
+            f"that did not execute the scenario: step {uid('step-x')!r} whose status is {status}",
+            step_row("step-x", "run-x", status=status),
         )
+    # One step carries the scenario and another ran the executor: neither is an execution of it.
     refuse_run(
-        "run-only-control-flow",
-        "that has no succeeded executing step",
-        empty,
-        [step_row("step-x", "run-empty", action="condition")],
-    )
-    refuse_run(
-        "run-scenario-step-failed",
-        "whose steps for the scenario did not succeed",
-        empty,
-        [
-            step_row("step-x", "run-empty", keys=["another-scenario"]),
-            step_row("step-y", "run-empty", status="failed", keys=[KEY_SCENARIO]),
-        ],
+        "run-split-between-steps",
+        "that did not execute the scenario",
+        step_row("step-x", "run-x", keys=["another-scenario"]),
+        step_row("step-y", "run-x", action="agent.run"),
     )
 
-    def refuse_executed_run(name: str, needle: str, run: dict) -> None:
-        refuse_run(name, needle, run, [step_row("step-x", run["id"], keys=[KEY_SCENARIO])])
-
-    refuse_executed_run("run-failed", "whose status is failed", run_row("run-x", status="failed"))
-    refuse_executed_run("run-other-card", "that belongs to card", run_row("run-x", card="card-2"))
-    refuse_executed_run("run-stale-spec", "pinned to spec version 2", run_row("run-x", version=2))
-    refuse_executed_run("run-unpinned", "pinned to spec version None", run_row("run-x", version=None))
-    refuse_executed_run(
-        "run-wrong-scenario", "whose scenario_keys do not carry", run_row("run-x", keys=["other"])
-    )
+    executed = step_row("step-x", "run-x")
+    refuse_run("run-failed", "whose status is failed", executed, status="failed")
+    refuse_run("run-other-card", "that belongs to card", executed, card="card-2")
+    refuse_run("run-stale-spec", "pinned to spec version 2", executed, version=2)
+    refuse_run("run-unpinned", "pinned to spec version None", executed, version=None)
+    refuse_run("run-wrong-scenario", "whose scenario_keys do not carry", executed, keys=["other"])
+    refuse_run("run-verify-id-only", "whose scenario_keys do not carry", executed, keys=[VERIFY])
     expect_refused(
-        "run-unknown", "that is not in the snapshot's runs", dod_evidence=cite(run_id="run-missing")
+        "run-unknown", "that is not in the snapshot's runs", dod_evidence=cite(run="run-missing")
     )
 
-    for name in ("run_steps", "runs"):
-        expect_refused(
-            f"no-{name}-projection",
-            f"but the snapshot carries no {name} projection",
-            want="UNKNOWN",
-            dod_evidence=cite(run_id="run-1"),
-            absent=(name,),
-        )
+    for name in ("run_steps", "runs", "cards", "wbs_nodes"):
+        for how in ("absent", "null"):
+            verdict, detail = run_snapshot(
+                f"no-{name}-{how}", dod_evidence=cite(run="run-1"), **{how: (name,)}
+            )
+            require(
+                verdict == "UNKNOWN" and f"the snapshot carries no {name} projection" in detail,
+                f"no-{name}-{how}: expected G3 UNKNOWN naming {name}, got {verdict}: {detail}",
+            )
     # A definite refusal is not softened to UNKNOWN by the missing step data.
     expect_refused(
         "no-steps-projection-forged-run",
         "that is not in the snapshot's runs",
-        dod_evidence=cite(run_id="run-missing"),
+        dod_evidence=cite(run="run-missing"),
         absent=("run_steps",),
     )
 
-elif CASE == "DODEV.2":
-    expect_absent("step-valid", dod_evidence=cite(step_id="step-1"))
-    expect_absent("step-valid-with-run", dod_evidence=cite(step_id="step-1", run_id="run-1"))
+    # The executor list has one source, the engine's own; a list G3 cannot read is UNKNOWN.
+    source = Path("crates/actions/src/scenario_executor.rs")
+    listed = (ROOT / source).read_text(encoding="utf-8")
+    entry = "    ScenarioExecutor {\n        action: "
+    require(entry in listed, f"{source} no longer lists executors in the shape G3 reads")
 
-    keyed = {"keys": [KEY_SCENARIO]}
-    refuse_step("step-failed", "status is failed", step_row("step-x", "run-1", status="failed", **keyed))
-    refuse_step(
-        "step-control-flow", "control-flow node", step_row("step-x", "run-1", action="loop", **keyed)
+    def with_executors(name: str, text: str | None) -> Path:
+        root = TMP / f"{name}-root"
+        (root / source).parent.mkdir(parents=True)
+        (root / "docs").mkdir()
+        (root / "docs" / "SPEC.md").write_text("fixture\n", encoding="utf-8")
+        for module in ("media.rs", "verify.rs"):
+            path = source.with_name(module)
+            (root / path).write_bytes((ROOT / path).read_bytes())
+        if text is not None:
+            (root / source).write_text(text, encoding="utf-8")
+        return root
+
+    for name, text in (
+        ("missing", None),
+        ("renamed", listed.replace("SCENARIO_EXECUTORS", "EXECUTORS")),
+        ("empty", listed.replace("ScenarioExecutor {\n        action", "Other {\n        action")),
+        ("computed", listed.replace(entry, "    extra(),\n" + entry, 1)),
+        ("unresolved", listed.replace("crate::media::RUN_GHERKIN,", "crate::media::GONE,", 1)),
+    ):
+        require(text != listed, f"executors-{name}: the fixture edit changed nothing")
+        expect_refused(
+            f"executors-{name}",
+            f"the scenario executors cannot be read from {source}",
+            want="UNKNOWN",
+            repo_root=with_executors(name, text),
+            dod_evidence=cite(run="run-1"),
+        )
+    # A commented-out executor is not registered.
+    start = listed.index(entry)
+    end = listed.index("    },\n", start) + len("    },\n")
+    removed = "".join("//" + line for line in listed[start:end].splitlines(keepends=True))
+    expect_refused(
+        "executors-commented-out",
+        "whose action 'media.run_gherkin' is not a scenario executor",
+        repo_root=with_executors("commented", listed[:start] + removed + listed[end:]),
+        dod_evidence=cite(run="run-1"),
+        run_steps=[step_row("step-1", "run-1", action="media.run_gherkin")],
     )
-    refuse_step(
-        "step-wrong-scenario",
-        "scenario_keys do not carry",
-        step_row("step-x", "run-1", keys=["another-scenario"]),
-    )
-    refuse_step("step-orphan", "is not in the snapshot's runs", step_row("step-x", "run-gone", **keyed))
+
+elif CASE == "DODEV.2":
+    expect_absent("step-valid", dod_evidence=cite(step="step-1"))
+    expect_absent("step-valid-with-run", dod_evidence=cite(step="step-1", run="run-1"))
+    # As in the engine, a malformed id is absent, so the well-formed run is the citation.
+    expect_absent("malformed-step-beside-run", dod_evidence=cite(step_id="step-1", run="run-1"))
+
+    for label, step in NOT_EXECUTED.items():
+        refuse_step(
+            f"step-{label}",
+            f"whose action {step['action']!r} is not a scenario executor",
+            step_row("step-x", "run-1", **step),
+        )
+    refuse_step("step-failed", "status is failed", step_row("step-x", "run-1", status="failed"))
+    for label, keys in (("other-scenario", ["another-scenario"]), ("verify-id-only", [VERIFY])):
+        refuse_step(
+            f"step-{label}",
+            "scenario_keys do not carry the scenario",
+            step_row("step-x", "run-1", keys=keys),
+        )
+    refuse_step("step-orphan", "is not in the snapshot's runs", step_row("step-x", "run-gone"))
     refuse_step(
         "step-of-another-run",
-        "that belongs to run 'run-2', not 'run-1'",
-        step_row("step-x", "run-2", **keyed),
+        f"that belongs to run {uid('run-2')!r}, not {uid('run-1')!r}",
+        step_row("step-x", "run-2"),
         run_row("run-2"),
-        run_id="run-1",
+        run="run-1",
     )
     for name, needle, run in (
-        ("failed-run", "whose status is failed", run_row("run-x", status="failed")),
-        ("other-card", "that belongs to card", run_row("run-x", card="card-2")),
-        ("stale-spec", "pinned to spec version 2", run_row("run-x", version=2)),
+        ("failed-run", "whose status is failed", {"status": "failed"}),
+        ("other-card", "that belongs to card", {"card": "card-2"}),
+        ("stale-spec", "pinned to spec version 2", {"version": 2}),
     ):
-        refuse_step(f"step-{name}", needle, step_row("step-x", "run-x", **keyed), run)
+        refuse_step(f"step-{name}", needle, step_row("step-x", "run-x"), run_row("run-x", **run))
     expect_refused(
         "step-unknown",
         "that is not in the snapshot's run steps",
-        dod_evidence=cite(step_id="step-missing"),
+        dod_evidence=cite(step="step-missing"),
     )
     for name in ("run_steps", "runs"):
         expect_refused(
             f"step-no-{name}-projection",
             f"but the snapshot carries no {name} projection",
             want="UNKNOWN",
-            dod_evidence=cite(step_id="step-1"),
+            dod_evidence=cite(step="step-1"),
             absent=(name,),
         )
 
     certificate = "is a certificate and not a recorded run"
     expect_refused("proof-uuid", certificate, dod_evidence=cite(proof_id=PROOF))
-    expect_refused("proof-with-run", certificate, dod_evidence=cite(proof_id=PROOF, run_id="run-1"))
-    expect_refused(
-        "string-path", "not a recorded run or step", dod_evidence=["docs/SPEC.md"]
-    )
-    expect_refused("path-object", "no run_id or step_id", dod_evidence=cite(path="docs/SPEC.md"))
+    expect_refused("proof-with-run", certificate, dod_evidence=cite(proof_id=PROOF, run="run-1"))
+    expect_refused("string-path", "not a recorded run or step", dod_evidence=["docs/SPEC.md"])
+    no_id = "no run_id or step_id that is a UUID"
+    expect_refused("path-object", no_id, dod_evidence=cite(path="docs/SPEC.md"))
+    expect_refused("malformed-run-id", no_id, dod_evidence=cite(run_id="run-1"))
+    expect_refused("numeric-run-id", no_id, dod_evidence=cite(run_id=1))
     expect_refused(
         "path-beside-forged-run",
         "that is not in the snapshot's runs",
-        dod_evidence=cite(path="docs/SPEC.md", run_id="run-missing"),
+        dod_evidence=cite(path="docs/SPEC.md", run="run-missing"),
     )
     expect_refused("empty-evidence", "carries no evidence", dod_evidence=[])
     expect_refused(
         "mismatched-scenario",
         "evidence for scenario 'another-scenario'",
-        dod_evidence=[{"scenario": "another-scenario", "run_id": "run-1"}],
+        dod_evidence=[{"scenario": "another-scenario", "run_id": uid("run-1")}],
     )
     expect_refused(
-        "unnamed-scenario", "evidence for scenario ''", dod_evidence=[{"run_id": "run-1"}]
+        "unnamed-scenario", "evidence for scenario ''", dod_evidence=[{"run_id": uid("run-1")}]
     )
+    for value in (False, None, "false", "true", 1):
+        expect_refused(
+            f"verified-{value!r}", "is not verified", dod_evidence=cite(run="run-1"), verified=value
+        )
 
 elif CASE == "DODEV.3":
     proc = subprocess.run(
@@ -488,7 +571,7 @@ elif CASE == "DODEV.3":
     )
 
 elif CASE == "DODEV.4":
-    good_dod = cite(run_id="run-1")
+    good_dod = cite(run="run-1")
     expect_refused(
         "node-evidence-outside",
         "lies outside the tree",
@@ -511,7 +594,7 @@ elif CASE == "DODEV.4":
         "node-evidence-engine-shape",
         "no evidence path recorded in the tree",
         dod_evidence=good_dod,
-        node_evidence=cite(run_id="run-1"),
+        node_evidence=cite(run="run-1"),
     )
 else:
     fail(f"unknown case {CASE}")
@@ -533,10 +616,10 @@ run_case() { # <id> <message>
 }
 
 if [ "$only" = "all" ] || [ "$only" = "DODEV.1" ]; then
-  run_case DODEV.1 "run_id evidence accepted only for a same-card run that executed the scenario; missing step data is UNKNOWN"
+  run_case DODEV.1 "run_id evidence accepted only for a run whose registered executor step ran the scenario; missing data is UNKNOWN"
 fi
 if [ "$only" = "all" ] || [ "$only" = "DODEV.2" ]; then
-  run_case DODEV.2 "step_id evidence accepted only for an executed step; proof_id and path evidence refused"
+  run_case DODEV.2 "step_id evidence accepted only for a registered executor step; proof_id, path and unverified rows refused"
 fi
 if [ "$only" = "all" ] || [ "$only" = "DODEV.3" ]; then
   run_case DODEV.3 "the live evaluator harness stays green"
