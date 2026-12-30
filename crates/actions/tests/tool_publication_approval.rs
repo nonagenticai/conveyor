@@ -1118,10 +1118,37 @@ async fn a_rejected_draft_does_not_publish() {
         "a rejected draft requests no gate"
     );
 
+    // The same content stays rejected when it is imported again.
+    let again = fixture.ready(&widgets("rejected", "read")).await;
+    assert_eq!(again, draft_id);
+    fixture
+        .assert_refused(&draft_id, approval_id, "rejected", (409, "draft_rejected"))
+        .await;
+    let review: Value =
+        sqlx::query_scalar("SELECT meta -> 'review' FROM governed_asset WHERE id = $1")
+            .bind(Uuid::parse_str(&draft_id).expect("uuid"))
+            .fetch_one(&fixture.pg.super_pool)
+            .await
+            .expect("the review");
+    assert_eq!(review["decision"], "reject", "{review}");
+
     fixture.review(&draft_id, "Alice").await;
     let (status, published) = fixture.publish(&draft_id, Some(approval_id)).await;
     assert_eq!(status, 200, "{published}");
     assert_eq!(published["outcome"], "published", "{published}");
+
+    // Other content is a new draft.
+    let changed = fixture.ready(&widgets("changed", "read")).await;
+    let (status, reviewed) = fixture
+        .invoke(
+            "tool_authoring.review",
+            "dev:alice",
+            json!({"draft_id": changed, "decision": "reject"}),
+        )
+        .await;
+    assert_eq!(status, 200, "{reviewed}");
+    assert_eq!(fixture.ready(&widgets("changed", "write")).await, changed);
+    fixture.request(&changed).await;
 }
 
 // @verify=PUBAP.18
@@ -1203,31 +1230,89 @@ async fn the_gate_shows_what_each_operation_does() {
         assert!(!description.contains(absent), "{description}");
     }
 
-    // One operation of 26 counts as a read and calls POST. It sorts last, so the list leaves it
-    // out, and the description still names it.
-    let mut input = widgets("many", "write");
-    let operation = input["document"]["paths"]["/widgets"]["post"].take();
-    let paths: serde_json::Map<String, Value> = (0..26)
-        .map(|index| {
-            let mut operation = operation.clone();
-            operation["operationId"] = json!(format!("item_{index}"));
-            if index == 7 {
-                operation["x-effect"] = json!("read");
-            }
-            (format!("/items/{index}"), json!({"post": operation}))
-        })
-        .collect();
-    input["document"]["paths"] = Value::Object(paths);
+    // Each draft holds more operations than the list shows. What an approver must not miss is
+    // counted before the lists and before the first name an author typed.
+    let many = |key: &str, terms: fn(usize) -> (&'static str, &'static str)| {
+        let mut input = widgets(key, "write");
+        let operation = input["document"]["paths"]["/widgets"]["post"].take();
+        let paths: serde_json::Map<String, Value> = (0..26)
+            .map(|index| {
+                let (method, effect) = terms(index);
+                let mut operation = operation.clone();
+                operation["operationId"] = json!(format!("item_{index}"));
+                operation["x-effect"] = json!(effect);
+                if method == "delete" {
+                    operation
+                        .as_object_mut()
+                        .expect("an operation")
+                        .remove("requestBody");
+                }
+                let mut item = serde_json::Map::new();
+                item.insert(method.to_owned(), operation);
+                (format!("/items/{index}"), Value::Object(item))
+            })
+            .collect();
+        input["document"]["paths"] = Value::Object(paths);
+        input
+    };
+    let before_the_name = |description: &str| {
+        description
+            .split_once(" Toolkit ")
+            .unwrap_or_else(|| panic!("the toolkit is named: {description}"))
+            .0
+            .to_owned()
+    };
+
+    // One read calls POST and sorts last, so the list leaves it out.
+    let input = many("many", |index| {
+        ("post", if index == 7 { "read" } else { "write" })
+    });
     let approval_id = fixture.request(&fixture.ready(&input).await).await;
     let description = describe(approval_id).await;
+    let first = before_the_name(&description);
     for term in [
-        "26 operation(s)",
-        "list cut off: 20 of 26 shown",
+        "Publish 26 operation(s); highest effect: write; by effect: write 25, read 1;",
+        "by method: POST 26;",
         r#"Attention: 1 operation(s) count as read but use a writing method: "item_7" ("POST")."#,
     ] {
-        assert!(description.contains(term), "{term:?}: {description}");
+        assert!(first.contains(term), "{term:?}: {description}");
     }
+    assert!(
+        description.contains("list cut off: 20 of 26 shown"),
+        "{description}"
+    );
     assert!(!description.contains(r#""item_7" (read"#), "{description}");
+
+    // Every operation is a write; the one that deletes is counted and listed first.
+    let input = many("writes", |index| {
+        (if index == 25 { "delete" } else { "post" }, "write")
+    });
+    let approval_id = fixture.request(&fixture.ready(&input).await).await;
+    let description = describe(approval_id).await;
+    assert!(
+        before_the_name(&description)
+            .contains("by effect: write 26; by method: DELETE 1, POST 25;"),
+        "{description}"
+    );
+    assert!(
+        description.contains(r#" Operations: "item_25" (write; "DELETE" "/items/25";"#),
+        "{description}"
+    );
+
+    // Every operation counts as a read; the notice is cut off too and starts with the deletion.
+    let input = many("reads", |index| {
+        (if index == 25 { "delete" } else { "post" }, "read")
+    });
+    let approval_id = fixture.request(&fixture.ready(&input).await).await;
+    let description = describe(approval_id).await;
+    let first = before_the_name(&description);
+    for term in [
+        "by effect: read 26; by method: DELETE 1, POST 25;",
+        r#"Attention: 26 operation(s) count as read but use a writing method: "item_25" ("DELETE"), "#,
+        "list cut off: 20 of 26 shown",
+    ] {
+        assert!(first.contains(term), "{term:?}: {description}");
+    }
 }
 
 /// A tenant's own MCP server; its tool set grows when `extended` is set.

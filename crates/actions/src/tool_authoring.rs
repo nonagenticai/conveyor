@@ -2201,33 +2201,41 @@ impl PublicationContent<'_> {
     }
 
     /// What the approver reads. Values an author typed are quoted and escaped, so none of them
-    /// can pass for another term; the operations with the highest effect come first.
+    /// can pass for another term. The counts per effect and per method come before any list and
+    /// before the first value an author typed, so neither the number of operations nor the
+    /// length of a name can hide one. In a list `DELETE` comes first, then the highest effect.
     fn describe(&self, hash: &str) -> String {
         let max = max_effect(self.resolved);
-        let mut operations: Vec<&(String, Effect, String)> = self.resolved.iter().collect();
-        operations.sort_by_key(|(_, effect, _)| std::cmp::Reverse(effect.rank()));
         let declared: std::collections::BTreeMap<&str, &DraftOperation> = self
             .toolkit
             .operations
             .iter()
             .map(|operation| (operation.key.as_str(), operation))
             .collect();
+        let mut operations: Vec<(&DraftOperation, Effect)> = self
+            .resolved
+            .iter()
+            .filter_map(|(key, effect, _)| Some((*declared.get(key.as_str())?, *effect)))
+            .collect();
+        operations.sort_by_key(|(operation, effect)| {
+            (
+                called_method(operation) != "DELETE",
+                std::cmp::Reverse(effect.rank()),
+            )
+        });
         let mut shown = Vec::with_capacity(operations.len());
         let mut writing_reads = Vec::new();
-        for (key, effect, _) in operations {
-            let Some(operation) = declared.get(key.as_str()) else {
-                continue;
-            };
-            shown.push(described_operation(operation, *effect));
-            if let Some(method) = operation.method.as_deref()
-                && *effect == Effect::Read
-                && operation.mcp_tool.is_none()
-                && method != "GET"
-            {
-                writing_reads.push(format!("{key:?} ({method:?})"));
+        let mut effects = Vec::with_capacity(operations.len());
+        let mut methods = Vec::with_capacity(operations.len());
+        for (operation, effect) in operations {
+            let method = called_method(operation);
+            shown.push(described_operation(operation, effect));
+            if effect == Effect::Read && operation.mcp_tool.is_none() && method != "GET" {
+                writing_reads.push(format!("{:?} ({method:?})", operation.key));
             }
+            effects.push(effect.as_str());
+            methods.push(method);
         }
-        // Said before any list, so no number of operations can push it out of sight.
         let attention = if writing_reads.is_empty() {
             String::new()
         } else {
@@ -2248,17 +2256,20 @@ impl PublicationContent<'_> {
             None => "none".to_owned(),
         };
         let mut text = format!(
-            "Publish toolkit {:?}; highest effect: {}; content {hash}.{attention} \
-             Destination {:?} ({}) at {:?}; authentication: {:?}; credential alias: {credential}; \
-             allowed hosts: {}. {} operation(s): {}.",
-            self.toolkit.key,
+            "Publish {} operation(s); highest effect: {}; by effect: {}; by method: {}; \
+             content {hash}.{attention} Toolkit {:?}. Destination {:?} ({}) at {:?}; \
+             authentication: {:?}; credential alias: {credential}; allowed hosts: {}. \
+             Operations: {}.",
+            shown.len(),
             max.as_str(),
+            counted(&effects),
+            counted(&methods),
+            self.toolkit.key,
             self.source.key,
             self.source.kind,
             self.source.base_url,
             self.source.auth_adapter,
             listed(&hosts),
-            shown.len(),
             listed(&shown),
         );
         if let Some(name) = self.named_approver {
@@ -2266,6 +2277,30 @@ impl PublicationContent<'_> {
         }
         text
     }
+}
+
+/// The HTTP method an operation calls, or `MCP` for a tool of an MCP server.
+fn called_method(operation: &DraftOperation) -> &str {
+    if operation.mcp_tool.is_some() {
+        return "MCP";
+    }
+    operation.method.as_deref().unwrap_or("none")
+}
+
+/// How often each value occurs, in the order the values first occur: `DELETE 1, POST 25`.
+fn counted(values: &[&str]) -> String {
+    let mut counts: Vec<(&str, usize)> = Vec::new();
+    for &value in values {
+        match counts.iter_mut().find(|(known, _)| *known == value) {
+            Some((_, count)) => *count += 1,
+            None => counts.push((value, 1)),
+        }
+    }
+    counts
+        .iter()
+        .map(|(value, count)| format!("{value} {count}"))
+        .collect::<Vec<_>>()
+        .join(", ")
 }
 
 /// One operation as its approver reads it: the call it makes, and whether it carries

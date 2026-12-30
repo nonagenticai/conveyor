@@ -107,6 +107,12 @@ const DRAFT_COLUMNS: &str = "id, key, title, body, status, version, meta, create
 /// replays and the publication are bookkeeping beside it.
 const CONTENT_MEMBERS: [&str; 4] = ["toolkit", "source", "source_id", "operations"];
 
+/// Whether an update of a draft (`$5` its new meta, `$7` [`CONTENT_MEMBERS`]) replaces rejected
+/// content with the same content. Compared in the database, where both sides are `jsonb`.
+const STILL_REJECTED: &str = "(status = 'archived' AND NOT EXISTS (
+    SELECT 1 FROM unnest($7::text[]) AS member
+     WHERE meta -> member IS DISTINCT FROM $5::jsonb -> member))";
+
 /// A draft to create or replace.
 pub struct NewDraft<'a> {
     /// The toolkit key.
@@ -173,6 +179,8 @@ async fn write_draft_revision(
 ///
 /// A pending publication gate asks about the content it was opened for. When the replacement
 /// changes that content the gate is voided in this transaction; the same content keeps it.
+/// A rejection follows the same rule: the same content stays rejected, with its review, until a
+/// review approves it.
 pub async fn upsert_draft_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -215,8 +223,11 @@ pub async fn upsert_draft_tx(
             let version = version + 1;
             let sql = format!(
                 "UPDATE governed_asset
-                    SET title = $3, body = $4, meta = $5, status = 'draft', version = $6,
-                        updated_at = now()
+                    SET title = $3, body = $4, version = $6, updated_at = now(),
+                        status = CASE WHEN {STILL_REJECTED} THEN status ELSE 'draft' END,
+                        meta = CASE WHEN {STILL_REJECTED}
+                                    THEN $5::jsonb || jsonb_build_object('review', meta -> 'review')
+                                    ELSE $5::jsonb END
                   WHERE tenant_id = $1 AND id = $2
                   RETURNING {DRAFT_COLUMNS}"
             );
@@ -227,6 +238,7 @@ pub async fn upsert_draft_tx(
                 .bind(draft.body)
                 .bind(&draft.meta)
                 .bind(version)
+                .bind(CONTENT_MEMBERS.as_slice())
                 .fetch_one(&mut *conn)
                 .await?;
             write_draft_revision(&mut *conn, tenant, &record, "updated", draft.author_id).await?;
