@@ -5,11 +5,12 @@
 //! whether any of them stopped being public, and the tenant's newest `event.seq`, which tells
 //! the caller that something changed.
 //!
-//! The predicates are the ones the view is built with (`crate::snapshot::snapshot_tx` and the
+//! The predicates follow the ones the view is built with (`crate::snapshot::snapshot_tx` and the
 //! outputs index): a published, active document inside the portfolio; an active attachment of a
 //! published parent; a project bound to a programme or in flight, and not marked as a test row; a
 //! card of a shown project whose publication facts are unchanged. A row that merely changed is
-//! not withdrawn: the next rebuild shows the change.
+//! not withdrawn: the next rebuild shows the change. That includes one case the view's own rule
+//! would leave out, a project outside a programme that lost its last board.
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;

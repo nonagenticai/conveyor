@@ -23,15 +23,15 @@
 //!
 //! **Cache correctness.** A missing asset must never be cached as a 404: Cloudflare held a
 //! static 404 for four hours on 2026-11-14. Every miss is `Cache-Control: no-store`; a hit
-//! carries a content `ETag` and `private, no-cache`, so a client never reuses a copy
-//! without asking.
+//! carries a content `ETag` and `private, no-cache`, which tells a browser to ask before every
+//! reuse.
 //!
 //! **One background refresh (#4600).** The snapshot, the programme download and the outputs index
 //! are one built view, refreshed by one task per process (`design/refresh.rs`); a request never
 //! builds. A row that stops being public leaves them within 30 s at the origin, and a view that
-//! cannot be checked or refreshed closes with a `503`. A failed refresh serves the last good view with `Warning: 110`
-//! until its data is 15 minutes old. An output page and an attachment are read from their own
-//! rows on every request, so an unpublish removes them at once.
+//! cannot be checked or refreshed closes with a `503`. A failed refresh serves the last good view
+//! with `Warning: 110` until its data is 15 minutes old. An output page and an attachment are
+//! read from their own rows on every request, so the next one after a withdrawal is a 404.
 
 use std::io::Write as _;
 use std::sync::Arc;

@@ -8,7 +8,7 @@
 //! ended, or when the view is [`Pace::rebuild_after`] old. With a build that takes `B`, a change
 //! that writes an event is visible after at most `2 B + min_interval + check_every`. A change
 //! that writes none, or whose event the marker misses, waits for the age instead: at most
-//! `2 B + rebuild_after + check_every`.
+//! `2 B + rebuild_after + check_every`. A failed or discarded build adds its own time to both.
 //!
 //! **Withdrawal.** The same check asks whether every row the view shows is still public. One that
 //! is not drops the view: requests then wait for a build that has read the withdrawal. A view is
@@ -37,8 +37,8 @@ pub(super) struct Pace {
     pub check_every: Duration,
     /// How long one check may take.
     pub check_timeout: Duration,
-    /// A view is served only while its last good check is younger than this: the longest a
-    /// withdrawn row can stay visible.
+    /// A view is served only while its last good check is younger than this: the longest the
+    /// origin can serve a withdrawn row.
     pub check_bound: Duration,
     /// The pause between the end of one build and a rebuild for changed data.
     pub min_interval: Duration,
