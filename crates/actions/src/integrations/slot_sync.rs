@@ -37,7 +37,8 @@ use uuid::Uuid;
 use crate::integrations::ingest::{Ingest, IngestError};
 use crate::integrations::strata::{Strata, StrataError};
 use crate::integrations::strata_dependency::{
-    StrataDependencyError, StrataService, decode_bearer, resolve_strata_dependency,
+    StrataDependencyError, StrataService, decode_bearer, is_minted_envelope,
+    resolve_strata_dependency,
 };
 use crate::service_endpoint::registry::{self, EndpointRecord};
 use crate::service_endpoint::service as catalogue;
@@ -406,6 +407,14 @@ pub enum SlotSyncError {
         /// What was wrong (never the token).
         detail: String,
     },
+    /// The source token is a deployment-minted licence envelope, which slot sync never pushes.
+    #[error("the {service} token is not a legal api_key: {detail}")]
+    MintedToken {
+        /// The source service key.
+        service: String,
+        /// What was wrong (never the token).
+        detail: String,
+    },
     /// The source token could not be opened.
     #[error("reading the {service} token failed: {detail}")]
     Secret {
@@ -518,10 +527,34 @@ fn test_dns_override(host: &str) -> Option<Vec<IpAddr>> {
     None
 }
 
+/// The estate's own GPU gateway. strata accepts exactly this host over https (its
+/// `trusted_provider_hosts`), although it can resolve to a non-public address.
+const PLATFORM_GATEWAY_HOST: &str = "api.nonagentic.ai";
+
+/// Whether `url` is an ordinary provider at the estate gateway: https, exactly
+/// [`PLATFORM_GATEWAY_HOST`], the default port and no userinfo.
+fn is_platform_gateway_url(url: &url::Url) -> bool {
+    url.scheme() == "https"
+        && url.host_str() == Some(PLATFORM_GATEWAY_HOST)
+        && url.port().is_none()
+        && url.username().is_empty()
+        && url.password().is_none()
+}
+
+/// Whether a registration's destination is the estate gateway ([`is_platform_gateway_url`]).
+fn is_platform_gateway_row(row: &EndpointRecord) -> bool {
+    row.destination_url
+        .as_deref()
+        .and_then(|raw| url::Url::parse(raw.trim()).ok())
+        .is_some_and(|url| is_platform_gateway_url(&url))
+}
+
 /// Classify a registration before any strata call: `Some(reason)` when strata cannot hold it
 /// and the sync must be skipped (conveyor#3533 P1).
 ///
-/// Skipped: `api.nonagentic.ai`; bare `internal`, `*.internal`, `*.cluster.local`, `*.local`,
+/// The estate gateway ([`is_platform_gateway_url`]) is an ordinary provider: its host is neither
+/// refused nor resolved. Skipped: that host in any other form (http, another port, a trailing
+/// root dot); bare `internal`, `*.internal`, `*.cluster.local`, `*.local`,
 /// `localhost`, `*.localhost`; a non-public IP literal (aligned with the destination policy's
 /// refuse rules); a hostname resolving to any non-public address; and a chat-slot registration
 /// whose format is not `openai_chat` (strata chat posts `{base_url}/chat/completions`).
@@ -532,6 +565,7 @@ async fn slot_skip_reason(mapping: SlotMapping, row: &EndpointRecord) -> Option<
         .map(str::trim)
         .filter(|value| !value.is_empty())
         && let Ok(parsed) = url::Url::parse(raw)
+        && !is_platform_gateway_url(&parsed)
         && let Some(host) = parsed.host()
     {
         match host {
@@ -551,12 +585,13 @@ async fn slot_skip_reason(mapping: SlotMapping, row: &EndpointRecord) -> Option<
             }
             url::Host::Domain(domain) => {
                 let normalized = domain.trim_end_matches('.').to_ascii_lowercase();
-                if normalized == "api.nonagentic.ai" {
-                    return Some(
-                        "platform_internal_destination: host api.nonagentic.ai is strata's own \
-                         platform endpoint"
-                            .to_owned(),
-                    );
+                if normalized == PLATFORM_GATEWAY_HOST {
+                    // Never the released `platform_internal_destination` prefix: that one is
+                    // re-enqueued by `requeue_released_skips`.
+                    return Some(format!(
+                        "platform_gateway_url_not_https_default: host {PLATFORM_GATEWAY_HOST} is \
+                         synced to strata only as https on the default port"
+                    ));
                 }
                 if normalized == "internal"
                     || normalized == "localhost"
@@ -792,11 +827,16 @@ async fn read_source_token(
     match store::secret::open_named_tx(&mut *conn, tenant, &name).await {
         Ok(bytes) => {
             // Slot sync pushes a tenant BYO `api_key`, never a deployment minted licence envelope.
+            let minted = is_minted_envelope(&bytes);
             decode_bearer(bytes, &name, false)
                 .map(Some)
-                .map_err(|detail| SlotSyncError::InvalidToken {
-                    service: service.to_owned(),
-                    detail,
+                .map_err(|detail| {
+                    let service = service.to_owned();
+                    if minted {
+                        SlotSyncError::MintedToken { service, detail }
+                    } else {
+                        SlotSyncError::InvalidToken { service, detail }
+                    }
                 })
         }
         Err(store::secret::SecretError::NotFound) => Ok(None),
@@ -804,6 +844,18 @@ async fn read_source_token(
             service: service.to_owned(),
             detail: error.to_string(),
         }),
+    }
+}
+
+fn skipped_outcome(mapping: SlotMapping, reason: String) -> SlotSyncOutcome {
+    SlotSyncOutcome {
+        service: mapping.source_service.to_owned(),
+        owner: mapping.owner_service.key(),
+        slot: mapping.slot,
+        cleared: false,
+        api_key_sent: false,
+        skipped: true,
+        skip_reason: Some(reason),
     }
 }
 
@@ -824,17 +876,24 @@ async fn sync_service_in_tx(
     if let Some(record) = row.as_ref()
         && let Some(reason) = slot_skip_reason(mapping, record).await
     {
-        return Ok(SlotSyncOutcome {
-            service: service.to_owned(),
-            owner: mapping.owner_service.key(),
-            slot: mapping.slot,
-            cleared: false,
-            api_key_sent: false,
-            skipped: true,
-            skip_reason: Some(reason),
-        });
+        return Ok(skipped_outcome(mapping, reason));
     }
-    let token = read_source_token(&mut *conn, tenant, service).await?;
+    let token = match read_source_token(&mut *conn, tenant, service).await {
+        // The deployment mints this credential for its own calls to the gateway and refreshes it
+        // on a schedule: there is no tenant key to push, and that is not a failure.
+        Err(SlotSyncError::MintedToken { .. })
+            if row.as_ref().is_some_and(is_platform_gateway_row) =>
+        {
+            return Ok(skipped_outcome(
+                mapping,
+                format!(
+                    "minted_credential: the {service} token is minted by the deployment; strata \
+                     needs the tenant's own token"
+                ),
+            ));
+        }
+        other => other?,
+    };
     let state = store::slot_sync::read_state_tx(&mut *conn, tenant, service).await?;
     let dependency =
         resolve_strata_dependency(&mut *conn, tenant, mapping.owner_service, actor).await?;
@@ -930,6 +989,22 @@ pub async fn push_service(
     Ok(outcome)
 }
 
+/// Re-enqueue the registrations whose latest push was skipped only because the estate gateway
+/// was refused as `platform_internal_destination`. Nothing writes that reason any more, so a
+/// service is enqueued once and its next outcome replaces the reason. Returns how many services
+/// were enqueued.
+pub async fn requeue_released_skips(
+    pool: &sqlx::PgPool,
+    tenant: TenantId,
+) -> Result<usize, SlotSyncError> {
+    let mut tx = store::begin_scoped(pool, tenant).await?;
+    let services =
+        store::slot_sync::requeue_skipped_tx(&mut tx, tenant, "platform_internal_destination")
+            .await?;
+    tx.commit().await?;
+    Ok(services.len())
+}
+
 /// Drain every pending slot-sync outbox row for `tenant`.
 ///
 /// Each pending row is processed in its own scoped transaction: success marks it `succeeded`
@@ -998,6 +1073,25 @@ mod tests {
         }
         assert!(mapping("tts").is_none());
         assert_eq!(SOURCE_SERVICES.len(), 6);
+    }
+
+    /// @verify=TSPG.1.4 — only https on the default port with exactly the gateway host qualifies.
+    #[test]
+    fn only_https_on_the_default_port_is_the_platform_gateway() {
+        for (raw, expected) in [
+            ("https://api.nonagentic.ai/embedding/v1", true),
+            ("https://API.nonagentic.ai:443/ocr/v1", true),
+            ("http://api.nonagentic.ai/embedding/v1", false),
+            ("https://api.nonagentic.ai:8443/embedding/v1", false),
+            ("https://api.nonagentic.ai./embedding/v1", false),
+            ("https://user:pw@api.nonagentic.ai/embedding/v1", false),
+            ("https://evil.api.nonagentic.ai/embedding/v1", false),
+            ("https://api.nonagentic.ai.evil.example/v1", false),
+            ("https://xapi.nonagentic.ai/embedding/v1", false),
+        ] {
+            let url = url::Url::parse(raw).expect(raw);
+            assert_eq!(is_platform_gateway_url(&url), expected, "{raw}");
+        }
     }
 
     #[test]
