@@ -35322,7 +35322,7 @@
       "title": "ARCH-BIZ — ARCH-BIZ — Phase B business layer, strategy artefacts & live ADM gate: declared outputs and accepted evidence",
       "acceptance": [
         "the deliverable 01a2c09b-2c72-7256-8787-7b512dfe6311 is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)",
+        "the project is closed: closure gate approved through the conveyor-approver account, projects.close executed (2026-12-29); the live record labels the gate decision human, but docs/evidence/architecture-buildout/arch-closure-2026-12-29/act_close_driver.py submitted it and wrote its note",
         "Live status only; test execution is not shown."
       ],
       "evidence": {
@@ -35591,7 +35591,7 @@
       "title": "ARCH-DATA — ARCH-DATA — Capability catalogue, data truth & portfolio: declared outputs and accepted evidence",
       "acceptance": [
         "the deliverable 01a2c09b-7ef4-761c-8ab0-9acbc552bcac is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)",
+        "the project is closed: closure gate approved through the conveyor-approver account, projects.close executed (2026-12-29); the live record labels the gate decision human, but docs/evidence/architecture-buildout/arch-closure-2026-12-29/act_close_driver.py submitted it and wrote its note",
         "Live status only; test execution is not shown."
       ],
       "evidence": {
@@ -35789,7 +35789,7 @@
       "title": "ARCH-MODEL — ARCH-MODEL — Motivation & Strategy model core and trace: declared outputs and accepted evidence",
       "acceptance": [
         "the deliverable 01a2c09d-82b3-74f6-8797-ed1927d6a7a9 is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)",
+        "the project is closed: closure gate approved through the conveyor-approver account, projects.close executed (2026-12-29); the live record labels the gate decision human, but docs/evidence/architecture-buildout/arch-closure-2026-12-29/act_close_driver.py submitted it and wrote its note",
         "Live status only; test execution is not shown."
       ],
       "evidence": {
@@ -35936,7 +35936,7 @@
       "title": "ARCH-PRELIM — ARCH-PRELIM — Preliminary foundations, governance & harness: declared outputs and accepted evidence",
       "acceptance": [
         "the deliverable 01a2c09d-e8b9-7f9e-9a34-469cd2df4ab9 is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)",
+        "the project is closed: closure gate approved through the conveyor-approver account, projects.close executed (2026-12-29); the live record labels the gate decision human, but docs/evidence/architecture-buildout/arch-closure-2026-12-29/act_close_driver.py submitted it and wrote its note",
         "Live status only; test execution is not shown."
       ],
       "evidence": {
@@ -36120,7 +36120,7 @@
       "title": "ARCH-PRINCIPLES — ARCH-PRINCIPLES — PF-1 v5 principles & citation truth: declared outputs and accepted evidence",
       "acceptance": [
         "the deliverable 01a2c09e-3016-7a6e-9997-5e5af66c1107 is accepted on the live record at the PR #4338 merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-        "the project is closed: closure gate approved by the human approver, projects.close executed (2026-12-29)",
+        "the project is closed: closure gate approved through the conveyor-approver account, projects.close executed (2026-12-29); the live record labels the gate decision human, but docs/evidence/architecture-buildout/arch-closure-2026-12-29/act_close_driver.py submitted it and wrote its note",
         "Live status only; test execution is not shown."
       ],
       "evidence": {

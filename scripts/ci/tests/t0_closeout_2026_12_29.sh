@@ -6,8 +6,9 @@
 #
 # @verify=T0CL.1 no accepted tranche-0 node of the A3 plan contradicts the live status in the design-pack
 #   snapshot: every accepted node has an accepted row of its project and kind in
-#   `docs/design/data/msp.json`, or, where ids and titles differ, every row of its kind in its
-#   project is accepted (`scripts/ci/plan_acceptance.py`). This compares statuses; it does not
+#   `docs/design/data/msp.json`, matched by id or by a unique title. For the fixed list
+#   PEER_MATCHED in `scripts/ci/plan_acceptance.py`, which can only shrink, every row of the kind
+#   in the project is accepted instead. This compares statuses; it does not
 #   prove the work. Accepted `work_package` nodes are all in tranche-0 projects,
 #   and `python3 -I scripts/check-remediation-plan.py --check` exits 0.
 # @verify=T0CL.2 every tranche-0 manifest declares a CI-evidence pin check (a command check over

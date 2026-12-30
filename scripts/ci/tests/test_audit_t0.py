@@ -477,10 +477,10 @@ class PlanAcceptanceTests(unittest.TestCase):
         """The rule itself, on fixtures: each accepted node is admitted or refused for its reason."""
         rule = load_by_path("plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py")
 
-        def problems(status, rows, **node):
+        def problems(status, rows, listed=(), **node):
             plan_node = {
                 "id": "p1", "project_key": "K", "kind": "work_package", "title": "A",
-                "status": status, **node,
+                "status": status, "evidence": {}, **node,
             }
             snapshot = None if rows is None else {
                 "programme": {"projects": [{"id": "live-k", "key": "K"}, {"id": "live-x", "key": "X"}]},
@@ -489,15 +489,34 @@ class PlanAcceptanceTests(unittest.TestCase):
                     for i, p, t, s, *k in rows
                 ]},
             }
-            matched, found = rule.match_accepted({"wbs_nodes": [plan_node]}, snapshot, {"K"})
-            self.assertEqual(sum(matched.values()) + len(found), int(status == "accepted"))
-            return found or [how for how in matched]
+            matched, found = rule.match_accepted(
+                {"wbs_nodes": [plan_node]}, snapshot, {"K"}, dict.fromkeys(listed, "K")
+            )
+            return found + list(matched)
 
         a_open, b_accepted = ("l1", "live-k", "A", "open"), ("l2", "live-k", "B", "accepted")
         self.assertEqual(problems("open", [a_open]), [])
         self.assertEqual(problems("open", None), [])
         self.assertEqual(problems("accepted", [("l1", "live-k", "A", "accepted"), ("l2", "live-k", "B", "open")]), ["title"])
-        self.assertEqual(problems("accepted", [b_accepted]), ["peers"])
+        self.assertEqual(problems("accepted", [b_accepted], listed=["p1"]), ["peers"])
+        self.assertIn("no work_package row of the project with its id or title", problems("accepted", [b_accepted])[0])
+        self.assertEqual(len(problems("accepted", [b_accepted])), 1)
+        twice = [("l1", "live-k", "A", "accepted"), ("l2", "live-k", "A", "accepted")]
+        self.assertIn("2 work_package rows of the project share its title", problems("accepted", twice)[0])
+        self.assertEqual(len(problems("accepted", twice)), 1)
+        for evidence in ("a string", ["a list"], None):
+            found = problems("accepted", [("l1", "live-k", "A", "accepted")], evidence=evidence)
+            self.assertEqual(len(found), 1)
+            self.assertIn("its evidence is not an object", found[0])
+        # The list can only shrink: each stale entry is reported.
+        a_accepted = ("l1", "live-k", "A", "accepted")
+        for label, found in {
+            "matches by title": problems("accepted", [a_accepted], listed=["p1"]),
+            "matches by id": problems("accepted", [b_accepted], listed=["l2"], id="l2"),
+            "is open again": problems("open", [b_accepted], listed=["p1"]),
+            "is not in the plan": problems("open", [b_accepted], listed=["gone"]),
+        }.items():
+            self.assertIn("remove it from the list", found[0], label)
         self.assertEqual(problems("accepted", [a_open, b_accepted], id="l2"), ["id"])
         named = {"evidence": {"deliverable_id": "l2"}}
         self.assertEqual(problems("accepted", [a_open, b_accepted], **named), ["id"])
@@ -507,7 +526,8 @@ class PlanAcceptanceTests(unittest.TestCase):
             "the project has no row": [("l1", "live-x", "A", "accepted")],
             "there is no snapshot": None,
         }.items():
-            self.assertIn("is accepted in the A3 plan, but", problems("accepted", rows)[0], label)
+            found = problems("accepted", rows, listed=["p1"])
+            self.assertIn("is accepted in the A3 plan, but", found[-1], label)
         # A live id counts only when it is a row of the node's own project and kind, even when the
         # project's other rows would support the node.
         for label, row in {
@@ -517,6 +537,7 @@ class PlanAcceptanceTests(unittest.TestCase):
         }.items():
             for node in ({"evidence": {"deliverable_id": "l9"}}, {"id": "l9"}):
                 found = problems("accepted", [row, b_accepted], **node)
+                self.assertEqual(len(found), 1, (label, node))
                 self.assertIn("the live id l9 it names is no work_package row of K", found[0], (label, node))
         found = problems("accepted", [b_accepted], evidence={"deliverable_id": "missing"})
         self.assertIn("the live id missing it names is no work_package row", found[0])

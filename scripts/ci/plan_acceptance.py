@@ -11,9 +11,13 @@ Only snapshot rows of the node's own project and kind count. The plan's node ids
 ids, so an accepted node is matched, in this order, by:
   1. id: the row with the node's id, or the live id its evidence names (`deliverable_id`). A named
      live id that is not a row of the node's project and kind is refused;
-  2. title: the rows with the node's title;
-  3. peers: when neither exists (the live breakdown differs), every row of the kind in the project.
-Every matched row must be accepted and at least one must exist.
+  2. title: the one row with the node's title; a title that several rows share is refused;
+  3. peers: every row of the kind in the project, for the nodes in PEER_MATCHED only.
+Every matched row must be accepted and at least one must exist. An accepted node whose evidence is
+not an object is refused.
+
+PEER_MATCHED can only shrink: a listed node that is gone, is no longer accepted, or has a row by
+id or title is reported until it is removed from the list.
 
 The status check is one-directional: a plan node left `open` while the record is accepted is not
 a false claim. Without a snapshot no acceptance can be shown, so every accepted node is refused.
@@ -36,6 +40,25 @@ FILES = ("msp.json", "programme.json")
 INSTALL_HINT = "run scripts/ci/fetch-design-pack.sh && scripts/ci/install-design-pack-pin.sh"
 STATUSES = ("open", "accepted")
 PENDING = "acceptance is pending"
+# Accepted nodes with no live row of their id or title (the live breakdown of these projects
+# differs), and their projects. Do not add to this list.
+PEER_MATCHED = {
+    "b9e20b7d-9223-5649-b4a8-8c8900d7ae4c": "ARCH-BIZ",
+    "e2e77d57-d61a-5f8a-be49-a5b4089644d4": "ARCH-BIZ",
+    "1836d29b-7d81-5ad6-8ba6-e1a16bbdaded": "ARCH-DATA",
+    "02dad2e7-fabe-58f9-91e9-58fa3b59842b": "ARCH-DATA",
+    "e82596a8-89aa-5e6e-badd-ffc4e30465b7": "ARCH-DATA",
+    "195a158a-bec8-5a58-bb4b-8bb57b78bbd6": "ARCH-DATA",
+    "004a6bf0-9401-5193-81e5-c2bd4757830c": "ARCH-DATA",
+    "d0cac381-d29d-5c8a-b1d8-5ec11fb91223": "ARCH-MODEL",
+    "37224e68-b927-58c9-aa46-c726de7e23c8": "ARCH-MODEL",
+    "14c49271-ff54-580b-bff4-5e7418191ee1": "ARCH-MODEL",
+    "7198601b-2eda-5630-ad9d-634b193e073e": "ARCH-PRELIM",
+    "cfdd6ef2-6ddf-57d0-8a4f-beb5d610b7ff": "ARCH-PRELIM",
+    "71698e8a-99bd-5a04-bd9b-f84d7def3e99": "ARCH-PRINCIPLES",
+    "3c1bb130-52d0-52fc-949e-c2232956ec78": "ARCH-PRINCIPLES",
+    "1676f572-7613-55ae-8a13-6ee9cf522c5a": "ARCH-PRINCIPLES",
+}
 
 
 def load_snapshot(root: Path) -> dict | None:
@@ -77,12 +100,21 @@ def in_scope(plan: dict, projects) -> list[dict]:
     ]
 
 
-def match_accepted(plan: dict, snapshot: dict | None, projects=None) -> tuple[Counter, list[str]]:
+def match_accepted(
+    plan: dict, snapshot: dict | None, projects=None, peer_matched=PEER_MATCHED
+) -> tuple[Counter, list[str]]:
     """How many accepted nodes the snapshot supports by `id`, `title` and `peers`; and the problems."""
     accepted = [node for node in in_scope(plan, projects) if is_accepted(node)]
+    accepted_ids = {str(node.get("id")) for node in accepted}
     matched: Counter = Counter()
+    problems = [
+        f"{key} node {node_id} is in PEER_MATCHED but is not an accepted node of the A3 plan: "
+        "remove it from the list"
+        for node_id, key in peer_matched.items()
+        if (projects is None or key in projects) and node_id not in accepted_ids
+    ]
     if snapshot is None:
-        return matched, [
+        return matched, problems + [
             f"{label(node)} is accepted in the A3 plan, but no design-pack snapshot is available "
             f"to support it ({INSTALL_HINT})"
             for node in accepted
@@ -90,19 +122,31 @@ def match_accepted(plan: dict, snapshot: dict | None, projects=None) -> tuple[Co
     key_of = {str(row.get("id")): row.get("key") for row in snapshot["programme"].get("projects") or []}
     rows = snapshot["msp"].get("wbs_nodes") or []
     all_ids = {str(row.get("id")) for row in rows}
-    problems = []
     for node in accepted:
         key, kind = node.get("project_key"), node.get("kind")
         peers = [r for r in rows if r.get("kind") == kind and key_of.get(str(r.get("project_id"))) == key]
         peer_by_id = {str(row.get("id")): row for row in peers}
-        evidence = node.get("evidence") if isinstance(node.get("evidence"), dict) else {}
+        evidence = node.get("evidence")
+        if not isinstance(evidence, dict):
+            problems.append(f"{label(node)} is accepted in the A3 plan, but its evidence is not an object")
+            continue
         named = {str(evidence["deliverable_id"])} if evidence.get("deliverable_id") else set()
         if str(node.get("id")) in all_ids:
             named.add(str(node.get("id")))
         foreign = sorted(named - peer_by_id.keys())
         titled = [row for row in peers if row.get("title") == node.get("title")]
+        listed = str(node.get("id")) in peer_matched
+        if listed and (named or titled):
+            problems.append(
+                f"{label(node)} is in PEER_MATCHED but the snapshot has a row for its "
+                f"{'id' if named else 'title'}: remove it from the list"
+            )
         if foreign:
             found = f"the live id {foreign[0]} it names is no {kind} row of {key} in the snapshot"
+        elif not named and len(titled) > 1:
+            found = f"{len(titled)} {kind} rows of the project share its title"
+        elif not named and not titled and not listed:
+            found = f"the snapshot has no {kind} row of the project with its id or title"
         else:
             how, candidates = (
                 ("id", [peer_by_id[i] for i in named]) if named

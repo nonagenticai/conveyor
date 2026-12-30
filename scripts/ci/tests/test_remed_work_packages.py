@@ -87,7 +87,7 @@ def scenario(verify_id: str, plan: dict) -> list[str]:
            f"node {wp_id} lacks the RQ-01 requirement trace", gaps)
         ok(node.get("status") in ("open", "accepted"),
            f"node {wp_id} status is {node.get('status')!r}, expected open or accepted", gaps)
-        gaps.extend(load_plan_acceptance().acceptance_problems({"wbs_nodes": [node]}, ROOT))
+        gaps.extend(load_plan_acceptance().acceptance_problems({"wbs_nodes": [node]}, ROOT, {"REMED"}))
     ok(wp_id in ((remed or {}).get("wbs") or {}).get("work_packages", []),
        f"REMED wbs.work_packages omits {wp_id}", gaps)
 
