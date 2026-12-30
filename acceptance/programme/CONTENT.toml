@@ -438,8 +438,8 @@ command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTE
 #     output, and no other content.* action has "video" in its name. Not tested: the media scope,
 #     the rule that a video capability needs a new owner decision, and rendering elsewhere
 #     (studio.render_start exists). George decided on 2026-12-30 that M5V makes videos and
-#     other projects do not, so CONTENT only prepares input packs; the decision record follows in
-#     this PR. Open owner question: who generates new footage
+#     other projects do not, so CONTENT only prepares input packs; the owner-decision
+#     record is separate from this manifest. Open owner question: who generates new footage
 #   RQ-08 every model call ledgered and budgeted: no blog or content test reads a ledger row or a
 #     budget refusal for a model call. content_evidence.rs tests the claims ledger and
 #     content_newsletter.rs counts one usage row per email sent, not per model call

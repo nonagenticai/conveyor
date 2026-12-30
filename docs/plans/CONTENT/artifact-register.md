@@ -15,9 +15,9 @@ plateau: psa
 # CONTENT — Content production — Artefact register
 
 The typed catalogue of the CONTENT project set. The live record is `development_projects`
-`01a289d0-b16c-77b5-adc0-faad7e8b5ead`, status `active`, version 2, tranche 0, ADM phase
-a. Its 18 declared outputs (`docs/plans/architecture/a3-remediation-plan.json`,
-project key `CONTENT`) are catalogued below in the plan's order. Every row is draft version 1 in this
+`01a289d0-b16c-77b5-adc0-faad7e8b5ead`, status `active`, version 3, tranche 0, ADM phase
+a (read 2026-12-30). Its 18 declared outputs (`docs/plans/architecture/a3-remediation-plan.json`,
+project key `CONTENT`) are catalogued below. Every row is draft version 1 in this
 pack unless a live artefact is named.
 
 ## Declared outputs
@@ -43,10 +43,15 @@ pack unless a live artefact is named.
 | evidence | `docs/plans/CONTENT/evidence.md` | CONTENT-A16 |
 | closure-review | `docs/plans/CONTENT/closure-review.md` | CONTENT-A17 |
 
-## Live typed architecture artefacts (read 2026-12-28)
+## Live typed architecture artefacts (read 2026-12-30)
 
-`architecture.artifacts_list` returns 0 typed artefact rows for CONTENT: none has been approved or
-recorded on the live record.
+`architecture.artifacts_list` returns 4 rows for CONTENT, all approved on 2026-12-29, phase a, plateau
+psa. They are the four mandatory artefacts:
+
+- driver goal objective (catalog) `01a2c251-8c5a-795c-8b3c-02ea6008964d`
+- requirements catalog (catalog) `01a2c251-9c38-7675-a3f7-27632dea9971`
+- solution concept (diagram) `01a2c251-b35e-7ba4-aeab-c1f8f7ec4697`
+- stakeholder map (matrix) `01a2c251-c32e-702e-a27c-1a8454bdac3b`
 
 The companion package `docs/architecture/content/manifest.json` (`model-artefacts/v1`) binds 8
 models (`models/a_psa.archimate.json`, `b_hld.archimate.json`, `b_hld.uml.json`,
@@ -59,7 +64,6 @@ realization, class, sequence, project context and benefits diagrams) and 4 BPMN 
 
 ## Coverage
 
-All 18 declared outputs map to a document in this folder. The mandatory artefacts
-(`driver_goal_objective`, `requirements_catalog`, `solution_concept`, `stakeholder_map`) are open
-on the live record; no approved scope baseline, contract approval or compliance review is
-asserted here — those are the open work-package anchors #3896–#3898.
+All 18 declared outputs map to a document in this folder. This register asserts no work-package
+acceptance: the three work packages (anchors #3896–#3898) are open in the A3 plan and on the live
+record.

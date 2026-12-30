@@ -7,15 +7,16 @@
 # Before this delivery the manifest carried only the BLOG-PROGRAMME-capability-gate command
 # check: no evidence_class, no scope_coverage check, no [[scenario]] rows and no [[scope]] map.
 # The manifest now declares evidence_class = behavioural, the full gate-check set (including
-# BLOG-PROGRAMME-scope-coverage) and the seven scenarios the A3 plan scenario_inventory records
-# for this project (BLOG-PROGRAMME.1–3 from scripts/ci/tests/test_audit_blog_programme.py;
-# svc-32.1–4 from docs/plans/architecture/services/AS-32-blog.md). The scope map was emptied on
+# BLOG-PROGRAMME-scope-coverage) and seven scenarios (BLOG-PROGRAMME.1–3 from
+# scripts/ci/tests/test_audit_blog_programme.py; svc-32.1–4 from
+# docs/plans/architecture/services/AS-32-blog.md). The scope map was emptied on
 # 2026-12-30: its rows named scenarios that do not test the mapped item. Each scenario command runs
 # scripts/ci/tests/blog_content_projects_acceptance_proof.sh <id>, which runs the committed
 # offline test/harness or asserts the named Rust test is defined and not #[ignore]d.
 #
-# Prior ids: none dropped — the A3 plan scenario_inventory names exactly these seven ids for
-# BLOG-PROGRAMME and no prior id exists for the project in the plan.
+# Prior ids: none dropped from this manifest, which had no [[scenario]] row before this delivery.
+# The A3 plan counts only svc-32.1–4 as behavioural: its scenario_inventory holds these four and its
+# dispositions record BLOG-PROGRAMME.1–3 as administrative rows (they run an audit test).
 
 [project]
 key = "BLOG-PROGRAMME"

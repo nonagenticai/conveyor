@@ -14,10 +14,18 @@ plateau: psa
 
 # CONTENT — Content production — Compliance review
 
-## State on the live record (read 2026-12-28)
+## State on the live record
 
-`architecture.reviews_list` returns 0 compliance reviews for CONTENT. No compliance review has been
-performed, and none is claimed here. The A3 plan's compliance gate is:
+Read on 2026-12-30: the project is `active`, version 3. The scope, schedule and cost baselines are
+approved (scope `01a2c1c9-3930-746d-9149-c6aa50ff0577`). The delivery contract
+`01a2c217-0120-7c92-8c8e-53ac0431f225` is live, approved on 2026-12-29. One Phase-G compliance review,
+`01a2c217-24f1-7f8f-a751-6b633042ebb8`, records the level `compliant` for that contract. The
+`statement_of_architecture_work` contract `01a2b65b-43b6-71bf-8f16-218c7c3abf33` is still an unapproved
+draft. The four mandatory artefacts are approved. All 15 WBS nodes are open, the three work packages
+and the deliverable included.
+
+The review text records as deviations that the work packages were open and that the acceptance receipt
+of 2026-12-28 was red. This document adds no verdict to that review. The A3 plan's compliance gate is:
 
 | Field | Value |
 |---|---|
@@ -30,30 +38,38 @@ performed, and none is claimed here. The A3 plan's compliance gate is:
 ## What a Phase-G review must find
 
 1. The architecture contract (statement of architecture work) is approved by the Architecture
-   Board; the live record holds 0 contracts today.
+   Board. Not met: it is a draft.
 2. The scope baseline for tranche 0 and requirements CON-01, RQ-08 is approved
-   and frozen.
+   and frozen. Met on 2026-12-29.
 3. The four mandatory artefacts are evidenced and bound to the model-backed register
-   `docs/architecture/content/manifest.json` (8 models, 11 artefacts, 4 processes).
+   `docs/architecture/content/manifest.json` (8 models, 11 artefacts, 4 processes). The four artefacts are approved on the live record; their
+   binding to the register is not checked here.
 4. The T0 work packages #3896, #3897, #3898 are accepted with their scenario receipt.
    Not met today: `docs/plans/architecture/a3-remediation-plan.json` accepts 15 of the 69
    tranche-0 work packages, all 15 in the ARCH projects and none in this project.
 
 ## Gates met and not met
 
+Checks measured on 2026-12-30 at `7a5d97c6b1` on the snapshot of 2026-12-27; "live" is the reading of
+2026-12-30 above.
+
 | Gate | State | Evidence |
 |---|---|---|
 | Acceptance manifest, scenarios and scope map | **NOT met** | `acceptance/programme/CONTENT.toml`: the 13 scenarios are declared, but the scope map is empty because no scenario tests the whole subject of a scope item; the manifest lists the open gaps |
-| Scenario-run receipt | **met (receipt)** | `docs/evidence/rework/CONTENT/scenario-runs.json` |
+| Scenario-run receipt | **NOT met** | `docs/evidence/rework/CONTENT/scenario-runs.json` records 13 of 13 passed, but its digests of the manifest and the proof harness no longer match; BCPC.2 exits 1. The receipt is re-recorded with the final snapshot |
+| CI evidence pin | **met** | the 26 Rust tests of CONTENT.1–11 and .13 passed in merge_group run 52672690626 at `ccadabac0b` |
 | Closure package (18 declared outputs) | **met (draft)** | `docs/plans/CONTENT/` 16 documents |
-| Compliance review | **NOT met** | 0 compliance reviews on the live record |
-| Approved scope baseline | **NOT met** | 0 baselines |
-| Approved delivery contract | **NOT met** | 0 live contracts |
-| Mandatory artefacts | **NOT met** | 4 mandatory artefact packages open (`CONTENT-artefact-standard` FAIL) |
-| CI evidence pins CONTENT.1–3 | **NOT met** | no CI evidence pin recorded at the design-pack snapshot SHA |
+| Mandatory artefacts | **met live** | the 4 mandatory artefacts are approved; `CONTENT-artefact-standard` PASS |
+| Approved scope baseline | **met live** | approved 2026-12-29; `CONTENT-baseline` FAIL on the older snapshot |
+| Approved delivery contract | **met live** | approved 2026-12-29; `CONTENT-contract` FAIL on the older snapshot |
+| Compliance review | **recorded live** | level `compliant`, 2026-12-29; `CONTENT-review` FAIL on the older snapshot |
+| WSJF inputs | **set live** | every live WBS node has the four inputs; `CONTENT-wsjf` FAIL on the older snapshot |
+| Work packages accepted | **NOT met** | all are open |
+| Demo credit | **NOT met** | no accepted deliverable |
+| Benefit measurement | **NOT met** | no benefit profile is bound to the project |
 
 ## Recommendation
 
-Record the Phase-G compliance review only after the Architecture Board approves the contract and
-the scope baseline and the mandatory artefacts are evidenced. Until then the project stays open
-on the record.
+Keep the project open. Repeat the Phase-G review when the work packages are accepted, the scope items
+have scenarios and the receipt matches the manifest: the review of 2026-12-29 was recorded before
+that.

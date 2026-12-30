@@ -16,8 +16,10 @@ plateau: psa
 
 ## Live record
 
-The live record holds **0 architecture contracts** for CONTENT. This draft statement of architecture
-work is the project's draft version 1, unapproved; it asserts no contract id and no approval.
+The architecture contract for CONTENT is `architecture.contracts` row
+`01a2b65b-43b6-71bf-8f16-218c7c3abf33`: kind `statement_of_architecture_work`, title "Architecture
+contract — CONTENT Content production", phase `a`, version 1, status `draft`, created 2026-12-27. It is
+unapproved. This document is the repository text of the statement, draft version 1.
 
 The A3 plan records the architecture contract profile: ADM phase `a`, plateau
 `psa`, mandatory artefacts `driver_goal_objective`, `requirements_catalog`,
@@ -42,5 +44,6 @@ blog unchanged, newsletter approval-gated, video-input hand-off, other multimedi
 
 ## What this draft does not assert
 
-No contract approval, no typed artefact, no approved scope baseline and no compliance review
-exist on the live record. Approval by the Architecture Board is to record.
+No approval of this statement: the contract stays draft version 1, and its approval by the Architecture
+Board is to record. The separate delivery contract, the baselines and the Phase-G review of 2026-12-29
+are listed in `compliance-review.md`.

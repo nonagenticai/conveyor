@@ -43,5 +43,7 @@ capped.
 
 ## Acceptance
 
-The thirteen behavioural scenarios `CONTENT.1, CONTENT.2, CONTENT.3, CONTENT.4, CONTENT.5, CONTENT.6, CONTENT.7, CONTENT.8, CONTENT.9, CONTENT.10, CONTENT.11, CONTENT.12, CONTENT.13` in
-`docs/plans/CONTENT/acceptance-criteria.md` bind these stories to executable proof.
+The thirteen scenarios CONTENT.1 to CONTENT.13 in `docs/plans/CONTENT/acceptance-criteria.md` test the
+steps of the project story, but none shows a content package that was delivered to its channel.
+CONTENT.10 tests a part of WP1 (CON-01). No scenario tests WP2 (RQ-08). The manifest lists these as open
+gaps.

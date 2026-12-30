@@ -16,9 +16,10 @@ plateau: hld
 
 ## Architecture contract
 
-The live contract is a draft, unapproved `statement_of_intent`
+The architecture contract is a draft, unapproved `statement_of_intent`
 `01a2b65a-f579-7d31-a18e-c11e47c4026d`, version 1, phase g, title "Architecture
-contract — BLOG-PROGRAMME Blog programme", created 2026-12-27. No contract approval is asserted.
+contract — BLOG-PROGRAMME Blog programme", created 2026-12-27. The separate delivery contract
+`01a2c215-667b-75b1-a38b-5fe53f47ab32` is live, approved on 2026-12-29 (read 2026-12-30).
 The A3 plan's compliance gate names the mandatory artefact `compliance_review` at phase g.
 
 ## Target design

@@ -14,7 +14,7 @@ plateau: hld
 
 # BLOG-PROGRAMME — the conveyor-native blog programme — Acceptance criteria
 
-The behavioural acceptance bound by `acceptance/programme/BLOG-PROGRAMME.toml`. Each scenario has one unique
+The acceptance scenarios bound by `acceptance/programme/BLOG-PROGRAMME.toml`. Each scenario has one unique
 `@verify` id and runs `bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh <id>`.
 
 ```gherkin
@@ -63,11 +63,12 @@ Feature: the blog production seam publishes a commissioned article end to end
     Then it exits 0 and prints `ok: svc-32.4`
 ```
 
-## Gate checks (13, from the manifest)
+## Gate checks (15, from the manifest)
 
 `BLOG-PROGRAMME-project`, `BLOG-PROGRAMME-baseline` (P0, approved baseline required), `BLOG-PROGRAMME-contract`, `BLOG-PROGRAMME-review`,
 `BLOG-PROGRAMME-waivers`, `BLOG-PROGRAMME-pi-cadence`, `BLOG-PROGRAMME-wsjf`, `BLOG-PROGRAMME-demo-credits`, `BLOG-PROGRAMME-product`,
-`BLOG-PROGRAMME-artefact-standard` (P1), `BLOG-PROGRAMME-rework`, `BLOG-PROGRAMME-scope-coverage` (P0), `BLOG-PROGRAMME-capability-gate` (P0).
+`BLOG-PROGRAMME-artefact-standard` (P1), `BLOG-PROGRAMME-rework`, `BLOG-PROGRAMME-scope-coverage` (P0), `BLOG-PROGRAMME-capability-gate` (P0),
+`BLOG-PROGRAMME-benefit-measurement` (P1), `BLOG-PROGRAMME-ci-evidence-pin` (P0).
 
 ## Scope map
 
@@ -85,5 +86,15 @@ scenario tests the whole subject of a scope item. `BLOG-PROGRAMME-scope-coverage
   records that their provenance gap is open.
 
 The manifest's `OPEN GAP` list names every item, the live WBS nodes included, and BCMC.1 refuses a
-scope row for any of them. The A3 plan scenario inventory names exactly these seven ids; no prior id
-was dropped.
+scope row for any of them.
+
+## Scenario ids in the A3 plan
+
+`docs/plans/architecture/a3-remediation-plan.json` counts only svc-32.1 to svc-32.4 as behavioural:
+its `scenario_inventory` and the project's `scenario_ids` hold these four. It records BLOG-PROGRAMME.1
+to .3 under `dispositions` as administrative rows, because they run the audit test
+`test_audit_blog_programme.py`. All seven ids stand together only in the `evidence.scenarios` list of
+the four work packages, which records what the proof harness runs.
+
+For svc-32.1 to .4 the harness checks that the named Rust tests are defined and not ignored; it does
+not run them. The check `BLOG-PROGRAMME-ci-evidence-pin` records that they passed in CI.
