@@ -546,6 +546,140 @@ fn assert_not_a_bearer(what: &str, status: u16, body: &Value) {
     assert!(!body.to_string().contains("private_key"), "{what}: {body}");
 }
 
+/// Every table whose rows hold `value`, as text or as the hex a `bytea` prints.
+async fn tables_holding(conn: &mut sqlx::PgConnection, value: &str) -> Vec<String> {
+    let hex: String = value.bytes().map(|byte| format!("{byte:02x}")).collect();
+    let tables: Vec<String> = sqlx::query_scalar(
+        "SELECT quote_ident(tablename) FROM pg_tables WHERE schemaname = 'public' ORDER BY 1",
+    )
+    .fetch_all(&mut *conn)
+    .await
+    .expect("list the tables");
+    assert!(
+        tables.iter().any(|table| table == "tool_source"),
+        "the scan covers the authoring tables"
+    );
+    let mut holding = Vec::new();
+    for table in tables {
+        let found: bool = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+            "SELECT EXISTS (SELECT 1 FROM public.{table} whole_row
+                             WHERE strpos(whole_row::text, $1) > 0
+                                OR strpos(whole_row::text, $2) > 0)"
+        )))
+        .bind(value)
+        .bind(&hex)
+        .fetch_one(&mut *conn)
+        .await
+        .unwrap_or_else(|error| panic!("{table}: scan the rows: {error}"));
+        if found {
+            holding.push(table);
+        }
+    }
+    holding
+}
+
+/// CON-07 — a sealed credential is used by the route and written nowhere: after discovery,
+/// publication and a call, no table in the database holds its value.
+///
+/// @verify=t15-wp1.3
+#[tokio::test]
+async fn a_sealed_credential_is_used_and_stored_in_no_table() {
+    let fixture = Fixture::new().await;
+    let secret = format!("t15-{}", Uuid::now_v7().simple());
+    seal(&fixture, "tenant_mcp.token", &secret).await;
+    fixture.publish_discovered().await;
+    let (_project, run_id) = fixture.run().await;
+    fixture.bind(run_id, vec!["echo".to_owned()]).await;
+    let (status, called) = fixture
+        .invoke(
+            "tools.call",
+            "dev:alice",
+            json!({
+                "run_id": run_id,
+                "tool": "tenant_mcp.echo",
+                "input": {"message": "hello"}
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "the bound call: {called}");
+    assert!(
+        fixture
+            .endpoint
+            .bearers()
+            .contains(&format!("Bearer {secret}")),
+        "the route used the sealed value"
+    );
+    assert_eq!(
+        fixture.ledger(run_id).await.len(),
+        1,
+        "the call is on record"
+    );
+
+    let mut tx = fixture.pg.super_pool.begin().await.expect("begin the scan");
+    assert_eq!(
+        tables_holding(&mut tx, &secret).await,
+        Vec::<String>::new(),
+        "a table holds the credential"
+    );
+    // The scan sees a leak when there is one.
+    sqlx::query("UPDATE tool_source SET title = $1")
+        .bind(&secret)
+        .execute(&mut *tx)
+        .await
+        .expect("plant the value");
+    assert_eq!(tables_holding(&mut tx, &secret).await, ["tool_source"]);
+    tx.rollback().await.expect("undo the control");
+}
+
+/// CON-07 — no shared service credential: two runs bound to one authored toolkit each send only
+/// the secret their own binding names, and never the one the source was registered with.
+///
+/// @verify=t15-wp1.5
+#[tokio::test]
+async fn an_authored_destination_receives_only_its_own_bindings_secret() {
+    let fixture = Fixture::new().await;
+    fixture.publish_discovered().await;
+    for (alias, secret) in [
+        ("first.token", "first-secret"),
+        ("second.token", "second-secret"),
+    ] {
+        seal(&fixture, alias, secret).await;
+        let (_project, run_id) = fixture.run().await;
+        let binding_id = fixture.bind(run_id, vec!["echo".to_owned()]).await;
+        let mut tx = store::begin_scoped(&fixture.pg.owner, fixture.tenant)
+            .await
+            .expect("scoped tx");
+        sqlx::query("UPDATE tool_binding SET credential_alias = $1 WHERE id = $2")
+            .bind(alias)
+            .bind(binding_id)
+            .execute(&mut *tx)
+            .await
+            .expect("name the binding's own secret");
+        tx.commit().await.expect("commit the alias");
+
+        let before = fixture.endpoint.bearers().len();
+        let (status, called) = fixture
+            .invoke(
+                "tools.call",
+                "dev:alice",
+                json!({
+                    "run_id": run_id,
+                    "tool": "tenant_mcp.echo",
+                    "input": {"message": "hello"}
+                }),
+            )
+            .await;
+        assert_eq!(status, 200, "{alias}: {called}");
+        let sent = fixture.endpoint.bearers().split_off(before);
+        assert!(!sent.is_empty(), "{alias}: the destination saw a bearer");
+        assert!(
+            sent.iter()
+                .all(|value| *value == format!("Bearer {secret}")),
+            "{alias}: the destination received another secret"
+        );
+    }
+}
+
 /// #4335 — a toolkit source may not carry the sealed GitHub App credential to the tenant's host:
 /// every registration refuses it.
 #[tokio::test]

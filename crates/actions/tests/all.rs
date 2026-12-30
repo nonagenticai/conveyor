@@ -1055,6 +1055,8 @@ mod tool_job_path;
 mod tool_job_storage;
 #[path = "tool_ledger.rs"]
 mod tool_ledger;
+#[path = "tool_one_database.rs"]
+mod tool_one_database;
 #[path = "tool_platform.rs"]
 mod tool_platform;
 #[path = "tool_progress.rs"]
@@ -1065,6 +1067,8 @@ mod tool_promotion;
 mod tool_provenance;
 #[path = "tool_publish_idempotency.rs"]
 mod tool_publish_idempotency;
+#[path = "tool_scope_baseline.rs"]
+mod tool_scope_baseline;
 #[path = "tool_spend_budget.rs"]
 mod tool_spend_budget;
 #[path = "tool_store.rs"]

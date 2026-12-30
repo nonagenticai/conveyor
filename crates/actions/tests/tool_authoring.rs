@@ -555,6 +555,92 @@ async fn a_tool_generated_from_a_spec_is_published_and_called() {
     assert_eq!(events, 1, "one tool.called event per call");
 }
 
+/// CON-07 — the authoring route has one way to a database: the pool the service gives it. Every
+/// other database setting points at a listener that counts, and the whole route still completes.
+///
+/// @verify=t15-wp1.2
+#[tokio::test]
+async fn the_authoring_route_reaches_only_the_database_it_is_given() {
+    let decoy = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the decoy database");
+    let decoy_addr = decoy.local_addr().expect("decoy addr");
+    let reached = Arc::new(AtomicUsize::new(0));
+    let counter = reached.clone();
+    tokio::spawn(async move {
+        while decoy.accept().await.is_ok() {
+            counter.fetch_add(1, Ordering::SeqCst);
+        }
+    });
+    let decoy_url = format!("postgres://other:other@{decoy_addr}/other");
+
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    for key in [
+        "DATABASE_URL",
+        "DATABASE_LISTEN_URL",
+        "DATABASE_MIGRATE_URL",
+    ] {
+        support::set_env(key, &decoy_url);
+    }
+    let mut config = support::config(&pg);
+    config.database_migrate_url = decoy_url;
+    let running = support::Running::start_with_config(config).await;
+    let fixture = Fixture {
+        pg,
+        tenant: seeded.tenant,
+        tenant_id: seeded.tenant_id,
+        running,
+        reviewer: support::REVIEWER.to_owned(),
+    };
+
+    let (user, database): (String, String) =
+        sqlx::query_as("SELECT current_user::text, current_database()::text")
+            .fetch_one(&fixture.running.state.pool)
+            .await
+            .expect("read the injected pool's identity");
+    assert_eq!(user, "conveyor_runtime", "the route runs as the one user");
+    assert_eq!(database, fixture.pg.name, "in the one database");
+
+    // Import, validate, replay, review gate, publish, bind and call.
+    let stub = Stub::start().await;
+    fixture
+        .publish_approved("weather", widgets_document("createWidget"), &stub.base)
+        .await;
+    let (_project, run_id) = fixture.run().await;
+    fixture.bind(run_id, "weather", Vec::new(), "read").await;
+    let (status, called) = fixture
+        .invoke(
+            "tools.call",
+            "dev:alice",
+            json!({
+                "run_id": run_id,
+                "tool": "weather.createwidget",
+                "input": {"name": "a widget"}
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "the bound call: {called}");
+    assert_eq!(stub.hits(), 1, "the route ran to its destination");
+    assert_eq!(
+        reached.load(Ordering::SeqCst),
+        0,
+        "the route opened a connection of its own"
+    );
+
+    // The decoy does count: one connection is seen.
+    let _probe = tokio::net::TcpStream::connect(decoy_addr)
+        .await
+        .expect("reach the decoy");
+    for _ in 0..100 {
+        if reached.load(Ordering::SeqCst) > 0 {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert_eq!(reached.load(Ordering::SeqCst), 1, "the decoy counts");
+}
+
 #[tokio::test]
 async fn a_scaffolded_service_registers_its_own_openapi() {
     let fixture = Fixture::new().await;

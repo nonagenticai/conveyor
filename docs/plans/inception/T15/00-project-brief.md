@@ -69,6 +69,37 @@ Verify: #86's scenarios (`crates/actions/tests/` targets, to create there); at i
 - Credential leakage into the ledger → check: the `tool_call` schema has no credential field (to create with T13).
 - Seed claims read as built → check: `git grep 'toolkit coding@4'` matches only `seed/organisation.json`.
 
+## Constraint CON-07 — one service, one database, one database user
+
+Added 2026-12-30, work package `88e3dd3b` (#4081). The constraint reads "no shared service
+credentials; no cross-service DB reuse". For tool authoring it means:
+
+- **One database.** `toolkit`, `tool`, `tool_binding`, `tool_call`, `tool_source` and
+  `tool_promotion` exist only in conveyor's database, and no other service in this repository
+  creates, reads or links them.
+- **One user.** The authoring route opens no connection; it runs in the transaction the service
+  hands it. Live catalog, read 2026-12-30 on the primary: only `conveyor_migrate` (schema owner)
+  and `conveyor_runtime` can connect to `conveyor`; neither is a superuser nor bypasses row
+  security, and besides `conveyor` they can connect only to the maintenance database
+  `postgres`.
+- **No shared credential.** A row holds a secret's name, never its value. A BYO destination receives
+  only the secret its own binding names.
+
+Checks, each a test that runs the behaviour in `crates/actions/tests/`:
+
+- `t15-wp1.1` `tool_one_database.rs::another_services_user_is_refused_on_every_tool_authoring_table`
+- `t15-wp1.2` `tool_authoring.rs::the_authoring_route_reaches_only_the_database_it_is_given`
+- `t15-wp1.3` `byo_tools.rs::a_sealed_credential_is_used_and_stored_in_no_table`
+- `t15-wp1.4` `tool_one_database.rs::only_conveyors_roles_hold_a_privilege_on_a_tool_authoring_table`
+- `t15-wp1.5` `byo_tools.rs::an_authored_destination_receives_only_its_own_bindings_secret`
+
+Supporting guard: `bash scripts/ci/tests/t15_one_database.sh` matches source text only and proves no
+scenario. It covers what no run can show: that no other service in this repository names these
+tables, and that no hard-coded connection sits in a path the tests do not take.
+
+Dependency: `REVOKE CONNECT ON DATABASE … FROM PUBLIC` for a new database is work package T7
+`87cca2a4`, in `scripts/db-roles.sql`.
+
 ## Links
 
 - Issue #86 (delivery; blocked).
