@@ -78,31 +78,30 @@ days, with a notice in conveyor from day 60. #4618 builds that.
 ## What the sender's website learns
 
 `lead.capture` answers `201` with one field, `capture_id`, for a new lead, a held enquiry and an
-identical resend alike. It does not name a card, a limit or an earlier enquiry. Two narrow signals
-remain:
+identical resend alike. It does not name a card, a limit or an earlier enquiry. The reference is a
+one-way hash that holds no time. Identical content within 24 hours gets the same reference back.
 
-- the same reference comes back to someone who sends exactly the same content again. It is a one-way
-  hash that holds no time, so it does not show whether an earlier enquiry exists;
-- while the review list is full, an address over its own daily limit is refused while a new address
-  may still be recorded.
+The rest of the response is for the connector, not for the visitor: pass on only
+`output.capture_id`.
 
 ## What a website connector must do
 
 - Set `source` itself; never take it from the visitor.
-- Show the sender "received" for any success, and the `enquiry_not_recorded` text as it is.
-- Keep only `capture_id` from the reply. It is not the id in the review list; for a lead, the
-  `card.created` event carries the same value. There is no card id to add notes, fields or links to: send
-  everything, such as the conversation id and company, in the one call (`message`, `meta`).
+- Show the sender "received" for a `201`, and the `enquiry_not_recorded` text as it is.
+- Call `lead.capture` synchronously. A `202` means the call was accepted for later, not that the
+  enquiry was received.
+- Pass on only `output.capture_id`, never the rest of the response. It is not the id in the review
+  list; for a lead, the `card.created` event carries the same value.
+- Send everything, such as the conversation id and company, in the one call (`message`, `meta`).
+  There is no card id to add notes, fields or links to.
 
 **#2125 depends on this.** The website capture connector must call `lead.capture`. Its code today
 creates cards with `cards.create`, so it passes none of these limits:
 `nonagenticai_mcp_server/src/builtin/carebus/capture.rs`, lines 469 (linked contact and company),
 525 (the lead) and 1193 (chat handover), read at `8b183ee322`.
 
-## Known limit and possible follow-up
+## Known limit
 
-The server sees no visitor identity. One hostile sender with many addresses can still fill the
-review list, after which every enquiry over a daily limit is refused until a person clears it. A
-per-visitor check in front of the form, for example a challenge page, would close that. It is not
-part of this change. The trigger to build it: the review list fills up, or repeatedly holds
-enquiries from many different addresses that people dismiss.
+The review list has a ceiling. When it is reached, staff clear the list on the Sales screen; until
+then an enquiry over a daily limit is refused and the sender is told. A per-visitor check in front of
+the form is a possible follow-up and not part of this change.
