@@ -8318,7 +8318,7 @@ fn run_diagnostic_accuracy(parameters: &Value) -> Result<Value, ActionError> {
         ));
     }
     let ratio = |numerator: f64, denominator: f64| -> Option<f64> {
-        (denominator > 0.0).then(|| numerator / denominator)
+        (denominator > 0.0).then_some(numerator / denominator)
     };
     let sensitivity = ratio(tp, tp + fn_count);
     let specificity = ratio(tn, tn + fp);
