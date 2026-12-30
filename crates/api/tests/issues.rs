@@ -226,8 +226,10 @@ async fn start_stub_with_queue(issues: Value, pulls: Value, queue: Value) -> Str
 
 #[derive(Clone)]
 struct PagedStub {
-    issue_pages: Vec<Value>,
-    pull_pages: Vec<Value>,
+    // Shared, not owned: axum clones the state for every request, so owned pages would be
+    // deep-copied in full on each one.
+    issue_pages: Arc<Vec<Value>>,
+    pull_pages: Arc<Vec<Value>>,
     queue: Value,
 }
 
@@ -269,8 +271,8 @@ async fn start_paged_stub(issue_pages: Vec<Value>, pull_pages: Vec<Value>) -> St
         .route("/repos/nonagenticai/conveyor/pulls", get(paged_pulls))
         .route("/graphql", post(paged_graphql))
         .with_state(PagedStub {
-            issue_pages,
-            pull_pages,
+            issue_pages: Arc::new(issue_pages),
+            pull_pages: Arc::new(pull_pages),
             queue: empty_queue(),
         });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
@@ -1480,24 +1482,41 @@ async fn the_measured_registry_page_counts_fit_the_budget() {
         pull_pages.push(json!(batch));
     }
     let base = start_paged_stub(issue_pages, pull_pages).await;
-    let running =
-        support::Running::start_with_config(config(&pg, Some("read-token"), Some(&base), None))
-            .await;
+    // The committed registry answers the cold read, as it does in production, so this test proves
+    // the page budget and not that the sweep beats `COLD_WAIT` on a loaded runner. The sweep runs
+    // in the background; a sweep that exhausts `MAX_CALLS` never becomes a `github` snapshot.
+    let web_root =
+        std::env::temp_dir().join(format!("conveyor-page-budget-{}", uuid::Uuid::new_v4()));
+    write_committed_registry(&web_root, 7, "from the committed file");
+    let running = support::Running::start_with_config(config(
+        &pg,
+        Some("read-token"),
+        Some(&base),
+        web_root.to_str(),
+    ))
+    .await;
 
-    let response = signed_in_get(&running, "/api/issues").await;
-    assert_eq!(
-        response.status(),
-        200,
-        "the measured 39 issue pages + 19 pull pages fit MAX_CALLS"
-    );
-    let body: Value = response.json().await.expect("json");
-    assert_eq!(body["source"], "github");
+    let body = tokio::time::timeout(conveyor_api::issues::REFRESH_TIMEOUT, async {
+        loop {
+            let response = signed_in_get(&running, "/api/issues").await;
+            assert_eq!(response.status(), 200, "the registry answers every read");
+            let body: Value = response.json().await.expect("json");
+            if body["source"] == "github" {
+                break body;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("the measured 39 issue pages + 19 pull pages fit MAX_CALLS");
     assert_eq!(body["stale"], false);
+    assert_eq!(body["partial"], false, "no page of either list is missing");
     assert_eq!(
         body["issues"].as_array().expect("rows").len(),
         3_841,
         "every row from all 39 issue pages is served"
     );
+    let _ = std::fs::remove_dir_all(&web_root);
 }
 
 /// GitHub's live `/issues` list names only `rel="next"` in its `Link` header (measured
