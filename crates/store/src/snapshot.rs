@@ -145,7 +145,7 @@ pub async fn snapshot_tx(
              SELECT c.id, c.board_id, c.list_id, c.card_type_id, c.feature_id, c.parent_card_id,
                     c.name,
                     c.position, c.due_at, c.archived_at, c.assignee_id,
-                    u.display_name AS assignee_name, c.list_changed_at, c.created_by,
+                    c.list_changed_at, c.created_by,
                     c.version, c.created_at, c.updated_at,
                     -- The plan seed's named keys only. `card.meta` is free-form JSONB and may
                     -- hold a person's text; the public payload never selects the whole object.
@@ -157,8 +157,10 @@ pub async fn snapshot_tx(
                     c.meta ->> 'severity' AS severity,
                     c.meta -> 'issue' AS issue,
                     c.meta ->> 'process_key' AS process_key,
-                    c.meta ->> 'plan' AS plan
-               FROM card c LEFT JOIN app_user u ON u.id = c.assignee_id
+                    c.meta ->> 'plan' AS plan,
+                    -- Read for the publication filter only; removed before the row is published.
+                    c.meta ->> 'interrupted_card_id' AS interrupted_card_id
+               FROM card c
               WHERE c.tenant_id = $1
          ) t",
         tenant_id,
@@ -275,8 +277,6 @@ pub async fn snapshot_tx(
                FROM app_user u
               WHERE EXISTS (SELECT 1 FROM membership m
                              WHERE m.user_id = u.id AND m.tenant_id = $1)
-                 OR EXISTS (SELECT 1 FROM card c
-                             WHERE c.assignee_id = u.id AND c.tenant_id = $1)
          ) t",
         tenant_id,
     )
@@ -371,7 +371,7 @@ pub async fn snapshot_tx(
     )
     .await?;
 
-    let assets = rows(
+    let mut assets = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.kind, t.key), '[]'::jsonb) FROM (
              SELECT id, kind, key, title, status, version, supersedes_id,
@@ -408,7 +408,8 @@ pub async fn snapshot_tx(
     // number in the snapshot (the per-project/per-card rows keep the report's decimal string).
     let inference_totals: Value = sqlx::query_scalar(
         "WITH priced AS (
-             SELECT ic.*,
+             SELECT ic.prompt_tokens, ic.completion_tokens, ic.total_tokens, ic.cache_status,
+                    ic.outcome,
                     CASE
                         WHEN p.model IS NULL THEN NULL
                         WHEN p.unit = 'token' THEN
@@ -580,7 +581,7 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
-    let stakeholder_profiles = rows(
+    let mut stakeholder_profiles = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.name, t.id), '[]'::jsonb) FROM (
              SELECT id, programme_id, project_id, name, concerns, sensitivities, importance,
@@ -800,7 +801,7 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
-    let lessons = rows(
+    let mut lessons = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.programme_id, t.cadence_id, t.finding_key, t.id), '[]'::jsonb) FROM (
              SELECT id, programme_id, cadence_id, finding_key, statement, evidence,
@@ -810,7 +811,7 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
-    let wbs_nodes = rows(
+    let mut wbs_nodes = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.project_id, t.parent_id, t.position, t.id), '[]'::jsonb) FROM (
              SELECT id, project_id, parent_id, position::float8 AS position, kind, title, body,
@@ -821,7 +822,7 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
-    let wbs_dependencies = rows(
+    let mut wbs_dependencies = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.\"from\", t.\"to\", t.kind, t.id), '[]'::jsonb) FROM (
              SELECT id, from_node AS \"from\", to_node AS \"to\", kind, meta, created_at
@@ -830,7 +831,7 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
-    let project_baselines = rows(
+    let mut project_baselines = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.project_id, t.taken_at, t.id), '[]'::jsonb) FROM (
              SELECT b.id, b.project_id, b.kind, b.snapshot, b.taken_at, b.taken_by,
@@ -844,7 +845,7 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
-    let register_items = rows(
+    let mut register_items = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.project_id, t.created_at, t.id), '[]'::jsonb) FROM (
              SELECT id, project_id, programme_id, kind, code, title, body, owner_job_id, status,
@@ -908,7 +909,13 @@ pub async fn snapshot_tx(
                     a.artifact_kind, a.title, a.status, a.artifact_version, a.change_initiative,
                     a.purpose, a.stakeholders, a.scope, a.document_id, a.contract_id, a.meta,
                     a.version, a.created_at, a.updated_at, a.supersedes_id, a.superseded_by_id,
-                    COALESCE((SELECT jsonb_agg(to_jsonb(e) ORDER BY e.position, e.axis_a, e.axis_b)
+                    COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                                         'id', e.id, 'tenant_id', e.tenant_id,
+                                         'artifact_id', e.artifact_id, 'axis_a', e.axis_a,
+                                         'axis_b', e.axis_b, 'value', e.value,
+                                         'position', e.position, 'version', e.version,
+                                         'created_at', e.created_at, 'updated_at', e.updated_at)
+                                         ORDER BY e.position, e.axis_a, e.axis_b)
                                 FROM architecture_artifact_entry e
                                WHERE e.tenant_id = a.tenant_id AND e.artifact_id = a.id),
                              '[]'::jsonb) AS entries
@@ -1251,10 +1258,58 @@ pub async fn snapshot_tx(
     // never enter the public pack. A card with no checklist carries an empty list, never an
     // invented task.
     attach_card_tasks(&mut *conn, tenant, &mut cards).await?;
+    // Card text is published by allow-list (#4599): see [`withhold_cards`].
+    let programme_projects = ids_where(&projects, "programme_id", |id| !id.is_null());
+    let programme_boards = ids_where(&boards, "project_id", |id| {
+        id.as_str()
+            .is_some_and(|id| programme_projects.contains(id))
+    });
+    let withheld_cards = withhold_cards(&mut cards, &card_types, &programme_boards);
+    // An incident row repeats its card's title, so it is public only with the card.
+    drop_ids(&mut incidents, "id", &withheld_cards);
     retain_ids(&mut runs, "project_id", &bound_projects);
     let bound_runs = ids_where(&runs, "id", |_| true);
     retain_ids(&mut run_steps, "run_id", &bound_runs);
     retain_ids(&mut comments, "card_id", &bound_cards);
+    // The rows hanging from a withheld card keep their ids and states, so the counts hold; the
+    // text they carry follows the card.
+    let withheld_runs = ids_where(&runs, "card_id", |id| {
+        id.as_str().is_some_and(|id| withheld_cards.contains(id))
+    });
+    blank_where(&mut runs, "id", &withheld_runs, "scenario_keys", || {
+        json!([])
+    });
+    blank_where(
+        &mut run_steps,
+        "run_id",
+        &withheld_runs,
+        "scenario_keys",
+        || json!([]),
+    );
+    // A run or step names its process, and a process names the card type it serves.
+    for field in [
+        "process_id",
+        "workflow_id",
+        "workflow_step_id",
+        "capability_id",
+        "capability_agent_id",
+    ] {
+        blank_where(&mut runs, "id", &withheld_runs, field, || Value::Null);
+    }
+    blank_where(
+        &mut run_steps,
+        "run_id",
+        &withheld_runs,
+        "process_step_id",
+        || Value::Null,
+    );
+    blank_where(
+        &mut comments,
+        "card_id",
+        &withheld_cards,
+        "author_name",
+        || Value::Null,
+    );
     // An approval belongs to the programme when it names a bound project or hangs from a card
     // of one; a gate with neither parent is an orphan and is not public. The one exception is a
     // gate a public record CITES: a contract's approval is an `architecture_board` decision with
@@ -1285,6 +1340,16 @@ pub async fn snapshot_tx(
                     .is_some_and(|id| cited_approvals.contains(id))
         });
     }
+    let public_cards = ids_where(&cards, "id", |id| {
+        id.as_str().is_some_and(|id| !withheld_cards.contains(id))
+    });
+    withhold_approval_meta(
+        &mut approvals,
+        &withheld_cards,
+        &withheld_runs,
+        &public_cards,
+    );
+    withhold_lesson_text(&mut lessons, &withheld_cards, &withheld_runs);
     let bound_approvals = ids_where(&approvals, "id", |_| true);
     retain_ids(&mut approval_decisions, "approval_id", &bound_approvals);
     // A published output is public because it belongs to the programme. A document with no
@@ -1296,6 +1361,37 @@ pub async fn snapshot_tx(
                 .is_none_or(|id| bound_projects.contains(id))
         });
     }
+    // A published output keeps its own publication decision, but it does not point at a card the
+    // pack withholds.
+    blank_where(
+        &mut documents,
+        "card_id",
+        &withheld_cards,
+        "card_id",
+        || Value::Null,
+    );
+    // The registers, stakeholder profiles, baselines and governed assets carry authored text. A
+    // row with no project is programme-level and stays; a row of a project outside the programme
+    // is not the programme's record.
+    for row_set in [
+        &mut stakeholder_profiles,
+        &mut register_items,
+        &mut project_baselines,
+        &mut assets,
+    ] {
+        if let Some(rows) = row_set.as_array_mut() {
+            rows.retain(|row| {
+                row.get("project_id")
+                    .and_then(Value::as_str)
+                    .is_none_or(|id| programme_projects.contains(id))
+            });
+        }
+    }
+    // A plan node belongs to a published project; an edge needs both of its nodes.
+    retain_ids(&mut wbs_nodes, "project_id", &bound_projects);
+    let bound_nodes = ids_where(&wbs_nodes, "id", |_| true);
+    retain_ids(&mut wbs_dependencies, "from", &bound_nodes);
+    retain_ids(&mut wbs_dependencies, "to", &bound_nodes);
     // The architecture rows follow the same programme boundary: an artefact, contract or
     // compliance review tied to a project outside the programme is not the public capability's
     // story; a row with no project is programme-level and stays (as documents do). A waiver hangs
@@ -3224,6 +3320,292 @@ fn retain_ids(value: &mut Value, key: &str, ids: &HashSet<String>) {
             row.get(key)
                 .and_then(Value::as_str)
                 .is_some_and(|id| ids.contains(id))
+        });
+    }
+}
+
+/// The card types whose text the public pack may carry (#4599).
+///
+/// This is an allow-list: a type that is not named here is private, including one a tenant or a
+/// later seed adds. Add a type only after reviewing what people write in its title. Types whose
+/// title names a person, a customer or a conversation do not belong here.
+const PUBLIC_CARD_TYPES: &[&str] = &[
+    "architecture_baseline_harvest",
+    "architecture_epic",
+    "architecture_refactoring",
+    "architecture_spike",
+    "architecture_subtask",
+    "architecture_task",
+    "bdd_test_development",
+    "bdd_test_evaluation",
+    "bdd_test_improvement",
+    "benchmark",
+    "blog_article",
+    "bug_analysis",
+    "change_decision_development",
+    "change_impact_analysis",
+    "change_principle_development",
+    "change_requirement_development",
+    "change_risk_analysis",
+    "choice_option_development",
+    "coach",
+    "code_duplication_analysis",
+    "code_quality_analysis",
+    "code_smell_refactoring",
+    "consistency_analysis",
+    "decision_development",
+    "decoupling_refactoring",
+    "delivery",
+    "dependency_refactoring",
+    "design_packaging",
+    "development_bug_fix",
+    "development_chore",
+    "development_feature_new",
+    "development_feature_update",
+    "development_iac_security_patch",
+    "development_poc",
+    "development_security_patch",
+    "development_source_security_patch",
+    "diagram_design",
+    "domain_analysis",
+    "feasibility_study",
+    "function_class_reallocation",
+    "future_state_analysis",
+    "gap_analysis",
+    "incident",
+    "library_refactoring",
+    "narrative_design",
+    "optimization_refactoring",
+    "phase_coverage_check",
+    "plateau_planning_analysis",
+    "principle_development",
+    "project_closure",
+    "project_phase_closure",
+    "project_phase_start",
+    "project_setup",
+    "project_start_request_analysis",
+    "prototype_experiment",
+    "re_engineering",
+    "release_planning",
+    "requirement_development",
+    "research_spike",
+    "rewrite_cutover_readiness",
+    "rewrite_parity_qa",
+    "rewrite_plan",
+    "rewrite_slice",
+    "security_analysis",
+    "structure_analysis",
+    "tdd_test_development",
+    "tdd_test_evaluation",
+    "tdd_test_improvement",
+    "technology_landscape_survey",
+    "test_development",
+    "test_process_evaluation",
+    "testing_evaluation",
+    "testing_execution",
+    "testing_plan",
+    "testing_strategy",
+    "video_project",
+];
+
+/// The approval gates whose `meta` the public pack may carry (#4599). `meta` is free-form: it can
+/// hold a requester's description and an action's whole input. A gate not named here publishes
+/// its state and decisions, never its metadata.
+const PUBLIC_APPROVAL_GATES: &[&str] = &[
+    "architecture.phases_advance",
+    "architecture_board",
+    "authoring.review",
+    "baseline",
+    "benefits.realise",
+    "board",
+    "cadences.demo",
+    "card_done",
+    "cards.archive",
+    "change",
+    "charter",
+    "closure",
+    "coach.ask",
+    "coach.escalation",
+    "coach.kata",
+    "deploy",
+    "design_board",
+    "documents.publish",
+    "human_approval",
+    "meeting_minutes",
+    "meetings.minutes_publish",
+    "merge",
+    "ops.k8s_restart",
+    "ops.mitigate",
+    "ops.restart",
+    "procedures.publish",
+    "programme.release",
+    "projects.close",
+    "review",
+    "t19_live_gate_mcp",
+    "t19_live_gate_web",
+    "t19_live_gate_web_v2",
+    "tranche.reopen",
+    "tranche.resume",
+    "tranches.review",
+];
+
+/// Replace every card the pack may not describe with a structural row, and return their ids.
+///
+/// A card keeps its text only when its type is in [`PUBLIC_CARD_TYPES`] AND its board belongs to
+/// a programme project. Two references carry a title across cards, so they are followed too: a
+/// coach card is named after the card it interrupted, and a child card is authored under its
+/// parent. A coach card whose interrupted card is not in the public set at all is withheld —
+/// nothing here can tell what its title repeats.
+///
+/// A withheld row carries ids and `archived_at` only. It stays in the section because the card
+/// counts, the derived progress and the open-card close check read the rows, not the names. Its
+/// `card_type_id` stays only when the type is reviewed: the close check excludes start cards and
+/// the progress reads delivery cards by it. A type nobody reviewed is not named.
+fn withhold_cards(
+    cards: &mut Value,
+    card_types: &Value,
+    programme_boards: &HashSet<String>,
+) -> HashSet<String> {
+    let public_types: HashSet<String> = ids_where(card_types, "code", |code| {
+        code.as_str()
+            .is_some_and(|code| PUBLIC_CARD_TYPES.contains(&code))
+    });
+    let coach_types: HashSet<String> =
+        ids_where(card_types, "code", |code| code.as_str() == Some("coach"));
+    let Some(rows) = cards.as_array_mut() else {
+        return HashSet::new();
+    };
+    let field = |row: &Value, key: &str| row.get(key).and_then(Value::as_str).map(str::to_owned);
+    let known: HashSet<String> = rows.iter().filter_map(|row| field(row, "id")).collect();
+    let mut withheld: HashSet<String> = HashSet::new();
+    // Each pass can only add ids, so the loop ends after at most one pass per card.
+    loop {
+        let before = withheld.len();
+        for row in rows.iter() {
+            let Some(id) = field(row, "id") else {
+                continue;
+            };
+            let card_type = field(row, "card_type_id");
+            let allowed_type = card_type
+                .as_ref()
+                .is_some_and(|code| public_types.contains(code));
+            let allowed_board =
+                field(row, "board_id").is_some_and(|board| programme_boards.contains(&board));
+            let interrupted = field(row, "interrupted_card_id");
+            let is_coach = card_type
+                .as_ref()
+                .is_some_and(|code| coach_types.contains(code));
+            let repeats_private = match interrupted {
+                Some(source) => withheld.contains(&source) || !known.contains(&source),
+                None => is_coach,
+            };
+            let private_parent =
+                field(row, "parent_card_id").is_some_and(|parent| withheld.contains(&parent));
+            if !allowed_type || !allowed_board || repeats_private || private_parent {
+                withheld.insert(id);
+            }
+        }
+        if withheld.len() == before {
+            break;
+        }
+    }
+    for row in rows.iter_mut() {
+        if field(row, "id").is_some_and(|id| withheld.contains(&id)) {
+            let kept = |key: &str| row.get(key).cloned().unwrap_or(Value::Null);
+            let card_type = field(row, "card_type_id").filter(|id| public_types.contains(id));
+            let structural = json!({
+                "id": kept("id"),
+                "board_id": kept("board_id"),
+                "list_id": kept("list_id"),
+                "card_type_id": card_type,
+                "parent_card_id": kept("parent_card_id"),
+                "archived_at": kept("archived_at"),
+                "name": Value::Null,
+                "task_lists": Vec::<Value>::new(),
+                "withheld": true,
+            });
+            *row = structural;
+        } else if let Some(object) = row.as_object_mut() {
+            object.remove("interrupted_card_id");
+        }
+    }
+    withheld
+}
+
+/// Empty the free-form `meta` of every approval the pack may not describe: one at a gate outside
+/// [`PUBLIC_APPROVAL_GATES`], one on a withheld card or run, and one whose `meta` names a withheld
+/// card. A `cards.*` gate describes its target by title and often names the card in `meta` only,
+/// so it is published only when `meta` or `card_id` names a card the pack does describe.
+fn withhold_approval_meta(
+    approvals: &mut Value,
+    withheld_cards: &HashSet<String>,
+    withheld_runs: &HashSet<String>,
+    public_cards: &HashSet<String>,
+) {
+    for row in approvals.as_array_mut().into_iter().flatten() {
+        let gate = row.get("gate").and_then(Value::as_str).unwrap_or_default();
+        let public = PUBLIC_APPROVAL_GATES.contains(&gate)
+            && !names_any(row, withheld_cards)
+            && !names_any(row, withheld_runs)
+            && (!gate.starts_with("cards.") || names_any(row, public_cards));
+        if !public {
+            row["meta"] = json!({});
+        }
+    }
+}
+
+/// Empty the text of every lesson learned on a withheld card or run. The row stays, so the lesson
+/// count holds.
+fn withhold_lesson_text(
+    lessons: &mut Value,
+    withheld_cards: &HashSet<String>,
+    withheld_runs: &HashSet<String>,
+) {
+    for row in lessons.as_array_mut().into_iter().flatten() {
+        if names_any(row, withheld_cards) || names_any(row, withheld_runs) {
+            row["statement"] = Value::Null;
+            row["evidence"] = json!([]);
+            row["meta"] = json!({});
+        }
+    }
+}
+
+/// Whether any string inside `value`, at any depth, contains one of `ids`.
+fn names_any(value: &Value, ids: &HashSet<String>) -> bool {
+    match value {
+        Value::String(text) => ids.iter().any(|id| text.contains(id.as_str())),
+        Value::Array(items) => items.iter().any(|item| names_any(item, ids)),
+        Value::Object(fields) => fields.values().any(|item| names_any(item, ids)),
+        _ => false,
+    }
+}
+
+/// Set `field` to a neutral value on the rows whose `key` names one of `ids`.
+fn blank_where(
+    value: &mut Value,
+    key: &str,
+    ids: &HashSet<String>,
+    field: &str,
+    neutral: impl Fn() -> Value,
+) {
+    for row in value.as_array_mut().into_iter().flatten() {
+        if row
+            .get(key)
+            .and_then(Value::as_str)
+            .is_some_and(|id| ids.contains(id))
+        {
+            row[field] = neutral();
+        }
+    }
+}
+
+/// Drop the rows whose `key` field names one of `ids`.
+fn drop_ids(value: &mut Value, key: &str, ids: &HashSet<String>) {
+    if let Some(rows) = value.as_array_mut() {
+        rows.retain(|row| {
+            row.get(key)
+                .and_then(Value::as_str)
+                .is_none_or(|id| !ids.contains(id))
         });
     }
 }

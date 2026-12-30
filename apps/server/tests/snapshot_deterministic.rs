@@ -75,7 +75,7 @@ async fn snapshot_is_byte_identical_and_redacts_secrets_and_pii() {
     .await
     .expect("project");
     let card_type: Uuid = sqlx::query_scalar(
-        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'task', 'Task') RETURNING id",
+        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'development_chore', 'Chore') RETURNING id",
     )
     .bind(tenant)
     .fetch_one(&db.super_pool)
@@ -931,4 +931,203 @@ async fn the_live_view_and_the_cli_write_the_same_bytes() {
     );
 
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// @verify=PUBPROJ.4 — the rendered bundle, not only the query: no file the producer writes
+/// carries the text of a withheld card, of an approval or lesson about it, or the name of an
+/// assignee who is not a member. A programme card's title is still there. Names are invented.
+#[tokio::test]
+async fn the_rendered_bundle_carries_no_withheld_text() {
+    let db = common::TestDb::fresh().await;
+    let tenant: Uuid = sqlx::query_scalar(
+        "INSERT INTO tenant (slug, name) VALUES ('pubproj', 'Public projection') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("tenant");
+    let outsider: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (email, display_name)
+         VALUES ('perrin@example.com', 'Perrin Oakhollow') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("the assignee, who has no membership");
+    let programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'Pubproj programme') RETURNING id",
+    )
+    .bind(tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("programme");
+    let mut lanes = Vec::new();
+    for (key, parent) in [("BOUND", Some(programme)), ("SOLO", None)] {
+        let project: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name, programme_id, status)
+             VALUES ($1, $2, $2, $3, 'active') RETURNING id",
+        )
+        .bind(tenant)
+        .bind(key)
+        .bind(parent)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("project");
+        let board: Uuid = sqlx::query_scalar(
+            "INSERT INTO board (tenant_id, project_id, name, position)
+             VALUES ($1, $2, 'Board', 0) RETURNING id",
+        )
+        .bind(tenant)
+        .bind(project)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("board");
+        let list: Uuid = sqlx::query_scalar(
+            "INSERT INTO list (tenant_id, board_id, name, position, kind)
+             VALUES ($1, $2, 'Ready', 0, 'active') RETURNING id",
+        )
+        .bind(tenant)
+        .bind(board)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("list");
+        lanes.push((project, board, list));
+    }
+    let (bound, solo) = (lanes[0], lanes[1]);
+    // The lead is second, so the coach card that names it can be inserted from the same table.
+    let mut inserted: Vec<Uuid> = Vec::new();
+    for ((_, board, list), code, name) in [
+        (bound, "development_chore", "Programme chore title"),
+        (bound, "crm_lead", "Quillon Vastergard"),
+        (bound, "coach", "Coach: Quillon Vastergard"),
+        (bound, "crm_contact", "Quillon Vastergard"),
+        (bound, "crm_company", "Vastergard Holdings"),
+        (bound, "a_type_added_next_year", "Quillon Vastergard"),
+        (solo, "development_chore", "Visit Quillon Vastergard"),
+        (solo, "incident", "Outage at Vastergard Holdings"),
+    ] {
+        let card_type: Uuid = sqlx::query_scalar(
+            "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, $2, $2)
+             ON CONFLICT (tenant_id, code) DO UPDATE SET label = EXCLUDED.label RETURNING id",
+        )
+        .bind(tenant)
+        .bind(code)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("card type");
+        let meta = match inserted.get(1) {
+            Some(lead) if code == "coach" => json!({ "interrupted_card_id": lead }),
+            _ => json!({}),
+        };
+        let card: Uuid = sqlx::query_scalar(
+            "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, description,
+                               position, assignee_id, meta)
+             VALUES ($1, $2, $3, $4, $5, 'Quillon Vastergard wrote this', 0, $6, $7)
+             RETURNING id",
+        )
+        .bind(tenant)
+        .bind(board)
+        .bind(list)
+        .bind(card_type)
+        .bind(name)
+        .bind(outsider)
+        .bind(meta)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("card");
+        inserted.push(card);
+    }
+    let lead = inserted[1];
+    // One approval hangs from the card; the other names it in `meta` only, as an archive does.
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, card_id, gate, kind, meta)
+         VALUES ($1, $2, 'human_approval', 'gate', $3)",
+    )
+    .bind(tenant)
+    .bind(lead)
+    .bind(json!({ "reason": "reply to Quillon Vastergard" }))
+    .execute(&db.super_pool)
+    .await
+    .expect("approval on the lead");
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, project_id, gate, kind, meta)
+         VALUES ($1, $2, 'cards.archive', 'gate', $3)",
+    )
+    .bind(tenant)
+    .bind(bound.0)
+    .bind(json!({
+        "description": "Archive Quillon Vastergard",
+        "proposed_input": { "id": lead },
+    }))
+    .execute(&db.super_pool)
+    .await
+    .expect("archive approval");
+    sqlx::query(
+        "INSERT INTO lesson (tenant_id, programme_id, statement, meta)
+         VALUES ($1, $2, 'The run for Quillon Vastergard failed', $3)",
+    )
+    .bind(tenant)
+    .bind(programme)
+    .bind(json!({ "card_id": lead, "error_message": "no reply from Quillon Vastergard" }))
+    .execute(&db.super_pool)
+    .await
+    .expect("lesson about the lead");
+    sqlx::query(
+        "INSERT INTO comment (tenant_id, card_id, author_id, body)
+         VALUES ($1, $2, $3, 'Quillon Vastergard called')",
+    )
+    .bind(tenant)
+    .bind(lead)
+    .bind(outsider)
+    .execute(&db.super_pool)
+    .await
+    .expect("comment on the lead");
+
+    let dir = std::env::temp_dir().join(format!("conveyor-pubproj-{}", Uuid::now_v7()));
+    std::fs::create_dir_all(&dir).expect("snapshot dir");
+    let issues_path = dir.join("issues.json");
+    std::fs::write(
+        &issues_path,
+        serde_json::to_string(&json!({
+            "schema": "issue-registry/v1",
+            "provenance": {"tenant": "pubproj", "source": "github:nonagenticai/conveyor"},
+            "issues": []
+        }))
+        .expect("issues json"),
+    )
+    .expect("write issues");
+    run_with_pool(
+        &db.runtime,
+        SnapshotArgs {
+            tenant: "pubproj".to_owned(),
+            out: dir.clone(),
+            outputs_dir: None,
+            generated_at: Some("2026-11-12T00:00:00Z".to_owned()),
+            issues: issues_path,
+            conformance: None,
+            feedback_url: "https://example.test/feedback".to_owned(),
+            database_url: None,
+            git_sha: Some("0123456789abcdef0123456789abcdef01234567".to_owned()),
+            manifest_only: false,
+            build_time: None,
+        },
+    )
+    .await
+    .expect("snapshot");
+
+    let files = files_in(&dir);
+    assert!(
+        files.iter().any(|(name, _)| name == "work.json"),
+        "the bundle was written"
+    );
+    for (name, bytes) in &files {
+        let text = String::from_utf8_lossy(bytes);
+        for private in ["Vastergard", "Oakhollow", "perrin@example.com"] {
+            assert!(!text.contains(private), "{name} carries withheld text");
+        }
+    }
+    let work = std::fs::read_to_string(dir.join("work.json")).expect("work.json");
+    assert!(
+        work.contains("Programme chore title"),
+        "a programme card keeps its title"
+    );
+    std::fs::remove_dir_all(&dir).expect("remove the snapshot dir");
 }
