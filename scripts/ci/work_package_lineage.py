@@ -1220,6 +1220,22 @@ def is_transitional_anchor_lane(pr: Any, issues: Any = ()) -> bool:
     return bool(_wp_ids_of_pr(pr))
 
 
+def _is_merged(pr: dict[str, Any]) -> bool:
+    return bool(pr.get("merged_at")) or pr.get("merged") is True
+
+
+def brings_new_work(pr: dict[str, Any], merged: dict[str, Any]) -> bool:
+    """Whether a PR closes only open issues that the merged PR of its work package did not close.
+
+    `closes` and `closes_open` come from the live facts (`pr_contract._pr_row`). Without them, or
+    without an issue, nothing shows that the work is new.
+    """
+    closes = {int(number) for number in pr.get("closes") or ()}
+    still_open = {int(number) for number in pr.get("closes_open") or ()}
+    delivered = {int(number) for number in CLOSES_RE.findall(_string(merged.get("body")))}
+    return bool(closes) and closes <= still_open and not closes & delivered
+
+
 def multiplicity_gaps(
     resolved: dict[str, Any],
     pr: dict[str, Any],
@@ -1241,12 +1257,24 @@ def multiplicity_gaps(
             if current is not None and number == current:
                 continue
             state = _string(other.get("state")).upper()
-            merged = bool(other.get("merged_at")) or other.get("merged") is True
+            merged = _is_merged(other)
             if state == "CLOSED" and not merged:
                 continue
             if _pr_matches_wp(other, wp_id):
                 if number is not None:
                     reported.add(number)
+                if merged and brings_new_work(pr, other):
+                    continue
+                if merged:
+                    gaps.append(
+                        Gap(
+                            "duplicate_work_package_pr",
+                            f"PR #{other.get('number')} ({other.get('head_ref')}) was merged for "
+                            f"work package {wp_id}; more work on it needs an open issue that PR "
+                            "did not close",
+                        )
+                    )
+                    continue
                 gaps.append(
                     Gap(
                         "duplicate_work_package_pr",
@@ -1254,10 +1282,11 @@ def multiplicity_gaps(
                         f"work package {wp_id}; combine the two: put this work on that PR's branch",
                     )
                 )
-    # Owner direction 2026-12-28: one project = one PR. The delivery unit is the project; its
-    # work packages are commits (or nested issues) inside that one PR, so a second PR naming the
-    # same project — another project/<KEY> head, a wp/<KEY>-… head, or any PR carrying a wp of
-    # the project — is refused duplicate_work_package_pr. The transitional anchor lanes
+    # One open PR per project at a time (ADR 0044, amended 2026-12-30): each work package has its
+    # own PR into project/<KEY>, one after the other, and the roll-up follows. A second OPEN PR
+    # naming the same project — another project/<KEY> head, a wp/<KEY>-… head, or any PR carrying
+    # a wp of the project — is refused duplicate_work_package_pr; a merged one is not in the way of
+    # the next package. The transitional anchor lanes
     # (`issue/<anchor>-<slug>`) are accepted side by side until the project PR path is wired.
     keys: list[str] = []
     raw_keys = list(project_keys or [])
@@ -1280,8 +1309,8 @@ def multiplicity_gaps(
             if number is not None and number in reported:
                 continue
             state = _string(other.get("state")).upper()
-            merged = bool(other.get("merged_at")) or other.get("merged") is True
-            if state == "CLOSED" and not merged:
+            merged = _is_merged(other)
+            if merged or state == "CLOSED":
                 continue
             if current_anchor_lane and is_transitional_anchor_lane(other, issues):
                 continue
@@ -1296,7 +1325,7 @@ def multiplicity_gaps(
                     "duplicate_work_package_pr",
                     f"PR #{other.get('number')} "
                     f"({other.get('head_ref') or other.get('head')}) already delivers project "
-                    f"{shared[0]} — one project = one PR (owner direction 2026-12-28)",
+                    f"{shared[0]}; a project has one open PR at a time, so merge or close that one first",
                 )
             )
     branch = parse_branch(_string(pr.get("head_ref")))

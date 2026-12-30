@@ -404,6 +404,21 @@ def project_rollup_gaps(record: Any, project_key: str, accepted: Any = None) -> 
         return [Gap("unknown_project", f"project {project_key} is not in the programme record")]
     nodes = project_work_packages(norm, project_key)
     if not nodes:
+        outside = [
+            node
+            for node in norm["wbs_nodes"]
+            if isinstance(node, dict)
+            and node.get("kind") == "work_package"
+            and str(node.get("project_id")) == str(project.get("id"))
+        ]
+        if outside:
+            return [
+                Gap(
+                    "project_no_work_packages",
+                    f"project {project_key} has {len(outside)} work package(s) and none is in its "
+                    "approved scope baseline; completeness cannot be proven",
+                )
+            ]
         return [
             Gap(
                 "project_no_work_packages",

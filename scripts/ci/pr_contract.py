@@ -1059,13 +1059,14 @@ def _resolve_pr(args: argparse.Namespace, pr_body: str) -> tuple[dict, bool]:
     return row, from_event
 
 
-def _fetch_open_prs(repo: str) -> list[dict] | None:
-    """The repository's open PRs (number, head_ref, body, labels, state) via gh, or None."""
+def _fetch_open_prs(repo: str, query: str = "state=open") -> list[dict] | None:
+    """The repository's PRs for a query, the open ones by default (number, head_ref, body, labels,
+    state) via gh, or None."""
     command = [
         "gh",
         "api",
         "--paginate",
-        f"repos/{repo}/pulls?state=open&per_page=100",
+        f"repos/{repo}/pulls?{query}&per_page=100",
         "--jq",
         ".[] | {number, head_ref: .head.ref, body, labels: [.labels[].name], "
         "state: .state, created_at: .created_at, merged_at: .merged_at}",
@@ -1234,10 +1235,18 @@ def _judge(args: argparse.Namespace, work: Path) -> int:
     args.changed_files = write("changed.txt", "\n".join(sorted(changed)))
     args.commit_shas = write("commits.txt", "\n".join(row["sha"] for row in facts["commits"]))
     args.head_sha = pull["head"]["sha"]
-    args.pr_file = write("pr.json", json.dumps(_pr_row(pull)))
+    args.pr_file = write("pr.json", json.dumps({
+        **_pr_row(pull),
+        "closes": [row["number"] for row in issues],
+        "closes_open": [row["number"] for row in issues if row.get("state") == "open"],
+    }))
     others = _fetch_open_prs(args.repo)
+    if others is not None and base_ref.startswith("project/"):
+        # A package that already reached the project branch is not delivered twice (#4626).
+        landed = _fetch_open_prs(args.repo, f"state=closed&base={base_ref}")
+        others = None if landed is None else others + [row for row in landed if row.get("merged_at")]
     if others is None:
-        pr_gaps.append("`work_package_pr_list_unreadable`: the open PR list is unreadable")
+        pr_gaps.append("`work_package_pr_list_unreadable`: the PR list is unreadable")
     else:
         args.prs = write("prs.json", json.dumps(_enrich_pr_wp_labels(args.repo, others, every_issue)))
 

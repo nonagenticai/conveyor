@@ -122,6 +122,8 @@ jobs:
           EVENT_ACTION: ${{ github.event.action }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
           PUSH_BEFORE: ${{ github.event.before }}
           PUSH_HEAD: ${{ github.sha }}
           MQ_BASE: ${{ github.event.merge_group.base_sha }}
@@ -219,7 +221,13 @@ jobs:
             echo "lean_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py lean)"
             echo "service_image_needed=$(printf '%s\n' "$changed" | python3 scripts/ci/classify_paths.py service-image)"
           } >> "$GITHUB_OUTPUT"
+          # #4626: a PR to or from a project or tranche branch proves scenarios against the test
+          # results of the shards, so neither shortcut below may skip them.
+          hierarchy=false
+          case "${PR_HEAD_REF:-}" in project/*|tranche/*) hierarchy=true ;; esac
+          case "${PR_BASE_REF:-}" in project/*|tranche/*) hierarchy=true ;; esac
           generated_only=true
+          if [ "$hierarchy" = "true" ]; then generated_only=false; fi
           while IFS= read -r path; do
             if [ -z "$path" ]; then
               continue
@@ -263,7 +271,7 @@ jobs:
                 *) non_docs=1 ;;
               esac
             done <<< "$changed"
-            if [ "$non_docs" -eq 0 ]; then
+            if [ "$non_docs" -eq 0 ] && [ "$hierarchy" = "false" ]; then
               docs_only=true
             fi
           fi
@@ -564,6 +572,7 @@ jobs:
         run: |
           python3 -I scripts/ci/tests/test_pr_every_issue.py
           python3 -I scripts/ci/tests/test_pr_route.py
+          bash scripts/ci/tests/rollup_scenarios.sh
 
       - name: programme structure rules
         run: bash scripts/ci/tests/programme_structure_rules.sh
@@ -2753,8 +2762,19 @@ jobs:
           fi
           python3 "$script" --check-review "origin/$BASE_REF"
           bash scripts/ci/tests/scenario_attest_main.sh
+      - name: Materialise the programme snapshot (project and tranche PRs)
+        # A roll-up's packages and their scenarios come from the record, at the same pin as branch-model.
+        if: ${{ startsWith(github.event.pull_request.base.ref, 'project/') || startsWith(github.event.pull_request.base.ref, 'tranche/') || startsWith(github.event.pull_request.head.ref, 'project/') || startsWith(github.event.pull_request.head.ref, 'tranche/') }}
+        env:
+          PACK_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          bash scripts/ci/fetch-design-pack.sh
+          bash scripts/ci/install-design-pack-pin.sh
       - name: prove every DoD row against the executed tests
         env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
           PR: ${{ github.event.pull_request.number }}
@@ -2763,26 +2783,38 @@ jobs:
           WORK: ${{ runner.temp }}
         run: |
           set -euo pipefail
-          gh pr view "$PR" --repo "$REPO" --json body --jq .body > "$WORK/pr.md"
-          # Every issue the PR closes is proven, not only the first (#4598).
-          gh pr view "$PR" --repo "$REPO" --json closingIssuesReferences \
-            --jq '.closingIssuesReferences[].url' > "$WORK/closes.txt"
-          if [ ! -s "$WORK/closes.txt" ]; then
-            echo "the PR closes no issue: the scenario attestation is not applicable"
-            exit 0
+          # #4626: GitHub lists no closed issue for a PR below main, and a roll-up closes none. For
+          # both, `plan` finds the scenarios to prove or refuses; "not applicable" is no answer there.
+          hierarchy=false
+          case "$HEAD_REF" in project/*|tranche/*) hierarchy=true ;; esac
+          case "$BASE_REF" in project/*|tranche/*) hierarchy=true ;; esac
+          args=(--head-sha "$HEAD_SHA")
+          if [ "$hierarchy" = "true" ]; then
+            python3 scripts/ci/rollup_scenarios.py plan --repo "$REPO" --pr "$PR" \
+              --record docs/design/data --out "$WORK/plan"
+            while IFS= read -r arg; do args+=("$arg"); done < "$WORK/plan/attest-args.txt"
+          else
+            gh pr view "$PR" --repo "$REPO" --json body --jq .body > "$WORK/pr.md"
+            # Every issue the PR closes is proven, not only the first (#4598).
+            gh pr view "$PR" --repo "$REPO" --json closingIssuesReferences \
+              --jq '.closingIssuesReferences[].url' > "$WORK/closes.txt"
+            if [ ! -s "$WORK/closes.txt" ]; then
+              echo "the PR closes no issue: the scenario attestation is not applicable"
+              exit 0
+            fi
+            args+=(--pr-body "$WORK/pr.md")
+            count=0
+            while IFS= read -r url; do
+              count=$((count + 1))
+              gh issue view "$url" --json body --jq .body < /dev/null > "$WORK/issue-$count.md"
+              args+=(--issue-body "$WORK/issue-$count.md")
+              echo "closed issue $count: $url"
+              # An anchor may declare no scenario itself; any other issue beside it must (#4598).
+              labels=$(gh issue view "$url" --json labels --jq '.labels[].name' < /dev/null)
+              if grep -qx work-package <<< "$labels"; then args+=(--anchor "$count"); fi
+            done < "$WORK/closes.txt"
+            echo "proving the scenarios of $count closed issue(s)"
           fi
-          args=(--pr-body "$WORK/pr.md" --head-sha "$HEAD_SHA")
-          count=0
-          while IFS= read -r url; do
-            count=$((count + 1))
-            gh issue view "$url" --json body --jq .body < /dev/null > "$WORK/issue-$count.md"
-            args+=(--issue-body "$WORK/issue-$count.md")
-            echo "closed issue $count: $url"
-            # An anchor may declare no scenario itself; any other issue beside it must (#4598).
-            labels=$(gh issue view "$url" --json labels --jq '.labels[].name' < /dev/null)
-            if grep -qx work-package <<< "$labels"; then args+=(--anchor "$count"); fi
-          done < "$WORK/closes.txt"
-          echo "proving the scenarios of $count closed issue(s)"
           # The proof routes (#2512): `--run-exec` executes the declared harness and repository
           # script routes bounded from the checkout; the JUnit files below prove `test:rust` and
           # `test:web` rows. A `produced` row needs a record at this head from an allow-listed
@@ -2807,6 +2839,10 @@ jobs:
           # named with the head sha (producer: scenario-attest).
           args+=(--out "$WORK/unit-verification.json")
           python3 scripts/ci/scenario_attest.py "${args[@]}"
+          if [ "$hierarchy" = "true" ]; then
+            python3 scripts/ci/rollup_scenarios.py prove --plan "$WORK/plan/plan.json" \
+              --attested "$WORK/unit-verification.json"
+          fi
       - name: upload the unit-verification record for this head
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
