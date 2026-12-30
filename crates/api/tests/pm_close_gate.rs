@@ -701,3 +701,79 @@ async fn pm_close_refuses_approvals_older_than_the_scope_baseline() {
 
     running.shutdown().await;
 }
+
+/// conveyor#4608: an approval that closed the project once does not close it after a reopening,
+/// although no newer scope baseline exists.
+/// @verify=STALECLOSE.15
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn pm_close_refuses_an_approval_used_before_a_reopening() {
+    let (pg, running, seeded, bindings) = fixture().await;
+    let (project_id, _) = chartered(&running, bindings.pm).await;
+    let baseline = baselined(&pg, &running, bindings.pm, project_id).await;
+    satisfy_mandatory_set(&pg, &running, &seeded, project_id, baseline).await;
+    approved_closure(&pg, &running, &seeded, bindings.pm, project_id, baseline).await;
+    let input = json!({
+        "job_binding_id": bindings.pm,
+        "project_id": project_id,
+        "closure": "The request is delivered and the project is closed.",
+        "reason": "Delivered",
+    });
+    let old = support::approved_gate(&pg, seeded.tenant, &running, PM, "pm.close", &input).await;
+    let (status, body) = running
+        .invoke_approved("pm.close", PM, input.clone(), None, old)
+        .await;
+    assert_eq!(status, 201, "a project never reopened closes: {body}");
+
+    sqlx::query(
+        "UPDATE project SET meta = meta || '{\"viability\": \"rework\"}'::jsonb
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("record the rework verdict");
+    let (status, body) = running
+        .invoke(
+            "projects.reopen",
+            PM,
+            json!({
+                "id": project_id,
+                "reason": "the closure is decided again",
+                "decision_ref": "DR-4608",
+                "cost": "one day",
+                "scope": "the closure decision",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let reopened_at: chrono::DateTime<chrono::Utc> = sqlx::query_scalar(
+        "SELECT (meta->>'reopened_at')::timestamptz FROM project
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the reopening time");
+    approved_closure(&pg, &running, &seeded, bindings.pm, project_id, baseline).await;
+
+    let (status, body) = running
+        .invoke_approved("pm.close", PM, input, None, old)
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_approval_stale", "{body}");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains(&old.to_string())
+            && detail.contains(&format!("reopened at {}", reopened_at.to_rfc3339())),
+        "the refusal names approval {old} and the reopening at {reopened_at}: {body}"
+    );
+
+    let (status, body) = close(&pg, seeded.tenant, &running, bindings.pm, project_id).await;
+    assert_eq!(status, 201, "a fresh approval closes: {body}");
+    running.shutdown().await;
+}
