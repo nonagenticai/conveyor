@@ -19,10 +19,15 @@ refused by name, by kind and by target shape. There is no flag to widen that lis
 Closures (`closure`, `projects.close`, `tranches.review` and the like) are the owner's own
 decisions. They are refused first, with or without a delegation, and nothing overrides that.
 
+It also reads the document and refuses category `decision`, or a document it cannot read. The
+server accepts a published decision document as a delegation, so approving one here would let an
+agent write its own mandate.
+
 What it cannot detect: whether the same agent run also requested the gate. The record stores
 accounts, not runs. The tool refuses a gate requested by the approver account and a gate with
 no recorded requester; a run that opens a gate under another account and then decides it here
-passes both checks. Keeping requester and decider apart is the caller's duty.
+passes both checks. Keeping requester and decider apart is the caller's duty. Nor can it see a
+document whose category is changed to `decision` after the check.
 
 The token is minted at run time from the two SOPS-managed `conveyor-secrets` fields
 (`CONVEYOR_APPROVER_PASSWORD`, `CONVEYOR_AGENT_APPROVER_CLIENT_SECRET`) through Keycloak's
@@ -48,8 +53,10 @@ writes `decisions/v1`; its tenant defaults to `nonagentic`. The tenant is sent a
 Receipt states: `approved` (or `decided` for a reject) only when the gate itself reads so;
 `pending` when the decision is recorded but the gate still waits for others; `unknown` when
 the answer was lost and the read-back does not show the decision; `needs_human` when the
-server accepts only a person; `misrecorded`; `refused`. The tool posts once per gate and never
-retries without the delegation: that would record this agent as the human the gate asks for.
+server accepts only a person; `misrecorded`; `refused`. A batch posts one decision at a time and
+stops after a `misrecorded` or `unknown` one (`aborted` in the receipt). The tool posts once per
+gate and never retries without the delegation: that would record this agent as the human the gate
+asks for.
 Only `approved` and `decided` exit 0.
 
 Environment for the live transport: CONVEYOR_SSH_KEY, CONVEYOR_HOST (the operator path to
@@ -61,6 +68,7 @@ from __future__ import annotations
 import argparse
 import base64
 import datetime as dt
+import http.client
 import json
 import os
 import pathlib
@@ -117,7 +125,7 @@ NO_DELEGATION = (
     "--delegation-ref is required: without it the server records this agent's decision as human"
 )
 # The request may have been applied although no usable answer came back.
-AMBIGUOUS_STATUSES = (0, 500, 502, 503, 504)
+AMBIGUOUS_STATUSES = (0, 408, 500, 502, 503, 504, 520, 521, 522, 523, 524)
 # The server's refusals that mean "only a person may decide this".
 HUMAN_ONLY_CODES = (
     "human_only_gate",
@@ -125,6 +133,9 @@ HUMAN_ONLY_CODES = (
     "card_done_human_required",
     "human_decision_required",
 )
+# A published document of this category is a delegation to the server. Approving one here would let
+# an agent write its own mandate.
+MANDATE_CATEGORY = "decision"
 REAUTHOR_SCHEMAS = ("reauthor-receipt/v1", "reauthor-receipt/v2")
 
 
@@ -245,22 +256,21 @@ def _http(
         headers["X-Active-Tenant"] = tenant
     request = urllib.request.Request(url, data=data, method=method, headers=headers)
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            payload = response.read()
-            try:
-                parsed = json.loads(payload) if payload else {}
-            except json.JSONDecodeError:
-                parsed = {"raw": payload.decode("utf-8", "replace")[:500]}
-            return response.status, parsed
-    except urllib.error.HTTPError as error:
-        payload = error.read()
         try:
-            parsed = json.loads(payload) if payload else {}
-        except json.JSONDecodeError:
-            parsed = {"detail": payload.decode("utf-8", "replace")[:500]}
-        return error.code, parsed
-    except (urllib.error.URLError, TimeoutError, OSError) as error:
-        return 0, {"detail": f"transport: {error}"}
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                status, payload = response.status, response.read()
+        except urllib.error.HTTPError as error:
+            status, payload = error.code, error.read()
+    except (http.client.HTTPException, OSError) as error:
+        # No complete answer (dropped, cut off, timed out). The request may have been applied.
+        return 0, {"detail": f"transport: {type(error).__name__}: {error}"}
+    try:
+        parsed = json.loads(payload) if payload else {}
+    except ValueError:
+        parsed = None
+    if not isinstance(parsed, dict):
+        parsed = {"detail": payload.decode("utf-8", "replace")[:500]}
+    return status, parsed
 
 
 def unwrap(document: dict) -> dict:
@@ -412,6 +422,14 @@ class LiveClient:
                 return gates
         raise Refusal("approvals.list did not finish within 50 pages")
 
+    def document(self, document_id: str) -> dict:
+        status, body = self._post(
+            "/api/actions/documents.get/invocations", {"input": {"id": document_id}}
+        )
+        if status != 200:
+            raise Refusal(f"documents.get answered {status}: {body.get('detail', '')}")
+        return unwrap(body)
+
     def _post(self, path: str, payload: dict):
         """POST with the approver token; a 401 re-mints once (the token lives 300 s)."""
         status, body = 0, {}
@@ -451,13 +469,7 @@ class LiveClient:
         return status, unwrap(body)
 
 
-def check_gate(
-    entry: dict,
-    gate: dict | None,
-    *,
-    approver_user_id: str,
-    approver_username: str,
-) -> tuple[str, str]:
+def check_gate(entry: dict, gate: dict | None) -> tuple[str, str]:
     """Why a gate may or may not be decided here: 'decidable' or 'skip'/'refuse' + reason."""
     if not isinstance(gate, dict):
         return "refuse", "the approval id resolves to no gate in approvals.list"
@@ -474,7 +486,7 @@ def check_gate(
         gate.get("requested_by") or gate.get("requested_by_id") or ""
     )
     requested_label = str(gate.get("requested_by_label") or "")
-    if requested_by == approver_user_id or requested_label == approver_username:
+    if requested_by == APPROVER_USER_ID or requested_label == APPROVER_USERNAME:
         return "refuse", "requester == approver: the approver may not decide its own gate"
     if not requested_by:
         return "refuse", "no recorded requester: independence cannot be checked"
@@ -500,6 +512,26 @@ def check_gate(
     return "decidable", ""
 
 
+def check_document(client, gate: dict) -> str:
+    """Why the document behind a publish gate may not be decided here, or an empty string."""
+    document_id = str(gate["target"]).partition("/")[2]
+    try:
+        document = client.document(document_id)
+    except Refusal as error:
+        return f"the document cannot be read, so its category is unknown: {error}"
+    if str(document.get("id") or "") != document_id:
+        return "the document cannot be read, so its category is unknown: another id came back"
+    category = str(document.get("category") or "").strip().lower()
+    if not category:
+        return "the document has no category, so it cannot be ruled out as a decision"
+    if category == MANDATE_CATEGORY:
+        return (
+            "the document is a decision: once published it can serve as a delegation, and an "
+            "agent may not approve its own mandate"
+        )
+    return ""
+
+
 def agent_note(note: str) -> str:
     """The note as posted: it always says who decided."""
     return f"{AGENT_NOTE} {str(note).strip()}"
@@ -513,7 +545,6 @@ def settle(
     *,
     decision: str,
     note: str,
-    approver_user_id: str,
 ) -> dict:
     """What one approvals.decide call did. HTTP 200 alone never means approved."""
 
@@ -521,7 +552,7 @@ def settle(
         for item in record.get("decisions") or []:
             if (
                 isinstance(item, dict)
-                and str(item.get("approver_id") or "") == approver_user_id
+                and str(item.get("approver_id") or "") == APPROVER_USER_ID
                 and item.get("decision") == decision
                 and str(item.get("note") or "").strip() == note.strip()
             ):
@@ -574,8 +605,6 @@ def decide_batch(
     client,
     entries: list[dict],
     *,
-    approver_user_id: str,
-    approver_username: str,
     decision: str = "approve",
     note: str = NOTE,
     delegation_ref: str | None = None,
@@ -586,13 +615,19 @@ def decide_batch(
     checkpoint=None,
     workers: int = 1,
 ) -> dict:
-    """Read every gate via approvals.list and decide each decidable one."""
+    """Read every gate via approvals.list and decide each decidable one.
+
+    Decisions are posted one at a time, whatever `workers` is: each answer is checked before the
+    next post. A decision recorded as anything but `rule`, or one whose outcome is unknown, stops
+    the batch; the gates left over are listed as skipped.
+    """
     say = progress or (lambda _event: None)
     save = checkpoint or (lambda _receipt: None)
     if not dry_run and not str(delegation_ref or "").strip():
         raise Refusal(NO_DELEGATION)
     note = agent_note(note)
     lock = threading.RLock()
+    post_lock = threading.Lock()
     receipt = {
         "schema": SCHEMA,
         "generated_at": iso_now(),
@@ -604,6 +639,7 @@ def decide_batch(
         "items": [],
         "skipped": [],
         "failed": [],
+        "aborted": None,
     }
     gates: dict[str, dict] | None = None
     gates_lock = threading.Lock()
@@ -632,8 +668,20 @@ def decide_batch(
         with lock:
             save(receipt)
 
+    def stopped(approval_id: str) -> bool:
+        if not receipt["aborted"]:
+            return False
+        with lock:
+            receipt["skipped"].append(
+                {"approval_id": approval_id, "reason": f"not posted: {receipt['aborted']}"}
+            )
+            save_locked()
+        return True
+
     def process_entry(entry: dict) -> None:
         approval_id = str(entry.get("approval_id") or "")
+        if stopped(approval_id):
+            return
         item = {
             "approval_id": approval_id,
             "source_id": entry.get("source_id"),
@@ -641,16 +689,14 @@ def decide_batch(
             "target": entry.get("target"),
             "decision": None,
             "state": "planned",
-            "approver": approver_username,
+            "approver": APPROVER_USERNAME,
         }
         try:
             gate = get_gates().get(approval_id)
-            verdict, reason = check_gate(
-                entry,
-                gate,
-                approver_user_id=approver_user_id,
-                approver_username=approver_username,
-            )
+            verdict, reason = check_gate(entry, gate)
+            if verdict == "decidable":
+                reason = check_document(client, gate)
+                verdict = "refuse" if reason else verdict
             if verdict == "skip":
                 with lock:
                     receipt["skipped"].append(
@@ -678,25 +724,28 @@ def decide_batch(
                     save_locked()
                 say(f"plan decide {approval_id} ({item['target']})")
                 return
-            status, body = client.decide(
-                approval_id, decision, note, delegation_ref=delegation_ref
-            )
-            item["decided_at"] = iso_now()
-            item["http_status"] = status
-            item.update(
-                settle(
-                    client,
-                    approval_id,
-                    status,
-                    body,
-                    decision=decision,
-                    note=note,
-                    approver_user_id=approver_user_id,
-                )
-            )
+            with post_lock:
+                if stopped(approval_id):
+                    return
+                try:
+                    status, body = client.decide(
+                        approval_id, decision, note, delegation_ref=delegation_ref
+                    )
+                    item["decided_at"] = iso_now()
+                    item["http_status"] = status
+                    item.update(
+                        settle(client, approval_id, status, body, decision=decision, note=note)
+                    )
+                except Refusal:
+                    raise
+                except BaseException as error:
+                    receipt["aborted"] = f"{approval_id} crashed: {type(error).__name__}"
+                    raise
+                if item["state"] in ("misrecorded", "unknown"):
+                    receipt["aborted"] = f"the batch stopped, {approval_id} is {item['state']}"
             if item["state"] in ("approved", "decided"):
                 item["decision"] = decision
-                item["approver"] = body.get("decided_by_label") or approver_username
+                item["approver"] = body.get("decided_by_label") or APPROVER_USERNAME
                 with lock:
                     receipt["items"].append(item)
                     save_locked()
@@ -725,8 +774,6 @@ def decide_batch(
     if workers <= 1:
         for entry in selected:
             process_entry(entry)
-            if receipt.get("aborted"):
-                break
         return receipt
 
     import concurrent.futures
@@ -749,8 +796,6 @@ def decide_one(
     note: str,
     delegation_ref: str,
     decision: str = "approve",
-    approver_user_id: str = APPROVER_USER_ID,
-    approver_username: str = APPROVER_USERNAME,
     checkpoint=None,
 ) -> dict:
     """The `--approval-id` mode: read one gate, check it as the batch mode does, decide it.
@@ -787,15 +832,16 @@ def decide_one(
         "delegation_ref": delegation_ref,
         "http_status": None,
         "state": "refused",
-        "approver": approver_username,
+        "approver": APPROVER_USERNAME,
     }
     live = client.list_approvals().get(approval_id)
     verdict, reason = check_gate(
         {"approval_id": approval_id, "gate": gate, "target": target},
         live,
-        approver_user_id=approver_user_id,
-        approver_username=approver_username,
     )
+    if verdict == "decidable":
+        reason = check_document(client, live)
+        verdict = "refuse" if reason else verdict
     if verdict != "decidable":
         receipt["reason"] = f"not posted: {reason}"
         return receipt
@@ -806,15 +852,7 @@ def decide_one(
     status, body = client.decide(approval_id, decision, note, delegation_ref=delegation_ref)
     receipt["http_status"] = status
     receipt.update(
-        settle(
-            client,
-            approval_id,
-            status,
-            body,
-            decision=decision,
-            note=note,
-            approver_user_id=approver_user_id,
-        )
+        settle(client, approval_id, status, body, decision=decision, note=note)
     )
     return receipt
 
@@ -904,6 +942,9 @@ def self_test() -> int:
         def list_approvals(self):
             return dict(self.gates)
 
+        def document(self, document_id):
+            return {"id": document_id, "category": "evidence"}
+
         def decide(self, approval_id, decision, note, delegation_ref=None):
             self.calls.append(
                 {"approval_id": approval_id, "decision": decision, "note": note}
@@ -921,8 +962,6 @@ def self_test() -> int:
     receipt = decide_batch(
         client,
         entries,
-        approver_user_id=APPROVER_USER_ID,
-        approver_username=APPROVER_USERNAME,
         delegation_ref="doc-1",
     )
     _no_credential_in_receipt(receipt)
@@ -940,8 +979,6 @@ def self_test() -> int:
     planned = decide_batch(
         dry_client,
         entries,
-        approver_user_id=APPROVER_USER_ID,
-        approver_username=APPROVER_USERNAME,
         dry_run=True,
     )
     assert dry_client.calls == [], dry_client.calls
@@ -952,8 +989,6 @@ def self_test() -> int:
     resumed = decide_batch(
         resumed_client,
         entries,
-        approver_user_id=APPROVER_USER_ID,
-        approver_username=APPROVER_USERNAME,
         delegation_ref="doc-1",
         resume={"gate-1", "gate-self", "gate-done", "gate-wrong"},
     )
@@ -964,8 +999,6 @@ def self_test() -> int:
     limited = decide_batch(
         limited_client,
         entries,
-        approver_user_id=APPROVER_USER_ID,
-        approver_username=APPROVER_USERNAME,
         delegation_ref="doc-1",
         limit=1,
     )
@@ -974,8 +1007,6 @@ def self_test() -> int:
     assert check_gate(
         entries[1],
         FakeClient().gates["gate-self"],
-        approver_user_id=APPROVER_USER_ID,
-        approver_username=APPROVER_USERNAME,
     )[0] == "refuse"
     # The mint uses a fake HTTP and secret reader; no credential leaves the function.
     token_calls = []
@@ -1081,7 +1112,10 @@ def main(argv=None) -> int:
         "--resume", type=pathlib.Path, help="a prior decisions/v1 receipt; skip its ids"
     )
     parser.add_argument(
-        "--workers", type=int, default=1, help="concurrent approvals.decide calls (default 1)"
+        "--workers",
+        type=int,
+        default=1,
+        help="concurrent document checks (default 1); decisions are always posted one at a time",
     )
     parser.add_argument(
         "--approval-id",
@@ -1107,8 +1141,6 @@ def main(argv=None) -> int:
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
     parser.add_argument("--auth-url", default=DEFAULT_AUTH_URL)
     parser.add_argument("--client-id", default=APPROVER_CLIENT_ID)
-    parser.add_argument("--approver-username", default=APPROVER_USERNAME)
-    parser.add_argument("--approver-user-id", default=APPROVER_USER_ID)
     parser.add_argument("--decision", choices=("approve", "reject"), default="approve")
     parser.add_argument(
         "--note",
@@ -1174,7 +1206,7 @@ def main(argv=None) -> int:
         tenant=args.tenant,
         auth_url=args.auth_url,
         client_id=args.client_id,
-        username=args.approver_username,
+        username=APPROVER_USERNAME,
         secret_reader=reader,
     )
 
@@ -1194,8 +1226,6 @@ def main(argv=None) -> int:
             decision=args.decision,
             note=args.note,
             delegation_ref=args.delegation_ref,
-            approver_user_id=args.approver_user_id,
-            approver_username=args.approver_username,
             checkpoint=checkpoint,
         )
         checkpoint(receipt)
@@ -1211,8 +1241,6 @@ def main(argv=None) -> int:
     receipt = decide_batch(
         client,
         entries,
-        approver_user_id=args.approver_user_id,
-        approver_username=args.approver_username,
         decision=args.decision,
         note=args.note or NOTE,
         delegation_ref=args.delegation_ref,

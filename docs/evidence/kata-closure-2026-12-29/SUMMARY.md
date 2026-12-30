@@ -39,8 +39,8 @@ the human approver". The live records are left unchanged.
 - Architecture Board: `kata-architecture-board` `01a2c279-04c9-7e3c-a8c6-8b6a89e817e0` active;
   13 board decisions (1 board activation + 12 contract approvals) recorded as rule decisions under
   the delegation doc. One account requested and decided all 13.
-- Programme boundary baseline: `01a2c279-2324-70a6-b8a0-d62952501231` approved by
-  conveyor-approver.
+- Programme boundary baseline: `01a2c279-2324-70a6-b8a0-d62952501231` approved by the
+  same AI agent through the conveyor-approver account.
 - Tranches: **T0..T12 closed, T13 authorised** (`tranche_numbers:
   0:closed,...,12:closed,13:authorised`; measured `tranches: authorised=1, closed=13`); 13
   `continue` reviews recorded (T0..T12), each with its own published `tranche-review` document and
@@ -105,8 +105,10 @@ python3 -I docs/evidence/kata-closure-2026-12-29/verify.py > docs/evidence/kata-
 
 - `driver.py`, `bodies.py`, `kata.py` — the kata closure driver, document-body builder and shared
   operator helpers (host/key/work paths from the environment). They were changed after the run:
-  they no longer decide any gate, and the tranche stages stop at T10. The version that decided its
-  own gates is in their history at `ccb3c6f13b`.
+  they no longer decide any gate, and the tranche stages stop at T10. An earlier copy that still
+  decided its own gates is at `ccb3c6f13b`. It is a cleaned copy, not the exact file that ran
+  (the differences are in `README.md`), and the commit may disappear when the pull request is
+  squashed.
 - `verify.py`, `verify_tenant.py` — read-only read-back scripts (`main()` under `__main__`).
 - `state.json` — the driver's per-project state record (project ids, document ids, statuses; no
   credentials or host literals).

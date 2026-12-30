@@ -32,6 +32,10 @@ DECISION_ACTIONS = frozenset({
 })
 
 OWNER_ONLY_GATES = ("closure", "projects.close", "tranches.review")
+# The account AI agents decide through. Its decisions never count as the owner's, also not when the
+# server recorded them as `human`.
+AGENT_APPROVER = "conveyor-approver"
+AGENT_APPROVER_ID = "01a1e8a7-8b23-76a9-9114-aafb95f7a545"
 
 
 class NeedsDecision(RuntimeError):
@@ -116,6 +120,14 @@ def approvals(status=None, project_id=None):
             return rows
     raise RuntimeError("approvals.list did not finish within 50 pages")
 
+def person_approved(gate):
+    """Whether a person other than the agents' approver account approved this gate."""
+    return gate.get("status") == "approved" and any(
+        d.get("decision") == "approve" and d.get("decided_by_kind") == "human"
+        and d.get("approver_id") and d["approver_id"] != AGENT_APPROVER_ID
+        and d.get("approver") != AGENT_APPROVER
+        for d in gate.get("decisions") or [])
+
 def require_approved(approval_id):
     """Return the gate if someone else has approved it; otherwise stop. Never posts a decision."""
     gate = next((a for a in approvals() if str(a.get("id")) == str(approval_id)), None)
@@ -125,6 +137,10 @@ def require_approved(approval_id):
         raise NeedsDecision(
             f"gate {approval_id} ({gate['gate']}) is {gate.get('status')}: the owner decides every "
             "closure personally. Run this stage again after that.")
+    if gate.get("gate") in OWNER_ONLY_GATES and not person_approved(gate):
+        raise NeedsDecision(
+            f"gate {approval_id} ({gate['gate']}) is approved, but not by a person other than "
+            f"{AGENT_APPROVER}: the owner decides every closure personally.")
     if gate.get("status") != "approved":
         raise NeedsDecision(
             f"gate {approval_id} ({gate.get('gate')}, target {gate.get('target')}) is {gate.get('status')}. "

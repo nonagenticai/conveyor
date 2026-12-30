@@ -601,7 +601,8 @@ def stage_project(key, do_close=True):
         approved_closure = [a for a in existing_closure if a.get("status") == "approved"]
         pending_closure = [a for a in existing_closure if a.get("status") == "pending"]
         if approved_closure:
-            closure_gate = approved_closure[0]
+            closure_gate = next(filter(kata.person_approved, approved_closure), approved_closure[0])
+            kata.require_approved(closure_gate["id"])
         elif pending_closure:
             closure_gate = pending_closure[0]
             kata.require_approved(closure_gate["id"])
@@ -631,7 +632,8 @@ def stage_project(key, do_close=True):
         pending_cg = [a for a in close_gates if a.get("status") == "pending"]
         reason = f"Close {key} after the kata tenant closure chain under owner decision D13 (2026-12-29)."
         if approved_cg:
-            close_ap = approved_cg[0]["id"]
+            close_ap = next(filter(kata.person_approved, approved_cg), approved_cg[0])["id"]
+            kata.require_approved(close_ap)
         elif pending_cg:
             close_ap = pending_cg[0]["id"]
             kata.require_approved(close_ap)
@@ -730,7 +732,8 @@ def stage_tranche_review(number):
     approved = [a for a in gates if a.get("status") == "approved"]
     pending = [a for a in gates if a.get("status") == "pending"]
     if approved:
-        approval_id = approved[0]["id"]
+        approval_id = next(filter(kata.person_approved, approved), approved[0])["id"]
+        kata.require_approved(approval_id)
     elif pending:
         approval_id = pending[0]["id"]
         kata.require_approved(approval_id)

@@ -31,7 +31,7 @@ route (`conveyor-approver` user token); the read-back was re-run read-only on
 | File | What it is |
 |---|---|
 | `SUMMARY.md` | The closure summary, re-verified counts and incidents |
-| `driver.py` | The kata closure driver, changed after the run: it opens gates and stops with exit 3 until someone else decides them, and its tranche stages stop at T10. The version that decided its own gates is in this file's history at `ccb3c6f13b`. Idempotent and resumable (stages `delegation`, `board_baseline`, `project <KEY>`, `project_build <KEY>`, `tranche_reopen`, `tranche_review <N>`, `cascade`, `archive`, `status`, `all`). A stage is required: with none it prints its usage, contacts nothing and exits 2; every stage except `status` writes to the live tenant |
+| `driver.py` | The kata closure driver, changed after the run: it opens gates and stops with exit 3 until someone else decides them, and its tranche stages stop at T10. Commit `ccb3c6f13b` holds an earlier copy that still decided its own gates; see the note under this table. Idempotent and resumable (stages `delegation`, `board_baseline`, `project <KEY>`, `project_build <KEY>`, `tranche_reopen`, `tranche_review <N>`, `cascade`, `archive`, `status`, `all`). A stage is required: with none it prints its usage, contacts nothing and exits 2; every stage except `status` writes to the live tenant |
 | `bodies.py` | Document bodies derived from the live project row and required headings. The approver wording was corrected after the run, so the published documents still carry the old wording |
 | `kata.py` | Shared operator helper: `act`/`read`/`psql`, evidence writing, `require_approved` (reads a gate, never decides one) |
 | `verify.py` | Per-project read-only read-back (12 projects, `ALL_OK True`). Its `human` field is the recorded kind, not proof that a person decided |
@@ -40,6 +40,10 @@ route (`conveyor-approver` user token); the read-back was re-run read-only on
 | `readback/verify.out.txt` | 2026-12-30 per-project verification output |
 | `readback/verify_tenant.out.txt` | 2026-12-30 tenant-wide verification output |
 | `manifest.json` | sha256 of each committed evidence file, the acts-tree summary and read-back counts |
+
+**The exact script that ran is not in this repository.** `ccb3c6f13b` is a cleaned copy: host, key and
+work paths come from the environment, a stage is required, and it names another approver tool. That
+commit is on the branch of issue #4581 and may disappear when the pull request is squashed.
 
 The per-act evidence tree produced live (`/tmp/kata-d13/acts/`, 2366 files, 2,526,138 bytes,
 ~9.4 MB on disk: one `.input.json` / `.out.txt` / `.decide.json` set per act) is **not**
@@ -74,6 +78,9 @@ python3 -I scripts/decide-gates.py --approval-id <ID> --gate documents.publish \
     --out /tmp/kata-d13/decision.json
 ```
 
+- It refuses to approve a document of category `decision`, or one it cannot read. The server takes a
+  published decision document as a delegation, so an agent could otherwise write its own mandate.
+- A batch stops after the first decision that is `misrecorded` or `unknown`.
 - It decides `documents.publish` gates on one document and nothing else. The other kata gates
   (charter, baseline, change, tranche reopen) need a person.
 - **Closures are the owner's own decisions.** It always refuses `closure`, `projects.close` and

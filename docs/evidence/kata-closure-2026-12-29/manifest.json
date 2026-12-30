@@ -71,14 +71,14 @@
  "approver_tool": "scripts/decide-gates.py",
  "files": [
   {
-   "bytes": 6157,
+   "bytes": 6754,
    "path": "README.md",
-   "sha256": "8ab31cd19123d0986b8eb3a2ab5286fa6dd30be644467487d537acc4a26c80c4"
+   "sha256": "dc46a1b4dcfecbee8177834496abb4d3c79188332064a90285d9e0abf1550879"
   },
   {
-   "bytes": 9094,
+   "bytes": 9281,
    "path": "SUMMARY.md",
-   "sha256": "11fcf06896f5e04cd712b8a62e546d5d190560abfa4fb7e81215e858b5dc0d3c"
+   "sha256": "d8dcbe099c340e4bb2054c146fd4b0ac8eefae6c681753340adf48d8bbe15bea"
   },
   {
    "bytes": 23001,
@@ -86,14 +86,14 @@
    "sha256": "1d1f203689bf9cb97f6d7110b20a9b47fa0f4170dffb6f02b0fe0e6cc89dc419"
   },
   {
-   "bytes": 43977,
+   "bytes": 44267,
    "path": "driver.py",
-   "sha256": "bbf7f9f64c84709a0c4ec78bf4863583d7161096fae80b8439e23522485492bf"
+   "sha256": "ea853eb1dfa34ca325cb4389bebc6ce9d7ab6595c7eb1e76a4e2a2d5ec4e9863"
   },
   {
-   "bytes": 7045,
+   "bytes": 7970,
    "path": "kata.py",
-   "sha256": "9b3f72a26962188bfd742f6dc53acaa2554220a2b7be635805dc2a31d806b30d"
+   "sha256": "e4ae10f12d1d706641a50a6ac71bf5f638479d56e9a9415d9040a517f4478eb9"
   },
   {
    "bytes": 8272,
