@@ -9,7 +9,7 @@
 #                     diagram rows); it is neither named nor required to be approved — requiring
 #                     it would make the test fail forever once a row is superseded.
 #
-# Usage: REQUIRE_PACK=1 bash scripts/ci/tests/t20_design_doc.sh   (under design-pack.sh --data,
+# Usage: REQUIRE_PACK=1 bash scripts/ci/tests/t20_design_doc.sh   (under design-pack.sh --build,
 #        which materialises refs/heads/design-pack-live first)
 #
 # In CI the architecture record is the design pack's checked-out half, docs/design/data/
@@ -24,13 +24,13 @@ cd "$(git rev-parse --show-toplevel)"
 doc="docs/plans/T20/architecture-design.md"
 [ -f "$doc" ] || { echo "t20_design_doc: missing $doc" >&2; exit 1; }
 [ "${REQUIRE_PACK:-0}" = 1 ] || {
-  echo "t20_design_doc: run under design-pack.sh --data (REQUIRE_PACK=1)" >&2
+  echo "t20_design_doc: run under design-pack.sh --build (REQUIRE_PACK=1)" >&2
   exit 1
 }
 architecture_json="${VERIFY_SNAPSHOT:+$VERIFY_SNAPSHOT/architecture.json}"
 architecture_json="${architecture_json:-docs/design/data/architecture.json}"
 [ -f "$architecture_json" ] || {
-  echo "t20_design_doc: $architecture_json is absent — run design-pack.sh --data, or pass --snapshot carrying architecture.json" >&2
+  echo "t20_design_doc: $architecture_json is absent — run design-pack.sh --build, or pass --snapshot carrying architecture.json" >&2
   exit 1
 }
 

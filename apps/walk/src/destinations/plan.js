@@ -4,6 +4,7 @@
 
 import { el } from "../dom.js";
 import { streamSse } from "../api/events.js";
+import { startReads } from "./reads.js";
 import { detailUnavailable } from "./unavailable.js";
 
 /** The way back from a detail. */
@@ -100,14 +101,14 @@ function subscribe(ctx, root, topics, refetch) {
 
 /**
  * @param {any} ctx
- * @returns {Promise<{element: HTMLElement, title: string}>}
+ * @returns {{element: HTMLElement, title: string}}
  */
-export async function render(ctx) {
+export function render(ctx) {
   return ctx.params?.board_id ? board(ctx, ctx.params.board_id) : plan(ctx);
 }
 
 /** @param {any} ctx */
-async function plan(ctx) {
+function plan(ctx) {
   const detail = el("div", { class: "destination" });
   const body = el("div", { class: "destination" });
   const section = el(
@@ -183,73 +184,86 @@ async function plan(ctx) {
     );
   }
 
-  const projects = rows(await ctx.api.request("/api/projects?limit=200"));
-  if (projects.length === 0) {
-    body.append(el("div", { class: "empty" }, el("p", { text: "No project in this tenant yet." })));
-    return { element: section, title: "Plan" };
-  }
-  const node = el("table", { class: "table", "data-testid": "plan-projects" });
-  node.append(
-    el("thead", {}, el("tr", {},
-      el("th", { text: "Key" }),
-      el("th", { text: "Project" }),
-      el("th", { text: "Status" }),
-      el("th", {}),
-    )),
-  );
-  const tbody = el("tbody");
-  for (const project of projects) {
-    const id = text(project, "id");
-    tbody.append(
-      el("tr", {},
-        el("td", { text: text(project, "key") }),
-        el("td", { text: text(project, "name") }),
-        el("td", { text: text(project, "status") }),
-        el("td", {}, el("button", {
-          class: "button ghost",
-          type: "button",
-          text: "Open",
-          onClick: () => {
-            // #1031: a failed detail load is shown, not an unhandled rejection.
-            void loadDetail(id).catch((error) =>
-              detail.replaceChildren(ctx.shell.problemPanel(error)),
-            );
-          },
-        })),
-      ),
+  // #4582: the section and its h1 mount before the read; the projects list fills the body.
+  body.append(el("p", { class: "loading", role: "status", text: "Loading…" }));
+
+  async function loadProjects() {
+    const projects = rows(await ctx.api.request("/api/projects?limit=200"));
+    body.replaceChildren();
+    if (projects.length === 0) {
+      body.append(el("div", { class: "empty" }, el("p", { text: "No project in this tenant yet." })));
+      return;
+    }
+    const node = el("table", { class: "table", "data-testid": "plan-projects" });
+    node.append(
+      el("thead", {}, el("tr", {},
+        el("th", { text: "Key" }),
+        el("th", { text: "Project" }),
+        el("th", { text: "Status" }),
+        el("th", {}),
+      )),
     );
+    const tbody = el("tbody");
+    for (const project of projects) {
+      const id = text(project, "id");
+      tbody.append(
+        el("tr", {},
+          el("td", { text: text(project, "key") }),
+          el("td", { text: text(project, "name") }),
+          el("td", { text: text(project, "status") }),
+          el("td", {}, el("button", {
+            class: "button ghost",
+            type: "button",
+            text: "Open",
+            onClick: () => {
+              // #1031: a failed detail load is shown, not an unhandled rejection.
+              void loadDetail(id).catch((error) =>
+                detail.replaceChildren(ctx.shell.problemPanel(error)),
+              );
+            },
+          })),
+        ),
+      );
+    }
+    node.append(tbody);
+    body.append(node);
   }
-  node.append(tbody);
-  body.append(node);
+  startReads(section, loadProjects, (error) => body.replaceChildren(ctx.shell.problemPanel(error)));
   return { element: section, title: "Plan" };
 }
 
 /** @param {any} ctx @param {string} id */
-async function board(ctx, id) {
+function board(ctx, id) {
   const body = el("div", { class: "destination" });
   // Cards archived in this session. The server serves no archived-card read
   // (crates/api/src/board.rs is live-only), so this is the only honest list an Unarchive control
   // can name — the same session-state parity apps/web keeps (screens/boards.rs:544,1123).
   const archived = [];
+  const heading = el("h1", { text: "Board" });
   const section = el(
     "section",
     { class: "destination" },
     el("p", { class: "eyebrow", text: "Portfolio & plan" }),
-    el("h1", { text: "Board" }),
+    heading,
     body,
   );
+  // #4582: the section and its h1 mount before the board reads; the body shows the loading state.
+  body.append(el("p", { class: "loading", role: "status", text: "Loading…" }));
 
-  async function load() {
-    const [view, page] = await Promise.all([
+  function fetchBoard() {
+    return Promise.all([
       ctx.api.request(`/api/boards/${id}`),
       ctx.api.request(`/api/boards/${id}/cards?limit=200`),
     ]);
+  }
+
+  function applyBoard(view, page) {
     const lanes = rows(view?.lists).map((entry) => entry?.list ?? entry);
     const labels = rows(view?.labels);
     const fields = rows(view?.fields);
     const cards = rows(page);
     body.replaceChildren();
-    section.querySelector("h1").textContent = text(view?.board, "name");
+    heading.textContent = text(view?.board, "name");
     const actions = el("div", { class: "destination-actions" });
     /** @param {string} name @param {string} label @param {Record<string, unknown>} input */
     const button = (name, label, input) =>
@@ -510,24 +524,32 @@ async function board(ctx, id) {
     body.append(laneHost);
   }
 
-  try {
-    await load();
-  } catch (error) {
-    return detailUnavailable(section, { back: BACK, title: "Board", reason: ctx.shell.problemPanel(error) });
+  async function load() {
+    const [view, page] = await fetchBoard();
+    applyBoard(view, page);
   }
-  subscribe(ctx, section, `board:${id}`, () => {
-    // #1031: a refetch triggered by a frame is caught and shown once.
-    void load().catch(() => {
-      if (!section.querySelector("[data-live-error]")) {
-        section.append(
-          el("p", {
-            class: "field-hint",
-            "data-live-error": "1",
-            text: "Live updates could not refresh this screen; reload for the latest state.",
-          }),
-        );
-      }
+
+  async function start() {
+    await load();
+    // The user left while the board loaded: a page that has gone opens no event stream.
+    if (!section.isConnected) return;
+    subscribe(ctx, section, `board:${id}`, () => {
+      // #1031: a refetch triggered by a frame is caught and shown once.
+      void load().catch(() => {
+        if (!section.querySelector("[data-live-error]")) {
+          section.append(
+            el("p", {
+              class: "field-hint",
+              "data-live-error": "1",
+              text: "Live updates could not refresh this screen; reload for the latest state.",
+            }),
+          );
+        }
+      });
     });
+  }
+  startReads(section, start, (error) => {
+    detailUnavailable(section, { back: BACK, title: "Board", reason: ctx.shell.problemPanel(error) });
   });
   return { element: section, title: "Board" };
 }
