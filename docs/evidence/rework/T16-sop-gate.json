@@ -2,7 +2,7 @@
   "schema": "gate-evidence/v1",
   "slice": "T16",
   "gate": "sop",
-  "commit": "b7dd4e9426c91804266788c49f0edb6913186851",
+  "commit": "c7806553da26a05a31f66ad56547884b62b8fc3b",
   "commands": [
     [
       "cargo",
@@ -22,11 +22,13 @@
       "sop_ingestion::a_bound_job_runs_the_pddl_steps",
       "sop_ingestion::a_false_precondition_stops_the_run",
       "sop_ingestion::an_unreviewed_source_cannot_bind",
-      "sop_ingestion::the_ingestion_design_names_the_served_actions_and_every_refusal_it_documents_fires",
       "sop_ingestion::an_ontology_reaches_strata_by_its_api_and_never_a_conveyor_table",
       "sop_ingestion::an_unregistered_converter_refuses_the_sop_before_anything_is_recorded",
       "sop_ingestion::an_unusable_converter_credential_is_never_dropped",
       "sop_ingestion::an_ontology_import_refuses_on_each_missing_dependency",
+      "sop_ingestion::an_sop_intake_that_refuses_sends_nothing_to_strata",
+      "sop_ingestion::one_source_key_reaches_strata_once_and_a_retry_names_the_same_source",
+      "sop_ingestion::a_refused_diagram_or_ontology_sends_nothing_to_strata",
       "--exact"
     ],
     [
@@ -73,11 +75,13 @@
     "crates/actions/tests/sop_ingestion.rs::a_bound_job_runs_the_pddl_steps",
     "crates/actions/tests/sop_ingestion.rs::a_false_precondition_stops_the_run",
     "crates/actions/tests/sop_ingestion.rs::an_unreviewed_source_cannot_bind",
-    "crates/actions/tests/sop_ingestion.rs::the_ingestion_design_names_the_served_actions_and_every_refusal_it_documents_fires",
     "crates/actions/tests/sop_ingestion.rs::an_ontology_reaches_strata_by_its_api_and_never_a_conveyor_table",
     "crates/actions/tests/sop_ingestion.rs::an_unregistered_converter_refuses_the_sop_before_anything_is_recorded",
     "crates/actions/tests/sop_ingestion.rs::an_unusable_converter_credential_is_never_dropped",
-    "crates/actions/tests/sop_ingestion.rs::an_ontology_import_refuses_on_each_missing_dependency"
+    "crates/actions/tests/sop_ingestion.rs::an_ontology_import_refuses_on_each_missing_dependency",
+    "crates/actions/tests/sop_ingestion.rs::an_sop_intake_that_refuses_sends_nothing_to_strata",
+    "crates/actions/tests/sop_ingestion.rs::one_source_key_reaches_strata_once_and_a_retry_names_the_same_source",
+    "crates/actions/tests/sop_ingestion.rs::a_refused_diagram_or_ontology_sends_nothing_to_strata"
   ],
   "exit": 0,
   "tests_passed": [
@@ -97,14 +101,16 @@
     "crates/actions/tests/sop_ingestion.rs::a_bound_job_runs_the_pddl_steps",
     "crates/actions/tests/sop_ingestion.rs::a_false_precondition_stops_the_run",
     "crates/actions/tests/sop_ingestion.rs::an_unreviewed_source_cannot_bind",
-    "crates/actions/tests/sop_ingestion.rs::the_ingestion_design_names_the_served_actions_and_every_refusal_it_documents_fires",
     "crates/actions/tests/sop_ingestion.rs::an_ontology_reaches_strata_by_its_api_and_never_a_conveyor_table",
     "crates/actions/tests/sop_ingestion.rs::an_unregistered_converter_refuses_the_sop_before_anything_is_recorded",
     "crates/actions/tests/sop_ingestion.rs::an_unusable_converter_credential_is_never_dropped",
-    "crates/actions/tests/sop_ingestion.rs::an_ontology_import_refuses_on_each_missing_dependency"
+    "crates/actions/tests/sop_ingestion.rs::an_ontology_import_refuses_on_each_missing_dependency",
+    "crates/actions/tests/sop_ingestion.rs::an_sop_intake_that_refuses_sends_nothing_to_strata",
+    "crates/actions/tests/sop_ingestion.rs::one_source_key_reaches_strata_once_and_a_retry_names_the_same_source",
+    "crates/actions/tests/sop_ingestion.rs::a_refused_diagram_or_ontology_sends_nothing_to_strata"
   ],
   "test_files": {
-    "crates/actions/tests/sop_ingestion.rs": "sha256:174057a5aa74bdd096bfbaf7ae3d8a5e9fae23e8dcc93941bc31136c72e96ea1",
+    "crates/actions/tests/sop_ingestion.rs": "sha256:bb532f32a830d333d60c115fc2ce778738a5e72dad1945728bbdfd40ef57b54e",
     "crates/actions/tests/procedure_bpmn.rs": "sha256:b817becca67299ac241daaf7793370f32e18edb2e283947158825952f64809d9",
     "crates/actions/tests/procedure_versioning.rs": "sha256:aaeab40624e94ab2a9c2907327acefba42d5409962fa0c14b3d5c312966ce780",
     "crates/actions/tests/support/mod.rs": "sha256:020e6570b41f7d6b466d452c9aabf56c18e7529b31db0b8923f6833b6546d3f2"
@@ -112,7 +118,7 @@
   "source_files": {
     "crates/actions/src/integrations/convert.rs": "sha256:d3827faff486195dcd1653bd3a3674a8eb154ca4b050cc10ee8ac35ef74da0fa",
     "crates/actions/src/integrations/strata_dependency.rs": "sha256:e2bc4c76644e997cd72296e132394001234f6272359306f285fff8b6ff5387a3",
-    "crates/actions/src/procedure/ingest.rs": "sha256:e68f2e1efeaa738502b48d42586df40e4a1e5ced543c17682a41b8b4758bfcf0",
+    "crates/actions/src/procedure/ingest.rs": "sha256:051c2670b186bc53779b56e82ed8720aa94959eb704c3fc813a1f45a4d68d215",
     "crates/actions/src/procedure/convert/bpmn.rs": "sha256:06b1a7758c75b3cde661e62e3f2ee9200bb0e07c3dd18d341fafe9a3b574eff4",
     "crates/actions/src/procedure/convert/drawio.rs": "sha256:56328fc4bcf5bf62800456cadfd4cd260c8ed42a69b3a8aacf0a7dd09fc1443d",
     "crates/actions/src/procedure/convert/mod.rs": "sha256:2ba7968fa19c2c9c5a83cd0f277e6565074fde8ec2004c66a893a58b750c1a3e",
@@ -132,15 +138,15 @@
     "crates/actions/src/invoke.rs": "sha256:8daeec06b8060308181b1af0249a7464533feade283c2999ec200e1987fa7035",
     "crates/actions/src/registry.rs": "sha256:a33c2a54d1d5a6059a8da7581e620c37076f1afaf33be7700311e58eaea16b85",
     "crates/actions/src/capability/capabilities.rs": "sha256:9d00707d6066a84b0d55d6dcc8f2455916497d1a1df606a4c14df95440364bf9",
-    "crates/store/src/procedure.rs": "sha256:6749a977a5027301eb737910d8d0c3c1f54acdebe73107143672884ba3221f8d"
+    "crates/store/src/procedure.rs": "sha256:7c83acda862984b54e3437691015af61e2085cd9eb862dd8388141a5cb4dd022"
   },
-  "output_digest": "sha256:a4efb24ec007aec7a048e8ede9c281bc624c9636303622804a1955c9321d615c",
+  "output_digest": "sha256:681ce31cd2dd44528c65929ac262df14c52438e37ebbe0fdf6a598ebb9d05591",
   "runner": {
     "environment": "github-hosted",
     "repository": "nonagenticai/conveyor",
     "workflow": "gate-evidence",
-    "run_id": "52689784286",
+    "run_id": "52710419750",
     "run_attempt": "1"
   },
-  "ran_at": "2026-12-30T05:59:02.765216+00:00"
+  "ran_at": "2026-12-30T08:28:24.636519+00:00"
 }

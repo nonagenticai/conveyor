@@ -12,7 +12,7 @@ No Rust is compiled here: the gate runs with a recording `cargo` stand-in on PAT
 
     python3 -I scripts/ci/tests/test_t16_requirements.py [-k CON08]
 
-T16ARCH.1, T16CON07.1 and T16RQ07.1-3 are the Rust tests the T16 gate runs (`REQUIREMENTS` in
+T16ARCH.1, T16CON07.1 and T16RQ07.1-6 are the Rust tests the T16 gate runs (`REQUIREMENTS` in
 check-t16-sop-gate.py). T16ARCH.2 judges the live record, so its rule is tested here on fixtures
 and applied to a directory of read-backs (contracts.json, reviews.json, baselines.json, wbs.json):
 

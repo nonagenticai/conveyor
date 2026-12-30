@@ -82,10 +82,9 @@ Read from the live record on 2026-12-30:
 |---|---|
 | Delivery contract | `01a27fd3-003b-7c66-a707-6c896cc1abf8`, live, approved 2026-12-16 by someone other than the requester |
 | Phase-G review of that contract | `01a27fd3-7b99-7932-9724-6093c5147f59`, level consistent |
-| Scope baseline | `01a22212-4c27-7b38-bb6b-b49f6312ad9d`, approved, taken 2026-11-28 |
+| Scope baseline | `01a2c5b2-0a1b-7ed7-a6d9-71091f87a3f0`, taken 2026-12-30T06:45Z, approved by someone other than the person who took it |
 
-**The scope baseline is out of date.** It holds the six original deliverables. The four work
-packages #4083–#4086 and one deliverable were added on 2026-12-29 and are not in it. A new scope
-baseline has to be taken and approved on the live record; this page cannot do that.
+The baseline holds all 22 nodes of the work breakdown, including the four work packages
+#4083–#4086. It replaces the one of 2026-11-28, which omitted them.
 
 The contract text names PostgreSQL 18 as the store. The estate runs PostgreSQL 19 since 2026-12-01.
