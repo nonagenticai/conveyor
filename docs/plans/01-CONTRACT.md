@@ -667,6 +667,10 @@ grade, compare, display. There is no Python in the product, no external runner a
   new job (`max_attempts = 1`, per-tick dedupe key). `benchmark.reap` fails a run whose
   `last_polled_at` is stale and deletes its orphaned Jobs. A stall is a dead driver, not 30 minutes of case
   silence: a 50-instance run legitimately takes hours.
+- **The run limits are tenant settings under a hard ceiling.** `settings.benchmark_limits` may set
+  `default_concurrency` (5), `max_concurrency` (10), `default_max_tool_calls` (24) and `max_tool_calls` (50); the
+  value in brackets is the default and, for the two maxima, also the ceiling no tenant may exceed.
+  `benchmark_runs.start` pins the resolved values on the run, so a later change does not reach it.
 - **Sandbox isolation.** Untrusted patches run only in a `batch/v1` Job in the sandbox namespace: no service
   account token, no host mounts, CPU/memory/ephemeral-storage caps, a pod deadline, and the instance image by
   digest from the lock. The conveyor never executes test code in its own pod. Job and ConfigMap names are

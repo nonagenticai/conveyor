@@ -6,6 +6,7 @@
 //! `benchmark_run.changed` — all in the caller's transaction. The sandbox check happens **before**
 //! anything is written, so an unconfigured deployment cannot accumulate runs nothing can execute.
 
+use conveyor_domain::tenant_limits::{BenchmarkLimits, DEFAULT_TOOL_CALLS};
 use conveyor_store as store;
 use conveyor_store::actions::clamp_limit;
 use conveyor_store::benchmark::NewRun;
@@ -38,10 +39,6 @@ pub const PRODUCE_KIND: &str = "benchmark.case.produce";
 pub const IMPROVEMENT_KIND: &str = "benchmark.improvement.run";
 /// The statuses a run list may filter on.
 const STATUSES: [&str; 5] = ["queued", "running", "succeeded", "failed", "cancelled"];
-/// How many Jobs one driver tick may start by default (the old harness's cap was 5).
-const DEFAULT_CONCURRENCY: u32 = 5;
-/// The largest tick the sandbox quota can absorb.
-const MAX_CONCURRENCY: u32 = 10;
 
 /// **Fail-closed at the door** (CONTRACT §19): no namespace ⇒ `503`, before any row is written.
 fn sandbox_configured() -> bool {
@@ -50,12 +47,17 @@ fn sandbox_configured() -> bool {
         .unwrap_or(false)
 }
 
-/// Validate a run's declared tool-call ceiling (1–[`conveyor_workflow::MAX_TOOL_CALLS`]).
+/// Validate a run's declared tool-call ceiling (1–`ceiling`, the tenant's `max_tool_calls`, itself
+/// never above [`conveyor_workflow::MAX_TOOL_CALLS`]).
 ///
 /// Only the conveyor arm spends tool calls: the baseline reports `no_attempt` before any call and
 /// the controls carry their patch. A declared ceiling on any other arm is a caller error, not a
 /// silently ignored field.
-fn declared_max_tool_calls(arm: &str, calls: Option<u32>) -> Result<Option<u32>, ActionError> {
+fn declared_max_tool_calls(
+    arm: &str,
+    calls: Option<u32>,
+    ceiling: u32,
+) -> Result<Option<u32>, ActionError> {
     let Some(calls) = calls else {
         return Ok(None);
     };
@@ -66,7 +68,6 @@ fn declared_max_tool_calls(arm: &str, calls: Option<u32>) -> Result<Option<u32>,
             "only a conveyor run spends tool calls",
         ));
     }
-    let ceiling = u32::from(conveyor_workflow::MAX_TOOL_CALLS);
     if !(1..=ceiling).contains(&calls) {
         return Err(invalid(
             "max_tool_calls",
@@ -75,6 +76,15 @@ fn declared_max_tool_calls(arm: &str, calls: Option<u32>) -> Result<Option<u32>,
         ));
     }
     Ok(Some(calls))
+}
+
+/// The tool-call budget of a run that declares none, when the tenant's settings move it.
+///
+/// `None` leaves the run undeclared and the producer keeps its own default, exactly as before the
+/// setting existed; only a `conveyor` run spends tool calls.
+fn tenant_tool_calls(arm: &str, limits: &BenchmarkLimits) -> Option<u32> {
+    (arm == "conveyor" && limits.default_max_tool_calls != u32::from(DEFAULT_TOOL_CALLS))
+        .then_some(limits.default_max_tool_calls)
 }
 
 /// The verdict metric a candidate declares (S18, #2274): `graded` compares only the cases both
@@ -303,18 +313,27 @@ async fn benchmark_runs_start(
         }
         _ => unreachable!("validated above"),
     };
-    let concurrency = input.concurrency.unwrap_or(DEFAULT_CONCURRENCY);
-    if !(1..=MAX_CONCURRENCY).contains(&concurrency) {
+    // RQ-10: the defaults and the maxima are the tenant's; what the run got is pinned on it below,
+    // so a later settings change does not reach a run that has already started.
+    let (limits, _) =
+        crate::tenant_limits::benchmark_limits_tx(&mut *tx, ctx.tenant, ACTION).await?;
+    let concurrency = input.concurrency.unwrap_or(limits.default_concurrency);
+    if !(1..=limits.max_concurrency).contains(&concurrency) {
         return Err(invalid(
             "concurrency",
             "invalid_value",
-            format!("concurrency must be between 1 and {MAX_CONCURRENCY}"),
+            format!(
+                "concurrency must be between 1 and {}",
+                limits.max_concurrency
+            ),
         ));
     }
     // The tool-call ceiling is the conveyor arm's lever (measured 2026-12-11: at 32 turns the
     // agent hit the fixed 24 before the turn cap). It is bounded by the workflow agent's own
     // wire bound, and only a conveyor run spends tool calls.
-    let max_tool_calls = declared_max_tool_calls(&input.arm, input.max_tool_calls)?;
+    let max_tool_calls =
+        declared_max_tool_calls(&input.arm, input.max_tool_calls, limits.max_tool_calls)?
+            .or_else(|| tenant_tool_calls(&input.arm, &limits));
     let verdict_metric = declared_verdict_metric(
         input.verdict_metric.as_deref(),
         input.baseline_run_id.is_some(),
@@ -617,38 +636,57 @@ async fn benchmark_runs_promote(
 
 #[cfg(test)]
 mod tests {
-    use super::declared_max_tool_calls;
+    use super::{declared_max_tool_calls, tenant_tool_calls};
+    use conveyor_domain::tenant_limits::BenchmarkLimits;
 
     /// @verify=S18DEF.5 — the run's declared tool budget is validated at start.
     #[test]
     fn a_declared_tool_budget_is_validated_at_start() {
         assert_eq!(
-            declared_max_tool_calls("conveyor", None).expect("absent"),
+            declared_max_tool_calls("conveyor", None, 50).expect("absent"),
             None
         );
         assert_eq!(
-            declared_max_tool_calls("conveyor", Some(40)).expect("declared"),
+            declared_max_tool_calls("conveyor", Some(40), 50).expect("declared"),
             Some(40)
         );
         assert_eq!(
-            declared_max_tool_calls("conveyor", Some(1)).expect("the floor"),
+            declared_max_tool_calls("conveyor", Some(1), 50).expect("the floor"),
             Some(1)
         );
         assert!(
-            declared_max_tool_calls("conveyor", Some(0)).is_err(),
+            declared_max_tool_calls("conveyor", Some(0), 50).is_err(),
             "zero is not a budget"
         );
         assert!(
-            declared_max_tool_calls("conveyor", Some(51)).is_err(),
+            declared_max_tool_calls("conveyor", Some(51), 50).is_err(),
             "the workflow's wire bound is the ceiling"
         );
         assert!(
-            declared_max_tool_calls("baseline", Some(40)).is_err(),
+            declared_max_tool_calls("baseline", Some(40), 50).is_err(),
             "only the conveyor arm spends tool calls"
         );
         assert!(
-            declared_max_tool_calls("gold", Some(24)).is_err(),
+            declared_max_tool_calls("gold", Some(24), 50).is_err(),
             "a control carries its patch, never a tool budget"
+        );
+    }
+
+    /// RQ-10 — the tenant's settings move the budget of an undeclared conveyor run only.
+    #[test]
+    fn a_tenant_default_reaches_only_an_undeclared_conveyor_run() {
+        let platform = BenchmarkLimits::default();
+        assert_eq!(tenant_tool_calls("conveyor", &platform), None);
+        let tenant = BenchmarkLimits {
+            default_max_tool_calls: 12,
+            max_tool_calls: 30,
+            ..platform
+        };
+        assert_eq!(tenant_tool_calls("conveyor", &tenant), Some(12));
+        assert_eq!(tenant_tool_calls("gold", &tenant), None);
+        assert!(
+            declared_max_tool_calls("conveyor", Some(31), tenant.max_tool_calls).is_err(),
+            "the tenant's maximum refuses what the wire bound would allow"
         );
     }
 }

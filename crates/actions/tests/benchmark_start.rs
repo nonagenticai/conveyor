@@ -146,6 +146,87 @@ async fn a_declared_tool_budget_is_accepted_and_bounded() {
     running.shutdown().await;
 }
 
+/// RQ-10 — a tenant moves its benchmark limits without a release, and a tenant that sets nothing
+/// keeps the platform's values.
+#[tokio::test]
+async fn a_tenant_changes_its_benchmark_limits_without_a_release() {
+    let pg = support::Pg::fresh().await;
+    let (anchor, suite, agent) = fixture(&pg).await;
+    unsafe {
+        std::env::set_var("SANDBOX_NAMESPACE", "swe-bench");
+    }
+    let running = support::Running::start(&pg).await;
+    let start = async |label: &str, extra: Value| {
+        let mut body = json!({
+            "suite_id": suite,
+            "arm": "conveyor",
+            "subject_kind": "capability_agent",
+            "capability_agent_id": agent,
+            "label": label,
+        });
+        for (key, value) in extra.as_object().expect("the extra fields") {
+            body[key] = value.clone();
+        }
+        running
+            .invoke("benchmark_runs.start", anchor.token, body, None, None, None)
+            .await
+    };
+
+    let (status, started) = start("limits-platform", json!({})).await;
+    assert_eq!(status, 201, "{started}");
+    assert_eq!(output(&started)["options"]["concurrency"], 5, "{started}");
+    assert!(
+        output(&started)["options"].get("max_tool_calls").is_none(),
+        "an undeclared budget stays the producer's default: {started}"
+    );
+    let before = output(&started)["id"].clone();
+
+    let (status, body) = support::put_tenant_setting(
+        &running,
+        anchor.token,
+        "benchmark_limits",
+        json!({
+            "default_concurrency": 2,
+            "max_concurrency": 3,
+            "default_max_tool_calls": 12,
+            "max_tool_calls": 30,
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+
+    let (status, started) = start("limits-tenant", json!({})).await;
+    assert_eq!(status, 201, "{started}");
+    assert_eq!(output(&started)["options"]["concurrency"], 2, "{started}");
+    assert_eq!(
+        output(&started)["options"]["max_tool_calls"],
+        12,
+        "{started}"
+    );
+
+    // The platform would accept both; this tenant does not.
+    for (field, value) in [("concurrency", 4), ("max_tool_calls", 31)] {
+        let (status, refused) = start("limits-over", json!({ field: value })).await;
+        assert_eq!(status, 422, "{refused}");
+        assert_eq!(refused["errors"][0]["field"], field, "{refused}");
+    }
+
+    // The run that had already started keeps the values pinned on it.
+    let (status, body) = running
+        .invoke(
+            "benchmark_runs.get",
+            anchor.token,
+            json!({ "id": before }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["options"]["concurrency"], 5, "{body}");
+    running.shutdown().await;
+}
+
 /// @verify=S18COV.3 — a candidate declares `verdict_metric` (`graded | all_cases`) against a
 /// baseline; it is pinned on the run's options, and the illegal combinations refuse.
 #[tokio::test]

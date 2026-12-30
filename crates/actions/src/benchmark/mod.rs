@@ -593,7 +593,8 @@ pub struct RunStartIn {
     /// The model a `baseline` run measures. Required for that arm; ignored by the others.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
-    /// How many sandbox Jobs one tick may start (1–10, default 5).
+    /// How many sandbox Jobs one tick may start (1–10, default 5). The tenant's
+    /// `benchmark_limits` settings may lower the maximum and move the default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub concurrency: Option<u32>,
     /// Measure only these instances.
@@ -604,7 +605,8 @@ pub struct RunStartIn {
     pub with_failing_test: Option<bool>,
     /// The tool-call ceiling one produced case may spend (1–50). The conveyor arm only; absent
     /// keeps the producer's default (24). Raising `max_iterations` alone cannot lift this bound,
-    /// which is the ceiling a longer agent run hits first.
+    /// which is the ceiling a longer agent run hits first. The tenant's `benchmark_limits`
+    /// settings may lower the maximum and move the default.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_tool_calls: Option<u32>,
     /// Start this candidate against a baseline (S18 step 3): the run is enqueued for the

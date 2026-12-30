@@ -111,10 +111,10 @@ const MAX_SOURCE_BYTES: usize = 64 * 1024;
 ///
 /// A run may declare its own ceiling (`benchmark_runs.start` `max_tool_calls`, bounded by
 /// [`TOOL_CALL_CEILING`]); this is the default when it declares none.
-const MAX_TOOL_CALLS: u8 = 24;
+const MAX_TOOL_CALLS: u8 = conveyor_domain::tenant_limits::DEFAULT_TOOL_CALLS;
 /// The workflow agent's own bound (`conveyor_workflow::agent::MAX_TOOL_CALLS`); a declared value
 /// above it is never passed to the wire.
-const TOOL_CALL_CEILING: u8 = 50;
+const TOOL_CALL_CEILING: u8 = conveyor_domain::tenant_limits::TOOL_CALL_CEILING;
 
 /// How long the session may take to apply and commit the case's test patch (the Job itself is
 /// bounded by [`conveyor_runner::session::SESSION_DEADLINE_S`]).
