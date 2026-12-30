@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# T0 (#4299, #4451) — does each scenario of acceptance/programme/T0.toml have a passing test?
+# T0 (#4299, #4451) — does each scenario of acceptance/programme/T0.toml have a test that passes here,
+# or a consistent evidence file for it?
 #
 # The manifest's [[scenario]] rows name the tests (`test`); this script holds no list of its own.
-#   Rust test    never runs here. It passes only on a recorded run, from one of two files:
+#   Rust test    never runs here. `ok` means that one of two evidence files is consistent for it:
 #     docs/evidence/rework/T0/ci-evidence.json, the CI evidence pin. verify-project.py must accept
 #       it for this test at the merge SHA that the manifest's T0-ci-evidence-pin check names. The
 #       pin must also record a successful run conclusion and one commit, every digest in it must be
@@ -16,14 +17,14 @@
 #   Python test  runs here, offline.
 # It never compiles and never uses the network.
 #
-# What this cannot detect:
-#   - forged evidence. Nothing here asks GitHub, and each `ok` line for a Rust test says so. Someone
-#     who also forges the recorded output of a pin, or writes a receipt by hand (it holds no output),
-#     passes. For a receipt, the wp-evidence-github job of ci-public.yml compares each changed file
-#     with its run; no job does that for a pin, so compare its run id with GitHub by hand.
-#   - a change to the code under test. Only the files that a pin lists are bound, and for a receipt
-#     only the test file. The `ok` line therefore says how many files under crates/, apps/,
-#     migrations/ and seed/, and Cargo files, differ from the run's commit.
+# So an `ok` for a Rust test shows the format, names and digests of a file. It does not show:
+#   - that the run exists on GitHub. Anyone can write either file by hand so that it passes here.
+#   - that the code is unchanged since. Only the files that a pin lists are bound, and for a receipt
+#     only the test file. The `ok` line says how many files under crates/, apps/, migrations/ and
+#     seed/, and Cargo files, differ from the commit in the file.
+# The file is a reading aid. A reviewer compares it once with GitHub and HEAD:
+#   python3 -I scripts/ci/evidence_review.py <evidence file>
+# The proof authority is conveyor's own record of each commit on main (#4598, #4596), not this script.
 #
 # Usage: bash scripts/ci/tests/t0_model_contracts_proof.sh [<scenario-id> ...]   (default: all)
 #   Prints `ok: <id> ...` or `FAIL: <id> ...` for each scenario. Exits 0 when all pass, 1 when one
@@ -105,11 +106,8 @@ def receipt_problem(test: str) -> str:
     return "; ".join(evidence.receipt_problems(receipt, test, Path.cwd()))
 
 
-OFFLINE = "this offline check cannot see GitHub, so it does not show that the run exists"
-
-
-def code_since(name: str) -> str:
-    """How far the code under test has moved since the recorded run."""
+def consistent(name: str) -> str:
+    """What `ok` means for a Rust test, and how far the code has moved since the commit in the file."""
     commit = recorded(name)["commit"]
     run = subprocess.run(
         ["git", "diff", "--name-only", commit, "--", "crates", "apps", "migrations", "seed",
@@ -117,11 +115,14 @@ def code_since(name: str) -> str:
         capture_output=True, text=True,
     )
     changed = len(run.stdout.splitlines()) if run.returncode == 0 else "an unknown number of"
-    return f"at {commit[:12]}; {changed} code files differ from that commit; {OFFLINE}"
+    return (
+        f"did not run here: evidence file {name} is consistent; the run itself is checked by the reviewer "
+        f"and by conveyor; {changed} code files differ from its commit {commit[:12]}"
+    )
 
 
 def rust_result(test: str) -> tuple[str, str]:
-    """(why the Rust test is not proven, or empty; where its pass is recorded)."""
+    """(why no evidence file is consistent for the Rust test, or empty; what the `ok` line says)."""
     path, name = test.split("::", 1)
     if not Path(path).is_file():
         return f"missing {path}", ""
@@ -132,10 +133,10 @@ def rust_result(test: str) -> tuple[str, str]:
         return f"{test} is #[ignore]d", ""
     pin = pin_problem(test)
     if not pin:
-        return "", f"passed in the pinned CI run {code_since('ci-evidence.json')}"
+        return "", consistent("ci-evidence.json")
     receipt = receipt_problem(test)
     if not receipt:
-        return "", f"passed in the named-test run {code_since('wp-test-evidence.json')}"
+        return "", consistent("wp-test-evidence.json")
     return f"not proven: nothing here executes {test}; {pin}; {receipt}", ""
 
 

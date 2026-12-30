@@ -91,10 +91,15 @@ grep -q 'bash scripts/ci/tests/programme_rebaseline_record.sh all' .github/workf
 grep -q 'job_fixture programme_rebaseline_record scripts/ci/tests/programme_rebaseline_record.sh' scripts/ci/early-gate.sh \
   || { echo "FAIL: early-gate.sh does not run the programme_rebaseline_record fixture"; fail=1; }
 # conveyor#4299: the T0 acceptance-manifest fixture (15 @verify scenarios with their
-# tests, the open gaps, scope_coverage failing on exactly those gaps, and T0M.4: hand-edited evidence
-# files prove no scenario); wired through this roll-up because the
+# tests, the open gaps, scope_coverage failing on exactly those gaps, and T0M.4: inconsistent evidence
+# files are refused for every scenario); wired through this roll-up because the
 # design-pack DATA list is a design input.
 bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
+# conveyor#4451: the offline tests of scripts/ci/evidence_review.py. The command itself reads GitHub,
+# so a reviewer runs it by hand and no job does.
+python3 -I scripts/ci/tests/test_evidence_review.py || fail=1
+# conveyor#4288: the live-probe and CI-evidence pin producers (B3.1 to B4.3), offline.
+bash scripts/ci/tests/evidence_producers.sh || fail=1
 # conveyor#3832: the work-package PR CI budget contract (one ci-public pull_request run per
 # work-package PR plus one merge_group validation and at most one fix run, the wp/** preflight
 # trigger, the same-head body-edit dedupe and required-check parity).

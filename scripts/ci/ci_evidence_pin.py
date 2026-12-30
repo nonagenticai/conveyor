@@ -18,8 +18,9 @@ A Rust filter is proven only by a nextest PASS line in the recorded output that 
 binary and test path the crate at the merge SHA gives it; a test of the same name in another
 module or crate proves nothing. A run document's own `tests_passed` is not enough for it.
 
-`test_proof_problems` and `receipt_problems` are the strict readers of a pin and of a
-`wp-test-evidence/v1` receipt, for a check that rests on one named test.
+`test_proof_problems` and `receipt_problems` are the strict offline readers of a pin and of a
+`wp-test-evidence/v1` receipt, for a check that rests on one named test. They read format, names and
+digests; a file written by hand can satisfy both. `evidence_review.py` compares a file with its run.
 
 The offline run document is a JSON object:
 
@@ -392,11 +393,11 @@ def _working_file_problems(path: str, tree: Tree) -> list[str]:
 
 
 def test_proof_problems(pin: dict, test: str, root: Path) -> list[str]:
-    """Why a pin does not prove that exactly `test` passed; empty when it does.
+    """Why a pin is not a consistent record of a pass of exactly `test`; empty when it is.
 
     Stricter than `verify-project.py:ci_evidence_pin_problems`, which every project's pin must
-    pass: this also reads git and the recorded output. It cannot tell a recorded output from a
-    forged one.
+    pass: this also reads git and the recorded output. It does not show that the run exists: it
+    cannot tell a recorded output from one written by hand.
     """
     commit = str(pin.get("commit") or "")
     problems: list[str] = []
@@ -423,7 +424,7 @@ def test_proof_problems(pin: dict, test: str, root: Path) -> list[str]:
 
 
 def receipt_header_problems(receipt: object) -> list[str]:
-    """Why a document is not a `wp-test-evidence/v1` receipt of a passing run of this repository.
+    """Why a document has not the form of a `wp-test-evidence/v1` receipt that records a pass here.
 
     `wp_test_evidence.py` writes `run_id` and `run_attempt` as strings, `ref` from the branch or tag
     of a dispatch, and `passed: true` only when every named test passed.
@@ -453,10 +454,9 @@ def receipt_header_problems(receipt: object) -> list[str]:
 
 
 def receipt_problems(receipt: dict, test: str, root: Path) -> list[str]:
-    """Why a `wp-test-evidence/v1` receipt does not prove that exactly `test` passed.
+    """Why a `wp-test-evidence/v1` receipt is not a consistent record of a pass of exactly `test`.
 
-    The receipt holds no test output, so a forged one is not detected here;
-    `wp_evidence_github.py` compares it with GitHub.
+    It does not show that the run exists: a receipt written by hand with the right names passes.
     """
     problems = receipt_header_problems(receipt)
     if problems:

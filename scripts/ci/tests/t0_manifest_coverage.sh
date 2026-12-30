@@ -7,10 +7,11 @@
 # Today it is empty: T0-scope-coverage must fail on exactly the named gaps.
 #
 # @verify=T0M.1 — the T0 manifest declares exactly the 15 scenarios with their test, live work package and command, exactly the expected check ids, a pin description that claims only the tests its filters name, no scope row for an item that is tested only in part, and every such item, DI-4 and the dropped ids by name under a fixed heading; the plan and the manifest carry exactly the 37 items this harness lists; the SF-1 description states the counts of the parity samples; every description and every open gap text is the pinned one in fixtures/t0_manifest_texts.json; every tampered copy is refused for its own reason
-# @verify=T0M.2 — a Rust scenario command passes only when the CI evidence pin or a named-test receipt records that exactly this test passed, on the test file git holds at the run's commit; a test that is only defined, ignored, missing or changed since, a hand-edited pin and a receipt that is malformed or records anything but one pass are refused; the CTR-4 command runs its tests; an unknown id exits 2
+# @verify=T0M.2 — a Rust scenario command exits 0 only when the CI evidence pin or a named-test receipt is a consistent record of a pass of exactly this test, on the test file git holds at the commit in the file, and its ok line says that the run itself is not checked; a test that is only defined, ignored, missing or changed since, an inconsistent pin and a receipt that is malformed or records anything but one pass are refused; the CTR-4 command runs its tests; an unknown id exits 2
 # @verify=T0M.3 — verify-project.py:check_scope_coverage fails for T0 on exactly the open gaps on a fixture record that carries them, passes on a fixture copy that maps them, and then fails naming the item or the scenario when a scope row or a run is removed
-# @verify=T0M.4 — hand-edited evidence proves none of the Rust scenarios: a pin that lists every test and its current digest over output without their PASS lines, a pin or receipt with a wrong or missing commit or a changed test file, and a receipt of ignored, absent, self-skipped or failed tests or of another repository are each refused for all of them; the honest pin and the honest receipt on the same files are accepted
+# @verify=T0M.4 — these inconsistent evidence files are refused for every Rust scenario: a pin that lists every test and its current digest over output without their PASS lines, a pin or receipt with a wrong or missing commit or a changed test file, and a receipt of ignored, absent, self-skipped or failed tests or of another repository; a consistent pin and a consistent receipt on the same files are accepted, also when written by hand as here, so acceptance does not show that a run exists
 #
+# The texts in fixtures/t0_manifest_texts.json detect drift, not truth.
 # Offline: temp snapshots, pins and receipts only; no network, no database, no compile.
 # Usage: bash scripts/ci/tests/t0_manifest_coverage.sh [T0M.1|T0M.2|T0M.3|T0M.4]
 set -uo pipefail
@@ -288,6 +289,8 @@ def text_difference(pinned: str, found: str) -> str:
 
 def text_problem(manifest: dict, raw: str) -> str:
     pinned = json.loads(TEXTS.read_text(encoding="utf-8"))
+    if "drift, not truth" not in pinned.pop("_about", ""):
+        return f"{TEXTS.name} does not say that it detects drift, not truth"
     found = manifest_texts(manifest, raw)
     if set(found) != set(pinned):
         return f"the texts differ from those {TEXTS.name} pins: {sorted(set(found) ^ set(pinned))}"
@@ -615,7 +618,7 @@ def scenario_t0m2() -> None:
                 fail(f"T0M.2 {sid} command exited {run.returncode}: {run.stderr[-400:]}")
         elif run.returncode == 0:
             if f"ok: {sid} " not in run.stdout or row["test"].split("::")[-1] not in recorded:
-                fail(f"T0M.2 {sid} passed, but no pass of {row['test']} is recorded: {run.stdout}")
+                fail(f"T0M.2 {sid} exited 0, but no pass of {row['test']} is recorded: {run.stdout}")
         elif run.returncode != 1 or f"FAIL: {sid} not proven: " not in run.stdout:
             fail(f"T0M.2 {sid} exited {run.returncode} without saying it is not proven: {run.stdout}{run.stderr}")
         if run.returncode == 0:
@@ -684,8 +687,8 @@ def scenario_t0m2() -> None:
             return subprocess.run(["bash", PROOF, sid], cwd=base, capture_output=True, text=True)
 
         for label, files, code, said in (
-            ("a recorded pass in the pin", {PIN: pin()}, tested_text, "the pinned CI run at"),
-            ("a recorded pass in the receipt", {RECEIPT: receipt()}, tested_text, "; 0 code files differ from that commit; this offline check cannot see GitHub"),
+            ("a recorded pass in the pin", {PIN: pin()}, tested_text, "evidence file ci-evidence.json is consistent; the run itself is checked by the reviewer and by conveyor; 0 code files differ"),
+            ("a recorded pass in the receipt", {RECEIPT: receipt()}, tested_text, "evidence file wp-test-evidence.json is consistent; the run itself is checked by the reviewer and by conveyor; 0 code files differ"),
             ("a receipt before a code change", {RECEIPT: receipt()}, "// changed\n", "; 1 code files differ"),
         ):
             run = attempt(files, code=code)
@@ -746,8 +749,8 @@ def scenario_t0m2() -> None:
             refused += 1
     ok(
         "T0M.2",
-        f"{len(passes)} of {len(EXPECTED)} scenario commands pass at HEAD ({', '.join(passes)}); the "
-        f"others say they are not proven; on a fixture a recorded pass in a pin or a receipt is "
+        f"{len(passes)} of {len(EXPECTED)} scenario commands exit 0 at HEAD ({', '.join(passes)}); the "
+        f"others say they are not proven; on a fixture a consistent pin or receipt is "
         f"accepted and {refused} other states of the evidence or the test are refused",
     )
 
@@ -848,7 +851,7 @@ def scenario_t0m3() -> None:
 
 
 def scenario_t0m4() -> None:
-    """The hand edits that once passed, on a copy of the real test files in their own repository."""
+    """The inconsistent files that were once accepted, on a copy of the real test files in their own repository."""
     tests = {sid: row["test"] for sid, row in EXPECTED.items() if ".rs::" in row["test"]}
     paths = sorted({test.split("::")[0] for test in tests.values()})
     crates = sorted({"/".join(path.split("/")[:2]) for path in paths})
@@ -976,8 +979,8 @@ def scenario_t0m4() -> None:
             attack("evidence for an ignored test", relative, document, "is #[ignore]d")
     ok(
         "T0M.4",
-        f"{len(cases) + 2} hand-edited pins and receipts each prove none of the {len(tests)} Rust "
-        "scenarios; the honest pin and the honest receipt on the same files prove all of them",
+        f"{len(cases) + 2} inconsistent pins and receipts are each refused for all {len(tests)} Rust "
+        "scenarios; a consistent pin and receipt on the same files are accepted, which shows no run",
     )
 
 

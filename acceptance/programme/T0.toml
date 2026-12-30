@@ -135,9 +135,11 @@ command = "python3 -I scripts/check-t0-ad-gate.py --self-test"
 #
 # Each scenario names one test (`test`) and the live work package it belongs to (`wp`). The Rust
 # tests do not run on a developer machine. Their command,
-# scripts/ci/tests/t0_model_contracts_proof.sh, passes only on a recorded run of exactly that test
-# in the CI evidence pin below or in a named-test receipt; otherwise it exits 1 and says so. Its
-# header states the rules and what they cannot detect. That a test is defined is never a pass.
+# scripts/ci/tests/t0_model_contracts_proof.sh, exits 0 only when the CI evidence pin below or a
+# named-test receipt is a consistent record of a pass of exactly that test; otherwise it exits 1 and
+# says so. It works offline: exit 0 shows the format, names and digests of that file, not that the
+# run exists on GitHub or that the code is unchanged since. A reviewer checks those once with
+# scripts/ci/evidence_review.py; the proof authority is conveyor's own record (#4598, #4596).
 
 # G7 merge-SHA CI. The pin docs/evidence/rework/T0/ci-evidence.json was recorded for the dropped
 # svc ids; DI-2 is the only scenario below whose test it lists. This check accepts it, but the
@@ -148,7 +150,7 @@ command = "python3 -I scripts/check-t0-ad-gate.py --self-test"
 id = "T0-ci-evidence-pin"
 kind = "command"
 severity = "P0"
-description = "the test of DI-2 ran green in CI at the main merge SHA ccadabac0b9f (run 52672690626) and the recorded gate-evidence/v1 pin binds its test and source digests; CTR-1, CTR-2, CTR-3, DI-1, DI-3, DL-1, DL-2, DL-3, DL-4, SF-1, SF-2, SF-3 and SF-4 are not proven by this pin; CTR-4 runs offline and is not proven by this pin"
+description = "the recorded gate-evidence/v1 pin lists the test of DI-2 as passed in CI run 52672690626 at the main merge SHA ccadabac0b9f and binds its test and source digests; this check reads the file only, not GitHub; CTR-1, CTR-2, CTR-3, DI-1, DI-3, DL-1, DL-2, DL-3, DL-4, SF-1, SF-2, SF-3 and SF-4 are not proven by this pin; CTR-4 runs offline and is not proven by this pin"
 command = "python3 -I scripts/verify-project.py --ci-evidence-pin T0 --check-id T0-ci-evidence-pin --filter 'crates/actions/tests/pr-arch-07.rs::spec_and_readiness' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a"
 
 [[scenario]]
