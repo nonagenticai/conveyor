@@ -865,10 +865,11 @@ its `@verify` id, but a step recorded only under the `@verify` id proves nothing
 through `runs.checkpoints_edit` (its `version` is no longer 1) proves nothing either.
 
 **A CI result (conveyor#4596).** A scenario whose test runs in CI is proven by `ci.scenario_attestation`. The step names
-one commit, by its full 40-character SHA, and one scenario; a workflow node may declare `$inputs.scenario`, so one
-workflow serves every card. The action reads the record that `scenario-attest-main.yml` wrote for that commit and stores
-the result as its step's output: the commit, the run, its attempt, the artifact's digest, the test and its review. It
-refuses unless all of this holds:
+one commit, by its full 40-character SHA, and one or more scenarios. A workflow node may declare `$inputs.scenarios`, a
+list in the run's inputs, so one workflow serves every card and one run proves all scenarios of a card. The step proves
+every scenario it names or none: one that is not proven fails the step. The action reads the record that
+`scenario-attest-main.yml` wrote for that commit and stores the result as its step's output: the commit, the run, its
+attempt, the artifact's digest, and per scenario the test and its review. It refuses unless all of this holds:
 
 - The commit is on the default branch of the one repository the card's project is linked to, and at most 20 commits
   behind it.
@@ -876,6 +877,9 @@ refuses unless all of this holds:
   event and commit, and that its latest attempt succeeded.
 - The record binds the scenario's `@verify` id to the card's work package, by a reviewed test that ran (`executed`) and
   passed. A test that only reads source code or a saved receipt never counts.
+- That test is the one the card's spec names, in the tag `@test=<file>::<test>` beside the scenario's `@verify` tag. It
+  is written as the acceptance manifest names the test, without any `@`. An `@verify` id alone proves nothing: it can
+  sit on a test of something else.
 - The card's spec is the version the run pinned, and was written after the project's repository link. The
   record's run and each run that executed the tests started after that spec was written, in the attempt that is read.
 - That attempt ran every job itself and made every test result itself. A rerun of only the failed jobs keeps the others'
@@ -926,6 +930,8 @@ the job tested the scenario, and it does not cover every way to close a package:
   because its `version` stays 2. That scenario must be run again.
 - A later change on the default branch does not make a recorded CI result invalid. The gate's evidence shows the tested
   commit and the time of its run, so the approver can judge its age.
+- Scenarios of one card that are recorded by different steps may be proven on different commits. The gate's evidence
+  shows the commit of each scenario to the approver.
 - A CI result shows that the reviewed test passed on that commit; the review, not the gate, judges that the test covers
   the scenario. The artifact is kept for 90 days, so an older commit can no longer be recorded.
 - Unlinking a repository and linking it again makes every spec of that project too old, without a warning.
