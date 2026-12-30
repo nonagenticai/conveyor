@@ -670,6 +670,17 @@ gate.
   default and its secret scan requires `betterleaks 2.0.3`; the remote gate wrappers were removed
   in conveyor#4369.
 
+- **Where the gate runs (owner decision 2026-12-30, #4619).** Run the pre-PR gate with
+  `bash scripts/ci/gate-on-host.sh`, not on the machine you work on. It runs `gate-affected.sh` for
+  the exact pushed commit on a build machine, in its own checkout with its own database and Redis,
+  and removes all of that afterwards, also when it is interrupted. List the machines in
+  `GATE_HOSTS` or, one ssh destination per line, in the untracked `~/.config/conveyor/gate-hosts`;
+  this repository is public, so their names never go into it. They are tried in order, and the
+  machine you start it on is refused. Exit 75: all stayed busy. Exit 69: none was reachable, or
+  the run gave no verdict. Exit 2: refused before a gate ran. Any other code is the gate's own, and the
+  last line says which it was. Only a real pass writes the `conveyor-gate-ok` stamp. No Rust is
+  compiled there: such a step is listed as refused and never counts as passed.
+
 - **Gate-affected order and fail-fast (measured 2026-12-20).** `gate-affected.sh` runs its checks
   cheapest-first and **fails fast**: once a check fails, no later check runs (previously a stale
   `served-spec.lock.json` on #3149 failed check 1c after 15235 s because the script recorded
