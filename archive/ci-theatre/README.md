@@ -91,17 +91,16 @@ runner was that list or the `verify-key` job, and fixtures that assert the remov
   `merqi_web_strategy_reads.sh`, `model_artefacts_destructive_view.sh`,
   `model_artefacts_endpoints.sh`, `model_artefacts_link_key.sh`,
   `model_artefacts_processless_sop.sh`, `model_artefacts_spec_v2_uml.sh`,
-  `model_artefacts_stale_process.sh`, `msp_plan_artefacts.sh`, `msp_plan_documents.sh`,
+  `model_artefacts_stale_process.sh`, `msp_plan_documents.sh`,
   `out_catalogue_edges.sh`, `p_series_refactor_reports.sh`, `package_c_review.sh`,
   `phase_g_compliance_coverage.sh`, `plateau_profile_extension.sh`,
   `preliminary_agent_roles.sh`, `principles_page_successor.sh`, `programme_surface_truth.sh`,
   `projectless_artefact_links.sh`, `r04_catalogue_adoption.sh`, `rcda_procedure_publication.sh`,
   `rework_live_inputs_evidence.sh`, `rework_owner_decisions_evidence.sh`,
   `rework_record_packages.sh`, `risk_review_renewal.sh`, `role_bindings.sh`,
-  `s15_step5_record.py`, `safe_portfolio_sources.sh`, `safet_tranches_15_17.sh`,
+  `s15_step5_record.py`, `safe_portfolio_sources.sh`, 
   `slice_prose_caps.py`, `spec_covers_register.sh`, `spec_v2_open_questions.py`,
-  `standards_artefact_claims.sh`, `standards_decisions.sh`, `studio_roadmap.sh`,
-  `studio_rollup.sh`, `t0_project_brief.sh`, `table_c_artefacts.sh`, `test_audit_t16.py`,
+  `standards_artefact_claims.sh`, `standards_decisions.sh`, `studio_rollup.sh`, `t0_project_brief.sh`, `table_c_artefacts.sh`, `test_audit_t16.py`,
   `test_audit_t4.py`, `test_demo_credit_kind.py`, `test_rework_register_inputs.py`,
   `togaf_artefact_instances_evidence.sh`, `togaf_taxonomy_metadata.sh`,
   `tranche17_activation.sh`, `use_case_owners.sh`, `v2_coverage_current.sh`
@@ -129,6 +128,10 @@ Kept live with a `checks-fast` step because they cover product, deploy or accept
 `gate_affected_scope.sh`, `gate_1a_end.sh`, `no_second_vector_store.sh`, `test_gate_evidence.py`,
 `verify_project_behavioural_checks.sh`, `check_acceptance_targets.py` and
 `load/tests/smoke_contract.sh`.
+
+Kept live on the manifest allowlist because a machine-read record binds their scenarios:
+`safet_tranches_15_17.sh` (`acceptance/programme/T10.toml`), `msp_plan_artefacts.sh` and
+`studio_roadmap.sh` (`a3-remediation-plan.json`).
 
 ## Phase 4 — process-theatre gates, cron workflows and gate-remote wrappers (#4369)
 

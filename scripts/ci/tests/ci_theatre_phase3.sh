@@ -86,7 +86,7 @@ if [ "$want" = all ] || [ "$want" = cut3.1 ]; then
     echo "FAIL: the apps/media keybind gap tests are missing" >&2; f=1
   fi
   shard="$(job_block checks-shard)"
-  if ! grep -qF 'cargo nextest run' <<<"$shard"; then
+  if ! grep -qE '^ *"\$RUNNER_TEMP/cargo-nextest" nextest run ' <<<"$shard"; then
     echo "FAIL: checks-shard no longer runs nextest (the Rust keybind tests would not run)" >&2; f=1
   fi
   if ! out="$(python3 -I scripts/ci/check_ci_manifest.py --check 2>&1)"; then

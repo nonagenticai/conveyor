@@ -872,8 +872,8 @@ gh pr create --base main --head issue/N-<slug> \
   `shard-plan (docs-only)` marker records the waiver; `checks-merge`, `checks`, `verdict.py`
   and `merge_proven.py` accept that skip only with the valid docs-only marker.
   `policy` carries lint, `dco`
-  (`id: dco`), evidence-ratchet and delivery-governance; the PR-path design-pack data jobs
-  (`design-precheck`, `design-data`, `design-pack`) were removed in conveyor#4578 and the core
+  (`id: dco`), evidence-ratchet and delivery-governance; the PR-path design data jobs
+  were removed in conveyor#4578 and the core
   invariants run through `scripts/ci/design-pack.sh --core` (the policy job runs it inside
   `ci_theatre_phase3.sh`, and gate-affected check 1b runs it locally). `publish-pack.yml`, a
   main-only non-required workflow, writes the pack ref the production pods sync; the folded
