@@ -617,6 +617,10 @@ jobs:
       - name: repository guard fixtures
         run: python3 -I .claude/hooks/tests/test-guards.py
 
+      # #4610: the active-lane limit is one hundred in the code, the guard and the documents.
+      - name: lane limit fixtures
+        run: bash scripts/ci/tests/lane_limit.sh
+
       # #4353: every tracked scripts/ci/tests file and top-level scripts/ci script must be
       # named by an executable consumer or allowlisted with a reason — no new dead CI scaffolding.
       - name: ci manifest (no unreferenced CI scripts)

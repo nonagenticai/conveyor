@@ -788,6 +788,7 @@ def main() -> int:
         ".claude/skills/issue-pickup/SKILL.md",
         ".claude/skills/conveyor-refusals/SKILL.md",
         "CLAUDE.md",
+        "docs/plans/work-package-pr-lineage.md",
     ):
         text = open(os.path.join(ROOT, path), encoding="utf-8").read()
         for phrase in (
@@ -808,6 +809,7 @@ def main() -> int:
             "fifty or more lanes",
             "below fifty",
             "currently fifty",
+            "cap 50",
         ):
             if phrase in text:
                 stale.append(f"{path}: {phrase}")
