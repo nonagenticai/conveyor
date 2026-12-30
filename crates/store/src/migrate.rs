@@ -1307,6 +1307,9 @@ mod tests {
                 // `run.started_by` records the run's starter so a run-scoped delivery gate
                 // refuses that person's decision (0338_run_started_by.sql).
                 (338, "run started by".to_owned()),
+                // conveyor#4616: the approver account that agents use is registered as an agent
+                // (0339_register_agent_account.sql).
+                (339, "register agent account".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

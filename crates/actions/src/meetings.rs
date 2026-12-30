@@ -793,6 +793,18 @@ async fn meetings_position(
         participant_id,
     )
     .await?;
+    // A person's vote is the person's own, or that of another person who holds the seat for them.
+    if participant_kind == "app_user"
+        && participant_id != ctx.actor_id
+        && crate::control::approvals::decider_kind_tx(&mut *tx, &ctx).await?
+            != conveyor_domain::DeciderKind::Human
+    {
+        return Err(ActionError::new(
+            403,
+            "human_only_gate",
+            "an agent or service cannot vote on a person's seat",
+        ));
+    }
     let record = store::meetings::position_tx(
         &mut *tx,
         ctx.tenant,

@@ -582,16 +582,13 @@ pub(crate) async fn assert_project_can_close(
     // close_gate.bpmn's "record the owner or SRO decision": a closure is a person's act. The
     // one writer admits a delegated rule/agent act and the D77 sole-holder self-approval
     // waiver; neither closes a project. Every closure needs at least one human approval
-    // decision, recorded on this gate.
-    let decisions = approval_store::list_decisions_for_approvals_tx(&mut *tx, tenant, &[gate_id])
+    // decision, recorded on this gate, by an account that is registered as a person now.
+    let human_approved = approval_store::approved_by_persons_tx(&mut *tx, tenant, gate_id)
         .await
         .map_err(|error| {
             tracing::error!(%error, "close gate: read the closure decisions");
             ActionError::internal()
         })?;
-    let human_approved = decisions
-        .iter()
-        .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
     if !human_approved {
         return Err(ActionError::new(
             409,

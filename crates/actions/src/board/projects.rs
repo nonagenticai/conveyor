@@ -1481,16 +1481,12 @@ async fn projects_close_request(
         // rule/agent act is the pre-#1460 deadlock: `projects.close` refuses
         // `closure_human_decision_required`, and the decision writer refuses a non-pending
         // gate, so a superseding request is the one recovery path (#1830).
-        let decisions =
-            store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[gate_id])
-                .await
-                .map_err(|error| {
-                    tracing::error!(%error, "projects.close_request: read the closure decisions");
-                    ActionError::internal()
-                })?;
-        let human = decisions
-            .iter()
-            .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
+        let human = store::approval::approved_by_persons_tx(&mut *tx, ctx.tenant, gate_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "projects.close_request: read the closure decisions");
+                ActionError::internal()
+            })?;
         if status != "approved" || human {
             return Err(ActionError::new(
                 409,
