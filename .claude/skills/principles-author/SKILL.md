@@ -47,7 +47,7 @@ it makes no `job_catalogue` claim.
 | The artefact kind, mandatory metadata and entries rule | [artifact-taxonomy-and-metadata.md](../../../docs/plans/architecture/preliminary/artifact-taxonomy-and-metadata.md) |
 | Board authority over the catalogue (adopt, approve, supersede) | [governance-baseline.md](../../../docs/plans/architecture/preliminary/governance-baseline.md) §1 |
 | Hash-bound v5 snapshot (delivered by #3146) | `docs/architecture/principles/catalogue.v5.json` |
-| Citation lint (delivered by #3146) | `check-principles.py` under `scripts/ci/`; wired into `scripts/ci/early-gate.sh` and `scripts/ci/design-pack.sh` by #3146 |
+| Citation lint (delivered by #3146) | `check-principles.py` under `scripts/ci/`; wired into `scripts/ci/early-gate.sh` by #3146 |
 | Checked projection | `docs/SPEC_V2.md` §3 |
 | Board reads | `architecture.board_get`, `architecture.board_list` |
 | Catalogue actions | `architecture.artifacts_create`, `architecture.artifacts_update`, `architecture.artifacts_get`, `architecture.artifacts_list`, `architecture.artifacts_entries`, `architecture.artifacts_links`; `models.get`, `models.list`; `documents.get`, `documents.list` |
@@ -83,7 +83,7 @@ it makes no `job_catalogue` claim.
    `architecture.artifacts_create` and read them back with `architecture.artifacts_entries`.
 5. **Check citations with the lint.** When #3146 has landed the lint, run `check-principles.py`
    from `scripts/ci/` (the unit wires it into `scripts/ci/early-gate.sh` and
-   `scripts/ci/design-pack.sh`). It reads `docs/`, `.claude/skills/`, `crates/`, `scripts/` and
+   `scripts/ci/early-gate.sh`). It reads `docs/`, `.claude/skills/`, `crates/`, `scripts/` and
    `seed/`, checks the snapshot, the SPEC §3 projection and the P0 model, and refuses a legacy
    principle citation or an unresolved `AP-##` citation as `file:line`. The allowlist (immutable
    evidence and receipts, generated design-pack data, the crosswalk alias table itself and a few
