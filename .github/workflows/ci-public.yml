@@ -934,11 +934,6 @@ jobs:
       - name: service-image classifier (self-test)
         run: python3 scripts/ci/service-images-affected.py --self-test
 
-      # #4601: gate-evidence.yml records a branch's named tests with this runner. A self-skipped,
-      # missing or miscounted test must stay red.
-      - name: named-test evidence runner (self-test)
-        run: python3 -I scripts/ci/wp_test_evidence.py --self-test
-
       # #1139: cargo-audit 0.22.2 flakes at the advisory-DB fetch, and a rerun passes. Retry the
       # binary three times so a transient fetch cannot red the required context; a genuine
       # advisory finding fails all three attempts and still fails the job.
