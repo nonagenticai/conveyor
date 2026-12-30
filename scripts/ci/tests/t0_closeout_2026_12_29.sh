@@ -19,8 +19,9 @@
 #   evidence_class`, so the evaluator's G1/G2 read a receipt or FAIL naming missing evidence and
 #   are never UNKNOWN for a missing manifest check.
 # @verify=T0CL.4 every tranche-0 scenario-run receipt `docs/evidence/rework/<KEY>/scenario-runs.json`
-#   binds the pinned design-pack snapshot (`snapshot.git_sha` equals the installed manifest's
-#   `git_sha`, whose sha256 equals the pin's `bundle_manifest_sha256`) and the HEAD scenario
+#   binds the pinned design-pack snapshot (`snapshot.git_sha` equals the `git_sha` of the pinned
+#   bundle's manifest, whose sha256 in git equals the pin's `bundle_manifest_sha256` and whose
+#   entries and files the installed snapshot carries unchanged) and the HEAD scenario
 #   files (`verify-project.evaluate_scenario_runs`: schema, project, source_sha, scenario_files
 #   sha256 digests at HEAD, every declared scenario id passed and none failed).
 # @verify=T0CL.5 the claims ledger `docs/evidence/claims.json` carries a `project:<KEY>` row for
@@ -110,11 +111,57 @@ def load_manifest(key: str) -> dict:
     return tomllib.loads((MANIFEST_DIR / f"{key}.toml").read_text(encoding="utf-8"))
 
 
+# Bundle entries the installer (scripts/ci/install-design-pack-data.sh) deliberately does not install
+# as the bundle carries them: the retired issue registry (conveyor#4369) is dropped, and the
+# tracked actions.json stays the branch's own. Every other entry must be installed unchanged.
+NOT_INSTALLED_FROM_BUNDLE = {"issues.json", "actions.json"}
+
+
+def installed_bundle_problems(bundle: dict) -> list[str]:
+    """Every way the installed docs/design tree differs from the verified bundle manifest."""
+    try:
+        installed = json.loads((SNAPSHOT / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        return [f"installed docs/design/data/manifest.json is unreadable: {error}"]
+    problems = [
+        f"installed manifest {field} {installed.get(field)!r} is not the pinned bundle's "
+        f"{bundle.get(field)!r}"
+        for field in sorted((set(bundle) | set(installed)) - {"files"})
+        if installed.get(field) != bundle.get(field)
+    ]
+    listed = {str(entry.get("path")): entry for entry in installed.get("files") or []}
+    expected = {str(entry.get("path")): entry for entry in bundle.get("files") or []}
+    for path, entry in expected.items():
+        if path in NOT_INSTALLED_FROM_BUNDLE:
+            continue
+        sha = entry.get("sha256")
+        if (listed.get(path) or {}).get("sha256") != sha:
+            problems.append(f"installed manifest entry {path} is not the pinned bundle's")
+        try:
+            actual = hashlib.sha256((SNAPSHOT / path).read_bytes()).hexdigest()
+        except OSError:
+            actual = "absent"
+        if actual != sha:
+            problems.append(f"installed file {path} sha256 {actual} is not the pinned bundle's {sha}")
+    # Entries carried from the live pack are legitimate; an output page the bundle lacks is not.
+    problems += [
+        f"installed manifest names {path}, which the pinned bundle does not carry"
+        for path in sorted(set(listed) - set(expected))
+        if path.startswith("../docs/output-")
+    ]
+    if len(problems) > 5:
+        problems = problems[:5] + [f"... and {len(problems) - 5} more installed-snapshot mismatches"]
+    return problems
+
+
 def pinned_snapshot_sha() -> tuple[str | None, list[str]]:
     """The design-pack data pin's `git_sha` (what `scenario_runs.py` writes as snapshot.git_sha).
 
-    Read from the installed `docs/design/data/manifest.json` (verified against the pin's
-    `bundle_manifest_sha256`), else from the pinned bundle commit's manifest in git.
+    `bundle_manifest_sha256` is the hash of the bundle's own manifest, so it is verified against
+    that manifest in git at the pinned commit. The installed manifest is a merge the installer
+    writes (retired entries dropped, live-pack entries carried), so its hash is never the pin's;
+    when a snapshot is installed, its header, entries and files are checked against the verified
+    bundle manifest instead.
     """
     problems: list[str] = []
     try:
@@ -127,37 +174,30 @@ def pinned_snapshot_sha() -> tuple[str | None, list[str]]:
     expected_manifest_sha = str(pin.get("bundle_manifest_sha256") or "").strip()
     if not bundle or not expected_manifest_sha:
         return None, problems + ["the pin names no bundle_commit / bundle_manifest_sha256"]
-    installed = SNAPSHOT / "manifest.json"
-    if installed.is_file():
-        raw = installed.read_bytes()
-        actual_sha = hashlib.sha256(raw).hexdigest()
-        if actual_sha != expected_manifest_sha:
-            problems.append(
-                f"installed docs/design/data/manifest.json sha256 {actual_sha} is not the pin's "
-                f"bundle_manifest_sha256 {expected_manifest_sha} (snapshot is not the pinned bundle)"
-            )
-            return None, problems
-        document = json.loads(raw.decode("utf-8"))
-        sha = str(document.get("git_sha") or "").strip()
-        if not sha:
-            return None, problems + ["the installed manifest carries no git_sha"]
-        return sha, problems
-    show = run(["git", "show", f"{bundle}:docs/design/data/manifest.json"], timeout=60)
-    if show.returncode == 0:
-        raw = show.stdout.encode("utf-8")
-        actual_sha = hashlib.sha256(raw).hexdigest()
-        if actual_sha != expected_manifest_sha:
-            problems.append(
-                f"bundle {bundle[:10]} manifest sha256 {actual_sha} is not the pin's "
-                f"bundle_manifest_sha256 {expected_manifest_sha}"
-            )
-            return None, problems
-        document = json.loads(raw.decode("utf-8"))
-        return str(document.get("git_sha") or "").strip() or None, problems
-    return None, problems + [
-        "docs/design/data is not installed and the pinned bundle commit is not in this "
-        "checkout (run scripts/ci/fetch-design-pack.sh && scripts/ci/install-design-pack-pin.sh)"
-    ]
+    show = subprocess.run(
+        ["git", "show", f"{bundle}:docs/design/data/manifest.json"],
+        cwd=str(ROOT), capture_output=True, timeout=60,
+    )
+    if show.returncode != 0:
+        return None, problems + [
+            f"the pinned bundle commit {bundle[:10]} is not in this checkout "
+            "(run scripts/ci/fetch-design-pack.sh && scripts/ci/install-design-pack-pin.sh)"
+        ]
+    actual_sha = hashlib.sha256(show.stdout).hexdigest()
+    if actual_sha != expected_manifest_sha:
+        return None, problems + [
+            f"bundle {bundle[:10]} manifest sha256 {actual_sha} is not the pin's "
+            f"bundle_manifest_sha256 {expected_manifest_sha}"
+        ]
+    document = json.loads(show.stdout.decode("utf-8"))
+    if (SNAPSHOT / "manifest.json").is_file():
+        mismatches = installed_bundle_problems(document)
+        if mismatches:
+            return None, problems + mismatches
+    sha = str(document.get("git_sha") or "").strip()
+    if not sha:
+        return None, problems + ["the pinned bundle manifest carries no git_sha"]
+    return sha, problems
 
 
 def scenario_t0cl1() -> None:
