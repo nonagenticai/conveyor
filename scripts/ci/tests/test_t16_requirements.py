@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """The T16 work packages' own requirements, executed offline.
 
+@verify=T16CON07.2 — the ingestion code can open no database session, its own or another service's
 @verify=T16CON08.1 — the T16 gate refuses to compile Rust off a GitHub-hosted runner
 @verify=T16CON08.2 — on a GitHub-hosted runner the gate compiles and records which run did
 @verify=T16CON08.3 — the branch compile loop and the evidence run are GitHub-hosted
@@ -8,6 +9,8 @@
 No Rust is compiled here: the gate runs with a recording `cargo` stand-in on PATH.
 
     python3 -I scripts/ci/tests/test_t16_requirements.py [-k CON08]
+
+T16CON07.1 is the Rust test the T16 gate runs (`REQUIREMENTS` in check-t16-sop-gate.py).
 """
 
 from __future__ import annotations
@@ -33,6 +36,70 @@ def load_gate(path: Path = GATE):
     sys.dont_write_bytecode = True
     spec.loader.exec_module(module)
     return module
+
+
+#: what opens a PostgreSQL session or names one in Rust source.
+SESSION = re.compile(
+    r"PgPoolOptions::new|Pg(?:Pool|Connection|Listener)::connect|connect_(?:lazy|bounded)\b"
+    r"|postgres(?:ql)?://"
+)
+#: a link from one database into another in SQL.
+DATABASE_LINK = re.compile(r"\bdblink\b|\w+_fdw\b|\bFOREIGN\s+DATA\s+WRAPPER\b|\bCREATE\s+SERVER\b", re.I)
+DATABASE_VARIABLE = re.compile(r'"([A-Z0-9_]*(?:DATABASE|POSTGRES|DSN)[A-Z0-9_]*)"')
+OWN_DATABASE = {"DATABASE_URL", "DATABASE_LISTEN_URL", "DATABASE_MIGRATE_URL"}
+
+
+def own_database_problems(root: Path) -> list[str]:
+    """Where the action crate or the schema could reach a database other than the caller's."""
+    problems: list[str] = []
+    sources = sorted((root / "crates" / "actions" / "src").rglob("*.rs"))
+    migrations = sorted((root / "migrations").glob("*.sql"))
+    if not sources or not migrations:
+        return ["the action sources or the migrations are missing"]
+    for path in sources:
+        text = path.read_text(encoding="utf-8")
+        name = path.relative_to(root).as_posix()
+        problems += [f"{name} opens a session: {hit}" for hit in SESSION.findall(text)]
+        problems += [f"{name} reads {hit}" for hit in DATABASE_VARIABLE.findall(text)]
+    for path in migrations:
+        text = re.sub(r"--[^\n]*", "", path.read_text(encoding="utf-8"))
+        name = path.relative_to(root).as_posix()
+        problems += [f"{name} links a database: {hit}" for hit in DATABASE_LINK.findall(text)]
+    config = (root / "crates" / "api" / "src" / "config.rs").read_text(encoding="utf-8")
+    foreign = set(DATABASE_VARIABLE.findall(config)) - OWN_DATABASE
+    problems += [f"the service configuration names {name}" for name in sorted(foreign)]
+    return problems
+
+
+class OneServiceOneDatabaseCON07(unittest.TestCase):
+    """CON-07 — no shared service credentials; no cross-service database reuse."""
+
+    def test_the_ingestion_code_can_open_no_database_session(self) -> None:
+        """@verify=T16CON07.2"""
+        self.assertEqual(own_database_problems(ROOT), [])
+
+    def test_a_reach_into_another_database_is_refused(self) -> None:
+        """@verify=T16CON07.2 — the negative control for each way in."""
+        ways = {
+            "crates/actions/src/ingest.rs": 'PgPool::connect("postgres://strata@db/strata")',
+            "crates/actions/src/convert.rs": 'std::env::var("STRATA_DATABASE_URL")',
+            "crates/api/src/config.rs": 'get("STRATA_DATABASE_URL")',
+            "migrations/0002_link.sql": "CREATE EXTENSION postgres_fdw;",
+        }
+        for way, text in ways.items():
+            with self.subTest(way=way), tempfile.TemporaryDirectory(prefix="t16-con07-") as tmp:
+                clean = {
+                    "crates/actions/src/lib.rs": "pub fn submit() {}",
+                    "crates/api/src/config.rs": 'get("DATABASE_URL")',
+                    "migrations/0001_init.sql": "-- no dblink here\nCREATE TABLE t (id int);",
+                }
+                for name, content in clean.items():
+                    path = Path(tmp) / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_text(content, encoding="utf-8")
+                self.assertEqual(own_database_problems(Path(tmp)), [])
+                (Path(tmp) / way).write_text(text, encoding="utf-8")
+                self.assertNotEqual(own_database_problems(Path(tmp)), [])
 
 
 class NoLocalRustCompilationCON08(unittest.TestCase):
