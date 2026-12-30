@@ -1,10 +1,10 @@
 //! conveyor#3178 (T14/T13) — publish the GitHub gateway toolkit and bind the conveyor tenant's
-//! `github` and `coding` toolkits under sealed credential aliases.
+//! `github` and `coding` toolkits, whose seeded bindings name no credential.
 //!
 //! Construction proof on ephemeral Postgres 19 and a local HTTP stub for the `coding`
 //! destination (`CONVEYOR_EXTERNAL_CODING_URL`). Every call goes through the real broker:
 //! `toolkits.publish` copies the effect class from the live `ActionSpec`, `tool_bindings.create`
-//! pins the version and names the sealed credential alias, `tools.probe` probes the destination
+//! pins the version and any sealed credential alias, `tools.probe` probes the destination
 //! health path, and `tools.call` resolves, dispatches and ledgers one `tool_call` row. The live
 //! probe and one live read are filed under `docs/evidence/t14/live/2026-12-21/`.
 
@@ -173,18 +173,16 @@ impl Fixture {
         assert_eq!(status, 200, "publish the embedded toolkits: {body}");
     }
 
-    async fn bind(&self, toolkit_key: &str, ceiling: &str, alias: &str) -> Value {
-        let (status, body) = self
-            .invoke(
-                "tool_bindings.create",
-                json!({
-                    "run_id": self.run_id,
-                    "toolkit_key": toolkit_key,
-                    "effect_ceiling": ceiling,
-                    "credential_alias": alias,
-                }),
-            )
-            .await;
+    async fn bind(&self, toolkit_key: &str, ceiling: &str, alias: Option<&str>) -> Value {
+        let mut input = json!({
+            "run_id": self.run_id,
+            "toolkit_key": toolkit_key,
+            "effect_ceiling": ceiling,
+        });
+        if let Some(alias) = alias {
+            input["credential_alias"] = json!(alias);
+        }
+        let (status, body) = self.invoke("tool_bindings.create", input).await;
         assert_eq!(status, 200, "bind {toolkit_key}: {body}");
         body["output"].clone()
     }
@@ -402,7 +400,7 @@ async fn toolbindp1_2_bound_job_reads_github_with_sealed_alias() {
     let _serial = SERIAL.lock().await;
     let fixture = Fixture::new().await;
     fixture.publish().await;
-    let binding = fixture.bind("github", "read", "github.token").await;
+    let binding = fixture.bind("github", "read", Some("github.token")).await;
     assert_eq!(binding["enabled"], true, "{binding}");
     assert_eq!(binding["credential_alias"], "github.token", "{binding}");
     assert_eq!(binding["toolkit_version"], 1, "{binding}");
@@ -471,8 +469,10 @@ async fn toolbindp1_2_bound_job_reads_github_with_sealed_alias() {
 }
 
 /// @verify=TOOLBINDP2.1 — the seeded conveyor-tenant declaration names enabled github and
-/// coding bindings with their sealed aliases; a run bound to each calls its read tool, both
-/// probes pass, and both calls are recorded in tool_call with the pinned toolkit version.
+/// coding bindings that name no credential; a run bound that way calls each read tool, both probes
+/// pass, and both calls are recorded in tool_call with the pinned toolkit version. The tenant holds
+/// a sealed `github.token` and `licence.token`: neither is sent in their place, and the coding
+/// service still learns the tenant from the engine's header.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn toolbindp2_1_seeded_tenant_bindings_call_both_read_tools() {
     let _serial = SERIAL.lock().await;
@@ -480,16 +480,13 @@ async fn toolbindp2_1_seeded_tenant_bindings_call_both_read_tools() {
         serde_json::from_str(TENANT_BINDINGS).expect("seed/tenant-tool-bindings.json parses");
     assert_eq!(declaration["tenant"], "nonagentic", "{declaration}");
     let bindings = declaration["bindings"].as_array().expect("bindings array");
-    let alias_for = |toolkit: &str| -> String {
-        bindings
-            .iter()
-            .find(|entry| entry["toolkit_key"] == toolkit)
-            .and_then(|entry| entry["credential_alias"].as_str())
-            .unwrap_or_else(|| panic!("declaration names no {toolkit} binding"))
-            .to_owned()
-    };
-    assert_eq!(alias_for("github"), "github.token");
-    assert_eq!(alias_for("coding"), "licence.token");
+    for entry in bindings {
+        assert_eq!(
+            entry.get("credential_alias"),
+            Some(&Value::Null),
+            "a seeded binding states that it names no credential: {entry}"
+        );
+    }
     for toolkit in ["github", "coding"] {
         let agents: Vec<&str> = bindings
             .iter()
@@ -512,8 +509,8 @@ async fn toolbindp2_1_seeded_tenant_bindings_call_both_read_tools() {
 
     let fixture = Fixture::new().await;
     fixture.publish().await;
-    let github_binding = fixture.bind("github", "read", "github.token").await;
-    let coding_binding = fixture.bind("coding", "read", "licence.token").await;
+    let github_binding = fixture.bind("github", "read", None).await;
+    let coding_binding = fixture.bind("coding", "read", None).await;
     assert_eq!(github_binding["enabled"], true, "{github_binding}");
     assert_eq!(coding_binding["enabled"], true, "{coding_binding}");
 
@@ -557,25 +554,20 @@ async fn toolbindp2_1_seeded_tenant_bindings_call_both_read_tools() {
         assert_eq!(row.http_status, Some(200));
         assert!(row.latency_ms >= 0);
     }
-    assert_eq!(github_row.credential_alias.as_deref(), Some("github.token"));
-    assert_eq!(
-        coding_row.credential_alias.as_deref(),
-        Some("licence.token")
-    );
-    let github_auth = format!("Bearer {GITHUB_TOKEN_VALUE}");
-    let coding_auth = format!("Bearer {LICENCE_TOKEN_VALUE}");
-    assert_eq!(
-        fixture.stub.calls_to("/api/github")[0]
-            .authorization
-            .as_deref(),
-        Some(github_auth.as_str())
-    );
-    assert_eq!(
-        fixture.stub.calls_to("/api/jobs/status")[0]
-            .authorization
-            .as_deref(),
-        Some(coding_auth.as_str())
-    );
+    let tenant = fixture.tenant.to_string();
+    for (row, path) in [
+        (github_row, "/api/github"),
+        (coding_row, "/api/jobs/status"),
+    ] {
+        assert_eq!(row.credential_alias, None, "{path}: no alias is ledgered");
+        let calls = fixture.stub.calls_to(path);
+        assert_eq!(calls.len(), 1, "{path}: {calls:?}");
+        assert_eq!(
+            calls[0].authorization, None,
+            "{path}: no credential is sent"
+        );
+        assert_eq!(calls[0].tenant.as_deref(), Some(tenant.as_str()), "{path}");
+    }
     assert!(!github_body.to_string().contains(GITHUB_TOKEN_VALUE));
     assert!(!coding_body.to_string().contains(LICENCE_TOKEN_VALUE));
 }
@@ -612,8 +604,8 @@ async fn toolbindp2_2_absent_or_disabled_binding_is_409_without_backend_call() {
         "no tool_call row is recorded for an unbound refusal"
     );
 
-    let github_binding = fixture.bind("github", "read", "github.token").await;
-    let coding_binding = fixture.bind("coding", "read", "licence.token").await;
+    let github_binding = fixture.bind("github", "read", None).await;
+    let coding_binding = fixture.bind("coding", "read", None).await;
     fixture.disable(&github_binding).await;
     fixture.disable(&coding_binding).await;
 

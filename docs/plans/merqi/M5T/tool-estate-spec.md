@@ -136,6 +136,12 @@ would name one secret while the work used another, so `tool_bindings.create` and
 call through a row that already carries one is refused `409 tool_not_ready`. Clearing the alias
 repairs the row.
 
+The seeded `github` and `coding` bindings (`seed/tenant-tool-bindings.json`) name no alias. The coding
+service serves both toolkits, reads no credential of ours on its in-cluster address and takes the
+tenant from the engine's tenant header. For GitHub it uses its own mounted user token first and its
+App otherwise. Condition: if conveyor's address for the coding service ever moves to a gateway, a
+token is required and these bindings must name one again.
+
 Before a rollout, `conveyor admin binding-credentials --tenant <slug>` lists every enabled binding
 with the KIND of secret its alias names (`raw_bearer`, `minted_envelope`, `token_envelope`, `app_json`,
 `no_bearer`, `missing`, `unreadable`) and what a call does with it. It reads in a read-only
