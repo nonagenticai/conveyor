@@ -1472,7 +1472,7 @@ async fn the_patterns_wait_for_a_run_on_a_job_binding() {
              VALUES ($1, $2, $3, 'delivery', $2, 'active') RETURNING id",
         )
         .bind(seed.tenant)
-        .bind(code)
+        .bind(code.replace('-', "_"))
         .bind(industry)
         .fetch_one(&db.super_pool)
         .await
