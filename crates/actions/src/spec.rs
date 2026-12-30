@@ -675,11 +675,167 @@ pub struct FieldError {
 /// enum's `oneOf` of `const` branches), `required`, `properties`, `additionalProperties`,
 /// `type`, `enum` and `const`. Anything outside that subset is accepted rather than
 /// guessed — the typed deserialization after this is the second belt.
+///
+/// The answer is bounded: at most 32 errors, each with a bounded field name and detail. The check
+/// stops at the first error past that number, and the last error listed says that there are more.
 pub fn validate_input(schema: &Value, value: &Value) -> Vec<FieldError> {
-    let mut errors = Vec::new();
-    validate_at(schema, schema, value, "", &mut errors);
-    errors.truncate(32);
-    errors
+    checked(schema, value).errors
+}
+
+/// The most errors one validation reports.
+const MAX_ERRORS: usize = 32;
+
+/// The most bytes of an error's detail, before the mark of a cut.
+const MAX_DETAIL_BYTES: usize = 1_000;
+
+/// The most bytes of an error's field name, before the mark of a cut.
+const MAX_FIELD_BYTES: usize = 300;
+
+/// The most levels of arrays and objects in an input.
+const MAX_LEVELS: usize = 64;
+
+/// The most members and items in an input, at every level together. The largest input an action
+/// accepts by its own rules is a workbook of 250,000 cells (`conveyor_sheets::MAX_CELLS`), which
+/// is a little over a million when every cell is a detailed one.
+const MAX_VALUES: usize = 2_000_000;
+
+/// The most levels of schema one validation descends, branches included. A schema that refers to
+/// itself without descending into the value ends here.
+const MAX_SCHEMA_LEVELS: usize = 128;
+
+/// The most schema checks one validation makes. A value is checked once for each branch it is
+/// offered to, so this is a multiple of [`MAX_VALUES`].
+const MAX_CHECKS: usize = 20_000_000;
+
+/// What the last error listed says when there are more.
+const MORE_ERRORS: &str = " (more errors were found; only the first ones are listed)";
+
+/// The state of one validation.
+struct Check<'a> {
+    root: &'a Value,
+    errors: Vec<FieldError>,
+    /// An error was found past [`MAX_ERRORS`].
+    more: bool,
+    /// The value is offered to one branch, which only has to accept or refuse it.
+    probing: bool,
+    /// The branch being probed refused the value.
+    refused: bool,
+    /// [`MAX_SCHEMA_LEVELS`] or [`MAX_CHECKS`] was reached.
+    exhausted: bool,
+    level: usize,
+    checks: usize,
+}
+
+impl Check<'_> {
+    /// Whether looking further cannot change the answer.
+    fn done(&self) -> bool {
+        self.more || self.refused || self.exhausted
+    }
+
+    fn fail(&mut self, path: &str, code: &str, detail: std::fmt::Arguments<'_>) {
+        if self.probing {
+            self.refused = true;
+        } else if self.errors.len() >= MAX_ERRORS {
+            self.more = true;
+        } else {
+            self.errors.push(FieldError {
+                field: if path.is_empty() {
+                    "body".into()
+                } else {
+                    path.to_owned()
+                },
+                code: code.to_owned(),
+                detail: clipped(MAX_DETAIL_BYTES, detail),
+            });
+        }
+    }
+}
+
+fn checked<'a>(schema: &'a Value, value: &Value) -> Check<'a> {
+    let mut check = Check {
+        root: schema,
+        errors: Vec::new(),
+        more: false,
+        probing: false,
+        refused: false,
+        exhausted: false,
+        level: 0,
+        checks: 0,
+    };
+    let mut room = MAX_VALUES;
+    if !within(value, MAX_LEVELS, &mut room) {
+        check.fail(
+            "",
+            "invalid_value",
+            format_args!(
+                "is nested more than {MAX_LEVELS} levels deep or holds more than {MAX_VALUES} \
+                 values"
+            ),
+        );
+        return check;
+    }
+    validate_at(schema, value, "", &mut check);
+    if check.exhausted {
+        check.errors.clear();
+        check.fail(
+            "",
+            "invalid_value",
+            format_args!("is too large or too deeply nested to check against its schema"),
+        );
+    } else if check.more
+        && let Some(last) = check.errors.last_mut()
+    {
+        last.detail.push_str(MORE_ERRORS);
+    }
+    check
+}
+
+/// Whether `value` has at most `levels` levels of arrays and objects and at most `room` members
+/// and items. It descends no further than that.
+fn within(value: &Value, levels: usize, room: &mut usize) -> bool {
+    let held = match value {
+        Value::Array(items) => items.len(),
+        Value::Object(members) => members.len(),
+        _ => return true,
+    };
+    if levels == 0 || held > *room {
+        return false;
+    }
+    *room -= held;
+    match value {
+        Value::Array(items) => items.iter().all(|item| within(item, levels - 1, room)),
+        Value::Object(members) => members
+            .values()
+            .all(|member| within(member, levels - 1, room)),
+        _ => true,
+    }
+}
+
+/// `text`, formatted no further than `max` bytes. A cut text ends in `…`.
+fn clipped(max: usize, text: std::fmt::Arguments<'_>) -> String {
+    struct Clip {
+        text: String,
+        max: usize,
+    }
+    impl std::fmt::Write for Clip {
+        fn write_str(&mut self, part: &str) -> std::fmt::Result {
+            let room = self.max - self.text.len();
+            if part.len() <= room {
+                self.text.push_str(part);
+                return Ok(());
+            }
+            self.text.push_str(&part[..part.floor_char_boundary(room)]);
+            Err(std::fmt::Error)
+        }
+    }
+    let mut clip = Clip {
+        text: String::new(),
+        max,
+    };
+    if std::fmt::Write::write_fmt(&mut clip, text).is_err() {
+        clip.text.push('…');
+    }
+    clip.text
 }
 
 fn resolve<'a>(root: &'a Value, schema: &'a Value) -> &'a Value {
@@ -700,15 +856,16 @@ fn resolve<'a>(root: &'a Value, schema: &'a Value) -> &'a Value {
     current
 }
 
-/// Merge `allOf` members into one object view (the flattened-envelope case).
-fn merged(root: &Value, schema: &Value) -> Value {
+/// Merge `allOf` members into one object view (the flattened-envelope case). A schema without
+/// `allOf` is read where it stands.
+fn merged<'a>(root: &'a Value, schema: &'a Value) -> Cow<'a, Value> {
     let schema = resolve(root, schema);
-    let mut out = schema.clone();
     let Some(members) = schema.get("allOf").and_then(Value::as_array) else {
-        return out;
+        return Cow::Borrowed(schema);
     };
+    let mut out = schema.clone();
     let Some(target) = out.as_object_mut() else {
-        return out;
+        return Cow::Borrowed(schema);
     };
     target.remove("allOf");
     for member in members {
@@ -751,24 +908,33 @@ fn merged(root: &Value, schema: &Value) -> Value {
             }
         }
     }
-    out
+    Cow::Owned(out)
 }
 
 fn join(prefix: &str, name: &str) -> String {
     if prefix.is_empty() {
-        name.to_owned()
+        clipped(MAX_FIELD_BYTES, format_args!("{name}"))
     } else {
-        format!("{prefix}.{name}")
+        clipped(MAX_FIELD_BYTES, format_args!("{prefix}.{name}"))
     }
 }
 
-fn validate_at(
-    root: &Value,
-    schema: &Value,
-    value: &Value,
-    path: &str,
-    errors: &mut Vec<FieldError>,
-) {
+fn validate_at(schema: &Value, value: &Value, path: &str, check: &mut Check<'_>) {
+    if check.done() {
+        return;
+    }
+    if check.level >= MAX_SCHEMA_LEVELS || check.checks >= MAX_CHECKS {
+        check.exhausted = true;
+        return;
+    }
+    check.checks += 1;
+    check.level += 1;
+    validate_members(schema, value, path, check);
+    check.level -= 1;
+}
+
+fn validate_members(schema: &Value, value: &Value, path: &str, check: &mut Check<'_>) {
+    let root = check.root;
     let schema = merged(root, schema);
 
     // `anyOf` / `oneOf`: accept when one branch accepts (an Option<T> is the common case).
@@ -776,43 +942,56 @@ fn validate_at(
         if let Some(branches) = schema.get(keyword).and_then(Value::as_array) {
             let mut any_ok = false;
             for branch in branches {
-                let mut branch_errors = Vec::new();
-                validate_at(root, branch, value, path, &mut branch_errors);
-                if branch_errors.is_empty() {
+                let probing = std::mem::replace(&mut check.probing, true);
+                validate_at(branch, value, path, check);
+                check.probing = probing;
+                let refused = std::mem::take(&mut check.refused);
+                if check.exhausted {
+                    return;
+                }
+                if !refused {
                     any_ok = true;
                     break;
                 }
             }
-            if !any_ok {
+            if !any_ok && check.probing {
+                check.refused = true;
+            } else if !any_ok {
                 // Name the fields each accepted shape requires, so a refusal at the root still
                 // tells the caller which selector or vocabulary member was expected.
                 let mut named: Vec<String> = Vec::new();
-                for branch in branches {
+                let mut bytes = 0;
+                'branches: for branch in branches {
                     let branch = merged(root, branch);
                     if let Some(required) = branch.get("required").and_then(Value::as_array) {
                         for field in required.iter().filter_map(Value::as_str) {
-                            if !named.iter().any(|existing| existing == field) {
-                                named.push(field.to_owned());
+                            if bytes > MAX_DETAIL_BYTES {
+                                break 'branches;
+                            }
+                            let field = clipped(MAX_DETAIL_BYTES, format_args!("{field}"));
+                            if !named.contains(&field) {
+                                bytes += field.len();
+                                named.push(field);
                             }
                         }
                     }
                 }
-                errors.push(FieldError {
-                    field: if path.is_empty() {
-                        "body".into()
-                    } else {
-                        path.to_owned()
-                    },
-                    code: "invalid_value".into(),
-                    detail: if named.is_empty() {
-                        "does not match any accepted shape".into()
-                    } else {
-                        format!(
+                if named.is_empty() {
+                    check.fail(
+                        path,
+                        "invalid_value",
+                        format_args!("does not match any accepted shape"),
+                    );
+                } else {
+                    check.fail(
+                        path,
+                        "invalid_value",
+                        format_args!(
                             "does not match any accepted shape (expected one of: {})",
                             named.join(", ")
-                        )
-                    },
-                });
+                        ),
+                    );
+                }
             }
             return;
         }
@@ -825,19 +1004,15 @@ fn validate_at(
             _ => Vec::new(),
         };
         if !allowed.is_empty() && !allowed.iter().any(|allowed| type_matches(allowed, value)) {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_type".into(),
-                detail: format!(
+            check.fail(
+                path,
+                "invalid_type",
+                format_args!(
                     "expected {}, got {}",
                     allowed.join(" or "),
                     type_name(value)
                 ),
-            });
+            );
             return;
         }
     }
@@ -845,15 +1020,11 @@ fn validate_at(
     if let Some(choices) = schema.get("enum").and_then(Value::as_array)
         && !choices.contains(value)
     {
-        errors.push(FieldError {
-            field: if path.is_empty() {
-                "body".into()
-            } else {
-                path.to_owned()
-            },
-            code: "invalid_value".into(),
-            detail: format!("must be one of {choices:?}"),
-        });
+        check.fail(
+            path,
+            "invalid_value",
+            format_args!("must be one of {choices:?}"),
+        );
         return;
     }
 
@@ -862,15 +1033,7 @@ fn validate_at(
     if let Some(expected) = schema.get("const")
         && expected != value
     {
-        errors.push(FieldError {
-            field: if path.is_empty() {
-                "body".into()
-            } else {
-                path.to_owned()
-            },
-            code: "invalid_value".into(),
-            detail: format!("must be {expected}"),
-        });
+        check.fail(path, "invalid_value", format_args!("must be {expected}"));
         return;
     }
 
@@ -885,41 +1048,29 @@ fn validate_at(
             && let Ok(compiled) = regex::Regex::new(pattern)
             && !compiled.is_match(text)
         {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must match the pattern {pattern:?}"),
-            });
+            check.fail(
+                path,
+                "invalid_value",
+                format_args!("must match the pattern {pattern:?}"),
+            );
         }
         if let Some(min) = schema.get("minLength").and_then(Value::as_u64)
             && (text.chars().count() as u64) < min
         {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must be at least {min} characters"),
-            });
+            check.fail(
+                path,
+                "invalid_value",
+                format_args!("must be at least {min} characters"),
+            );
         }
         if let Some(max) = schema.get("maxLength").and_then(Value::as_u64)
             && (text.chars().count() as u64) > max
         {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must be at most {max} characters"),
-            });
+            check.fail(
+                path,
+                "invalid_value",
+                format_args!("must be at most {max} characters"),
+            );
         }
     }
 
@@ -928,54 +1079,34 @@ fn validate_at(
         if let Some(min) = bound("minimum")
             && number < min
         {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must be at least {min}"),
-            });
+            check.fail(
+                path,
+                "invalid_value",
+                format_args!("must be at least {min}"),
+            );
         }
         if let Some(max) = bound("maximum")
             && number > max
         {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must be at most {max}"),
-            });
+            check.fail(path, "invalid_value", format_args!("must be at most {max}"));
         }
         if let Some(min) = bound("exclusiveMinimum")
             && number <= min
         {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must be greater than {min}"),
-            });
+            check.fail(
+                path,
+                "invalid_value",
+                format_args!("must be greater than {min}"),
+            );
         }
         if let Some(max) = bound("exclusiveMaximum")
             && number >= max
         {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must be less than {max}"),
-            });
+            check.fail(
+                path,
+                "invalid_value",
+                format_args!("must be less than {max}"),
+            );
         }
     }
 
@@ -983,47 +1114,41 @@ fn validate_at(
         if let Some(min) = schema.get("minItems").and_then(Value::as_u64)
             && (array.len() as u64) < min
         {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must have at least {min} items"),
-            });
+            check.fail(
+                path,
+                "invalid_value",
+                format_args!("must have at least {min} items"),
+            );
         }
         if let Some(max) = schema.get("maxItems").and_then(Value::as_u64)
             && (array.len() as u64) > max
         {
-            errors.push(FieldError {
-                field: if path.is_empty() {
-                    "body".into()
-                } else {
-                    path.to_owned()
-                },
-                code: "invalid_value".into(),
-                detail: format!("must have at most {max} items"),
-            });
+            check.fail(
+                path,
+                "invalid_value",
+                format_args!("must have at most {max} items"),
+            );
         }
     }
 
     if let Some(object) = value.as_object() {
         if let Some(required) = schema.get("required").and_then(Value::as_array) {
             for name in required.iter().filter_map(Value::as_str) {
+                if check.done() {
+                    return;
+                }
                 if !object.contains_key(name) {
-                    errors.push(FieldError {
-                        field: join(path, name),
-                        code: "required".into(),
-                        detail: "is required".into(),
-                    });
+                    check.fail(&join(path, name), "required", format_args!("is required"));
                 }
             }
         }
         if let Some(properties) = schema.get("properties").and_then(Value::as_object) {
             for (name, member_schema) in properties {
+                if check.done() {
+                    return;
+                }
                 if let Some(member) = object.get(name) {
-                    validate_at(root, member_schema, member, &join(path, name), errors);
+                    validate_at(member_schema, member, &join(path, name), check);
                 }
             }
         }
@@ -1038,12 +1163,15 @@ fn validate_at(
         {
             let declared = schema.get("properties").and_then(Value::as_object);
             for name in object.keys() {
+                if check.done() {
+                    return;
+                }
                 if !declared.is_some_and(|properties| properties.contains_key(name)) {
-                    errors.push(FieldError {
-                        field: join(path, name),
-                        code: "unknown_field".into(),
-                        detail: "is not a member of this action's input".into(),
-                    });
+                    check.fail(
+                        &join(path, name),
+                        "unknown_field",
+                        format_args!("is not a member of this action's input"),
+                    );
                 }
             }
         }
@@ -1051,7 +1179,10 @@ fn validate_at(
 
     if let (Some(items), Some(array)) = (schema.get("items"), value.as_array()) {
         for (index, item) in array.iter().enumerate() {
-            validate_at(root, items, item, &join(path, &index.to_string()), errors);
+            if check.done() {
+                return;
+            }
+            validate_at(items, item, &join(path, &index.to_string()), check);
         }
     }
 }
@@ -1083,6 +1214,154 @@ fn type_name(value: &Value) -> &'static str {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The errors stop at their limit, the loop over the items stops with them, and the last one
+    /// says that there are more.
+    #[test]
+    fn a_validation_stops_at_its_error_limit() {
+        let schema = json!({
+            "type": "array",
+            "maxItems": 2,
+            "items": {"type": "object", "required": ["a", "b", "c"]},
+        });
+        let check = checked(&schema, &json!(vec![json!({}); 5_000]));
+        assert_eq!(check.errors.len(), MAX_ERRORS);
+        assert_eq!(check.errors[0].detail, "must have at most 2 items");
+        assert_eq!(check.errors[1].field, "0.a");
+        assert_eq!(check.errors[1].detail, "is required");
+        let last = &check.errors[MAX_ERRORS - 1];
+        assert_eq!(last.code, "required");
+        assert_eq!(last.detail, format!("is required{MORE_ERRORS}"));
+        assert!(check.checks <= MAX_ERRORS, "{} checks", check.checks);
+    }
+
+    /// Exactly as many errors as the limit are all listed, without the remark.
+    #[test]
+    fn a_full_list_without_more_errors_has_no_remark() {
+        let schema = json!({"type": "array", "items": {"type": "integer"}});
+        let mut items = vec![json!("x"); MAX_ERRORS];
+        items.extend(vec![json!(1); 100]);
+        let errors = validate_input(&schema, &Value::Array(items));
+        assert_eq!(errors.len(), MAX_ERRORS);
+        assert_eq!(
+            errors[MAX_ERRORS - 1].detail,
+            "expected integer, got string"
+        );
+    }
+
+    /// A long vocabulary, constant, pattern, list of shapes or member name is cut.
+    #[test]
+    fn an_error_text_is_bounded() {
+        let long = "é".repeat(5_000);
+        let choices: Vec<String> = (0..5_000).map(|index| format!("choice-{index}")).collect();
+        let shapes: Vec<Value> = (0..5_000)
+            .map(|index| json!({"type": "object", "required": [format!("member-{index}")]}))
+            .collect();
+        let schema = json!({
+            "type": "object",
+            "additionalProperties": false,
+            "required": [long],
+            "properties": {
+                "choice": {"enum": choices},
+                "constant": {"const": long},
+                "pattern": {"type": "string", "pattern": format!("^{long}$")},
+                "shape": {"anyOf": shapes},
+            },
+        });
+        let mut input = json!({"choice": "x", "constant": "x", "pattern": "x", "shape": {}});
+        input[format!("n{long}")] = json!(1);
+        let errors = validate_input(&schema, &input);
+        assert_eq!(errors.len(), 6, "{errors:?}");
+        for error in &errors {
+            assert!(error.field.len() <= MAX_FIELD_BYTES + '…'.len_utf8());
+            assert!(error.detail.len() <= MAX_DETAIL_BYTES + '…'.len_utf8());
+        }
+        let choice = errors.iter().find(|error| error.field == "choice");
+        assert!(choice.is_some_and(|error| {
+            error
+                .detail
+                .starts_with("must be one of [String(\"choice-0\")")
+                && error.detail.ends_with('…')
+        }));
+    }
+
+    #[test]
+    fn a_text_is_cut_at_a_character() {
+        let (start, end, accent) = ("ab", "cde", "é");
+        assert_eq!(clipped(5, format_args!("{start}{end}")), "abcde");
+        assert_eq!(clipped(4, format_args!("{start}{end}")), "abcd…");
+        assert_eq!(clipped(3, format_args!("{start}{accent}")), "ab…");
+    }
+
+    /// The size and nesting of an input are read before its schema.
+    #[test]
+    fn a_deeply_nested_input_is_refused_before_its_schema_is_read() {
+        let nested = |levels: usize| (0..levels).fold(json!(1), |inner, _| json!([inner]));
+        let any = json!({});
+        assert!(validate_input(&any, &nested(MAX_LEVELS)).is_empty());
+
+        let check = checked(&any, &nested(MAX_LEVELS + 1));
+        assert_eq!(check.checks, 0);
+        assert_eq!(check.errors.len(), 1);
+        assert_eq!(check.errors[0].field, "body");
+        assert_eq!(check.errors[0].code, "invalid_value");
+
+        let mut room = 5;
+        assert!(within(&json!([1, {"a": 2, "b": 3}, 4]), 2, &mut room));
+        assert_eq!(room, 0);
+        assert!(!within(&json!([1, {"a": 2, "b": 3}, 4]), 2, &mut 4));
+        assert!(!within(&json!([1, {"a": 2, "b": 3}, 4]), 1, &mut 5));
+    }
+
+    /// A workbook with as many detailed cells as a package may carry still validates.
+    #[test]
+    fn the_largest_workbook_still_validates() {
+        let spec = crate::registry::registry()
+            .get("sheets.export")
+            .expect("the export action is registered");
+        let schema = spec.input_schema();
+        let cell = json!({"v": true, "f": "A1=B1", "fmt": "general"});
+        let row = Value::Array(vec![cell; 100]);
+        let mut input = json!({"workbook": {"sheets": [{"name": "Data", "rows": []}]}});
+        input["workbook"]["sheets"][0]["rows"] = Value::Array(vec![row; 2_500]);
+        let check = checked(&schema, &input);
+        assert!(check.errors.is_empty(), "{:?}", check.errors);
+        assert!(check.checks < MAX_CHECKS / 2, "{} checks", check.checks);
+    }
+
+    /// A branch that refuses leaves the errors of the whole alone, and the members after it are
+    /// still checked.
+    #[test]
+    fn a_refused_branch_leaves_the_other_errors_in_place() {
+        let schema = json!({
+            "type": "object",
+            "required": ["a", "z"],
+            "properties": {
+                "b": {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+                "c": {"anyOf": [
+                    {"anyOf": [{"type": "integer"}, {"type": "null"}]},
+                    {"type": "string"},
+                ]},
+                "d": {"type": "integer"},
+            },
+        });
+        let errors = validate_input(&schema, &json!({"b": "x", "c": "x", "d": "x"}));
+        let fields: Vec<&str> = errors.iter().map(|error| error.field.as_str()).collect();
+        assert_eq!(fields, ["a", "z", "b", "d"], "{errors:?}");
+    }
+
+    /// A schema that refers to itself without descending into the value ends in one refusal.
+    #[test]
+    fn a_schema_that_does_not_descend_is_refused() {
+        let schema = json!({
+            "$defs": {"node": {"anyOf": [{"$ref": "#/$defs/node"}, {"$ref": "#/$defs/node"}]}},
+            "$ref": "#/$defs/node",
+        });
+        let check = checked(&schema, &json!({}));
+        assert_eq!(check.errors.len(), 1, "{:?}", check.errors);
+        assert_eq!(check.errors[0].field, "body");
+        assert!(check.checks <= MAX_SCHEMA_LEVELS, "{} checks", check.checks);
+    }
 
     /// A `serde_json::Value` field is ANY JSON: an object, an array, a scalar. The served
     /// schema must admit all of them — a typeless schema with only a `default` must not be
