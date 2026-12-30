@@ -2731,7 +2731,8 @@ pub async fn resume_tranche_tx(
 /// The gate is the only authorisation — approved, opened for `tranche.reopen`, naming this
 /// tranche in `meta.target`, carrying at least one human `approve` decision or a rule decision
 /// backed by an active published `decision` delegation. The reopen record is merged into the
-/// gate's own `meta` under `reopen`, the same pattern [`resume_tranche_tx`] uses.
+/// gate's own `meta` under `reopen`, the same pattern [`resume_tranche_tx`] uses. A gate that
+/// carries that record has been used and reopens nothing again (conveyor#4617).
 pub async fn reopen_tranche_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -2812,6 +2813,21 @@ pub async fn reopen_tranche_tx(
         return Err(PlanStoreError::Illegal(
             PlanError::TrancheReopenApprovalMissing { approval_id },
         ));
+    }
+    // One decision reopens a tranche once. The tranche row is locked, so two calls under the same
+    // gate cannot both find it unused.
+    let used: bool = sqlx::query_scalar(
+        "SELECT meta->'reopen' IS NOT NULL FROM approval WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if used {
+        return Err(PlanStoreError::Conflict {
+            what: "tranche reopen",
+            why: "its gate already reopened the tranche; request a new one",
+        });
     }
     if let Some(decision_ref) = decision_ref {
         let published: Option<i32> = sqlx::query_scalar(

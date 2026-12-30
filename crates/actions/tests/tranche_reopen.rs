@@ -1982,3 +1982,70 @@ async fn a_review_gate_from_before_the_last_return_to_the_plan_is_refused() {
     assert_eq!(output(&body)["state"], "closed", "{body}");
     running.shutdown().await;
 }
+
+/// @verify=TRREV.12
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_used_reopen_gate_does_not_reopen_the_tranche_again() {
+    let (pg, running, seeded, programme, delegation) = review_fixture().await;
+    let tenant = seeded.tenant_id;
+    let genesis = tranche(&pg, tenant, programme, 0, "closed").await;
+    let _next = tranche(&pg, tenant, programme, 1, "planned").await;
+    let target = genesis.to_string();
+    let reopen_gate = || {
+        gate_approval(
+            &pg,
+            tenant,
+            TRANCHE_REOPEN_GATE,
+            "approved",
+            &target,
+            Some(("approve", "human")),
+        )
+    };
+    let reopen_under = |gate: Uuid, to_state: &'static str| {
+        invoke(
+            &pg.runtime,
+            registry(),
+            seeded.tenant,
+            reopen_request(
+                seeded.user_id,
+                genesis,
+                gate,
+                Some(to_state),
+                "the tranche starts again",
+                None,
+            ),
+        )
+    };
+
+    let used = reopen_gate().await;
+    reopen_under(used, "authorised")
+        .await
+        .expect("the gate reopens the tranche once");
+    let (status, body) =
+        review_continue(&pg, &running, &seeded, programme, genesis, &delegation).await;
+    assert_eq!(status, 200, "{body}");
+    let closed = tranche_row(&pg, tenant, genesis).await;
+    assert_eq!(closed["state"], "closed", "{closed}");
+    let recorded = approval_meta(&pg, tenant, used).await;
+
+    for to_state in ["authorised", "planned"] {
+        let error = reopen_under(used, to_state)
+            .await
+            .expect_err("a used gate does not undo the closure");
+        assert_eq!(error.status, 409, "{}", error.detail);
+        assert!(
+            error.detail.contains("already reopened the tranche"),
+            "{}",
+            error.detail
+        );
+        assert_eq!(tranche_row(&pg, tenant, genesis).await, closed);
+        assert_eq!(approval_meta(&pg, tenant, used).await, recorded);
+    }
+
+    // A new decision reopens it.
+    let outcome = reopen_under(reopen_gate().await, "authorised")
+        .await
+        .expect("a new gate reopens the tranche");
+    assert_eq!(output(&outcome.body)["state"], "authorised");
+    running.shutdown().await;
+}
