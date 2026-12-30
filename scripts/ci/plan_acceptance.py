@@ -16,8 +16,12 @@ ids, so an accepted node is matched, in this order, by:
 Every matched row must be accepted and at least one must exist. An accepted node whose evidence is
 not an object is refused.
 
-PEER_MATCHED can only shrink: a listed node that is gone, is no longer accepted, or has a row by
-id or title is reported until it is removed from the list.
+PEER_MATCHED can only shrink: a listed node that is gone, is no longer accepted, belongs to another
+project than the list says, or has a row by id or title is reported until it is removed from the
+list, and `test_audit_t0.py` refuses an entry that is not in its own copy of the list.
+
+A live row supports one plan node: two accepted nodes matched by id or title to the same row are
+refused.
 
 The status check is one-directional: a plan node left `open` while the record is accepted is not
 a false claim. Without a snapshot no acceptance can be shown, so every accepted node is refused.
@@ -113,6 +117,12 @@ def match_accepted(
         for node_id, key in peer_matched.items()
         if (projects is None or key in projects) and node_id not in accepted_ids
     ]
+    problems += [
+        f"{label(node)} is in PEER_MATCHED under {peer_matched[str(node.get('id'))]}, not its own "
+        "project: remove it from the list"
+        for node in plan.get("wbs_nodes") or []
+        if peer_matched.get(str(node.get("id")), node.get("project_key")) != node.get("project_key")
+    ]
     if snapshot is None:
         return matched, problems + [
             f"{label(node)} is accepted in the A3 plan, but no design-pack snapshot is available "
@@ -122,6 +132,7 @@ def match_accepted(
     key_of = {str(row.get("id")): row.get("key") for row in snapshot["programme"].get("projects") or []}
     rows = snapshot["msp"].get("wbs_nodes") or []
     all_ids = {str(row.get("id")) for row in rows}
+    used: dict[str, str] = {}
     for node in accepted:
         key, kind = node.get("project_key"), node.get("kind")
         peers = [r for r in rows if r.get("kind") == kind and key_of.get(str(r.get("project_id"))) == key]
@@ -135,7 +146,7 @@ def match_accepted(
             named.add(str(node.get("id")))
         foreign = sorted(named - peer_by_id.keys())
         titled = [row for row in peers if row.get("title") == node.get("title")]
-        listed = str(node.get("id")) in peer_matched
+        listed = peer_matched.get(str(node.get("id"))) == key
         if listed and (named or titled):
             problems.append(
                 f"{label(node)} is in PEER_MATCHED but the snapshot has a row for its "
@@ -155,6 +166,13 @@ def match_accepted(
             )
             still_open = [row for row in candidates if not is_accepted(row)]
             if candidates and not still_open:
+                for row in candidates if how != "peers" else []:
+                    first = used.setdefault(str(row.get("id")), label(node))
+                    if first != label(node):
+                        problems.append(
+                            f"{label(node)} is accepted in the A3 plan, but live row {row.get('id')} "
+                            f"already supports {first}"
+                        )
                 matched[how] += 1
                 continue
             found = (

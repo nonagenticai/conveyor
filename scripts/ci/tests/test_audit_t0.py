@@ -472,7 +472,53 @@ T0_DROPPED_META = (
 )
 
 
+# The only entries PEER_MATCHED in scripts/ci/plan_acceptance.py may hold. Remove entries here when
+# they leave that list; never add one.
+PEER_MATCHED_MAXIMUM = {
+    "b9e20b7d-9223-5649-b4a8-8c8900d7ae4c": "ARCH-BIZ",
+    "e2e77d57-d61a-5f8a-be49-a5b4089644d4": "ARCH-BIZ",
+    "1836d29b-7d81-5ad6-8ba6-e1a16bbdaded": "ARCH-DATA",
+    "02dad2e7-fabe-58f9-91e9-58fa3b59842b": "ARCH-DATA",
+    "e82596a8-89aa-5e6e-badd-ffc4e30465b7": "ARCH-DATA",
+    "195a158a-bec8-5a58-bb4b-8bb57b78bbd6": "ARCH-DATA",
+    "004a6bf0-9401-5193-81e5-c2bd4757830c": "ARCH-DATA",
+    "d0cac381-d29d-5c8a-b1d8-5ec11fb91223": "ARCH-MODEL",
+    "37224e68-b927-58c9-aa46-c726de7e23c8": "ARCH-MODEL",
+    "14c49271-ff54-580b-bff4-5e7418191ee1": "ARCH-MODEL",
+    "7198601b-2eda-5630-ad9d-634b193e073e": "ARCH-PRELIM",
+    "cfdd6ef2-6ddf-57d0-8a4f-beb5d610b7ff": "ARCH-PRELIM",
+    "71698e8a-99bd-5a04-bd9b-f84d7def3e99": "ARCH-PRINCIPLES",
+    "3c1bb130-52d0-52fc-949e-c2232956ec78": "ARCH-PRINCIPLES",
+    "1676f572-7613-55ae-8a13-6ee9cf522c5a": "ARCH-PRINCIPLES",
+}
+
+
 class PlanAcceptanceTests(unittest.TestCase):
+    def test_the_peer_list_can_only_shrink(self):
+        rule = load_by_path("plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py")
+        added = set(rule.PEER_MATCHED.items()) - set(PEER_MATCHED_MAXIMUM.items())
+        self.assertEqual(added, set(), "an entry was added to PEER_MATCHED")
+        self.assertEqual(len(PEER_MATCHED_MAXIMUM), 15)
+
+    def test_a_moved_node_and_a_shared_row_are_refused(self):
+        rule = load_by_path("plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py")
+        row = {"id": "l1", "project_id": "live-k", "kind": "work_package", "title": "A", "status": "accepted"}
+        snapshot = {
+            "programme": {"projects": [{"id": "live-k", "key": "K"}]}, "msp": {"wbs_nodes": [row]},
+        }
+        node = {
+            "id": "p1", "project_key": "K", "kind": "work_package", "title": "B",
+            "status": "accepted", "evidence": {},
+        }
+        _, found = rule.match_accepted({"wbs_nodes": [node]}, snapshot, {"K"}, {"p1": "X"})
+        self.assertIn("under X, not its own project", found[0])
+        self.assertIn("no work_package row of the project with its id or title", found[1])
+        by_title = {**node, "title": "A"}
+        by_id = {**node, "id": "p2", "evidence": {"deliverable_id": "l1"}}
+        _, found = rule.match_accepted({"wbs_nodes": [by_title, by_id]}, snapshot, {"K"}, {})
+        self.assertEqual(len(found), 1)
+        self.assertIn("live row l1 already supports K work_package p1", found[0])
+
     def test_accepted_nodes_need_an_accepted_snapshot_row(self):
         """The rule itself, on fixtures: each accepted node is admitted or refused for its reason."""
         rule = load_by_path("plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py")
