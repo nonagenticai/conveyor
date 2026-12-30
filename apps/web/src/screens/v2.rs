@@ -2222,7 +2222,7 @@ fn benefit_trace_state(trace: &BenefitTrace) -> String {
 /// path names only the nodes and derived campaign lead counts the read returned.
 fn benefit_trace_text(trace: &BenefitTrace) -> String {
     if let Some(message) = &trace.refusal {
-        return format!("Refused · {message}");
+        return format!("unlinked · {message}");
     }
     if !trace.available {
         return "benefits.trace is not in this role's manifest, so the trace is unavailable to your role."

@@ -1137,7 +1137,7 @@ pub fn ArchitectureScreen() -> impl IntoView {
                                 Some(Err(error)) => view! { <ErrorPanel error=error on_retry=retry/> }.into_any(),
                                 Some(Ok(rows)) if rows.is_empty() => view! {
                                     <div data-testid="ms-empty">
-                                        <Empty message="No published model in this tenant: publish a model to read its Motivation & Strategy view.".to_owned()/>
+                                        <Empty message="Showing the example model: publish a model to read its Motivation & Strategy view.".to_owned()/>
                                     </div>
                                 }.into_any(),
                                 Some(Ok(rows)) => {
