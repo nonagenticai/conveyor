@@ -877,8 +877,24 @@ async fn a_merge_without_a_checked_head_is_refused_by_name() {
 async fn a_delegated_decision_leaves_the_gate_open_for_a_person() {
     let _serial = SERIAL.lock().await;
     let f = Fixture::new(vec![file("migrations/9.sql")]).await;
-    support::seed_board_template(&f.pg, f.seeded.tenant).await;
-    let delegation = support::delegation_ref(&f.running, ALICE).await;
+    // A published decision document: the delegation other gates accept a rule's decision under.
+    let delegation: Uuid = sqlx::query_scalar(
+        "WITH definition AS (
+             INSERT INTO project (tenant_id, key, name)
+             VALUES ($1, 'P0', 'Programme definition') RETURNING id
+         )
+         INSERT INTO document
+             (tenant_id, project_id, title, kind, status, category, publishable,
+              published_at, published_by)
+         SELECT $1, id, 'Standing delegation', 'document', 'active', 'decision', true, now(), $2
+           FROM definition
+         RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(f.seeded.user_id)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert the published delegation");
     let gate = f.request_approval(&target(HEAD)).await;
 
     let (status, refused) = f
