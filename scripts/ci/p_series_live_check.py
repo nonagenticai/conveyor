@@ -18,7 +18,8 @@ contracts, the entries of approved artefacts and the active published documents.
 What counts as a citation (the crosswalk is `docs/architecture/principles/catalogue.v5.json`):
   - P1-P11 next to `§3` or the word "principle";
   - P1-P11 followed by the principle's own wording (`WORDING` below);
-  - `(P4)` to `(P11)` in brackets;
+  - `(P4)` to `(P11)` in brackets, or a bracketed list with one of them;
+  - an id followed by "holds";
   - an entry named `P<n> ...` in an artefact whose title contains "principle".
 Bracketed `(P1)` to `(P3)` are priorities in most documents, so on their own they are not
 checked. Text that is not a citation is listed with its reason in `live-citation-exclusions.json`;
@@ -50,7 +51,11 @@ NEAR = re.compile(
     rf"(?:§ ?3\b(?!\.)|\b[Pp]rinciples?\b)[^.|\n]{{0,25}}?\b"
     rf"(?P<ids>{PID}(?:\s*(?:,|–|-|and)\s*{PID})*)"
 )
-BRACKET = re.compile(r"\((?:per )?(?P<ids>P(?:1[01]|[4-9]))\)")
+BRACKET = re.compile(
+    r"\((?=[^)]*P(?:1[01]|[4-9])\b)(?:per )?(?P<ids>P(?:1[01]|[4-9])"
+    rf"|{PID}(?:\s*(?:,|–|-|and)\s*{PID})+)\)"
+)
+VERB = re.compile(rf"\b(?P<ids>{PID}) holds\b")
 NAMED = re.compile(r"^\W*(?P<ids>P(?:1[01]|[1-9])) [A-Z]")
 WORDING = {
     1: r"one record",
@@ -145,12 +150,18 @@ def citations(row: dict, exclusions: list[dict]) -> list[tuple[str, str]]:
     """(retired ids, surrounding text) for every citation in one row that is not excluded."""
     # Bodies stored as JSON text keep dashes and section signs escaped.
     text = re.sub(r"\\+u([0-9a-fA-F]{4})", lambda m: chr(int(m.group(1), 16)), row["text"] or "")
-    matches = [m for pattern in (NEAR, BRACKET, WORDED) for m in pattern.finditer(text)]
+    matches = [m for pattern in (NEAR, BRACKET, VERB, WORDED) for m in pattern.finditer(text)]
     if row["kind"] == "artefact" and "principle" in row["title"].lower():
         matches += [m for m in map(NAMED.match, text.splitlines()) if m]
     found: dict[tuple[str, str], None] = {}
+    seen: set[tuple[str, int]] = set()
     for match in sorted(matches, key=lambda m: m.start()):
         source = match.string
+        # Two patterns can find the same ids; the end of the ids is the same in both.
+        place = (source, match.end("ids") if "ids" in match.re.groupindex else match.end())
+        if place in seen:
+            continue
+        seen.add(place)
         around = " ".join(source[max(0, match.start() - 60) : match.end() + 60].split())
         if any(
             e["row"] == row["id"] and (not e.get("text") or e["text"] in around)
@@ -273,9 +284,18 @@ def self_test() -> int:
         f"Principles applied: {one} one record",
         f"\\u00a73 {span}".replace("–", "\\u2013"),
         "(per P8)",
+        f"stored twice ({one}, {ten})",
+        f"{four} holds",
     ):
         expect(f"citation {text!r}", run(cite("B", text)), "has no report")
-    for text in ("scenario P4.1 passes", "severity (P1)", "§3.2 P4 part", "half of P7", "AP-04"):
+    for text in (
+        "scenario P4.1 passes",
+        "severity (P1)",
+        "parts (P1–P3)",
+        "§3.2 P4 part",
+        "half of P7",
+        "AP-04",
+    ):
         expect(f"not a citation {text!r}", run(cite("B", text)), None)
     entry = cite("B", "x\nP4 Publication is a decision", kind="artefact", title="Principle map")
     expect("principle artefact entry", run(entry), "has no report")
