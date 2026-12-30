@@ -125,7 +125,7 @@ command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.4"
 [[scenario]]
 id = "ARCHMODEL.5"
 surface = "code"
-description = "the strategy-architect allowlist holds only machine-grantable actions and not strategy.claim.approve"
+description = "the strategy-architect allowlist holds the machine-grantable actions incl. strategy.claim.approve"
 command = "bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.5"
 
 [[scenario]]

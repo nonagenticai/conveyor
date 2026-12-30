@@ -51,7 +51,7 @@ Six scenarios carry it, each bound to a harness command:
 | ARCHMODEL.2 | same, `ARCHMODEL.2` | the published mirror binds the model revision by content hash (`arch_programme_model_bindings.sh CU6.1`) |
 | ARCHMODEL.3 | same, `ARCHMODEL.3` | strategy sets and campaigns join by tenant-composite keys (`arch_strategy_join.sh CU4.1`) |
 | ARCHMODEL.4 | same, `ARCHMODEL.4` | `benefits.trace` reads the motivation-to-benefit path as a tenant read (`arch_benefits_trace.sh CU5.1`) |
-| ARCHMODEL.5 | same, `ARCHMODEL.5` | the `strategy-architect` allowlist holds only machine-grantable actions and not `strategy.claim.approve` (`arch_strategy_architect.sh CU7.1`) |
+| ARCHMODEL.5 | same, `ARCHMODEL.5` | the `strategy-architect` allowlist holds the machine-grantable actions incl. `strategy.claim.approve` (`arch_strategy_architect.sh CU7.1`) |
 | ARCHMODEL.6 | same, `ARCHMODEL.6` | a model element traces to the operational record it governs (`arch_trace_ends.sh CU2.1`) |
 
 ### 2.2 The work packages

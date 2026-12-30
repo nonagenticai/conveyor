@@ -85,7 +85,7 @@ Scenario: benefits.trace reads the motivation-to-benefit path as a tenant read
 
 ```gherkin
 @verify=ARCHMODEL.5
-Scenario: the strategy-architect allowlist holds only machine-grantable actions and not strategy.claim.approve
+Scenario: the strategy-architect allowlist holds the machine-grantable actions incl. strategy.claim.approve
   Given .claude/skills/strategy-architect/SKILL.md lists machine-grantable actions from
         models.*, model_elements.create, model_relationships.create, architecture.artifacts_*,
         strategy.*, campaign.create, trace_links.*, benefits.trace, capabilities.* and value_streams.*
