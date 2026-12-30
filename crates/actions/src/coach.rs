@@ -90,7 +90,7 @@ pub const DEFAULT_SYSTEMIC_CLASS: &str = "conveyor_defect";
 pub const ESCALATION_GATE: &str = "coach.escalation";
 
 /// The ask a tenant policy may let an agent decide.
-pub const ASK_GATE: &str = "coach.ask";
+pub const ASK_GATE: &str = store::coach::ASK_GATE;
 
 /// The ask only a person decides (`store::approval::record_decision_tx` refuses a machine).
 pub const ASK_OWNER_GATE: &str = store::coach::ASK_OWNER_GATE;
@@ -101,12 +101,12 @@ pub const DEFAULT_ASK_HOURS: i64 = 24;
 
 /// The write actions known to stay inside the conveyor's own cards and drafts. An action declared
 /// `write` and absent here is not presumed internal: `effect` alone does not say so
-/// (`youtube.upload` and `erp.invoice_pay` are declared `write`).
-const INTERNAL_WRITES: [&str; 8] = [
+/// (`youtube.upload` and `erp.invoice_pay` are declared `write`). `cards.move` is absent because
+/// a move can start work; [`move_reason_tx`] judges it by where it goes.
+const INTERNAL_WRITES: [&str; 7] = [
     "cards.add_label",
     "cards.comment",
     "cards.create",
-    "cards.move",
     "cards.update",
     "documents.compose",
     "documents.create",
@@ -443,11 +443,43 @@ fn owner_reason(action: &str) -> Option<String> {
     Some(format!("`{action}` {kind}"))
 }
 
+/// Why a step that moves a card is the owner's, or `None` when the move starts nothing.
+///
+/// Only the seeded shape can be read beforehand: the run's own card, to a lane named by its kind.
+/// The interruption that a waiting or overfull lane raises is not counted. It is the coach's own
+/// work, and a question that comes out of it goes through this same check.
+async fn move_reason_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card: &store::card::CardRecord,
+    template: &Value,
+) -> Result<Option<String>, ActionError> {
+    let text = |member: &str| template.get(member).and_then(Value::as_str);
+    let known_members = template.as_object().is_some_and(|members| {
+        members
+            .keys()
+            .all(|member| matches!(member.as_str(), "id" | "list_id" | "_version"))
+    });
+    let lane = text("list_id")
+        .and_then(|raw| raw.strip_prefix("{{board.lists."))
+        .and_then(|raw| raw.strip_suffix("}}"))
+        .and_then(|kind| kind.parse::<ListKind>().ok());
+    match lane {
+        Some(lane) if known_members && text("id") == Some("{{card.id}}") => {
+            crate::board::delivery::started_by_move_tx(conn, tenant, card, lane).await
+        }
+        _ => Ok(Some(
+            "`cards.move` names a card or a lane that is not known beforehand".to_owned(),
+        )),
+    }
+}
+
 /// Why the owner must decide this interruption's ask, or `None` when an agent may.
 ///
-/// The answer releases the card for its next run, so what the failed process may do is what the
-/// answer may set in motion. Anything that cannot be read off the published process is the
-/// owner's: no failed run, no process, a step that starts another process, an unknown executor.
+/// The answer releases the card for its next run, so what that run may do is what the answer may
+/// set in motion. A run starts by process key, so the published version is read, not the one that
+/// failed. Anything that cannot be read off it is the owner's: no failed run, no published
+/// process, a step without an action, a step that starts another process, an unknown executor.
 async fn owner_only_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -457,47 +489,109 @@ async fn owner_only_tx(
     let Some(run_id) = interruption.failed_run_id else {
         return unknown("no failed run says what the card would do next");
     };
-    let Some(run) = store::run::get_run_context_tx(&mut *conn, tenant, run_id)
+    let Some(process_key) = store::run::process_key_of_run_tx(&mut *conn, tenant, run_id)
         .await
-        .map_err(|error| store_failure("coach.remedy: read the failed run", error))?
+        .map_err(|error| store_failure("coach: read the failed run's process", error))?
     else {
-        return unknown("the failed run cannot be read");
-    };
-    let Some(process_id) = run.process_id else {
         return unknown("the failed run names no process");
     };
-    let steps = store::process::list_steps_tx(&mut *conn, tenant, process_id)
+    let Some(process) = store::process::published_by_key_tx(&mut *conn, tenant, &process_key)
         .await
-        .map_err(|error| store_failure("coach.remedy: read the failed process", error))?;
+        .map_err(|error| store_failure("coach: read the published process", error))?
+    else {
+        return unknown("the failed process has no published version");
+    };
+    let Some(card) =
+        store::card::get_card_record_tx(&mut *conn, tenant, interruption.interrupted_card_id)
+            .await
+            .map_err(|error| store_failure("coach: read the interrupted card", error))?
+    else {
+        return unknown("the interrupted card cannot be read");
+    };
+    let executor = crate::process::runs::resolve_start_context(
+        &mut *conn,
+        tenant,
+        card.card.card_type_id,
+        &process,
+    )
+    .await?
+    .capability_agent_id();
+    let steps = store::process::list_steps_tx(&mut *conn, tenant, process.id)
+        .await
+        .map_err(|error| store_failure("coach: read the process's steps", error))?;
     if steps.is_empty() {
         return unknown("the failed process has no readable steps");
     }
     for step in steps {
-        let actions = match step.kind.as_str() {
-            "gate" | "wait" => Vec::new(),
-            "computed" => match step.action {
-                Some(action) => vec![action],
-                None => return unknown("a step of the failed process names no action"),
-            },
-            "agent" => {
-                let Some(agent_id) = step.process_agent_id.or(run.capability_agent_id) else {
+        let action = step
+            .action
+            .as_deref()
+            .map(str::trim)
+            .filter(|action| !action.is_empty());
+        let reason = match (step.kind.as_str(), action) {
+            // A wait step calls its action on every poll. A gate calls none and publishing
+            // refuses one; if a row carries one anyway, it is judged like any other.
+            ("computed" | "wait" | "gate", Some("cards.move")) => {
+                move_reason_tx(&mut *conn, tenant, &card, &step.input_template).await?
+            }
+            ("computed" | "wait" | "gate", Some(action)) => owner_reason(action),
+            ("gate", None) => None,
+            ("computed" | "wait", None) => {
+                return unknown("a step of the failed process names no action");
+            }
+            ("agent", _) => {
+                let Some(agent_id) = step.process_agent_id.or(executor) else {
                     return unknown("a step of the failed process names no agent");
                 };
                 match store::capability::get_agent_tx(&mut *conn, tenant, agent_id)
                     .await
-                    .map_err(|error| store_failure("coach.remedy: read the step's agent", error))?
+                    .map_err(|error| store_failure("coach: read the step's agent", error))?
                 {
-                    Some(agent) => agent.allowed_actions,
+                    Some(agent) => agent
+                        .allowed_actions
+                        .iter()
+                        .find_map(|action| owner_reason(action)),
                     None => return unknown("the agent of the failed process cannot be read"),
                 }
             }
             _ => return unknown("the failed process starts another process"),
         };
-        if let Some(reason) = actions.iter().find_map(|action| owner_reason(action)) {
-            return Ok(Some(reason));
+        if reason.is_some() {
+            return Ok(reason);
         }
     }
     Ok(None)
+}
+
+/// Refuse a machine's answer to an ask that has become the owner's since it was opened.
+///
+/// A process can be published again, and an agent can be granted more actions, while the ask
+/// waits. The refusal leaves the ask open: a person may answer it, and when nobody does its
+/// expiry hands it to the owner.
+pub(crate) async fn ensure_agent_may_answer_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<(), ActionError> {
+    let asked = store::coach::asked_interruptions_tx(&mut *conn, tenant, approval_id)
+        .await
+        .map_err(|error| store_failure("coach: read what the ask is about", error))?;
+    let mut reason = asked
+        .is_empty()
+        .then(|| "the ask names no interruption".to_owned());
+    for interruption in &asked {
+        if reason.is_none() {
+            reason = owner_only_tx(&mut *conn, tenant, interruption).await?;
+        }
+    }
+    match reason {
+        None => Ok(()),
+        Some(reason) => Err(ActionError::new(
+            403,
+            "human_only_gate",
+            format!("only a person may answer this ask now: {reason}"),
+        )),
+    }
 }
 
 /// The approval an ask waits on.
@@ -524,7 +618,15 @@ async fn open_or_join_ask_tx(
 ) -> Result<Ask, ActionError> {
     let owner_only = owner_only_tx(&mut *conn, ctx.tenant, interruption).await?;
     let class = interruption.triage_class.as_deref().unwrap_or("untriaged");
+    // Whoever asked may not answer. The remedy step runs as a service, so the agent that triaged
+    // asked too; a joined question keeps its own askers beside the first one's.
+    let asked_by: Vec<Uuid> = (ctx.actor_kind == "user")
+        .then_some(ctx.actor_id)
+        .into_iter()
+        .chain(interruption.triaged_by())
+        .collect();
     let mut meta = json!({
+        "asked_by": asked_by,
         "interruption_id": interruption.id,
         "signature": interruption.signature,
         "triage_class": class,
@@ -571,13 +673,7 @@ async fn open_or_join_ask_tx(
     let mut approval = store::approval::NewApproval::new(gate, "human_approval");
     approval.card_id = Some(interruption.interrupted_card_id);
     approval.project_id = Some(project_id);
-    // The asker may not answer. The remedy step runs as a service, so the agent that triaged is
-    // the requester.
-    approval.requested_by = if ctx.actor_kind == "user" {
-        Some(ctx.actor_id)
-    } else {
-        interruption.triaged_by()
-    };
+    approval.requested_by = asked_by.first().copied();
     approval.expires_at = (gate == ASK_GATE).then(|| Utc::now() + wait);
     approval.meta = meta;
     let approval = store::approval::insert_approval_tx(&mut *conn, ctx.tenant, &approval)
@@ -2285,6 +2381,8 @@ mod tests {
             "youtube.upload",
             "email.send",
             "tools.call",
+            // An agent that may pick the lane may start work.
+            "cards.move",
             "vendor.unknown",
         ] {
             assert!(owner_reason(action).is_some(), "{action} is the owner's");

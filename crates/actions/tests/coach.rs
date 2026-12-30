@@ -1450,6 +1450,119 @@ async fn allow_agent_answers(running: &support::Running, gate: &str) -> (u16, Va
         .await
 }
 
+/// Invoke one action as a machine principal, the way the engine does.
+async fn invoke_as(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    (actor_kind, actor_id, role): (&str, Uuid, conveyor_auth::Role),
+    action: &str,
+    input: Value,
+) -> Result<(), conveyor_actions::ActionError> {
+    conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        conveyor_actions::InvokeRequest {
+            credential_alias: None,
+            action: action.to_owned(),
+            input,
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id,
+            actor_kind: actor_kind.to_owned(),
+            role,
+            policy: Default::default(),
+            authority: conveyor_actions::Authority::Internal,
+            request_id: Some(format!("rid-coach-{action}")),
+            trace_id: None,
+            depth: 1,
+            app_key: APP_KEY.to_owned(),
+            usage: None::<conveyor_actions::UsageContext>,
+        },
+    )
+    .await
+    .map(|_| ())
+}
+
+/// Remedy as the seeded process does: `agent` triaged, and the remedy step runs as a service.
+async fn remedied_for(pg: &support::Pg, seeded: &support::Seeded, interruption: Uuid, agent: Uuid) {
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    conveyor_store::coach::set_triaged_by_tx(&mut tx, seeded.tenant, interruption, agent)
+        .await
+        .expect("the agent triaged");
+    tx.commit().await.expect("commit the triager");
+    invoke_as(
+        pg,
+        seeded,
+        ("service", Uuid::nil(), conveyor_auth::Role::KataExecutor),
+        "coach.remedy",
+        json!({"interruption_id": interruption}),
+    )
+    .await
+    .unwrap_or_else(|error| panic!("the remedy step: {}", error.detail));
+}
+
+/// Publish a process that fails at its first step and would go on to `next`.
+async fn publish_failing_before(running: &support::Running, key: &str, sop: &str, mut next: Value) {
+    next["procedure_id"] = json!(sop);
+    let (status, body) = running
+        .invoke(
+            "processes.create",
+            TOKEN,
+            json!({
+                "key": key,
+                "title": format!("Process {key}"),
+                "steps": [
+                    {
+                        "action": "cards.get",
+                        "procedure_id": sop,
+                        "input_template": {"id": MISSING_CARD},
+                    },
+                    next,
+                ],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{key}: {body}");
+    let id = text(output(&body), "id");
+    let (status, body) = running
+        .invoke(
+            "processes.publish",
+            TOKEN,
+            json!({"process_id": id}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{key}: {body}");
+}
+
+/// Fail a process that would go on to `next` on its own card; return the ask's effect and why it
+/// is the owner's.
+async fn ask_about(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    running: &support::Running,
+    (board, active): (&str, &str),
+    (key, sop): (&str, &str),
+    next: Value,
+) -> (Value, String) {
+    publish_failing_before(running, key, sop, next).await;
+    let card = create_card(running, board, active, "feature", key).await;
+    let interruption = interrupted_by(pg, seeded, running, &card, key).await;
+    let effect = ask(pg, seeded, running, interruption).await;
+    let meta = pending_gates(pg, seeded, &card).await[0].2.clone();
+    let reason = meta["owner_only"].as_str().unwrap_or_default().to_owned();
+    (effect["gate"].clone(), reason)
+}
+
 /// `@verify=COACHHO.4` — a second question about a card that already waits on one joins it: both
 /// interruptions reach the same approver, and nobody gets a second approval.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1520,39 +1633,7 @@ async fn an_agent_answers_an_internal_ask_it_did_not_ask() {
     let approver = agent_principal(&pg, &seeded, "coach-test.approver").await;
     let (status, body) = triage(&running, interruption, "job_defect", 0.2).await;
     assert_eq!(status, 200, "{body}");
-    // The seeded process triages as its agent and remedies as a service.
-    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
-        .await
-        .expect("scoped tx");
-    conveyor_store::coach::set_triaged_by_tx(&mut tx, seeded.tenant, interruption, coach)
-        .await
-        .expect("the agent triaged");
-    tx.commit().await.expect("commit the triager");
-    conveyor_actions::invoke(
-        &pg.runtime,
-        conveyor_actions::registry(),
-        seeded.tenant,
-        conveyor_actions::InvokeRequest {
-            credential_alias: None,
-            action: "coach.remedy".to_owned(),
-            input: json!({"interruption_id": interruption}),
-            precondition: None,
-            idempotency_key: None,
-            approval_id: None,
-            actor_id: Uuid::nil(),
-            actor_kind: "service".to_owned(),
-            role: conveyor_auth::Role::KataExecutor,
-            policy: Default::default(),
-            authority: conveyor_actions::Authority::Internal,
-            request_id: Some("rid-coach-ask".to_owned()),
-            trace_id: None,
-            depth: 1,
-            app_key: APP_KEY.to_owned(),
-            usage: None::<conveyor_actions::UsageContext>,
-        },
-    )
-    .await
-    .unwrap_or_else(|error| panic!("the remedy step: {}", error.detail));
+    remedied_for(&pg, &seeded, interruption, coach).await;
     let approval = pending_gates(&pg, &seeded, &card).await[0].0;
 
     let refused = agent_decides(&pg, &seeded, approval, approver).await;
@@ -1678,6 +1759,251 @@ async fn a_systemic_ask_is_one_approval() {
         json!(interruption),
         "{gates:?}"
     );
+}
+
+/// `@verify=COACHHO.12` — a wait step calls its action on every poll, so one that publishes or
+/// spends makes the ask the owner's; one that reads the conveyor's own record does not.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_wait_step_that_publishes_or_spends_asks_the_owner() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let sop = publish_sop(&running, "coach.test.waits").await;
+    for (action, template, gate) in [
+        (
+            "youtube.upload",
+            json!({"document_id": MISSING_CARD, "title": "A video", "privacy": "public"}),
+            "coach.ask_owner",
+        ),
+        (
+            "media.generate_video",
+            json!({"prompt": "a conveyor belt"}),
+            "coach.ask_owner",
+        ),
+        ("cards.get", json!({"id": "{{card.id}}"}), "coach.ask"),
+    ] {
+        let (asked, reason) = ask_about(
+            &pg,
+            &seeded,
+            &running,
+            (&board, &active),
+            (&format!("coach-test.wait-{action}"), &sop),
+            json!({"kind": "wait", "action": action, "input_template": template}),
+        )
+        .await;
+        assert_eq!(asked, json!(gate), "{action}: {reason}");
+        if gate == "coach.ask_owner" {
+            assert!(reason.contains(action), "{action}: {reason}");
+        }
+    }
+}
+
+/// `@verify=COACHHO.13` — a step that moves the card is judged by what the move starts: entering
+/// the active lane starts work, and a card or lane nobody knows beforehand is the owner's.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_move_is_judged_by_what_it_starts() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let sop = publish_sop(&running, "coach.test.moves").await;
+    let own = "{{card.id}}";
+    for (name, card, lane, gate, why) in [
+        ("waiting", own, "{{board.lists.waiting}}", "coach.ask", ""),
+        ("done", own, "{{board.lists.done}}", "coach.ask", ""),
+        ("archive", own, "{{board.lists.archive}}", "coach.ask", ""),
+        (
+            "active",
+            own,
+            "{{board.lists.active}}",
+            "coach.ask_owner",
+            "intake",
+        ),
+        (
+            "template",
+            own,
+            "{{card.list_id}}",
+            "coach.ask_owner",
+            "not known",
+        ),
+        (
+            "literal",
+            own,
+            active.as_str(),
+            "coach.ask_owner",
+            "not known",
+        ),
+        (
+            "other-card",
+            MISSING_CARD,
+            "{{board.lists.done}}",
+            "coach.ask_owner",
+            "not known",
+        ),
+    ] {
+        let (asked, reason) = ask_about(
+            &pg,
+            &seeded,
+            &running,
+            (&board, &active),
+            (&format!("coach-test.move-{name}"), &sop),
+            json!({
+                "action": "cards.move",
+                "input_template": {"id": card, "list_id": lane, "_version": "{{card.version}}"},
+            }),
+        )
+        .await;
+        assert_eq!(asked, json!(gate), "{name}: {reason}");
+        assert!(reason.contains(why), "{name}: {reason}");
+    }
+}
+
+/// `@verify=COACHHO.14` — the next run starts the published version, so that one is judged, when
+/// the ask opens and again when an agent answers it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_ask_is_judged_by_the_version_that_runs_next() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let sop = publish_sop(&running, "coach.test.versions").await;
+    let publishes = json!({"action": "documents.publish", "input_template": {"id": MISSING_CARD, "publish": true}});
+    let reads = json!({"action": "cards.get", "input_template": {"id": "{{card.id}}"}});
+
+    // The failed version only read; the one published since then publishes.
+    let card = create_card(&running, &board, &active, "feature", "newer version").await;
+    let interruption = interrupted_by(&pg, &seeded, &running, &card, FAILING_TWICE_KEY).await;
+    publish_failing_before(&running, FAILING_TWICE_KEY, &sop, publishes.clone()).await;
+    let effect = ask(&pg, &seeded, &running, interruption).await;
+    assert_eq!(effect["gate"], json!("coach.ask_owner"), "{effect}");
+
+    // An ask an agent may answer becomes the owner's while it waits.
+    let card = create_card(&running, &board, &active, "feature", "changed meanwhile").await;
+    let interruption = interrupted_by(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    let effect = ask(&pg, &seeded, &running, interruption).await;
+    assert_eq!(effect["gate"], json!("coach.ask"), "{effect}");
+    let (status, body) = allow_agent_answers(&running, "coach.ask").await;
+    assert_eq!(status, 200, "{body}");
+    let approval = pending_gates(&pg, &seeded, &card).await[0].0;
+    let approver = agent_principal(&pg, &seeded, "coach-test.approver").await;
+    let answer = json!({"approval_id": approval, "decision": "approve", "note": "try again"});
+    let agent = ("agent", approver, conveyor_auth::Role::Admin);
+
+    publish_failing_before(&running, FAILING_KEY, &sop, publishes).await;
+    let refused = invoke_as(&pg, &seeded, agent, "approvals.decide", answer.clone())
+        .await
+        .expect_err("the process publishes now");
+    assert_eq!(refused.code, "human_only_gate", "{}", refused.detail);
+    assert!(
+        refused.detail.contains("documents.publish"),
+        "{}",
+        refused.detail
+    );
+    assert_eq!(
+        pending_gates(&pg, &seeded, &card).await.len(),
+        1,
+        "the ask stays open for a person"
+    );
+
+    publish_failing_before(&running, FAILING_KEY, &sop, reads).await;
+    invoke_as(&pg, &seeded, agent, "approvals.decide", answer)
+        .await
+        .unwrap_or_else(|error| panic!("the process only reads again: {}", error.detail));
+    assert!(pending_gates(&pg, &seeded, &card).await.is_empty());
+}
+
+/// `@verify=COACHHO.15` — one approval carries the questions of two agents; neither may answer
+/// it, and a third may.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn nobody_whose_question_joined_an_ask_answers_it() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "two askers").await;
+    let first = interrupted_by(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    let second = interrupted_by(&pg, &seeded, &running, &card, FAILING_TWICE_KEY).await;
+    let mut askers = Vec::new();
+    for (interruption, name) in [(first, "coach-test.first"), (second, "coach-test.second")] {
+        let (status, body) = triage(&running, interruption, "job_defect", 0.2).await;
+        assert_eq!(status, 200, "{body}");
+        let agent = agent_principal(&pg, &seeded, name).await;
+        remedied_for(&pg, &seeded, interruption, agent).await;
+        askers.push(agent);
+    }
+    let gates = pending_gates(&pg, &seeded, &card).await;
+    assert_eq!(gates.len(), 1, "one approval for the card: {gates:?}");
+    let (status, body) = allow_agent_answers(&running, "coach.ask").await;
+    assert_eq!(status, 200, "{body}");
+
+    for asker in askers {
+        let refused = agent_decides(&pg, &seeded, gates[0].0, asker).await;
+        assert!(
+            matches!(
+                refused,
+                Err(conveyor_store::approval::ApprovalStoreError::Illegal(
+                    conveyor_domain::ApprovalError::RequesterCannotDecide
+                ))
+            ),
+            "an asker may not answer: {refused:?}"
+        );
+    }
+    let approver = agent_principal(&pg, &seeded, "coach-test.approver").await;
+    agent_decides(&pg, &seeded, gates[0].0, approver)
+        .await
+        .expect("an agent that asked nothing answers");
+}
+
+/// `@verify=COACHHO.16` — a repeated signature escalates, and the question that was already open
+/// still holds the card.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_escalated_repeat_leaves_the_open_ask_holding_the_card() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "asked, then repeated").await;
+    let cause = json!({
+        "card_id": card,
+        "trigger_kind": "board_event",
+        "signature": format!("board_event|card.moved|to:{active}"),
+    });
+    let (status, body) = running
+        .invoke("coach.interrupt", TOKEN, cause.clone(), None, None, None)
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let interruption = Uuid::parse_str(&text(output(&body), "interruption_id")).expect("id");
+    ask(&pg, &seeded, &running, interruption).await;
+    let owner_ask = asked_of(&pg, &seeded, interruption).await;
+
+    let (_, body) = running
+        .invoke("coach.interrupt", TOKEN, cause, None, None, None)
+        .await;
+    assert_eq!(output(&body)["escalated"], json!(true), "{body}");
+    let escalation = asked_of(&pg, &seeded, interruption)
+        .await
+        .expect("the escalation");
+    assert_ne!(
+        Some(escalation),
+        owner_ask,
+        "the interruption names the escalation"
+    );
+    // Only the owner's question is left: settle the escalation the way a decision would.
+    sqlx::query("UPDATE approval SET status = 'approved' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(escalation)
+        .execute(&pg.super_pool)
+        .await
+        .expect("settle the escalation");
+
+    let (status, body) = running
+        .invoke(
+            "process_runs.start",
+            TOKEN,
+            json!({"card_id": card, "process_key": FAILING_KEY, "inputs": {}}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 409, "the open question holds the card: {body}");
+    assert!(body.to_string().contains("coach_ask_pending"), "{body}");
 }
 
 // ── REMEDY.1 / REMEDY.2 — the implied remedy must be one the interruption can carry (#1645) ──

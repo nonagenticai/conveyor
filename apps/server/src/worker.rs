@@ -60,7 +60,7 @@ use conveyor_bus::{
     Batch, Bus, Envelope, GROUP_PROCESS, MAX_DELIVERIES, Poison, TOPIC_WORK_REQUESTED, stream_for,
 };
 use conveyor_domain::quality::{self, QualityScore, RubricInput};
-use conveyor_domain::{Delivery, ListKind, RunStatus, TenantId};
+use conveyor_domain::{Delivery, RunStatus, TenantId};
 use conveyor_store as store;
 use conveyor_store::Job;
 use conveyor_store::governance::GovernanceStoreError;
@@ -3851,7 +3851,7 @@ async fn follow_card_move(
         );
         return Ok(Disposition::Ack);
     };
-    if lane.list.kind != ListKind::Active {
+    if !conveyor_actions::board::pull::lane_entry_pulls(lane.list.kind) {
         return Ok(Disposition::Ack);
     }
 

@@ -49,6 +49,14 @@ pub struct PullOutcome {
     pub pending: usize,
 }
 
+/// Whether a card entering a lane of this kind makes the board pull (S13 §5.8).
+///
+/// The bus consumer pulls on it, and the coach reads it before an agent may answer an ask, so the
+/// two cannot disagree about which move sets other cards in motion (#4593).
+pub fn lane_entry_pulls(kind: ListKind) -> bool {
+    kind == ListKind::Active
+}
+
 /// Pull eligible intake cards into the active lane for one board.
 pub async fn wip_pull(
     pool: &PgPool,

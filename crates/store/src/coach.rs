@@ -858,8 +858,9 @@ pub async fn apply_remedy_tx(
 /// What the next dispatch must refuse for this card (v1-p6-1).
 ///
 /// The effect itself was applied when the remedy was recorded (`apply_remedy_tx`); this read
-/// enforces it. A blocked card refuses; an `ask` whose human gate is still pending refuses;
-/// everything else dispatches. No write here, so a refusal never rolls a remedy back.
+/// enforces it. A blocked card refuses; an `ask` that is still pending refuses, also when a
+/// repeated signature has since pointed the interruption at its escalation (#4593); everything
+/// else dispatches. No write here, so a refusal never rolls a remedy back.
 pub async fn dispatch_refusal_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -885,10 +886,15 @@ pub async fn dispatch_refusal_tx(
                 ON a.tenant_id = i.tenant_id AND a.id = i.approval_id
              WHERE i.tenant_id = $1 AND i.interrupted_card_id = $2
                AND r.remedy_class = 'ask' AND a.status = 'pending'
+        ) OR EXISTS (
+            SELECT 1 FROM approval
+             WHERE tenant_id = $1 AND card_id = $2 AND status = 'pending' AND gate IN ($3, $4)
         )",
     )
     .bind(tenant.as_uuid())
     .bind(card_id)
+    .bind(ASK_GATE)
+    .bind(ASK_OWNER_GATE)
     .fetch_one(&mut *conn)
     .await?;
     if pending_ask {
@@ -984,8 +990,55 @@ pub async fn set_triaged_by_tx(
     Ok(())
 }
 
+/// The coach's question an agent may decide when the tenant's policy names one (#4593).
+pub const ASK_GATE: &str = "coach.ask";
+
 /// The coach's question that only a person may decide (#4593).
 pub const ASK_OWNER_GATE: &str = "coach.ask_owner";
+
+/// Every interruption one ask carries: the one that opened it and each that joined, also through
+/// an ask that expired into it.
+pub async fn asked_interruptions_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<Vec<CoachInterruption>, CoachStoreError> {
+    let sql = format!(
+        "SELECT {COLUMNS} FROM coach_interruption
+          WHERE tenant_id = $1 AND id::text IN (
+                SELECT jsonb_path_query(a.meta, '$.**.interruption_id') #>> '{{}}'
+                  FROM approval a WHERE a.tenant_id = $1 AND a.id = $2)"
+    );
+    let rows: Vec<InterruptionRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
+        .bind(tenant.as_uuid())
+        .bind(approval_id)
+        .fetch_all(&mut *conn)
+        .await?;
+    rows.into_iter().map(CoachInterruption::try_from).collect()
+}
+
+/// Whether `who` asked one of the questions an ask carries.
+pub async fn asked_by_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+    who: Uuid,
+) -> Result<bool, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1 FROM approval
+             WHERE tenant_id = $1 AND id = $2 AND gate IN ($4, $5)
+               AND jsonb_path_exists(meta, '$.**.asked_by[*] ? (@ == $who)',
+                                     jsonb_build_object('who', $3::text)))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .bind(who.to_string())
+    .bind(ASK_GATE)
+    .bind(ASK_OWNER_GATE)
+    .fetch_one(&mut *conn)
+    .await
+}
 
 /// The ask still open on a card, locked for the caller, the owner's first.
 ///

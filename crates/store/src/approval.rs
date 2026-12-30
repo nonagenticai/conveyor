@@ -1860,7 +1860,9 @@ pub async fn record_decision_tx(
         }
         _ => None,
     };
-    let requester_is_approver = requested_by == Some(decision.approver_id);
+    // #4593: one coach ask carries every question about its card, so each asker is a requester.
+    let requester_is_approver = requested_by == Some(decision.approver_id)
+        || crate::coach::asked_by_tx(&mut *conn, tenant, approval_id, decision.approver_id).await?;
     let starter_is_approver = run_starter == Some(decision.approver_id);
     match decide_separation(
         implementer == Some(decision.approver_id),

@@ -138,6 +138,28 @@ pub(crate) async fn start_development_process_tx(
     Ok(Some(run_id))
 }
 
+/// What moving this card into a lane of `lane_kind` would start, or `None` when nothing starts.
+///
+/// The coach reads this before an agent may answer an ask (#4593). The process comes from the
+/// selection the move itself makes, so a lane wired there later is seen here too. An entry that
+/// makes the board pull starts work on whatever intake holds at that moment, which nobody can
+/// know beforehand.
+pub(crate) async fn started_by_move_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    record: &CardRecord,
+    lane_kind: ListKind,
+) -> Result<Option<String>, ActionError> {
+    if super::pull::lane_entry_pulls(lane_kind) {
+        return Ok(Some(format!(
+            "`cards.move` into the {lane_kind} lane also starts work on whatever cards wait in \
+             intake by then"
+        )));
+    }
+    let process = development_process_for_lane_tx(tx, tenant, record, lane_kind).await?;
+    Ok(process.map(|process| format!("`cards.move` starts the process `{}`", process.key)))
+}
+
 /// What handing one moved card to delivery did.
 #[derive(Clone, Debug)]
 pub enum DeliveryOutcome {

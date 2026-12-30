@@ -108,7 +108,7 @@ async fn process_capability_tx(
     Ok(row.and_then(|(capability_id,)| capability_id))
 }
 
-async fn resolve_start_context(
+pub(crate) async fn resolve_start_context(
     tx: &mut PgConnection,
     tenant: TenantId,
     card_type_id: Uuid,

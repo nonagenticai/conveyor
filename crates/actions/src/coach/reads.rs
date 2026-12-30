@@ -5,14 +5,15 @@
 //! by one, and an action on neither list is the owner's. `crates/actions/tests/coach.rs` fails
 //! until a newly registered `get` or `list` action is put on one of the two lists.
 
-/// Reads that return the conveyor's own records: no write, no call to another service, no
-/// credential or connection setting, no raw event or job payload.
+/// Reads that return the conveyor's own records. None is known to write, to call another service,
+/// or to show a credential, a connection, tenant or programme setting, or the raw input, output or
+/// payload of a step, an action, an event, a job or an import. The records do carry what people
+/// and agents wrote in them.
 pub const INTERNAL_READS: &[&str] = &[
     "actions.list",
     "annotations.list",
     "approval_policies.get",
     "approval_policies.list",
-    "approvals.list",
     "architecture.artifacts_get",
     "architecture.artifacts_list",
     "architecture.board_get",
@@ -243,11 +244,8 @@ pub const INTERNAL_READS: &[&str] = &[
     "process_maps.list",
     "processes.get",
     "processes.list",
-    "programme_config.get",
     "programme_lessons.list",
     "programmes.baselines_list",
-    "programmes.get",
-    "programmes.list",
     "programmes.stream_list",
     "project_dependencies.list",
     "project_requests.get",
@@ -281,7 +279,6 @@ pub const INTERNAL_READS: &[&str] = &[
     "research.evidence_snapshot_list",
     "research.guideline_get",
     "research.hash_profile_get",
-    "research.import_get",
     "research.mapping_get",
     "research.mapping_list",
     "research.object_get",
@@ -295,20 +292,16 @@ pub const INTERNAL_READS: &[&str] = &[
     "research.protocol_get",
     "research.protocol_list",
     "research.provenance_get",
-    "research.quarantine_list",
     "research.rights_get",
     "research.screen_policy_get",
     "research.search_run_get",
     "research.source_get",
     "roles.policy_get",
     "runbooks.list",
-    "runs.checkpoints_get",
     "runs.context_get",
-    "runs.get",
     "runs.list",
     "schedules.list",
     "sdr.policy_get",
-    "sequence.get",
     "sequence.list",
     "site.inventory_list",
     "sources.get",
@@ -335,7 +328,6 @@ pub const INTERNAL_READS: &[&str] = &[
     "teams.get",
     "teams.list",
     "tenant_services.slot_sync_list",
-    "tenants.get",
     "toolkits.list",
     "tools.get",
     "tools.list",
@@ -376,6 +368,18 @@ pub const OWNER_READS: &[&str] = &[
     "github.pulls_list",
     "github.workflows_list",
     "storage.get",
+    // They show the raw input, output or payload of a step, an action or an import.
+    "approvals.list",
+    "research.import_get",
+    "research.quarantine_list",
+    "runs.checkpoints_get",
+    "runs.get",
+    "sequence.get",
+    // They show the free-form settings of a tenant or a programme.
+    "programme_config.get",
+    "programmes.get",
+    "programmes.list",
+    "tenants.get",
     // They show credentials, connection settings, or raw payloads that may carry them.
     "audit.list",
     "channels.get",
