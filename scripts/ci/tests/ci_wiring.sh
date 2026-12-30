@@ -110,6 +110,9 @@ bash scripts/ci/tests/arch_projects_closure_package.sh || fail=1
 # re-probed receipts, the refreshed claims, the re-recorded scenario-run receipts and the
 # closed closure packages.
 bash scripts/ci/tests/arch_closure_followup.sh || fail=1
+# conveyor#4455: the ARCH governance reopen — the live acts evidence for #3153 #3155 #3137 #3154 #3111
+# and the five affected harnesses at the live state.
+bash scripts/ci/tests/arch_governance_reopen.sh || fail=1
 
 # conveyor#4328: the T9 closure batch — the T9/P0/T3/T1/T2 behavioural manifests, their
 # proof harnesses, the scenario-run receipts and the rebuilt claims ledger.

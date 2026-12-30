@@ -1,0 +1,10 @@
+{
+  "project_id": "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+  "assessment_id": "01a1f2c2-3e8c-730f-906d-cd2baf65722a",
+  "milestones": [
+    "2026-11-19 — Baseline recorded: nine dimensions scored in the receipt architecture-reads-20261210T194140Z.json (stage under development (baseline 2026-11-19)): architecture_process 3, it_security 3, senior_management 3, architecture_development 2, business_linkage 2, architecture_communication 2, architecture_governance 2, investment_strategy 2, operating_unit_participation 1",
+    "2026-12-19 — Baseline adopted: the owner adopted the nine-dimension model and the Stage 1 / Stage 2 milestone definitions (Table B #2)",
+    "2027-01-15 — Stage 1 target reviewed (Board decision pending; every target above the recorded baseline): architecture_process 3 → 4, it_security 3 → 4, senior_management 3 → 4, architecture_development 2 → 3, business_linkage 2 → 3, architecture_communication 2 → 3, architecture_governance 2 → 3, investment_strategy 2 → 3, operating_unit_participation 1 → 2, read row-by-row against the measured baseline receipt",
+    "2027-01-15 — Stage 2 target reviewed (Board decision pending; every target above the recorded baseline): architecture_process 4 → 5, it_security 4 → 5, senior_management 4 → 5, architecture_development 3 → 4, business_linkage 3 → 4, architecture_communication 3 → 4, architecture_governance 3 → 4, investment_strategy 3 → 4, operating_unit_participation 2 → 3"
+  ]
+}
