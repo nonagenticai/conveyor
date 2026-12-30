@@ -104,6 +104,13 @@ async fn a_declared_tool_budget_is_accepted_and_bounded() {
         json!(40),
         "the declared budget is pinned on the run: {started}"
     );
+    // The run measures one case, so its spend ceiling is one case's budget. Without it the spend
+    // gate would refuse the producer's first model call.
+    assert_eq!(
+        output(&started)["options"]["limits"]["cost_budget_usd"].as_f64(),
+        Some(conveyor_actions::benchmark::runs::CASE_BUDGET_USD),
+        "the spend ceiling is recorded on the run: {started}"
+    );
 
     // Above the workflow's wire bound.
     let (status, refused) = running

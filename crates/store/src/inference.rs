@@ -815,6 +815,10 @@ async fn emit_recorded_event(
 /// number. `limit_usd = None` means neither row declares a budget, which is the legacy state —
 /// the broker treats that as no spend authority, never as unlimited (D45: spend calls need a
 /// budget).
+///
+/// **A benchmark run is a run here.** The benchmark producer attributes its model calls to the
+/// `benchmark_run` id, which names no `run` row. Its ceiling is `options.limits.cost_budget_usd`,
+/// the same key, and its spend is the same two ledgers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RunBudget {
     /// The effective ceiling in USD (`min` of the run override and the binding default).
@@ -863,6 +867,15 @@ pub async fn run_budget_tx(
                LEFT JOIN job_binding b
                       ON b.id = r.job_binding_id AND b.tenant_id = r.tenant_id
               WHERE r.tenant_id = $1 AND r.id = $2
+              UNION ALL
+             SELECT br.id,
+                    CASE WHEN jsonb_typeof(br.options->'limits'->'cost_budget_usd') = 'number'
+                         THEN CASE WHEN (br.options->'limits'->>'cost_budget_usd')::numeric >= 0
+                                   THEN (br.options->'limits'->>'cost_budget_usd')::numeric END
+                    END,
+                    NULL::numeric
+               FROM benchmark_run br
+              WHERE br.tenant_id = $1 AND br.id = $2
          )
          SELECT least(d.run_budget, d.binding_budget) AS limit_usd,
                 coalesce((

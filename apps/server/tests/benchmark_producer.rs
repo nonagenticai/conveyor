@@ -258,6 +258,23 @@ fn document(problem: &str) -> SeedDocument {
 }
 
 fn document_with_files(problem: &str, files: Vec<String>) -> SeedDocument {
+    document_with_instances(problem, files, 1)
+}
+
+/// `count` instances of one problem, named `repo__i-0`, `repo__i-1` and so on.
+fn document_with_instances(problem: &str, files: Vec<String>, count: usize) -> SeedDocument {
+    let mut document = one_instance_document(problem, files);
+    let first = document.instances[0].clone();
+    document.instances = (0..count)
+        .map(|index| SeedInstance {
+            instance_id: format!("repo__i-{index}"),
+            ..first.clone()
+        })
+        .collect();
+    document
+}
+
+fn one_instance_document(problem: &str, files: Vec<String>) -> SeedDocument {
     SeedDocument {
         schema: 1,
         slug: format!("producer-{}", Uuid::now_v7()),
@@ -313,6 +330,16 @@ async fn fixture(db: &common::TestDb, problem: &str) -> Fixture {
 }
 
 async fn fixture_with_files(db: &common::TestDb, problem: &str, files: Vec<String>) -> Fixture {
+    fixture_with_instances(db, problem, files, 1).await
+}
+
+/// [`fixture_with_files`] over `count` cases; the returned fixture names the first one.
+async fn fixture_with_instances(
+    db: &common::TestDb,
+    problem: &str,
+    files: Vec<String>,
+    count: usize,
+) -> Fixture {
     let slug = format!("producer-{}", Uuid::now_v7());
     let tenant_id: Uuid =
         sqlx::query_scalar("INSERT INTO tenant (slug, name) VALUES ($1, $1) RETURNING id")
@@ -388,11 +415,14 @@ async fn fixture_with_files(db: &common::TestDb, problem: &str, files: Vec<Strin
     .await
     .expect("capability agent");
 
-    let (suite, _) =
-        store::benchmark::seed_suite_tx(&mut tx, tenant, &document_with_files(problem, files))
-            .await
-            .expect("suite");
-    let instance_ids = vec!["repo__i-0".to_owned()];
+    let (suite, _) = store::benchmark::seed_suite_tx(
+        &mut tx,
+        tenant,
+        &document_with_instances(problem, files, count),
+    )
+    .await
+    .expect("suite");
+    let instance_ids: Vec<String> = (0..count).map(|index| format!("repo__i-{index}")).collect();
     let run = store::benchmark::create_run_tx(
         &mut tx,
         tenant,
@@ -415,7 +445,10 @@ async fn fixture_with_files(db: &common::TestDb, problem: &str, files: Vec<Strin
                     "max_iterations": 8,
                     "timeout_secs": 300,
                     "version": 1,
-                }
+                },
+                // `benchmark_runs.start` records the ceiling; the spend gate refuses a run
+                // without one.
+                "limits": {"cost_budget_usd": 5.0},
             }),
             instance_ids: &instance_ids,
         },
@@ -979,6 +1012,124 @@ async fn a_typed_refusal_is_no_attempt_not_a_retried_job() {
             .any(|event| event.starts_with("delete:")),
         "the session is deleted on the refusal path"
     );
+}
+
+/// `@verify=S18-RQ08.3` — a benchmark run that has spent its budget buys no further model call:
+/// the next case is refused before the router is reached and records why, and every call already
+/// made has a priced ledger row.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_benchmark_run_stops_at_its_spend_budget() {
+    let _serial = SERIAL.lock().await;
+    let stub = stub();
+    let db = common::TestDb::fresh().await;
+    let first = fixture_with_instances(
+        &db,
+        "Two cases share one budget.",
+        vec!["django/core.py".to_owned()],
+        2,
+    )
+    .await;
+    // The stub reports 10 prompt tokens per call, so one call costs 5 USD at this price.
+    sqlx::query(
+        "INSERT INTO commercial_price (model, equivalent, input_usd_per_1m, output_usd_per_1m, source)
+         VALUES ('test-model', 'budget proof', 500000, 0, 'S18-RQ08.3 fixture')",
+    )
+    .execute(&db.super_pool)
+    .await
+    .expect("price the stub's model");
+    let mut tx = store::begin_scoped(&db.runtime, first.tenant)
+        .await
+        .expect("scoped");
+    // The first case's two calls cost 10 USD: the second starts under the ceiling and crosses it.
+    sqlx::query(
+        "UPDATE benchmark_run
+            SET options = jsonb_set(options, '{limits,cost_budget_usd}', '8'::jsonb)
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(first.tenant.as_uuid())
+    .bind(first.run_id)
+    .execute(&mut *tx)
+    .await
+    .expect("declare the run's budget");
+    let second_case: Uuid = sqlx::query_scalar(
+        "SELECT id FROM benchmark_case
+          WHERE tenant_id = $1 AND benchmark_run_id = $2 AND instance_id = 'repo__i-1'",
+    )
+    .bind(first.tenant.as_uuid())
+    .bind(first.run_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the second case");
+    tx.commit().await.expect("commit");
+    let second = Fixture {
+        tenant: first.tenant,
+        run_id: first.run_id,
+        case_id: second_case,
+        instance_id: "repo__i-1".to_owned(),
+    };
+    let ops = FakeSession::new(WORKSPACE_DIFF);
+    let before = stub.calls.lock().expect("calls").len();
+
+    produce_with(
+        &db.runtime,
+        first.tenant,
+        "conveyor",
+        &payload(&first),
+        &ops,
+    )
+    .await
+    .expect("the first case is inside the budget");
+    let after_first = stub.calls.lock().expect("calls").len();
+    assert_eq!(after_first, before + 2, "one tool call, one final answer");
+    assert_eq!(case_row(&db, &first).await.0, "ok");
+
+    produce_with(
+        &db.runtime,
+        second.tenant,
+        "conveyor",
+        &payload(&second),
+        &ops,
+    )
+    .await
+    .expect("a budget refusal finishes the job");
+    assert_eq!(
+        stub.calls.lock().expect("calls").len(),
+        after_first,
+        "the refused call never reached the router"
+    );
+    let (status, patch, _, _) = case_row(&db, &second).await;
+    assert_eq!(status, "no_attempt");
+    assert!(patch.is_none());
+
+    let mut tx = store::begin_scoped(&db.runtime, first.tenant)
+        .await
+        .expect("scoped");
+    let note: Option<String> = sqlx::query_scalar(
+        "SELECT produce_note FROM benchmark_case WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(second.tenant.as_uuid())
+    .bind(second.case_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the case's note");
+    let note = note.expect("the refusal is recorded on the case");
+    assert!(
+        note.contains("has spent") && note.contains("spend budget"),
+        "the case records the budget refusal: {note}"
+    );
+    let ledger: (i64, i64) = sqlx::query_as(
+        "SELECT count(*), count(p.model)
+           FROM inference_call ic
+           LEFT JOIN commercial_price p ON p.model = coalesce(ic.served_model, ic.model)
+          WHERE ic.tenant_id = $1 AND ic.run_id = $2",
+    )
+    .bind(first.tenant.as_uuid())
+    .bind(first.run_id)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("the run's ledger");
+    tx.commit().await.expect("commit");
+    assert_eq!(ledger, (2, 2), "both calls are ledgered and priced");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -1814,7 +1965,7 @@ async fn the_baseline_arm_fetches_the_source_and_records_a_patch() {
     )
     .bind(fixture.tenant.as_uuid())
     .bind(fixture.run_id)
-    .bind(json!({"model_ref": "test-model"}).to_string())
+    .bind(json!({"model_ref": "test-model", "limits": {"cost_budget_usd": 5.0}}).to_string())
     .execute(&mut *tx)
     .await
     .expect("make the run a baseline");
@@ -1862,7 +2013,7 @@ async fn the_baseline_with_failing_test_carries_the_first_fail_to_pass_id() {
     )
     .bind(fixture.tenant.as_uuid())
     .bind(fixture.run_id)
-    .bind(json!({"model_ref": "test-model", "with_failing_test": true}).to_string())
+    .bind(json!({"model_ref": "test-model", "with_failing_test": true, "limits": {"cost_budget_usd": 5.0}}).to_string())
     .execute(&mut *tx)
     .await
     .expect("make the run a labelled baseline");
@@ -1915,7 +2066,7 @@ async fn an_over_cap_source_is_carried_bounded() {
     )
     .bind(fixture.tenant.as_uuid())
     .bind(fixture.run_id)
-    .bind(json!({"model_ref": "test-model"}).to_string())
+    .bind(json!({"model_ref": "test-model", "limits": {"cost_budget_usd": 5.0}}).to_string())
     .execute(&mut *tx)
     .await
     .expect("make the run a baseline");
@@ -1987,7 +2138,7 @@ async fn an_over_cap_source_with_multibyte_characters_is_carried() {
     )
     .bind(fixture.tenant.as_uuid())
     .bind(fixture.run_id)
-    .bind(json!({"model_ref": "test-model"}).to_string())
+    .bind(json!({"model_ref": "test-model", "limits": {"cost_budget_usd": 5.0}}).to_string())
     .execute(&mut *tx)
     .await
     .expect("make the run a baseline");

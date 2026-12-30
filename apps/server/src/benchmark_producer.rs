@@ -137,9 +137,9 @@ const IN_FLIGHT_WAIT_FALLBACK_SECS: u16 = 30;
 /// `enforce_run_budget`) refuses a run that declares no budget **before any call** — measured
 /// 2026-12-06 (#1687): three probe cases, each `process_step_failed: tool_budget_exceeded`. A
 /// benchmark case is one bounded agent run, so the producer declares the ceiling on the run it
-/// starts, the same way `coach.rs` declares one for the runs it opens. The value follows the
-/// platform tests' convention for one agent run and is far above a case's actual spend.
-const PROCESS_CASE_BUDGET_USD: f64 = 5.0;
+/// starts, the same way `coach.rs` declares one for the runs it opens. The other arms spend
+/// against the ceiling `benchmark_runs.start` records on the benchmark run, from the same value.
+const PROCESS_CASE_BUDGET_USD: f64 = conveyor_actions::benchmark::runs::CASE_BUDGET_USD;
 
 /// The session operations the producer needs, as a seam over the P2 client.
 ///

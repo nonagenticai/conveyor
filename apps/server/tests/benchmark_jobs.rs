@@ -930,7 +930,9 @@ async fn the_producer_runs_the_case_session_and_the_workspace_diff_excludes_the_
             "max_iterations": 8,
             "timeout_secs": 300,
             "version": 1,
-        }
+        },
+        // The spend gate refuses a benchmark run that records no ceiling.
+        "limits": {"cost_budget_usd": 5.0}
     });
     let (run_id, cases) = session_run(
         &db,

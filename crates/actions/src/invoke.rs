@@ -1642,6 +1642,9 @@ pub async fn enforce_usage_quota_for(
 /// counted once). A run with no declared budget is refused, never treated as unlimited (D45: a
 /// spend call needs a budget).
 ///
+/// A benchmark run is gated the same way: its producer attributes calls to the `benchmark_run`
+/// id, and the same resolution reads the ceiling `benchmark_runs.start` records on its options.
+///
 /// A `run_id` that names no row in this tenant is **not** gated: `usage.run_id` is resolved by
 /// the engine (the broker checks the `tools.call` body's run id before copying it here),
 /// `inference_call`'s join keys are deliberately not FKs, and a dangling attribution has no run

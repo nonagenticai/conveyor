@@ -37,6 +37,14 @@ pub const PRODUCE_KIND: &str = "benchmark.case.produce";
 
 /// The job that compares a candidate run against its baseline and records the verdict (S18 step 3).
 pub const IMPROVEMENT_KIND: &str = "benchmark.improvement.run";
+
+/// The spend ceiling one measured case adds to its benchmark run, in USD.
+///
+/// A case is one bounded agent run. The value follows the platform tests' convention for one
+/// agent run and is far above a case's actual spend; the process arm declares it on the `run` it
+/// starts per case, and `benchmark_runs.start` records it once per case on the benchmark run.
+pub const CASE_BUDGET_USD: f64 = 5.0;
+
 /// The statuses a run list may filter on.
 const STATUSES: [&str; 5] = ["queued", "running", "succeeded", "failed", "cancelled"];
 
@@ -386,6 +394,9 @@ async fn benchmark_runs_start(
         "concurrency": concurrency,
         "only": input.only,
         "with_failing_test": input.with_failing_test,
+        // The producer's model calls are attributed to this run, and the spend gate (D45) refuses
+        // a run that declares no ceiling, so the ceiling is recorded here.
+        "limits": {"cost_budget_usd": CASE_BUDGET_USD * instance_ids.len() as f64},
     });
     if let Some(calls) = max_tool_calls {
         options["max_tool_calls"] = json!(calls);
