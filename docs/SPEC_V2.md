@@ -870,12 +870,14 @@ workflow serves every card. The action reads the record that `scenario-attest-ma
 the result as its step's output: the commit, the run, its attempt, the artifact's digest, the test and its review. It
 refuses unless all of this holds:
 
-- The commit is on the default branch of the one repository the card's project is linked to.
+- The commit is on the default branch of the one repository the card's project is linked to, and at most 20 commits
+  behind it.
 - GitHub itself says that the record's run, and each run that executed the tests, belongs to that repository, workflow,
   event and commit, and that its latest attempt succeeded.
 - The record binds the scenario's `@verify` id to the card's work package, by a reviewed test that ran (`executed`) and
   passed. A test that only reads source code or a saved receipt never counts.
-- The card's spec is the version the run pinned, and was written after the project's repository link.
+- The card's spec is the version the run pinned, and was written after the project's repository link. GitHub made the
+  test runs after that spec was written, so evidence always needs a commit that is newer than the spec.
 
 Prepare it in this order: `repositories.link`, then `cards.spec_put` (the same text is enough), then a new run.
 `projects.get` shows each link with its time. The gate reads only the stored output and refuses one that is altered,
@@ -915,6 +917,8 @@ the job tested the scenario, and it does not cover every way to close a package:
   registered executor, and `verify.command` called as a tool by an agent, because the step is then the agent's.
 - A step whose output was edited while it was still running is refused too, although its own output replaced the edit,
   because its `version` stays 2. That scenario must be run again.
+- A later change on the default branch does not make a recorded CI result invalid. The gate's evidence shows the tested
+  commit and the time of its run, so the approver can judge its age.
 - A CI result shows that the reviewed test passed on that commit; the review, not the gate, judges that the test covers
   the scenario. The artifact is kept for 90 days, so an older commit can no longer be recorded.
 - Unlinking a repository and linking it again makes every spec of that project too old, without a warning.

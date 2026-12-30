@@ -918,6 +918,9 @@ async fn approvals_request(
         required_link_grade.as_ref(),
     )
     .await?;
+    ci_evidence::describe_tx(&mut *tx, ctx.tenant, &mut scenario)
+        .await
+        .map_err(|error| store_error(error, "approvals.request"))?;
     evidence.extend(scenario);
     if !evidence.is_empty() {
         meta.insert("evidence".to_owned(), Value::Array(evidence));
