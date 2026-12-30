@@ -18,7 +18,8 @@ require_approved = true
 severity = "P0"
 description = "the scope baseline is approved; the close gate reads the approved row"
 
-# CTR-4 on the live record. T0's first scope baseline 01a1ff47-5043 lists none of its four work
+# This measures the live record; scripts/ci/tests/test_scope_covers_open_packages.py tests the check
+# itself, and is no scenario of T0. T0's first scope baseline 01a1ff47-5043 lists none of its four work
 # packages, so this check is red until the final snapshot carries T0's latest approved scope
 # baseline, 01a2c54e-310d-7d13-834c-bc5903c4fc7f.
 [[check]]
@@ -133,8 +134,9 @@ command = "python3 -I scripts/check-t0-ad-gate.py --self-test"
 # svc-12.4) are dropped too: their command only checked that a test was defined. The AS-10, AS-11
 # and AS-12 design documents still declare them; no T0 work package claims them.
 #
-# Each scenario names one test (`test`) and the live work package it belongs to (`wp`). The Rust
-# tests do not run on a developer machine. Their command,
+# Each scenario names one Rust test of conveyor (`test`) and the live work package it belongs to
+# (`wp`); a test of a checking script is no scenario. The tests do not run on a developer machine.
+# Their command,
 # scripts/ci/tests/t0_model_contracts_proof.sh, exits 0 only when the CI evidence pin below or a
 # named-test receipt is a consistent record of a pass of exactly that test; otherwise it exits 1 and
 # says so. It works offline: exit 0 shows the format, names and digests of that file, not that the
@@ -150,7 +152,7 @@ command = "python3 -I scripts/check-t0-ad-gate.py --self-test"
 id = "T0-ci-evidence-pin"
 kind = "command"
 severity = "P0"
-description = "the recorded gate-evidence/v1 pin lists the test of DI-2 as passed in CI run 52672690626 at the main merge SHA ccadabac0b9f and binds its test and source digests; this check reads the file only, not GitHub; CTR-1, CTR-2, CTR-3, DI-1, DI-3, DL-1, DL-2, DL-3, DL-4, SF-1, SF-2, SF-3 and SF-4 are not proven by this pin; CTR-4 runs offline and is not proven by this pin"
+description = "the recorded gate-evidence/v1 pin lists the test of DI-2 as passed in CI run 52672690626 at the main merge SHA ccadabac0b9f and binds its test and source digests; this check reads the file only, not GitHub; CTR-1, CTR-2, CTR-3, CTR-4, CTR-5, CTR-6, CTR-7, CTR-8, DI-1, DI-3, DL-1, DL-2, DL-3, DL-4, SF-1, SF-2, SF-3 and SF-4 are not proven by this pin"
 command = "python3 -I scripts/verify-project.py --ci-evidence-pin T0 --check-id T0-ci-evidence-pin --filter 'crates/actions/tests/pr-arch-07.rs::spec_and_readiness' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a"
 
 [[scenario]]
@@ -181,9 +183,41 @@ command = "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-3"
 id = "CTR-4"
 surface = "code"
 wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
-test = "scripts/ci/tests/test_ctr4.py::Ctr4FixtureTests"
-description = "On fixture records, the scope check passes only when the latest approved scope baseline of the project lists every open or accepted work package. When the baseline leaves packages out, the refusal names each of them. When the record lacks the data to compare (no usable approved scope baseline, no work package, or a missing list), the check fails with a reason that names no package. The live record is measured by the T0-scope-packages check, not here."
-command = "python3 -I scripts/ci/tests/test_ctr4.py"
+test = "crates/actions/tests/work_package_pr.rs::open_pr_refuses_sequencing_tranche_and_baseline"
+description = "work_package.pr_open answers 422 sequencing_tranche for a package whose project is outside the one active tranche, 422 sequencing_baseline_missing when its project has no approved scope baseline, and 422 sequencing_baseline_absent for a package added after that baseline was approved. For a package that the approved baseline lists it opens a PR on a stand-in for GitHub. That stand-in counts one opened PR in the whole test, so the three refusals opened none; the test does not read what the database holds after a refusal. The test moves the project and approves the baseline in the database, not through actions."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-4"
+
+[[scenario]]
+id = "CTR-5"
+surface = "code"
+wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
+test = "crates/api/tests/pm_baseline_change.rs::a_new_baseline_without_a_change_request_is_refused"
+description = "On a project with an approved scope baseline, baselines.take for a new scope baseline without a change request answers 409 change_request_required and names the approved baseline. The baseline rows (id, approver, change, version and time) are the same before and after, so no row is added; the test does not compare the scope they hold."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-5"
+
+[[scenario]]
+id = "CTR-6"
+surface = "code"
+wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
+test = "crates/api/tests/pm_baseline_change.rs::approved_change_request_advances_the_baseline"
+description = "changes.request with an impact block answers 201 and leaves an open change that names the approved baseline. After another principal approves its gate, the change reads approved and baselines.take with that change answers 201 and adds one new baseline row. The new baseline names the change, and the change names both the new baseline and the one it replaces. The test does not approve the new baseline."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-6"
+
+[[scenario]]
+id = "CTR-7"
+surface = "code"
+wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
+test = "crates/actions/tests/plan_spine.rs::a_baseline_does_not_move_when_rows_change"
+description = "A scope baseline keeps the title of a WBS node as it was when the baseline was taken: after the test renames that node directly in the database, baselines.get still answers the old title. The test compares only that title, and the baseline is not approved."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-7"
+
+[[scenario]]
+id = "CTR-8"
+surface = "code"
+wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
+test = "crates/actions/tests/write_path.rs::contract_cannot_self_approve"
+description = "The principal that requested an architecture contract cannot approve it: architecture.contracts_approve answers 409 requester_is_approver. The test does not read the contract again after the refusal."
+command = "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-8"
 
 [[scenario]]
 id = "DI-1"
@@ -303,9 +337,9 @@ command = "bash scripts/ci/tests/t0_model_contracts_proof.sh SF-4"
 #   96ab38c1-a694-5b39-9f48-b6b406c1b4ab deliverable, plan node
 #   01a1ff47-4f70-70cd-add0-59feb9b25955 deliverable, live node
 # OPEN GAP: these live work packages are not mapped, because their scenarios test only a part:
-#   01a2c138-0f51-7c38-88b0-54434917efd8 architecture contract and scope baseline. CTR-1 to CTR-4
-#     test the rules on fixtures. T0's own contract, review and baseline are the T0-contract,
-#     T0-review, T0-baseline and T0-scope-packages checks
+#   01a2c138-0f51-7c38-88b0-54434917efd8 architecture contract and scope baseline. CTR-1 to CTR-8
+#     test rules of conveyor on test data. T0's own contract, review and baseline are the
+#     T0-contract, T0-review, T0-baseline and T0-scope-packages checks
 #   01a2c138-21b4-72df-8aa2-52db1737cdc6 delivery-item standard: see RQ-01 and DI-4
 #   01a2c138-34c9-75e7-b2d2-f13b77736a88 decision ladder enforcement: see RQ-05
 #   01a2c138-48bd-71cf-b0bb-ded06f9962f7 three interaction surfaces only: see RQ-11

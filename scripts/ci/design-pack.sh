@@ -495,7 +495,7 @@ DATA=(
   # repairs (B6A.1/B6A.2) wired into the gate source.
   "bash scripts/ci/tests/verify_project_behavioural_checks.sh B6A.4"
   # #4451: the latest approved scope baseline lists every open or accepted work package.
-  "bash scripts/ci/tests/verify_project_behavioural_checks.sh CTR-4"
+  "bash scripts/ci/tests/verify_project_behavioural_checks.sh SCOPECOVER.1"
   # #4451: every tranche-0 manifest keeps the checks G1 and G2 read (project_baseline, a behavioural
   # check, evidence_class). The other T0CL scenarios are run by scenario-attest on the unit's PR.
   "bash scripts/ci/tests/t0_closeout_2026_12_29.sh T0CL.3"

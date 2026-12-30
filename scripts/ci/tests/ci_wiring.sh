@@ -90,7 +90,7 @@ grep -q 'bash scripts/ci/tests/programme_rebaseline_record.sh all' .github/workf
   || { echo "FAIL: ci-public.yml does not run programme_rebaseline_record.sh in a CI step"; fail=1; }
 grep -q 'job_fixture programme_rebaseline_record scripts/ci/tests/programme_rebaseline_record.sh' scripts/ci/early-gate.sh \
   || { echo "FAIL: early-gate.sh does not run the programme_rebaseline_record fixture"; fail=1; }
-# conveyor#4299: the T0 acceptance-manifest fixture (15 @verify scenarios with their
+# conveyor#4299: the T0 acceptance-manifest fixture (19 scenarios with their
 # tests, the open gaps, scope_coverage failing on exactly those gaps, and T0M.4: inconsistent evidence
 # files are refused for every scenario); wired through this roll-up because the
 # design-pack DATA list is a design input.
@@ -153,8 +153,8 @@ bash scripts/ci/tests/m0_acceptance_proof.sh M0.G9 || fail=1
 # the design pack and is run whole-file by the gate-evidence truth fixture (PINREFRESH.1).
 python3 -I scripts/ci/tests/test_audit_t0.py || fail=1
 # conveyor#4451: the scope-cover check of verify-project.py on small fixture records
-# (@verify=CTR-4); needs no design pack, network or token.
-python3 -I scripts/ci/tests/test_ctr4.py || fail=1
+# (@verify=SCOPECOVER.1); needs no design pack, network or token.
+python3 -I scripts/ci/tests/test_scope_covers_open_packages.py || fail=1
 # conveyor#4421 / #4443 (batch with #4414): the service-image publish cache harness and the
 # one-dependency-bot harness — both scenarios (@verify svcimgcache.1/.2, depbot.1) run here so
 # the PR's CI actually executes them.

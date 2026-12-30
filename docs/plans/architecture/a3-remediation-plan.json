@@ -3251,6 +3251,10 @@
           "CTR-2",
           "CTR-3",
           "CTR-4",
+          "CTR-5",
+          "CTR-6",
+          "CTR-7",
+          "CTR-8",
           "DI-1",
           "DI-2",
           "DI-3",
@@ -10742,6 +10746,10 @@
         "CTR-2",
         "CTR-3",
         "CTR-4",
+        "CTR-5",
+        "CTR-6",
+        "CTR-7",
+        "CTR-8",
         "DI-1",
         "DI-2",
         "DI-3",
@@ -10768,6 +10776,10 @@
         "CTR-2",
         "CTR-3",
         "CTR-4",
+        "CTR-5",
+        "CTR-6",
+        "CTR-7",
+        "CTR-8",
         "DI-1",
         "DI-2",
         "DI-3",
@@ -14532,6 +14544,26 @@
     },
     {
       "id": "CTR-4",
+      "project": "T0",
+      "source": "acceptance/programme/T0.toml"
+    },
+    {
+      "id": "CTR-5",
+      "project": "T0",
+      "source": "acceptance/programme/T0.toml"
+    },
+    {
+      "id": "CTR-6",
+      "project": "T0",
+      "source": "acceptance/programme/T0.toml"
+    },
+    {
+      "id": "CTR-7",
+      "project": "T0",
+      "source": "acceptance/programme/T0.toml"
+    },
+    {
+      "id": "CTR-8",
       "project": "T0",
       "source": "acceptance/programme/T0.toml"
     },
@@ -43294,21 +43326,29 @@
         "CTR-1",
         "CTR-2",
         "CTR-3",
-        "CTR-4"
+        "CTR-4",
+        "CTR-5",
+        "CTR-6",
+        "CTR-7",
+        "CTR-8"
       ],
       "status": "open",
       "title": "T0 — architecture contract and scope baseline",
       "acceptance": [
-        "scenarios CTR-1, CTR-2, CTR-3 and CTR-4 are declared in acceptance/programme/T0.toml, one test each; scripts/ci/tests/t0_model_contracts_proof.sh exits 1 for them: CTR-4 runs here and passes, and CTR-1, CTR-2 and CTR-3 are not proven, because the CI evidence pin records no run of their tests; no scenario tests the declared output T0:architecture-design; acceptance is pending on the live record"
+        "scenarios CTR-1, CTR-2, CTR-3, CTR-4, CTR-5, CTR-6, CTR-7 and CTR-8 are declared in acceptance/programme/T0.toml, one test each; scripts/ci/tests/t0_model_contracts_proof.sh exits 1 for them: none is proven, because the CI evidence pin records no run of their tests; no scenario tests the declared output T0:architecture-design; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
-        "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-1 CTR-2 CTR-3 CTR-4",
+        "command": "bash scripts/ci/tests/t0_model_contracts_proof.sh CTR-1 CTR-2 CTR-3 CTR-4 CTR-5 CTR-6 CTR-7 CTR-8",
         "scenarios": [
           "CTR-1",
           "CTR-2",
           "CTR-3",
-          "CTR-4"
+          "CTR-4",
+          "CTR-5",
+          "CTR-6",
+          "CTR-7",
+          "CTR-8"
         ],
         "result": "fail"
       }
@@ -43469,6 +43509,10 @@
         "CTR-2",
         "CTR-3",
         "CTR-4",
+        "CTR-5",
+        "CTR-6",
+        "CTR-7",
+        "CTR-8",
         "DI-1",
         "DI-2",
         "DI-3",

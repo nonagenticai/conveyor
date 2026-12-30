@@ -6,8 +6,8 @@
 # SUBJECT_ROWS lists it, and SUBJECT_ROWS lists an item only when scenarios test its whole subject.
 # Today it is empty: T0-scope-coverage must fail on exactly the named gaps.
 #
-# @verify=T0M.1 — the T0 manifest declares exactly the 15 scenarios with their test, live work package and command, exactly the expected check ids, a pin description that claims only the tests its filters name, no scope row for an item that is tested only in part, and every such item, DI-4 and the dropped ids by name under a fixed heading; the plan and the manifest carry exactly the 37 items this harness lists; the SF-1 description states no count and says that some actions have no declared status; every description and every open gap text is the pinned one in fixtures/t0_manifest_texts.json; every tampered copy is refused for its own reason
-# @verify=T0M.2 — a Rust scenario command exits 0 only when the CI evidence pin or a named-test receipt is a consistent record of a pass of exactly this test, on the test file git holds at the commit in the file, and its ok line says that the run itself is not checked; a test that is only defined, ignored, missing or changed since, an inconsistent pin and a receipt that is malformed or records anything but one pass are refused; the CTR-4 command runs its tests; an unknown id exits 2
+# @verify=T0M.1 — the T0 manifest declares exactly the 19 scenarios with their Rust test, live work package and command, exactly the expected check ids, a pin description that claims only the tests its filters name, no scope row for an item that is tested only in part, and every such item, DI-4 and the dropped ids by name under a fixed heading; the plan and the manifest carry exactly the 37 items this harness lists; the SF-1 description states no count and says that some actions have no declared status; every description and every open gap text is the pinned one in fixtures/t0_manifest_texts.json; every tampered copy is refused for its own reason
+# @verify=T0M.2 — a Rust scenario command exits 0 only when the CI evidence pin or a named-test receipt is a consistent record of a pass of exactly this test, on the test file git holds at the commit in the file, and its ok line says that the run itself is not checked; a test that is only defined, ignored, missing or changed since, an inconsistent pin and a receipt that is malformed or records anything but one pass are refused; an unknown id exits 2
 # @verify=T0M.3 — verify-project.py:check_scope_coverage fails for T0 on exactly the open gaps on a fixture record that carries them, passes on a fixture copy that maps them, and then fails naming the item or the scenario when a scope row or a run is removed
 # @verify=T0M.4 — these inconsistent evidence files are refused for every Rust scenario: a pin that lists every test and its current digest over output without their PASS lines, a pin or receipt with a wrong or missing commit or a changed test file, and a receipt of ignored, absent, self-skipped or failed tests or of another repository; a consistent pin and a consistent receipt on the same files are accepted, also when written by hand as here, so acceptance does not show that a run exists
 #
@@ -61,7 +61,11 @@ WORK_PACKAGES = {
         "CTR-1": "crates/actions/tests/togaf_phase_g.rs::the_design_gate_requires_the_phase_g_review",
         "CTR-2": "crates/actions/tests/plan_spine.rs::a_wbs_create_after_a_baseline_requires_an_approved_change",
         "CTR-3": "crates/actions/tests/plan_spine.rs::a_project_baseline_change_cannot_self_approve",
-        "CTR-4": "scripts/ci/tests/test_ctr4.py::Ctr4FixtureTests",
+        "CTR-4": "crates/actions/tests/work_package_pr.rs::open_pr_refuses_sequencing_tranche_and_baseline",
+        "CTR-5": "crates/api/tests/pm_baseline_change.rs::a_new_baseline_without_a_change_request_is_refused",
+        "CTR-6": "crates/api/tests/pm_baseline_change.rs::approved_change_request_advances_the_baseline",
+        "CTR-7": "crates/actions/tests/plan_spine.rs::a_baseline_does_not_move_when_rows_change",
+        "CTR-8": "crates/actions/tests/write_path.rs::contract_cannot_self_approve",
     },
     "01a2c138-21b4-72df-8aa2-52db1737cdc6": {
         "DI-1": "crates/actions/tests/card_done_gate.rs::a_run_on_a_work_package_with_an_unmet_invest_criterion_is_refused",
@@ -85,7 +89,6 @@ EXPECTED = {
     sid: {"wp": wp, "test": test} for wp, rows in WORK_PACKAGES.items() for sid, test in rows.items()
 }
 COMMANDS = {sid: f"bash {PROOF} {sid}" for sid in EXPECTED}
-COMMANDS["CTR-4"] = "python3 -I scripts/ci/tests/test_ctr4.py"
 CHECKS = {
     f"T0-{name}"
     for name in (
@@ -607,10 +610,7 @@ def scenario_t0m2() -> None:
     for row in manifest["scenario"]:
         sid = row["id"]
         run = subprocess.run(row["command"].split(" "), cwd=ROOT, capture_output=True, text=True)
-        if sid == "CTR-4":
-            if run.returncode != 0:
-                fail(f"T0M.2 {sid} command exited {run.returncode}: {run.stderr[-400:]}")
-        elif run.returncode == 0:
+        if run.returncode == 0:
             if f"ok: {sid} " not in run.stdout or row["test"].split("::")[-1] not in recorded:
                 fail(f"T0M.2 {sid} exited 0, but no pass of {row['test']} is recorded: {run.stdout}")
         elif run.returncode != 1 or f"FAIL: {sid} not proven: " not in run.stdout:
@@ -743,7 +743,7 @@ def scenario_t0m2() -> None:
             refused += 1
     ok(
         "T0M.2",
-        f"{len(passes)} of {len(EXPECTED)} scenario commands exit 0 at HEAD ({', '.join(passes)}); the "
+        f"{len(passes)} of {len(EXPECTED)} scenario commands exit 0 at HEAD ({', '.join(passes) or 'none'}); the "
         f"others say they are not proven; on a fixture a consistent pin or receipt is "
         f"accepted and {refused} other states of the evidence or the test are refused",
     )

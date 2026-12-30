@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# T0 (#4299, #4451) — does each scenario of acceptance/programme/T0.toml have a test that passes here,
-# or a consistent evidence file for it?
+# T0 (#4299, #4451) — does each scenario of acceptance/programme/T0.toml have a consistent evidence
+# file for its test?
 #
 # The manifest's [[scenario]] rows name the tests (`test`); this script holds no list of its own.
-#   Rust test    never runs here. `ok` means that one of two evidence files is consistent for it:
+# Each must be a Rust test. It never runs here: `ok` means that one of two evidence files is consistent
+# for it:
 #     docs/evidence/rework/T0/ci-evidence.json, the CI evidence pin. verify-project.py must accept
 #       it for this test at the merge SHA that the manifest's T0-ci-evidence-pin check names. The
 #       pin must also record a successful run conclusion and one commit, every digest in it must be
@@ -14,10 +15,9 @@
 #       record exactly this test once as `ok` in a cargo run that exited 0.
 #     Either way the test file must be the same in git at the run's commit and in the working tree.
 #     A test that is only defined fails with "not proven".
-#   Python test  runs here, offline.
-# It never compiles and never uses the network.
+# A scenario that names another kind of test is refused. The script never compiles and never uses the network.
 #
-# So an `ok` for a Rust test shows the format, names and digests of a file. It does not show:
+# So an `ok` shows the format, names and digests of a file. It does not show:
 #   - that the run exists on GitHub. Anyone can write either file by hand so that it passes here.
 #   - that the code is unchanged since. Only the files that a pin lists are bound, and for a receipt
 #     only the test file. The `ok` line says how many files under crates/, apps/, migrations/ and
@@ -107,7 +107,7 @@ def receipt_problem(test: str) -> str:
 
 
 def consistent(name: str) -> str:
-    """What `ok` means for a Rust test, and how far the code has moved since the commit in the file."""
+    """What `ok` means, and how far the code has moved since the commit in the file."""
     commit = recorded(name)["commit"]
     run = subprocess.run(
         ["git", "diff", "--name-only", commit, "--", "crates", "apps", "migrations", "seed",
@@ -140,21 +140,6 @@ def rust_result(test: str) -> tuple[str, str]:
     return f"not proven: nothing here executes {test}; {pin}; {receipt}", ""
 
 
-def python_problem(test: str) -> str:
-    path, name = test.split("::", 1)
-    if not Path(path).is_file():
-        return f"missing {path}"
-    run = subprocess.run([sys.executable, "-I", path, name], capture_output=True, text=True)
-    if run.returncode != 0:
-        return f"{test} exited {run.returncode}: {(run.stderr.strip() or 'no output').splitlines()[-1]}"
-    ran = re.search(r"^Ran (\d+) tests? in ", run.stderr, re.M)
-    if not ran or int(ran.group(1)) == 0:
-        return f"{test} ran no test"
-    if not re.search(r"^OK$", run.stderr, re.M):
-        return f"{test} skipped a test or expected a failure"
-    return ""
-
-
 declared = {str(row.get("id")): row for row in MANIFEST.get("scenario") or []}
 unknown = [sid for sid in ONLY if sid not in declared]
 if unknown or not declared:
@@ -166,10 +151,8 @@ for row in rows:
     test = str(row.get("test") or "")
     if re.fullmatch(r"crates/[\w./-]+\.rs::\w+", test):
         problem, how = rust_result(test)
-    elif re.fullmatch(r"scripts/ci/tests/\w+\.py::\w+", test):
-        problem, how = python_problem(test), "passed here"
     else:
-        problem, how = f"names no test this script can prove: {test!r}", ""
+        problem, how = f"names no Rust test of conveyor: {test!r}", ""
     if problem:
         failed += 1
         print(f"FAIL: {row['id']} {problem}")

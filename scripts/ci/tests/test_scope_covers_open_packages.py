@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""@verify=CTR-4 — the latest approved scope baseline lists every open or accepted work package.
+"""@verify=SCOPECOVER.1 — the latest approved scope baseline lists every open or accepted work package.
 
 Each test writes a small temporary record and calls `check_scope_covers_open_packages` in
 `scripts/verify-project.py` on it. A refusal must name exactly the packages it refuses. These are
-the only CTR-4 fixtures: `verify_project_behavioural_checks.sh CTR-4` runs this class.
+its only fixtures; `verify_project_behavioural_checks.sh SCOPECOVER.1` runs this class too. This tests a
+checking script behind T0's T0-scope-packages check, not conveyor, so it is no scenario of T0.
 
-    python3 -I scripts/ci/tests/test_ctr4.py
+    python3 -I scripts/ci/tests/test_scope_covers_open_packages.py
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def load_verify_project(path: Path):
-    spec = importlib.util.spec_from_file_location("verify_project_ctr4", path)
+    spec = importlib.util.spec_from_file_location("verify_project_scope_cover", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -86,7 +87,7 @@ CHANGE_GATE = {
 }
 
 
-class Ctr4FixtureTests(unittest.TestCase):
+class ScopeCoversOpenPackagesTests(unittest.TestCase):
     def snapshot(self, nodes, baselines, *, changed=False, without=""):
         msp = {
             "wbs_nodes": nodes,
@@ -94,7 +95,7 @@ class Ctr4FixtureTests(unittest.TestCase):
             "register_items": [CHANGE] if changed else [],
         }
         msp.pop(without, None)
-        directory = tempfile.TemporaryDirectory(prefix="ctr4-")
+        directory = tempfile.TemporaryDirectory(prefix="scope-cover-")
         self.addCleanup(directory.cleanup)
         data = Path(directory.name) / "data"
         docs = Path(directory.name) / "docs"
@@ -119,10 +120,12 @@ class Ctr4FixtureTests(unittest.TestCase):
         self.assertIn(f"{by} lists all {count} open or accepted", detail)
 
     def assert_refused(self, snapshot, named: set[str], reason: str) -> None:
-        """Refused for `reason`, naming exactly the packages in `named`."""
+        """Refused for `reason`, naming exactly the packages in `named`, by id and by title."""
         passed, detail = VP.check_scope_covers_open_packages(snapshot, KEY, {})
         self.assertFalse(passed, detail)
         self.assertEqual(set(re.findall(r"wp-\d+", detail)), named, detail)
+        titles = {f"wp-{number}" for number in re.findall(r"Package (\d+)", detail)}
+        self.assertEqual(titles, named, detail)
         self.assertIn(reason, detail)
 
     # ── covered ──
@@ -201,6 +204,25 @@ class Ctr4FixtureTests(unittest.TestCase):
     def test_a_baseline_that_is_not_frozen(self) -> None:
         baselines = [baseline(NEW, 30, FOUR, snapshot={"wbs": FOUR})]
         self.assert_refused(self.snapshot(FOUR, baselines), set(), "is not a frozen snapshot")
+
+    # ── the latest baseline is unusable and an older one lists every package ──
+
+    def test_an_unusable_latest_approved_baseline_is_not_replaced_by_an_older_one(self) -> None:
+        for fields, reason in (
+            ({"taken_by": "approver-1"}, "was approved by its own taker"),
+            ({"snapshot": {"wbs": FOUR}}, "is not a frozen snapshot"),
+            ({"snapshot": {"frozen": True}}, "carries no `wbs` list"),
+        ):
+            with self.subTest(reason):
+                snapshot = self.snapshot(FOUR, [baseline(OLD, 1, FOUR), baseline(NEW, 30, FOUR, **fields)])
+                self.assert_refused(snapshot, set(), f"scope baseline {NEW} {reason}")
+
+    def test_an_unapproved_later_baseline_does_not_replace_the_approved_one(self) -> None:
+        """An unapproved baseline is a proposal: the engine too reads the latest approved one."""
+        for listed in (FOUR, FOUR[:3]):
+            later = baseline(NEW, 30, listed, approved_by=None)
+            self.assert_covered(self.snapshot(FOUR, [baseline(OLD, 1, FOUR), later]), OLD, 4)
+            self.assert_refused(self.snapshot(FOUR, [BEFORE, later]), EVERY, OLD)
 
     # ── missing data ──
 
