@@ -135,6 +135,9 @@ bash scripts/ci/tests/blog_content_projects_closure_package.sh || fail=1
 # C-10 tranche-0 project, the scope map, the plan acceptance of its two work packages).
 bash scripts/ci/tests/blog_b023_acceptance_proof.sh || fail=1
 python3 -I scripts/ci/tests/test_audit_blog_b023.py || fail=1
+# conveyor#4451: M0's own benefit-measurement gate row on fixtures. Only this scenario: M0.1 runs
+# merqi_m0_registration.sh, which design-pack.sh already runs, and M0.2 needs the design pack.
+bash scripts/ci/tests/m0_acceptance_proof.sh M0.G9 || fail=1
 # the plan acceptance of the T0 work packages (the audit test's PlanAcceptanceTests); the
 # BLOG-PROGRAMME/CONTENT PlanAcceptanceTests live in test_audit_blog_programme.py, which needs
 # the design pack and is run whole-file by the gate-evidence truth fixture (PINREFRESH.1).
