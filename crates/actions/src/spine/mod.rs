@@ -6579,7 +6579,8 @@ async fn record_pi_plan_author(
         .map_err(|error| {
             tracing::error!(%error, action = ctx.action, "record the PI plan's author");
             ActionError::internal()
-        })
+        })?;
+    Ok(())
 }
 
 /// Create a cadence row.
