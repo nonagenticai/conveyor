@@ -799,6 +799,7 @@ async fn a_development_project_cannot_change_the_gates_that_judge_it() {
 
 // ── P2.2 ─────────────────────────────────────────────────────────────────────────────────
 
+/// @verify=T6-WP4.2 — the implementer cannot decide its own merge gate.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_implementer_cannot_decide_its_own_merge_gate() {
     let pg = support::Pg::fresh().await;
@@ -943,6 +944,7 @@ async fn the_implementer_cannot_decide_its_own_deploy_gate() {
 
 /// D77 (SW8) — when the implementer is the tenant's only human and the merge gate's policy allows
 /// self-approval, the implementer decides its own merge gate and the decision records the override.
+/// @verify=T6-WP4.5 — a sole-holder decision records its waiver.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_sole_holder_implementer_decides_its_own_merge_gate() {
     let pg = support::Pg::fresh().await;
