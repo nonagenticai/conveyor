@@ -4,7 +4,7 @@
 # concurrency group; with `cancel-in-progress: true` a second merge that landed while a
 # publication was in flight cancelled it mid-flight — run 48971497084 carries the annotation
 # "Canceling since a higher priority waiting request for publish-record exists" — and a publish
-# must complete. It now queues, like design-pack-publish.yml.
+# must complete. It now queues, like publish-pack.yml.
 # @verify=WFCANCEL.1
 set -euo pipefail
 
