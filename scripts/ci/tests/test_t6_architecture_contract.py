@@ -17,7 +17,9 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -121,18 +123,32 @@ class ArchitectureContract(unittest.TestCase):
                     "requested_by": "a", "approved_by": "b"}
         baseline = {"id": "b1", "kind": "scope", "approved_by": "b", "taken_at": "1", "snapshot": {"wbs": [node]}}
 
-        def gaps(contract: dict, baseline: dict) -> list[str]:
-            return record_gaps({"contracts": {"items": [contract]}, "baselines": {"items": [baseline]},
-                                "wbs": {"items": [node]}})
+        def check(contracts: list[dict], baseline: dict) -> tuple[int, list[str]]:
+            """The command itself, as a reader runs it: its exit code and what it prints."""
+            with tempfile.TemporaryDirectory() as directory:
+                readback = Path(directory) / "readback.json"
+                readback.write_text(json.dumps({
+                    "contracts": {"items": contracts}, "baselines": {"items": [baseline]},
+                    "wbs": {"items": [node]},
+                }), encoding="utf-8")
+                done = subprocess.run(
+                    [sys.executable, "-I", __file__, "--record", str(readback)],
+                    capture_output=True, text=True, check=False,
+                )
+            self.assertEqual(done.stderr, "")
+            return done.returncode, done.stdout.splitlines()
 
-        self.assertEqual(gaps(contract, baseline), [])
-        self.assertEqual(gaps({**contract, "status": "draft", "approved_by": None}, baseline),
-                         ["contract c1 is draft with no approval"])
-        self.assertEqual(gaps({**contract, "approved_by": "a"}, baseline),
-                         ["contract c1 was approved by its requester"])
-        stale = ["the approved scope baseline does not hold `WP one`"]
-        self.assertEqual(gaps(contract, {**baseline, "snapshot": {"wbs": []}}), stale)
-        self.assertEqual(gaps(contract, {**baseline, "approved_by": None}), stale)
+        self.assertEqual(check([contract], baseline), (0, ["the live contract and scope baseline hold"]))
+        none = (1, ["MISSING: no re-baselined architecture contract"])
+        self.assertEqual(check([], baseline), none)
+        self.assertEqual(check([{**contract, "superseded_by_id": "c2"}], baseline), none)
+        self.assertEqual(check([{**contract, "status": "draft", "approved_by": None}], baseline),
+                         (1, ["MISSING: contract c1 is draft with no approval"]))
+        self.assertEqual(check([{**contract, "approved_by": "a"}], baseline),
+                         (1, ["MISSING: contract c1 was approved by its requester"]))
+        stale = (1, ["MISSING: the approved scope baseline does not hold `WP one`"])
+        self.assertEqual(check([contract], {**baseline, "snapshot": {"wbs": []}}), stale)
+        self.assertEqual(check([contract], {**baseline, "approved_by": None}), stale)
 
 
 if __name__ == "__main__":
