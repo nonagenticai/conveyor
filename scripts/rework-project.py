@@ -37,11 +37,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from private_refs import redact  # noqa: E402
 from rework_register import RegisterError, build as build_rework_register  # noqa: E402
+import delegated_approval  # noqa: E402 - the rule-decision check shared with the other scripts
 import publish_gate  # noqa: E402 - the governed publish sequence shared with the other scripts
 
 HARNESS = ROOT / "scripts" / "programme-record.py"
 PROGRAMME = "01a1d039-0d24-7d16-ae52-4841e96ccfac"
-DELEGATION = "01a1ff1f-e4ba-72dc-9c1a-13049933cf14"
 TRANCHE_ZERO = "01a1e9e0-ced2-7769-b12f-f6fba0997914"
 DEMO_CADENCE = "01a1ff21-7354-7777-996b-4c8cb12f25e9"
 # The adopted profile's seven A–D artefacts, in the order the content file carries them
@@ -109,7 +109,7 @@ class Runner:
         evidence: Path,
         dry_run: bool,
         demo_cadence: str = DEMO_CADENCE,
-        delegation: str = DELEGATION,
+        delegation: str | None = None,
         tranche_label: str = "tranche 0",
         acts_path: Path | None = None,
         today: str | None = None,
@@ -2304,7 +2304,19 @@ class Runner:
             actor=APPROVER,
             read_match=[f"id={approval_id}"],
         )
+        self.check_rule_decision(approval_id)
         return {}
+
+    def check_rule_decision(self, approval_id: str) -> None:
+        """Stop unless the decision just made is stored as a rule's under the delegation."""
+        if self.dry_run:
+            return
+        problem = delegated_approval.rule_decision_problem(
+            lambda payload: self._read("approvals.list", payload),
+            approval_id, APPROVER, self.delegation,
+        )
+        if problem:
+            fail(problem)
 
     def board_decision_payload(self, contract_id: str, note: str) -> dict:
         """The architecture.board_decide input that approves one contract.
@@ -2337,6 +2349,7 @@ class Runner:
             read_action="architecture.board_get",
             read_input={"key": "conveyor-architecture-board"},
         )
+        self.check_rule_decision(decision["approval_id"])
         return self.invoke(
             "architecture.contracts_approve",
             {
@@ -2360,6 +2373,7 @@ def self_test() -> None:
             {},
             ROOT / "docs" / "evidence" / "rework" / "S00" / "acts.md",
             True,
+            delegation="00000000-0000-7000-8000-000000000003",
             **kwargs,
         )
 
@@ -2396,6 +2410,32 @@ def self_test() -> None:
         )
     if payload.get("decision") != "approve" or payload.get("approval_id") != "01a2":
         raise SystemExit(f"self-test: the decision payload lost its shape: {payload}")
+
+    # The stored decision is read back: only a rule's, under this delegation, passes.
+    default.dry_run = False
+    for kind, accepted in (("rule", True), ("human", False), ("service", False)):
+        row = {
+            "id": "01a2",
+            "decisions": [
+                {
+                    "approver_id": APPROVER,
+                    "decision": "approve",
+                    "decided_by_kind": kind,
+                    "via": {"delegation_ref": default.delegation},
+                }
+            ],
+        }
+        default._read = lambda action, body, row=row: {"items": [row]}
+        try:
+            default.check_rule_decision("01a2")
+        except SystemExit:
+            if accepted:
+                raise
+        else:
+            if not accepted:
+                raise SystemExit(f"self-test: a decision stored as {kind} was accepted")
+    del default._read
+    default.dry_run = True
 
     # The board decision that approves a contract cites the delegation as the ACTION's input.
     # The store writes the `approval_decision` row only for the top-level field; a reference
@@ -2687,12 +2727,22 @@ def main() -> None:
         help="the approved closure governed_asset a resumed run names as the destructive "
         "gate's typed evidence (the id the earlier run's close_request created)",
     )
+    parser.add_argument(
+        "--delegation-ref",
+        help="the published decision document the approvals act under; required except with "
+        "--dry-run or --documents-only",
+    )
     args = parser.parse_args()
     if args.self_test:
         self_test()
         return
     if not args.project or not args.content:
         parser.error("--project and --content are required")
+    if args.delegation_ref or not (args.dry_run or args.documents_only):
+        try:
+            args.delegation_ref = delegated_approval.require_delegation(args.delegation_ref)
+        except ValueError as error:
+            parser.error(str(error))
     content = json.loads(args.content.read_text(encoding="utf-8"))
     evidence = ROOT / "docs" / "evidence" / "rework" / args.project / "acts.md"
     evidence.parent.mkdir(parents=True, exist_ok=True)
@@ -2700,7 +2750,7 @@ def main() -> None:
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         evidence.write_text(
             f"# {args.project} — retrospective rework acts ({today})\n\n"
-            f"Delegation: `{DELEGATION}`. {args.tranche_label.capitalize()}.\n\n",
+            f"Delegation: `{args.delegation_ref or 'none'}`. {args.tranche_label.capitalize()}.\n\n",
             encoding="utf-8",
         )
     runner = Runner(
@@ -2709,6 +2759,7 @@ def main() -> None:
         evidence,
         args.dry_run,
         demo_cadence=args.demo_cadence,
+        delegation=args.delegation_ref,
         tranche_label=args.tranche_label,
         acts_path=args.acts,
         keep_active=args.keep_active,

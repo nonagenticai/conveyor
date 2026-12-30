@@ -24,9 +24,13 @@ Whoever prepares a PI plan cannot approve it (409 `requester_is_approver`), so t
 active tenant members: `--preparer-id` performs every act except `cadences.approve_plan`, and
 `--approver-id` performs that one. The same id twice is refused before the first act.
 
+The approval runs as a service, so it is a rule's decision and needs `--delegation-ref`, the
+published decision document it acts under. That id replaces the one in the recorded input, and
+the stored decision is read back: anything but `rule` under that document fails the run.
+
 Usage:
     python3 scripts/tranche-readiness-apply.py --tranche 12 \
-      --preparer-id <uuid> --approver-id <uuid> \
+      --preparer-id <uuid> --approver-id <uuid> --delegation-ref <uuid> \
       --inputs docs/evidence/record/inputs/tr12 \
       --bin /tmp/tr12r/conveyor \
       --out docs/evidence/rework/tranche-12/cadences-exec.json
@@ -57,6 +61,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
+import delegated_approval  # noqa: E402 - the rule-decision check shared with the other scripts
 import publish_gate  # noqa: E402 - the governed publish sequence shared with the other scripts
 
 
@@ -192,7 +197,7 @@ def publish_document(transport, document: dict, *, key: str, period: str) -> dic
     return state
 
 
-def apply_acts(transport, inputs: Path, period: str) -> dict:
+def apply_acts(transport, inputs: Path, period: str, approver: str, delegation: str) -> dict:
     """The ten acts, with every minted id substituted into the later payloads."""
     created: dict[str, dict] = {}
     order: list[dict] = []
@@ -236,7 +241,14 @@ def apply_acts(transport, inputs: Path, period: str) -> dict:
 
     approve = load(inputs / f"pi-plan_{period}.json")
     approve["cadence_id"] = created["pi"]["id"]
+    approve["delegation_ref"] = delegation
     approved = act("cadences.approve_plan", approve)
+    problem = delegated_approval.rule_decision_problem(
+        lambda payload: transport.invoke("approvals.list", payload),
+        approved.get("approval_id"), approver, delegation,
+    )
+    if problem:
+        raise Refused(f"cadences.approve_plan: {problem}")
 
     lesson = load(inputs / f"lesson_{period}_k1.json")
     lesson["cadence_id"] = created["retro"]["id"]
@@ -294,7 +306,10 @@ class FakeTransport:
     `published_at`, so the kept assertion is proven to fire.
     """
 
-    def __init__(self, *, approved: bool = False, publish_reports: bool = True) -> None:
+    def __init__(
+        self, *, approved: bool = False, publish_reports: bool = True, stored_kind: str = "rule"
+    ) -> None:
+        self.stored_kind = stored_kind
         self.calls: list[tuple[str, dict, int | None]] = []
         self.minted = 0
         self.documents: dict[str, dict] = {}
@@ -387,6 +402,21 @@ class FakeTransport:
         if action == "lessons.propose":
             return {"id": self._id(999), "independent_count": 2}
         if action == "cadences.approve_plan":
+            self.approvals.append(
+                {
+                    "id": self._id(998),
+                    "gate": "cadences.approve_plan",
+                    "status": "approved",
+                    "decisions": [
+                        {
+                            "approver_id": self._id(2),
+                            "decision": "approve",
+                            "decided_by_kind": self.stored_kind,
+                            "via": {"delegation_ref": payload.get("delegation_ref")},
+                        }
+                    ],
+                }
+            )
             return {"approval_id": self._id(998)}
         if action == "cadences.list":
             rows = []
@@ -454,8 +484,9 @@ def self_test() -> int:
         )
         # ── the awaiting path: compose a draft, refuse the publish, open the gate ─────────
         fake = FakeTransport()
+        people = (fake._id(2), fake._id(3))  # the approver and the delegation
         with contextlib.redirect_stdout(io.StringIO()) as printed:
-            result = apply_acts(fake, inputs, "tranche-1")
+            result = apply_acts(fake, inputs, "tranche-1", *people)
         ids = result["ids"]
         assert result["tranche"] == 1
         assert ids["pi"] != "old-pi" and ids["refinement"] != "old-refinement"
@@ -465,8 +496,8 @@ def self_test() -> int:
             "cadences.create", "cadences.create", "cadences.create", "cadences.create",
             "documents.compose", "documents.publish", "approvals.list", "approvals.request",
             "documents.compose", "documents.publish", "approvals.list", "approvals.request",
-            "cadences.update", "cadences.update", "cadences.approve_plan", "lessons.propose",
-            "cadences.list",
+            "cadences.update", "cadences.update", "cadences.approve_plan", "approvals.list",
+            "lessons.propose", "cadences.list",
         ], actions
         # The recorded inputs name `publishable: true`; the replay must strip it, and the
         # fake (like the engine) refuses a compose that carries it.
@@ -514,20 +545,21 @@ def self_test() -> int:
         }
         approve = next(call[1] for call in fake.calls if call[0] == "cadences.approve_plan")
         assert approve["cadence_id"] == ids["pi"]
+        assert approve["delegation_ref"] == people[1], "the option replaces the recorded id"
         lesson = next(call[1] for call in fake.calls if call[0] == "lessons.propose")
         assert lesson["cadence_id"] == ids["retro"]
         assert all(item["kind"] == "card" and item.get("id") for item in lesson["evidence"])
 
         # ── the approved path: the decision is on record before the publish attempt ──────
         approved_fake = FakeTransport(approved=True)
-        approved = apply_acts(approved_fake, inputs, "tranche-1")
+        approved = apply_acts(approved_fake, inputs, "tranche-1", *people)
         approved_actions = [call[0] for call in approved_fake.calls]
         assert approved_actions == [
             "cadences.create", "cadences.create", "cadences.create", "cadences.create",
             "documents.compose", "documents.publish",
             "documents.compose", "documents.publish",
-            "cadences.update", "cadences.update", "cadences.approve_plan", "lessons.propose",
-            "cadences.list",
+            "cadences.update", "cadences.update", "cadences.approve_plan", "approvals.list",
+            "lessons.propose", "cadences.list",
         ], approved_actions
         for name, state in approved["documents"].items():
             assert state["status"] == "published", state
@@ -539,11 +571,32 @@ def self_test() -> int:
         # ── the kept assertion: a publish that reports no publication is refused ─────────
         bare = FakeTransport(approved=True, publish_reports=False)
         try:
-            apply_acts(bare, inputs, "tranche-1")
+            apply_acts(bare, inputs, "tranche-1", *people)
         except Refused as error:
             assert "published_at" in str(error), error
         else:
             raise AssertionError("a publish that returned no published_at was accepted")
+
+        # ── the approval must be stored as a rule's, under the named delegation ──────────
+        for kind in ("human", "service"):
+            wrong = FakeTransport(approved=True, stored_kind=kind)
+            try:
+                apply_acts(wrong, inputs, "tranche-1", *people)
+            except Refused as error:
+                assert f"as {kind!r}" in str(error), error
+            else:
+                raise AssertionError(f"an approval stored as {kind} was accepted")
+            assert "lessons.propose" not in [call[0] for call in wrong.calls]
+        assert "not found" in (
+            delegated_approval.rule_decision_problem(lambda _: {"items": []}, "x", *people) or ""
+        )
+        for reference in (None, "", "not-an-id"):
+            try:
+                delegated_approval.require_delegation(reference)
+            except ValueError as error:
+                assert "--delegation-ref" in str(error), error
+            else:
+                raise AssertionError(f"a run without a delegation was accepted: {reference!r}")
 
         # ── two people: the approver approves the plan and performs nothing else ──────────
         preparer, approver = fake._id(1), fake._id(2)
@@ -575,6 +628,7 @@ def main() -> int:
     parser.add_argument("--tenant", default=os.environ.get("TENANT") or "nonagentic")
     parser.add_argument("--preparer-id", help="the member who prepares the plan")
     parser.add_argument("--approver-id", help="another member, who approves the plan")
+    parser.add_argument("--delegation-ref", help="the published decision the approval acts under")
     parser.add_argument("--out", type=Path, help="where to write the minted ids")
     parser.add_argument("--dry-run", action="store_true", help="print the plan; invoke nothing")
     parser.add_argument("--self-test", action="store_true")
@@ -598,7 +652,7 @@ def main() -> int:
     ] + [
         f"cadences.update {period}/pi/meta (ids remapped)",
         f"cadences.update {period}/refinement/meta (ids remapped)",
-        f"cadences.approve_plan {period} (new pi id; performed by --approver-id)",
+        f"cadences.approve_plan {period} (new pi id; performed by --approver-id under --delegation-ref)",
         f"lessons.propose {period}/k1 (new retro id)",
         f"cadences.list {period} (read-back)",
     ]
@@ -610,8 +664,9 @@ def main() -> int:
 
     try:
         transport = Binary(args.binary, args.tenant, args.preparer_id, args.approver_id)
-        result = apply_acts(transport, args.inputs, period)
-    except Refused as error:
+        delegation = delegated_approval.require_delegation(args.delegation_ref)
+        result = apply_acts(transport, args.inputs, period, transport.approver, delegation)
+    except (Refused, ValueError) as error:
         print(f"tranche-readiness-apply: {error}", file=sys.stderr)
         return 1
     write(args.out, result)

@@ -25,11 +25,13 @@ invokes nothing.
 
 Whoever prepares a PI plan cannot approve it (409 ``requester_is_approver``), so a run names two
 active tenant members: ``--preparer-id`` performs every act except ``cadences.approve_plan``, and
-``--approver-id`` performs that one.
+``--approver-id`` performs that one. The approval runs as a service, so it is a rule's decision
+and needs ``--delegation-ref``, the published decision document it acts under. That id replaces
+the one in the recorded input, and the run fails unless the decision is stored as ``rule``.
 
 Usage:
   python3 scripts/rework-readiness.py --tranche 11 \
-      --preparer-id <uuid> --approver-id <uuid> \
+      --preparer-id <uuid> --approver-id <uuid> --delegation-ref <uuid> \
       --inputs docs/evidence/record/inputs/tr11 \
       --out docs/evidence/rework/tranche-11/cadences-exec.json
 """
@@ -39,8 +41,12 @@ import json
 import os
 import pathlib
 import subprocess
+import sys
 import tempfile
 import uuid
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import delegated_approval  # noqa: E402 - the rule-decision check shared with the other scripts
 
 KINDS = ("pi", "refinement", "demo", "retro")
 
@@ -123,6 +129,7 @@ def main():
     parser.add_argument("--bin", default=os.environ.get("PROGRAMME_RECORD_LOCAL_BIN"))
     parser.add_argument("--preparer-id", help="the member who prepares the plan")
     parser.add_argument("--approver-id", help="another member, who approves the plan")
+    parser.add_argument("--delegation-ref", help="the published decision the approval acts under")
     parser.add_argument("--snapshot", help="a fresh snapshot dir; resolves lesson card refs")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
@@ -131,6 +138,10 @@ def main():
         raise SystemExit("no record binary: pass --bin or set PROGRAMME_RECORD_LOCAL_BIN")
     if not args.dry_run:
         require_two_people(args.preparer_id, args.approver_id)
+        try:
+            args.delegation_ref = delegated_approval.require_delegation(args.delegation_ref)
+        except ValueError as error:
+            raise SystemExit(str(error))
 
     src = pathlib.Path(args.inputs)
     number = args.tranche
@@ -236,10 +247,20 @@ def main():
     if state["cadences"]["pi"].get("state") in (None, "planned"):
         approve = payload(f"pi-plan_{period}.json")
         approve["cadence_id"] = pi_id
+        if args.delegation_ref:
+            approve["delegation_ref"] = args.delegation_ref
         approved = invoke(args.bin, args.tenant, "cadences.approve_plan", approve, args.dry_run,
                           actor=args.approver_id)
         state["cadences"]["pi"]["state"] = approved.get("state")
         act("cadences.approve_plan", f"pi-plan_{period}.json", pi_id)
+        if not args.dry_run:
+            problem = delegated_approval.rule_decision_problem(
+                lambda body: invoke(args.bin, args.tenant, "approvals.list", body, False,
+                                    actor=args.preparer_id),
+                approved.get("approval_id"), str(uuid.UUID(args.approver_id)),
+                args.delegation_ref)
+            if problem:
+                raise SystemExit(f"cadences.approve_plan: {problem}")
         print(f"cadences.approve_plan: {pi_id}")
     elif not args.dry_run:
         print(f"cadences.approve_plan: adopted ({state['cadences']['pi'].get('state')})")
