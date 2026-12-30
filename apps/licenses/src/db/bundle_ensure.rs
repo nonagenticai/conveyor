@@ -24,6 +24,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::billing::metering::{UNLIMITED_TOKEN_BUDGET_CAP, licence_budget_cap};
+use crate::db::catalogue_plans::GRANT_ONLY_PLAN_CODES;
 use crate::db::{bundles, dependencies};
 
 /// `DEFAULT_PLAN_CODE`: the request body's default plan preference (the route applies it).
@@ -401,16 +402,19 @@ async fn tenant_app_licences(
 }
 
 /// `list_plans(app_id)`: the app's non-revoked plans. The reference has no `ORDER BY`; this port
-/// orders `created_at, id` so a duplicated code resolves deterministically (earliest first).
+/// orders `created_at, id` so a duplicated code resolves deterministically (earliest first), and
+/// leaves out [`GRANT_ONLY_PLAN_CODES`]: naming one is refused `no_plan`.
 async fn plans_for_app(pool: &PgPool, app_id: Uuid) -> Result<Vec<PlanCandidateRow>, sqlx::Error> {
     sqlx::query_as(
         "SELECT id, code, token_budget_monthly, quota_monthly
            FROM plan
           WHERE app_id = $1
             AND NOT revoked
+            AND code <> ALL($2)
           ORDER BY created_at, id",
     )
     .bind(app_id)
+    .bind(&GRANT_ONLY_PLAN_CODES[..])
     .fetch_all(pool)
     .await
 }

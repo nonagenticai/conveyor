@@ -263,6 +263,11 @@ pub const DEFAULT_TOKEN_BUDGET_MONTHLY: i32 = 1_000_000_000;
 /// returns heap order, and an UPDATE of a `standard` row moves it behind the app's other plans.
 pub const PLAN_ORDER: &str = "ORDER BY (code = 'standard') DESC, created_at, id";
 
+/// Plans without any cap. A licence reaches one only through the explicit plan change
+/// (`PATCH /licenses/{id}/plan`): the two routes that mint a licence on a plan the CALLING APP
+/// names (licence create, bundle ensure) never do, so no signup or self-service flow can.
+pub const GRANT_ONLY_PLAN_CODES: [&str; 2] = ["unlimited", "dev-unlimited"];
+
 /// `DatabaseManager.list_plans(app_id=…, region_id=…)`: revoked excluded, optional id filters,
 /// in [`PLAN_ORDER`].
 pub async fn list_plans(
