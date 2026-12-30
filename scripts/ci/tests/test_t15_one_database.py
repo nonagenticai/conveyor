@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """T15 WP1 (#4081): CON-07 — one service = one database = one database user — for tool authoring.
 
+A source-text guard: it proves no scenario. t15-wp1.1 to t15-wp1.5 are Rust tests.
+
 This repository builds several services, each with its own database. The constraint breaks in three
 ways a reviewer can miss: another service creates or reads a tool-authoring table, the authoring
 route opens a connection of its own, or a row starts to hold a credential instead of a secret's
@@ -112,7 +114,7 @@ def names_only(tree: Tree) -> list[str]:
 
 
 CHECKS = {
-    "t15-wp1.1": (
+    "sole-owner": (
         sole_owner,
         (
             {"apps/licenses/src/x.rs": 'query("SELECT key FROM toolkit WHERE tenant_id = $1")'},
@@ -120,14 +122,14 @@ CHECKS = {
             {"apps/media/Cargo.toml": '[dependencies]\nconveyor-store = { path = "x" }\n'},
         ),
     ),
-    "t15-wp1.2": (
+    "no-own-connection": (
         no_own_connection,
         (
             {"crates/actions/src/toolkits/x.rs": "let pool = PgPool::connect(&url).await?;"},
             {"crates/store/src/tool_authoring.rs": 'std::env::var("OTHER_DATABASE_URL")'},
         ),
     ),
-    "t15-wp1.3": (
+    "names-only": (
         names_only,
         (
             {"migrations/9999.sql": "ALTER TABLE tool_source ADD COLUMN bearer_token text;"},
@@ -138,6 +140,9 @@ CHECKS = {
 
 
 def main(only: str) -> int:
+    if only not in ("all", *CHECKS):
+        print(f"unknown guard: {only}", file=sys.stderr)
+        return 2
     tree = load()
     failed = False
     for name, (check, defects) in CHECKS.items():

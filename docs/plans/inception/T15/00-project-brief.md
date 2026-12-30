@@ -85,15 +85,17 @@ credentials; no cross-service DB reuse". For tool authoring it means:
 - **No shared credential.** A row holds a secret's name, never its value. A BYO destination receives
   only the secret its own binding names.
 
-Checks:
+Checks, each a test that runs the behaviour in `crates/actions/tests/`:
 
-- `crates/actions/tests/tool_one_database.rs::only_conveyors_roles_hold_a_privilege_on_a_tool_authoring_table`
-  (`t15-wp1.4`) reads the privileges of a migrated database.
-- `crates/actions/tests/byo_tools.rs::an_authored_destination_receives_only_its_own_bindings_secret`
-  (`t15-wp1.5`) calls one authored destination under two bindings.
-- `bash scripts/ci/tests/t15_one_database.sh` (`t15-wp1.1`–`t15-wp1.3`) matches source text only: it
-  refuses another service's use of the tables, a connection opened by the route and a column that
-  could hold a credential.
+- `t15-wp1.1` `tool_one_database.rs::another_services_user_is_refused_on_every_tool_authoring_table`
+- `t15-wp1.2` `tool_authoring.rs::the_authoring_route_reaches_only_the_database_it_is_given`
+- `t15-wp1.3` `byo_tools.rs::a_sealed_credential_is_used_and_stored_in_no_table`
+- `t15-wp1.4` `tool_one_database.rs::only_conveyors_roles_hold_a_privilege_on_a_tool_authoring_table`
+- `t15-wp1.5` `byo_tools.rs::an_authored_destination_receives_only_its_own_bindings_secret`
+
+Supporting guard: `bash scripts/ci/tests/t15_one_database.sh` matches source text only and proves no
+scenario. It covers what no run can show: that no other service in this repository names these
+tables, and that no hard-coded connection sits in a path the tests do not take.
 
 Dependency: `REVOKE CONNECT ON DATABASE … FROM PUBLIC` for a new database is work package T7
 `87cca2a4`, in `scripts/db-roles.sql`.
