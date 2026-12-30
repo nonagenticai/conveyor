@@ -46,6 +46,8 @@ if [ -n "${RUSTUP_TOOLCHAIN:-}" ]; then clean_env+=("RUSTUP_TOOLCHAIN=$RUSTUP_TO
 # #2636: checks-fast runs this script, so the design-pack-publish main-only guard fixture is
 # wired into CI through it (ci-public.yml job bodies are owned by #2635).
 bash scripts/ci/tests/design_pack_publish_guard.sh || fail=1
+# conveyor#4600: the Dockerfile's design-pack copy loops, run on a fixture tree.
+bash scripts/ci/tests/dockerfile_pack_copy.sh || fail=1
 bash scripts/ci/tests/preflight_affected_tests.sh || fail=1
 # #3261: the static currency check for the preflight reusable-workflow SHA pin.
 bash scripts/ci/tests/preflight_pin_currency.sh || fail=1
