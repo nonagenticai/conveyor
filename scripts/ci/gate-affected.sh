@@ -13,11 +13,9 @@
 #       the merge is clean; a merge that conflicts is refused and names the conflicted paths (#3464);
 #   3.  a migration version added on BOTH this branch and origin/main (a collision);
 #   3b. a published migration file edited or deleted by this diff (#2070) — cheap git checks
-#       before the design-pack build and any compile;
-#   1b. the design-pack data list from its one source, scripts/ci/design-pack.sh — the same
-#       commands CI runs (#1086), but only when the diff touches a design input per
-#       scripts/ci/classify_paths.py's `design` predicate, with the snapshot pinned to the diff's
-#       base commit via PACK_DATA_PIN=1/PACK_BASE_SHA (#3464; conveyor#3463);
+#       before the design pack's core invariants;
+#   1b. the design pack's core invariants from their one source, scripts/ci/design-pack.sh
+#       --core (coverage schema, standards generation, action registry consistency; conveyor#4578);
 #   5.  fmt, cargo metadata --locked, the migration-ledger check, the perf-budget ledger and the
 #       gate-text test, git diff --check, check-docs, collect_units, the offline parity fixtures
 #       (claims, registry invariants, migration ledger);
@@ -34,7 +32,10 @@
 # NOTHING HERE COMPILES RUST (owner direction 2026-11-20): cargo is called for `fmt` and
 # `metadata` only. scripts/ci/tests/gate_affected_scope.sh runs the gate end to end and
 # fails on any other cargo or cargo-guard call.
-# Exit 0 = the PR may open. Anything else names the check and the file.
+# Exit 0 with a stamp = the PR may open. An empty diff, or a HEAD that is not checked out, exits 0
+# and says NO STAMP. Tracked files that differ from HEAD refuse (check 0). Anything else names the
+# check and the file.
+# Known limit: a stamp covers the diff against the BASE this run was given, and does not record it.
 #
 # It does not replace the PR's CI: a pass here means the static checks and the hosted compile/lint
 # verdict are green, not that the tests ran.
@@ -60,7 +61,7 @@ for arg in "$@"; do
   esac
 done
 
-# A design check runs the named cargo tests itself when this is 1; nothing under this gate compiles.
+# Checks that read this ran cargo tests themselves when it was 1; nothing under this gate compiles.
 unset SHORTCUT_CARGO
 
 # ── pure extractors (self-tested below; no git, no cargo) ─────────────────────────────────────
@@ -442,6 +443,7 @@ _run_check() {
     return 0
   fi
   CHECK_RC=1
+  CHECK_EXIT="$rc"
   report_failed_check "$name" "$_check_log" "$rc"
   return 0
 }
@@ -797,7 +799,7 @@ fi
 # two offline checks read. It mirrors `.github/workflows/walk.yml`'s source list without the
 # build inputs (Cargo.toml, Dockerfile) the census itself does not parse.
 walk_surface_of() {
-  git diff --name-only "$BASE...$HEAD" | \
+  git diff --name-only --no-renames "$BASE...$HEAD" | \
     grep -E '^(apps/web/src/app\.rs$|apps/walk/|crates/walk-world/|crates/actions/|docs/design/data/actions\.json$|docs/evidence/walk-|served-spec\.lock\.json$|scripts/build-v2-coverage\.py$|scripts/build-walk-coverage\.py$|scripts/ci/walk-grounding-check\.py$|scripts/ci/tests/walk_|\.github/workflows/walk\.yml$)' || true
 }
 
@@ -817,37 +819,21 @@ check_walk_coverage() {
   return 0
 }
 
-# ── 1b helper: design-pack data, diff-scoped and base-pinned (#3464) ──────────────────────────
-# The `design` predicate from scripts/ci/classify_paths.py is the one classifier (the same one
-# ci-public.yml's classify job calls). No design input in the diff -> a named skip and no
-# design-pack command at all. A design-touching diff runs the full data list with
-# PACK_DATA_PIN=1 and PACK_BASE_SHA pinned to the base commit the diff is computed against (the
-# merge-base of $BASE and $HEAD), so design-pack materialises the base's immutable snapshot tag
-# (conveyor#3463) instead of a moving ref. Fail-safe: an absent classifier or an unreadable diff
-# yields no "false" verdict, so the data list runs rather than silently skipping.
-# Whether check 1b built the design pack for THIS checkout (#3584): check 5's check-docs reads
-# the generated design-pack data, which is a build output
-# and is gitignored. When 1b skips (no design input) nothing has regenerated that index for this
-# commit, so on a reused checkout (the m1 gate host) it can only belong to another branch's build
-# (measured 2026-12-24: check-docs failed on README.md and t14/live-gate.md that
-# another branch had regenerated). CI never runs check-docs on a non-design diff either: the
-# design-data jobs are skipped for the same path predicate. The flag is set only by a successful
-# build, so check-docs still runs (and can fail) whenever the pack was built for this commit.
+# ── 1b helper: design-pack core invariants (conveyor#4578) ───────────────────────────────────
+# The PR-path design-pack data jobs and the classify_paths `design` predicate were removed in
+# conveyor#4578. Check 1b runs the offline core invariants from their one source,
+# scripts/ci/design-pack.sh --core: the coverage schema, standards generation and action
+# registry consistency. It is cheap and needs no snapshot or network.
+#
+# Whether check 1b rebuilt the generated design-pack docs index for THIS checkout (#3584): it
+# does not. Check 5's check-docs reads the generated docs index, a gitignored build output; with
+# no pack build in this gate the index can only belong to another branch's build (measured
+# 2026-12-24 on the shared m1 gate host), so check-docs stays skipped by name. The flag is set
+# only by a successful pack build, so a gate that builds one still runs check-docs.
 DESIGN_BUILT=0
 check_design_data() {
-  local need pin_base
-  need="$(git diff --name-only "$BASE...$HEAD" | python3 -I scripts/ci/classify_paths.py design 2>/dev/null || true)"
-  if [ "$need" = "false" ]; then
-    echo "check 1b: skipped — the diff has no design input"
-    return 0
-  fi
-  if [ "$need" != "true" ]; then
-    echo "check 1b: design verdict unavailable (classify_paths.py) — running the data list (fail-safe)" >&2
-  fi
-  pin_base="$(git merge-base "$HEAD" "$BASE")"
-  echo "check 1b: design-pack data — diff touches a design input; snapshot pinned to base ${pin_base:0:9}"
-  PACK_DATA_PIN=1 PACK_BASE_SHA="$pin_base" bash scripts/ci/design-pack.sh --data || return $?
-  DESIGN_BUILT=1
+  echo "check 1b: design-pack core invariants (scripts/ci/design-pack.sh --core)"
+  bash scripts/ci/design-pack.sh --core || return $?
 }
 
 # ── 1a helper: merge cleanliness against the base tip (#3464) ─────────────────────────────────
@@ -872,7 +858,26 @@ merge_conflict_paths() {
   return 2
 }
 
+# ── 0. the stamp vouches for HEAD, but the static checks read the worktree ────────────────────
+# So the two must agree. Untracked files are not part of HEAD either; they are named, not refused.
+refuse_changed_worktree() { # $1 = when the difference was seen
+  local tracked rc=0
+  tracked="$(git status --porcelain --untracked-files=no 2>&1)" || rc=$?
+  if [ "$rc" -eq 0 ] && [ -z "$tracked" ]; then return 0; fi
+  if [ "$rc" -ne 0 ]; then
+    echo "REFUSED check 0: git status could not compare the worktree with HEAD (exit $rc)"
+  else
+    echo "REFUSED check 0: tracked files differ from HEAD $1; the checks read the worktree and the stamp names HEAD:"
+  fi
+  printf '%s\n' "$tracked" | sed 's/^/    /'
+  echo "  Commit or restore them, then re-run"
+  failed=1; record_failure "check 0: worktree differs from HEAD"
+  refuse_now
+}
+
 # ── route ──────────────────────────────────────────────────────────────────────────────────────
+# A run starts without a stamp: a refusal must not leave the pass of an earlier run standing.
+if [ -z "$MODE" ]; then rm -f "$(git rev-parse --absolute-git-dir)/conveyor-gate-ok"; fi
 if [ "$FETCH" = 1 ]; then
   git fetch --quiet origin main 2>/dev/null || echo "WARN: could not fetch origin/main; using the local ref"
 fi
@@ -888,8 +893,15 @@ fi
 # paying for the other checks.
 if [ "$MODE" = "design-check" ]; then
   if check_design_data; then exit 0; fi
-  echo "REFUSED check 1b: the design pack's data checks failed (see above)"
+  echo "REFUSED check 1b: the design pack's core invariants failed (see above)"
   exit 1
+fi
+
+refuse_changed_worktree "at the start"
+UNTRACKED="$(git ls-files --others --exclude-standard)"
+if [ -n "$UNTRACKED" ]; then
+  echo "check 0: untracked files, not in HEAD and not vouched for: $(printf '%s\n' "$UNTRACKED" | wc -l | tr -d ' ')"
+  printf '%s\n' "$UNTRACKED" | sed -n '1,10s/^/    /p'
 fi
 
 # ── 1a. the base is current or its merge is clean — CI validates the merge ref ────────────────
@@ -940,9 +952,9 @@ fi
 
 # ── 3. migration version added on both this branch and origin/main (cheap git check) ─────────
 MB="$(git merge-base "$HEAD" "$BASE")"
-BRANCH_MIGS="$(git diff --name-only --diff-filter=A "$MB".."$HEAD" -- migrations \
+BRANCH_MIGS="$(git diff --name-only --no-renames --diff-filter=A "$MB".."$HEAD" -- migrations \
   | sed -nE 's#^migrations/([0-9]{4})_.*#\1#p' | sort -u)"
-MAIN_MIGS="$(git diff --name-only --diff-filter=A "$MB".."$BASE" -- migrations \
+MAIN_MIGS="$(git diff --name-only --no-renames --diff-filter=A "$MB".."$BASE" -- migrations \
   | sed -nE 's#^migrations/([0-9]{4})_.*#\1#p' | sort -u)"
 COLL="$(migration_collisions "$BRANCH_MIGS" "$MAIN_MIGS")"
 if [ -n "$COLL" ]; then
@@ -984,16 +996,17 @@ if [ -n "$EDITED_MIGRATIONS" ]; then
 else
   echo "check 3b: no applied migration edited or deleted"
 fi
-# The migration checks are pure git and run before the ~10-minute design-pack build.
+# The migration checks are pure git and run before the design pack's core invariants.
 refuse_now
 
-# ── 1b. the design-pack data list — only for a design-touching diff, pinned to the base ──────
+# ── 1b. the design-pack core invariants — offline on the checked-out tree ─────────────────────
 if ! check_design_data; then
-  echo "REFUSED check 1b: the design pack's data checks failed (see above)"
+  echo "REFUSED check 1b: the design pack's core invariants failed (see above)"
   exit 1
 fi
 
-CHANGED="$(git diff --name-only "$BASE...$HEAD")"
+# A moved file counts under both its old and its new path, whatever the host's git config says.
+CHANGED="$(git diff --name-only --no-renames "$BASE...$HEAD")"
 # The diff's Rust surface (#1762): skip check 2b only when EVERY changed path is CI config, a
 # script, documentation or an acceptance manifest. Acceptance manifests are declarative Python/
 # verifier data (affected.py maps them to no package; no crate reads acceptance/), so counting
@@ -1002,7 +1015,7 @@ CHANGED="$(git diff --name-only "$BASE...$HEAD")"
 # inputs — can change a Rust test's behaviour and keeps today's refusal. The local gate must not
 # demand the workspace suite the owner's 2026-11-20 direction keeps off this host; CI's
 # checks-shard still runs it.
-RUST_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
+RUST_SURFACE="$(git diff --name-only --no-renames "$BASE...$HEAD" | \
   grep -Ev '^(\.github/|\.claude/|\.githooks/|scripts/|docs/|acceptance/)|\.md$' || true)"
 # A prompt or a catalogue under docs/ that Rust compiles in is Rust surface too; CI's `classify`
 # asks the same script (#4588). No answer counts as yes.
@@ -1051,14 +1064,13 @@ fi
 check5_specs+=("signoff|bash scripts/ci/check-signoff.sh $(printf '%q' "$BASE") $(printf '%q' "$HEAD")")
 check5_specs+=("signoff (fixtures)|bash scripts/ci/tests/signoff.sh")
 check5_specs+=("git diff --check|git diff --check $(printf '%q' "$BASE...$HEAD")")
-# #3584: check-docs reads the generated docs index, which only check 1b's design-pack build
-# makes valid for this commit. Without a design input the index belongs to whatever build last
-# ran in this checkout (the shared m1 gate host) or to the bootstrap snapshot; skip it by name,
-# as CI skips design-data for the same predicate.
+# #3584: check-docs reads the generated docs index, a build output that check 1b no longer
+# rebuilds (it runs the core invariants only, conveyor#4578). The index belongs to whatever
+# build last ran in this checkout or to the bootstrap snapshot; skip check-docs by name.
 if [ "${DESIGN_BUILT:-0}" = 1 ]; then
   check5_specs+=("check-docs|node docs/design/scripts/check-docs.cjs")
 else
-  echo "check 5: check-docs — skipped (no design input; the generated docs index is built by check 1b's design pack)"
+  echo "check 5: check-docs — skipped (the generated docs index is not rebuilt by check 1b's core invariants)"
 fi
 # Offline parity with the full gate / host PR gate: private-reference scan and the static
 # registry invariants. Both are offline; neither touches GitHub. Guarded for the sandbox
@@ -1223,7 +1235,7 @@ refuse_now
 # ── 1c. the served-spec lock: named here, proved by CI ───────────────────────────────────────
 # The lock is regenerated from the built server binary, so it cannot be proved without a compile.
 # preflight.yml does not build it either; the PR's required `checks` context decides it.
-SPEC_SURFACE="$(git diff --name-only "$BASE...$HEAD" | spec_surface_of)"
+SPEC_SURFACE="$(git diff --name-only --no-renames "$BASE...$HEAD" | spec_surface_of)"
 if [ -n "$SPEC_SURFACE" ]; then
   echo "check 1c: NOT PROVED HERE — served-spec.lock.json for $(printf '%s' "$SPEC_SURFACE" | tr '\n' ' '); preflight does not build it. The PR's required \`checks\` context decides it"
 else
@@ -1246,7 +1258,9 @@ if [ -n "$RUST_SURFACE" ]; then
     fi
     run_check "check 1: clippy verdict (preflight.yml at $HEAD_SHA)" \
       python3 -I scripts/ci/preflight_verdict.py --sha "$HEAD_SHA"
-    if [ "$CHECK_RC" -ne 0 ]; then
+    if [ "$CHECK_RC" -ne 0 ] && [ "$CHECK_EXIT" -eq 2 ]; then
+      echo "check 1: the verdict could not be read, so a new push will not help; check \`gh auth status\` and \`gh api rate_limit\`, then re-run"
+    elif [ "$CHECK_RC" -ne 0 ]; then
       echo "check 1: no Rust compile runs on this host; push the branch and let preflight.yml pass at this commit, then re-run"
       echo "check 1: a push starts preflight.yml only on the branch names it lists; on any other (project/, tranche/, fix/) run: gh workflow run preflight.yml --ref $(git symbolic-ref --short -q HEAD || echo '<branch>')"
       echo "check 1: from a fork no such run can exist here; open the PR, its own CI is the proof of the Rust change"
@@ -1314,9 +1328,15 @@ if [ -n "$END_MAIN_TIP" ]; then
   echo "check 1a (end): origin/main $END_MAIN_TIP still merge-clean"
 fi
 
+refuse_changed_worktree "after the checks ran"
 # The stamp names the checked-out commit, so it may only follow a judgement of that commit.
 if [ "$HEAD_SHA" != "$(git rev-parse HEAD)" ]; then
   echo "gate-affected: OK for $HEAD_SHA — NO STAMP: the checkout is at $(git rev-parse HEAD)"
+  exit 0
+fi
+# With nothing between the base and HEAD, no change was judged: BASE=HEAD must not buy a stamp.
+if [ -z "$CHANGED" ]; then
+  echo "gate-affected: OK — NO STAMP: the diff against $BASE is empty, so no change was judged"
   exit 0
 fi
 # The stamp is the last write. Capture it so a failing gate-stamp.sh is named and recorded

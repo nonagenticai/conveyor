@@ -2,8 +2,10 @@
 # End-to-end fixture for gate-affected.sh: the diff's Rust surface needs the hosted compile/lint
 # verdict for exactly this HEAD, every other verdict state refuses, no case compiles Rust, and a
 # docs-only diff needs no verdict. The reusable ids are gate-hosted-verdict.1 (a green verdict at
-# this HEAD passes), .2 (missing, red, wrong-SHA and six more states refuse), .3 (affected packages
-# are named as not proved locally) and .4 (no compiling cargo or cargo-guard call in any case).
+# this HEAD passes), .2 (every other verdict state refuses), .3 (affected packages are named as not
+# proved locally), .4 (no compiling cargo or cargo-guard call in any case), .5 (the commit status
+# is self-reported and buys nothing), .6 (no workflow runs the gate), .7 (an empty diff gets no
+# stamp) and .8 (tracked files that differ from HEAD refuse).
 #
 # The real gate script and the real scripts/ci/preflight_verdict.py run end-to-end in a throwaway
 # git repository with the environment they cannot have here (a cargo workspace, GitHub, a full
@@ -41,20 +43,18 @@ mkdir -p "$REPO/scripts/ci/tests" "$REPO/scripts/proof" "$REPO/docs/design/scrip
   "$REPO/crates/demo/src" "$REPO/crates/demo/tests" "$REPO/crates/conveyor-actions/src" "$BIN"
 cp scripts/ci/gate-affected.sh "$REPO/scripts/ci/gate-affected.sh"
 cp scripts/ci/preflight_verdict.py scripts/ci/rust_inputs.py scripts/ci/gate-status.sh "$REPO/scripts/ci/"
-# check 1b classifies the diff with the real `design` predicate (#3464), so the sandbox needs it.
-cp scripts/ci/classify_paths.py "$REPO/scripts/ci/classify_paths.py"
 # The gate writes its stamp on success (#2162); the sandbox must carry the writer it calls, or
 # every "must pass" case dies at the last line for a missing dependency rather than a gate verdict.
 cp scripts/ci/gate-stamp.sh "$REPO/scripts/ci/gate-stamp.sh"
 
 # ── stubs: everything the gate calls outside the selection ──────────────────────────────────
-# design-pack records its invocation and the #3464 pin environment so the fixture can assert
-# both "no design-pack command ran" (non-design diff) and the pinned invocation (design diff).
+# design-pack records its invocation and pin environment so the fixture can assert check 1b runs
+# --core with no snapshot pin; design-pack-fail makes it red.
 cat > "$REPO/scripts/ci/design-pack.sh" <<EOF
 #!/usr/bin/env bash
 printf '%s PACK_DATA_PIN=%s PACK_BASE_SHA=%s cargo=%s\n' "\$*" "\${PACK_DATA_PIN:-}" "\${PACK_BASE_SHA:-}" "\${SHORTCUT_CARGO:-off}" \\
   >> "$SB/design-pack-invocations"
-exit 0
+[ ! -e "$SB/design-pack-fail" ]
 EOF
 printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/tests/release_fetch_retry.sh"
 printf 'import sys\nsys.exit(0)\n' > "$REPO/scripts/check-migration-ledger.py"
@@ -78,6 +78,8 @@ printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/tests/signoff.sh"
 printf '#!/usr/bin/env bash\nprintf "served-spec lock is STALE: fixture\\n" >&2\nexit 1\n' \
   > "$REPO/scripts/ci/served-spec-lock.sh"
 chmod +x "$REPO"/scripts/ci/*.sh "$REPO"/scripts/ci/tests/*.sh
+# As in the real repository: what the gate leaves behind is ignored, so no case commits it.
+printf '__pycache__/\n.gate-tmp/\n' > "$REPO/.gitignore"
 
 # The fixture decides the closure the gate sees.
 cat > "$REPO/scripts/ci/affected.sh" <<EOF
@@ -115,6 +117,7 @@ exit 0
 EOF
 
 # gh: `run list` and `run view` answer from $SB/preflight-state for the SHA the gate asked about.
+# `run list` answers only when it is filtered to preflight.yml: other workflows pass at this SHA too.
 cat > "$BIN/gh" <<EOF
 #!/usr/bin/env bash
 state="\$(cat "$SB/preflight-state" 2>/dev/null || echo green)"
@@ -125,8 +128,9 @@ other=0000000000000000000000000000000000000000
 case "\$1 \$2" in
   "run list")
     printf '%s\n' "\$sha" >> "$SB/verdict-shas"
+    case " \$* " in *" --workflow preflight.yml "*) ;; *) echo 'fixture: no workflow filter' >&2; exit 1 ;; esac
     case "\$state" in
-      green|no-clippy) printf '[%s]\n' "\$(run 7 "\$sha" completed success)" ;;
+      green|no-clippy|red-job) printf '[%s]\n' "\$(run 7 "\$sha" completed success)" ;;
       missing) echo '[]' ;;
       wrong-sha) printf '[%s]\n' "\$(run 7 "\$other" completed success)" ;;
       red) printf '[%s]\n' "\$(run 7 "\$sha" completed failure)" ;;
@@ -137,11 +141,16 @@ case "\$1 \$2" in
       running) printf '[%s]\n' "\$(run 7 "\$sha" in_progress '')" ;;
       skipped) printf '[%s]\n' "\$(run 7 "\$sha" completed skipped)" ;;
       cancelled) printf '[%s]\n' "\$(run 7 "\$sha" completed cancelled)" ;;
+      not-json) echo '<html>rate limited</html>' ;;
+      null-run) echo '[null]' ;;
+      no-jobs) printf '[%s]\n' "\$(run 7 "\$sha" completed success)" ;;
       unreadable) echo 'HTTP 401: Bad credentials' >&2; exit 1 ;;
     esac ;;
   "run view")
     step=success; [ "\$state" = no-clippy ] && step=skipped
-    printf '{"jobs":[{"conclusion":"success","steps":[{"name":"cargo clippy --all-targets -D warnings","conclusion":"%s"}]}]}\n' "\$step" ;;
+    [ "\$state" != no-jobs ] || { echo '{"message":"Server Error"}'; exit 0; }
+    job=success; [ "\$state" = red-job ] && job=failure
+    printf '{"jobs":[{"conclusion":"%s","steps":[{"name":"cargo clippy --all-targets -D warnings","conclusion":"%s"}]}]}\n' "\$job" "\$step" ;;
   "api -X")
     printf '%s\n' "\$*" >> "$SB/status-posts"
     [ ! -e "$SB/status-refused" ] || exit 1 ;;
@@ -155,6 +164,7 @@ echo green > "$SB/preflight-state"
 git -C "$REPO" init -q -b main
 git -C "$REPO" config user.email fixture@example.invalid
 git -C "$REPO" config user.name fixture
+git -C "$REPO" config diff.renames true # git's default, whatever the host's config says
 printf 'pub const MAX_CALLS: usize = 12;\npub fn count() -> usize { 8 }\n' > "$REPO/crates/demo/src/lib.rs"
 printf 'assert_eq!(MAX_CALLS, 12);\nassert_eq!(count(), 8);\n' > "$REPO/crates/demo/tests/value.rs"
 printf 'const RESERVED_GAPS: [i64; 3] = [6, 84, 87];\n' > "$REPO/crates/demo/tests/s07_schema.rs"
@@ -234,13 +244,51 @@ refuses foreign-event 'was started by pull_request'
 refuses skipped 'concluded skipped'
 refuses cancelled 'was cancelled'
 refuses no-clippy 'did not pass'
-refuses unreadable 'UNREADABLE'
+refuses red-job 'did not pass'
+grep -q 'let preflight.yml pass at this commit' "$SB/out.log" && ok "a verdict that is not green names the route" \
+  || bad "a verdict that is not green must name the route"
+unread() { # <state> <text>: refused, and the advice is about gh, not about another push
+  refuses "$1" "$2"
+  grep -q 'a new push will not help; check `gh auth status`' "$SB/out.log" && ! grep -q 'push the branch and let' "$SB/out.log" \
+    && ok "verdict '$1' sends the reader to gh" || bad "verdict '$1' must send the reader to gh, not to a push"
+}
+unread unreadable 'UNREADABLE'
+unread not-json 'gh returned no JSON'
+unread null-run 'gh did not return a list of runs'
+unread no-jobs 'gh did not return a list of jobs'
+# The gate treats every non-zero exit alike, so the two states a stub `gh` cannot show are read
+# from the verdict script: `gh` not installed, and `gh` hanging past its time limit.
+mkdir -p "$SB/no-gh"
+rc=0
+PATH="$SB/no-gh" "$(command -v python3)" -I "$REPO/scripts/ci/preflight_verdict.py" --sha "$head_sha" \
+  > "$SB/no-gh.log" 2>&1 || rc=$?
+[ "$rc" -eq 2 ] && grep -q 'UNREADABLE.*gh could not run' "$SB/no-gh.log" \
+  && ok "a missing gh is unreadable, not a pass" || { bad "a missing gh must exit 2 (got $rc)"; cat "$SB/no-gh.log"; }
+rc=0
+python3 -I - "$REPO/scripts/ci/preflight_verdict.py" "$head_sha" > "$SB/slow-gh.log" 2>&1 <<'PY' || rc=$?
+import runpy, subprocess, sys
+def hangs(argv, timeout=None, **_):
+    if timeout is None:
+        sys.exit("gh is called without a time limit")
+    raise subprocess.TimeoutExpired(argv, timeout)
+subprocess.run = hangs
+sys.exit(runpy.run_path(sys.argv[1])["main"](["--sha", sys.argv[2]]))
+PY
+[ "$rc" -eq 2 ] && grep -q 'UNREADABLE.*timed out' "$SB/slow-gh.log" \
+  && ok "a gh that hangs is unreadable, not a pass" || { bad "a hanging gh must exit 2 (got $rc)"; cat "$SB/slow-gh.log"; }
 # Control: the stamp the refusals must not write is written on a pass.
 run_gate "demo-pkg" && [ -s "$stamp" ] \
   && ok "control: a pass writes the gate stamp" || bad "control: a pass must write the gate stamp"
 grep -Eq "^$head_sha [0-9]+ rust-tests=not-run-locally proven-by=checks$" "$stamp" \
   && ok "the stamp says that no Rust test ran here and where they are proven" \
   || bad "the stamp must say that no Rust test ran here (got: $(cat "$stamp"))"
+
+# A refusal takes back the stamp an earlier run left for the same HEAD.
+echo red > "$SB/preflight-state"
+if ! run_gate "demo-pkg" && [ ! -e "$stamp" ]; then ok "a refusal removes the earlier stamp"; else
+  bad "a refusal must remove the earlier stamp"; fi
+echo green > "$SB/preflight-state"
+run_gate "demo-pkg" || bad "control: the gate must pass again"
 
 # 2-status. The commit status repeats the stamp on request, for the stamped commit only. It is
 # self-reported, so a forged one must buy nothing: the verdict reader never looks at statuses.
@@ -272,6 +320,50 @@ other_sha="$(git -C "$REPO" commit-tree -p HEAD -m other 'HEAD^{tree}')"
   && ok "judging another commit writes no stamp for this one" \
   || { bad "judging $other_sha must not stamp $head_sha"; tail -5 "$SB/out.log"; }
 
+# An empty diff judges nothing, so BASE=HEAD on a Rust branch must not produce a stamp.
+# @verify=gate-hosted-verdict.7
+rm -f "$stamp"
+echo missing > "$SB/preflight-state"
+rc=0
+( cd "$REPO" && env -u HEAD BASE=HEAD PATH="$BIN:$PATH" bash scripts/ci/gate-affected.sh --no-fetch ) \
+  > "$SB/out.log" 2>&1 || rc=$?
+[ "$rc" -eq 0 ] && [ ! -e "$stamp" ] && grep -q 'NO STAMP: the diff against HEAD is empty' "$SB/out.log" \
+  && ! grep -q 'the PR may open' "$SB/out.log" \
+  && ok "an empty diff writes no stamp and says so" \
+  || { bad "BASE=HEAD must write no stamp and say so (exit $rc)"; tail -5 "$SB/out.log"; }
+echo green > "$SB/preflight-state"
+
+# The static checks read the worktree and the stamp names HEAD, so the two must agree.
+# @verify=gate-hosted-verdict.8
+dirty_refused() { # <what> <file the refusal must name> <when it must be seen>
+  rm -f "$stamp"
+  if run_gate "demo-pkg"; then bad "$1 must refuse the gate"; else ok "$1 refuses the gate"; fi
+  grep -q 'failing: check 0: worktree differs from HEAD' "$SB/out.log" && grep -qE "^    .* $2\$" "$SB/out.log" \
+    && grep -q "differ from HEAD $3;" "$SB/out.log" \
+    && [ ! -e "$stamp" ] && ok "$1: seen $3, names $2, writes no stamp" \
+    || { bad "$1: must be seen $3, name $2 and write no stamp"; tail -5 "$SB/out.log"; }
+}
+printf 'edited\n' >> "$REPO/crates/demo/tests/value.rs"
+dirty_refused "an unstaged edit" crates/demo/tests/value.rs "at the start"
+git -C "$REPO" add crates/demo/tests/value.rs
+dirty_refused "a staged edit" crates/demo/tests/value.rs "at the start"
+git -C "$REPO" show HEAD:crates/demo/tests/value.rs > "$REPO/crates/demo/tests/value.rs"
+dirty_refused "a staged edit undone in the worktree only" crates/demo/tests/value.rs "at the start"
+git -C "$REPO" add crates/demo/tests/value.rs
+# check-migration-ledger.py runs in check 5: the hook edits a tracked file while the gate runs.
+printf 'import pathlib, sys\nif pathlib.Path("%s").exists():\n    open("scripts/proof/collect_units.py", "a").write("# late\\n")\nsys.exit(0)\n' \
+  "$SB/edit-midway" > "$REPO/scripts/check-migration-ledger.py"
+git -C "$REPO" commit -qam "a check with a hook"
+touch "$SB/edit-midway"
+dirty_refused "an edit while the checks run" scripts/proof/collect_units.py "after the checks ran"
+rm -f "$SB/edit-midway"
+git -C "$REPO" show HEAD:scripts/proof/collect_units.py > "$REPO/scripts/proof/collect_units.py"
+printf 'note\n' > "$REPO/scratch-note.txt"
+if run_gate "demo-pkg" && [ -s "$stamp" ] && grep -qx '    scratch-note.txt' "$SB/out.log"; then
+  ok "an untracked file is named and does not refuse"; else
+  bad "an untracked file must be named and must not refuse"; tail -5 "$SB/out.log"; fi
+rm -f "$REPO/scratch-note.txt"
+
 # A branch that changes preflight.yml cannot use its own run as the verdict of its Rust diff.
 git -C "$REPO" checkout -q -b own-preflight issue
 mkdir -p "$REPO/.github/workflows"
@@ -282,6 +374,27 @@ if run_gate "demo-pkg"; then bad "a Rust diff that changes preflight.yml must re
   ok "a Rust diff that changes preflight.yml is refused"; fi
 grep -q 'REFUSED check 1: this branch changes .github/workflows/preflight.yml' "$SB/out.log" \
   && ok "the refusal names the file and the route" || bad "the refusal must name preflight.yml"
+# The same when a later commit of the branch no longer touches the file.
+printf 'assert_eq!(count(), 14);\n' > "$REPO/crates/demo/tests/value.rs"
+git -C "$REPO" commit -qam "a later Rust commit"
+rm -f "$stamp"
+if ! run_gate "demo-pkg" && [ ! -e "$stamp" ] \
+  && grep -q 'REFUSED check 1: this branch changes .github/workflows/preflight.yml' "$SB/out.log"; then
+  ok "preflight.yml changed in an earlier commit is refused too"; else
+  bad "preflight.yml changed in an earlier commit must refuse"; tail -5 "$SB/out.log"; fi
+
+# A Rust file moved under docs/ is a Rust change: both paths of the move count.
+git -C "$REPO" checkout -q -b moved-source main
+git -C "$REPO" mv crates/demo/tests/s07_schema.rs docs/s07_schema.rs
+git -C "$REPO" commit -q -m "move a Rust file"
+[ "$(git -C "$REPO" diff --name-status main...HEAD | cut -c1-4)" = R100 ] || bad "the case must be a pure rename"
+echo missing > "$SB/preflight-state"
+rm -f "$stamp"
+if ! run_gate "demo-pkg" && [ ! -e "$stamp" ] \
+  && grep -q 'failing: check 1: clippy verdict' "$SB/out.log"; then
+  ok "a Rust file moved under docs/ needs the hosted verdict"; else
+  bad "a Rust file moved under docs/ must need the hosted verdict"; tail -5 "$SB/out.log"; fi
+echo green > "$SB/preflight-state"
 
 # A document that Rust compiles in needs the verdict; the docs-only case below needs none.
 base_main="$(git -C "$REPO" rev-parse main)"
@@ -300,6 +413,20 @@ if run_gate "demo-pkg"; then bad "a compiled-in document must need the verdict";
 grep -q 'failing: check 1: clippy verdict' "$SB/out.log" \
   && ok "the compiled-in document is refused at check 1" \
   || { bad "the compiled-in document must be refused at check 1"; tail -5 "$SB/out.log"; }
+# No answer from rust_inputs.py counts as a Rust input, never as "no Rust here".
+git -C "$REPO" checkout -q -b opaque-base note-base
+printf 'pub const OPAQUE: &str = include_str!(WHERE);\n' >> "$REPO/crates/demo/src/lib.rs"
+git -C "$REPO" commit -qam "an include that cannot be resolved"
+git -C "$REPO" update-ref refs/remotes/origin/main HEAD
+git -C "$REPO" checkout -q -b opaque-change
+printf '# unrelated\n' > "$REPO/docs/unrelated.md"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m opaque-change
+if run_gate "demo-pkg"; then bad "an unresolved Rust input must need the verdict"; else
+  ok "an unresolved Rust input needs the hosted verdict"; fi
+grep -q 'rust-inputs: UNRESOLVED' "$SB/out.log" && grep -q 'failing: check 1: clippy verdict' "$SB/out.log" \
+  && ok "the unresolved input is reported and refused at check 1" \
+  || { bad "the unresolved input must be reported and refused at check 1"; tail -5 "$SB/out.log"; }
 echo green > "$SB/preflight-state"
 git -C "$REPO" update-ref refs/remotes/origin/main "$base_main"
 # A docs-only diff needs no verdict: case 3 below runs with none.
@@ -396,48 +523,39 @@ grep -q 'check 2b: no Rust package is affected' "$SB/out.log" \
   && ok "a docs-only diff asks for no compile verdict" \
   || bad "a docs-only diff must ask for no compile verdict"
 echo green > "$SB/preflight-state"
-# check 1b (#3464): a diff with no design input skips by name and runs no design-pack command.
-grep -Fxq 'check 1b: skipped — the diff has no design input' "$SB/out.log" \
-  && ok "check 1b names the skip on a non-design diff" \
-  || bad "check 1b must print the named skip line on a non-design diff"
-[ ! -s "$SB/design-pack-invocations" ] \
-  && ok "a non-design diff runs no design-pack data command" \
-  || bad "a non-design diff must run no design-pack data command"
+# check 1b (#4578): every diff runs the offline core invariants, never a pack build.
+grep -Fxq -- '--core PACK_DATA_PIN= PACK_BASE_SHA= cargo=off' "$SB/design-pack-invocations" 2>/dev/null \
+  && ok "check 1b runs design-pack --core on a docs-only diff" \
+  || bad "check 1b must run design-pack --core (got: $(cat "$SB/design-pack-invocations" 2>/dev/null))"
 # @verify=GDOC.1.1 a non-design diff skips check-docs (the generated docs index belongs to no build of this commit)
-grep -Fq "check 5: check-docs — skipped (no design input" "$SB/out.log" \
+grep -Fq "check 5: check-docs — skipped (the generated docs index is not rebuilt" "$SB/out.log" \
   && ok "GDOC.1.1 a non-design diff names the check-docs skip" \
   || bad "GDOC.1.1 a non-design diff must name the check-docs skip"
 [ ! -s "$SB/check-docs-invocations" ] \
   && ok "GDOC.1.1 a non-design diff runs no check-docs" \
   || bad "GDOC.1.1 a non-design diff must run no check-docs"
 
-# 3a. a design-touching diff runs design-pack --data with the snapshot pinned to the base (#3464).
+# 3a. a design-touching diff runs the same core invariants (#4578), and a red one refuses the gate.
 git -C "$REPO" checkout -q -b design-diff origin/main
-dbase="$(git -C "$REPO" rev-parse origin/main)"
 mkdir -p "$REPO/docs/design/data"
 printf '{}\n' > "$REPO/docs/design/data/fixture.json"
 git -C "$REPO" add -A
 git -C "$REPO" commit -q -m design-diff
 if run_gate ""; then ok "a design-touching diff passes the gate"; else
   bad "a design-touching diff must pass (see $SB/out.log)"; cat "$SB/out.log"; fi
-grep -q -- "--data PACK_DATA_PIN=1 PACK_BASE_SHA=$dbase" "$SB/design-pack-invocations" 2>/dev/null \
-  && ok "check 1b runs design-pack --data pinned to the base commit (PACK_DATA_PIN=1, PACK_BASE_SHA)" \
-  || bad "check 1b must run design-pack --data with PACK_DATA_PIN=1 and PACK_BASE_SHA=$dbase (got: $(cat "$SB/design-pack-invocations" 2>/dev/null))"
+grep -Fxq -- '--core PACK_DATA_PIN= PACK_BASE_SHA= cargo=off' "$SB/design-pack-invocations" 2>/dev/null \
+  && ok "check 1b runs design-pack --core on a design diff" \
+  || bad "check 1b must run design-pack --core (got: $(cat "$SB/design-pack-invocations" 2>/dev/null))"
 grep -q 'cargo=off$' "$SB/design-pack-invocations" 2>/dev/null \
   && ok "check 1b drops an inherited SHORTCUT_CARGO=1, which would make a design check compile" \
   || bad "check 1b must not pass SHORTCUT_CARGO on"
-# @verify=GDOC.1.2 a design diff still runs check-docs against the freshly built pack, and a
-# failing check-docs still fails the gate.
-[ -s "$SB/check-docs-invocations" ] \
-  && ok "GDOC.1.2 a design diff runs check-docs after the design-pack build" \
-  || bad "GDOC.1.2 a design diff must run check-docs"
-touch "$SB/check-docs-fail"
-if run_gate ""; then bad "GDOC.1.2 a failing check-docs must red the gate"; else
-  ok "GDOC.1.2 a failing check-docs reds the gate"; fi
-grep -q "check-docs" "$SB/out.log" \
-  && ok "GDOC.1.2 the gate names check-docs in its refusal" \
-  || bad "GDOC.1.2 the gate must name check-docs in its refusal"
-rm -f "$SB/check-docs-fail"
+touch "$SB/design-pack-fail"
+if run_gate ""; then bad "a red core invariant must red the gate"; else
+  ok "a red core invariant reds the gate"; fi
+grep -q "REFUSED check 1b" "$SB/out.log" \
+  && ok "the gate names check 1b in its refusal" \
+  || bad "the gate must name check 1b in its refusal"
+rm -f "$SB/design-pack-fail"
 
 # 3b. a published migration edited in place is refused; only a restore of its first-published
 # bytes, or a new migration, passes (#2070). The live ledger holds every applied migration's

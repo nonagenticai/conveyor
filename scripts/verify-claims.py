@@ -970,9 +970,9 @@ def intake_missing_outputs(ledger: dict, index: dict) -> list[dict]:
     """Derive and append the ledger row for every published output the ledger does not carry.
 
     The published index is the output claim set (#2549). A fresh database bundle can publish a
-    new output before its row is merged on main, which reded `design-pack-publish` on every main
-    commit (measured 2026-12-23: six closure-review outputs, 2,215 published against 2,209
-    rows). The build path (`scripts/ci/build-design-pack.sh`, `design-pack.sh --precheck`) calls
+    new output before its row is merged on main, which reded the design-pack publisher on every
+    main commit (measured 2026-12-23: six closure-review outputs, 2,215 published against 2,209
+    rows). The build path (`scripts/ci/build-design-pack.sh`) calls
     this before a ledger consumer reads `docs/evidence/claims.json`, so the row exists when
     `--check` runs. It only adds: an existing row is never rewritten, and a derived row is
     always UNPROVEN with its reason and open owner (#2997), never PROVEN. A ledger that carries

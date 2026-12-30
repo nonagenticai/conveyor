@@ -6,8 +6,8 @@
 # @verify=LOCKW.1  a stale lock is refused and the changed/added/removed operation is named
 #                  (delegated to `served-spec-lock.sh --self-test`, which drives a stub binary).
 # @verify=LOCKW.2  `checks-lint` calls the shared script and carries no inline lock command; the
-#                  stale-lock artifact is uploaded; both local gates call the same script; the
-#                  fixture is in the design-pack list (one source, CI and local).
+#                  stale-lock artifact is uploaded; both local gates call the same script; and
+#                  checks-fast runs this fixture as its own step.
 # @verify=LOCKW.3  the command writes from a provided binary and invokes no compiler.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -54,7 +54,7 @@ else
   bad "checks-lint has no upload-artifact step"
 fi
 
-# LOCKW.2: one source — the full gate calls the same file, and the fixture is in the list. The
+# LOCKW.2: one source — the full gate calls the same file, and checks-fast runs this fixture. The
 # diff-scoped gate compiles nothing, so it says the lock is not proved there.
 if grep -q 'scripts/ci/served-spec-lock.sh' scripts/ci/gate.sh; then
   ok
@@ -66,10 +66,10 @@ if grep -q "check 1c: NOT PROVED HERE" scripts/ci/gate-affected.sh; then
 else
   bad "gate-affected.sh does not say the lock is not proved there"
 fi
-if grep -q 'scripts/ci/tests/served_spec_lock.sh' scripts/ci/design-pack.sh; then
+if grep -q 'bash scripts/ci/tests/served_spec_lock.sh' .github/workflows/ci-public.yml; then
   ok
 else
-  bad "this fixture is not in the design-pack list"
+  bad "this fixture is not run by ci-public.yml"
 fi
 
 # LOCKW.3: no compiler invocation on any non-comment line of the command itself.

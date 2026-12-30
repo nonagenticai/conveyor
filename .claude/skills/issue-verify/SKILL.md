@@ -31,13 +31,14 @@ bash scripts/ci/gate-affected.sh   # push first: a Rust diff needs a green prefl
 ```
 
 On success it writes the worktree's `conveyor-gate-ok` stamp. `GATE_PUBLISH_STATUS=1` also posts the
-commit status.
+commit status. Commit first: tracked files that differ from HEAD refuse at check 0, and untracked
+files are only named. An empty diff (`BASE=HEAD`) exits 0 with `NO STAMP`: nothing was judged.
 
 The **compile/lint verdict** is the repo's `preflight.yml`, not a local build: a push to
-`issue/**`, `lane/**` or `slice/**` runs it automatically (or `gh workflow run preflight.yml
+`issue/**`, `lane/**`, `slice/**` or `wp/**` runs it automatically (or `gh workflow run preflight.yml
 --ref <branch>`), and you read its conclusion once with a bounded check (≤10 min). It writes no
-required status; it runs fmt + clippy only, with no test step and no service images
-(docs/scripts-only diffs skip without compiling; #3332). The gate compiles nothing and runs no Rust
+required status; it runs fmt + clippy only, on every diff, with no test step and no
+service images (#3332). The gate compiles nothing and runs no Rust
 test: it refuses a Rust diff without that verdict at the exact HEAD, and names the affected packages
 and the served-spec lock as not proved here. The PR test verdict is ci-public.
 `~/.claude/scripts/cargo-guard.py` is interactive-only on
@@ -51,28 +52,28 @@ enters this context. Run it inline when the answer is already known to be short.
   and of the tests that still expect a changed constant's old value, the migration version
   collision against `origin/main`, the migration-ledger name check and the static checks. It
   **refuses a branch whose merge with `origin/main` conflicts** (a branch behind main passes when
-  `git merge-tree --write-tree` is clean, #3464) and runs the design-pack data checks CI runs
-  only when the diff touches a design input, pinned to the base commit (`PACK_DATA_PIN=1`).
+  `git merge-tree --write-tree` is clean, #3464) and runs the design-pack core invariants
+  (`bash scripts/ci/design-pack.sh --core`: coverage schema, standards generation, action
+  registry consistency) offline on every diff.
 - **Main moving during a long run no longer refuses a clean branch.** Since #3464 check 1a admits
   a branch behind `origin/main` when its merge is clean and refuses only a real conflict, naming
   the conflicted paths; rebasing is no longer a precondition for starting the gate. **Checks run
-  cheapest-first and fail fast**: 1a base, 3/3b migrations,
-  design-pack data, check 5 statics, walk coverage, served-spec lock (named only), the clippy
+  cheapest-first and fail fast**: 0 worktree equals HEAD, 1a base, 3/3b migrations,
+  design-pack core invariants, check 5 statics, walk coverage, served-spec lock (named only), the clippy
   verdict, changed-constant tests (named only), affected packages (named only). Once any check
   fails, no later check runs. Check 2 ignores an array-literal growth whose old numbers are still
   present.
 - `gate.sh` is the full gate, run locally (the remote gate wrappers were removed in
-  conveyor#4369). The browser surfaces were removed with the studio mock UI; the remaining
-  design checks run through `bash scripts/ci/design-pack.sh --data` (needs the pinned
-  `playwright@1.62.1` in the checkout). They are path-gated on `design_needed`, not always:
-  `classify` sets `design_needed` for design/documented paths, `design-precheck` is the fast
-  subset and `design-pack` the full pack; both skip on non-design diffs.
+  conveyor#4369). The browser surfaces were removed with the studio mock UI; the design-pack
+  checks run through `bash scripts/ci/design-pack.sh --core` (the PR-path data jobs and the
+  `design_needed` predicate were removed in conveyor#4578).
 - Docs/skills: `git diff --check`, every relative Markdown link resolves, and
   `python3 scripts/check-skills.py --check` when a skill or agent changed.
-- Paste command, result and SHA. **The PR does not open until this exits 0.**
-- Exit **75** with `GATE BUSY: both build slots held; waited Ns` is not a failing gate: the
-  shared build queue was saturated for the bound (`CARGO_GUARD_TIMEOUT`, default 600 s). Do not
-  retry in a loop — hand off, or wait on a condition, and report the bound you waited.
+- Paste command, result and SHA. **The PR does not open until this exits 0 and writes the stamp.**
+- `gate.sh` only (`gate-affected.sh` builds nothing): exit **75** with
+  `GATE BUSY: both build slots held; waited Ns` is not a failing gate: the shared build queue was
+  saturated for the bound (`CARGO_GUARD_TIMEOUT`, default 600 s). Do not retry in a loop — hand
+  off, or wait on a condition, and report the bound you waited.
 
 ## 2. After a red run
 

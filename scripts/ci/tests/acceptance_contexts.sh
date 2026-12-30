@@ -15,10 +15,9 @@
 #
 # The behaviour lives in `scripts/acceptance.py context_verdict`; the self-test drives it with
 # synthetic duplicate runs, because the live failure (2026-12-10 on main 75fd451e: the
-# merge-queue run's successes masked the later push run's red `checks`, `image` and
-# `design-pack`) is an input the test cannot manufacture on GitHub. ACCTX.3 covers the 2026-12-16
-# scheduled failure (run 49857741208 on 4c00efab90a7): `service-image` and `design-pack` were
-# `skipped` because the workflow excludes merge_group and the commit changed no design input —
+# merge-queue run's successes masked the later push run's red `checks` and `image`) is an input the test cannot manufacture on GitHub. ACCTX.3 covers the 2026-12-16
+# scheduled failure (run 49857741208 on 4c00efab90a7): path-gated contexts were
+# `skipped` because the workflow excludes merge_group and the commit changed no gated input —
 # not because a required context was missing or failed. ACCTX.4/ACCTX.5 cover the 2026-12-17
 # scheduled failure (run 50061915107 on 62564aa6791f): `service-image` was skipped on a main
 # push by design because the publish matrix was non-empty (#2938).
@@ -42,7 +41,7 @@ if ! grep -qF "an absent context has no run and is red" <<<"$out"; then
   echo "FAIL: ACCTX.2 an absent context is red" >&2
   status=1
 fi
-if ! grep -qF "an intentional path-filter skip is accepted when no design input changed" <<<"$out"; then
+if ! grep -qF "an intentional path-filter skip is accepted when no gated input changed" <<<"$out"; then
   echo "FAIL: ACCTX.3 an intentional path-filter skip is accepted" >&2
   status=1
 fi
