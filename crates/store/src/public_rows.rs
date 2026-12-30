@@ -237,7 +237,7 @@ pub async fn scope_tx(
                 (p.id = ANY($2) AND EXISTS (
                     SELECT 1 FROM wbs_node n
                      WHERE n.tenant_id = c.tenant_id AND n.project_id = p.id
-                       AND (n.card_id = c.id OR n.id = c.wbs_node_id))) AS in_plan,
+                       AND n.card_id = c.id)) AS in_plan,
                 concat_ws(' ', c.name, c.meta ->> 'unit_key', c.meta ->> 'rework_key',
                           c.meta ->> 'rule', c.meta ->> 'severity', c.meta ->> 'issue',
                           c.meta ->> 'process_key', c.meta ->> 'plan', s.story_persona,
@@ -561,10 +561,15 @@ pub async fn check_tx(
         .chain(shown.attachments.iter().copied())
         .collect();
     let withheld = shown
-        .described_projects
+        .projects
         .iter()
-        .filter(|id| scope.is_customer_project(**id) || scope.is_lead_project(**id))
+        .filter(|id| scope.is_customer_project(**id))
         .count()
+        + shown
+            .described_projects
+            .iter()
+            .filter(|id| scope.is_lead_project(**id))
+            .count()
         + cards
             .iter()
             .filter(|card| !scope.describes_card(card.id))

@@ -107,6 +107,7 @@ fn generate(
     let work = WorkDir::new()?;
     let pages_dir = work.path.join("pages");
     snapshot(root, database_url, slug, &work.path)?;
+    check_public_pack(root, &work.path.join("data"))?;
     publish_record(root, &work.path, &docs_dir, &pages_dir)?;
     let path = work.path.join("record/standards.json");
     let bytes = std::fs::read(&path).map_err(|error| {
@@ -158,6 +159,16 @@ fn snapshot(
         command.arg("--build-time").arg(build_time);
     }
     run(command, "conveyor snapshot")
+}
+
+/// Refuse a written pack that carries withheld text (#4599), with the check that stands before
+/// every other publish. `root` holds `scripts/`, `seed/` and the two reviewed lists.
+pub(crate) fn check_public_pack(root: &Path, data: &Path) -> Result<(), String> {
+    let mut command = Command::new(python());
+    command.arg("-I");
+    command.arg(root.join("scripts/ci/check-public-pack.py"));
+    command.arg("--data").arg(data);
+    run(command, "scripts/ci/check-public-pack.py")
 }
 
 /// Step 2: derive and stamp the record from the fresh rows and the shipped pages
@@ -388,6 +399,19 @@ mod tests {
         DEFAULT_RECORD_DOCS_DIR, docs_dir_from, parse_record, publish_record_args, rendered_pages,
         validate_docs_dir,
     };
+
+    /// @verify=PUBPROJ.15 — a pack that the check cannot read or refuses stops the pass, and so
+    /// does a root without the check.
+    #[test]
+    fn an_unchecked_pack_stops_the_pass() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let data = std::env::temp_dir().join(format!("pubproj-{}", uuid::Uuid::now_v7()));
+        std::fs::create_dir_all(&data).expect("the data directory");
+        let refused = super::check_public_pack(&root, &data).expect_err("an empty pack");
+        assert!(refused.contains("public-pack"), "{refused}");
+        assert!(super::check_public_pack(&data, &data).is_err());
+        std::fs::remove_dir(&data).expect("remove the data directory");
+    }
 
     /// The rows come from the private snapshot; the pages from the shipped pack (#1479), and
     /// the record's own artefact pages render into the private `--html-out` dir (#1567).

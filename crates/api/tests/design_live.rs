@@ -1442,7 +1442,7 @@ async fn a_project_that_becomes_customer_work_is_withdrawn() {
         .await
         .expect("the runtime pool");
     let rows: PublicRows = built_view(&pool, seeded.tenant).await.shown;
-    assert!(rows.projects.contains(&customer), "{rows:?}");
+    assert!(!rows.projects.contains(&customer), "{rows:?}");
     assert!(!rows.described_projects.contains(&customer), "{rows:?}");
     assert!(rows.described_projects.contains(&work.alone), "{rows:?}");
     let shown: Vec<Uuid> = rows.documents.iter().map(|(id, _)| *id).collect();
@@ -1481,6 +1481,12 @@ async fn a_project_that_becomes_customer_work_is_withdrawn() {
            JOIN card_type t ON t.tenant_id = b.tenant_id AND t.code = 'crm_lead'
           WHERE b.project_id = $1",
         CAPTURE_LEAD,
+        "INSERT INTO erp_delivery (tenant_id, title, project_id)
+         SELECT tenant_id, 'Delivery', id FROM project WHERE id = $1",
+        "INSERT INTO sales_proposal (tenant_id, title, document_id)
+         SELECT d.tenant_id, 'Proposal', d.id
+           FROM document d JOIN card c ON c.id = d.card_id JOIN board b ON b.id = c.board_id
+          WHERE b.project_id = $1",
         "UPDATE project SET parent_project_id =
                 (SELECT id FROM project other
                   WHERE other.tenant_id = project.tenant_id AND other.key = 'CUSTOMER')
@@ -1501,7 +1507,7 @@ const CAPTURE_LEAD: &str = "INSERT INTO card (tenant_id, name, board_id, list_id
 
 /// PUBPROJ.11 for a captured lead: the standalone project LEADS is shown with an ordinary card, an
 /// output, a register item and an approval. The first lead on its board withdraws that view, and
-/// the next one carries none of it and is steady. Names are invented.
+/// the next one carries none of it and is steady. A lead on a programme project does the same. Names are invented.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_captured_lead_withdraws_the_view_of_its_project() {
     use conveyor_store::public_rows::{PublicRows, check_tx};
@@ -1571,16 +1577,39 @@ async fn a_captured_lead_withdraws_the_view_of_its_project() {
     assert_eq!(withdrawn(&before.shown).await, 0, "the view is steady");
 
     change(CAPTURE_LEAD).await;
-    // The project, its ordinary card and that card's output.
+    // The project, its ordinary card and that card's output. The new view has none of them.
     assert_eq!(withdrawn(&before.shown).await, 3);
     let after = built_view(&pool, seeded.tenant).await;
-    assert!(after.shown.projects.contains(&leads));
+    assert!(!after.shown.projects.contains(&leads));
     assert!(!after.shown.described_projects.contains(&leads));
     assert!(after.shown.described_projects.contains(&work.alone));
     for file in [&after.snapshot_js, &after.outputs_js] {
         assert!(!file.contains("Vastergard"), "the withheld text is served");
     }
     assert_eq!(withdrawn(&after.shown).await, 0, "the new view is steady");
+
+    // The first lead of a programme project withdraws the view too, although its row stays.
+    let bound: Uuid = sqlx::query_scalar(
+        "SELECT b.project_id FROM board b JOIN card c ON c.board_id = b.id WHERE c.id = $1",
+    )
+    .bind(work.cards[0])
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the programme project");
+    sqlx::query(CAPTURE_LEAD)
+        .bind(bound)
+        .execute(&pg.super_pool)
+        .await
+        .expect("the lead");
+    assert!(withdrawn(&after.shown).await > 0);
+    let beside = built_view(&pool, seeded.tenant).await;
+    assert!(beside.shown.projects.contains(&bound));
+    assert!(!beside.shown.described_projects.contains(&bound));
+    assert_eq!(
+        withdrawn(&beside.shown).await,
+        0,
+        "the view beside leads is steady"
+    );
 }
 
 /// @verify=DVIEW.15 — publishing a published row keeps its instant, so it is no withdrawal; a

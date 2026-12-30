@@ -267,6 +267,9 @@ COPY --from=web /out/site /srv/site
 COPY scripts /srv/repo/scripts
 COPY seed /srv/repo/seed
 COPY docs/evidence /srv/repo/docs/evidence
+# The reviewed lists scripts/ci/check-public-pack.py reads before a publish (#4599).
+COPY crates/store/src/public_card_types.txt crates/store/src/public_approval_gates.txt \
+    /srv/repo/crates/store/src/
 COPY docs/design/data /srv/repo/docs/design/data
 # The contract port is the image default so the HEALTHCHECK below has a real port even when
 # BIND_ADDR is not supplied (`docker run conveyor-app` serves on 8930 and passes its own

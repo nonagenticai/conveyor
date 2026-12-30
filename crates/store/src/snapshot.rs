@@ -601,7 +601,7 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
-    let tranches = rows(
+    let mut tranches = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.programme_id, t.number), '[]'::jsonb) FROM (
              SELECT t.id, t.programme_id, t.number, t.name, t.state, t.entry_criteria,
@@ -1604,12 +1604,26 @@ pub async fn snapshot_tx(
     // A row that names withheld work is withheld, and so is a row that names that row. Each pass
     // withholds at least one more row, so the loop ends.
     loop {
-        let mut changed = withhold_tied(&mut approvals, &mut tied, |row| row["meta"] = json!({}));
+        let mut changed = false;
         for rows in authored_rows!() {
-            changed |= withhold_tied(rows, &mut tied, withhold_row);
+            changed |= withhold_tied(rows, &mut tied);
         }
         if !changed {
             break;
+        }
+    }
+    // What follows is about rows, not only about the plan: a row that kept its text is a link too.
+    for rows in authored_rows!() {
+        tied.linked.extend(ids_where_row(rows, |row| {
+            in_ids(row, "project_id", &tied.lead_projects) && row["withheld"] != true
+        }));
+    }
+    // An approval follows the row it decides, never the other way round: its own id withholds
+    // nothing.
+    for row in approvals.as_array_mut().into_iter().flatten() {
+        if let Some(verdict) = tied.verdict(row) {
+            row["meta"] = json!({});
+            verdict.mark(row);
         }
     }
     // These two sections name a benefit and its plan by key, not by id.
@@ -1641,7 +1655,11 @@ pub async fn snapshot_tx(
         let beside_leads = in_ids(baseline, "project_id", &tied.lead_projects);
         withhold_copies(&mut baseline["snapshot"], &tied, beside_leads);
     }
-    for row in projects.as_array_mut().into_iter().flatten() {
+    for row in [&mut projects, &mut tranches]
+        .into_iter()
+        .filter_map(Value::as_array_mut)
+        .flatten()
+    {
         withhold_mentions(row, &tied);
     }
     // Read before the approvals are cut to the published ones: the board decisions below are the
@@ -1940,7 +1958,7 @@ pub async fn snapshot_tx(
             }
         }
     }
-    withhold_tied(&mut delivery_units, &mut tied, withhold_row);
+    withhold_tied(&mut delivery_units, &mut tied);
 
     // Provenance coverage over the published documents the pack actually carries (the same
     // rows as `documents`). Only counts are published; a document's meta never leaves the tenant.
@@ -2103,7 +2121,7 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
-    withhold_tied(&mut proof_certificates, &mut tied, withhold_row);
+    withhold_tied(&mut proof_certificates, &mut tied);
 
     Ok(SnapshotData {
         programme: section! {
@@ -3740,28 +3758,59 @@ fn drop_rows_of(rows: &mut Value, projects: &HashSet<String>, removed: &mut Hash
     }
 }
 
-/// `blank` every row that names withheld work, and every row beside leads that has no link to the
-/// plan, and record it as withheld. Answers whether there was one. `check-public-pack.py` applies
-/// the same rule to the stored rows; it tells the two kinds apart by the `unlinked` mark.
-fn withhold_tied(rows: &mut Value, tied: &mut Tied, blank: fn(&mut Value)) -> bool {
+/// Why a row carries no text.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Verdict {
+    /// It names withheld work.
+    Private,
+    /// It belongs beside leads and has no link to the plan.
+    Unlinked,
+}
+
+impl Verdict {
+    /// `check-public-pack.py` reads the marks: it applies the same rule to the stored rows.
+    fn mark(self, row: &mut Value) {
+        row["withheld"] = Value::Bool(true);
+        if self == Verdict::Unlinked {
+            row["unlinked"] = Value::Bool(true);
+        }
+    }
+}
+
+impl Tied {
+    /// Whether the row must be without text, and why.
+    fn verdict(&self, row: &Value) -> Option<Verdict> {
+        self.verdict_beside(row, in_ids(row, "project_id", &self.lead_projects))
+    }
+
+    fn verdict_beside(&self, row: &Value, beside_leads: bool) -> Option<Verdict> {
+        if names_any(row, &self.private) {
+            Some(Verdict::Private)
+        } else if (beside_leads || names_any(row, &self.unlinked)) && !names_any(row, &self.linked)
+        {
+            Some(Verdict::Unlinked)
+        } else {
+            None
+        }
+    }
+}
+
+/// Withhold every row that has a [`Verdict`], and record its id so that the rows naming it follow.
+/// Answers whether there was one.
+fn withhold_tied(rows: &mut Value, tied: &mut Tied) -> bool {
     let mut changed = false;
     for row in rows.as_array_mut().into_iter().flatten() {
         if row["withheld"] == true {
             continue;
         }
-        let private = names_any(row, &tied.private);
-        let unlinked = !names_any(row, &tied.linked)
-            && (in_ids(row, "project_id", &tied.lead_projects) || names_any(row, &tied.unlinked));
-        if !private && !unlinked {
+        let Some(verdict) = tied.verdict(row) else {
             continue;
-        }
-        blank(row);
-        row["withheld"] = Value::Bool(true);
-        let ids = if private {
-            &mut tied.private
-        } else {
-            row["unlinked"] = Value::Bool(true);
-            &mut tied.unlinked
+        };
+        withhold_row(row);
+        verdict.mark(row);
+        let ids = match verdict {
+            Verdict::Private => &mut tied.private,
+            Verdict::Unlinked => &mut tied.unlinked,
         };
         if let Some(id) = row["id"].as_str() {
             ids.insert(id.to_owned());
@@ -3778,11 +3827,9 @@ fn withhold_copies(value: &mut Value, tied: &Tied, beside_leads: bool) {
     match value {
         Value::Array(items) => {
             for item in items.iter_mut().filter(|item| item.is_object()) {
-                let unlinked = !names_any(item, &tied.linked)
-                    && (beside_leads || names_any(item, &tied.unlinked));
-                if unlinked || names_any(item, &tied.private) {
+                if let Some(verdict) = tied.verdict_beside(item, beside_leads) {
                     withhold_row(item);
-                    item["withheld"] = Value::Bool(true);
+                    verdict.mark(item);
                 }
             }
             items.retain(|item| !item.is_string() || !tells_of(item, tied));
@@ -3804,13 +3851,13 @@ fn withhold_copies(value: &mut Value, tied: &Tied, beside_leads: bool) {
 /// list. The row itself is public.
 fn withhold_mentions(row: &mut Value, tied: &Tied) {
     for (key, field) in row.as_object_mut().into_iter().flatten() {
-        if key == "id" || key.ends_with("_id") {
+        if key == "id" {
             continue;
         }
         match field {
             Value::Object(entries) => entries.retain(|_, entry| !names_withheld(entry, tied)),
             Value::Array(entries) => entries.retain(|entry| !names_withheld(entry, tied)),
-            _ if tells_of(field, tied) => *field = Value::Null,
+            _ if names_withheld(field, tied) => *field = Value::Null,
             _ => {}
         }
     }

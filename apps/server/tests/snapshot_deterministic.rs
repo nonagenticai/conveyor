@@ -968,7 +968,8 @@ async fn the_rendered_bundle_carries_no_withheld_text() {
     .await
     .expect("programme");
     let mut lanes = Vec::new();
-    // The standalone project is a CRM project, so its work is a customer's.
+    // The standalone project is a CRM project, so it is a customer's. The programme project holds
+    // leads, so only its plan is described.
     for (key, parent, kind) in [
         ("BOUND", Some(programme), "delivery"),
         ("SOLO", None, "crm"),
@@ -1094,12 +1095,12 @@ async fn the_rendered_bundle_carries_no_withheld_text() {
     .await
     .expect("comment on the lead");
 
-    // A board decision about the lead, with what the approver typed, and one about nothing private.
+    // A board decision about the lead, with what the approver typed, and one about a planned card.
     // The approver has an account but no membership: nothing in the engine prevents that.
     let mut boards = Vec::new();
     for (card, reason) in [
         (Some(lead), "for Quillon Vastergard"),
-        (None, "Adopt the plan"),
+        (Some(inserted[0]), "Adopt the plan"),
     ] {
         let approval: Uuid = sqlx::query_scalar(
             "INSERT INTO approval (tenant_id, project_id, gate, kind, status, meta)
@@ -1133,6 +1134,16 @@ async fn the_rendered_bundle_carries_no_withheld_text() {
     .execute(&db.super_pool)
     .await
     .expect("plan node of the lead");
+    sqlx::query(
+        "INSERT INTO wbs_node (tenant_id, project_id, kind, title, card_id)
+         VALUES ($1, $2, 'work_package', 'Programme package', $3)",
+    )
+    .bind(tenant)
+    .bind(bound.0)
+    .bind(inserted[0])
+    .execute(&db.super_pool)
+    .await
+    .expect("plan node of the chore");
     let mut outputs = Vec::new();
     for (project, card, title) in [
         (bound.0, Some(lead), "Offer for Quillon Vastergard"),
@@ -1242,5 +1253,33 @@ async fn the_rendered_bundle_carries_no_withheld_text() {
         let value: Value = serde_json::from_str(&text).expect("row file json");
         assert_eq!(value["public_projection"], "public-projection/v1", "{name}");
     }
+    // The check that stands before every publish holds the same rule: it accepts what was written
+    // here, and refuses it with one name put back.
+    let checked = || {
+        std::process::Command::new("python3")
+            .arg("-I")
+            .arg(concat!(
+                env!("CARGO_MANIFEST_DIR"),
+                "/../../scripts/ci/check-public-pack.py"
+            ))
+            .arg("--data")
+            .arg(&dir)
+            .output()
+            .expect("run the stored-pack check")
+    };
+    let accepted = checked();
+    let said = String::from_utf8_lossy(&accepted.stderr);
+    assert_eq!(accepted.status.code(), Some(0), "{said}");
+    let path = dir.join("programme.json");
+    let mut programme: Value =
+        serde_json::from_str(&std::fs::read_to_string(&path).expect("programme.json"))
+            .expect("programme.json parses");
+    assert_eq!(programme["withheld_projects"], json!([solo.0]));
+    programme["projects"]
+        .as_array_mut()
+        .expect("projects")
+        .push(json!({ "id": solo.0, "name": "Vastergard Holdings" }));
+    std::fs::write(&path, programme.to_string()).expect("put the name back");
+    assert_eq!(checked().status.code(), Some(1));
     std::fs::remove_dir_all(&dir).expect("remove the snapshot dir");
 }
