@@ -2146,8 +2146,9 @@ def restricted_key_gaps(live: str) -> list[str]:
     for needle in ("StrictHostKeyChecking=yes", "UserKnownHostsFile=$WALK_KNOWN_HOSTS_FILE"):
         if needle not in block:
             gaps.append(f"walk-corpus does not set {needle}")
-        # ssh takes the first value it sees, in any letter case, so a second one is refused.
-        if len(re.findall(rf"\b{needle.split('=')[0]}\b", raw, re.I)) != 1:
+        # ssh takes the first value it sees, in any letter case and also as `-oName=`, so a second
+        # one is refused.
+        if len(re.findall(rf"{needle.split('=')[0]}\b", raw, re.I)) != 1:
             gaps.append(f"walk-corpus sets {needle.split('=')[0]} more than once, or not at all")
     if "ACCEPT_NEW" in raw or re.search(r"ssh-keyscan", raw, re.I):
         gaps.append("walk-corpus trusts a host key on first contact")
@@ -2188,6 +2189,8 @@ for old, new in (
     (f'{STRICT}"', '-o StrictHostKeyChecking=no"  # StrictHostKeyChecking=yes'),
     (STRICT, f"-o StrictHostKeyChecking=no {STRICT}"),
     (STRICT, f"-o stricthostkeychecking=no {STRICT}"),
+    (STRICT, f"-oStrictHostKeyChecking=no {STRICT}"),
+    (STRICT, f"-oUserKnownHostsFile=/dev/null {STRICT}"),
     (KEY_LINE, f'{KEY_LINE}\n          ssh-keyscan "$CONVEYOR_HOST" >> "$known_hosts"'),
     (CI_HOST, "CONVEYOR_HOST: ${{ secrets.OTHER_HOST }}  # secrets.CONVEYOR_CI_HOST"),
     (KEY_LINE, f'{KEY_LINE}\n          echo "$CONVEYOR_CI_SSH_KEY" | base64'),
