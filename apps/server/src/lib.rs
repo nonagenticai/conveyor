@@ -3,6 +3,8 @@
 //! exact state and router the binary serves.
 
 pub mod admin;
+// S06 §5.5: the background refresh behind the andon and outbox gauges.
+pub mod andon_refresh;
 // Orphaned `running` audit rows: the bounded reconciler called from the worker tick.
 pub mod audit_reconciler;
 pub mod benchmark_improvement;
