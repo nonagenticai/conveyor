@@ -32,10 +32,8 @@
 #   sha256 digests at HEAD, every declared scenario id passed and none failed).
 # @verify=T0CL.5 the claims ledger `docs/evidence/claims.json` carries a `project:<KEY>` row for
 #   every tranche-0 project whose evidence receipt binds the pinned snapshot, no tranche-0 project
-#   receipt carries a failing `closed-on-red` finding except the five ARCH projects named in
-#   CLOSED_ON_RED_OPEN_GAPS, and `python3 -I scripts/verify-claims.py --check` exits 0. Each named
-#   project prints a `GAP: T0CL.5` line: it is an open gap that tranche 0 waits for, not a pass. A
-#   named project without the finding fails, so the list cannot go stale.
+#   receipt carries a failing `closed-on-red` finding, and
+#   `python3 -I scripts/verify-claims.py --check` exits 0.
 # @verify=T0CL.6 the nine-gate evaluator's retained-snapshot G3 and G5 rules
 #   (G3 `_accepted_wp_problems`, G5 `_conformance_gaps`, in
 #   `scripts/ci/nine_gate_evaluator.py` — the replacement for the archived
@@ -644,32 +642,11 @@ def scenario_t0cl4() -> None:
         )
 
 
-# Owner decision 2026-12-30: the 28 accepted packages of these five projects must be proven with
-# real tests; the projects stay closed meanwhile and tranche 0 waits for the result. Until then
-# their closed-on-red finding is reported as an open gap. No other project may be added here
-# without an owner decision.
-CLOSED_ON_RED_OPEN_GAPS = frozenset(
-    {"ARCH-BIZ", "ARCH-DATA", "ARCH-MODEL", "ARCH-PRELIM", "ARCH-PRINCIPLES"}
-)
-
-
-def closed_on_red_verdict(findings: dict[str, str]) -> tuple[list[str], list[str]]:
-    """(problems, gap lines) for the projects whose receipt fails `closed-on-red`."""
-    problems = [
-        f"{key}: receipt carries a closed-on-red finding: {findings[key]}"
-        for key in sorted(set(findings) - CLOSED_ON_RED_OPEN_GAPS)
+def closed_on_red_problems(findings: dict[str, str]) -> list[str]:
+    """One problem per project whose receipt fails `closed-on-red`. No project is excepted."""
+    return [
+        f"{key}: receipt carries a closed-on-red finding: {findings[key]}" for key in sorted(findings)
     ]
-    problems += [
-        f"{key} is named in CLOSED_ON_RED_OPEN_GAPS but its receipt has no closed-on-red finding; "
-        "remove it from the list"
-        for key in sorted(CLOSED_ON_RED_OPEN_GAPS - set(findings))
-    ]
-    gaps = [
-        f"GAP: T0CL.5 {key} is closed while its manifest is red ({findings[key]}); open gap: not a "
-        "pass and not an exemption, tranche 0 waits for the proof"
-        for key in sorted(CLOSED_ON_RED_OPEN_GAPS & set(findings))
-    ]
-    return problems, gaps
 
 
 def closed_on_red_finding(receipt: object) -> tuple[str, str]:
@@ -696,15 +673,12 @@ def closed_on_red_finding(receipt: object) -> tuple[str, str]:
 
 
 def _closed_on_red_controls() -> list[str]:
-    """The rule must refuse a sixth project and a stale name before it is trusted."""
-    named = {key: "red" for key in CLOSED_ON_RED_OPEN_GAPS}
+    """The rule must refuse every closed-on-red project before it is trusted."""
     broken = []
-    if closed_on_red_verdict(named)[0] or len(closed_on_red_verdict(named)[1]) != len(named):
-        broken.append("control: exactly the named projects must be gaps and nothing else")
-    if not closed_on_red_verdict({**named, "T0": "red"})[0]:
-        broken.append("control: a project that is not named was accepted while closed on red")
-    if not closed_on_red_verdict({k: v for k, v in named.items() if k != "ARCH-BIZ"})[0]:
-        broken.append("control: a named project without the finding was accepted")
+    if closed_on_red_problems({}):
+        broken.append("control: a problem was reported without a finding")
+    if len(closed_on_red_problems({"ARCH-BIZ": "red", "T0": "red"})) != 2:
+        broken.append("control: a project closed on red was not reported")
     green = {"checks": [{"id": "x", "result": "pass"}], "failures": []}
     red_row = {"id": "closed-on-red", "result": "fail", "detail": "red"}
     if closed_on_red_finding(green) != ("", ""):
@@ -811,10 +785,7 @@ def scenario_t0cl5() -> None:
             problems.append(f"{key}: {unreadable}")
         if finding:
             closed_on_red[key] = finding
-    red_problems, gaps = closed_on_red_verdict(closed_on_red)
-    problems.extend(red_problems)
-    for line in gaps:
-        print(line)
+    problems.extend(closed_on_red_problems(closed_on_red))
     # verify-claims.py skips two rules, and still exits 0, when the repository has no pack: published
     # outputs without a row, and unproven rows without an open owner issue. It takes the index from a
     # file; the owner rule is applied here, with its own function and the snapshot's issue registry.
@@ -838,8 +809,7 @@ def scenario_t0cl5() -> None:
         ok(
             "T0CL.5",
             f"claims.json carries project:<KEY> rows for all {len(keys)} tranche-0 projects at "
-            f"snapshot {snapshot_sha[:10]}, no closed-on-red finding outside the {len(gaps)} projects "
-            "reported as GAP above, and "
+            f"snapshot {snapshot_sha[:10]}, no closed-on-red finding, and "
             "verify-claims.py --check exits 0",
         )
 
@@ -905,6 +875,41 @@ def baseline_rule_problems() -> list[str]:
     ]
 
 
+def accepted_package_gaps(result) -> list[str]:
+    """Every row of the G3 accepted-work-package rule.
+
+    The evaluator answers one list, or `(failures, unknowns)` once #4543 is merged. A package
+    whose proof cannot be decided is a gap too, so both lists count.
+    """
+    parts = result if isinstance(result, tuple) else (result,)
+    if (isinstance(result, tuple) and len(parts) != 2) or not all(isinstance(part, list) for part in parts):
+        raise TypeError(f"the evaluator answered neither one list nor two lists: {result!r}")
+    return [row for part in parts for row in part]
+
+
+def accepted_package_gap_problems() -> list[str]:
+    """Controls for `accepted_package_gaps`: no failed or undecided package is lost."""
+    cases = (
+        ("one list", ["a", "b"], ["a", "b"]),
+        ("an empty list", [], []),
+        ("failures and unknowns", (["a"], ["b"]), ["a", "b"]),
+        ("unknowns only", ([], ["b"]), ["b"]),
+        ("two empty lists", ([], []), []),
+    )
+    broken = [
+        f"control: {label} is read as {accepted_package_gaps(result)!r}, not {expected!r}"
+        for label, result, expected in cases
+        if accepted_package_gaps(result) != expected
+    ]
+    for unexpected in (None, "", {}, (), ("", ""), ([],), ([], None), ([], [], [])):
+        try:
+            accepted_package_gaps(unexpected)
+        except TypeError:
+            continue
+        broken.append(f"control: the unexpected answer {unexpected!r} was accepted")
+    return broken
+
+
 def scenario_t0cl6() -> None:
     """Repo-side G3/G5 closeout (issue #4451 T0CL.6) in the post-Batch-B world.
 
@@ -920,7 +925,7 @@ def scenario_t0cl6() -> None:
     fails here, and `wbs_accepted_without_verified_dod` fails even when the baseline lists it
     (`baseline_refusal`).
     """
-    problems: list[str] = baseline_rule_problems()
+    problems: list[str] = baseline_rule_problems() + accepted_package_gap_problems()
     if not (SNAPSHOT / "programme.json").is_file() or not (SNAPSHOT / "manifest.json").is_file():
         fail(
             "T0CL.6",
@@ -1029,14 +1034,17 @@ def scenario_t0cl6() -> None:
                 f"cannot be computed: {sequencing_reason}"
             )
         else:
-            for problem in evaluator._accepted_wp_problems(
-                sequencing_table, msp, programme, work_doc, ROOT, key
+            for problem in accepted_package_gaps(
+                evaluator._accepted_wp_problems(
+                    sequencing_table, msp, programme, work_doc, ROOT, key
+                )
             ):
                 rule, _, rest = str(problem).partition(" ")
                 subject, _, detail = rest.partition(": ")
                 judge(rule, subject, "P1", detail)
 
-    for gap in unaccepted[:12]:
+    # Every gap is named: a cut list read as the whole list hid 16 of 28 on 2026-12-30.
+    for gap in unaccepted:
         problems.append(f"unaccepted P0/P1 conformance gap: {gap}")
     for problem in problems:
         fail("T0CL.6", problem)
