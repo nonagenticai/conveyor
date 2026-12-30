@@ -566,7 +566,7 @@ from pathlib import Path
 
 out = Path(sys.argv[1])
 stamp = {} if sys.argv[2] == "1" else {"public_projection": "public-projection/v1"}
-work = {key: [] for key in ("card_types", "boards", "cards", "runs", "approvals")}
+work = {key: [] for key in ("card_types", "boards", "cards", "runs", "approvals", "people")}
 files = {name: dict(stamp) for name in (
     "organisation", "config", "artefacts", "compliance", "ops", "measure", "delivery", "proofs",
     "secrets",

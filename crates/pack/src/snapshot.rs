@@ -661,6 +661,10 @@ fn section_entries<'a>(
     }
     entries.insert("schema", WrapperValue::Text(SCHEMA));
     entries.insert("generated_at", WrapperValue::Text(generated_at));
+    entries.insert(
+        "public_projection",
+        WrapperValue::Text(store::snapshot::PUBLIC_PROJECTION),
+    );
     entries
 }
 

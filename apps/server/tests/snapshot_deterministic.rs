@@ -1087,6 +1087,7 @@ async fn the_rendered_bundle_carries_no_withheld_text() {
     .expect("comment on the lead");
 
     // A board decision about the lead, with what the approver typed, and one about nothing private.
+    // The approver has an account but no membership: nothing in the engine prevents that.
     let mut boards = Vec::new();
     for (card, reason) in [
         (Some(lead), "for Quillon Vastergard"),
@@ -1132,14 +1133,15 @@ async fn the_rendered_bundle_carries_no_withheld_text() {
     ] {
         let id: Uuid = sqlx::query_scalar(
             "INSERT INTO document (tenant_id, project_id, card_id, kind, title, body, publishable,
-                                   published_at, category, unit, status)
-             VALUES ($1, $2, $3, 'document', $4, $4, true, now(), 'vision', 'P0', 'active')
+                                   published_at, category, unit, status, created_by)
+             VALUES ($1, $2, $3, 'document', $4, $4, true, now(), 'vision', 'P0', 'active', $5)
              RETURNING id",
         )
         .bind(tenant)
         .bind(project)
         .bind(card)
         .bind(title)
+        .bind(outsider)
         .fetch_one(&db.super_pool)
         .await
         .expect("published output");
@@ -1188,7 +1190,7 @@ async fn the_rendered_bundle_carries_no_withheld_text() {
     for (name, bytes) in &files {
         let text = String::from_utf8_lossy(bytes);
         for private in ["Vastergard", "Oakhollow", "perrin@example.com"] {
-            assert!(!text.contains(private), "{name} carries withheld text");
+            assert!(!text.contains(private), "{name} carries {private}");
         }
     }
     let page = |id: Uuid| pages.join(format!("output-{id}.html")).exists();
@@ -1217,6 +1219,10 @@ async fn the_rendered_bundle_carries_no_withheld_text() {
     assert_eq!(decided(boards[0])["meta"], json!({}));
     assert_eq!(decided(boards[1])["meta"]["reason"], "Adopt the plan");
     assert!(decided(boards[1])["decisions"][0].get("note").is_none());
+    assert_eq!(
+        decided(boards[1])["decisions"][0]["approver_name"],
+        "non-member"
+    );
     let work = std::fs::read_to_string(dir.join("work.json")).expect("work.json");
     assert!(
         work.contains("Programme chore title"),

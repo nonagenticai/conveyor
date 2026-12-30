@@ -265,7 +265,7 @@ pub async fn read_outputs_inputs(
     let records = store::document::list_published_outputs_tx(&mut tx, tenant).await?;
     let projects = store::project::list_projects_tx(&mut tx, tenant, None, 1000).await?;
     let attachments = store::document::list_published_attachments_tx(&mut tx, tenant).await?;
-    let names = author_names(&mut tx, &records).await?;
+    let names = author_names(&mut tx, tenant, &records).await?;
     tx.rollback().await?;
     Ok(OutputsInputs {
         records,
@@ -456,9 +456,11 @@ pub fn render_outputs(
     Ok((outputs_js(&entries, generated_at)?, pages))
 }
 
-/// The author display names for the records' `created_by` ids, in one read.
+/// The member display names for the records' `created_by` ids, in one read. An author who is not
+/// a member of the tenant has no entry, so the page names no author.
 pub(crate) async fn author_names(
     conn: &mut sqlx::PgConnection,
+    tenant: TenantId,
     records: &[DocumentRecord],
 ) -> Result<HashMap<Uuid, String>, sqlx::Error> {
     let mut ids: Vec<Uuid> = records
@@ -467,7 +469,7 @@ pub(crate) async fn author_names(
         .collect();
     ids.sort_unstable();
     ids.dedup();
-    store::document::author_names_tx(conn, &ids).await
+    store::document::member_names_tx(conn, tenant, &ids).await
 }
 
 /// The `outputs.js` assignment the Documents page reads synchronously.

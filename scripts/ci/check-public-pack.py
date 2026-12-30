@@ -19,11 +19,13 @@ It uses the projection's own lists, `crates/store/src/public_card_types.txt` and
   - any other row, in any file, that names a withheld card, run, plan node or project has no text.
     This is the default: a new section is covered without a change here;
   - an approval at an unlisted gate has no metadata, a `cards.*` approval has it only when it names
-    a card with text, and a board decision has no note and no more metadata than its approval.
+    a card with text, and a board decision has no note and no more metadata than its approval;
+  - a name beside a person's id (approver, author, reviewer, baseline taker, waiver owner) belongs
+    to a tenant member of `work.people`, or is the word `non-member`.
 
 Findings name a file, a row id and a rule, never the text.
 
-What it cannot see: text that names no id. A person's name typed into a public card's title, a
+What it cannot see: text that names no id, such as a unit closure's `reviewer`. A person's name typed into a public card's title, a
 register item, a standards page or an issue looks like any other text. The issue registry is
 exempt, because it is a copy of the public issues. Pages under `docs/` are not read.
 
@@ -44,6 +46,14 @@ SECTIONS = (
     "programme", "organisation", "config", "work", "msp", "artefacts", "architecture",
     "compliance", "ops", "measure", "delivery", "proofs", "secrets",
 )
+NON_MEMBER = "non-member"
+#: The name fields the projection fills from a person's account, and the id beside each.
+PERSON = {
+    "approver_name": "approver_id", "author_name": "author_id", "reviewer_name": "reviewed_by",
+    "taken_by_name": "taken_by", "approved_by_name": "approved_by",
+    "reviewed_by_name": "reviewed_by", "owner_name": "owner_user_id",
+    "assignee_name": "assignee_id",
+}
 STRUCTURE = {
     "id", "board_id", "list_id", "card_type_id", "parent_card_id", "archived_at", "name",
     "task_lists", "withheld",
@@ -170,6 +180,7 @@ class Pack:
         self.work = work
         self.type_code = {r.get("id"): r.get("code") for r in rows(work, "card_types", where)}
         self.cards = rows(work, "cards", where)
+        self.members = {str(r.get("id")) for r in rows(work, "people", where)}
         self.projects = {
             str(r.get("id"))
             for r in rows(programme, "projects", where)
@@ -252,6 +263,20 @@ class Pack:
             if any(one.get("note") for one in rows(row, "decisions", self.where)):
                 self.refuse("board decision", row, "carries a decision's note")
 
+    def check_names(self, value, name: str) -> None:
+        """Every account name in a projection file is a member's."""
+        if isinstance(value, dict):
+            for field, key in PERSON.items():
+                if (
+                    key in value
+                    and value.get(field) not in {None, NON_MEMBER}
+                    and str(value[key]) not in self.members
+                ):
+                    self.refuse(f"{name} row", value, f"its {field} is not a tenant member's")
+        if isinstance(value, (dict, list)):
+            for item in value.values() if isinstance(value, dict) else value:
+                self.check_names(item, name)
+
     def about_private(self, row) -> bool:
         # A project's own name and key are public, so only its `project_id` makes a row its work.
         return names_any(row, self.private, keys=True) or (
@@ -322,6 +347,7 @@ def check(data: Path) -> tuple[list[str], int]:
         pack.check_approvals(part["architecture.json"])
         for name, value in part.items():
             pack.check_document(value, name.rsplit(".", 1)[0])
+            pack.check_names(value, name.rsplit(".", 1)[0])
         found += pack.found
     return found, len(files)
 

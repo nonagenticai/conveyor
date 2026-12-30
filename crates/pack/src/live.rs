@@ -83,7 +83,7 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
     let attachments = store::document::list_published_attachments_tx(&mut tx, args.tenant)
         .await
         .map_err(PublishOutputsError::from)?;
-    let names = crate::outputs::author_names(&mut tx, &records).await?;
+    let names = crate::outputs::author_names(&mut tx, args.tenant, &records).await?;
     tx.rollback().await?;
 
     // ⛔ The live view is the PROGRAMME's view. A project outside a programme is a session
