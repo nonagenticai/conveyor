@@ -182,6 +182,19 @@ fn live_path(path: &str) -> Option<LivePath> {
     Some(Uuid::parse_str(id).map_or(LivePath::Malformed, LivePath::Page))
 }
 
+/// Whether a stored file is an older copy of what a live route answers. The static lookup never
+/// serves one, so a removed page cannot come back from the image or the synced pack.
+///
+/// Letter case and trailing dots are ignored: a file system may resolve such a name to the same
+/// file. A standards page is not one of these: the stored pack is its declared fallback (#1567).
+pub(crate) fn is_stored_copy(relative: &std::path::Path) -> bool {
+    let Some(path) = relative.to_str() else {
+        return false;
+    };
+    let path = path.trim_end_matches('.').to_ascii_lowercase();
+    live_path(&path).is_some_and(|live| !matches!(live, LivePath::RecordPage(_)))
+}
+
 /// Answer a live design path, or `None` when this is not one.
 ///
 /// Called before the static lookup. `GET` and `HEAD` only; any other method falls through and
