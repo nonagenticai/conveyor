@@ -192,13 +192,18 @@ fn a_machine_caller_without_a_channel_sees_no_ops_reads() {
     );
 }
 
-/// P3.1 — the live read, run by hand against the cluster (never in CI).
+/// P3.1 — the live read. It needs `OPS_API_URL`, `OPS_TOKEN` (a token minted for
+/// `conveyor-worker`) and `OPS_CA_PATH`, which CI does not have, and nothing builds it on a local
+/// machine (CON-08).
 ///
-/// Set `OPS_API_URL`, `OPS_TOKEN` (a token minted for `conveyor-worker`) and `OPS_CA_PATH`, then:
+/// The same action is read on the deployed service with the operator CLI in the
+/// `conveyor-worker` pod, the only pod that mounts a service-account token:
 ///
 /// ```text
-/// cargo test -p conveyor-actions --test ops_read -- --ignored --nocapture
+/// conveyor admin action invoke --tenant <slug> --name ops.k8s_pods --input /dev/stdin
 /// ```
+///
+/// The recorded read is `docs/evidence/t7/pod-list-read.json`.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "needs a live cluster: OPS_API_URL, OPS_TOKEN and OPS_CA_PATH"]
 async fn the_live_read_returns_the_pod_list() {

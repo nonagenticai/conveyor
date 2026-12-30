@@ -60,6 +60,10 @@ and neither client crate depends on a database driver. The schema owner `conveyo
 request role `conveyor_runtime` belong to conveyor alone. `scripts/db-roles.sql` revokes `CONNECT`
 from `PUBLIC`, so another service's user is refused. Proof: `scripts/ci/tests/t7_db_ownership.sh`.
 
+**No local Rust compilation (CON-08).** A push of a T7 branch compiles and lints on GitHub through
+`preflight.yml`. T7's acceptance commands and the commit gate start no local compiler. Proof:
+`scripts/ci/tests/t7_no_local_compile.sh`.
+
 ## User story
 
 As an **operator**, I want **an incident lifecycle whose mitigations are approved, whose
@@ -103,6 +107,8 @@ Feature: Operations
 ```
 
 ## Verification
+
+The commands name test targets; they run in `ci-public.yml`, never on a local machine (CON-08).
 
 | @verify | Verify |
 |---|---|

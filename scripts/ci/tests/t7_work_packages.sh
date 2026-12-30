@@ -8,4 +8,6 @@ fail=0
 bash scripts/ci/tests/t7_architecture_contract.sh || fail=1
 # conveyor#4126 — one service = one database = one database user (CON-07).
 bash scripts/ci/tests/t7_db_ownership.sh || fail=1
+# conveyor#4127 — no local Rust compilation (CON-08).
+bash scripts/ci/tests/t7_no_local_compile.sh || fail=1
 exit "$fail"

@@ -8,7 +8,7 @@
 //! * P3.1 restart, scale, rollback and flag-flip each run, return a read-back and are recorded;
 //! * P3.2 a verb outside the four is refused before any request is made.
 //!
-//! `rbuild -- test -p conveyor-actions --test ops`.
+//! Runs in `ci-public.yml` (target `conveyor-actions::integration`, module `ops`).
 
 use crate::support;
 
