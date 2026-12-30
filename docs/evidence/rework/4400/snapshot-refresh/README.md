@@ -13,7 +13,36 @@ after the ARCH closures (2,281 documents, 329 governed assets, 84 projects); the
 carried the T0 delivery (#4423), the programme-remediation lane (OD-49 `REMED`, project charters,
 26 draft benefit profiles) and the day's later live acts (6 more approved changes, a compliance
 review, 7 more charters, the 26 baseline readings recorded in `docs/evidence/rework/4400/live-repairs/`).
-The pinned bundle is the final build of that record.
+The pinned bundle carries the final build of that record.
+
+## The pinned bundle carries its own rework register
+
+The pin is `0572b41fd080f20c866dcbc25118ed75a4c095f5` (manifest sha256
+`efc8b254392925611099e4381f927c9a708b696bb5ab5cf5d7df410169ad4fbe`). It is a child commit of `1ad0891c9c`
+and adds one file, `data/rework.json` (plus its manifest entry); every database-derived byte is
+unchanged. #4533 removed the step that derived the register at build time, so the pack kept the
+2026-12-27 register (660 packages) and 204 current findings named packages it did not carry
+(`check-standards.cjs`, `standards_pack.sh`). The register here has 970 packages (63 P0, 517 P1,
+390 P2). It was derived in a scratch clone at `37bef40289` with this bundle installed, using the
+last audit before the cut (`abc313becce1d4b02bab1d4ead0e6cd883807f41`):
+
+```bash
+git show abc313becc:scripts/audit-programme-conformance.py > scripts/audit-programme-conformance.py
+git show abc313becc:scripts/redact-public-register.py > scripts/redact-public-register.py
+python3 scripts/audit-programme-conformance.py --snapshot docs/design/data --out <tmp> \
+  --snapshot-label docs/design/data \
+  --findings docs/evidence/v1-conformance-findings.json \
+  --findings docs/evidence/standards-findings.json \
+  --deep-review docs/evidence/record-w3/deep-review-findings.json \
+  --deep-review docs/evidence/record-w4/deep-review-findings.json \
+  --deep-review docs/evidence/record-w5/deep-review-findings.json \
+  --rework-out rework.json
+python3 scripts/redact-public-register.py rework.json
+```
+
+`publish-standards.sh` copies the pack's register to its ledger again in the builder's carry mode,
+which #4533 had also dropped. The conformance baseline was accepted over `1ad0891c9c` and keeps
+that manifest sha256. A later refresh needs the same step until the register has a live producer.
 
 Before the first build the live ADR register was seeded from `docs/decisions` on main
 (`scripts/seed-adr-register.py --apply`: `created=1 updated=2 unchanged=110 transitions=2` —
@@ -65,4 +94,4 @@ for the new draft profiles, so `check-registers` reports only baseline-accepted 
 
 `manifest.json` in this directory is the refresh summary (bundle commit, manifest sha256, source
 hashes, counts); `bundle-manifest.json` is the bundle's own `manifest.json` (sha256
-`fcafc973c1b7ce208c2d3cd08899a0678320d26725cf6b04dcb48c9b2a772909`, matching the pin).
+`efc8b254392925611099e4381f927c9a708b696bb5ab5cf5d7df410169ad4fbe`, matching the pin).

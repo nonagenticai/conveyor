@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Offline contract for the 2026-12-29 snapshot refresh (conveyor#4400, live-record bundle
-# 1ad0891c9c, 2,279 documents / 411 contracts / 85 projects, record generated 2026-12-29T11:45Z).
+# 0572b41fd0, 2,279 documents / 411 contracts / 85 projects, record generated 2026-12-29T11:45Z).
 #
 # @verify=RREFRESH2.P1 the snapshot-refresh pin names the live bundle and its manifest sha256
 # @verify=RREFRESH2.P2 the claims ledger, receipts and shortcut register carry the new snapshot
@@ -35,8 +35,8 @@ d = json.load(open(sys.argv[2], encoding="utf-8"))
 sources = d.get("source_files", {})
 ok = (
     pin.get("schema") == "design-pack-snapshot-pin/v1"
-    and pin.get("bundle_commit") == "1ad0891c9ce28d5003ba9a90c017bb9b888ea327"
-    and pin.get("bundle_manifest_sha256") == "fcafc973c1b7ce208c2d3cd08899a0678320d26725cf6b04dcb48c9b2a772909"
+    and pin.get("bundle_commit") == "0572b41fd080f20c866dcbc25118ed75a4c095f5"
+    and pin.get("bundle_manifest_sha256") == "efc8b254392925611099e4381f927c9a708b696bb5ab5cf5d7df410169ad4fbe"
     and pin.get("outputs") == 2279
     and pin.get("generated_at") == "2026-12-29T11:45:22.347708+00:00"
     and pin.get("issue") == "#4400"
@@ -50,7 +50,7 @@ ok = (
 sys.exit(0 if ok else 1)
 PY
   then
-    ok "RREFRESH2.P1 the pin names the live bundle 1ad0891c9c (2,279 outputs, manifest sha256 fcafc973, generated_at 2026-12-29T11:45:22Z) and the evidence manifest matches"
+    ok "RREFRESH2.P1 the pin names the live bundle 0572b41fd0 (2,279 outputs, manifest sha256 efc8b254, generated_at 2026-12-29T11:45:22Z) and the evidence manifest matches"
   else
     bad "RREFRESH2.P1 the snapshot-refresh pin or the evidence manifest does not name the live bundle"
   fi

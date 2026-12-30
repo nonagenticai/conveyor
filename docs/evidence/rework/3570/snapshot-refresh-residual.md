@@ -189,3 +189,8 @@ derived records were regenerated from it — claims ledger, project receipts at 
 `docs/evidence/rework/4400/snapshot-refresh/`. The earlier resolutions today (the 07:24Z record
 on bundle `e579cd6255` and the 11:45Z bundle `000c96f2a8`) and the resolutions above stay recorded
 (bundles `ecc8e60520`, `d0281e071a0f`, `17b17c4c6d`, `4a205e3633`, `d63966eb6c`).
+
+The pin then moved to `0572b41fd080f20c866dcbc25118ed75a4c095f5` (manifest sha256
+`efc8b254392925611099e4381f927c9a708b696bb5ab5cf5d7df410169ad4fbe`): the same record as `1ad0891c9c` plus
+the rework register derived from it, because #4533 removed the build-time derivation. See
+`docs/evidence/rework/4400/snapshot-refresh/README.md`.

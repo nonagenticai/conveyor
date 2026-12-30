@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Offline contract for the 2026-12-29 study re-measure (conveyor#1750, verified on the
-# snapshot refresh of bundle 1ad0891c9c, 2,279 documents, 411 contracts).
+# snapshot refresh of bundle 0572b41fd0, 2,279 documents, 411 contracts).
 #
 # @verify=R1750.P1 the newest study snapshot carries the schema, bundle manifest, four source hashes and 2,279 documents
 # @verify=R1750.P2 the study page §5 states the newest snapshot's figures and names every unlinked project
@@ -44,7 +44,7 @@ ok = (
     and len(sources) == 4
     and set(sources) == {"programme.json", "msp.json", "architecture.json", "artefacts.json"}
     and all(re.fullmatch(r"[0-9a-f]{64}", str(v)) for v in sources.values())
-    and pin.get("bundle_commit") == "1ad0891c9ce28d5003ba9a90c017bb9b888ea327"
+    and pin.get("bundle_commit") == "0572b41fd080f20c866dcbc25118ed75a4c095f5"
     and pin.get("outputs") == 2279
     and pin.get("generated_at") == d["manifest"]["generated_at"]
     and f["artefacts"]["documents"] == 2279
@@ -62,7 +62,7 @@ ok = (
 sys.exit(0 if ok else 1)
 PY
   then
-    ok "R1750.P1 the newest study snapshot carries the 2026-12-29T11:45Z live figures (bundle 1ad0891c9c, 2,279 documents, 411 contracts)"
+    ok "R1750.P1 the newest study snapshot carries the 2026-12-29T11:45Z live figures (bundle 0572b41fd0, 2,279 documents, 411 contracts)"
   else
     bad "R1750.P1 the newest study snapshot is missing a required field or figure"
   fi
@@ -72,7 +72,7 @@ if wants R1750.P2; then
   missing=""
   for needle in \
     "measured 2026-12-29" \
-    "bundle **1ad0891c9c**" \
+    "bundle **0572b41fd0**" \
     "2,279 of 2,279 documents" \
     "85 projects" \
     "5 closed, 75 active" \

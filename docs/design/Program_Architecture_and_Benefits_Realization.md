@@ -172,7 +172,7 @@ silent fork.
 ## 5. The buildout under its own capability — measured 2026-12-29
 
 The programme does not only describe MSP and TOGAF; it runs under them. The figures below are read
-from the installed design-pack-data bundle **1ad0891c9c** (`docs/design/data/snapshot.js`) of the
+from the installed design-pack-data bundle **0572b41fd0** (`docs/design/data/snapshot.js`) of the
 live programme at **2026-12-29** (the snapshot generated stamp is 2026-12-29T11:45:22.347708+00:00 and its git
 sha is `8098254717`; the bundle manifest carries generated_at 2026-12-29T11:45:22.347708+00:00 /
 git_sha `8098254717528539a201b79e0de1bae95d448602`, migration **332** `wbs dependency`, tenant
@@ -282,7 +282,7 @@ open), issues 137→**142** (101 open), assumptions 118→**123** (57 open), dep
 retired → **1 authorised / 13 planned / 4 retired**; benefit profiles, measurements, streams,
 iterations, dependencies and plan bindings unchanged, committed in
 `docs/evidence/study-snapshot-2026-12-29/figures.json`.
-**On 2026-12-29 the bundle 1ad0891c9c** re-measured the live record at 2026-12-29T11:45Z after the
+**On 2026-12-29 the bundle 0572b41fd0** re-measured the live record at 2026-12-29T11:45Z after the
 T0 delivery (#4423: DESIGN-PUBLISH, P0 and SPEC-V2 delivered, the P0 and DESIGN-PUBLISH
 retrospective closure-review documents replaced by the delivered closure reviews), the
 programme-remediation lane (owner decision OD-49 admitting the `REMED` project, project charters,
@@ -496,7 +496,7 @@ a benefits discipline is supposed to make visible.
 - `docs/design/README.md` — the design pack's own description of the programme and architecture
   surfaces.
 - `docs/evidence/study-snapshot-2026-12-29/` — the measured figures behind §5 on the 2026-12-29
-  record, bundle 1ad0891c9c (2,279 documents, 353 governed assets, 1 authorised / 13 planned / 4
+  record, bundle 0572b41fd0 (2,279 documents, 353 governed assets, 1 authorised / 13 planned / 4
   retired tranches, 18 reviews — 15 continue, 1 pause, 1 stop, 1 close; 86 seed / 85 live
   projects, 5 closed / 75 active), the command, the transport and the sha256 of the source
   projections.

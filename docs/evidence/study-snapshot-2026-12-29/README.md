@@ -1,4 +1,4 @@
-# Study snapshot — 2026-12-29 (design-pack-data bundle 1ad0891c9c)
+# Study snapshot — 2026-12-29 (design-pack-data bundle 0572b41fd0)
 
 `figures.json` is the evidence behind every live figure in
 `docs/design/Program_Architecture_and_Benefits_Realization.md` §5 and the §7 realization sentence.
@@ -13,7 +13,7 @@ installed `docs/design/data/snapshot.js`, whose four sections equal the projecti
 each file's top-level `schema` and `generated_at` fields.
 
 This directory is the re-measure on the **2026-12-29** installed design-pack-data bundle
-**1ad0891c9c** (`generated_at` **2026-12-29T11:45:22.347708+00:00**, `git_sha`
+**0572b41fd0** (`generated_at` **2026-12-29T11:45:22.347708+00:00**, `git_sha`
 **8098254717528539a201b79e0de1bae95d448602**; bundle manifest `generated_at`
 2026-12-29T11:45:22.347708+00:00 / `git_sha` 8098254717528539a201b79e0de1bae95d448602, migration
 **332** `wbs dependency`, tenant `nonagentic`). The bundle was built read-only from the live primary

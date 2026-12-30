@@ -108,7 +108,7 @@ FORBIDDEN_GAP_RULES = {
     "backlog_refinement_missing",
     "retro_lesson_missing",
 }
-# The accepted P0 set at the 2026-12-29 11:45Z record (bundle 1ad0891c9ce2): the 63 P0 rework
+# The accepted P0 set at the 2026-12-29 11:45Z record (bundle 0572b41fd080): the 63 P0 rework
 # packages the installed rework.json carries — the five ARCH wbs_accepted_without_verified_dod
 # findings, the tranche_exit_unmet / tranche_review_without_authorisation rows and the open
 # std-pmp-change-control-* / std-pmp-project-baseline-* packages (the project-baseline
