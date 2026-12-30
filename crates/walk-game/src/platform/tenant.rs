@@ -145,8 +145,10 @@ mod tests {
 
     #[test]
     fn no_memberships_is_not_a_choice() {
-        // A 200 /api/me cannot mean zero memberships (the server answers 401 NotProvisioned),
-        // so the rule treats it as nothing to choose rather than painting an empty picker.
+        // Since #4430 a 200 /api/me can mean zero memberships for an authenticated human (a
+        // workspace-less platform admin). The rule still treats it as nothing to choose — the
+        // picker is for several rows; zero rows is the separate no-workspace state
+        // (`session_flow::tenant_state`).
         assert!(!needs_choice(None, &[]));
         assert_eq!(choose_active(None, &[]), None);
     }

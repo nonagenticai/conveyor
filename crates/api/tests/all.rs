@@ -248,6 +248,8 @@ mod toolkit_publication;
 mod unit_readiness_parity;
 #[path = "version.rs"]
 mod version;
+#[path = "walk_auth_session.rs"]
+mod walk_auth_session;
 #[path = "web_hosts.rs"]
 mod web_hosts;
 #[path = "webhook_shape.rs"]
