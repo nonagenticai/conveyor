@@ -8,8 +8,9 @@ T6 owns the development-project record: `development_project`, `development_step
 conveyor service alone creates, reads and writes them. Each rule is checked on the tree and then on
 a copy with one planted violation, so a rule that stopped looking would fail here.
 
-This reads source and manifests. Which role each deployed service really logs in as is in the
-sealed Secrets and is not checked here.
+This only reads source and manifests; it runs no database. The behaviour, another service's role
+refused by a real Postgres, is crates/store/tests/development_record_ownership.rs. Which role each
+deployed service logs in as is in the sealed Secrets and is checked by neither.
 """
 
 from __future__ import annotations

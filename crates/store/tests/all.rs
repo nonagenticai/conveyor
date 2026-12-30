@@ -42,6 +42,8 @@ mod context_manifest_race;
 mod context_manifest_schema;
 #[path = "demo_gate.rs"]
 mod demo_gate;
+#[path = "development_record_ownership.rs"]
+mod development_record_ownership;
 #[path = "erp_register.rs"]
 mod erp_register;
 #[path = "eval_climb_schema.rs"]
