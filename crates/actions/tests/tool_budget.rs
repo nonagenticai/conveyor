@@ -906,6 +906,80 @@ async fn a_within_budget_run_buys_the_model_call_and_records_its_cost() {
     );
 }
 
+/// A still and a narration are model calls too. Each is sent twice: inside the
+/// budget it reaches the media host, and once the run has spent its budget it does not.
+// @verify=M5A-RQ08.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_over_budget_run_cannot_buy_a_still_or_a_narration() {
+    let _serial = SERIAL.lock().await;
+    let fixture = Fixture::new().await;
+    for service in ["image_gen", "tts"] {
+        support::register_service_endpoint(
+            &fixture.pg,
+            fixture.tenant,
+            service,
+            &fixture.router.base,
+            None,
+        )
+        .await;
+        let secret = format!("{service}.token");
+        support::seal_tenant_secret(&fixture.pg, fixture.tenant, &secret, "budget-token").await;
+    }
+    let calls = [
+        (
+            "media.generate_image",
+            json!({"prompt": "a red fox in snow"}),
+        ),
+        (
+            "produce.speech",
+            json!({"text": "a short line", "voice": "af_heart", "speed": 1.0}),
+        ),
+    ];
+    fixture.seed_inference_spend().await;
+
+    for (action, input) in calls {
+        // The control: the stub answers no media, so the call may fail afterwards, but inside the
+        // budget it must arrive. Without this a call that is never sent would pass the refusal.
+        fixture.set_budget(1.0).await;
+        let before = fixture.router.hits();
+        let _ = invoke(
+            &fixture.pg.runtime,
+            registry(),
+            fixture.tenant,
+            fixture.direct_request(action, input.clone()),
+        )
+        .await;
+        let admitted = fixture.router.hits();
+        assert!(
+            admitted > before,
+            "{action}: in budget, it reaches its host"
+        );
+
+        fixture.set_budget(0.01).await;
+        let calls_before = fixture.inference_calls().await;
+        let error = invoke(
+            &fixture.pg.runtime,
+            registry(),
+            fixture.tenant,
+            fixture.direct_request(action, input),
+        )
+        .await
+        .expect_err("the run is over its spend budget");
+        assert_eq!(error.status, 429, "{action}: {error:?}");
+        assert_eq!(error.code, "tool_budget_exceeded", "{action}: {error:?}");
+        assert_eq!(
+            fixture.router.hits(),
+            admitted,
+            "{action}: refused before the media host"
+        );
+        assert_eq!(
+            fixture.inference_calls().await,
+            calls_before,
+            "{action}: a refused call records no charge"
+        );
+    }
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_read_only_action_is_not_gated_by_the_runs_budget() {
     let _serial = SERIAL.lock().await;
