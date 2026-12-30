@@ -15,6 +15,7 @@ use crate::config::Config;
 use crate::metering::{CostSink, NoopCostSink};
 use crate::policy::PolicyStore;
 use crate::routing::{Refusal, RouterService};
+use crate::tiers::PaidTier;
 
 /// The request-path collaborators that talk to other services.
 ///
@@ -200,20 +201,23 @@ impl AppState {
         Ok((identity.clone(), self.effective(headers, &identity)))
     }
 
-    /// The caller for a completion request. When the request names model `large`, the caller is
-    /// forced through the verified introspection gate regardless of the global introspect mode or
-    /// `fail_open`, and must carry the `inference-router:large` plan entitlement. The verified
-    /// identity replaces the asserted one, so the effective tenant is recomputed from it.
-    pub async fn caller_for_model(
+    /// The already-resolved caller, proven for the model it asked for. When the request names a
+    /// paid tier, the caller is forced through the verified introspection gate regardless of the
+    /// global introspect mode or `fail_open`, and must carry that tier's plan entitlement. The
+    /// verified identity replaces the asserted one, so the effective tenant is recomputed from it.
+    pub async fn prove_for_model(
         &self,
         headers: &HeaderMap,
+        caller: (CallerIdentity, auth::EffectiveTenant),
         model: &str,
     ) -> Result<(CallerIdentity, auth::EffectiveTenant), Refusal> {
-        let mut identity = self.authorize(headers).await?;
-        if crate::routing::is_large_model(model) && !identity.large_entitled() {
-            identity = auth::authorize_large(&self.introspector, headers).await?;
+        match PaidTier::from_model(model) {
+            Some(tier) if !caller.0.has_entitlement(tier.entitlement()) => {
+                let identity = auth::authorize_tier(&self.introspector, headers, tier).await?;
+                Ok((identity.clone(), self.effective(headers, &identity)))
+            }
+            _ => Ok(caller),
         }
-        Ok((identity.clone(), self.effective(headers, &identity)))
     }
 
     fn effective(&self, headers: &HeaderMap, identity: &CallerIdentity) -> auth::EffectiveTenant {
