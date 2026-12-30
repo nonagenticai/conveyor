@@ -1,7 +1,7 @@
 //! T7 P1.3 at the HTTP surface — an incident resolves with one linked postmortem, and the card
 //! the API returns carries the whole incident record (issue #78).
 //!
-//! `rbuild -- test -p conveyor-api --test ops_incident`.
+//! Runs in `ci-public.yml` (target `conveyor-api::integration`, module `ops_incident`).
 
 use crate::support;
 

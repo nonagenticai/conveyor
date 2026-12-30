@@ -1,0 +1,53 @@
+{
+  "schema": "conveyor-t7-pod-list-read/v1",
+  "executed_at": "2026-12-30T04:34:42Z",
+  "tenant": "nonagentic",
+  "request": {
+    "action": "ops.k8s_pods",
+    "effect": "read",
+    "input": {
+      "namespace": "conveyor",
+      "limit": 100
+    },
+    "transport": "operator CLI: conveyor admin action invoke, in deploy/conveyor-worker"
+  },
+  "response": {
+    "exit": 0,
+    "namespace": "conveyor",
+    "resource": "pods",
+    "count": 4,
+    "item_namespaces": [
+      "conveyor"
+    ],
+    "pods": [
+      {
+        "app": "conveyor",
+        "phase": "Running",
+        "ready": true
+      },
+      {
+        "app": "conveyor",
+        "phase": "Running",
+        "ready": true
+      },
+      {
+        "app": "conveyor-record-worker",
+        "phase": "Running",
+        "ready": true
+      },
+      {
+        "app": "conveyor-worker",
+        "phase": "Running",
+        "ready": true
+      }
+    ],
+    "raw_sha256": "a39526dfd07464607c1fe77f6167cfd4985de2b1b44fbf646aff12a05e5d7e88"
+  },
+  "refused_first": {
+    "executed_at": "2026-12-30T04:33:39Z",
+    "transport": "the same call in deploy/conveyor",
+    "exit": 1,
+    "refusal": "ops.k8s_pods refused (503): no base URL is configured for service \"ops\"",
+    "reason": "by design only the conveyor-worker pod mounts a service-account token (crates/actions/src/ops/mod.rs)"
+  }
+}

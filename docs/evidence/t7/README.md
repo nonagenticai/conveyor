@@ -149,6 +149,13 @@ against the executed receipt above in
   is **RESIDUAL** — still `#[ignore]` behind its live-cluster env gate and no live
   `ops.k8s_pods` receipt is recorded; not claimed as executed.
 
+### Pod-list read — 2026-12-30 (conveyor#4127)
+
+The residual above is discharged on the deployed action: `docs/evidence/t7/pod-list-read.json`
+records `ops.k8s_pods` returning the `conveyor` namespace's 4 pods through the operator CLI in
+`deploy/conveyor-worker`. The same call in `deploy/conveyor` is refused with 503, because only the
+worker pod mounts a service-account token. The Rust test itself stays `#[ignore]` and has not run.
+
 `scripts/check-t7-ops-gate.py` now also requires `approval.decided_by_kind` to be `human` or
 `rule` (rejecting a service/agent self-approval), the mitigation action to be one of the four
 destructive write verbs, and the incident's `postmortem_asset_id` to match the linked postmortem.

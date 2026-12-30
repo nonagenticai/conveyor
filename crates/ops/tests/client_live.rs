@@ -1,12 +1,8 @@
 //! #170 P3.2 — the deployed service account reads and **cannot write**.
 //!
-//! `#[ignore]`: this test needs the mounted in-cluster credential, so it is run from the worker
-//! pod (or with the token and address in the environment), never in CI:
-//!
-//! ```text
-//! kubectl -n conveyor exec deploy/conveyor-worker -- \
-//!   cargo test -p conveyor-ops --test client_live -- --ignored --nocapture
-//! ```
+//! `#[ignore]`: this test needs the worker's mounted in-cluster credential (or its token and
+//! address in the environment), which CI does not have. CI compiles it; nothing builds it on a
+//! local machine (CON-08).
 
 use conveyor_ops::OpsConfig;
 
