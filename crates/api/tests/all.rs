@@ -32,6 +32,8 @@ mod board_cursor;
 mod board_rls;
 #[path = "capability_readiness.rs"]
 mod capability_readiness;
+#[path = "channel_callback.rs"]
+mod channel_callback;
 #[path = "channel_inbound.rs"]
 mod channel_inbound;
 #[path = "channel_policy.rs"]
@@ -263,3 +265,5 @@ mod keybind_gap_readiness;
 mod meetings;
 #[path = "../../actions/tests/support/mod.rs"]
 mod support;
+#[path = "watched_body.rs"]
+mod watched_body;
