@@ -2003,7 +2003,9 @@ pub async fn record_decision_tx(
     // M8 (#2779 P3): the strategy claim and brand-identity gates are person-only, unconditionally.
     // A policy row or a delegation authorisation never admits a machine decision on either gate.
     // D8 (conveyor#3326): a repository gate-set change is a governance change with its own
-    // approver set, so a machine principal or job binding can never decide it either.
+    // approver set, so a machine principal or job binding can never decide it either. A merge of
+    // a protected path (conveyor#4607) counts only persons, so another decision would resolve the
+    // gate without admitting the merge.
     // R2/R3 of the research capability (conveyor#3423): protocol lock, observation/claim
     // acceptance and supersession, screening completion, output publish and sign-off are
     // person-only acts too — a machine proposes, a person accepts.
@@ -2012,6 +2014,7 @@ pub async fn record_decision_tx(
         "strategy.claim.approve"
             | "strategy.brand_identity.approve"
             | "dev.gate_set_set"
+            | "dev.protected_paths"
             | "research.protocol.lock"
             | "research.observation.accept"
             | "research.observation.supersede"

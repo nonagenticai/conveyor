@@ -1065,9 +1065,9 @@ impl GitHub {
 
     /// Every path pull request `number` changes, with the head and base the list belongs to.
     ///
-    /// The list is whole or it is an error: GitHub stops at 3000 files, so the rows must add up to
-    /// the pull request's own `changed_files`, and the pull request must read the same after the
-    /// last page as before the first.
+    /// The list is whole or it is an error: GitHub stops at 3000 files, so a list of that length
+    /// is refused, the rows must add up to the pull request's own `changed_files`, and the pull
+    /// request must read the same after the last page as before the first.
     pub async fn pull_change(
         &self,
         repo: &RepoRef,
@@ -1113,6 +1113,14 @@ impl GitHub {
             if last {
                 break;
             }
+        }
+        if listed >= PER_PAGE * MAX_PAGES {
+            return Err(GitHubError::Validation {
+                status: 409,
+                body: format!(
+                    "pull request #{number} changes {listed} files or more, the most GitHub lists"
+                ),
+            });
         }
         if listed != before.changed_files {
             return Err(GitHubError::Validation {

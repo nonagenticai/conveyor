@@ -9,18 +9,28 @@
 //! Every merge the server sends passes [`guard_request`] (a request that leaves through an external
 //! action or a registered tool) or [`require`] (the direct GitHub client). The changed files are
 //! read from GitHub, never from the caller, and anything that cannot be read refuses the merge.
+//!
+//! A pull request merge leaves pinned to the head that was checked. A merge that cannot be pinned
+//! (queueing, auto-merge, a branch merge, a tool with its own arguments) and a direct write to the
+//! default branch have no head to approve, so a repository with protected paths refuses them by
+//! name; `outgoing` holds the list.
 
 use chrono::DateTime;
 use conveyor_domain::TenantId;
 use conveyor_store as store;
-use serde_json::{Map, Value};
+use serde_json::{Value, json};
 use sqlx::{PgConnection, PgPool};
+use url::Url;
 use uuid::Uuid;
 
 use crate::content::common::{conflict, human_approvers_tx};
 use crate::integrations::github::{GitHub, GitHubError, RepoRef};
 use crate::invoke::ActionError;
 use crate::sources::IntegrationSources;
+
+mod outgoing;
+
+use outgoing::{Found, Kind};
 
 /// The approval gate that admits a merge touching a protected path.
 pub const PROTECTED_PATHS_GATE: &str = "dev.protected_paths";
@@ -116,31 +126,39 @@ fn patterns(stored: &Value) -> Option<Vec<String>> {
         .collect()
 }
 
-/// Resolve the repository's protected paths and the client that reads its pull requests.
-async fn protected_tx(
+/// One repository's gate sets: the row that holds its credential and every pattern they name.
+struct Rules {
+    repository_id: Uuid,
+    patterns: Vec<String>,
+}
+
+/// Every gate set of the tenant, or none when no repository protects anything.
+async fn armed_sets_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
-    sources: &IntegrationSources,
-    repo: &str,
-) -> Result<Option<Protected>, ActionError> {
+) -> Result<Vec<(Uuid, String, Value)>, ActionError> {
     let sets = store::development::protected_paths_tx(&mut *conn, tenant)
         .await
         .map_err(database)?;
     let armed = sets
         .iter()
         .any(|(_, _, paths)| paths.as_array().is_none_or(|paths| !paths.is_empty()));
-    if !armed {
-        return Ok(None);
-    }
-    let slug = store::repository::github_repo_slug(repo);
-    let Some(wanted) = slug.as_deref().and_then(RepoRef::parse_slug) else {
-        return Err(unreadable(
-            409,
-            format!("the merge names no readable repository ({repo:?})"),
-        ));
-    };
-    let mut all = Vec::new();
-    let mut client = None;
+    Ok(if armed { sets } else { Vec::new() })
+}
+
+/// The repository a request names, when that is a readable GitHub `owner/name`.
+fn named_repository(repo: &str) -> Option<RepoRef> {
+    store::repository::github_repo_slug(repo)
+        .as_deref()
+        .and_then(RepoRef::parse_slug)
+}
+
+/// What `sets` protect in the repository `wanted`; `None` when that is nothing.
+fn rules_for(
+    sets: Vec<(Uuid, String, Value)>,
+    wanted: &RepoRef,
+) -> Result<Option<Rules>, ActionError> {
+    let mut rules: Option<Rules> = None;
     for (repository_id, url, stored) in sets {
         let same = store::repository::github_repo_slug(&url)
             .is_some_and(|have| have.eq_ignore_ascii_case(&wanted.slug()));
@@ -156,22 +174,55 @@ async fn protected_tx(
         if named.is_empty() {
             continue;
         }
-        all.extend(named);
-        if client.is_none() {
-            let record = store::repository::get_repository_tx(&mut *conn, tenant, repository_id)
-                .await
-                .map_err(database)?
-                .ok_or_else(|| unreadable(409, "the repository row is gone"))?;
-            client = Some(
-                crate::blog::repository_client(&mut *conn, tenant, sources, &record, ACTION)
-                    .await
-                    .map_err(unreadable_from)?,
-            );
-        }
+        rules
+            .get_or_insert_with(|| Rules {
+                repository_id,
+                patterns: Vec::new(),
+            })
+            .patterns
+            .extend(named);
     }
-    Ok(client.map(|github| Protected {
+    Ok(rules)
+}
+
+async fn repository_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    rules: &Rules,
+) -> Result<store::repository::RepositoryRecord, ActionError> {
+    store::repository::get_repository_tx(&mut *conn, tenant, rules.repository_id)
+        .await
+        .map_err(database)?
+        .ok_or_else(|| unreadable(409, "the repository row is gone"))
+}
+
+/// Resolve the repository's protected paths and the client that reads its pull requests.
+async fn protected_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    sources: &IntegrationSources,
+    repo: &str,
+) -> Result<Option<Protected>, ActionError> {
+    let sets = armed_sets_tx(&mut *conn, tenant).await?;
+    if sets.is_empty() {
+        return Ok(None);
+    }
+    let Some(wanted) = named_repository(repo) else {
+        return Err(unreadable(
+            409,
+            format!("the merge names no readable repository ({repo:?})"),
+        ));
+    };
+    let Some(rules) = rules_for(sets, &wanted)? else {
+        return Ok(None);
+    };
+    let record = repository_tx(&mut *conn, tenant, &rules).await?;
+    let github = crate::blog::repository_client(&mut *conn, tenant, sources, &record, ACTION)
+        .await
+        .map_err(unreadable_from)?;
+    Ok(Some(Protected {
         repo: wanted,
-        patterns: all,
+        patterns: rules.patterns,
         github,
     }))
 }
@@ -203,12 +254,7 @@ async fn touched(protected: &Protected, merge: Merge<'_>) -> Result<Touched, Act
     let mut paths: Vec<String> = change
         .paths
         .into_iter()
-        .filter(|path| {
-            protected
-                .patterns
-                .iter()
-                .any(|pattern| path_matches(pattern, path))
-        })
+        .filter(|path| covered(&protected.patterns, path))
         .collect();
     paths.sort();
     paths.dedup();
@@ -372,150 +418,170 @@ pub(crate) async fn require(
 
 // ── requests that leave through a generic door ────────────────────────────────────────────
 
-/// `PUT /repos/{owner}/{name}/pulls/{number}/merge`, GitHub's own merge route.
-fn rest_merge(method: &str, path: &str) -> Option<(String, u64)> {
-    if !method.eq_ignore_ascii_case("PUT") {
-        return None;
-    }
-    let path = path.split(['?', '#']).next().unwrap_or_default();
-    let segments: Vec<&str> = path.split('/').filter(|part| !part.is_empty()).collect();
-    // A destination may mount the API below a prefix (`/api/v3`).
-    match segments.get(segments.len().checked_sub(6)?..)? {
-        ["repos", owner, name, "pulls", number, "merge"] => {
-            Some((format!("{owner}/{name}"), number.parse().unwrap_or(0)))
-        }
-        _ => None,
-    }
+/// A request exactly as it is about to be sent.
+pub(crate) enum Outgoing<'a> {
+    Http {
+        method: &'a str,
+        /// The final address: the check reads what the server will, not what a template said.
+        url: &'a Url,
+        /// The JSON body; a pin is written into it.
+        body: &'a mut Option<Value>,
+    },
+    Mcp {
+        tool: &'a str,
+        arguments: &'a mut Value,
+    },
 }
 
-/// The coding gateway's merge documents inside `value`: the request itself, or one nested in a job.
-fn gateway_merges(value: &mut Value) -> Vec<&mut Map<String, Value>> {
-    match value {
-        Value::Object(object) => {
-            let merges = object
-                .get("op")
-                .and_then(Value::as_str)
-                .is_some_and(|op| op.trim().eq_ignore_ascii_case("pulls_merge"));
-            if merges {
-                vec![object]
-            } else {
-                object.values_mut().flat_map(gateway_merges).collect()
+impl Outgoing<'_> {
+    fn found(&self) -> Vec<Found> {
+        match self {
+            Self::Http { method, url, body } => outgoing::in_request(method, url, body.as_ref()),
+            Self::Mcp { tool, arguments } => outgoing::in_tool(tool, arguments),
+        }
+    }
+
+    /// Pin the merge at `pointer` to `head`; `false` when there is no object to write it in.
+    fn pin(&mut self, pointer: &str, head: &str) -> bool {
+        let document = match self {
+            Self::Http { body, .. } => body.get_or_insert_with(|| json!({})),
+            Self::Mcp { arguments, .. } => &mut **arguments,
+        };
+        if pointer.is_empty() && document.is_null() {
+            *document = json!({});
+        }
+        let object = document.pointer_mut(pointer).and_then(Value::as_object_mut);
+        match object {
+            Some(object) => {
+                object.insert("sha".to_owned(), Value::String(head.to_owned()));
+                true
             }
+            None => false,
         }
-        Value::Array(items) => items.iter_mut().flat_map(gateway_merges).collect(),
-        _ => Vec::new(),
     }
-}
 
-fn number_of(value: Option<&Value>) -> u64 {
-    match value {
-        Some(Value::Number(number)) => number.as_u64().unwrap_or(0),
-        Some(Value::String(text)) => text.trim().parse().unwrap_or(0),
-        _ => 0,
+    /// The head the merge at `pointer` is already pinned to.
+    fn head(&self, pointer: &str) -> Option<String> {
+        let document = match self {
+            Self::Http { body, .. } => body.as_ref()?,
+            Self::Mcp { arguments, .. } => &**arguments,
+        };
+        let sha = document.pointer(pointer)?.get("sha")?.as_str()?.trim();
+        (!sha.is_empty()).then(|| sha.to_owned())
     }
-}
-
-fn head_of(object: &Map<String, Value>) -> Option<String> {
-    object
-        .get("sha")
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|sha| !sha.is_empty())
-        .map(str::to_owned)
-}
-
-/// Every head the outgoing request pins a merge to, in order; `None` for a merge it does not pin.
-fn pinned_heads(rest: bool, body: Option<Value>) -> Vec<Option<String>> {
-    let Some(mut body) = body else {
-        return if rest { vec![None] } else { Vec::new() };
-    };
-    if rest {
-        return vec![body.as_object().and_then(head_of)];
-    }
-    gateway_merges(&mut body)
-        .into_iter()
-        .map(|merge| head_of(merge))
-        .collect()
 }
 
 /// Check a request that is about to leave the server, and pin every merge in it to the head that
 /// was checked. A request that merges nothing is returned untouched and reads nothing.
 ///
-/// `body` renders what is really sent from the input, so a pin that would be dropped is refused.
-#[allow(clippy::too_many_arguments)] // the request, and who sends it
+/// Call it last, on what is really sent: nothing may change the request afterwards.
 pub(crate) async fn guard_request(
     pool: &PgPool,
     tenant: TenantId,
     sources: &IntegrationSources,
     caller: Uuid,
-    method: &str,
-    path: &str,
-    input: &mut Value,
-    body: impl Fn(&Value) -> Option<Value>,
+    mut request: Outgoing<'_>,
 ) -> Result<(), ActionError> {
-    let rest = rest_merge(method, path);
-    let mut heads = Vec::new();
-    {
-        let targets: Vec<(String, u64, &mut Map<String, Value>)> = match &rest {
-            Some((repo, number)) => {
-                if input.is_null() {
-                    *input = Value::Object(Map::new());
-                }
-                match input.as_object_mut() {
-                    Some(object) => vec![(repo.clone(), *number, object)],
-                    None => return Err(unreadable(409, "the merge request is not an object")),
-                }
-            }
-            None => gateway_merges(input)
-                .into_iter()
-                .map(|object| {
-                    let repo = object.get("repo").and_then(Value::as_str);
-                    let repo = repo.unwrap_or_default().to_owned();
-                    (repo, number_of(object.get("pull_number")), object)
-                })
-                .collect(),
+    for found in request.found() {
+        let Kind::Pull { number, pointer } = &found.kind else {
+            refuse_unpinned(pool, tenant, &found).await?;
+            continue;
         };
-        for (repo, number, object) in targets {
-            let head = head_of(object);
-            let merge = Merge {
-                repo: &repo,
-                number,
-                head: head.as_deref(),
-            };
-            match verdict(pool, tenant, sources, merge, &[caller]).await? {
-                Verdict::Unprotected => heads.push(None),
-                Verdict::Allowed { head } => {
-                    object.insert("sha".to_owned(), Value::String(head.clone()));
-                    heads.push(Some(head));
+        let head = request.head(pointer);
+        let merge = Merge {
+            repo: found.repo.as_deref().unwrap_or_default(),
+            number: *number,
+            head: head.as_deref(),
+        };
+        match verdict(pool, tenant, sources, merge, &[caller]).await? {
+            Verdict::Unprotected => {}
+            Verdict::Allowed { head } => {
+                if !request.pin(pointer, &head) {
+                    return Err(unreadable(
+                        409,
+                        "this request cannot pin the merge to the commit that was checked (`sha`)",
+                    ));
                 }
-                Verdict::NeedsApproval {
-                    target,
-                    paths,
-                    reason,
-                } => return Err(refusal(&target, &paths, reason.as_deref())),
             }
+            Verdict::NeedsApproval {
+                target,
+                paths,
+                reason,
+            } => return Err(refusal(&target, &paths, reason.as_deref())),
         }
     }
-    if heads.iter().all(Option::is_none) {
+    Ok(())
+}
+
+/// Refuse a merge-like operation that names no head to check, unless the repository it names
+/// protects nothing it could reach.
+async fn refuse_unpinned(
+    pool: &PgPool,
+    tenant: TenantId,
+    found: &Found,
+) -> Result<(), ActionError> {
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(database)?;
+    let allowed = unpinned_allowed_tx(&mut tx, tenant, found).await;
+    let _ = tx.rollback().await;
+    if allowed? {
         return Ok(());
     }
-    let sent = pinned_heads(rest.is_some(), body(input));
-    let carried = sent.len() == heads.len()
-        && heads
-            .iter()
-            .zip(&sent)
-            .all(|(head, sent)| head.is_none() || head == sent);
-    if carried {
-        Ok(())
-    } else {
-        Err(unreadable(
-            409,
-            "this action cannot pin the merge to the commit that was checked (`sha`)",
-        ))
+    let place = match &found.repo {
+        Some(repo) => format!("{repo} has protected paths"),
+        None => "it does not say which repository it changes, and this tenant has protected paths"
+            .to_owned(),
+    };
+    Err(conflict(
+        "dev_gate_protected",
+        format!(
+            "`{}` was not sent: {place}, and this operation cannot be tied to a pull request head \
+             that was checked; merge the pull request with `github.pulls_merge`",
+            found.name
+        ),
+    ))
+}
+
+async fn unpinned_allowed_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    found: &Found,
+) -> Result<bool, ActionError> {
+    let sets = armed_sets_tx(&mut *conn, tenant).await?;
+    if sets.is_empty() {
+        return Ok(true);
     }
+    let Some(wanted) = found.repo.as_deref().and_then(named_repository) else {
+        return Ok(false);
+    };
+    let Some(rules) = rules_for(sets, &wanted)? else {
+        return Ok(true);
+    };
+    let Kind::Branch { branches, path } = &found.kind else {
+        return Ok(false);
+    };
+    if path
+        .as_deref()
+        .is_some_and(|path| !covered(&rules.patterns, path))
+    {
+        return Ok(true);
+    }
+    // The coding gateway keeps the same three branches off its write operations.
+    let default = repository_tx(&mut *conn, tenant, &rules)
+        .await?
+        .default_branch;
+    let reaches_default = branches.is_empty()
+        || branches
+            .iter()
+            .any(|branch| *branch == default || matches!(branch.as_str(), "main" | "master"));
+    Ok(!reaches_default)
 }
 
 // ── the matcher ───────────────────────────────────────────────────────────────────────────
+
+/// Whether any of `patterns` covers `path`.
+fn covered(patterns: &[String], path: &str) -> bool {
+    patterns.iter().any(|pattern| path_matches(pattern, path))
+}
 
 /// Whether `path` is covered by a protected-path `pattern`, compared segment by segment.
 ///
@@ -553,7 +619,6 @@ fn path_matches(pattern: &str, path: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
 
     /// @verify=PROTMERGE.13
     #[test]
@@ -594,19 +659,27 @@ mod tests {
     }
 
     #[test]
-    fn a_merge_is_recognised_wherever_it_sits() {
-        assert_eq!(
-            rest_merge("put", "/api/v3/repos/acme/site/pulls/7/merge?x=1"),
-            Some(("acme/site".to_owned(), 7))
-        );
-        assert_eq!(rest_merge("GET", "/repos/acme/site/pulls/7/merge"), None);
-        assert_eq!(rest_merge("PUT", "/repos/acme/site/pulls/7"), None);
-        assert_eq!(rest_merge("PUT", "/merge"), None);
-        let mut job =
-            json!({"kind": "github", "params": [{"op": " Pulls_Merge "}, {"op": "pulls_get"}]});
-        assert_eq!(gateway_merges(&mut job).len(), 1);
-        let mut read = json!({"op": "pulls_get", "repo": "acme/site"});
-        assert!(gateway_merges(&mut read).is_empty());
+    fn a_pin_lands_where_the_merge_sits() {
+        let url = Url::parse("https://api.test/repos/a/b/pulls/7/merge").expect("a URL");
+        for mut body in [None, Some(Value::Null), Some(json!({"sha": "old"}))] {
+            let mut request = Outgoing::Http {
+                method: "PUT",
+                url: &url,
+                body: &mut body,
+            };
+            assert!(request.pin("", "new"));
+            assert_eq!(request.head("").as_deref(), Some("new"));
+            assert_eq!(body, Some(json!({"sha": "new"})));
+        }
+        let mut arguments = json!({"jobs": [{"op": "pulls_merge"}]});
+        let mut request = Outgoing::Mcp {
+            tool: "run",
+            arguments: &mut arguments,
+        };
+        assert_eq!(request.head("/jobs/0"), None);
+        assert!(request.pin("/jobs/0", "new"));
+        assert!(!request.pin("/jobs/1", "new"));
+        assert_eq!(arguments["jobs"][0]["sha"], json!("new"));
     }
 
     #[test]

@@ -4148,12 +4148,61 @@ fn encode_segment(value: &str) -> String {
     out
 }
 
+/// What it takes to record that an external call was refused before it was sent.
+struct Refused<'a> {
+    pool: &'a PgPool,
+    call: &'a ExternalCall<'a>,
+    ctx: &'a CallContext,
+    input_hash: &'a str,
+    request: &'a InvokeRequest,
+    started: Instant,
+    claim_settled: &'a Option<Arc<AtomicBool>>,
+}
+
+/// A pull-request merge that touches a protected path waits for its approval, whichever action
+/// carries it, and leaves pinned to the head that was checked (#4607). This reads the final address
+/// and body, so nothing may change either afterwards.
+async fn guard_merge(
+    refused: &Refused<'_>,
+    sources: &crate::sources::IntegrationSources,
+    method: &str,
+    url: &reqwest::Url,
+    body: &mut Option<Value>,
+) -> Result<(), ActionError> {
+    let checked = crate::protected_merge::guard_request(
+        refused.pool,
+        refused.ctx.tenant,
+        sources,
+        refused.ctx.actor_id,
+        crate::protected_merge::Outgoing::Http { method, url, body },
+    )
+    .await;
+    if checked.is_err() {
+        record_failure(
+            refused.pool,
+            refused.call.name,
+            refused.call.version,
+            refused.ctx,
+            refused.input_hash,
+            refused.request,
+            "refused",
+            "refused",
+            refused.started.elapsed().as_millis() as i32,
+            // No call was made, so there is no refusal to classify.
+            None,
+        )
+        .await;
+        settle_claim(refused.claim_settled);
+    }
+    checked
+}
+
 #[allow(clippy::too_many_arguments)] // the engine's dispatch inputs, as `invoke_detached` has
 async fn invoke_external(
     pool: &PgPool,
     call: &ExternalCall<'_>,
     ctx: &CallContext,
-    mut input: Value,
+    input: Value,
     input_hash: String,
     request: &InvokeRequest,
     timeout_ms: u32,
@@ -4287,40 +4336,6 @@ async fn invoke_external(
                 tracing::warn!(%error, action = call.name, alias, "read the credential quarantine");
             }
         }
-    }
-
-    // A pull-request merge that touches a protected path waits for its approval, whichever action
-    // carries it, and leaves pinned to the head that was checked (#4607).
-    let path = external_path(call, &input);
-    if let Err(error) = crate::protected_merge::guard_request(
-        pool,
-        ctx.tenant,
-        sources,
-        ctx.actor_id,
-        call.method,
-        &path,
-        &mut input,
-        |input| external_body(call, input),
-    )
-    .await
-    {
-        let elapsed = started.elapsed().as_millis() as i32;
-        record_failure(
-            pool,
-            call.name,
-            call.version,
-            ctx,
-            &input_hash,
-            request,
-            "refused",
-            "refused",
-            elapsed,
-            // No call was made, so there is no refusal to classify.
-            None,
-        )
-        .await;
-        settle_claim(&claim_settled);
-        return Err(error);
     }
 
     let canonical_service = crate::service_endpoint::service::normalise(service).to_owned();
@@ -4754,6 +4769,15 @@ async fn invoke_external(
         _ => None,
     };
     let mut job_input: Option<Value> = None;
+    let refused = Refused {
+        pool,
+        call,
+        ctx,
+        input_hash: &input_hash,
+        request,
+        started,
+        claim_settled: &claim_settled,
+    };
     let mut builder = match upload {
         Some(upload) => {
             // One document's bytes, fetched under the caller's tenant and hash-verified by the
@@ -4808,6 +4832,7 @@ async fn invoke_external(
             {
                 form = form.text("model", model.to_owned());
             }
+            guard_merge(&refused, sources, method, &url, &mut None).await?;
             client.post(url.as_str()).multipart(form)
         }
         None => {
@@ -4882,6 +4907,7 @@ async fn invoke_external(
                     object.insert("stream".to_owned(), Value::Bool(true));
                 }
             }
+            guard_merge(&refused, sources, method, &url, &mut body).await?;
             if job_kind.is_some() {
                 job_input = body.clone();
             }

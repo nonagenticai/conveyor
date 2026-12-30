@@ -1755,10 +1755,35 @@ async fn a_registered_tool_cannot_merge_a_protected_change() {
         )
     };
 
-    let (status, refused) = call().await;
-    assert_eq!(status, 409, "{refused}");
-    assert_eq!(refused["type"], json!("dev_gate_protected"), "{refused}");
-    assert_eq!(github.take_writes(), vec![], "nothing left the server");
+    let address = async |path: &str| {
+        let changed = sqlx::query(
+            "UPDATE tool SET destination = jsonb_set(destination, '{path}', to_jsonb($2::text))
+              WHERE tenant_id = $1 AND key = 'mergepull'",
+        )
+        .bind(fixture.tenant_id)
+        .bind(path)
+        .execute(&fixture.pg.super_pool)
+        .await
+        .expect("change the registered path");
+        assert_eq!(changed.rows_affected(), 1, "one tool");
+    };
+
+    // Every spelling of the address that is sent as the merge route is the merge route.
+    const SPELLINGS: [&str; 6] = [
+        "/repos/acme/site/issues/../pulls/7/merge",
+        "/repos/acme/site/issues/%2e%2e/pulls/7/merge",
+        "/repos\\acme\\site\\pulls\\7\\merge",
+        "/repos/acme/site/pu\tlls/7/merge",
+        "/repos/acme/site/pulls/./7/merge",
+        "/repos/acme/site/pulls/7/merge",
+    ];
+    for path in SPELLINGS {
+        address(path).await;
+        let (status, refused) = call().await;
+        assert_eq!(status, 409, "{path:?}: {refused}");
+        assert_eq!(refused["type"], json!("dev_gate_protected"), "{refused}");
+        assert_eq!(github.take_writes(), vec![], "nothing left the server");
+    }
 
     let (status, gate) = fixture
         .invoke(
@@ -1781,13 +1806,29 @@ async fn a_registered_tool_cannot_merge_a_protected_change() {
         )
         .await;
     assert_eq!(status, 200, "{decided}");
-    let (status, merged) = call().await;
-    assert_eq!(status, 200, "the approved merge: {merged}");
+    for path in SPELLINGS {
+        address(path).await;
+        let (status, merged) = call().await;
+        assert_eq!(status, 200, "the approved merge at {path:?}: {merged}");
+        assert_eq!(
+            github.take_writes(),
+            vec![(
+                "PUT /repos/acme/site/pulls/7/merge".to_owned(),
+                json!({"sha": HEAD})
+            )],
+            "{path:?}"
+        );
+    }
+
+    // Another write of the same tool is not a merge.
+    address("/repos/acme/site/pulls/7/update-branch").await;
+    let (status, updated) = call().await;
+    assert_eq!(status, 200, "{updated}");
     assert_eq!(
         github.take_writes(),
         vec![(
-            "PUT /repos/acme/site/pulls/7/merge".to_owned(),
-            json!({"sha": HEAD})
+            "PUT /repos/acme/site/pulls/7/update-branch".to_owned(),
+            json!({})
         )]
     );
 }

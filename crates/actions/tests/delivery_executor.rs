@@ -2265,6 +2265,40 @@ async fn a_protected_delivery_waits_for_the_protected_path_gate() {
         "{meta}"
     );
 
+    // Even a tenant that lets an agent decide this gate gets a refusal when the decision is made,
+    // and the run keeps waiting for a person.
+    sqlx::query(
+        "INSERT INTO approval_policy (tenant_id, action, approval, self_approval, approver_kind)
+         VALUES ($1, $2, 'required', 'forbidden', 'agent')",
+    )
+    .bind(h.seeded.tenant_id)
+    .bind(PROTECTED_GATE)
+    .execute(&h.pg.super_pool)
+    .await
+    .expect("the approval policy");
+    let mut tx = store::begin_scoped(&h.pg.owner, h.seeded.tenant)
+        .await
+        .expect("scope");
+    let mut delegated = conveyor_domain::Decision::approve(h.reviewer);
+    delegated.decided_by_kind = conveyor_domain::DeciderKind::Agent;
+    let refused = store::approval::record_decision_tx(
+        &mut tx,
+        h.seeded.tenant,
+        Uuid::parse_str(&gate).expect("an approval id"),
+        &delegated,
+        false,
+    )
+    .await
+    .expect_err("an agent decides no protected-path gate");
+    let _ = tx.rollback().await;
+    assert!(
+        matches!(refused, store::ApprovalStoreError::HumanOnlyGate { .. }),
+        "{refused:?}"
+    );
+    h.execute(run).await.expect("run.execute");
+    assert_eq!(h.run_row(run).await.0, "waiting_approval");
+    assert_eq!(h.stub.github_ops("pulls_merge"), 0);
+
     // The implementer started the run and cannot decide its gate.
     h.decide(h.seeded.user_id, &gate, "approve")
         .await
