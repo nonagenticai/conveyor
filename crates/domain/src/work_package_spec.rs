@@ -86,6 +86,10 @@ pub struct Scenario {
     pub then: Vec<String>,
     /// The id named by the scenario's `@verify=<id>` tag.
     pub verify: String,
+    /// The test named by the scenario's `@test=<file>::<name>` tag: the only one that may prove it
+    /// by a CI result.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub test: Option<String>,
     /// The scenario's steps in order, each with its docstring and data table.
     #[serde(default)]
     pub steps: Vec<ScenarioStep>,
@@ -576,6 +580,7 @@ struct Draft {
     name: String,
     steps: Vec<ScenarioStep>,
     verify: String,
+    test: Option<String>,
 }
 
 /// Expand one parsed scenario: a plain scenario yields one, an outline yields one per example
@@ -588,6 +593,7 @@ fn expand(raw: &gherkin::Scenario) -> Result<Vec<Scenario>, SpecError> {
             raw.name.trim()
         ))
     })?;
+    let test = tag_value(&raw.tags, "test=");
     let steps = steps(raw);
     let name = raw.name.trim();
 
@@ -597,6 +603,7 @@ fn expand(raw: &gherkin::Scenario) -> Result<Vec<Scenario>, SpecError> {
             name: name.to_owned(),
             steps,
             verify,
+            test,
         });
     } else {
         for examples in &raw.examples {
@@ -648,6 +655,7 @@ fn expand(raw: &gherkin::Scenario) -> Result<Vec<Scenario>, SpecError> {
                         })
                         .collect(),
                     verify: verify.clone(),
+                    test: test.clone(),
                 });
             }
         }
@@ -679,6 +687,7 @@ fn finish(draft: Draft) -> Result<Scenario, SpecError> {
         when,
         then,
         verify: draft.verify,
+        test: draft.test,
         steps: draft.steps,
     })
 }
@@ -712,8 +721,13 @@ fn steps(raw: &gherkin::Scenario) -> Vec<ScenarioStep> {
 
 /// The id of the first non-blank `@verify=<id>` tag; `None` when the scenario has none.
 fn verify_id(tags: &[String]) -> Option<String> {
+    tag_value(tags, "verify=")
+}
+
+/// What follows `prefix` in the first tag that has it and is not blank after it.
+fn tag_value(tags: &[String], prefix: &str) -> Option<String> {
     tags.iter().find_map(|tag| {
-        tag.strip_prefix("verify=")
+        tag.strip_prefix(prefix)
             .map(str::trim)
             .filter(|id| !id.is_empty())
             .map(str::to_owned)
@@ -879,6 +893,18 @@ mod tests {
             validate(&doubled),
             Err(SpecError::ScenarioInvalid(message)) if message.contains("more than one Feature")
         ));
+    }
+
+    #[test]
+    fn a_scenario_names_its_test_in_a_tag() {
+        let feature = "Feature: tests\n\n  @verify=T-a @test=crates/x/tests/y.rs::z::w\n  Scenario: Named\n    Given a\n    When b\n    Then c\n\n  @verify=T-b @test=\n  Scenario: Not named\n    Given a\n    When b\n    Then c\n";
+        let scenarios = parse_feature(feature).expect("the feature parses");
+        assert_eq!(scenarios[0].verify, "T-a");
+        assert_eq!(
+            scenarios[0].test.as_deref(),
+            Some("crates/x/tests/y.rs::z::w")
+        );
+        assert_eq!(scenarios[1].test, None);
     }
 
     #[test]
