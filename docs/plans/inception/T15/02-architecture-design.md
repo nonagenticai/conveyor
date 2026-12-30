@@ -137,3 +137,67 @@ Rollout: register actions and regenerate the served-spec lock; publish one OpenA
 ## Links
 
 Brief: https://conveyor.nonagentic.ai/design/docs/output-01a1e008-4866-73b3-aff3-4b81913d1e23.html · Issue: https://github.com/nonagenticai/conveyor/issues/86 · SPEC_V2 §11.5, §11.6, §11.8, §12 T15, §10.4, §5.4, §8.1 · Artefact standard: https://conveyor.nonagentic.ai/design/docs/output-01a1e9d1-2720-776c-9741-a5deb322086e.html
+
+## Scope baseline as built
+
+Measured 2026-12-30 at main@`ccadabac0b`, work package `9a034f8d` (#4080). The tables above are the
+inception design; where a row there says "to create", this section is the current state. A design
+element that was built differently, or not built, is named as a deviation. The delivery contract is
+live record `01a27ff8-0a4a-701d-83a9-f336f713abbf`.
+
+Design element | As built
+---|---
+`tool` | `table:tool` · `column:tool.effect` · `column:tool.idempotency` · `column:tool.redact` · `column:tool.destination`
+`toolkit` | `table:toolkit` · `column:toolkit.toolkit_version` · `column:toolkit.auth_adapter`
+`toolkit.kind` | `column:tool_source.kind` — provenance lives on the registered source, not on the toolkit
+`toolkit.source_hash` | `column:tool.source_id` — **deviation**: a version pins its source row; no source hash is stored (`absent:toolkit.source_hash`)
+`tool_binding` | `table:tool_binding` · `column:tool_binding.effect_ceiling` · `column:tool_binding.credential_alias` · `column:tool_binding.tool_keys`
+`tool_binding.scope` | **deviation from D4**: a binding targets one job, run or agent (`column:tool_binding.capability_agent_id`); there is no tenant-wide binding (`absent:tool_binding.scope`)
+`tool_call` | `table:tool_call` · `column:tool_call.binding_id` · `absent:tool_call.credential_alias`
+`approval_policy` | `column:approval_policy.approver_kind` · `column:approval_policy.required_decisions` · `column:approval_policy.expires_at`
+`governed_asset(kind='tool_draft')` | `table:governed_asset`
+`toolkits.import_openapi` | `action:toolkits.import_openapi`
+`toolkits.import_mcp` | `action:toolkits.register_mcp` · `action:toolkits.discover_mcp`
+`tool_authoring.draft\|validate\|test\|review` | `action:tool_authoring.draft` · `action:tool_authoring.validate` · `action:tool_authoring.test` · `action:tool_authoring.review`
+`tools.publish\|retire` | `action:tools.publish` · `action:tools.retire`
+`tool_bindings.create\|update\|retire` | `action:tool_bindings.create` · `action:tool_bindings.update` · `action:tool_bindings.retire`
+`toolkits.promote` | `action:tool_authoring.promote` · `table:tool_promotion`
+Events | `tool.called` only — **deviation**: the three import, publish and binding events were not built
+
+Constraint **CON-07** (one service = one database = one database user): every table above is in
+conveyor's one database; T15 adds no database, no role and no connection. A BYO destination
+receives only the secret its own binding names.
+
+### Import fidelity (D8, acceptance 8)
+
+Until this work package the import refused only a typed `$ref` written directly in an operation.
+Other constructs were dropped and the draft still validated. The import now refuses each by name:
+
+Construct | Refusal
+---|---
+a `$ref` with a sibling `type`, also inside a referenced component | `openapi_typed_ref`
+a 3.1 `$ref` with another constraining sibling | `openapi_ref_sibling`
+a `$ref` that names nothing in the document | `openapi_unresolved_ref`
+a `$ref` cycle | `openapi_recursive_ref`
+a `HEAD`, `OPTIONS`, `TRACE` or 3.2 operation | `openapi_method_unsupported`
+a path or query parameter, or a required header or cookie | `openapi_parameter_unsupported`
+a request body with no `application/json` schema | `openapi_request_body_unsupported`
+
+`webhooks` and `callbacks` describe calls the service makes, not tools a job calls, so a document
+that carries them still imports.
+
+### Acceptance bindings
+
+Acceptance | Test
+---|---
+1 | `test:crates/actions/tests/tool_authoring.rs::a_tool_generated_from_a_spec_is_published_and_called`
+2 | `test:crates/actions/tests/tool_authoring.rs::publication_waits_for_a_human_by_default` · `test:crates/actions/tests/tool_authoring.rs::a_tenant_policy_changes_the_publication_gate_without_a_code_change`
+3 | `test:crates/actions/tests/byo_tools.rs::only_the_bound_subset_is_callable_and_each_call_is_audited` · `test:crates/actions/tests/byo_tools.rs::a_call_time_url_is_refused_and_a_byo_toolkit_is_tenant_scoped`
+4 | `test:crates/actions/tests/tool_authoring.rs::the_publishing_job_cannot_widen_its_own_effect_ceiling`
+5 | `test:crates/actions/tests/tool_authoring.rs::publication_refuses_an_unbounded_draft_and_defaults_the_class_to_read`
+6 | `test:crates/actions/tests/tool_authoring.rs::a_destructive_tool_needs_a_named_approver`
+7 | `test:crates/actions/tests/tool_authoring.rs::promotion_is_not_an_admin_toggle`
+8 | `test:crates/actions/tests/openapi31.rs::an_openapi31_typed_ref_is_refused` · `test:crates/actions/tests/openapi31.rs::an_openapi31_document_imports_whole_or_leaves_no_draft`
+
+`bash scripts/ci/tests/t15_architecture_contract.sh` checks this section against the migrations,
+the action registry source and the tests.
