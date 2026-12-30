@@ -962,6 +962,7 @@ def attest_issues(issue_bodies: list[str], *args, anchors: tuple[int, ...] = (),
         {
             "issue": index + 1,
             "passed": record["passed"],
+            "deferred": record["deferred"],
             "total": record["total"],
             "missing": len(records) > 1 and not record["total"] and index not in anchors,
         }
@@ -1627,7 +1628,9 @@ def main() -> int:
             mark = "ok" if row["passed"] else ("wait" if row.get("deferred") else "FAIL")
             print(log_line(f"{mark}: {row['id']} [{row['kind']}] {row['detail']}"))
         for issue in record["issues"]:
-            mark = "FAIL" if issue["missing"] else "ok" if issue["total"] else "note"
+            unproven = issue["passed"] + issue["deferred"] < issue["total"]
+            mark = "FAIL" if issue["missing"] or unproven else "wait" if issue["deferred"] else "ok"
+            mark = mark if issue["total"] or issue["missing"] else "note"
             print(f"{mark}: closed issue {issue['issue']}: {issue['passed']} of {issue['total']} scenarios proven")
         print(
             f"attested {record['passed']}/{record['total']} at {record['head_sha'] or 'no head sha'}"

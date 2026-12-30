@@ -754,7 +754,7 @@ def text_helpers(root: Path, file: Path) -> set[Path]:
         seen.add(path)
         text, here = path.read_text(encoding="utf-8"), path.name
         if path.suffix == ".py":
-            todo += [n for n in _neighbours(path, text) if n.is_file()]
+            todo += _named_scripts(root, path, text)
             for node in ast.walk(ast.parse(text)):
                 if isinstance(node, ast.Import):
                     names = [alias.name for alias in node.names]
@@ -768,14 +768,6 @@ def text_helpers(root: Path, file: Path) -> set[Path]:
                         todo.append(neighbour)
                     elif name not in sys.stdlib_module_names and not _is_script(root, f"{name}.py"):
                         raise LookupError(f"{here} imports `{name}`, which cannot be found")
-        elif path.suffix == ".sh":
-            todo += [n for n in _neighbours(path, text) if n.is_file()]
-            for given in re.findall(r"(?m)^\s*(?:source|\.)[ \t]+(?!=)(\S.*)$", text):
-                name = re.search(r"([\w.-]*\.\w+)[\"']?(?:\s|$|;|\|)", given)
-                found = _is_script(root, name[1]) if name else []
-                if not found:
-                    raise LookupError(f"{here} sources {_line(given)}, which cannot be found")
-                todo += found
         elif path.suffix in WEB_ENDS:
             imports = set(re.findall(r"""\b(?:from|import|require)\s*\(?\s*["'`](\.[^"'`\n]*)["'`]""", text))
             for given in imports | set(re.findall(r"""["'`](\.\.?/[^"'`\n]+)["'`]""", text)):
@@ -785,11 +777,130 @@ def text_helpers(root: Path, file: Path) -> set[Path]:
                     todo.append(found[0])
                 elif given in imports:
                     raise LookupError(f"{here} imports `{given}`, which cannot be found")
+        else:  # a shell script, or what one reads in under any name
+            code = _shell_code(text)
+            todo += _named_scripts(root, path, code)
+            for given in _read_in(code):
+                found = _written_path(root, given)
+                if len(found) != 1:
+                    raise LookupError(
+                        f"{here} reads in {_line(given)}, which names {len(found)} files of this "
+                        "repository; write a path that names exactly one"
+                    )
+                todo += found
     return seen - {file}
 
 
-def _neighbours(path: Path, text: str) -> list[Path]:
-    return [path.parent / name for name in sorted(set(re.findall(r"[\w-][\w.-]*\.(?:py|sh)\b", text)))]
+# One shell word, on one line: quoted parts, `$(...)`, `${...}` and plain characters, joined.
+SHELL_WORD = (
+    r"""(?:"(?:\\.|[^"\\\n])*"|'[^'\n]*'|\$\((?:[^()]|\([^()]*\))*\)|\$\{[^}]*\}|[^\s;&|<>()"'`])+"""
+)
+# Where a command may start: a line, a separator, a quote (`bash -c "..."`), a keyword, an assignment.
+SHELL_START = (
+    r"""(?:^|[;&|(){}`!"']|\b(?:then|do|else|elif|if|while|until|time|command|builtin|exec|env)\b)[ \t]*"""
+    rf"(?:\w+=(?:{SHELL_WORD})?[ \t]+)*"
+)
+SOURCE_RE = re.compile(rf"{SHELL_START}(?:(?:command|builtin)[ \t]+)?(?:source|\.)[ \t]+({SHELL_WORD}|<\([^)]*\))", re.M)
+# `source` before a file name counts anywhere, whatever stands in front of it.
+SOURCE_FILE_RE = re.compile(rf"\bsource[ \t]+(?=\S*\.(?:sh|bash|inc)\b)({SHELL_WORD})")
+EVAL_RE = re.compile(rf"{SHELL_START}eval[ \t]+((?:{SHELL_WORD}[ \t]*)*)", re.M)
+EVAL_FILE_RE = re.compile(rf"\$\([ \t]*(?:cat[ \t]+|<[ \t]*)({SHELL_WORD})[ \t]*\)")
+PYTHON_BODY_RE = re.compile(
+    r"""^([^\n]*\bpython3?\b[^\n|;&]*<<-?[ \t]*(['"])(\w+)\2[^\n]*\n).*?^[ \t]*\3[ \t]*$""", re.M | re.S
+)
+RUN_RE = re.compile(rf"\b(?:bash|sh|python3?)[ \t]+(?:-\S+[ \t]+)*({SHELL_WORD})")
+
+
+def _shell_code(text: str) -> str:
+    """A shell script without comments, its continued lines joined.
+
+    Quotes are followed within a line only: text in a here-document may hold a lone apostrophe. What
+    follows a `#` stays when a quote may be open there, which can only add a file or a refusal.
+    """
+    out = []
+    for line in re.sub(r"\\\n", " ", text).split("\n"):
+        quote, at, end = "", 0, len(line)
+        while at < len(line):
+            char = line[at]
+            if char == "\\" and quote != "'":
+                at += 1
+            elif quote:
+                quote = "" if char == quote else quote
+            elif char in "'\"":
+                quote = char
+            elif char == "#" and (at == 0 or line[at - 1] in " \t;&|()"):
+                # An odd number of quotes may close a string that an earlier line opened; the
+                # apostrophe of "doesn't" does not.
+                rest = re.sub(r"(?<=[a-z])'(?=[a-z])", "", line[at:])
+                end = at if rest.count('"') % 2 == 0 and rest.count("'") % 2 == 0 else end
+                break
+            at += 1
+        out.append(line[:end])
+    return "\n".join(out)
+
+
+def _read_in(code: str) -> list[str]:
+    """Every file, as written, whose text a shell script runs as its own: `source`, `.`, `eval`.
+
+    The body of a quoted here-document that Python reads is no shell, so `source = 1` in it is none.
+    """
+    code = PYTHON_BODY_RE.sub(r"\1", code)
+    out = SOURCE_RE.findall(code) + SOURCE_FILE_RE.findall(code)
+    for rest in EVAL_RE.findall(code):
+        out += EVAL_FILE_RE.findall(rest)
+        if not EVAL_FILE_RE.search(rest) or re.search(r"[$`]", EVAL_FILE_RE.sub("", rest)):
+            out.append(f"eval {rest}")
+    return sorted(set(out))
+
+
+@functools.lru_cache(maxsize=None)
+def _files(root: Path) -> dict[str, list[str]]:
+    """{file name: paths} of what git does not ignore; of every file outside a repository."""
+    done = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        capture_output=True, check=False,
+    )
+    if done.returncode == 0:
+        names = {name for name in done.stdout.decode().split("\0") if name}
+    else:
+        names = {path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file()}
+    out: dict[str, list[str]] = {}
+    for name in sorted(names):
+        out.setdefault(name.rpartition("/")[2], []).append(name)
+    return out
+
+
+def _written_path(root: Path, word: str) -> list[Path]:
+    """The repository files a shell word can mean: those whose path ends in what is written.
+
+    The working directory is not known, so a path that ends two files is ambiguous. A leading
+    `$DIR/` or `$(...)/` may stand for any directory. Everything else that is not literal names none.
+    """
+    plain = re.sub(r"[\"']", "", word)
+    match = re.fullmatch(r"(?:.*(?:\$\w+|\$[@*#?$!-]|[)}])(?=/))?([\w./@+-]+)", plain, re.DOTALL)
+    if not match or (plain.startswith("/") and match[1] == plain):
+        return []
+    parts = [part for part in match[1].split("/") if part not in ("", ".")]
+    while parts and parts[0] == "..":
+        parts.pop(0)
+    if not parts or ".." in parts:
+        return []
+    ending = "/".join(parts)
+    return [
+        (root / name).resolve() for name in _files(root).get(parts[-1], [])
+        if (name == ending or name.endswith(f"/{ending}")) and (root / name).is_file()
+    ]
+
+
+def _named_scripts(root: Path, path: Path, text: str) -> list[Path]:
+    """The test scripts a script names or runs: its neighbours, and any below scripts/ci/tests/."""
+    words = set(re.findall(r"[\w./-]*[\w-]\.(?:py|sh|bash|inc)\b", text)) | set(RUN_RE.findall(text))
+    tests = root / "scripts/ci/tests"
+    out = {path.parent / Path(word).name for word in words if (path.parent / Path(word).name).is_file()}
+    for word in words:
+        out |= {found for found in _written_path(root, f"$D/{word}" if word.startswith("/") else word)
+                if tests in found.parents}
+    return sorted(out)
 
 
 @functools.lru_cache(maxsize=None)

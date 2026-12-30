@@ -791,8 +791,8 @@ class ATMAIN_14(Case):
 
     def test_script_python_and_browser_tests_fail_on_an_unknown_helper(self) -> None:
         for path, text, name, words in (
-            ("scripts/ci/tests/lost.sh", 'source "$HERE/nowhere.sh"\necho "ok: $1"\n', "L.1", "sources"),
-            ("scripts/ci/tests/lost.sh", 'source "$HELPER"\necho "ok: $1"\n', "L.1", "sources"),
+            ("scripts/ci/tests/lost.sh", 'source "$HERE/nowhere.sh"\necho "ok: $1"\n', "L.1", "reads in"),
+            ("scripts/ci/tests/lost.sh", 'source "$HELPER"\necho "ok: $1"\n', "L.1", "reads in"),
             ("scripts/ci/tests/test_lost.py",
              "import nowhere_lib, unittest\nclass Lost(unittest.TestCase): pass\n", "Lost", "imports `nowhere_lib`"),
             ("apps/web/e2e/lost.spec.ts",
@@ -802,7 +802,7 @@ class ATMAIN_14(Case):
             self.review({f"{path}::{name}": {"reason": "runs it"}})
             with self.subTest(text):
                 self.assertIn(words, self.why(f"{path}::{name}"))
-                self.assertIn("cannot be found", self.why(f"{path}::{name}"))
+                self.assertRegex(self.why(f"{path}::{name}"), "cannot be found|names 0 files")
 
     def test_helpers_of_browser_script_and_python_tests_need_an_entry(self) -> None:
         self.write("scripts/ci/tests/lib_deep.sh", "deep() { old; }\n")
@@ -827,6 +827,73 @@ class ATMAIN_14(Case):
                     self.assertEqual(self.why(name), "")
                     self.write(helper, (self.root / helper).read_text(encoding="utf-8") + "\n")
                     self.assertIn(f"the helper {helper} changed after", self.why(name))
+
+    LIB = "scripts/ci/tests/lib/x.sh"
+
+    def used(self, line: str) -> list[str]:
+        """The helper files of a script test that holds this line."""
+        self.write("scripts/ci/tests/form.sh", f'{line}\necho "ok: $1"\n')
+        return main.helpers_of(self.root, "scripts/ci/tests/form.sh::F.1")
+
+    def test_a_helper_is_found_in_every_form_that_reads_or_runs_it(self) -> None:
+        self.write(self.LIB, "go() { :; }\n")
+        self.write("scripts/ci/tests/lib/x.inc", "go() { :; }\n")
+        for line in (
+            "source scripts/ci/tests/lib/x.sh", "cd scripts/ci/tests && source lib/x.sh",
+            "if true; then . lib/x.sh; fi", "[ -f lib/x.sh ] && . lib/x.sh", "go || source ../tests/lib/x.sh",
+            "case $1 in a) . lib/x.sh ;; esac", "{ . lib/x.sh; }", "(source lib/x.sh)", "! . ./lib/x.sh",
+            "MODE=1 . lib/x.sh", "command . lib/x.sh", 'bash -c ". lib/x.sh"', "source \\\n  lib/x.sh",
+            'source "$(dirname "$0")/lib/x.sh"', 'source "$(cd "$(dirname "$0")" && pwd)/lib/x.sh"',
+            '. "${BASH_SOURCE%/*}/lib/x.sh" # its functions', "source 'lib/x.sh'",
+            "bash lib/x.sh", "bash scripts/ci/tests/lib/x.sh A.1", './lib/x.sh', '"$HERE"/lib/x.sh', "sh -eu lib/x.sh",
+        ):
+            with self.subTest(line):
+                self.assertEqual(self.used(line), [self.LIB])
+        for line in ('eval "$(cat lib/x.inc)"', 'if go; then eval "$(< lib/x.inc)"; fi', "source <(cat lib/x.inc); . lib/x.inc"):
+            with self.subTest(line):
+                if "<(" in line:
+                    self.assertRaisesRegex(LookupError, "reads in", self.used, line)
+                else:
+                    self.assertEqual(self.used(line), ["scripts/ci/tests/lib/x.inc"])
+
+    def test_a_changed_script_helper_in_a_subfolder_ends_the_approval(self) -> None:
+        key = "scripts/ci/tests/form.sh::F.1"
+        for line in ("cd scripts/ci/tests && source lib/x.sh", "bash scripts/ci/tests/lib/x.sh"):
+            self.write(self.LIB, "go() { old; }\n")
+            self.write("scripts/ci/tests/form.sh", f'{line}\necho "ok: $1"\n')
+            self.review({key: {"reason": "runs it"}})
+            with self.subTest(line):
+                self.assertIn(key, main.read_review(self.root)[0])
+                self.write(self.LIB, "go() { new; }\n")
+                self.assertIn(self.LIB, main.read_review(self.root)[1][key])
+
+    def test_what_names_no_single_file_is_refused(self) -> None:
+        self.write(self.LIB, "go() { :; }\n")
+        self.write("scripts/ci/lib.sh", ":\n")
+        self.write("scripts/ci/twice.sh", ":\n")
+        self.write("scripts/dev/twice.sh", ":\n")
+        for line, count in (
+            ('source "$H" # see lib.sh', 0), ("source acceptance/lib.sh", 0), ('. "$1"', 0), ("source /etc/x.sh", 0),
+            ("source lib/*.sh", 0), ('source "lib/$NAME.sh"', 0), ("source lib/../x.sh", 0), ('source "${H:-lib.sh}"', 0),
+            ("source twice.sh", 2), ('. "$HERE/twice.sh"', 2), ('eval "$CODE"', 0), ('eval "$(make_code)"', 0),
+            ('eval "$(cat lib/x.sh) $CODE"', 0), ('echo "a\nb # c"; . "$H"', 0),
+            ("true; source ~/x.sh", 0),
+        ):
+            with self.subTest(line):
+                self.assertRaisesRegex(LookupError, f"form.sh reads in .* names {count} files", self.used, line)
+
+    def test_comments_and_embedded_python_read_nothing_in(self) -> None:
+        self.write(self.LIB, "go() { :; }\n")
+        for line in (
+            "# source lib/x.sh", "true # then . lib/x.sh", "# it doesn't (yet). The end",
+            "true ;# bash lib/x.sh", 'echo "a#b" # source "$H"',
+            "python3 - <<'EOF'\nsource = 1\n. x\nEOF", 'echo "${1#source }"', "cp -r . ../elsewhere",
+        ):
+            with self.subTest(line):
+                self.assertEqual(self.used(line), [])
+        shown = "python3 - <<'EOF'\nsource = 1\nEOF\n. lib/x.sh"
+        self.assertEqual(self.used(shown), [self.LIB])
+        self.assertEqual(self.used('echo "it is # not a comment"; . lib/x.sh'), [self.LIB])
 
     def test_a_unit_test_in_a_product_file_has_no_helpers(self) -> None:
         self.write("crates/demo/src/order.rs", "use crate::lane;\nmod tests { fn sorts() { lane::go() } }\n")
@@ -859,8 +926,9 @@ class InGit(Case):
         done = subprocess.run(
             ["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
              "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", *args],
-            capture_output=True, text=True, check=True,
+            capture_output=True, text=True, check=False,
         )
+        self.assertEqual(done.returncode, 0, f"git {args[0]}: {done.stderr}")
         return done.stdout.strip()
 
     def commit(self) -> None:
@@ -1390,7 +1458,7 @@ class ATMAIN_16(AllIssues):
         self.assertEqual(self.attest(self.EMPTY, self.PROVEN, anchors=(1,)).returncode, 0)
         self.assertEqual(self.attest(self.EMPTY, self.PROVEN, anchors=(2,)).returncode, 1)
         text = (ROOT / main.CI_WORKFLOW).read_text(encoding="utf-8")
-        self.assertIn('if grep -qx work-package <<< "$labels"; then args+=(--anchor "$count"); fi', text)
+        self.assertIn('[ "$several" = yes ] && grep -qx work-package <<< "$labels"', text)
 
     def test_the_same_id_and_command_with_another_text_is_refused(self) -> None:
         other = self.PROVEN.replace("Then c", "Then something else entirely")
@@ -1419,6 +1487,106 @@ class ATMAIN_16(AllIssues):
         done = self.attest(self.PROVEN, self.EMPTY, shown=())
         self.assertIn("ok: closed issue 1: 1 of 1 scenarios proven", done.stdout)
         self.assertIn("FAIL: closed issue 2: 0 of 0 scenarios proven", done.stdout)
+        self.assertIn("note: closed issue 1: 0 of 0 scenarios proven", self.attest(self.EMPTY, shown=()).stdout)
+
+    def test_an_unproven_issue_is_never_called_ok(self) -> None:
+        unproven = issue("TWO.1", "crates/x/tests/board.rs::did_not_run")
+        for bodies in ((unproven,), (self.PROVEN, unproven)):
+            done = self.attest(*bodies, shown=())
+            self.assertEqual(done.returncode, 1, done.stdout)
+            self.assertIn(f"FAIL: closed issue {len(bodies)}: 0 of 1 scenarios proven", done.stdout)
+            self.assertNotRegex(done.stdout, r"(?m)^ok: closed issue \d+: 0 ")
+
+
+class ATMAIN_18(AllIssues):
+    """The PR job works with the attestation script of a branch from before #4598, or says to merge main."""
+
+    # What matters of the script before #4598: one `--issue-body`, of which argparse keeps the last.
+    OLD = """
+        import argparse, sys
+        parser = argparse.ArgumentParser()
+        for name in ("--issue-body", "--pr-body", "--head-sha", "--out"):
+            parser.add_argument(name)
+        for name in ("--junit", "--web-junit", "--result"):
+            parser.add_argument(name, action="append", default=[])
+        parser.add_argument("--run-exec", action="store_true")
+        args = parser.parse_args()
+        print("JUDGED", args.issue_body.rsplit("/", 1)[1])
+        """
+    GH = r"""
+        #!/usr/bin/env bash
+        case "$*" in
+          *closingIssuesReferences*) cat "$FAKE/urls" ;;
+          "pr view"*) printf '## Definition of done\n\n| Scenario | Evidence |\n|---|---|\n| ONE.1 | x |\n| TWO.1 | x |\n' ;;
+          *"--json labels"*) cat "$FAKE/${3##*/}.labels" ;;
+          "issue view"*) cat "$FAKE/${3##*/}.md" ;;
+          *) exit 9 ;;
+        esac
+        """
+
+    def step(self, old: bool, *issues: tuple[str, str]) -> subprocess.CompletedProcess:
+        """Runs the job's own shell text for a PR that closes these (body, label) issues."""
+        holder = tempfile.TemporaryDirectory()
+        self.addCleanup(holder.cleanup)
+        work = Path(holder.name)
+        for name in ("bin", "junit", "fake", "head/scripts/ci"):
+            (work / name).mkdir(parents=True)
+        (work / "bin/gh").write_text(textwrap.dedent(self.GH).strip(), encoding="utf-8")
+        (work / "bin/gh").chmod(0o755)
+        urls = ""
+        for number, (body, label) in enumerate(issues, start=1):
+            urls += f"https://github.com/acme/conveyor/issues/{number}\n"
+            (work / f"fake/{number}.md").write_text(body, encoding="utf-8")
+            (work / f"fake/{number}.labels").write_text(f"{label}\n", encoding="utf-8")
+        (work / "fake/urls").write_text(urls, encoding="utf-8")
+        (work / "junit/junit-1.xml").write_text(
+            "<testsuites>" + case("board::ran", classname="x::a") + "</testsuites>", encoding="utf-8"
+        )
+        (work / "head/scripts/ci/scenario_attest.py").write_text(textwrap.dedent(self.OLD), encoding="utf-8")
+        text = (ROOT / main.CI_WORKFLOW).read_text(encoding="utf-8")
+        block = text.split("- name: prove every DoD row against the executed tests")[1]
+        code = textwrap.dedent(block.split("run: |\n")[1].split("\n      - name:")[0])
+        return subprocess.run(
+            ["bash", "-e", "-c", code], cwd=work / "head" if old else ROOT,
+            capture_output=True, text=True, check=False,
+            env={
+                "PATH": f"{work / 'bin'}:{os.environ['PATH']}", "HOME": str(work), "FAKE": str(work / "fake"),
+                "WORK": str(work), "JUNIT_DIR": str(work / "junit"), "REPO": REPO, "PR": "1",
+                "HEAD_SHA": "abc1234", "PYTHONDONTWRITEBYTECODE": "1",
+            },
+        )
+
+    def test_an_old_branch_that_closes_several_issues_is_stopped(self) -> None:
+        done = self.step(True, (self.PROVEN, "unit"), (self.PROVEN, "unit"))
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("::error::", done.stdout)
+        self.assertIn("merge main first", done.stdout)
+        self.assertNotIn("JUDGED", done.stdout)
+
+    def test_an_old_branch_that_closes_one_issue_is_judged_as_before(self) -> None:
+        for label in ("unit", "work-package"):
+            done = self.step(True, (self.PROVEN, label))
+            self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+            self.assertIn("JUDGED issue-1.md", done.stdout)
+
+    def test_a_new_branch_is_judged_on_every_issue(self) -> None:
+        later = issue("TWO.1", "crates/x/tests/board.rs::did_not_run")
+        empty = ATMAIN_16.EMPTY
+        for issues, code, words in (
+            ([(self.PROVEN, "unit")], 0, "ok: closed issue 1: 1 of 1"),
+            ([(self.PROVEN, "unit"), (later, "unit")], 1, "FAIL: closed issue 2: 0 of 1"),
+            ([(self.PROVEN, "unit"), (empty, "unit")], 1, "FAIL: closed issue 2: 0 of 0"),
+            ([(empty, "work-package"), (self.PROVEN, "unit")], 0, "note: closed issue 1: 0 of 0"),
+        ):
+            done = self.step(False, *issues)
+            with self.subTest(words):
+                self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+                self.assertIn(words, done.stdout)
+
+    def test_a_pull_request_that_closes_nothing_is_not_judged(self) -> None:
+        done = self.step(True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("not applicable", done.stdout)
 
 
 if __name__ == "__main__":
