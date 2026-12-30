@@ -533,6 +533,8 @@ mod judge_router;
 mod kata_adopt;
 #[path = "kata_benchmark.rs"]
 mod kata_benchmark;
+#[path = "kata_candidate_policy.rs"]
+mod kata_candidate_policy;
 #[path = "kata_contract_instrument.rs"]
 mod kata_contract_instrument;
 #[path = "kata_gets.rs"]
