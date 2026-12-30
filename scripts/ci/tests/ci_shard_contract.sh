@@ -146,9 +146,23 @@ design_pack_condition, _ = job_condition("design-pack")
 secret_scan_condition, _ = job_condition("secret-scan")
 no_private_refs_condition, _ = job_condition("no-private-refs")
 lean_model_condition, _ = job_condition("lean-model")
+wp_evidence_condition, wp_evidence_end = job_condition("wp-evidence-github")
 image_condition, _ = job_condition("image")
 service_image_condition, _ = job_condition("service-image")
 publish_images_condition, _ = job_condition("publish-service-images")
+
+# #4451: a changed named-test receipt is compared with GitHub, with a read-only token, and `checks`
+# reads the result.
+wp_evidence_start = next(i for i, line in enumerate(lines) if line.strip() == "wp-evidence-github:")
+wp_evidence_text = "\n".join(lines[wp_evidence_start:wp_evidence_end])
+if "    permissions:\n      contents: read\n      actions: read\n    steps:" not in wp_evidence_text:
+    fail("wp-evidence-github must hold exactly contents: read and actions: read")
+if 'run: python3 -I scripts/ci/wp_evidence_github.py --base "$PR_BASE" --head "$PR_HEAD"' not in wp_evidence_text:
+    fail("wp-evidence-github does not compare the receipts of the pull request")
+if "continue-on-error" in wp_evidence_text:
+    fail("wp-evidence-github must not be allowed to fail")
+if not re.search(r"^    needs: \[[^\]]*\bwp-evidence-github\b", workflow_text.split("\n  checks:\n", 1)[1], re.M):
+    fail("checks does not depend on wp-evidence-github")
 
 # #1893: `checks-merge` is the queue's thin aggregate over the archive build, shards and doctests.
 merge_start = next(
@@ -666,6 +680,26 @@ CASES = [
     ("checks-build-cache", "a generated-only main push skips checks-build-cache", False, "false", "true", "push", False),
     ("checks-build-cache", "a private repository skips checks-build-cache", True, "false", "false", "push", False),
 ]
+for name, overrides, want in (
+    ("a pull request that changes a receipt", {}, True),
+    ("a docs-only pull request that changes a receipt",
+     {"needs.classify.outputs.docs_only": "true", "needs.classify.outputs.generated_only": "true"}, True),
+    ("a pull request that changes no receipt", {"needs.classify.outputs.wp_evidence_needed": "false"}, False),
+    ("a body edit", {"github.event.action": "edited"}, False),
+    ("a merge_group", {"github.event_name": "merge_group"}, False),
+    ("a push", {"github.event_name": "push"}, False),
+    ("a private repository", {"github.event.repository.private": True}, False),
+):
+    got = evaluate(wp_evidence_condition, {
+        "github.event.repository.private": False,
+        "github.event_name": "pull_request",
+        "github.event.action": "synchronize",
+        "needs.classify.outputs.wp_evidence_needed": "true",
+        **overrides,
+    })
+    if got is not want:
+        fail(f"wp-evidence-github on {name}: expected {want}, got {got}")
+    print(f"ok: wp-evidence-github on {name}: {'runs' if want else 'skips'}")
 conditions = {
     "checks-shard": shard_condition,
     "checks-build": build_condition,
@@ -992,7 +1026,28 @@ BASE=(
   SHARD_PLAN_RESULT=success
   SHARD_PLAN=full
   SHARD_OF=8
+  WP_EVIDENCE_RESULT=skipped
+  WP_EVIDENCE_NEEDED=false
 )
+
+# #4451: a changed receipt that GitHub does not confirm blocks, also on a docs-only or generated-only
+# pull request; a skip is legitimate only when no receipt changed.
+for only in DOCS_ONLY GENERATED_ONLY SHARD_RESULT; do
+  value=true
+  [ "$only" = SHARD_RESULT ] && value=success
+  for result in failure cancelled skipped ""; do
+    run_case 1 "a changed receipt whose comparison is '${result}' is red ($only=$value)" \
+      "wp-evidence-github finished '${result}'" \
+      "${BASE[@]}" "$only=$value" WP_EVIDENCE_NEEDED=true "WP_EVIDENCE_RESULT=${result}"
+  done
+  run_case 1 "an unknown receipt verdict is not a legitimate skip ($only=$value)" "wp-evidence-github finished 'skipped'" \
+    "${BASE[@]}" "$only=$value" WP_EVIDENCE_NEEDED=
+  run_case 0 "a changed receipt that GitHub confirms is green ($only=$value)" "" \
+    "${BASE[@]}" "$only=$value" WP_EVIDENCE_NEEDED=true WP_EVIDENCE_RESULT=success
+  run_case 0 "a skipped comparison is green when no receipt changed ($only=$value)" "" "${BASE[@]}" "$only=$value"
+done
+run_case 0 "a merge_group skips the receipt comparison, also when a receipt is queued" "merge queue" \
+  "${BASE[@]}" EVENT_NAME=merge_group CHECKS_MERGE_RESULT=success PR_CONTRACT_RESULT=skipped WP_EVIDENCE_NEEDED=true
 
 run_case 1 "a failed verify-key gap job reds checks and names itself" "verify-key" "${BASE[@]}" VERIFY_KEY_RESULT=failure
 run_case 0 "a skipped verify-key gap job is legitimate on a docs-only PR" "" "${BASE[@]}" DOCS_ONLY=true VERIFY_KEY_RESULT=skipped

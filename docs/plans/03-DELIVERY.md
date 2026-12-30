@@ -874,7 +874,8 @@ gh pr create --base main --head issue/N-<slug> \
   (three parallel DATA partitions), `design-surfaces` (independently path-gated on
   `surfaces_needed`) and the required `design-pack` aggregator over them are path-gated on
   `design_needed`; the folded `web-gate`/`walk-gate` jobs own their classifiers and suites; and
-  `lean-model` runs on `lean_needed`. `image` and `service-image` skip at job level on `merge_group`
+  `lean-model` runs on `lean_needed`. `wp-evidence-github`, a need of `checks`, runs on a pull request that
+  adds or changes a `wp-test-evidence.json` and refuses it unless it is the artifact of the run it names. `image` and `service-image` skip at job level on `merge_group`
   by design, accepted by the `merge_proven.py` proof since #2844/#2846 (#2844 closed); the #2803
   service-image PR path gate is live (landed, U3). No local Rust compilation: `preflight.yml`
   (automatic on a push to `issue/**`, `lane/**`, `slice/**`, `wp/**`, or `gh workflow run preflight.yml

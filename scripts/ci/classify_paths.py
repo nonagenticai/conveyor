@@ -4,6 +4,8 @@
 `design-pack`, `lean-model` and (on a pull request) `service-image` cost runner minutes and run
 on every event today. This predicate is the one place that decides whether their inputs changed;
 `classify` in `.github/workflows/ci-public.yml` calls it and the three jobs gate on its answer.
+The `wp-evidence` kind does the same for the job that compares a changed `wp-test-evidence.json`
+with the GitHub run it names.
 
 Fail-safe: an absent, empty, unreadable or unparseable diff prints `true`. A gate that cannot see
 the diff has not seen that the paths are untouched, so it must run (the same rule as
@@ -87,6 +89,8 @@ SERVICE_IMAGE_FILES = (
     ".github/workflows/ci-public.yml",
     "scripts/ci/classify_paths.py",
 )
+# #4451: the receipt that `scripts/ci/wp_evidence_github.py` compares with GitHub, in any folder.
+WP_EVIDENCE_NAME = "wp-test-evidence.json"
 
 # Name-status rows: A/C/D/M/R/T/U/X/B with an optional similarity score for R/C.
 _STATUS_RE = re.compile(r"^([ACDMRTUXB])(\d*)$")
@@ -159,6 +163,8 @@ def needed(kind: str, paths: list[str]) -> bool:
         return any(
             path.startswith(SERVICE_IMAGE_PREFIXES) or path in SERVICE_IMAGE_FILES for path in paths
         )
+    if kind == "wp-evidence":
+        return any(path.rsplit("/", 1)[-1] == WP_EVIDENCE_NAME for path in paths)
     raise ValueError(f"unknown kind: {kind}")
 
 
@@ -358,7 +364,7 @@ def read_paths(source: str | None) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="which changed paths need a heavy CI job")
-    parser.add_argument("kind", nargs="?", choices=("design", "lean", "service-image"))
+    parser.add_argument("kind", nargs="?", choices=("design", "lean", "service-image", "wp-evidence"))
     parser.add_argument("--diff", default=None, help="changed-path list (default: stdin)")
     parser.add_argument("--self-test", action="store_true", help="run the fixture cases")
     args = parser.parse_args(argv)
@@ -410,6 +416,12 @@ def _cases() -> list[tuple[str, list[str], bool]]:
         ("service-image", ["docs/plans/03-DELIVERY.md"], False),
         ("service-image", ["apps/server/src/lib.rs", "Cargo.lock"], True),
         ("service-image", [], True),
+        ("wp-evidence", ["docs/evidence/rework/T0/wp-test-evidence.json"], True),
+        ("wp-evidence", ["src/main.rs", "wp-test-evidence.json"], True),
+        ("wp-evidence", ["docs/evidence/rework/T0/ci-evidence.json"], False),
+        ("wp-evidence", ["docs/wp-test-evidence.json/readme.md"], False),
+        ("wp-evidence", ["docs/old-wp-test-evidence.json"], False),
+        ("wp-evidence", [], True),
     ]
 
 
