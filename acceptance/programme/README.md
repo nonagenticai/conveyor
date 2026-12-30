@@ -116,8 +116,24 @@ python3 scripts/ci/scenario_attest_main.py --check-review origin/main   # after 
 ```
 
 In a shell script, a helper is every file it reads in with `source`, `.` or `eval "$(cat <file>)"`, and
-every script below `scripts/ci/tests/` that it names or runs. Write a path that names exactly one file
-of the repository: `source "$HERE/lib/x.sh"` works, `source "$HELPER"` makes the test not count.
+every script below `scripts/ci/tests/` whose file name with its suffix (`.sh`, `.bash`, `.inc`, `.py`)
+stands in the script, or that `bash`, `sh` or `python3` runs by a written path. Write a path that names
+exactly one file of the repository: `source "$HERE/lib/x.sh"` works, `source "$HELPER"` makes the test
+not count.
+
+**CI does not see a helper that a script reaches in one of these ways.** It gives no message, and a
+change of that helper does not end the approval. Do not approve a test that does this:
+
+- a computed name: `bash "$D/$N.sh"`
+- a loop over files: `for f in lib/*.sh; do bash "$f"; done`
+- a script as input: `bash < file`, or `cat file | bash`, when the file name has none of those suffixes
+  or the file lies outside `scripts/ci/tests/`
+- a direct call of a file without a suffix: `./lib/check`
+- a program for another interpreter: `awk -f`, `node`
+- a file that `BASH_ENV` names, under the same condition as a script as input
+
+A script outside `scripts/ci/tests/` that a test only runs (`bash scripts/dev/x.sh`) counts as the product
+under test, not as a helper.
 
 A helper that cannot be found makes the test not count, and the message names it. That includes a Rust
 helper in a product crate, such as `conveyor_store::test_tenant`: move it to `tests/`. The entries do
