@@ -125,8 +125,8 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
 
 ### Which branch may target main
 
-`scripts/ci/pr_admission.py` decides this in the required `pr-contract` job (owner decision
-2026-12-30). It reads the live pull request, so a PR opened through an MCP tool meets the same rule
+`scripts/ci/pr_admission.py` decides this in the required `pr-contract` job (#4612). It
+reads the live pull request, so a PR opened through an MCP tool meets the same rule
 as one opened with `gh`.
 
 | Head | Admitted to `main` when | Refused as |
