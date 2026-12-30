@@ -4714,14 +4714,16 @@ async fn development_projects_sync_github(
     )
     .map_err(|error| crate::blog::github_failure(action, error))?;
 
-    // Check runs are read only for the heads that matter (conveyor#4577): the default branch
-    // head; every open PR head (the delivery executor's CI verdict and `github_state` read them
-    // before a merge); any PR referencing a work package still awaiting acceptance (the
-    // acceptance check matches the work package UUID in the PR body or `-<wp8>-` in the head
-    // branch); and the 20 most recently merged PR heads. The pre-pagination 100-newest-PR window
-    // re-read check runs for dozens of long-merged heads once the pull list was paginated
-    // (conveyor#4557) and pushed the sync past the timeout. The distinct-head cap stays 100 and
-    // GitHub's repeated check-run ids are deduped below.
+    // Check runs are read only for the heads that matter (conveyor#4577), in priority order
+    // within a 100-distinct-head cap: the default branch head; then every open PR head (the
+    // delivery executor's CI verdict and `github_state` read them before a merge); then any PR
+    // referencing a work package still awaiting acceptance (the acceptance check matches the
+    // work package UUID in the PR body or `-<wp8>-` in the head branch); then the 20 most
+    // recently merged PR heads. Heads beyond the 100-head cap are skipped in that order, so
+    // open PR heads are covered while they fit under the cap and the later categories fill only
+    // the remaining room. The pre-pagination 100-newest-PR window re-read check runs for dozens
+    // of long-merged heads once the pull list was paginated (conveyor#4557) and pushed the sync
+    // past the timeout. GitHub's repeated check-run ids are deduped below.
     const CHECK_RUN_HEAD_LIMIT: usize = 100;
     const CHECK_RUN_RECENT_MERGES: usize = 20;
     let mut shas: BTreeSet<String> = BTreeSet::new();
