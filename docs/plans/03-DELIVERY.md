@@ -662,16 +662,16 @@ gate.
   fixtures), `.githooks/commit-msg` (Signed-off-by) and `.githooks/pre-push` (chains the shared
   `<git-common-dir>/hooks/pre-push`). Run `bash scripts/ci/push-check.sh` before every delivery
   push; never push unfinished commits.
-- Run the diff-scoped pre-PR gate `bash scripts/ci/gate-affected.sh` at the exact head before any
-  PR (the landed #1009 shard for the diff). Run the affected nextest/design/walk/ratchet checks
+- Run the diff-scoped pre-PR gate (`gate-affected.sh`) at the exact head before any PR, on a build
+  machine through `bash scripts/ci/gate-on-host.sh` (the landed #1009 shard for the diff). Run the affected nextest/design/walk/ratchet checks
   only when the diff touches their inputs; the full gate (`bash scripts/ci/gate.sh`) runs once at
   the final ready-lane head — the full gate once, not per push. The Rust compile/lint verdict is
   the repo's `preflight.yml`: when the diff has a Rust surface, `gate-affected.sh` refuses unless
   that workflow passed for exactly the HEAD it judges (`scripts/ci/preflight_verdict.py`), so
   push the branch and let preflight finish first. This closes the contradiction with the
-  2026-11-20 direction raised in #2847's PR for this gate; `gate.sh` still compiles locally. Both gates run locally — the local Docker path stays the
-  default and its secret scan requires `betterleaks 2.0.3`; the remote gate wrappers were removed
-  in conveyor#4369.
+  2026-11-20 direction raised in #2847's PR for this gate. `gate-on-host.sh` does not run the full `gate.sh`, which still compiles where it is
+  started; its Docker path stays the default and its secret scan requires `betterleaks 2.0.3`. The
+  earlier remote wrappers were removed in conveyor#4369.
 
 - **Where the gate runs (owner decision 2026-12-30, #4619).** Run the pre-PR gate with
   `bash scripts/ci/gate-on-host.sh`, not on the machine you work on. It runs `gate-affected.sh` for

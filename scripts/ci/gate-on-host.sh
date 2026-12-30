@@ -20,7 +20,9 @@
 #
 # GATE_HOST_POLL (15): seconds between rounds while all are busy. GATE_HOST_MAX_SECONDS (5400): the
 # longest one gate may take. The full output is kept in this worktree's git directory.
-# Machines are called by their position in the list, so a pasted log does not publish their names.
+# Machines are called by their position in the list, and their home directory is shown as ~, so the
+# output can be pasted without naming them. The log file also holds what ssh and git said; that can
+# name a machine, so do not publish the file.
 set -uo pipefail
 
 say() { echo "gate-on-host: $*"; }
@@ -62,6 +64,11 @@ fi
 # ── the commit ───────────────────────────────────────────────────────────────────────────────
 ROOT="$(git rev-parse --show-toplevel)" || refuse "not in a git checkout"
 cd "$ROOT" || exit 2
+# A run starts without a stamp: red, no verdict or a refusal must not leave an earlier pass standing.
+rm -f "$(git rev-parse --absolute-git-dir)/conveyor-gate-ok" || refuse "cannot remove the stamp of an earlier run"
+if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
+  refuse "this clone is shallow, so its history cannot be sent; run: git fetch --unshallow"
+fi
 RUNNER="$ROOT/scripts/ci/gate-on-host-runner.sh"
 [ -r "$RUNNER" ] || refuse "$RUNNER is missing"
 GITDIR="$(git rev-parse --absolute-git-dir)"
@@ -171,12 +178,24 @@ send_commit() { # <host>
   return 0
 }
 
+# Show and keep the output, with the machine's home directory (it holds a user name) written as ~.
+# The runner names that directory first. Line by line, so the output stays live.
+relay_output() {
+  local line home="" tilde='~'
+  while IFS= read -r line || [ -n "$line" ]; do
+    case "$line" in "gate-on-host-home $NONCE "*) home="${line#gate-on-host-home "$NONCE" }"; continue ;; esac
+    [ -z "$home" ] || line="${line//"$home"/$tilde}"
+    printf '%s\n' "$line"
+    printf '%s\n' "$line" >&8
+  done 8>"$TMP/output"
+}
+
 run_gate() { # <host>
-  local tee_pid
+  local relay_pid
   rm -f "$TMP/in" "$TMP/out"
   mkfifo "$TMP/in" "$TMP/out" || exit 2
-  tee "$TMP/output" <"$TMP/out" &
-  tee_pid=$!
+  relay_output <"$TMP/out" &
+  relay_pid=$!
   # shellcheck disable=SC2086 # the options are words
   ssh $SSH_OPTS "$1" "bash -s -- run $NONCE $REPO $OWN_ID $HEAD_SHA $BASE_SHA $ORIGIN_URL $MAX_SECONDS" \
     <"$TMP/in" >"$TMP/out" 2>>"$LOG" &
@@ -186,7 +205,7 @@ run_gate() { # <host>
   wait "$SSH_PID"
   SSH_PID=""
   exec 9>&-
-  wait "$tee_pid"
+  wait "$relay_pid"
   cat "$TMP/output" >>"$LOG"
   read_result "$TMP/output"
 }

@@ -35,7 +35,8 @@ until_true() { # <seconds> <command...>
 gone() { ! kill -0 "$1" 2>/dev/null; }
 
 # ── the fakes ────────────────────────────────────────────────────────────────────────────────
-mkdir -p "$W/bin" "$W/tools" "$W/home/.config/conveyor"
+mkdir -p "$W/bin" "$W/tools" "$W/tmp" "$W/home/.config/conveyor"
+foreign="gate-on-host-result 1-2-3 gate 0 yes 0" # the result line of some other run
 cat >"$W/bin/ioreg" <<'X'
 #!/usr/bin/env bash
 echo '    "IOPlatformUUID" = "ID-developer"'
@@ -44,13 +45,18 @@ cat >"$W/bin/ssh" <<X
 #!/usr/bin/env bash
 while [ "\$#" -gt 0 ]; do case "\$1" in -o) shift 2 ;; -*) shift ;; *) break ;; esac; done
 host="\$1"; shift
+# git reaches the project's origin over ssh as well when its address says github.com.
+case "\$host" in *@github.com) [ -z "\$*" ] || exec git-upload-pack "$W/project.git"; exit 0 ;; esac
 home="$W/hosts/\$host"
 echo "\$host \$*" >>"$W/ssh.log"
 [ -d "\$home" ] && [ ! -e "\$home/down" ] || { echo "ssh: connect to host \$host: refused" >&2; exit 255; }
 cd "\$home" || exit 255
-case "\$*" in *" run "*) [ ! -e "\$home/drops" ] || { echo "half a gate"; exit 255; } ;; esac
-exec env -i HOME="\$home" PATH=/usr/bin:/bin GATE_HOST_PG_BIN="\$home/.cargo/bin" \\
+case "\$*" in *" run "*) [ ! -e "\$home/drops" ] || { echo "half a gate"; echo "$foreign"; exit 255; } ;; esac
+env -i HOME="\$home" PATH=/usr/bin:/bin GATE_HOST_PG_BIN="\$home/.cargo/bin" \\
   bash -c "[ ! -e env ] || . ./env; \$*"
+rc=\$?
+case "\$*" in *" run "*) [ ! -e "\$home/echoes" ] || echo "$foreign" ;; esac
+exit \$rc
 X
 cat >"$W/tools/ioreg" <<'X'
 #!/usr/bin/env bash
@@ -81,11 +87,14 @@ X
 cp "$W/tools/postgres" "$W/tools/redis-server"
 printf '#!/usr/bin/env bash\nexit 0\n' >"$W/tools/pg_isready"
 printf '#!/usr/bin/env bash\necho PONG\n' >"$W/tools/redis-cli"
+cp "$W/tools/pg_isready" "$W/tools/uv"
+cp "$W/tools/pg_isready" "$W/tools/actionlint"
 chmod +x "$W"/bin/* "$W"/tools/*
 
 machine() { # <name> <id>
-  mkdir -p "$W/hosts/$1/.cargo"
+  mkdir -p "$W/hosts/$1/.cargo" "$W/hosts/$1/.local/bin"
   cp -R "$W/tools" "$W/hosts/$1/.cargo/bin"
+  mv "$W/hosts/$1/.cargo/bin/uv" "$W/hosts/$1/.cargo/bin/actionlint" "$W/hosts/$1/.local/bin/"
   echo "$2" >"$W/hosts/$1/id"
 }
 
@@ -96,7 +105,10 @@ cp "$ROOT/scripts/ci/gate-on-host.sh" "$ROOT/scripts/ci/gate-on-host-runner.sh" 
 cat >"$W/repo/scripts/ci/gate-affected.sh" <<'X'
 #!/usr/bin/env bash
 { echo "commit=$(git rev-parse HEAD)"; echo "file=$(cat subject)"; echo "dir=$PWD"; echo "tmp=$TMPDIR"
-  echo "main=$(git rev-parse origin/main)"; echo "base=$BASE"; echo "db=$TEST_DATABASE_URL"; } >"$HOME/judged"
+  echo "main=$(git rev-parse origin/main)"; echo "base=$BASE"; echo "db=$TEST_DATABASE_URL"
+  echo "basetype=$(git cat-file -t "$BASE")"; echo "origin=$(git remote get-url origin)"; echo "uv=$(command -v uv)"
+  echo "live=$(git rev-parse -q --verify refs/remotes/origin/design-pack-live)"
+  echo "data=$(git rev-parse -q --verify refs/heads/design-pack-data)"; } >"$HOME/judged"
 stamp() { bash scripts/ci/gate-stamp.sh; }
 if [ -e "$HOME/behaviour" ]; then . "$HOME/behaviour"; else stamp; fi
 X
@@ -109,7 +121,12 @@ git init -q --bare "$W/project.git"
 git init -q "$W/repo"
 echo one >"$W/repo/subject"
 g add -A && g commit -qm one && g remote add origin "$W/project.git" && g push -q origin HEAD:main
-g checkout -qb topic && echo two >"$W/repo/subject" && g commit -qam two && g push -q origin topic
+# Three commits that are not in the topic branch: another base, and the two design-pack branches.
+for name in side design-pack-live design-pack-data; do
+  g checkout -qb "$name" origin/main && g commit -q --allow-empty -m "$name" && g push -q origin "$name"
+done
+SIDE_SHA="$(g rev-parse side)" LIVE_SHA="$(g rev-parse design-pack-live)" DATA_SHA="$(g rev-parse design-pack-data)"
+g checkout -qb topic origin/main && echo two >"$W/repo/subject" && g commit -qam two && g push -q origin topic
 HEAD_SHA="$(g rev-parse HEAD)" MAIN_SHA="$(g rev-parse origin/main)"
 STAMP="$W/repo/.git/conveyor-gate-ok"
 
@@ -120,7 +137,7 @@ fresh() { # two idle machines and a clean checkout at the pushed commit
   machine beta ID-beta
 }
 on() { cat >"$W/hosts/$1/behaviour"; }
-gate_env=(HOME="$W/home" PATH="$W/bin:$PATH" GATE_HOST_WAIT=0 GATE_HOST_POLL=0)
+gate_env=(HOME="$W/home" TMPDIR="$W/tmp" PATH="$W/bin:$PATH" GATE_HOST_WAIT=0 GATE_HOST_POLL=0)
 run() { # [VAR=value...]; the exit code lands in RC
   RC=0
   (cd "$W/repo" && env -u GATE_HOSTS_FILE -u XDG_CONFIG_HOME -u BASE "${gate_env[@]}" GATE_HOSTS=alpha,beta "$@" \
@@ -189,6 +206,15 @@ machine_order() {
   fresh; touch "$W/hosts/alpha/drops" "$W/hosts/beta/drops"; run
   check "connection lost during the run" "$RC/$(stamped)" "69/"
   fresh; rm "$W/hosts/alpha/.cargo/bin/initdb"; run; check "a tool is missing" "$RC/$(ran_on)" "0/beta "
+  local tool
+  for tool in uv actionlint; do
+    # This machine may have the real one, so the fake build machine is told that it has none.
+    fresh; cat >"$W/hosts/alpha/env" <<X
+command() { [ "\$*" != "-v $tool" ] && builtin command "\$@"; }
+export -f command
+X
+    run GATE_HOSTS=alpha; check "$tool is missing" "$RC/$(ran_on)/$(stamped)" "69//"; has "names $tool" "$tool is not installed"
+  done
 }
 exit_codes() {
   local code
@@ -208,6 +234,17 @@ exact_commit() {
   check "content" "$(sed -n 's/^file=//p' "$judged")" two
   check "origin/main" "$(sed -n 's/^main=//p' "$judged")" "$MAIN_SHA"
   check "base" "$(sed -n 's/^base=//p' "$judged")" "$MAIN_SHA"
+  check "design-pack branches" "$(sed -n 's/^live=//p; s/^data=//p' "$judged" | tr '\n' ' ')" "$LIVE_SHA $DATA_SHA "
+  check "the user's own bin directory is searched" "$(sed -n 's/^uv=//p' "$judged")" "$W/hosts/alpha/.local/bin/uv"
+  fresh; run BASE=side
+  check "another base" "$RC/$(sed -n 's/^base=//p; s/^basetype=//p' "$judged" | tr '\n' ' ')" "0/$SIDE_SHA commit "
+  fresh; g remote set-url origin "ssh://deploy:s3cret@github.com/owner/project.git"; run
+  g remote set-url origin "$W/project.git"
+  check "the origin address" "$RC/$(sed -n 's/^origin=//p' "$judged")" "0/https://github.com/owner/project.git"
+  check "its credential on a build machine" "$(grep '^alpha' "$W/ssh.log" | grep -c s3cret)" 0
+  fresh; rm -rf -- "$W/shallow"; git clone -q --depth 1 --branch topic "file://$W/project.git" "$W/shallow"
+  RC=0; (cd "$W/shallow" && env "${gate_env[@]}" GATE_HOSTS=alpha bash scripts/ci/gate-on-host.sh) >"$W/out" 2>&1 || RC=$?
+  check "a shallow clone" "$RC/$(cat "$W/ssh.log" 2>/dev/null)" "2/"; has "says why" "git fetch --unshallow"
   fresh; echo edited >"$W/repo/subject"; run
   check "uncommitted change" "$RC/$(cat "$W/ssh.log" 2>/dev/null)" "2/"; has "says why" "uncommitted"
   fresh; g commit -q --allow-empty -m unpushed; run
@@ -217,6 +254,16 @@ stamp_rule() {
   run; check "a pass stamps the commit" "$RC/$(stamped)" "0/$HEAD_SHA"
   fresh; echo "stamp; exit 1" | on alpha; run; check "red after a stamp" "$RC/$(stamped)" "1/"
   fresh; echo "exit 0" | on alpha; run; check "exit 0 without a stamp" "$RC/$(stamped)" "1/"; has "says so" "NOT A PASS"
+  # No `fresh`: the stamp of an earlier pass must not outlive a later run that is no pass.
+  fresh; run; echo "exit 1" | on alpha; run; check "red after an earlier pass" "$RC/$(stamped)" "1/"
+  rm "$W/hosts/alpha/behaviour"; run; check "a pass again" "$RC/$(stamped)" "0/$HEAD_SHA"
+  touch "$W/hosts/alpha/down" "$W/hosts/beta/down"; run
+  check "unreachable after an earlier pass" "$RC/$(stamped)" "69/"
+  fresh; mkdir -p "$STAMP/x"; run; check "a stamp that cannot be removed" "$RC/$(ran_on)" "2/"; rm -rf -- "$STAMP"
+  fresh; echo 'echo "$BASE 1 x" >.git/conveyor-gate-ok' | on alpha; run
+  check "the machine stamped another commit" "$RC/$(stamped)" "1/"; has "says so" "NOT A PASS"
+  fresh; echo "exit 1" | on alpha; touch "$W/hosts/alpha/echoes"; run
+  check "another run's result line after ours" "$RC/$(stamped)" "1/"
   fresh; echo "stamp; git -C '$W/repo' checkout -q --detach origin/main" | on alpha; run
   check "the checkout moved" "$RC/$(stamped)" "0/"; has "says so" "NO STAMP"; g checkout -q topic
 }
@@ -341,6 +388,9 @@ nothing_private() {
         | grep -vE '127\.0\.0\.1|postgresql@19|gate@example\.invalid')" ""
   done
   echo "exit 1" | on alpha; run; check "machine names after a red gate" "$RC/$(grep -cE 'alpha|beta' "$W/out")" "1/0"
+  fresh; echo 'echo "error in $PWD/subject and $HOME/x"; exit 1' | on alpha; run
+  check "home directories in the output" "$RC/$(grep -c "$W/hosts" "$W/out")/$(grep -c "$W/hosts" "$W/repo/.git/gate-on-host.log")" "1/0/0"
+  has "shown as a tilde" "and ~/x"
   fresh; touch "$W/hosts/alpha/down" "$W/hosts/beta/drops"; run
   check "machine names when unreachable" "$RC/$(grep -cE 'alpha|beta' "$W/out")" "69/0"
 }

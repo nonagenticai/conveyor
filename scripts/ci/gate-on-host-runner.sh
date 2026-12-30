@@ -30,7 +30,7 @@ say() { echo "gate-on-host: $*"; }
 
 set_path() {
   local dir path=""
-  for dir in "$HOME/.cargo/bin" /opt/homebrew/opt/ffmpeg-full/bin /opt/homebrew/bin \
+  for dir in "$HOME/.cargo/bin" "$HOME/.local/bin" /opt/homebrew/opt/ffmpeg-full/bin /opt/homebrew/bin \
              /usr/local/bin /usr/bin /bin /usr/sbin /sbin; do
     [ -d "$dir" ] && path="${path:+$path:}$dir"
   done
@@ -210,7 +210,8 @@ start_services() {
 }
 
 run_gate() {
-  local checkout record real_cargo rc=0 started stamped=no refused=0 stamp
+  local checkout record real_cargo tool rc=0 started stamped=no refused=0 stamp
+  echo "gate-on-host-home $NONCE $HOME"
   trap cleanup EXIT
   trap 'exit' HUP INT TERM PIPE
   # Under `set -m` a background job keeps stdin. (A copy on another descriptor makes bash 3.2 crash in
@@ -230,6 +231,10 @@ run_gate() {
   if [ "$rc" -ne 0 ]; then RESULT=busy; exit; fi
 
   real_cargo="$(command -v cargo)" || unusable "cargo is not installed (the gate formats and reads the manifest)"
+  # The gate skips the checks that need these when they are missing, and would pass without them.
+  for tool in uv actionlint; do
+    command -v "$tool" >/dev/null 2>&1 || unusable "$tool is not installed (the gate would skip its checks)"
+  done
   make_checkout "$checkout" || unusable "cannot check out $HEAD_SHA"
   start_services
   write_rust_refusal "$RUN_ROOT/bin" "$real_cargo" "$record"
