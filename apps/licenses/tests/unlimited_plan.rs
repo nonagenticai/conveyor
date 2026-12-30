@@ -142,8 +142,9 @@ async fn migration_0008_raises_standard_and_adds_unlimited() {
     assert_eq!(budget_of(pool, BETA_STANDARD).await, Some(7_000_000));
     assert_eq!(budget_of(pool, GAMMA_ONLY).await, Some(50_000_000));
 
-    let unlimited: Vec<(Uuid, Option<i32>, Option<i32>, i32)> = sqlx::query_as(
-        "SELECT app_id, token_budget_monthly, quota_monthly, cardinality(entitlements)
+    let unlimited: Vec<(Uuid, Option<i32>, Option<i32>, i32, i32, i32)> = sqlx::query_as(
+        "SELECT app_id, token_budget_monthly, quota_monthly, rate_limit_rpm, rate_limit_burst,
+                cardinality(entitlements)
            FROM plan WHERE code = 'unlimited' ORDER BY app_id",
     )
     .fetch_all(pool)
@@ -151,7 +152,10 @@ async fn migration_0008_raises_standard_and_adds_unlimited() {
     .expect("unlimited plans");
     assert_eq!(
         unlimited,
-        vec![(ALPHA, None, None, 0), (BETA, None, None, 0)],
+        vec![
+            (ALPHA, None, None, i32::MAX, i32::MAX, 0),
+            (BETA, None, None, i32::MAX, i32::MAX, 0)
+        ],
         "one per app with a standard plan, no limits, no entitlements"
     );
 

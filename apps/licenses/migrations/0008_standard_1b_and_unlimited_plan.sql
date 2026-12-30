@@ -12,7 +12,9 @@
 --
 -- 2. ADD. `unlimited` has NULL token budget and NULL quota, which billing receives as the
 --    unlimited cap and a NULL quota, and NO entitlements: uncapped tokens must not silently
---    grant a paid model. The request rate stays a finite abuse ceiling.
+--    grant a paid model. Nor is it rate limited (owner, same day: these are automated clients that
+--    must run as fast as the hardware allows). The rate columns are NOT NULL, so they hold the
+--    integer maximum, as `dev-unlimited` does; the gateway enforces by plan CODE.
 --
 -- NO LICENCE CHANGES PLAN HERE. Moving a tenant is an audited `PATCH /licenses/{id}/plan`.
 --
@@ -50,11 +52,11 @@ SELECT DISTINCT
        p.app_id,
        'unlimited',
        'Unlimited',
-       'No monthly token budget and no monthly request quota. Grants no model entitlement.',
+       'No token budget, request quota or rate limit. Grants no model entitlement.',
        NULL::uuid,
        NULL::integer,
-       9999,
-       9999,
+       2147483647,
+       2147483647,
        NULL::integer,
        NULL::integer,
        false
