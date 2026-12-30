@@ -27,7 +27,7 @@ pub struct AppState {
     pub signup: crate::routes::signup::SignupRuntime,
     /// The portal-admin service door for the tenant services admin API (closed when unset).
     pub tenant_services: crate::routes::tenant_services::TenantServicesRuntime,
-    /// The live public design view, built from Postgres and held for a few seconds.
+    /// The live public design view, built from Postgres by one background refresh.
     pub design: std::sync::Arc<crate::design::DesignCache>,
     /// The live issue registry: GitHub, held for 30 s, serving `/api/issues` and the pack's
     /// `design/data/issues.json` (served live from GitHub).

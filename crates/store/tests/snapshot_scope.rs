@@ -1267,6 +1267,51 @@ async fn card_on(
     .expect("insert the card")
 }
 
+/// Insert a row whose statement takes the tenant, a text and ids, in that order.
+async fn put(
+    db: &common::TestDb,
+    f: &Fixture,
+    sql: &'static str,
+    text: &str,
+    ids: &[Uuid],
+) -> Uuid {
+    let mut query = sqlx::query_scalar(sql).bind(f.tenant.as_uuid()).bind(text);
+    for id in ids {
+        query = query.bind(*id);
+    }
+    query.fetch_one(&db.super_pool).await.expect(sql)
+}
+
+const PLAN_NODE: &str = "INSERT INTO wbs_node (tenant_id, kind, title, project_id, card_id)
+     VALUES ($1, 'work_package', $2, $3, $4) RETURNING id";
+
+const REGISTER_ITEM: &str = "INSERT INTO project_register_item (tenant_id, kind, title, project_id,
+                                                                links)
+     VALUES ($1, 'risk', $2, $3, jsonb_build_object('about', $4::uuid)) RETURNING id";
+
+const ACCOUNT: &str = "INSERT INTO app_user (email, display_name)
+     SELECT $2, 'Planner' FROM tenant WHERE id = $1 RETURNING id";
+
+/// Everything the snapshot publishes, as one text.
+fn everything(data: &store::snapshot::SnapshotData) -> String {
+    [
+        &data.programme,
+        &data.organisation,
+        &data.config,
+        &data.work,
+        &data.msp,
+        &data.artefacts,
+        &data.architecture,
+        &data.compliance,
+        &data.ops,
+        &data.measure,
+        &data.delivery,
+        &data.proofs,
+    ]
+    .map(ToString::to_string)
+    .concat()
+}
+
 fn row_of(section: &Value, id: Uuid) -> Value {
     section
         .as_array()
@@ -1351,6 +1396,10 @@ async fn card_types_off_the_allow_list_are_withheld() {
         source(f.bound_card),
     )
     .await;
+    // The project holds leads, so a card is described only when the plan names it.
+    for card in [f.bound_card, public_coach, coach, child] {
+        put(&db, &f, PLAN_NODE, "Planned", &[f.bound_project, card]).await;
+    }
 
     let data = snapshot(&db, f.tenant).await;
     let cards = &data.work["cards"];
@@ -1377,6 +1426,14 @@ async fn card_types_off_the_allow_list_are_withheld() {
 #[tokio::test]
 async fn programme_cards_keep_their_text_and_counts_hold() {
     let (db, f) = fixture().await;
+    put(
+        &db,
+        &f,
+        PLAN_NODE,
+        "Planned",
+        &[f.bound_project, f.bound_card],
+    )
+    .await;
     let before = snapshot(&db, f.tenant).await;
     typed_card(
         &db,
@@ -1403,8 +1460,9 @@ async fn programme_cards_keep_their_text_and_counts_hold() {
 }
 
 /// @verify=PUBPROJ.3 — a standalone project's work is public (owner decision 2026-11-21), and it
-/// is withheld as soon as the record ties the project to a customer, by any of the ties the
-/// projection reads. A supplier's contract is not such a tie.
+/// is absent as soon as the record ties the project to a customer, by any of the ties the
+/// projection reads. A supplier's contract is not such a tie. A programme project keeps its row and
+/// its planned card.
 #[tokio::test]
 async fn standalone_work_is_public_unless_it_is_a_customers() {
     let (db, f) = fixture().await;
@@ -1510,17 +1568,27 @@ async fn standalone_work_is_public_unless_it_is_a_customers() {
         serde_json::json!({}),
     )
     .await;
+    put(
+        &db,
+        &f,
+        PLAN_NODE,
+        "Planned",
+        &[f.bound_project, f.bound_card],
+    )
+    .await;
     let data = assert_customer_work_is_withheld(&db, &f, register).await;
     assert_eq!(
         row_of(&data.work["cards"], f.bound_card)["name"],
         "Card BOUND",
-        "a programme project is not withheld by its board"
+        "a programme project keeps its plan"
     );
+    let bound = row_of(&data.programme["projects"], f.bound_project);
+    assert_eq!(bound["work_withheld"], true, "{bound}");
 }
 
 /// PUBPROJ.3 for a captured lead: `lead.capture` without a board makes the standalone project
-/// LEADS, which is active. Once it holds a lead, its ordinary card, output, register item and
-/// approval are withheld with it. A pipeline that names the project, on another project's board, is
+/// LEADS, which is active. Once it holds a lead, its row, ordinary card, output, register item and
+/// approval are absent. A pipeline that names the project, on another project's board, is
 /// a tie of its own. Names are invented.
 #[tokio::test]
 async fn a_project_that_holds_a_lead_is_a_customers() {
@@ -1573,17 +1641,6 @@ async fn a_project_that_holds_a_lead_is_a_customers() {
         )
         .await,
     ];
-    let everything = |data: &store::snapshot::SnapshotData| {
-        [
-            &data.programme,
-            &data.work,
-            &data.msp,
-            &data.artefacts,
-            &data.ops,
-        ]
-        .map(ToString::to_string)
-        .concat()
-    };
     let assert_public = async |tie: &str| {
         let data = snapshot(&db, f.tenant).await;
         let project = row_of(&data.programme["projects"], leads);
@@ -1605,17 +1662,16 @@ async fn a_project_that_holds_a_lead_is_a_customers() {
     };
     let assert_withheld_with = async |tie: &str| {
         let data = snapshot(&db, f.tenant).await;
-        let project = row_of(&data.programme["projects"], leads);
-        assert_eq!(project["work_withheld"], true, "{tie}: {project}");
-        assert_withheld(&row_of(&data.work["cards"], chore));
-        let approval = row_of(&data.work["approvals"], approval);
-        assert_eq!(approval["meta"], serde_json::json!({}), "{tie}: {approval}");
-        assert!(!has(&data.msp["register_items"], register), "{tie}");
-        for output in outputs {
-            assert!(!has(&data.artefacts["documents"], output), "{tie}");
+        assert_absent(&data, leads, tie);
+        let text = everything(&data);
+        for id in [
+            board, chore, run, approval, register, outputs[0], outputs[1],
+        ] {
+            assert!(!text.contains(&id.to_string()), "{tie}: {id} is published");
         }
-        assert!(has(&data.work["runs"], run), "{tie}: the run row stays");
-        assert!(!everything(&data).contains("Vastergard"), "{tie}");
+        for name in ["Vastergard", "Project LEADS", "Board LEADS"] {
+            assert!(!text.contains(name), "{tie}: {name} is published");
+        }
         // The tie is this project's own: the other standalone project stays public.
         let other = row_of(&data.work["cards"], f.initiative_card);
         assert_eq!(other["name"], "Card INITIATIVE", "{tie}");
@@ -1655,28 +1711,468 @@ async fn a_project_that_holds_a_lead_is_a_customers() {
     assert_withheld_with("a pipeline that names the project").await;
 }
 
-/// The initiative's card, incident, approval and register item carry no text; the rows that are
-/// counted stay.
+/// The project is in the snapshot only as an id under `withheld_projects`.
+fn assert_absent(data: &store::snapshot::SnapshotData, project: Uuid, tie: &str) {
+    let id = project.to_string();
+    assert!(
+        data.programme["withheld_projects"]
+            .as_array()
+            .expect("withheld_projects")
+            .contains(&serde_json::json!(id)),
+        "{tie}"
+    );
+    assert_eq!(everything(data).matches(&id).count(), 1, "{tie}");
+}
+
+/// Nothing of the initiative is in the snapshot.
 async fn assert_customer_work_is_withheld(
     db: &common::TestDb,
     f: &Fixture,
     register: Uuid,
 ) -> store::snapshot::SnapshotData {
     let data = snapshot(db, f.tenant).await;
-    let project = row_of(&data.programme["projects"], f.initiative_project);
-    assert_eq!(project["work_withheld"], true, "{project}");
-    assert_withheld(&row_of(&data.work["cards"], f.initiative_card));
-    let incident = row_of(&data.ops["incidents"], f.initiative_incident);
-    assert!(incident["name"].is_null(), "{incident}");
-    assert_eq!(incident["withheld"], true, "{incident}");
-    let approval = row_of(&data.work["approvals"], f.initiative_approval);
-    assert_eq!(approval["meta"], serde_json::json!({}), "{approval}");
-    assert!(!has(&data.msp["register_items"], register));
-    assert!(
-        has(&data.work["runs"], f.initiative_run),
-        "the run row stays, so the run count holds"
-    );
+    assert_absent(&data, f.initiative_project, "the initiative");
+    let text = everything(&data);
+    for id in [
+        f.initiative_board,
+        f.initiative_card,
+        f.initiative_incident,
+        f.initiative_run,
+        f.initiative_approval,
+        register,
+    ] {
+        assert!(!text.contains(&id.to_string()), "{id} is published");
+    }
+    for name in [
+        "Vastergard",
+        "Project INITIATIVE",
+        "Board INITIATIVE",
+        "Card INITIATIVE",
+    ] {
+        assert!(!text.contains(name), "{name} is published");
+    }
     data
+}
+
+/// @verify=PUBPROJ.12 — a customer's name in any place of a standalone project, and in any row
+/// elsewhere that names that project or a row of it, is published while nothing ties the project to
+/// a customer and gone once something does. Names are invented.
+#[tokio::test]
+async fn a_customers_name_leaves_every_section() {
+    let (db, f) = fixture().await;
+    let programme = programme_id(&db, f.tenant).await;
+    let (own, bound) = (f.initiative_project, f.bound_project);
+    let user = put(&db, &f, ACCOUNT, "planner@example.com", &[]).await;
+    for sql in [
+        "UPDATE project SET key = 'VASTERGARD-KEY', name = $2 || 'name',
+                description = $2 || 'description', repo_url = 'https://example.com/' || $2 || 'repo',
+                meta = meta || jsonb_build_object('plan', $2 || 'meta')
+          WHERE tenant_id = $1 AND id = $3 RETURNING id",
+        "UPDATE board SET name = $2 || 'board' WHERE tenant_id = $1 AND project_id = $3
+         RETURNING id",
+        "UPDATE list SET name = $2 || 'list'
+          WHERE tenant_id = $1 AND board_id IN (SELECT id FROM board WHERE project_id = $3)
+         RETURNING id",
+        "INSERT INTO nonfunctional_requirement (tenant_id, project_id, key, name, quality_attribute,
+                                                target, measurement)
+         VALUES ($1, $3, 'NFR', $2 || 'requirement', 'security', 't', 'm') RETURNING id",
+        "INSERT INTO governed_asset (tenant_id, project_id, kind, key, title)
+         VALUES ($1, $3, 'adr', 'ADR', $2 || 'asset') RETURNING id",
+        "INSERT INTO architecture_artifact (tenant_id, project_id, phase_code, plateau,
+                                            artifact_kind, title)
+         VALUES ($1, $3, 'a', 'psa', 'catalog', $2 || 'artifact') RETURNING id",
+        "INSERT INTO architecture_contract (tenant_id, project_id, kind, phase_code, title)
+         VALUES ($1, $3, 'delivery_contract', 'f', $2 || 'contract') RETURNING id",
+        "INSERT INTO wbs_node (tenant_id, project_id, kind, title)
+         VALUES ($1, $3, 'work_package', $2 || 'node') RETURNING id",
+    ] {
+        put(&db, &f, sql, "Vastergard-", &[own]).await;
+    }
+    let benefit = put(
+        &db,
+        &f,
+        "INSERT INTO benefit_profile (tenant_id, reference, description, project_id, programme_id)
+         VALUES ($1, 'B-1', $2, $3, $4) RETURNING id",
+        "Vastergard-benefit",
+        &[own, programme],
+    )
+    .await;
+    let finding = put(
+        &db,
+        &f,
+        "INSERT INTO compliance_finding (tenant_id, title, severity, owner_user_id, due_on)
+         VALUES ($1, $2, 'low', $3, '2027-01-31') RETURNING id",
+        "A finding",
+        &[user],
+    )
+    .await;
+    let tranche = put(
+        &db,
+        &f,
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number, name, exit_criteria)
+         VALUES ($1, $3, 40, 'Tranche', jsonb_build_array(
+                     jsonb_build_object('project', $4::uuid, 'text', $2::text))) RETURNING id",
+        "Vastergard-criterion",
+        &[programme, own],
+    )
+    .await;
+    // Rows of others: each names the project, or a row of it, by id only.
+    for (sql, text, ids) in [
+        (REGISTER_ITEM, "Vastergard-register", vec![bound, own]),
+        (
+            "INSERT INTO project_dependency (tenant_id, from_project, to_project, kind, meta)
+             VALUES ($1, $3, $4, 'needs', jsonb_build_object('note', $2::text)) RETURNING id",
+            "Vastergard-dependency",
+            vec![bound, own],
+        ),
+        (
+            "INSERT INTO lesson (tenant_id, statement, programme_id, evidence)
+             VALUES ($1, $2, $3, jsonb_build_array($4::uuid)) RETURNING id",
+            "Vastergard-lesson",
+            vec![programme, own],
+        ),
+        (
+            "INSERT INTO benefit_measurement (tenant_id, method, benefit_id, programme_id, kind,
+                                              measured_at)
+             VALUES ($1, $2, $3, $4, 'interim', now()) RETURNING id",
+            "Vastergard-measurement",
+            vec![benefit, programme],
+        ),
+        (
+            "INSERT INTO compliance_capa_action (tenant_id, description, finding_id, owner_user_id,
+                                                 due_on, evidence)
+             VALUES ($1, $2, $3, $4, '2027-01-31', jsonb_build_object('project', $5::uuid))
+             RETURNING id",
+            "Vastergard-action",
+            vec![finding, user, own],
+        ),
+        (
+            "INSERT INTO programme_tranche_review (tenant_id, evidence, tranche_id, reviewed_by,
+                                                   decision)
+             VALUES ($1, jsonb_build_object('text', $2::text, 'project', $5::uuid), $3, $4,
+                     'continue') RETURNING id",
+            "Vastergard-review",
+            vec![tranche, user, own],
+        ),
+        (
+            "INSERT INTO programme_baseline (tenant_id, snapshot, programme_id, taken_by, kind)
+             VALUES ($1, jsonb_build_object('projects', jsonb_build_array(
+                         jsonb_build_object('id', $5::uuid, 'name', $2::text))), $3, $4,
+                     'management') RETURNING id",
+            "Vastergard-baseline",
+            vec![programme, user, own],
+        ),
+        (
+            "INSERT INTO proof (tenant_id, theorem, subject_id, subject_type, spec_name,
+                                spec_sha256, facts_canonical, facts_sha256, lean_source, trust,
+                                verdict, idempotency_key, certificate_sha256)
+             VALUES ($1, $2, $3, 'package', 'spec', repeat('a', 64), '{}', repeat('b', 64), 'x',
+                     'kernel', 'proven', 'k', repeat('c', 64)) RETURNING id",
+            "Vastergard-proof",
+            vec![own],
+        ),
+        (
+            "INSERT INTO development_project (tenant_id, acceptance_command, project_id,
+                                              implementer_id, repo, lane)
+             VALUES ($1, $2, $3, $4, 'org/repo', 'lane') RETURNING id",
+            "Vastergard-unit",
+            vec![own, user],
+        ),
+    ] {
+        put(&db, &f, sql, text, &ids).await;
+    }
+    let places = [
+        "VASTERGARD-KEY",
+        "Vastergard-name",
+        "Vastergard-description",
+        "Vastergard-repo",
+        "Vastergard-meta",
+        "Vastergard-board",
+        "Vastergard-list",
+        "Vastergard-requirement",
+        "Vastergard-asset",
+        "Vastergard-artifact",
+        "Vastergard-contract",
+        "Vastergard-node",
+        "Vastergard-benefit",
+        "Vastergard-criterion",
+        "Vastergard-register",
+        "Vastergard-dependency",
+        "Vastergard-lesson",
+        "Vastergard-measurement",
+        "Vastergard-action",
+        "Vastergard-review",
+        "Vastergard-baseline",
+        "Vastergard-proof",
+        "Vastergard-unit",
+    ];
+    let published = async || {
+        let text = everything(&snapshot(&db, f.tenant).await);
+        places
+            .into_iter()
+            .filter(|place| text.contains(place))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(published().await, places, "each place is a published one");
+    put(
+        &db,
+        &f,
+        "UPDATE project SET project_type_code = $2 WHERE tenant_id = $1 AND id = $3 RETURNING id",
+        "crm",
+        &[own],
+    )
+    .await;
+    assert_eq!(
+        published().await,
+        [""; 0],
+        "text about the customer is left"
+    );
+}
+
+/// @verify=PUBPROJ.13 — a programme project that holds leads keeps its plan public, and a row of it
+/// only with a link to that plan. A row that names a lead is withheld whatever it is linked to, and
+/// a contract, review or approval follows the row it belongs to. Names are invented.
+#[tokio::test]
+async fn a_row_beside_leads_needs_a_link_to_the_plan() {
+    let (db, f) = fixture().await;
+    let bound = f.bound_project;
+    let none = || serde_json::json!({});
+    let lead = typed_card(&db, &f, "crm_lead", "Quillon Vastergard", None, none()).await;
+    typed_card(
+        &db,
+        &f,
+        "development_chore",
+        "Vastergard-card",
+        None,
+        none(),
+    )
+    .await;
+    let node = put(&db, &f, PLAN_NODE, "Plan node", &[bound, f.bound_card]).await;
+    let document = "INSERT INTO document (tenant_id, title, project_id, body, category, kind,
+                                          status, publishable, published_at)
+         VALUES ($1, $2, $3, COALESCE($5::uuid::text, ''), $4, 'document', 'active', true, now())
+         RETURNING id";
+    let output = async |title: &str, category: &str, about: Option<Uuid>| -> Uuid {
+        sqlx::query_scalar(document)
+            .bind(f.tenant.as_uuid())
+            .bind(title)
+            .bind(bound)
+            .bind(category)
+            .bind(about)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("a published output")
+    };
+    let brief = output("Plan brief", "project-brief", None).await;
+    output("Vastergard-notes", "call-notes", None).await;
+    output("Vastergard-brief", "project-brief", Some(lead)).await;
+    let linked = put(&db, &f, REGISTER_ITEM, "Plan risk", &[bound, node]).await;
+    put(&db, &f, REGISTER_ITEM, "Vastergard-risk", &[bound, bound]).await;
+    // Linked to the plan by its project's node, and naming the lead all the same.
+    put(
+        &db,
+        &f,
+        "INSERT INTO project_register_item (tenant_id, kind, title, project_id, links)
+         VALUES ($1, 'risk', $2, $3, jsonb_build_array($4::uuid, $5::uuid)) RETURNING id",
+        "Vastergard-linked",
+        &[bound, node, lead],
+    )
+    .await;
+    let artifact = "INSERT INTO architecture_artifact (tenant_id, title, project_id, document_id,
+                                                       phase_code, plateau, artifact_kind)
+         VALUES ($1, $2, $3, NULLIF($4, $3), 'a', 'psa', 'catalog') RETURNING id";
+    put(&db, &f, artifact, "Plan artifact", &[bound, brief]).await;
+    put(&db, &f, artifact, "Vastergard-artifact", &[bound, bound]).await;
+    let approval = "INSERT INTO approval (tenant_id, project_id, gate, kind, meta)
+         VALUES ($1, $3, 'human_approval', 'gate',
+                 jsonb_build_object('reason', $2::text, 'about', $4::uuid)) RETURNING id";
+    put(&db, &f, approval, "Plan approval", &[bound, linked]).await;
+    put(&db, &f, approval, "Plan node approval", &[bound, node]).await;
+    put(&db, &f, approval, "Vastergard-approval", &[bound, bound]).await;
+    let user = put(&db, &f, ACCOUNT, "planner@example.com", &[]).await;
+    put(
+        &db,
+        &f,
+        "INSERT INTO project_baseline (tenant_id, project_id, taken_by, snapshot)
+         VALUES ($1, $3, $4, jsonb_build_object(
+                     'wbs', jsonb_build_array(
+                         jsonb_build_object('id', $5::uuid, 'title', 'Plan copy')),
+                     'register', jsonb_build_array(
+                         jsonb_build_object('id', $6::uuid, 'title', $2::text)))) RETURNING id",
+        "Vastergard-copy",
+        &[bound, user, node, Uuid::now_v7()],
+    )
+    .await;
+    // A run without a card names what it did in its steps.
+    let run = put(
+        &db,
+        &f,
+        "INSERT INTO run (tenant_id, project_id)
+         SELECT $1, $3 WHERE $2 <> '' RETURNING id",
+        "run",
+        &[bound],
+    )
+    .await;
+    put(
+        &db,
+        &f,
+        "INSERT INTO run_step (tenant_id, action, run_id, position) VALUES ($1, $2, $3, 1)
+         RETURNING id",
+        "Vastergard-step",
+        &[run],
+    )
+    .await;
+
+    let data = snapshot(&db, f.tenant).await;
+    let text = everything(&data);
+    for public in [
+        "Card BOUND",
+        "Plan node",
+        "Plan brief",
+        "Plan risk",
+        "Plan artifact",
+        "Plan approval",
+        "Plan node approval",
+        "Plan copy",
+        "Project BOUND",
+    ] {
+        assert!(text.contains(public), "{public} is part of the plan");
+    }
+    let found: Vec<&str> = text
+        .match_indices("Vastergard")
+        .map(|(at, _)| text[at..].split('"').next().unwrap_or_default())
+        .collect();
+    assert_eq!(found, [""; 0], "text beside leads without a link");
+    // The other rows of the project are counted.
+    let items = data.msp["register_items"].as_array().expect("items");
+    assert_eq!(items.len(), 3, "{items:?}");
+    assert_eq!(
+        items.iter().filter(|row| row["unlinked"] == true).count(),
+        1,
+        "{items:?}"
+    );
+}
+
+/// @verify=PUBPROJ.14 — a proposal, contract, deal, delivery or commitment ties its project to a
+/// customer, and a proposal's document is private also without a project or card.
+#[tokio::test]
+async fn sales_and_delivery_rows_tie_a_project_to_a_customer() {
+    let (db, f) = fixture().await;
+    let own = f.initiative_project;
+    let user = put(&db, &f, ACCOUNT, "planner@example.com", &[]).await;
+    let new_document = "INSERT INTO document (tenant_id, title, project_id, kind, status,
+                                              publishable, published_at)
+         VALUES ($1, $2, NULLIF($3, $1), 'document', 'active', true, now()) RETURNING id";
+    let loose = put(
+        &db,
+        &f,
+        new_document,
+        "Offer for Vastergard",
+        &[f.tenant.as_uuid()],
+    )
+    .await;
+    let owned = put(&db, &f, new_document, "Offer for Vastergard", &[own]).await;
+    let node = put(&db, &f, PLAN_NODE, "Node", &[own, f.initiative_card]).await;
+    let deliverable = put(
+        &db,
+        &f,
+        "INSERT INTO project_deliverable (tenant_id, name, project_id, kind)
+         VALUES ($1, $2, $3, 'document') RETURNING id",
+        "Deliverable",
+        &[own],
+    )
+    .await;
+    let far_contract = put(
+        &db,
+        &f,
+        "INSERT INTO erp_contract (tenant_id, title) VALUES ($1, $2) RETURNING id",
+        "A contract that names no project",
+        &[],
+    )
+    .await;
+    let opportunity = put(
+        &db,
+        &f,
+        "INSERT INTO opportunity (tenant_id, source, card_id, owner_id) VALUES ($1, $2, $3, $4)
+         RETURNING id",
+        "sales",
+        &[f.bound_card, user],
+    )
+    .await;
+    assert!(has(
+        &snapshot(&db, f.tenant).await.programme["projects"],
+        own
+    ));
+    for (table, sql, ids) in [
+        (
+            "sales_proposal",
+            "INSERT INTO sales_proposal (tenant_id, title, document_id) VALUES ($1, $2, $3)
+             RETURNING id",
+            vec![owned],
+        ),
+        (
+            "sales_contract",
+            "INSERT INTO sales_contract (tenant_id, title, document_id) VALUES ($1, $2, $3)
+             RETURNING id",
+            vec![owned],
+        ),
+        (
+            "deal",
+            "INSERT INTO deal (tenant_id, note, opportunity_id, proposal_document_id, owner_id)
+             VALUES ($1, $2, $3, $4, $5) RETURNING id",
+            vec![opportunity, owned, user],
+        ),
+        (
+            "erp_delivery",
+            "INSERT INTO erp_delivery (tenant_id, title, project_id) VALUES ($1, $2, $3)
+             RETURNING id",
+            vec![own],
+        ),
+        (
+            "erp_delivery",
+            "INSERT INTO erp_delivery (tenant_id, title, project_deliverable_id)
+             VALUES ($1, $2, $3) RETURNING id",
+            vec![deliverable],
+        ),
+        (
+            "erp_commitment",
+            "INSERT INTO erp_commitment (tenant_id, title, contract_id, project_id)
+             VALUES ($1, $2, $3, $4) RETURNING id",
+            vec![far_contract, own],
+        ),
+        (
+            "erp_commitment",
+            "INSERT INTO erp_commitment (tenant_id, title, contract_id, wbs_node_id)
+             VALUES ($1, $2, $3, $4) RETURNING id",
+            vec![far_contract, node],
+        ),
+    ] {
+        put(&db, &f, sql, "Tie", &ids).await;
+        assert_absent(&snapshot(&db, f.tenant).await, own, table);
+        sqlx::query(sqlx::AssertSqlSafe(format!(
+            "DELETE FROM {table} WHERE tenant_id = $1"
+        )))
+        .bind(f.tenant.as_uuid())
+        .execute(&db.super_pool)
+        .await
+        .expect("remove the tie");
+        let data = snapshot(&db, f.tenant).await;
+        assert!(has(&data.programme["projects"], own), "{table} is gone");
+    }
+    let documents = snapshot(&db, f.tenant).await.artefacts["documents"].clone();
+    assert!(has(&documents, loose), "an ordinary note is public");
+    put(
+        &db,
+        &f,
+        "INSERT INTO sales_proposal (tenant_id, title, document_id) VALUES ($1, $2, $3)
+         RETURNING id",
+        "Tie",
+        &[loose],
+    )
+    .await;
+    let documents = snapshot(&db, f.tenant).await.artefacts["documents"].clone();
+    assert!(!has(&documents, loose), "a proposal is private by itself");
+    assert!(has(&documents, owned));
 }
 
 /// @verify=PUBPROJ.8 — a plan node of a withheld card, and a node below it, has no text in the

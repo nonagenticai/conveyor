@@ -4,8 +4,9 @@
 # @verify=PUBPROJ.5 the committed projection passes, and a source that publishes a new free-text
 #                   column, identifier, JSON key or whole table row is refused by name, also when
 #                   it is in a function of another module or takes over a reviewed name
-# @verify=PUBPROJ.6 a stored pack is refused when it has no rule stamp, when any row that names
-#                   withheld work carries text, or when it cannot be read; a filtered pack passes
+# @verify=PUBPROJ.6 a stored pack is refused when it has no rule stamp, when it holds a customer's
+#                   project, when a row that names withheld work or lies beside leads without a
+#                   link to the plan carries text, or when it cannot be read; a filtered pack passes
 # @verify=PUBPROJ.7 every publish path is run with stub commands: when the check fails nothing is
 #                   published, when it passes the publish goes on, and a disabled check is noticed
 #
@@ -68,6 +69,22 @@ refuses "a column under a structural name" \
 refuses "a column under a reviewed JSON key" \
   "'axis_b', e.axis_b, 'value', e.value," "'axis_b', e.axis_b, 'value', e.notes," \
   '`architecture_artifacts`: column `notes AS value` is not reviewed'
+refuses "a column inside a longer expression" \
+  'c.list_changed_at, c.created_by,' \
+  "c.list_changed_at, c.created_by, c.name || ' ' || c.description AS name," \
+  '`cards`: column `description AS name` is not reviewed'
+refuses "a column inside a function" \
+  'c.list_changed_at, c.created_by,' \
+  'c.list_changed_at, c.created_by, COALESCE(c.description, c.name) AS name,' \
+  '`cards`: column `description AS name` is not reviewed'
+refuses "a changed column under a structural name" \
+  'c.list_changed_at, c.created_by,' \
+  'c.list_changed_at, c.created_by, left(upper(c.description), 90) AS noted_at,' \
+  '`cards`: column `description AS noted_at` is not reviewed'
+refuses "a column in one branch of a CASE" \
+  'c.list_changed_at, c.created_by,' \
+  'c.list_changed_at, c.created_by, CASE WHEN true THEN c.description END AS status,' \
+  '`cards`: column `description AS status` is not reviewed'
 refuses "a new meta key" \
   "c.meta ->> 'plan' AS plan," "c.meta ->> 'plan' AS plan, c.meta ->> 'email' AS email," \
   '`cards`: column `email` is not reviewed'
@@ -121,10 +138,12 @@ def uid(n):
     return f"00000000-0000-7000-8000-{n:012d}"
 
 
-# A shown card, a withheld one, its run, its plan node with a child, a plain node, and a
-# standalone project whose work is withheld beside one whose work is public.
+# A shown card, a withheld one, its run, its plan node with a child, a plain node, a customer's
+# project (CLOSED, absent but for its id) beside a public standalone one, and a programme project
+# that holds leads (LEADS) with a planned card, a registered output and one row without a link.
 CARD, LEAD, RUN, NODE, CHILD, PLAIN, OPEN, CLOSED, SOLO = map(uid, range(1, 10))
 CHORE, CRM, COACH, BOARD, CLOSED_BOARD, SOLO_BOARD = map(uid, range(20, 26))
+LEADS, LEADS_BOARD, LEADS_NODE, PLANNED, OUTPUT, LOOSE, CONTRACT, REVIEW = map(uid, range(60, 68))
 SHOWN = {"id": CARD, "board_id": BOARD, "card_type_id": CHORE, "parent_card_id": None,
          "name": "Chore"}
 HIDDEN = {"id": LEAD, "board_id": BOARD, "list_id": uid(30), "card_type_id": None,
@@ -137,10 +156,11 @@ def pack():
         "organisation", "config", "compliance", "measure", "delivery", "proofs", "secrets")}
     bare = {"title": None, "status": "open", "withheld": True}
     files["programme"] = {**STAMP, "projects": [
-        {"id": OPEN, "key": "OPEN", "programme_id": uid(40), "meta": {"start_card_id": LEAD}},
-        {"id": CLOSED, "key": "CLOSED", "programme_id": None, "work_withheld": True},
+        {"id": OPEN, "key": "OPEN", "programme_id": uid(40), "meta": {}},
         {"id": SOLO, "key": "SOLO", "programme_id": None},
-    ]}
+        {"id": LEADS, "key": "LEADS", "programme_id": uid(40), "project_type_code": "crm",
+         "work_withheld": True, "meta": {}},
+    ], "withheld_projects": [CLOSED]}
     files["msp"] = {
         **STAMP,
         "lessons": [{"id": uid(41), "statement": None, "evidence": [], "meta": {}}],
@@ -148,17 +168,33 @@ def pack():
             {"id": NODE, "project_id": OPEN, "parent_id": None, "card_id": LEAD, **bare},
             {"id": CHILD, "project_id": OPEN, "parent_id": NODE, "card_id": None, **bare},
             {"id": PLAIN, "project_id": OPEN, "parent_id": None, "card_id": CARD, "title": "Plan"},
+            {"id": LEADS_NODE, "project_id": LEADS, "parent_id": None, "card_id": PLANNED,
+             "title": "Intake"},
         ],
+        "programme_baselines": [{"id": uid(70), "snapshot": {"projects": [{"id": OPEN,
+                                                                           "key": "OPEN"}]}}],
         "hierarchy": {"schema": "x", "projects": {OPEN: {"name": "Open", "work_packages": [
             {"id": NODE, "card_id": LEAD, "title": None, "status": "open"},
             {"id": PLAIN, "card_id": CARD, "title": "Plan", "status": "open"}]}}},
         "project_baselines": [{"id": uid(42), "project_id": OPEN, "taken_by": uid(47),
                                "taken_by_name": "Ada",
                                "snapshot": {"wbs": [{"id": NODE, "title": None}], "register": []}}],
-        "register_items": [], "demo_credits": [],
+        "register_items": [
+            {"id": uid(71), "project_id": LEADS, "title": "Risk", "links": {"wbs": LEADS_NODE}},
+            {"id": LOOSE, "project_id": LEADS, "title": None, "links": {}, "withheld": True,
+             "unlinked": True}],
+        "demo_credits": [],
     }
-    files["artefacts"] = {**STAMP, "documents": [], "governed_assets": []}
-    files["architecture"] = {**STAMP, "phase_nodes": [], "board_decisions": [
+    files["artefacts"] = {**STAMP, "governed_assets": [], "documents": [
+        {"id": OUTPUT, "project_id": LEADS, "category": "project-brief", "title": "Brief"}]}
+    files["architecture"] = {
+        **STAMP, "phase_nodes": [], "waivers": [],
+        "artifacts": [{"id": uid(72), "project_id": LEADS, "title": "Map", "document_id": OUTPUT}],
+        "contracts": [{"id": CONTRACT, "project_id": LEADS, "title": "Contract",
+                       "links": {"node": LEADS_NODE}}],
+        "compliance_reviews": [{"id": REVIEW, "project_id": LEADS, "contract_id": CONTRACT,
+                                "findings": ["None"]}],
+        "board_decisions": [
         {"id": uid(43), "gate": "board", "meta": {"description": "Adopt it"},
          "decisions": [{"id": uid(44), "decision": "approve", "approver_id": uid(48),
                         "approver_name": "non-member"}]}]}
@@ -169,12 +205,13 @@ def pack():
         "card_types": [{"id": CHORE, "code": "development_chore"}, {"id": CRM, "code": "crm_lead"},
                        {"id": COACH, "code": "coach"}],
         "boards": [{"id": BOARD, "project_id": OPEN, "name": "Board"},
-                   {"id": CLOSED_BOARD, "project_id": CLOSED, "name": "Board"},
+                   {"id": LEADS_BOARD, "project_id": LEADS, "name": "Board"},
                    {"id": SOLO_BOARD, "project_id": SOLO, "name": "Board"}],
         "cards": [dict(SHOWN), dict(HIDDEN),
                   {**SHOWN, "id": uid(3 + 50), "card_type_id": COACH, "name": "Coach: Chore",
                    "interrupted_card_id": CARD},
-                  {**SHOWN, "id": uid(54), "board_id": SOLO_BOARD, "name": "Standalone work"}],
+                  {**SHOWN, "id": uid(54), "board_id": SOLO_BOARD, "name": "Standalone work"},
+                  {**SHOWN, "id": PLANNED, "board_id": LEADS_BOARD, "name": "Intake"}],
         "runs": [{"id": RUN, "card_id": LEAD, "project_id": OPEN, "status": "succeeded",
                   "scenario_keys": []}],
         "comments": [{"id": uid(45), "card_id": LEAD, "author_name": None}],
@@ -237,7 +274,53 @@ REFUSED = {
     "one row file without the stamp": lambda f: f["ops"].pop("public_projection"),
     "an unlisted type with text": card(card_type_id=CRM),
     "an unknown type with text": card(card_type_id=uid(97)),
-    "a card of a project whose work is withheld": card(board_id=CLOSED_BOARD),
+    "a card of a customer's board": card(board_id=CLOSED_BOARD),
+    "a customer's project": lambda f: f["programme"]["projects"].append(
+        {"id": CLOSED, "key": "VASTERGARD", "name": SECRET, "programme_id": None}),
+    "a customer's project without text": lambda f: f["programme"]["projects"].append(
+        {"id": CLOSED}),
+    "a customer's board": add("work", "boards", project_id=CLOSED, name=SECRET),
+    "a customer's project marked and kept": lambda f: f["programme"]["projects"].append(
+        {"id": uid(95), "key": "VASTERGARD", "programme_id": None, "work_withheld": True}),
+    "a CRM project without the mark": lambda f: f["programme"]["projects"][2].pop("work_withheld"),
+    "no list of withheld projects": lambda f: f["programme"].pop("withheld_projects"),
+    "a project whose meta names a withheld card": lambda f: f["programme"]["projects"][0].update(
+        meta={"start_card_id": LEAD}),
+    "a hierarchy entry of a customer's project": lambda f: f["msp"]["hierarchy"][
+        "projects"].update({CLOSED: {"name": SECRET, "work_packages": []}}),
+    "a benefit of a customer's project": add("msp", "benefit_profiles", project_id=CLOSED,
+                                             description=SECRET),
+    "a requirement of a customer's project": add("architecture", "nonfunctional_requirements",
+                                                 project_id=CLOSED, description=SECRET),
+    "a dependency on a customer's project": add("msp", "project_dependencies", from_project=OPEN,
+                                                to_project=CLOSED, meta={"note": SECRET}),
+    "a corrective action that names a withheld card": add("compliance", "capa_actions",
+                                                          title=SECRET, evidence=[LEAD]),
+    "a proof about a withheld card": add("proofs", "certificates", subject_id=LEAD,
+                                         theorem=SECRET),
+    "a delivery step that names a withheld run": add("delivery", "units", steps=[
+        {"run_id": RUN, "note": SECRET}]),
+    "a tranche review that names a customer's project": add("msp", "tranche_reviews",
+                                                            evidence={CLOSED: SECRET}),
+    "a programme baseline that copies a customer's project": lambda f: f["msp"][
+        "programme_baselines"][0]["snapshot"]["projects"].append({"id": CLOSED, "name": SECRET}),
+    "a row that names a withheld row": lambda f: f["msp"]["lessons"].extend([
+        {"id": uid(94), "statement": None, "withheld": True},
+        {"id": uid(93), "statement": SECRET, "meta": {"lesson": uid(94)}}]),
+    "a withheld row that kept a field": lambda f: f["msp"]["register_items"][1].update(
+        project_key=SECRET),
+    "a card beside leads that no plan node names": card(board_id=LEADS_BOARD),
+    "a register item beside leads without a link": add("msp", "register_items", project_id=LEADS,
+                                                       title=SECRET),
+    "a document beside leads that is no registered output": add(
+        "artefacts", "documents", project_id=LEADS, category="call-notes", title=SECRET),
+    "a baseline beside leads with an unlinked copy": add(
+        "msp", "project_baselines", project_id=LEADS,
+        snapshot={"wbs": [], "register": [{"id": uid(92), "title": SECRET}]}),
+    "a row that names an unlinked row": add("msp", "benefit_measurements", item_id=LOOSE,
+                                            method=SECRET),
+    "an approval beside leads without a link": add("work", "approvals", gate="board",
+                                                   project_id=LEADS, meta={"description": SECRET}),
     "a child of a withheld card": card(parent_card_id=LEAD),
     "a coach card that repeats a withheld title": card(card_type_id=COACH, interrupted_card_id=LEAD),
     "a coach card that names no source": card(card_type_id=COACH),
@@ -280,7 +363,7 @@ REFUSED = {
         {"run_id": RUN, "text": SECRET}]),
     "a register item that links a withheld card": add("msp", "register_items", title=SECRET,
                                                       links={"cards": [LEAD]}),
-    "a register item of a withheld project": add("msp", "register_items", title=SECRET,
+    "a register item of a customer's project": add("msp", "register_items", title=SECRET,
                                                  project_id=CLOSED),
     "a section nobody has checked before": add("config", "next_year", about=LEAD, words=SECRET),
 }
