@@ -1251,7 +1251,7 @@ def multiplicity_gaps(
                     Gap(
                         "duplicate_work_package_pr",
                         f"PR #{other.get('number')} ({other.get('head_ref')}) already delivers "
-                        f"work package {wp_id}",
+                        f"work package {wp_id}; combine the two: put this work on that PR's branch",
                     )
                 )
     # Owner direction 2026-12-28: one project = one PR. The delivery unit is the project; its

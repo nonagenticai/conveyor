@@ -1,0 +1,314 @@
+#!/usr/bin/env python3
+"""Which branch may target main. Offline: fact files and a stub `gh`.
+
+  python3 -I scripts/ci/tests/test_pr_route.py [PRROUTE.N]
+
+@verify=PRROUTE.1 from the start only finished tranches reach main, whatever the age of the branch
+@verify=PRROUTE.2 the merge queue judges every pull request of the group again, by the time it runs
+@verify=PRROUTE.3 an urgent fix needs a stated reason that a closed issue records
+@verify=PRROUTE.4 fix/ is for an outside contributor's fork, never for a bot or a session
+@verify=PRROUTE.5 no name alone exempts a head from the rules
+"""
+
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import types
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]
+os.chdir(ROOT)
+sys.path.insert(0, str(ROOT / "scripts/ci"))
+import pr_facts  # noqa: E402
+
+SB = Path(tempfile.mkdtemp(prefix="pr-route."))
+REPO, SHA = "nonagenticai/conveyor", "a" * 40
+BEFORE, START, AFTER = "2026-12-30T22:59:59Z", "2026-12-30T23:00:00Z", "2027-02-01T09:00:00Z"
+OWNER = {"login": "georgiedekker", "type": "User"}
+SESSION = {"login": "nonagenticai-claude[bot]", "type": "Bot"}
+GUEST = {"login": "guest", "type": "User"}
+WHY = "Urgent-fix: the login page answers 500 for every tenant"
+# The same script, with the clock of the runner set. The clock is not a flag or a variable of the
+# script: a job could then be told another time.
+AT = """import sys; sys.path.insert(0, "scripts/ci")
+import datetime as dt, types, pr_facts
+class Clock(dt.datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return dt.datetime.fromisoformat({0!r}).astimezone(tz)
+pr_facts.dt = types.SimpleNamespace(datetime=Clock, timezone=dt.timezone)
+import {1}; sys.exit({1}.main())"""
+failed = False
+
+
+def script(name, now):
+    return [sys.executable, "-c", AT.format(now.replace("Z", "+00:00"), name)]
+
+
+def check(name, good, detail=""):
+    global failed
+    print(f"{'ok' if good else 'FAIL'}: {name}" + ("" if good else f"\n    {str(detail)[-1200:]}"))
+    failed = failed or not good
+
+
+def issue(n=12, created=BEFORE, body=""):
+    return {"number": n, "created_at": created, "body": body, "labels": []}
+
+
+def pull(n=50, head="issue/12-x", body="Closes #12", user=OWNER, source=REPO, base="main"):
+    return {"number": n, "body": body, "user": user, "base": {"ref": base}, "changed_files": 0, "commits": 0,
+            "head": {"ref": head, "sha": SHA, "repo": source and {"full_name": source}}}
+
+
+def admit(issues=None, permission=None, now=AFTER, **kwargs):
+    facts = {"schema": pr_facts.SCHEMA, "repo": REPO, "changed_files": [], "closing_elsewhere": [], "commits": [],
+             "closing_issues": [issue()] if issues is None else issues,
+             "author_permission": permission, "pull_request": pull(**kwargs)}
+    path = SB / "facts.json"
+    path.write_text(json.dumps(facts))
+    done = subprocess.run([*script("pr_route", now), "--facts", str(path)], capture_output=True, text=True)
+    return done.returncode, done.stdout + done.stderr
+
+
+def expect(name, code, word="", **kwargs):
+    got, out = admit(**kwargs)
+    check(name, got == code and word in out, f"exit {got}: {out}")
+
+
+def scenario_1():
+    check("the start is midnight, 31 December 2026, in the Netherlands",
+          pr_facts.ROUTE_SINCE.isoformat() == "2026-12-31T00:00:00+01:00", pr_facts.ROUTE_SINCE)
+    expect("one second before the start an issue/ branch may still go to main", 0, now=BEFORE)
+    expect("before the start a refusal points to the route that is open", 1, "use an `issue/<n>-<slug>` branch",
+           head="fix/x", now=BEFORE)
+    expect("from the start itself it is refused", 1, "tranche_route_only", now=START)
+    got, out = admit()
+    check("the refusal names the tranche route and the urgent route",
+          got == 1 and "tranche/<n>-<slug>" in out and "Urgent-fix: <reason>" in out, out)
+    for head in ("fix/x", "automation/x"):
+        got, out = admit(head=head)
+        check(f"so does the refusal of {head}", got == 1 and "tranche/<n>-<slug>" in out and "Urgent-fix: <reason>" in out
+              and "use an `issue/" not in out, out)
+    expect("an old issue changes nothing", 1, "tranche_route_only", issues=[issue(12, "2026-11-01T00:00:00Z")])
+    expect("\"batch\" in the name changes nothing", 1, "tranche_route_only", head="issue/12-batch-9")
+    expect("a fork's issue/ branch is refused too", 1, "tranche_route_only", user=GUEST, source="guest/conveyor",
+           permission="read")
+    for head in ("wp/A-11111111-x", "project/ALPHA", "lane/x", "publish/x", "tranche-0"):
+        expect(f"{head} is refused", 1, "tranche_route_only", head=head)
+    expect("a tranche roll-up is admitted here and judged by branch_model", 0, head="tranche/0-x")
+    expect("another base is branch_model's business", 0, base="project/ALPHA")
+    text = (ROOT / "scripts/ci/pr_facts.py").read_text() + (ROOT / "scripts/ci/pr_route.py").read_text()
+    check("no variable of the job can move the start", "environ" not in text and "getenv" not in text, "")
+
+
+def stubbed(name, argv, known, now=AFTER):
+    """The script against a `gh` that records its calls and fails on anything unknown."""
+    calls = SB / "calls"
+    calls.write_text("")
+    empty = {"data": {"repository": {"pullRequest": {"closingIssuesReferences": {"totalCount": 0, "nodes": []}}}}}
+    (SB / "known.json").write_text(json.dumps({"graphql": empty, **known}))
+    stub = SB / "bin"
+    stub.mkdir(exist_ok=True)
+    (stub / "gh").write_text(f"""#!{sys.executable}
+import json, sys
+args = sys.argv[1:]
+open({str(calls)!r}, "a").write(" ".join(args) + "\\n")
+key = "graphql" if "graphql" in args else next(a for a in args if a.startswith("repos/")).split("?")[0]
+value = json.load(open({str(SB / 'known.json')!r})).get(key)
+if value is None:
+    sys.exit("HTTP 404 " + key)
+print(value if isinstance(value, str) else json.dumps(value))
+""")
+    (stub / "gh").chmod(0o755)
+    done = subprocess.run([*script(name, now), *argv], capture_output=True, text=True,
+                          env={**os.environ, "PATH": f"{stub}:{os.environ['PATH']}"})
+    return done.returncode, done.stdout + done.stderr, calls.read_text()
+
+
+def reads(row):
+    api = f"repos/{REPO}/pulls/{row['number']}"
+    return {api: row, f"{api}/files": "", f"{api}/commits": "", f"repos/{REPO}/issues/12": issue()}
+
+
+def collected(head, source=REPO, user=OWNER, permission="read"):
+    out_file = SB / "out.json"
+    out_file.unlink(missing_ok=True)
+    known = reads(pull(head=head, body="x", source=source, user=user))
+    known[f"repos/{REPO}/collaborators/{user['login']}/permission"] = {"permission": permission} if permission else None
+    code, out, calls = stubbed("pr_facts", ["--repo", REPO, "--pr", "50", "--out", str(out_file)], known)
+    return code, out, json.loads(out_file.read_text()) if out_file.exists() else None, calls
+
+
+def queue(rows, now=AFTER, subjects=None, total=None, ref=None, missing=None):
+    subjects = subjects or [f"#12 add: x (#{row['number']})\n\nCloses #1 (#99)" for row in rows]
+    known = {f"repos/{REPO}/compare/main...{SHA}": {
+        "total_commits": len(subjects) if total is None else total,
+        "commits": [{"sha": SHA, "commit": {"message": text}} for text in subjects]}}
+    for row in rows:
+        known.update(reads(row))
+    known.pop(missing, None)
+    ref = ref or f"refs/heads/gh-readonly-queue/main/pr-{rows[-1]['number']}-{'b' * 40}"
+    return stubbed("pr_route", ["--queue", "--repo", REPO, "--ref", ref, "--head", SHA], known, now)
+
+
+def scenario_2():
+    bot = {"login": "nonagenticai-ci-bot[bot]", "type": "Bot"}
+    lane, clean = pull(50), pull(51, "automation/x", "refresh", bot)
+    code, out, _ = queue([lane])
+    check("a PR that was green before the start is refused in the queue after it", code == 1 and "tranche_route_only" in out, out)
+    code, out, calls = queue([lane, clean])
+    check("a clean last PR does not carry an earlier one through", code == 1 and "PR #50 (`issue/12-x`)" in out
+          and "pulls/51" in calls, out)
+    code, out, _ = queue([clean, pull(52, "tranche/0-x", "Rolls-up: tranche 0")])
+    check("a bot's PR and a tranche roll-up pass together", code == 0, out)
+    known = pull(53, "issue/12-login", f"Closes #12\n{WHY}")
+    code, out, _ = queue([known])
+    check("an urgent fix without its record is refused here too", code == 1 and "no issue this PR closes" in out, out)
+    code, out, _ = queue([lane], now=BEFORE)
+    check("before the start the queue step only reports", code == 0 and "rehearsal" in out and "::error" not in out, out)
+    for name, change in (
+        ("a group that cannot be read", {"missing": f"repos/{REPO}/compare/main...{SHA}"}),
+        ("a PR that cannot be read", {"missing": f"repos/{REPO}/pulls/51"}),
+        ("a list that was cut short", {"total": 3}),
+        ("a commit that names no PR", {"subjects": ["#12 add: x", "x (#51)"]}),
+        ("a number that is not at the end of the subject", {"subjects": ["x (#50) y", "x (#51)"]}),
+        ("a group that does not end in the PR of its ref", {"subjects": ["x (#51)", "x (#50)"]}),
+        ("a ref of another shape", {"ref": "refs/heads/main"}),
+    ):
+        code, out, _ = queue([clean, clean], **change)
+        check(f"{name} refuses", code == 2 and "::error" in out and "pr_fact_unreadable" in out, out)
+        code, out, _ = queue([clean, clean], now=BEFORE, **change)
+        check(f"{name} is a warning before the start", code == 0 and "::warning" in out, out)
+    flow = (ROOT / ".github/workflows/ci-public.yml").read_text()
+    job = flow[flow.index("\n  checks:\n"):flow.index("\n  merge-verdict:\n")]
+    step = job[job.index("every branch in this merge group may target main"):job.index("the PR contract holds, and a body edit")]
+    check("the required `checks` job runs it in the queue, and a failure is a failure",
+          "if: ${{ github.event_name == 'merge_group' }}" in step and "pr_route.py --queue" in step
+          and "set -euo pipefail" in step and "continue-on-error" not in step and "|| true" not in step, step)
+    check("the job may read issues and pull requests", "issues: read" in job and "pull-requests: read" in job, "")
+    # The same question in the pr-contract job, run as it stands there. `fix/` in this repository is
+    # refused on any date.
+    step = flow[flow.index("      - name: the PR's branch may target main\n"):]
+    header, _, rest = step.partition("        run: |\n")
+    text = "".join(line[10:] + "\n" for line in rest.split("\n\n")[0].splitlines())
+    facts = {"schema": pr_facts.SCHEMA, "repo": REPO, "changed_files": [], "closing_elsewhere": [], "commits": [],
+             "closing_issues": [issue()], "author_permission": None, "pull_request": pull(head="fix/x")}
+    (SB / "pr-facts.json").write_text(json.dumps(facts))
+
+    def runs(script):
+        return subprocess.run(["bash", "-c", script], capture_output=True, text=True, env={
+            **os.environ, "RUNNER_TEMP": str(SB), "GITHUB_STEP_SUMMARY": str(SB / "summary")})
+    done = runs(text)
+    check("a refusal fails the step of the pr-contract job",
+          done.returncode == 1 and "fix_branch_reserved" in done.stdout and "continue-on-error" not in header,
+          f"exit {done.returncode}: {done.stdout}{done.stderr}{header}")
+    done = runs(text.rstrip() + " || true\n")
+    check("mutation control: with `|| true` that step would pass", done.returncode == 0, done.stderr)
+    now, slept = [pr_facts.STARTED], []
+
+    def slow(*_args, timeout, **_kwargs):
+        now[0] += timeout
+        raise subprocess.TimeoutExpired("gh", timeout)
+    real = pr_facts.subprocess.run, pr_facts.time
+    pr_facts.subprocess.run = slow
+    pr_facts.time = types.SimpleNamespace(monotonic=lambda: now[0], sleep=lambda s: (slept.append(s), now.__setitem__(0, now[0] + s)))
+    try:
+        for _ in range(20):
+            try:
+                pr_facts.gh("x", "y")
+            except pr_facts.Unreadable:
+                pass
+    finally:
+        pr_facts.subprocess.run, pr_facts.time = real
+    spent = now[0] - pr_facts.STARTED
+    minutes = int(re.search(r"timeout-minutes: (\d+)", job)[1])
+    check("when GitHub does not answer, all reads together end within half the time of the job",
+          slept and spent <= minutes * 60 / 2, f"{spent} s of {minutes * 60} s")
+
+
+def scenario_3():
+    recorded = [issue(12, AFTER, f"## Goal\nx\n\n{WHY}\n")]
+    for head, user in (("issue/12-login", OWNER), ("fix/login", OWNER), ("fix/login", SESSION)):
+        got, out = admit(head=head, user=user, issues=recorded, body=f"Closes #12\n{WHY}")
+        check(f"{head} by {user['login']} passes, and the log names who, which issue and why",
+              got == 0 and "::notice" in out and user["login"] in out and "#12" in out and "answers 500" in out, out)
+    late = {"head": "issue/12-login"}
+    expect("a reason the issue does not record is refused", 1, "no issue this PR closes carries the same line",
+           body=f"Closes #12\n{WHY}", **late)
+    expect("another reason in the issue is refused", 1, "tranche_route_only", body=f"Closes #12\n{WHY}",
+           issues=[issue(12, AFTER, "Urgent-fix: something else entirely, stated here")], **late)
+    expect("a PR that closes no issue has no record", 1, "tranche_route_only", body=WHY, issues=[], **late)
+    expect("the issue alone does not grant it", 1, "tranche_route_only", issues=recorded, **late)
+    for text in ("Urgent-fix:", "Urgent-fix: asap", "Urgent-fix: <the reason this cannot wait>",
+                 f"<!-- {WHY} -->", f"`{WHY}`", f"```\n{WHY}\n```"):
+        expect(f"not a reason: {text!r}", 1, "tranche_route_only", body=f"Closes #12\n{text}",
+               issues=[issue(12, AFTER, text)], **late)
+
+
+def scenario_4():
+    outside = {"head": "fix/typo", "source": "guest/conveyor", "user": GUEST, "permission": "read"}
+    expect("an outside contributor's fix/ needs no unit issue", 0, issues=[], body="a typo", **outside)
+    expect("and may close a unit issue", 0, **outside)
+    for name, change in (
+        ("a session's bot in this repository", {"source": REPO, "user": SESSION, "permission": None}),
+        ("the owner's account in this repository, which sessions also use", {"source": REPO, "user": OWNER, "permission": None}),
+        ("the owner's account from a fork", {"source": "georgiedekker/conveyor", "user": OWNER, "permission": "admin"}),
+        ("a writer from a fork", {"permission": "write"}),
+        ("a bot from a fork", {"user": SESSION, "permission": "none"}),
+        ("a fork whose author's permission is unknown", {"permission": None}),
+        ("a fork that no longer exists", {"source": None}),
+    ):
+        expect(f"{name} is refused", 1, "fix_branch_reserved", **{**outside, **change})
+    _, out, facts, calls = collected("fix/typo", source="guest/conveyor", user=GUEST)
+    check("the permission is GitHub's answer for the PR author",
+          facts and facts["author_permission"] == "read" and "collaborators/guest/permission" in calls, out)
+    code, out, _, _ = collected("fix/typo", source="guest/conveyor", user=GUEST, permission=None)
+    check("an unreadable permission refuses", code == 2 and "the permission of guest" in out, out)
+    guide = (ROOT / "CONTRIBUTING.md").read_text()
+    check("CONTRIBUTING.md documents the same route", "from your fork" in guide and "`fix/<short-slug>`" in guide, "")
+
+
+def scenario_5():
+    bots = {"automation/issue-registry-1": "nonagenticai-ci-bot[bot]", "automation/x": "github-actions[bot]",
+            "dependabot/cargo/x": "dependabot[bot]"}
+    for head, login in bots.items():
+        expect(f"{head} by {login} passes without an issue", 0, head=head, issues=[], body="refresh",
+               user={"login": login, "type": "Bot"})
+        for user in (SESSION, OWNER):
+            expect(f"{head.split('/')[0]}/ by {user['login']} is refused", 1, "automation_head_forbidden",
+                   head=head, issues=[], body="refresh", user=user)
+    docs = {"schema": pr_facts.SCHEMA, "repo": REPO, "changed_files": ["docs/a.md"], "commits": [],
+            "closing_issues": [], "closing_elsewhere": [], "author_permission": None}
+
+    def contract(head, body, base="main"):
+        path = SB / "contract.json"
+        path.write_text(json.dumps({**docs, "pull_request": {
+            "number": 50, "body": body, "created_at": AFTER, "user": OWNER, "draft": False, "labels": [], "state": "open",
+            "head": {"ref": head, "sha": SHA, "repo": {"full_name": REPO}}, "base": {"ref": base}}}))
+        done = subprocess.run([sys.executable, "scripts/ci/pr_contract.py", "--facts", str(path)], capture_output=True, text=True)
+        return done.returncode, done.stdout + done.stderr
+
+    code, out = contract("issue/12-batch-9", "x")
+    check("\"batch\" in the name does not admit a docs-only PR", code == 1 and "docs_only_pr" in out, out)
+    record = SB / "record.json"
+    record.write_text(json.dumps({"tranches": [{"id": "tr0", "number": 0, "state": "authorised"}], "projects": [{"id": "p1", "key": "ALPHA", "status": "active", "meta": {"tranche": 0}}], "wbs_nodes": []}))
+    for head, base in (("project/ALPHA", "tranche/0-x"), ("tranche/0-x", "main")):
+        path = SB / "contract.json"
+        contract(head, "<!-- Rolls-up: tranche 0 -->", base)
+        done = subprocess.run([sys.executable, "scripts/ci/pr_contract.py", "--facts", str(path), "--record", str(record)],
+                              capture_output=True, text=True)
+        check(f"{head} without its Rolls-up marker is refused", done.returncode == 1 and "rollup_marker_missing" in done.stdout, done.stdout)
+
+
+SCENARIOS = {f"PRROUTE.{n}": globals()[f"scenario_{n}"] for n in range(1, 6)}
+wanted = sys.argv[1:] or list(SCENARIOS)
+if set(wanted) - set(SCENARIOS):
+    sys.exit(f"unknown scenario: {wanted}")
+for name in wanted:
+    print(f"── {name}")
+    SCENARIOS[name]()
+print("pr_route: FAILED" if failed else "pr_route: all cases passed")
+sys.exit(failed)

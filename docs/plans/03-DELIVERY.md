@@ -123,9 +123,58 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
   branch exists, and excluded from the WIP lane count. The `project/**` and `tranche/**` rulesets
   are created by an ops step at the A4 boundary (settled 2026-12-29).
 
+### Which branch may target main
+
+From 31 December 2026, 00:00 Dutch time, only finished tranches reach `main` (owner decision of
+2026-12-30). `scripts/ci/pr_route.py` decides it (#4612): in the required `pr-contract` job, and again
+in `checks` when the merge queue runs. It reads the live pull request, so a PR opened through an MCP
+tool meets the same rule as one opened with `gh`.
+
+| Head | Admitted to `main` when | Refused as |
+|---|---|---|
+| `tranche/<n>-<slug>` | it carries `Rolls-up: tranche <n>` and the tranche is complete | `rollup_marker_missing`, `tranche_incomplete` |
+| `issue/<n>-<slug>` | until that moment; after it, only as an urgent fix | `tranche_route_only` |
+| `fix/<slug>` | it comes from the fork of a person who cannot write to this repository, or it is an urgent fix | `fix_branch_reserved` |
+| `automation/`, `dependabot/` | the bot that owns the prefix opened it. The route admits a registry refresh, but it changes only documentation, so `pr_contract.py` still refuses it (#4575) | `automation_head_forbidden`, `docs_only_pr` |
+
+- **The time of the check counts, not the age of the work.** The start is `ROUTE_SINCE` in
+  `scripts/ci/pr_facts.py`. A branch, an issue or a PR from before it gets no exception. Work that has
+  not merged by then moves to its `project/<KEY>` branch.
+- **The merge queue judges again.** An earlier green run of the PR does not count. A group merges as
+  one, so every PR in it is judged. This is a step in `checks`, which is the last job of the queue run:
+  - A group whose step ran before midnight and was green still merges, normally within a minute and at
+    most about ten minutes later, when the queue waits to fill a group.
+  - A group whose step runs at or after midnight is refused, also when it entered the queue before. The
+    PR leaves the queue, and the PRs behind it are built again without it.
+  - A queue run takes 22 to 28 minutes and the queue builds one group at a time. A PR that must land on
+    the last day needs its queue run to start by about 23:25.
+  - Facts that cannot be read refuse the group. Before midnight the step only reports.
+- **An urgent fix** states `Urgent-fix: <reason>` on its own line in the PR body, and the same line in
+  the body of an issue the PR closes. The job prints who used it, for which issue and why. The
+  exception waives the branch rule only: the issue's contract still applies. Nobody approves it
+  beforehand, so read the issues that carry the line.
+- **A `fix/` branch in this repository is refused**, whoever opened it. Sessions also act under a
+  maintainer's account, so an author name does not prove a person.
+- **A batch reaches `main` as a tranche roll-up**:
+  1. Merge current `main` into `tranche/<n>-<slug>`.
+  2. Land each unit as commits on its `project/<KEY>` branch, after a green `preflight.yml` run at
+     its exact head.
+  3. Open one PR per project, `project/<KEY>` → `tranche/<n>-<slug>`, with `Rolls-up: project <KEY>`
+     and `Closes #<n>` plus a `## #<n>` part for every issue. Squash-merge it when it is green. The
+     project must be complete (`project_incomplete`).
+  4. Open one PR `tranche/<n>-<slug>` → `main` with `Rolls-up: tranche <n>`. Repeat `Closes #<n>` and
+     the parts: GitHub closes an issue only from a PR into `main`. Enqueue it with
+     `gh pr merge <n> --auto`. Every project of the tranche must be complete (`tranche_incomplete`),
+     so a part of a tranche cannot reach `main` this way.
+- **Two open PRs never deliver one work package or one project.** Each is refused
+  `duplicate_work_package_pr`, and the message names the other PR. Combine them: move the work to one
+  branch.
+- **A name proves nothing.** "batch" in a branch name exempts a docs-only PR only when the PR closes at
+  least two issues.
+
 - The issue exists before any branch. No issue → no branch → no work. This binds the repository's
-  own **agent sessions** absolutely. A **human or external contributor** may open a `fix/<slug>`
-  pull request without a unit issue for a **behaviour-preserving** small fix — a typo, a broken
+  own **agent sessions** absolutely. An **outside contributor** may open a `fix/<slug>`
+  pull request from a fork without a unit issue for a **behaviour-preserving** small fix — a typo, a broken
   link, a comment, a docs clarification, or a test of existing behaviour; a change that alters
   behaviour still needs a unit issue. The guide is
   [`CONTRIBUTING.md` § Small fixes](../../CONTRIBUTING.md#small-fixes-go-straight-to-a-pull-request).
@@ -559,7 +608,7 @@ found a claim, not a stale label.
   checkout — another session's branch is checked out there.
 - If an in-flight branch predates its issue (`lane/*`, `slice/*`), record the branch in the
   issue body and adopt it. ⚠️ `block-duplicate-pr.py` refuses a PR from `slice/*`, so at ship
-  time push the adopted HEAD to a new `issue/N-<slug>` ref and open the PR from that.
+  time land the adopted HEAD on its `project/<KEY>` branch (§ Which branch may target main).
 - If a PR already exists without an issue, create the issue for it (the full contract), record the
   branch and PR in the body, comment on the PR with the link, and add `Closes #N` to its body. The
   PR's owner keeps the work; never push to that branch. `conveyor#38` (PR #36) is the worked
@@ -573,8 +622,8 @@ label. The claim is still the same four checks; a maintainer performs the writes
 1. The contributor comments on the unit issue with their plan and states they will take it.
 2. A maintainer runs the four checks, applies `status:claimed`, and replies with the claim time and
    the comment link (the claim record is the comment, not a branch in this repository).
-3. The contributor creates `issue/N-<slug>` in their fork and opens a PR from
-   `<owner>:issue/N-<slug>` to `nonagenticai/conveyor:main` with `Closes #N`.
+3. The contributor creates `fix/<slug>` in their fork and opens a PR from
+   `<owner>:fix/<slug>` to `nonagenticai/conveyor:main` with `Closes #N`.
 4. Every check is performable from the fork:
 
 ```bash
@@ -724,7 +773,8 @@ a verdict in a comment alone is advice.
 | `scripts/ci/board_repair.py` | operator/session; read-only | turns the board findings into a dry-run plan: exact `gh` commands for mechanical repairs (stale claim removal, milestone, T-label, rollup parent, label/milestone alignment, #784 hierarchy) and decisions with options for evidence, contradiction and owner acts; never writes to GitHub | 0 clean, 1 repairs/decisions pending, 2 unreadable input |
 | `scripts/ci/tests/programme_structure_rules.sh` | `ci-public.yml` (`programme structure rules` step) | the GOVSTRUCT.1–5 fixture matrix over `board.py` and `board_repair.py`: a G-rule that stops reporting, a planner that stops emitting the exact command/decision, or a repaired board that is not clean and idempotent fails | 1 fixture |
 | `scripts/ci/tests/programme_governance_decisions.sh` | `ci-public.yml` runs `GOVDEC.1`; `GOVDEC.2` is an on-demand status report | GOVDEC.1: the dated decision record must name #3398, every D1–D5 decision, its owner and the exact live-app operator act (five mutations must fail). GOVDEC.2 reads the current snapshot: exits 3 with `pending-live` naming unobserved decisions, exits 0 only when all five are observed, exits 2 when the snapshot is unreadable; fixture snapshots pin both directions. GOVDEC.2 is not a CI gate while its honest verdict is `pending-live` (exit 3) | 1 GOVDEC.1, 3 pending-live (GOVDEC.2), 2 unreadable |
-| `pr_contract.py` | the PR (`pr-contract` job, a need of `checks`) | `unit_dor_unmet` — the linked unit's DoR still has gaps at the PR head; `unit_scenario_rewritten` — the PR's DoD `Verify` is not the command the issue declared (units created on/after 2026-12-15) | 1 gaps |
+| `pr_contract.py` | the PR (`pr-contract` job, a need of `checks`) | `unit_dor_unmet` — the linked unit's DoR still has gaps at the PR head; `unit_scenario_rewritten` — the PR's DoD `Verify` is not the command the issue declared (units created on/after 2026-12-15). It judges **every issue the PR closes**: GitHub's own list, the body's keywords and the commit messages'. The output names each refused issue. `closes_other_repository` — an issue it cannot judge; `pr_fact_unreadable` — a read that failed or came back short | 1 gaps, 2 unreadable |
+| `pr_route.py` | the PR (`pr-contract` job) and every PR of a merge group (`checks` job) | `tranche_route_only`, `fix_branch_reserved`, `automation_head_forbidden`; `pr_fact_unreadable` in the queue (§ Which branch may target main) | 1 refused, 2 unreadable |
 | `scenario_attest.py` | the PR (`scenario-attest` job, a need of `checks`) | `unit_scenario_unverified` — a `@verify` id whose proof route produced no passing result at the head: `test:rust`/`test:web` absent, skipped or failed in the JUnit; `harness`/`script` not executed, non-zero or timed out; a `harness` route whose harness is classified `source-seam` or `receipt-read` (`scripts/ci/harness_kinds.py`, overrides in `scripts/ci/harness-kinds.json`) refused for a UI (`test:web`/e2e-tagged) or `live:`/`produced:` scenario unless an executed web JUnit case carrying the tag at the head or an allow-listed produced record at the head attests it (`offline-behavioural` and `executed` harnesses keep proving scenarios); `produced` at another commit, with no allow-listed producer (`scenario-attest`, `lean-model`, `web`, `acceptance`, `release`), with no open `acceptance-blocked-by` gate (a DoR gap on units created on/after 2026-12-16), or missing without one; a `test:web` row with no web JUnit at the same head (then `deferred`, counted, never passed, and allowed only when the issue declares an `acceptance-blocked-by` gate; otherwise `unit_scenario_unverified`); the job uploads its `unit-verification/v1` record named with the head sha, `producer: scenario-attest` | 1 unverified |
 | `scripts/ci/check-ignored-tests.py` + `scripts/ci/tests/ignored_tests_honesty.sh` | CI gate and any session | a new `#[ignore]` in a Rust test with no linked issue/unit reference (`#N`, `issue/N`, `unit N`) and no owner/marker declaration in `scripts/ci/ignored-tests.json`; reports all 41 current occurrences in 14 files (32 attributes, 9 doc-comment mentions) with file/owner and makes `proof_bridge_witnesses.rs` (12) and `search_eval.rs` (1) explicit | 1 unreferenced |
 | `scripts/ci/tests/web_no_fixture.sh` | every destination-screen check and `scripts/ci/tests/evidence_honesty.sh` | a destination screen rendering a lowercase fixture binding, a static/const dataset, a `data-fixture=` attribute, a fixture include payload, or a row-shaped `json!` literal | 1 fixture |
@@ -775,7 +825,7 @@ checked-in `.githooks` chain enforce the protocol:
   `gh pr create` in conveyor: a non-empty branch diff against `origin/main` whose every changed
   path is documentation-only (`docs/**`, `*.md`, `*.txt`, `README`; no code path under
   `crates/`, `apps/`, `scripts/`, `.github/`, `.claude/`, `seed/`, `migrations/`, `Cargo.*`,
-  `Dockerfile`). A batch branch (`batch` in the name), a `project/`/`tranche/` roll-up and a
+  `Dockerfile`). A batch branch (`batch` in the name; CI also wants at least two closed issues), a `project/`/`tranche/` roll-up and a
   diff touching a code path are exempt; unreadable input fails open. The docs fold into the PR
   of the project's code change or an open batch PR; `pr_contract.py` refuses the same shape
   `docs_only_pr` in CI.
@@ -820,13 +870,18 @@ gh pr create --base tranche/<n>-<slug> --head project/<KEY> \
   --title "<KEY> <project title>" \
   --body-file -   # Rolls-up: project <KEY>, Closes #<anchor> + Closes #<task>, the four artefacts, evidence
 
-# legacy in-flight lane:
+# issue lane (until 31 December 2026, 00:00 Dutch time; after that only an urgent fix):
 gh pr create --base main --head issue/N-<slug> \
   --title "#N <issue title>" \
   --body-file -   # Closes #N, What, Why, evidence, Resume, risks
 ```
 
 - Non-draft, never a second PR for the same issue, never a push "to see CI".
+- **A PR that closes several issues carries each one's artefacts in its own part**: a `## #<n>: <title>`
+  heading, with `### User story`, `### Acceptance criteria`, `### Definition of ready` and
+  `### Definition of done` below it. A row in one issue's part does not count for another. A `task`
+  issue closed beside its anchor (same `wp:<uuid>`) owes evidence only for scenarios of its own. A PR
+  opened before `EVERY_ISSUE_SINCE` (`scripts/ci/pr_facts.py`) gets a notice, not a refusal, about its second and later issues.
 - One CI run should follow. Red → fix locally and push the same branch (one fix run is legitimate;
   the budget is the PR's full run, the fix run and the merge). Red twice → `status:blocked`, an
   owned, dated register row or coach card, + handoff; stop pushing. preflight dispatches are the
