@@ -2391,6 +2391,18 @@ pub(crate) async fn decider_kind_tx(
     )
 }
 
+/// Refuse a closure by anyone but a person; `what` says what a person does.
+pub(crate) fn require_person(decider: DeciderKind, what: &str) -> Result<(), ActionError> {
+    if decider == DeciderKind::Human {
+        return Ok(());
+    }
+    Err(ActionError::new(
+        403,
+        "closure_person_required",
+        format!("{what} by a person's own account, not by an agent, a service or a rule"),
+    ))
+}
+
 /// A store failure on the decide path.
 ///
 /// Everything is [`approval_error`]'s, with one exception: `InvalidRequirement` (a zero

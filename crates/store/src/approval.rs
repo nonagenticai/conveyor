@@ -121,6 +121,17 @@ pub enum ApprovalStoreError {
         /// The gate that refused the decision, named for the caller.
         gate: String,
     },
+    /// A closure gate was written outside the closure request. `projects.close_request` opens the
+    /// project's `closure` gate with the closure asset it authorises, and a person decides it
+    /// through `approvals.decide`; no other writer opens or records one.
+    #[error(
+        "gate {gate:?} decides a closure: projects.close_request opens a project's closure gate \
+         with its closure asset, and approvals.decide records the decision"
+    )]
+    ClosureGateReserved {
+        /// The gate that was refused.
+        gate: String,
+    },
     /// An `executor` gate was offered a machine decision (S21 step 5, ADR 0011). It is L3.
     #[error("an executor gate must be decided by a human, not a machine")]
     ExecutorGateHumanOnly,
@@ -410,11 +421,20 @@ fn is_unique_violation(error: &sqlx::Error) -> bool {
 ///
 /// Each optional parent is resolved in the caller's tenant first (CONTRACT §2); a
 /// cross-tenant run/card/project id is a store error, not an FK acceptance.
+///
+/// A `closure` gate names the closure asset it authorises (`meta.closure_asset_id`). One without
+/// it could never close a project, only stand in front of the gate that can, so it is refused
+/// for every caller.
 pub async fn insert_approval_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     input: &NewApproval,
 ) -> Result<Approval, ApprovalStoreError> {
+    if input.gate == PROJECT_CLOSURE_GATE && !names_closure_asset(&input.meta) {
+        return Err(ApprovalStoreError::ClosureGateReserved {
+            gate: input.gate.clone(),
+        });
+    }
     ensure_optional_parent_tx(conn, tenant, Parent::Run, input.run_id).await?;
     ensure_optional_parent_tx(conn, tenant, Parent::Card, input.card_id).await?;
     ensure_optional_parent_tx(conn, tenant, Parent::Project, input.project_id).await?;
@@ -485,11 +505,19 @@ pub struct NewReviewOutcome<'a> {
 }
 
 /// Record one decided review outcome and its decision in the caller's transaction.
+///
+/// A closure is not a review outcome: a person decides it through `approvals.decide`, so a
+/// closure gate is refused here for every caller.
 pub async fn record_review_outcome_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     input: &NewReviewOutcome<'_>,
 ) -> Result<Approval, ApprovalStoreError> {
+    if is_closure_gate(input.gate) {
+        return Err(ApprovalStoreError::ClosureGateReserved {
+            gate: input.gate.to_owned(),
+        });
+    }
     if !matches!(input.status, "approved" | "rejected") {
         return Err(vocabulary("approval.status", input.status.to_owned()));
     }
@@ -1600,6 +1628,16 @@ pub struct AppUserPrincipal {
 /// The gates that close a project or a tranche. A person decides them (owner decision 2026-12-30):
 /// no agent, service or rule may, with a delegation or without, whatever a policy row says.
 pub const CLOSURE_GATES: [&str; 4] = ["closure", "projects.close", "pm.close", "tranches.review"];
+
+/// The gate that carries a project's closure decision.
+pub const PROJECT_CLOSURE_GATE: &str = "closure";
+
+/// Whether a gate's `meta` names the closure asset the gate authorises.
+fn names_closure_asset(meta: &Value) -> bool {
+    meta.get("closure_asset_id")
+        .and_then(Value::as_str)
+        .is_some_and(|id| id.parse::<Uuid>().is_ok())
+}
 
 /// Whether `gate` closes a project or a tranche.
 pub fn is_closure_gate(gate: &str) -> bool {

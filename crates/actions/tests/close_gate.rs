@@ -155,12 +155,14 @@ async fn a_pending_closure_gate_refuses_a_second_request() {
     let (project, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
     let project_id: Uuid = project.parse().expect("the project uuid");
     sqlx::query(
-        "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by)
-         VALUES ($1, $2, 'closure', 'pm', 'pending', $3)",
+        "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by, meta)
+         VALUES ($1, $2, 'closure', 'pm', 'pending', $3,
+                 jsonb_build_object('closure_asset_id', $4::text))",
     )
     .bind(seeded.tenant_id)
     .bind(project_id)
     .bind(seeded.user_id)
+    .bind(Uuid::now_v7().to_string())
     .execute(&pg.super_pool)
     .await
     .expect("insert a pending closure gate");

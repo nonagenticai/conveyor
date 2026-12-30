@@ -38,6 +38,21 @@
    "closes": true
   },
   {
+   "case": "a newer gate without a closure asset",
+   "required": 1,
+   "status": "approved",
+   "event": "newer_stray_gate",
+   "decisions": [
+    {
+     "account": "human",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": true
+  },
+  {
    "case": "an agent account without a delegation",
    "required": 1,
    "status": "approved",

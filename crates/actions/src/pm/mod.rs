@@ -502,9 +502,14 @@ pub(crate) async fn open_gate(
     approval.meta = Value::Object(std::mem::take(meta));
     let record = store::approval::insert_approval_tx(&mut *conn, ctx.tenant, &approval)
         .await
-        .map_err(|error| {
-            tracing::error!(%error, "pm: open gate");
-            ActionError::internal()
+        .map_err(|error| match error {
+            store::ApprovalStoreError::ClosureGateReserved { .. } => {
+                crate::control::approval_error(error, ctx.action)
+            }
+            error => {
+                tracing::error!(%error, "pm: open gate");
+                ActionError::internal()
+            }
         })?;
     Ok(record.id)
 }
@@ -538,6 +543,11 @@ pub(crate) async fn approved_gate(
 /// The closure gate is per lifecycle: a reopened project's old closure gate is older than its
 /// `reopened_at` and must not authorise the new close. The same read also lets a closure
 /// request refuse a second pending gate instead of opening one beside it.
+///
+/// A closure gate counts only when it names a closure asset. One without it was not opened by
+/// `projects.close_request` and cannot close anything, so it does not hide the gate that can.
+/// The status is not filtered: a rejected or pending closure request still stands in front of
+/// an older approval.
 pub(crate) async fn latest_gate_tx(
     conn: &mut PgConnection,
     tenant: store::TenantId,
@@ -549,6 +559,7 @@ pub(crate) async fn latest_gate_tx(
         "SELECT id, status FROM approval
           WHERE tenant_id = $1 AND project_id = $2 AND gate = $3
             AND ($4::timestamptz IS NULL OR created_at > $4)
+            AND ($3 <> 'closure' OR meta->>'closure_asset_id' IS NOT NULL)
           ORDER BY created_at DESC, id DESC LIMIT 1",
     )
     .bind(tenant.as_uuid())

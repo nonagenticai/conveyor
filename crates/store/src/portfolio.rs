@@ -695,11 +695,25 @@ const PROGRAMME_COLUMNS: &str = "id, portfolio_id, value_stream_id, name, status
                                  shared_config, version, created_at, updated_at";
 
 /// Insert a programme inside the caller's transaction.
+///
+/// A programme is not created closed: a new one has no closure asset, so the closure conditions
+/// [`update_programme_tx`] checks cannot hold.
 pub async fn create_programme_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     input: &NewProgrammeRow,
 ) -> Result<ProgrammeRecord, PortfolioStoreError> {
+    if input
+        .status
+        .as_deref()
+        .is_some_and(|status| status.trim().eq_ignore_ascii_case("closed"))
+    {
+        return Err(PortfolioStoreError::Closure(
+            crate::spine::PlanStoreError::Illegal(
+                conveyor_domain::spine::PlanError::ClosureAssetMissing,
+            ),
+        ));
+    }
     ensure_optional_parent_tx(&mut *conn, tenant, Parent::AppUser, input.owner_user_id).await?;
     let portfolio_id = match input.portfolio_id {
         Some(id) => {

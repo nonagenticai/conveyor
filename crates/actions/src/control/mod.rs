@@ -327,6 +327,9 @@ pub fn approval_error(error: store::ApprovalStoreError, action: &str) -> ActionE
             "human_only_gate",
             format!("{action:?}: gate {gate:?} must be decided by a human, not a machine"),
         ),
+        error @ store::ApprovalStoreError::ClosureGateReserved { .. } => {
+            ActionError::new(422, "closure_gate_internal", format!("{action:?}: {error}"))
+        }
         store::ApprovalStoreError::ExecutorGateHumanOnly => ActionError::new(
             403,
             "executor_gate_requires_human",

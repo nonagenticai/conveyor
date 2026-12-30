@@ -904,6 +904,8 @@ def record_closure(fixture: dict, case: dict, accounts: dict[str, dict | None], 
     event = case["event"] or ""
     if event.startswith("newer_gate_"):
         work["approvals"].append({**closure, "id": "gate-closure-2", "status": event.removeprefix("newer_gate_"), "created_at": later})
+    elif event == "newer_stray_gate":
+        work["approvals"].append({**closure, "id": "gate-closure-2", "status": "pending", "created_at": later, "meta": {}})
     elif event == "later_baseline":
         work["approvals"].append({"id": "gate-baseline-1", "gate": "baseline", "project_id": "project-1", "status": "approved",
                                   "created_at": later, "meta": {"baseline_id": "baseline-scope"}})

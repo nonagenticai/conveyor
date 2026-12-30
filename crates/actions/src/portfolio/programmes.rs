@@ -305,6 +305,16 @@ async fn programmes_update(
         value_stream_id: input.value_stream_id,
         shared_config: shared_config_patch(input.shared_config)?,
     };
+    // Closing a programme is a person's act, like closing a project or a tranche. A programme has
+    // no closure gate of its own, so there is no approval an agent could carry out here.
+    if patch
+        .status
+        .as_deref()
+        .is_some_and(|status| status.eq_ignore_ascii_case("closed"))
+    {
+        let decider = crate::control::approvals::decider_kind_tx(&mut *tx, &ctx).await?;
+        crate::control::approvals::require_person(decider, "a programme is closed")?;
+    }
 
     let after = match update_programme_tx(&mut *tx, ctx.tenant, input.id, expected, &patch).await {
         Ok(record) => record,

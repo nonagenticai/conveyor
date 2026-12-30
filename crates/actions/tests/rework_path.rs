@@ -487,24 +487,22 @@ async fn an_unpublished_closure_output_refuses_archive_until_it_is_published() {
 /// @verify=ARCHIVEACT.5 — a closure gate on the project that is not yet approved refuses the archive.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_pending_closure_gate_refuses_archive() {
-    let (_pg, running, _seeded) = fixture().await;
+    let (pg, running, seeded) = fixture().await;
     let project = create_project(&running, "Closure-gated untranched project").await;
-    let (status, body) = running
-        .invoke(
-            "approvals.request",
-            TOKEN,
-            json!({
-                "project_id": project,
-                "gate": "closure",
-                "kind": "gate",
-                "description": "pending closure decision",
-            }),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert!(status == 200 || status == 201, "{body}");
+    // `projects.close_request` refuses a project outside a programme, so the gate is stored here
+    // with the asset it names.
+    sqlx::query(
+        "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by, meta)
+         VALUES ($1, $2::uuid, 'closure', 'pm', 'pending', $3,
+                 jsonb_build_object('closure_asset_id', $4::text))",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&project)
+    .bind(seeded.user_id)
+    .bind(Uuid::now_v7().to_string())
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the pending closure gate");
 
     let (status, refused) = archive(&running, &project).await;
     assert_eq!(status, 409, "{refused}");
