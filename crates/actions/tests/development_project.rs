@@ -1779,6 +1779,96 @@ async fn charter_replay_repairs_a_missing_board_and_is_idempotent() {
     );
 }
 
+/// @verify=BOARDREPAIR.1 — a project chartered without an explicit key carries the key the store
+/// derived from its title, which is uppercase. A replay that names that key heals its missing
+/// board like any other; before #4583 `Code` refused the key and the project could never replay.
+/// `Code` still governs a key that names no project.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn charter_replay_repairs_a_missing_board_for_a_derived_uppercase_key() {
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-replay-derived", "alice", "Alice").await;
+    let implementer = coder(&pg, alice.tenant).await;
+    support::seed_board_template(&pg, alice.tenant).await;
+    let title = "#4583 the derived key replays";
+    let lane = format!("issue/4583-derived-{}", Uuid::now_v7().simple());
+    let issue = issue_ref("nonagenticai/conveyor");
+    let charter = |key: Option<&str>| {
+        let mut input = json!({
+            "title": title,
+            "repo": "nonagenticai/conveyor",
+            "lane": lane,
+            "issue_ref": issue,
+            "implementer_id": implementer,
+            "acceptance_command": "cargo test -p conveyor-actions --test development_project",
+        });
+        if let Some(key) = key {
+            input["key"] = json!(key);
+        }
+        input
+    };
+
+    let first = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        charter(None),
+    )
+    .await;
+    let project_id = Uuid::parse_str(first["project_id"].as_str().expect("a project id"))
+        .expect("a project uuid");
+    let key = store::project::derive_key(title);
+    assert_eq!(key, "4583-THE-DERIVED-KEY-REPLAYS");
+
+    // Back to the pre-board-fix state: lanes first, `list` has no cascade.
+    let mut tx = store::begin_scoped(&pg.owner, alice.tenant)
+        .await
+        .expect("scope the board delete");
+    for statement in [
+        "DELETE FROM list
+          WHERE tenant_id = $1
+            AND board_id IN (SELECT id FROM board WHERE tenant_id = $1 AND project_id = $2)",
+        "DELETE FROM board WHERE tenant_id = $1 AND project_id = $2",
+    ] {
+        sqlx::query(statement)
+            .bind(alice.tenant.as_uuid())
+            .bind(project_id)
+            .execute(&mut *tx)
+            .await
+            .expect("delete the project's board");
+    }
+    tx.commit().await.expect("commit the board delete");
+    assert_eq!(board_counts(&pg, alice.tenant, project_id).await, (0, 0));
+
+    let replay = ok(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        charter(Some(&key)),
+    )
+    .await;
+    assert_eq!(replay["id"], first["id"], "the replay returns the same row");
+    assert_eq!(
+        board_counts(&pg, alice.tenant, project_id).await,
+        (1, 5),
+        "the replay recreates the board with the template's five lanes"
+    );
+
+    let error = refused(
+        &pg,
+        alice.tenant,
+        alice.user_id,
+        "development_projects.charter",
+        charter(Some("NO-SUCH-PROJECT")),
+    )
+    .await;
+    assert_eq!(
+        error.status, 422,
+        "an uppercase key that names no project is still refused"
+    );
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn charter_refuses_a_mismatched_replay() {
     let pg = support::Pg::fresh().await;

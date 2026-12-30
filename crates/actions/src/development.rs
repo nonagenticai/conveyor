@@ -1394,12 +1394,15 @@ async fn development_projects_charter(
 
     let key = match input.key.as_deref() {
         Some(raw) => {
-            let key = conveyor_domain::Code::parse(raw)
-                .map_err(|error| invalid("key", "invalid_value", error.to_string()))?
-                .to_string();
             // A replay names the same charter and gets the same row. The key is the tenant's
             // project key, so the read is the unique index and cannot race the insert: two
             // first-time charters with one key serialise on the project insert itself.
+            //
+            // The read takes the key verbatim, before `Code` judges it: a key the charter itself
+            // derived (`store::project::derive_key`) is uppercase, which `Code` refuses, so
+            // parsing first left every derived-key project unable to replay. `Code` still
+            // governs a key that names no project — the only case in which one is minted.
+            let key = raw.to_owned();
             if let Some(project) = store::project::get_project_by_key_tx(&mut *tx, ctx.tenant, &key)
                 .await
                 .map_err(|error| {
@@ -1530,7 +1533,9 @@ async fn development_projects_charter(
                 }
                 return Ok(HandlerOutput::ok(policy_from_row(&existing)));
             }
-            key
+            conveyor_domain::Code::parse(raw)
+                .map_err(|error| invalid("key", "invalid_value", error.to_string()))?
+                .to_string()
         }
         None => store::project::derive_project_key_tx(&mut *tx, ctx.tenant, title)
             .await
