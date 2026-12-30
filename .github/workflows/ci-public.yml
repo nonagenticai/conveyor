@@ -3350,8 +3350,8 @@ jobs:
     if: ${{ !github.event.repository.private && github.event_name != 'merge_group' && needs.classify.outputs.docs_only != 'true' && (github.event_name != 'pull_request' || needs.classify.outputs.image_needed == 'true') && github.event.action != 'edited' }}
     # #2964: image builds run concurrently per push run (the workflow-level group is per-run for
     # push/merge_group/dispatch), so no push's image job waits behind or cancels an older push's
-    # image job. `latest` ordering is enforced at push time: only the current refs/heads/main tip
-    # pushes `latest`.
+    # image job. `latest` ordering is enforced after the push: promote_latest.py moves it to the
+    # newest commit on main that has a built image (#4620).
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -3538,13 +3538,12 @@ jobs:
 
       # A dispatch on main is a maintainer action, so it may publish too — that is how the first
       # image after the flip can be produced without an empty commit.
-      # #2964: immutable tags (`sha-*`, `main-*`) always push; `latest` pushes only when this
-      # SHA is the current `refs/heads/main` tip, so a newer push's deploy cannot be overwritten
-      # by an older run finishing later.
+      # #2964/#4620: immutable tags (`sha-*`, `main-*`) always push; `latest` then moves to the
+      # newest commit on main that has a built image, so an older run finishing later cannot
+      # overwrite a newer deploy and a build still deploys after main has moved on.
       - name: push to ghcr.io (main only)
         if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
         env:
-          GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
@@ -3556,30 +3555,11 @@ jobs:
             docker tag "$IMG" "$ref:$tag"
             docker push "$ref:$tag"
           done
-          # #2964: a transient API failure after the immutable tags pushed must not red the run;
-          # retry the main-tip read three times, and fail closed (no latest) if all attempts fail.
-          tip=""
-          attempt=0
-          while [ "$attempt" -lt 3 ]; do
-            attempt=$((attempt + 1))
-            if tip="$(gh api "repos/${REPO}/git/ref/heads/main" --jq .object.sha)"; then
-              break
-            fi
-            if [ "$attempt" -lt 3 ]; then
-              sleep 3
-            fi
-          done
-          if [ -z "$tip" ]; then
-            echo "::error::could not read refs/heads/main tip after 3 attempts; refusing to push latest"
-            exit 1
-          fi
-          if [ "$tip" = "$GITHUB_SHA" ]; then
-            docker tag "$IMG" "$ref:latest"
-            docker push "$ref:latest"
-            echo "pushed $ref:$sha $ref:$run $ref:latest (main tip)"
-          else
-            echo "pushed $ref:$sha $ref:$run (latest withheld: main tip is $tip, this run is $GITHUB_SHA)"
-          fi
+          echo "pushed $ref:$sha $ref:$run"
+          # #4620: the script is the only writer of `latest`. It promotes the newest commit on
+          # main that has a built image, so a build still deploys after main has moved on, and
+          # it withholds `latest` (exit 1) when a lookup fails.
+          python3 -I scripts/ci/promote_latest.py --image "$ref" --built "$GITHUB_SHA"
 
   # Proves the generic service template (`docker/Dockerfile.service`), which the root `image`
   # job never exercises: that job builds the deployable, this one builds one package's binary

@@ -150,6 +150,7 @@ bash scripts/ci/tests/walk_page_reads.sh || fail=1
 # conveyor#4330 (close plan B5): the evidence checkers run against the real tree — the
 # remediation plan checker and its fixture harness, and the development-project deliveries
 # checker fixture. The DATA-list wiring fixture was archived with the 525-command list (#4578).
+bash scripts/ci/tests/promote_latest.sh || fail=1  # conveyor#4620 (@verify LATEST.1-5)
 bash scripts/ci/tests/remediation_plan.sh all || fail=1
 bash scripts/ci/tests/project_deliveries_gate.sh || fail=1
 
@@ -1640,19 +1641,12 @@ def image_push_gaps(text: str) -> list[str]:
         (j for j in range(start + 1, len(block)) if re.match(r"^      - ", block[j])),
         len(block),
     )
-    step = "\n".join(block[start:end])
+    step = "\n".join(block[start:end]) + "\n"
     for needle, message in (
-        ("GH_TOKEN: ${{ github.token }}", "image push step lost the GH_TOKEN env for gh api"),
-        ("REPO: ${{ github.repository }}", "image push step lost the REPO env for gh api"),
-        ("gh api \"repos/${REPO}/git/ref/heads/main\" --jq .object.sha",
-         "image push does not read the current refs/heads/main tip"),
-        ("attempt=0", "image push lost the 3-attempt main-tip retry"),
-        ('while [ "$attempt" -lt 3 ]; do', "image push main-tip retry is not 3 attempts"),
-        ("sleep 3", "image push main-tip retry has no backoff"),
-        ('if [ -z "$tip" ]; then', "image push does not fail closed when the main-tip read fails"),
-        ('[ "$tip" = "$GITHUB_SHA" ]', "image push does not gate latest on the main tip SHA"),
+        ("REPO: ${{ github.repository }}", "image push step lost the REPO env"),
+        ('\n          python3 -I scripts/ci/promote_latest.py --image "$ref" --built "$GITHUB_SHA"\n',
+         "image push does not promote latest through promote_latest.py"),
         ('for tag in "$sha" "$run"; do', "image push no longer pushes immutable sha/run tags unconditionally"),
-        ("docker push \"$ref:latest\"", "image push lost the conditional latest push"),
         ('docker login ghcr.io -u "$GH_ACTOR" --password-stdin', "image push lost the ghcr login"),
         ('sha="sha-${GITHUB_SHA::7}"', "image push changed the sha tag shape"),
         ('run="$(printf \'main-%06d\' "${{ github.run_number }}")"', "image push changed the main-* tag shape"),
@@ -1661,20 +1655,12 @@ def image_push_gaps(text: str) -> list[str]:
             gaps.append(message)
     if re.search(r"for tag in[^;]*\blatest\b", step):
         gaps.append("image push has an unconditional latest in the tag loop")
-    if_marker = 'if [ "$tip" = "$GITHUB_SHA" ]; then'
-    retry_at = step.find('while [ "$attempt" -lt 3 ]; do')
-    tip_at = step.find('gh api "repos/${REPO}/git/ref/heads/main"')
-    fail_at = step.find('if [ -z "$tip" ]; then')
-    if retry_at >= 0 and tip_at >= 0 and not (retry_at < tip_at):
-        gaps.append("image push main-tip read is outside the retry loop")
-    if fail_at >= 0 and if_marker in step and not (fail_at < step.find(if_marker)):
-        gaps.append("image push fail-closed check does not precede the latest guard")
-    if if_marker in step:
-        before_if, _, after_if = step.partition(if_marker)
-        if re.search(r'"\$ref:latest"', before_if) or "docker push \"$ref:latest\"" in before_if:
-            gaps.append("image push pushes latest before the main-tip guard")
-        if after_if.find("docker push \"$ref:latest\"") < 0 and after_if.find('"$ref:latest"') < 0:
-            gaps.append("image push does not push latest inside the main-tip guard")
+    if re.search(r":latest\b", step):
+        gaps.append("image push writes latest itself instead of through promote_latest.py")
+    tags_at = step.find('for tag in "$sha" "$run"; do')
+    promote_at = step.find("scripts/ci/promote_latest.py --image")
+    if 0 <= promote_at < tags_at:
+        gaps.append("image push promotes latest before the immutable tags are pushed")
     return gaps
 
 
@@ -1685,7 +1671,7 @@ c2 += image_push_gaps(wf_text)
 report(
     "ci-followup.image-cost.2",
     c2,
-    "push-main runs do not serialise or cancel, image has no job-level concurrency lock, and latest is tip-ordered with a retry",
+    "push-main runs do not serialise or cancel, image has no job-level concurrency lock, and only promote_latest.py moves latest, after the immutable tags",
 )
 # Mutation controls, each must be refused by name.
 mutants_c2 = []
@@ -1730,6 +1716,25 @@ if mut_latest == wf_text:
     failures.append("ci-followup.image-cost.2")
 else:
     mutants_c2.append(("unconditional latest", image_push_gaps(mut_latest), ("unconditional latest",)))
+promote_line = '          python3 -I scripts/ci/promote_latest.py --image "$ref" --built "$GITHUB_SHA"\n'
+tag_loop = '          for tag in "$sha" "$run"; do\n'
+for label, mutant, keyword in (
+    ("promotion removed", wf_text.replace(promote_line, "", 1), "does not promote latest"),
+    ("promotion commented out",
+     wf_text.replace(promote_line, promote_line.replace("python3", ": # python3"), 1),
+     "does not promote latest"),
+    ("direct latest push",
+     wf_text.replace(promote_line, promote_line + '          docker push "$ref:latest"\n', 1),
+     "writes latest itself"),
+    ("promotion before the immutable tags",
+     wf_text.replace(promote_line, "", 1).replace(tag_loop, promote_line + tag_loop, 1),
+     "before the immutable tags"),
+):
+    if mutant == wf_text:
+        print(f"FAIL: ci-followup.image-cost.2 mutation anchor missing ({label})")
+        failures.append("ci-followup.image-cost.2")
+    else:
+        mutants_c2.append((label, image_push_gaps(mutant), (keyword,)))
 for name, mgaps, keywords in mutants_c2:
     joined = " ".join(mgaps)
     if not mgaps or not any(k in joined for k in keywords):
