@@ -192,7 +192,6 @@ pub(crate) async fn find_identical_held_tx(
         "SELECT id
            FROM lead_held_enquiry
           WHERE tenant_id = $1 AND source = $2 AND status = 'held' AND content_sha256 = $3
-            AND created_at > now() - interval '24 hours'
           ORDER BY id
           LIMIT 1",
     )

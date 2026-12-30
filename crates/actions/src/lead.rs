@@ -635,7 +635,6 @@ async fn lead_capture(
         "SELECT coalesce(held_enquiry_id, id)
            FROM lead_capture
           WHERE tenant_id = $1 AND address = $2 AND content_sha256 = $3
-            AND created_at > now() - interval '24 hours'
           ORDER BY created_at DESC, id DESC
           LIMIT 1",
     )
