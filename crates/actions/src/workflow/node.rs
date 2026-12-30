@@ -124,7 +124,7 @@ pub async fn execute_node(
         .map_err(|error| NodeFailure::permanent(format!("workflow definition: {error}")))?;
     let mut definition = Definition::decode(&bytes)
         .map_err(|error| NodeFailure::permanent(format!("workflow definition: {error}")))?;
-    definition.bind_scenario(&context.inputs);
+    definition.bind_scenarios(&context.inputs);
     let rows = list_run_steps_tx(&mut tx, tenant, run_id)
         .await
         .map_err(retryable)?;

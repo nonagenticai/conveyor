@@ -1,14 +1,14 @@
 #![forbid(unsafe_code)]
-//! `ci.scenario_attestation` — a card's scenario, proven by a test that CI ran on the default
+//! `ci.scenario_attestation` — a card's scenarios, proven by tests that CI ran on the default
 //! branch (SPEC_V2 §5.8, conveyor#4596).
 //!
 //! A scenario whose test runs in CI has no runner job of its own. The producer workflow
 //! ([`record::WORKFLOW`]) writes one record per commit of the default branch: which `@verify` ids
 //! had a test that really ran, and whether it passed. This action reads that record for one card
-//! and stores what it found as its step's output. The close gate then judges the stored output
+//! and stores what it found as its step's output. A step proves every scenario it names or none. The close gate then judges the stored output
 //! ([`judge_tx`]) and never calls GitHub.
 //!
-//! The caller chooses only the commit. The card, the scenario, the work package and the
+//! The caller chooses only the commit. The card, the scenarios, the work package and the
 //! repository all come from the step this action runs in, so a workflow cannot point it at
 //! another card's result. Everything about the run is read from GitHub again; the record is
 //! believed only where it agrees.
@@ -56,6 +56,17 @@ const MAX_BEHIND: u64 = 20;
 /// 2026-12-30: only a test that ran the feature counts).
 fn class_counts(class: &str) -> bool {
     class == "executed"
+}
+
+/// Whether `test` is the one the card's spec names for the scenario.
+///
+/// Whoever accepts the spec accepts this test with it; the record's manifest may name another. A
+/// Gherkin tag cannot hold the `@` that a browser test's name has, so the spec leaves it out.
+fn is_named_test(scenario: &conveyor_domain::work_package_spec::Scenario, test: &str) -> bool {
+    scenario
+        .test
+        .as_deref()
+        .is_some_and(|named| named == test.replace('@', ""))
 }
 
 /// The producer's record: every name and field this module takes from it.
@@ -171,11 +182,7 @@ pub struct ScenarioAttestationOut {
     pub step_id: Uuid,
     /// That step's run.
     pub run_id: Uuid,
-    /// The scenario key.
-    pub scenario: String,
-    /// The scenario's `@verify` id.
-    pub verify: String,
-    /// The version of the card's spec the scenario was read from.
+    /// The version of the card's spec the scenarios were read from.
     pub spec_version: i64,
     /// The repository row the project is linked to.
     pub repository_id: Uuid,
@@ -197,6 +204,20 @@ pub struct ScenarioAttestationOut {
     pub artifact_id: u64,
     /// The artifact's `sha256:` digest, equal to that of the bytes read.
     pub artifact_digest: String,
+    /// The runs that executed the tests.
+    pub sources: Vec<AttestationSource>,
+    /// The result of every scenario the step names.
+    pub scenarios: Vec<ScenarioResult>,
+}
+
+/// One scenario and the test that proves it.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ScenarioResult {
+    /// The scenario key.
+    pub scenario: String,
+    /// The scenario's `@verify` id.
+    pub verify: String,
     /// What kind of evidence the test is.
     pub evidence_class: String,
     /// Whether the test passed.
@@ -211,8 +232,6 @@ pub struct ScenarioAttestationOut {
     pub description_sha256: String,
     /// The review entry that admitted the test.
     pub review: Value,
-    /// The runs that executed the tests.
-    pub sources: Vec<AttestationSource>,
 }
 
 fn attestation_input() -> schemars::Schema {
@@ -342,7 +361,7 @@ struct Subject {
     card_id: Uuid,
     spec_version: i64,
     spec_written_at: DateTime<Utc>,
-    scenario: conveyor_domain::work_package_spec::Scenario,
+    scenarios: Vec<conveyor_domain::work_package_spec::Scenario>,
     work_package_id: Uuid,
     repository: store::repository::RepositoryRecord,
     /// The step has waited for GitHub long enough.
@@ -394,12 +413,12 @@ async fn subject_tx(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<Subject
     if step.action != SCENARIO_ATTESTATION || step.status != "running" {
         return Err(own_step());
     }
-    let [key] = step.scenario_keys.as_slice() else {
+    if step.scenario_keys.is_empty() {
         return Err(refused(
-            "ci_evidence_one_scenario",
-            "the step must declare exactly one scenario",
+            "ci_evidence_scenario_required",
+            "the step declares no scenario",
         ));
-    };
+    }
     let card_id = step.card_id.ok_or_else(|| {
         refused(
             "ci_evidence_card_required",
@@ -419,14 +438,29 @@ async fn subject_tx(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<Subject
             format!("the run pinned another version of the card's spec than {spec_version}"),
         ));
     }
-    let scenario = crate::board::work_package_specs::resolve_card_scenario(
-        &mut *conn,
-        ctx.tenant,
-        card_id,
-        key,
-        SCENARIO_ATTESTATION,
-    )
-    .await?;
+    let mut scenarios = Vec::with_capacity(step.scenario_keys.len());
+    for key in &step.scenario_keys {
+        let scenario = crate::board::work_package_specs::resolve_card_scenario(
+            &mut *conn,
+            ctx.tenant,
+            card_id,
+            key,
+            SCENARIO_ATTESTATION,
+        )
+        .await?;
+        if scenario.test.is_none() {
+            return Err(refused(
+                "ci_evidence_test_not_named",
+                format!(
+                    "the card's spec names no test for {verify}: write it again with \
+                     cards.spec_put and the tag @test=<file>::<test> beside @verify={verify}, as \
+                     the acceptance manifest names the test, without any @ in it",
+                    verify = scenario.verify
+                ),
+            ));
+        }
+        scenarios.push(scenario);
+    }
     let nodes: Vec<(Uuid, Uuid)> = sqlx::query_as(
         "SELECT id, project_id FROM wbs_node
           WHERE tenant_id = $1 AND card_id = $2 AND kind = 'work_package'",
@@ -449,7 +483,7 @@ async fn subject_tx(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<Subject
         card_id,
         spec_version,
         spec_written_at,
-        scenario,
+        scenarios,
         work_package_id: *work_package_id,
         repository,
         outage_spent: step.outage_spent,
@@ -712,15 +746,13 @@ async fn read_ci(
         )
         .into());
     }
-    let (row, test, review) = passing_row(record.scenarios, subject)?;
+    let scenarios = results(&record.scenarios, subject)?;
     Ok(ScenarioAttestationOut {
         schema: OUTPUT_SCHEMA.to_owned(),
         card_id: subject.card_id,
         work_package_id: subject.work_package_id,
         step_id: subject.step_id,
         run_id: subject.run_id,
-        scenario: subject.scenario.key.clone(),
-        verify: subject.scenario.verify.clone(),
         spec_version: subject.spec_version,
         repository_id: subject.repository.id,
         github_repository_id: repo_id,
@@ -732,14 +764,8 @@ async fn read_ci(
         ci_run_started_at: producer.started_at,
         artifact_id,
         artifact_digest,
-        evidence_class: row.evidence_class,
-        passed: row.passed,
-        test,
-        detail: row.detail,
-        manifest: row.manifest,
-        description_sha256: row.description_sha256,
-        review,
         sources,
+        scenarios,
     })
 }
 
@@ -851,23 +877,47 @@ async fn results_are_new(
     Ok(())
 }
 
-/// The one row that proves the subject's scenario, with its test and review entry.
-fn passing_row(
-    rows: Vec<record::Row>,
-    subject: &Subject,
-) -> Result<(record::Row, String, Value), ActionError> {
-    let verify = subject.scenario.verify.as_str();
-    let mut named: Vec<record::Row> = rows.into_iter().filter(|row| row.id == verify).collect();
-    let count = named.len();
-    let (Some(row), true) = (named.pop(), count == 1) else {
+/// The result of every scenario the step names. One that is not proven refuses them all, and the
+/// refusal names each such scenario.
+fn results(rows: &[record::Row], subject: &Subject) -> Result<Vec<ScenarioResult>, ActionError> {
+    let package = subject.work_package_id.to_string();
+    let mut proven = Vec::with_capacity(subject.scenarios.len());
+    let mut refusal: Option<ActionError> = None;
+    for scenario in &subject.scenarios {
+        match result(rows, scenario, &package) {
+            Ok(result) => proven.push(result),
+            Err(error) => {
+                if let Some(refusal) = refusal.as_mut() {
+                    refusal.detail.push_str("; ");
+                    refusal.detail.push_str(&error.detail);
+                } else {
+                    refusal = Some(error);
+                }
+            }
+        }
+    }
+    refusal.map_or(Ok(proven), Err)
+}
+
+/// The one row that proves `scenario`, with its test and review entry.
+fn result(
+    rows: &[record::Row],
+    scenario: &conveyor_domain::work_package_spec::Scenario,
+    package: &str,
+) -> Result<ScenarioResult, ActionError> {
+    let verify = scenario.verify.as_str();
+    let named: Vec<&record::Row> = rows.iter().filter(|row| row.id == verify).collect();
+    let [row] = named.as_slice() else {
         return Err(refused(
             "ci_evidence_scenario_missing",
-            format!("the record holds {count} rows for {verify}, not one"),
+            format!(
+                "the record holds {} rows for {verify}, not one",
+                named.len()
+            ),
         ));
     };
-    let package = subject.work_package_id.to_string();
     if !record::PACKAGE_CHECKS.contains(&row.work_package_check.as_str())
-        || !row.work_packages.contains(&package)
+        || !row.work_packages.iter().any(|named| named == package)
     {
         return Err(refused(
             "ci_evidence_other_work_package",
@@ -897,7 +947,26 @@ fn passing_row(
             format!("the record names no reviewed test for {verify}"),
         ));
     };
-    Ok((row, test, review))
+    if !is_named_test(scenario, &test) {
+        return Err(refused(
+            "ci_evidence_other_test",
+            format!(
+                "the record proves {verify} by {test}, and the card's spec names {}",
+                scenario.test.as_deref().unwrap_or("no test")
+            ),
+        ));
+    }
+    Ok(ScenarioResult {
+        scenario: scenario.key.clone(),
+        verify: scenario.verify.clone(),
+        evidence_class: row.evidence_class.clone(),
+        passed: row.passed,
+        test,
+        detail: row.detail.clone(),
+        manifest: row.manifest.clone(),
+        description_sha256: row.description_sha256.clone(),
+        review,
+    })
 }
 
 // ── the runs ────────────────────────────────────────────────────────────────────────────────
@@ -1221,7 +1290,7 @@ pub(crate) async fn describe_tx(
         )
         .bind(tenant.as_uuid())
         .bind(SCENARIO_ATTESTATION)
-        .bind(key)
+        .bind(&key)
         .bind(step_id)
         .bind(run_id)
         .fetch_all(&mut *conn)
@@ -1229,8 +1298,13 @@ pub(crate) async fn describe_tx(
         let results: Vec<Value> = outputs
             .iter()
             .map(|output| {
+                let test = items(output, "/scenarios")
+                    .iter()
+                    .find(|result| text(result, "/scenario") == key)
+                    .map(|result| text(result, "/test"));
                 serde_json::json!({
                     "commit": output["commit"],
+                    "test": test,
                     "ci_run_id": output["ci_run_id"],
                     "ci_run_started_at": output["ci_run_started_at"],
                 })
@@ -1266,10 +1340,18 @@ pub(crate) async fn judge_tx(
         && proof.github_repository_id > 0
         && proof.ci_run_id > 0
         && proof.ci_run_attempt > 0
-        && proof.artifact_id > 0
-        && class_counts(&proof.evidence_class)
-        && proof.passed;
+        && proof.artifact_id > 0;
     if !complete {
+        return Ok(Verdict::NoRecord);
+    }
+    let mut named = proof
+        .scenarios
+        .iter()
+        .filter(|result| result.scenario == scenario.key);
+    let (Some(result), None) = (named.next(), named.next()) else {
+        return Ok(Verdict::Elsewhere);
+    };
+    if !class_counts(&result.evidence_class) || !result.passed {
         return Ok(Verdict::NoRecord);
     }
     let (spec_version, packages): (Option<i64>, Vec<Uuid>) = sqlx::query_as(
@@ -1284,8 +1366,8 @@ pub(crate) async fn judge_tx(
     let here = proof.card_id == card_id
         && proof.step_id == step.step_id
         && proof.run_id == step.run_id
-        && proof.scenario == scenario.key
-        && proof.verify == scenario.verify
+        && result.verify == scenario.verify
+        && is_named_test(scenario, &result.test)
         && Some(proof.spec_version) == spec_version
         && packages == [proof.work_package_id];
     Ok(if here {

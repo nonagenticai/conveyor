@@ -457,12 +457,12 @@ fn assert_procedure_requires_card(
     Ok(())
 }
 
-/// The document as this run executes it: a declaration that stands for the run's own scenario is
+/// The document as this run executes it: a declaration that stands for the run's own scenarios is
 /// bound to its inputs. `None` when the document does not decode.
 fn declarations(definition: &Value, inputs: &Value) -> Option<conveyor_workflow::Definition> {
     let bytes = serde_json::to_vec(definition).ok()?;
     let mut document = conveyor_workflow::Definition::decode(&bytes).ok()?;
-    document.bind_scenario(inputs);
+    document.bind_scenarios(inputs);
     Some(document)
 }
 

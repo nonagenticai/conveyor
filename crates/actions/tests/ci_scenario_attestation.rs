@@ -46,6 +46,12 @@ const RESULTS: u64 = 600;
 const FILE: &str = "scenario-attestation.json";
 const QUEUE_BRANCH: &str = "gh-readonly-queue/main/pr-12-0123456789abcdef0123456789abcdef01234567";
 const KEY: &str = "the-first-part";
+const TEST: &str = "crates/actions/tests/some_module.rs::some_test";
+
+/// The spec, with the test of [`KEY`] named in it.
+fn named(feature: &str) -> String {
+    feature.replace("@verify=V1", &format!("@verify=V1 @test={TEST}"))
+}
 
 // ── the GitHub stub ─────────────────────────────────────────────────────────────────────
 
@@ -129,7 +135,7 @@ impl Ci {
                     "work_package_check": "in the snapshot",
                     "manifest": "acceptance/programme/T0.json",
                     "description_sha256": "ab".repeat(32),
-                    "test": "conveyor-actions::all$some_module::some_test",
+                    "test": TEST,
                     "evidence_class": "executed",
                     "passed": true,
                     "detail": "passed",
@@ -346,7 +352,7 @@ impl World {
         }
         let (card, version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
         let package = work_package(&pg, &seeded, project, &card).await;
-        put_spec(&pg, &seeded, &card, TWO_SCENARIOS, None).await;
+        put_spec(&pg, &seeded, &card, &named(TWO_SCENARIOS), None).await;
         let run = run_to_success(&pg, &seeded, &card, &[KEY]).await;
 
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
@@ -603,7 +609,7 @@ async fn an_executed_scenario_is_recorded_and_cited() {
         &world.pg,
         &world.seeded,
         &world.card,
-        ONE_OF_TWO,
+        &named(ONE_OF_TWO),
         Some(Precondition::Version(1)),
     )
     .await;
@@ -626,13 +632,20 @@ async fn an_executed_scenario_is_recorded_and_cited() {
         ("work_package_id", json!(world.package)),
         ("step_id", json!(step)),
         ("run_id", json!(run)),
-        ("scenario", json!(KEY)),
-        ("verify", json!("V1")),
         ("spec_version", json!(2)),
-        ("evidence_class", json!("executed")),
-        ("passed", json!(true)),
     ] {
         assert_eq!(proof[field], value, "{field}");
+    }
+    let results = proof["scenarios"].as_array().expect("the results");
+    assert_eq!(results.len(), 1);
+    for (field, value) in [
+        ("scenario", json!(KEY)),
+        ("verify", json!("V1")),
+        ("evidence_class", json!("executed")),
+        ("passed", json!(true)),
+        ("test", json!(TEST)),
+    ] {
+        assert_eq!(results[0][field], value, "{field}");
     }
     let source = &proof["sources"][0];
     assert_eq!(source["workflow"], TESTS);
@@ -656,6 +669,7 @@ async fn an_executed_scenario_is_recorded_and_cited() {
         evidence,
         Some(json!([{"scenario": KEY, "step_id": step, "ci_results": [{
             "commit": COMMIT,
+            "test": TEST,
             "ci_run_id": PRODUCER_RUN,
             "ci_run_started_at": proof["ci_run_started_at"],
         }]}]))
@@ -677,13 +691,17 @@ async fn an_executed_scenario_is_recorded_and_cited() {
 
 /// A started run that pins the card's current spec.
 async fn new_run(world: &World) -> String {
+    run_of(world, &[KEY]).await
+}
+
+async fn run_of(world: &World, keys: &[&str]) -> String {
     let created = call(
         &world.pg,
         &world.seeded,
         request(
             world.seeded.user_id,
             "runs.create",
-            json!({"card_id": world.card, "scenario_keys": [KEY]}),
+            json!({"card_id": world.card, "scenario_keys": keys}),
         ),
     )
     .await
@@ -715,7 +733,7 @@ async fn finish_run(world: &World, run: &str) {
 
 /// The engine ticks one shared workflow: the run's inputs name the card's scenario and commit.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_shared_workflow_proves_the_scenario_its_run_names() {
+async fn a_shared_workflow_proves_the_scenarios_its_run_lists() {
     let world = World::new().await;
     let base = world.hub.lock().expect("the stub").base.clone();
     support::set_env("CONVEYOR_GITHUB_API_BASE", &base);
@@ -736,7 +754,7 @@ async fn a_shared_workflow_proves_the_scenario_its_run_names() {
                         "id": "attest",
                         "kind": "action",
                         "action": SCENARIO_ATTESTATION,
-                        "scenario_keys": ["$inputs.scenario"],
+                        "scenario_keys": ["$inputs.scenarios"],
                         "input_template": {"commit": "{{run.inputs.commit}}"}
                     }],
                     "edges": []
@@ -777,7 +795,10 @@ async fn a_shared_workflow_proves_the_scenario_its_run_names() {
     };
     for inputs in [
         json!({"commit": COMMIT}),
-        json!({"commit": COMMIT, "scenario": "no-such-scenario"}),
+        json!({"commit": COMMIT, "scenarios": []}),
+        json!({"commit": COMMIT, "scenarios": KEY}),
+        json!({"commit": COMMIT, "scenarios": [KEY, 5]}),
+        json!({"commit": COMMIT, "scenarios": [KEY, "no-such-scenario"]}),
     ] {
         let refused = start(inputs.clone())
             .await
@@ -785,7 +806,7 @@ async fn a_shared_workflow_proves_the_scenario_its_run_names() {
         assert_eq!(refused.code, "work_package_scenario_unknown", "{inputs}");
     }
 
-    let started = start(json!({"commit": COMMIT, "scenario": KEY}))
+    let started = start(json!({"commit": COMMIT, "scenarios": [KEY]}))
         .await
         .expect("start the run");
     let run = uuid(&text(output(&started.body), "id"));
@@ -828,6 +849,92 @@ async fn steps(world: &World, run: Uuid) -> Vec<(Uuid, String, Vec<String>)> {
         .fetch_all(&world.pg.super_pool)
         .await
         .expect("the run's steps")
+}
+
+/// One run proves a card's four scenarios. While one of them is not proven, the step proves none,
+/// and says which one is missing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn one_run_proves_every_scenario_or_none() {
+    let world = World::new().await;
+    let mut feature = "Feature: the work package\n".to_owned();
+    for part in 1..=4 {
+        feature.push_str(&format!(
+            "\n  @verify=V{part} @test=crates/x/tests/parts.rs::part_{part}\n"
+        ));
+        feature.push_str(&format!(
+            "  Scenario: part {part}\n    Given a work package\n"
+        ));
+        feature.push_str(&format!(
+            "    When part {part} is executed\n    Then it passes\n"
+        ));
+    }
+    let version = Some(Precondition::Version(1));
+    put_spec(&world.pg, &world.seeded, &world.card, &feature, version).await;
+    let keys = ["part-1", "part-2", "part-3", "part-4"];
+    let run = run_of(&world, &keys).await;
+
+    let four = |ci: &mut Ci| {
+        let row = ci.row().clone();
+        let rows = (1..=4).map(|part| {
+            let mut row = row.clone();
+            row["id"] = json!(format!("V{part}"));
+            row["test"] = json!(format!("crates/x/tests/parts.rs::part_{part}"));
+            row
+        });
+        ci.record["scenarios"] = rows.collect();
+    };
+    let tenant = world.seeded.tenant;
+    let input = json!({"commit": COMMIT});
+    let (step, position) = world.start(&run, SCENARIO_ATTESTATION, &keys).await;
+    for failing in 0..4 {
+        world.change(|ci| {
+            four(ci);
+            ci.record["scenarios"][failing]["passed"] = json!(false);
+        });
+        let refused = world
+            .invoke(tenant, &run, step, input.clone())
+            .await
+            .expect_err("three proven scenarios do not hide the fourth");
+        assert_eq!(refused.code, "ci_evidence_not_passed");
+        for part in 0..4 {
+            let named = refused.detail.contains(&format!("V{}", part + 1));
+            assert_eq!(named, part == failing, "{}", refused.detail);
+        }
+    }
+    world.change(|ci| {
+        four(ci);
+        ci.record["scenarios"][1]["passed"] = json!(false);
+        ci.record["scenarios"][3]["evidence_class"] = json!("not-run");
+    });
+    let refused = world
+        .invoke(tenant, &run, step, input.clone())
+        .await
+        .expect_err("two scenarios are not proven");
+    for id in ["V2", "V4"] {
+        assert!(refused.detail.contains(id), "{}", refused.detail);
+    }
+
+    world.change(four);
+    let proof = world
+        .invoke(tenant, &run, step, input)
+        .await
+        .unwrap_or_else(|error| panic!("refused: {} — {}", error.code, error.detail));
+    world.finish(&run, position, &proof).await;
+    finish_run(&world, &run).await;
+    let gate = request_scenario_gate(&world.pg, &world.seeded, &world.card, json!([]))
+        .await
+        .expect("the one step proves the four scenarios");
+    let gate = text(output(&gate.body), "id");
+    let (evidence, _) = approval_meta(&world.pg, &world.seeded, &gate).await;
+    let evidence = evidence.expect("the evidence");
+    for (part, key) in keys.iter().enumerate() {
+        assert_eq!(evidence[part]["scenario"], *key);
+        assert_eq!(evidence[part]["step_id"], json!(step));
+        let result = &evidence[part]["ci_results"][0];
+        let test = format!("crates/x/tests/parts.rs::part_{}", part + 1);
+        assert_eq!(result["test"], json!(test));
+        assert_eq!(result["commit"], COMMIT);
+    }
 }
 
 /// The same step invoked twice reads the same proof and writes no row of its own.
@@ -878,7 +985,7 @@ async fn a_source_reading_row_is_refused() {
             .await;
     }
     let step = world
-        .stored(|output| output["evidence_class"] = json!("reads_source"))
+        .stored(|output| output["scenarios"][0]["evidence_class"] = json!("reads_source"))
         .await;
     world.not_evidence(step, "no complete CI result").await;
 }
@@ -920,7 +1027,9 @@ async fn a_row_that_did_not_pass_or_is_not_reviewed_is_refused() {
             },
         )
         .await;
-    let step = world.stored(|output| output["passed"] = json!(false)).await;
+    let step = world
+        .stored(|output| output["scenarios"][0]["passed"] = json!(false))
+        .await;
     world.not_evidence(step, "no complete CI result").await;
 }
 
@@ -1005,7 +1114,7 @@ async fn a_spec_older_than_its_repository_link_must_be_written_again() {
         pg,
         seeded,
         &world.card,
-        TWO_SCENARIOS,
+        &named(TWO_SCENARIOS),
         Some(Precondition::Version(1)),
     )
     .await;
@@ -1649,7 +1758,7 @@ async fn a_stale_spec_version_is_refused() {
         &world.pg,
         &world.seeded,
         &world.card,
-        TWO_SCENARIOS,
+        &named(TWO_SCENARIOS),
         Some(Precondition::Version(1)),
     )
     .await;
@@ -1671,7 +1780,7 @@ async fn a_shared_id_on_another_card_is_refused() {
     let (pg, seeded) = (&world.pg, &world.seeded);
     let (card, _) = create_card_of_type(pg, seeded, &world.board, &world.active, "delivery").await;
     work_package(pg, seeded, world.project, &card).await;
-    put_spec(pg, seeded, &card, TWO_SCENARIOS, None).await;
+    put_spec(pg, seeded, &card, &named(TWO_SCENARIOS), None).await;
     let run = run_to_success(pg, seeded, &card, &[KEY]).await;
     let refused = world
         .attest(&run, COMMIT)
@@ -1708,6 +1817,8 @@ async fn a_shared_id_on_another_card_is_refused() {
     }
 }
 
+/// The database's tenant separation stops this one: the other tenant cannot see the step. The test
+/// does not reach a check of the action itself.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn another_tenants_card_is_refused() {
     let world = World::new().await;
@@ -1721,8 +1832,71 @@ async fn another_tenants_card_is_refused() {
     assert_eq!(refused.code, "ci_evidence_step_required");
 }
 
+/// An id can sit on a test of something else. Only the test that the card's spec names counts, when
+/// the result is recorded and when the gate judges it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_step_must_name_exactly_one_scenario() {
+async fn another_test_than_the_spec_names_is_refused() {
+    let world = World::new().await;
+    world.proves().await;
+    for other in [
+        "crates/actions/tests/some_module.rs::another_test",
+        "crates/actions/tests/another_module.rs::some_test",
+        "crates/actions/tests/some_module.rs::some_test_too",
+    ] {
+        world
+            .refuses("ci_evidence_other_test", other, |ci| {
+                ci.row()["test"] = json!(other);
+            })
+            .await;
+    }
+    let step = world
+        .stored(|proof| {
+            proof["scenarios"][0]["test"] =
+                json!("crates/actions/tests/some_module.rs::another_test");
+        })
+        .await;
+    world
+        .cite(step)
+        .await
+        .expect_err("a stored proof by another test is not evidence");
+}
+
+/// A browser test's name holds an `@`, which a tag cannot.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_spec_names_a_browser_test_without_its_at_sign() {
+    let world = World::new().await;
+    let feature = TWO_SCENARIOS.replace(
+        "@verify=V1",
+        "@verify=V1 @test=apps/web/e2e/some.spec.ts::verify=V1",
+    );
+    let version = Some(Precondition::Version(1));
+    put_spec(&world.pg, &world.seeded, &world.card, &feature, version).await;
+    let run = new_run(&world).await;
+    world.change(|ci| ci.row()["test"] = json!("apps/web/e2e/some.spec.ts::@verify=V1"));
+    world
+        .attest(&run, COMMIT)
+        .await
+        .unwrap_or_else(|error| panic!("refused: {} — {}", error.code, error.detail));
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_spec_that_names_no_test_is_refused() {
+    let world = World::new().await;
+    world.proves().await;
+    let version = Some(Precondition::Version(1));
+    let unnamed = TWO_SCENARIOS;
+    put_spec(&world.pg, &world.seeded, &world.card, unnamed, version).await;
+    let run = new_run(&world).await;
+    let refused = world
+        .attest(&run, COMMIT)
+        .await
+        .expect_err("the spec names no test");
+    assert_eq!(refused.code, "ci_evidence_test_not_named");
+    assert!(refused.detail.contains("@test="), "{}", refused.detail);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_must_name_a_scenario() {
     let world = World::new().await;
     world.proves().await;
     let (step, _) = world.start(&world.run, SCENARIO_ATTESTATION, &[]).await;
@@ -1735,7 +1909,7 @@ async fn a_step_must_name_exactly_one_scenario() {
         )
         .await
         .expect_err("the step names no scenario");
-    assert_eq!(refused.code, "ci_evidence_one_scenario");
+    assert_eq!(refused.code, "ci_evidence_scenario_required");
 }
 
 // ── an outage ───────────────────────────────────────────────────────────────────────────
@@ -1872,11 +2046,20 @@ async fn a_stored_proof_for_something_else_is_not_evidence() {
         ("work_package_id", json!(Uuid::now_v7())),
         ("run_id", json!(Uuid::now_v7())),
         ("step_id", json!(Uuid::now_v7())),
-        ("scenario", json!("the-second-part")),
-        ("verify", json!("V2")),
         ("spec_version", json!(2)),
     ] {
         let step = world.stored(|output| output[field] = value).await;
+        world
+            .not_evidence(step, "for another card, work package")
+            .await;
+    }
+    for (field, value) in [
+        ("scenario", json!("the-second-part")),
+        ("verify", json!("V2")),
+    ] {
+        let step = world
+            .stored(|output| output["scenarios"][0][field] = value)
+            .await;
         world
             .not_evidence(step, "for another card, work package")
             .await;
