@@ -1784,7 +1784,7 @@ async fn a_customers_name_leaves_every_section() {
         "INSERT INTO architecture_contract (tenant_id, project_id, kind, phase_code, title)
          VALUES ($1, $3, 'delivery_contract', 'f', $2 || 'contract') RETURNING id",
         "INSERT INTO wbs_node (tenant_id, project_id, kind, title)
-         VALUES ($1, $3, 'work_package', $2 || 'node') RETURNING id",
+         VALUES ($1, $3, 'deliverable', $2 || 'node') RETURNING id",
     ] {
         put(&db, &f, sql, "Vastergard-", &[own]).await;
     }
@@ -1973,7 +1973,8 @@ async fn a_row_beside_leads_needs_a_link_to_the_plan() {
         &db,
         &f,
         "INSERT INTO project_register_item (tenant_id, kind, title, project_id, links)
-         VALUES ($1, 'risk', $2, $3, jsonb_build_array($4::uuid, $5::uuid)) RETURNING id",
+         VALUES ($1, 'risk', $2, $3,
+                 jsonb_build_object('about', jsonb_build_array($4::uuid, $5::uuid))) RETURNING id",
         "Vastergard-linked",
         &[bound, node, lead],
     )
