@@ -107,6 +107,20 @@ fn api_router() -> OpenApiRouter<AppState> {
         .layer(DefaultBodyLimit::max(
             conveyor_actions::documents::MAX_VIDEO_UPLOAD_BYTES + 1024 * 1024,
         ));
+    let channel_inbound = OpenApiRouter::new()
+        .routes(routes!(routes::channels::channel_inbound))
+        .layer(DefaultBodyLimit::max(
+            routes::channels::MAX_INBOUND_BODY_BYTES,
+        ));
+    // The two signup doors take small JSON bodies, so each has a limit of its own size.
+    let signup_intake = OpenApiRouter::new()
+        .routes(routes!(routes::signup::intake))
+        .layer(DefaultBodyLimit::max(routes::signup::MAX_INTAKE_BODY_BYTES));
+    let signup_decision = OpenApiRouter::new()
+        .routes(routes!(routes::signup::telegram_decision))
+        .layer(DefaultBodyLimit::max(
+            routes::signup::MAX_DECISION_BODY_BYTES,
+        ));
     OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(routes::health::health))
         .routes(routes!(routes::health::live))
@@ -120,7 +134,7 @@ fn api_router() -> OpenApiRouter<AppState> {
         // A connector callback authenticates with its per-binding secret, never a bearer
         // token: it is deliberately outside `Caller` and the licence gate. One path serves
         // every connector kind (S06d).
-        .routes(routes!(routes::channels::channel_inbound))
+        .merge(channel_inbound)
         .routes(routes!(board::projects))
         .routes(routes!(board::project))
         .routes(routes!(board::board))
@@ -179,8 +193,8 @@ fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::platform::revoke_invite))
         // conveyor#2441 P3: early-access signup intake, Telegram decision and the
         // super-admin queue.
-        .routes(routes!(routes::signup::intake))
-        .routes(routes!(routes::signup::telegram_decision))
+        .merge(signup_intake)
+        .merge(signup_decision)
         .routes(routes!(routes::signup::list))
         .routes(routes!(routes::signup::detail))
         .routes(routes!(routes::signup::approve))
