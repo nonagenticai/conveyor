@@ -477,59 +477,73 @@ pub(crate) async fn assert_delegation_ref(
     Ok(())
 }
 
-/// An approval decided before the project's current scope baseline was approved.
+/// What happened to the project after an approval was decided.
+enum Superseding {
+    ScopeBaseline(Uuid),
+    Reopening,
+}
+
+/// An approval decided before the project's current scope baseline was approved, or before the
+/// project was last reopened.
 pub(crate) struct StaleApproval {
     approval_id: Uuid,
     decided_at: chrono::DateTime<chrono::Utc>,
-    baseline_id: Uuid,
-    baseline_approved_at: chrono::DateTime<chrono::Utc>,
+    superseded_by: Superseding,
+    superseded_at: chrono::DateTime<chrono::Utc>,
 }
 
 impl StaleApproval {
     /// The refusal of a close that rests on this approval.
     fn refusal(&self, gate: &str) -> ActionError {
+        let at = self.superseded_at.to_rfc3339();
+        let event = match self.superseded_by {
+            Superseding::ScopeBaseline(id) => {
+                format!("the project's scope baseline {id} was approved at {at}")
+            }
+            Superseding::Reopening => format!("the project was reopened at {at}"),
+        };
         ActionError::new(
             409,
             "closure_approval_stale",
             format!(
-                "the {gate} approval {} was decided at {}, before the project's scope baseline {} \
-                 was approved at {}; request a new {gate} approval for the current scope",
+                "the {gate} approval {} was decided at {}, before {event}; request a new {gate} \
+                 approval",
                 self.approval_id,
                 self.decided_at.to_rfc3339(),
-                self.baseline_id,
-                self.baseline_approved_at.to_rfc3339(),
             ),
         )
     }
 }
 
 /// `Some` when `approval_id` was decided before the project's latest approved scope baseline was
-/// approved: the decision was taken about an older scope and does not authorise a close.
+/// approved, or before the project was last reopened: the decision was taken about an older scope
+/// or an earlier lifecycle and does not authorise a close. The newer of the two events is named.
 ///
-/// The approval's time is its earliest approving decision, so a quorum that spans the
-/// re-baseline is stale too. A project with no approved scope baseline has no stale approval.
+/// The approval's time is its earliest approving decision, so a quorum that spans the event is
+/// stale too. A project never reopened and with no approved scope baseline has no stale approval.
 pub(crate) async fn stale_close_approval(
     tx: &mut PgConnection,
     tenant: TenantId,
-    project_id: Uuid,
+    project: &Project,
     approval_id: Uuid,
 ) -> Result<Option<StaleApproval>, ActionError> {
     let failed = |error: spine_store::PlanStoreError| {
         tracing::error!(%error, "close gate: read the scope baseline's approval");
         ActionError::internal()
     };
-    let Some(baseline) =
-        spine_store::latest_approved_baseline_tx(&mut *tx, tenant, project_id, "scope")
+    let mut newest = reopened_at(project).map(|at| (at, Superseding::Reopening));
+    if let Some(baseline) =
+        spine_store::latest_approved_baseline_tx(&mut *tx, tenant, project.id, "scope")
             .await
             .map_err(failed)?
-    else {
-        return Ok(None);
-    };
-    let Some(baseline_approved_at) =
-        spine_store::baseline_approved_at_tx(&mut *tx, tenant, baseline.id)
+        && let Some(at) = spine_store::baseline_approved_at_tx(&mut *tx, tenant, baseline.id)
             .await
             .map_err(failed)?
-    else {
+        && newest.as_ref().is_none_or(|(reopened, _)| at > *reopened)
+    {
+        newest = Some((at, Superseding::ScopeBaseline(baseline.id)));
+    }
+    let Some((superseded_at, superseded_by)) = newest else {
         return Ok(None);
     };
     let decisions =
@@ -544,28 +558,30 @@ pub(crate) async fn stale_close_approval(
         .filter(|decision| decision.decision == "approve")
         .map(|decision| decision.decided_at)
         .min()
-        .filter(|decided_at| *decided_at < baseline_approved_at)
+        .filter(|decided_at| *decided_at < superseded_at)
         .map(|decided_at| StaleApproval {
             approval_id,
             decided_at,
-            baseline_id: baseline.id,
-            baseline_approved_at,
+            superseded_by,
+            superseded_at,
         }))
 }
 
-/// Refuse a close whose named destructive-action approval predates the current scope baseline.
+/// Refuse a close whose named destructive-action approval predates the current scope baseline or
+/// the project's last reopening.
 ///
-/// The invoke boundary has already proved the approval authorises this action and target; only
-/// its age is read here. `None` means the tenant's policy waived the approval.
+/// The invoke boundary has already proved the approval authorises this action and target, but an
+/// approval is not used up by a close, so its age is read here. `None` means the tenant's policy
+/// waived the approval.
 pub(crate) async fn assert_close_approval_current(
     tx: &mut PgConnection,
     ctx: &crate::invoke::HandlerCtx,
-    project_id: Uuid,
+    project: &Project,
 ) -> Result<(), ActionError> {
     let Some(approval_id) = ctx.approval_id else {
         return Ok(());
     };
-    match stale_close_approval(&mut *tx, ctx.tenant, project_id, approval_id).await? {
+    match stale_close_approval(&mut *tx, ctx.tenant, project, approval_id).await? {
         Some(stale) => Err(stale.refusal(ctx.action)),
         None => Ok(()),
     }
@@ -698,7 +714,7 @@ pub(crate) async fn assert_project_can_close(
     // conveyor#4608: the decision must be about the current scope. A terminal project is already
     // decided, so its caller's own status refusal stands.
     if !matches!(project.status.as_str(), "closed" | "archived")
-        && let Some(stale) = stale_close_approval(&mut *tx, tenant, project_id, gate_id).await?
+        && let Some(stale) = stale_close_approval(&mut *tx, tenant, &project, gate_id).await?
     {
         return Err(stale.refusal("closure"));
     }

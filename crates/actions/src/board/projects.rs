@@ -1351,7 +1351,7 @@ async fn projects_close(
         ));
     }
     crate::programme::assert_project_can_close(&mut *tx, ctx.tenant, input.id).await?;
-    crate::programme::assert_close_approval_current(&mut *tx, &ctx, input.id).await?;
+    crate::programme::assert_close_approval_current(&mut *tx, &ctx, &current).await?;
     let closed =
         store::project::close_project_tx(&mut *tx, ctx.tenant, input.id, input.reason.as_deref())
             .await
@@ -1494,7 +1494,7 @@ async fn projects_close_request(
             .iter()
             .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
         let stale = status == "approved"
-            && crate::programme::stale_close_approval(&mut *tx, ctx.tenant, project.id, gate_id)
+            && crate::programme::stale_close_approval(&mut *tx, ctx.tenant, &project, gate_id)
                 .await?
                 .is_some();
         if status != "approved" || (human && !stale) {

@@ -385,6 +385,101 @@ async fn try_close_request(
         .await
 }
 
+/// Reopen a closed project under a rework verdict. Returns the recorded reopening time.
+async fn reopen(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+    project: &str,
+) -> chrono::DateTime<chrono::Utc> {
+    sqlx::query(
+        "UPDATE project SET meta = meta || '{\"viability\": \"rework\"}'::jsonb
+          WHERE tenant_id = $1 AND id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .execute(&pg.super_pool)
+    .await
+    .expect("record the rework verdict");
+    let (status, body) = running
+        .invoke(
+            "projects.reopen",
+            TOKEN,
+            json!({
+                "id": project,
+                "reason": "the closure is decided again",
+                "decision_ref": "DR-4608",
+                "cost": "one day",
+                "scope": "the closure decision",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    sqlx::query_scalar(
+        "SELECT (meta->>'reopened_at')::timestamptz FROM project
+          WHERE tenant_id = $1 AND id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the reopening time")
+}
+
+/// An approved `projects.close` approval for `project`, decided now.
+async fn close_approval(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+    project: &str,
+) -> Uuid {
+    support::approved_gate(
+        pg,
+        seeded.tenant,
+        running,
+        TOKEN,
+        "projects.close",
+        &json!({"id": project}),
+    )
+    .await
+}
+
+async fn close_with(
+    running: &support::Running,
+    project: &str,
+    approval: Uuid,
+) -> (u16, serde_json::Value) {
+    running
+        .invoke_approved(
+            "projects.close",
+            TOKEN,
+            json!({"id": project}),
+            None,
+            approval,
+        )
+        .await
+}
+
+fn assert_stale_by_reopening(
+    status: u16,
+    body: &serde_json::Value,
+    approval: Uuid,
+    reopened_at: chrono::DateTime<chrono::Utc>,
+) {
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_approval_stale", "{body}");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains(&approval.to_string())
+            && detail.contains(&format!("reopened at {}", reopened_at.to_rfc3339()))
+            && !detail.contains("baseline"),
+        "the refusal names approval {approval} and the reopening at {reopened_at}: {body}"
+    );
+}
+
 fn assert_stale(status: u16, body: &serde_json::Value, approval: &str, baseline: &str) {
     assert_eq!(status, 409, "{body}");
     assert_eq!(body["type"], "closure_approval_stale", "{body}");
@@ -529,32 +624,7 @@ async fn a_reopened_project_still_needs_a_new_closure_gate_after_a_rebaseline() 
     let (project, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 200, "{body}");
-    sqlx::query(
-        "UPDATE project SET meta = meta || '{\"viability\": \"rework\"}'::jsonb
-          WHERE tenant_id = $1 AND id = $2::uuid",
-    )
-    .bind(seeded.tenant_id)
-    .bind(&project)
-    .execute(&pg.super_pool)
-    .await
-    .expect("record the rework verdict");
-    let (status, body) = running
-        .invoke(
-            "projects.reopen",
-            TOKEN,
-            json!({
-                "id": project,
-                "reason": "the scope widens",
-                "decision_ref": "DR-4608",
-                "cost": "one day",
-                "scope": "the widened scope",
-            }),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "{body}");
+    reopen(&pg, &running, &seeded, &project).await;
     rebaseline(&pg, &running, &seeded, &project).await;
 
     let (status, body) = close(&pg, &running, &seeded, &project).await;
@@ -647,4 +717,95 @@ async fn a_later_write_to_the_baseline_row_does_not_make_the_approvals_stale() {
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(status, 200, "{body}");
     assert_eq!(project_status(&running, &project).await, "closed");
+}
+
+/// @verify=STALECLOSE.12
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_approval_used_before_a_reopening_does_not_close_again() {
+    let (pg, running, seeded) = fixture().await;
+    let (project, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
+    let old = close_approval(&pg, &running, &seeded, &project).await;
+    let (status, body) = close_with(&running, &project, old).await;
+    assert_eq!(status, 200, "a project never reopened closes: {body}");
+    let reopened_at = reopen(&pg, &running, &seeded, &project).await;
+    let gate = close_request(&running, &project, &delegation).await;
+    approve(&running, &gate).await;
+
+    let (status, body) = close_with(&running, &project, old).await;
+    assert_stale_by_reopening(status, &body, old, reopened_at);
+    assert_eq!(project_status(&running, &project).await, "active");
+
+    let fresh = close_approval(&pg, &running, &seeded, &project).await;
+    let (status, body) = close_with(&running, &project, fresh).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(project_status(&running, &project).await, "closed");
+}
+
+/// @verify=STALECLOSE.13
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_latest_reopening_counts_without_a_scope_baseline() {
+    let (pg, running, seeded) = fixture().await;
+    let (status, body) = running
+        .invoke(
+            "projects.create",
+            TOKEN,
+            json!({"title": "Reopened twice", "project_type_code": "delivery"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let project = text(output(&body), "id");
+    let baselines: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM project_baseline WHERE tenant_id = $1 AND project_id = $2::uuid",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&project)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the baselines");
+    assert_eq!(baselines, 0);
+
+    let mut approval = close_approval(&pg, &running, &seeded, &project).await;
+    let (status, body) = close_with(&running, &project, approval).await;
+    assert_eq!(status, 200, "{body}");
+    let mut earlier = None;
+    for _ in 0..2 {
+        let reopened_at = reopen(&pg, &running, &seeded, &project).await;
+        assert!(earlier.is_none_or(|at| at < reopened_at));
+        // The approval of the lifecycle that just ended, decided after any earlier reopening.
+        let (status, body) = close_with(&running, &project, approval).await;
+        assert_stale_by_reopening(status, &body, approval, reopened_at);
+        assert_eq!(project_status(&running, &project).await, "active");
+
+        approval = close_approval(&pg, &running, &seeded, &project).await;
+        let (status, body) = close_with(&running, &project, approval).await;
+        assert_eq!(status, 200, "{body}");
+        earlier = Some(reopened_at);
+    }
+}
+
+/// @verify=STALECLOSE.14
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_closure_request_after_a_reopening_opens_one_new_gate() {
+    let (pg, running, seeded) = fixture().await;
+    let (project, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
+    let (old_gate, old_asset) = latest_closure_gate(&pg, &seeded, &project).await;
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "{body}");
+    reopen(&pg, &running, &seeded, &project).await;
+
+    let requested = close_request(&running, &project, &delegation).await;
+    let (gate, asset) = latest_closure_gate(&pg, &seeded, &project).await;
+    assert_eq!(gate, requested);
+    assert_ne!(gate, old_gate);
+    assert_ne!(asset, old_asset);
+    approve(&running, &gate).await;
+    let (status, body) = try_close_request(&running, &project, &delegation).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_already_requested", "{body}");
+
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "{body}");
 }
