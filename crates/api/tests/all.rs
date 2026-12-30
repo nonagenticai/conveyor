@@ -100,6 +100,8 @@ mod copilot_truncated;
 mod copilot_turn;
 #[path = "copilot_turn_dedupe.rs"]
 mod copilot_turn_dedupe;
+#[path = "database_ownership.rs"]
+mod database_ownership;
 #[path = "design_live.rs"]
 mod design_live;
 #[path = "document_outputs.rs"]

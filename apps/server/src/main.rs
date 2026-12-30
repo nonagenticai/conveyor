@@ -10,6 +10,7 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use conveyor_actions::registry::assert_registry_consistent;
+use conveyor_api::config::DatabaseConnection;
 use conveyor_api::{AppState, Config, ConfigError, app, openapi};
 use conveyor_store as store;
 use sqlx::PgPool;
@@ -951,7 +952,8 @@ async fn worker() -> Result<(), RunError> {
 /// start with the missing file named rather than dead-lettering every tenant's refresh.
 async fn record_worker(root: Option<PathBuf>) -> Result<(), RunError> {
     let config = Config::from_env()?;
-    let pool = record_worker::connect_pool(&config.database_url).await?;
+    let pool =
+        record_worker::connect_pool(config.database_url_for(DatabaseConnection::Runtime)?).await?;
     let root = root
         .or_else(|| std::env::var_os("CONVEYOR_RECORD_ROOT").map(PathBuf::from))
         .unwrap_or_else(|| PathBuf::from("."));
@@ -1036,7 +1038,7 @@ async fn migrate(
         ));
     }
     // The migrator takes a SESSION advisory lock: it must bypass pgbouncer.
-    let pool = store::connect(&config.database_migrate_url).await?;
+    let pool = store::connect(config.database_url_for(DatabaseConnection::Migrate)?).await?;
     store::migrate(&pool).await?;
     tracing::info!(
         migrations = store::MIGRATOR.iter().count(),
@@ -1270,7 +1272,7 @@ async fn migrate(
 
 async fn auth(command: AuthCommand) -> Result<(), RunError> {
     let config = Config::from_env()?;
-    let pool = store::connect(&config.database_migrate_url).await?;
+    let pool = store::connect(config.database_url_for(DatabaseConnection::Migrate)?).await?;
     match command {
         AuthCommand::Token {
             tenant,
@@ -1418,7 +1420,7 @@ async fn admin(command: AdminCommand) -> Result<(), RunError> {
     }
 
     let config = Config::from_env()?;
-    let pool = store::connect(&config.database_migrate_url).await?;
+    let pool = store::connect(config.database_url_for(DatabaseConnection::Migrate)?).await?;
     match command {
         AdminCommand::Actions { command } => match command {
             ActionsCommand::Ingest {
