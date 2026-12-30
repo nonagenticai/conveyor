@@ -8,6 +8,7 @@
 //!
 //! Scenario names are the issue's `Verify:` targets.
 
+use crate::meetings;
 use crate::support;
 
 use std::sync::Arc;
@@ -48,6 +49,11 @@ impl Fixture {
         let pg = support::Pg::fresh().await;
         let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
         let running = support::Running::start(&pg).await;
+        Self::over(pg, seeded, running).await
+    }
+
+    /// The fixture over a tenant another helper prepared.
+    async fn over(pg: support::Pg, seeded: support::Seeded, running: support::Running) -> Fixture {
         let mut fixture = Fixture {
             pg,
             tenant: seeded.tenant,
@@ -340,6 +346,24 @@ fn with(input: &Value, member: &str, value: Value) -> Value {
     changed
 }
 
+/// `input` with one member of its operation set; `pointer` names the member.
+fn with_operation(input: &Value, pointer: &str, value: Value) -> Value {
+    let mut changed = input.clone();
+    let (parent, member) = pointer.rsplit_once('/').expect("a pointer");
+    changed["document"]["paths"]["/widgets"]["post"]
+        .pointer_mut(parent)
+        .expect("the member's parent")[member] = value;
+    changed
+}
+
+/// `input` with its operation served by another method or path.
+fn moved(input: &Value, path: &str, method: &str) -> Value {
+    let mut changed = input.clone();
+    let operation = changed["document"]["paths"]["/widgets"]["post"].take();
+    changed["document"]["paths"] = json!({ path: { method: operation } });
+    changed
+}
+
 // @verify=PUBAP.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_gate_shows_its_content_and_an_approved_draft_publishes_once() {
@@ -462,7 +486,29 @@ async fn an_approval_covers_only_the_content_it_was_requested_for() {
     type Change = fn(&Value) -> Value;
     let fixture = Fixture::new().await;
     // One changed term each: everything else in the import stays equal.
-    let changes: [(&str, Change); 6] = [
+    let changes: [(&str, Change); 13] = [
+        ("method", |input| moved(input, "/widgets", "put")),
+        ("path", |input| moved(input, "/gadgets", "post")),
+        ("parameters", |input| {
+            let limit = json!([{"name": "limit", "in": "query", "schema": {"type": "integer"}}]);
+            with_operation(input, "/parameters", limit)
+        }),
+        ("body", |input| {
+            with_operation(
+                input,
+                "/requestBody/content/application~1json/schema/properties/size",
+                json!({"type": "integer"}),
+            )
+        }),
+        ("redact", |input| {
+            with_operation(input, "/x-redact", json!(["name"]))
+        }),
+        ("timeout", |input| {
+            with_operation(input, "/x-timeout-seconds", json!(60))
+        }),
+        ("idempotency", |input| {
+            with_operation(input, "/x-idempotency", json!("optional"))
+        }),
         ("effect", |input| {
             with(
                 input,
@@ -644,9 +690,10 @@ async fn the_automatic_path_approves_only_the_current_content() {
     assert_eq!(kinds, vec!["rule".to_owned()]);
 }
 
+// The name is part of the content an approver is shown. Who decides is the policy's question.
 // @verify=PUBAP.7
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_destructive_approval_is_bound_to_its_named_approver() {
+async fn a_destructive_approval_covers_the_approver_name_it_shows() {
     let fixture = Fixture::new().await;
     let draft_id = fixture.ready(&widgets("purge", "destructive")).await;
     fixture.review(&draft_id, "Alice").await;
@@ -687,14 +734,17 @@ async fn a_destructive_approval_is_bound_to_its_named_approver() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn publication_and_draft_changes_take_turns() {
     let fixture = Fixture::new().await;
-    let draft_id = fixture.ready(&widgets("turns", "read")).await;
+    let draft_id = fixture.ready(&widgets("turns", "destructive")).await;
+    fixture.review(&draft_id, "Alice").await;
     let approval_id = fixture.approved(&draft_id).await;
 
-    // A draft change that is not committed yet holds the draft; publication waits for it.
+    // A draft change that is not committed yet holds the draft; publication waits for it and
+    // compares what it finds then. The replays still hold, so only the approval can refuse.
     let mut change = fixture.pg.super_pool.begin().await.expect("begin");
     sqlx::query(
         "UPDATE governed_asset
-            SET meta = jsonb_set(meta, '{toolkit,title}', '\"Changed\"'), version = version + 1
+            SET meta = jsonb_set(meta, '{review,named_approver}', '\"Bob\"'),
+                version = version + 1
           WHERE tenant_id = $1 AND id = $2",
     )
     .bind(fixture.tenant_id)
@@ -712,20 +762,11 @@ async fn publication_and_draft_changes_take_turns() {
             "publication waits for the change in progress"
         );
         change.commit().await.expect("commit the change");
-        // The change also makes the recorded replays stale, and that check comes first.
         let (status, refused) = publication.await;
-        assert_eq!(status, 422, "{refused}");
-        assert_eq!(refused["type"], "contract_test_required", "{refused}");
+        assert_eq!(status, 409, "{refused}");
+        assert_eq!(refused["type"], "approval_content_changed", "{refused}");
     }
-    fixture.replay(&draft_id).await;
-    fixture
-        .assert_refused(
-            &draft_id,
-            approval_id,
-            "turns",
-            (409, "approval_content_changed"),
-        )
-        .await;
+    assert_eq!(fixture.versions("turns").await, 0);
 
     // Two publications at once: one version, and the other call reports it.
     let renewed = fixture.approved(&draft_id).await;
@@ -869,6 +910,324 @@ async fn a_delegated_decision_needs_a_document_that_covers_the_gate() {
         );
         fixture.publish_with_a_new_gate(draft_id).await;
     }
+}
+
+// @verify=PUBAP.15
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_decision_recorded_by_a_meeting_does_not_publish() {
+    let meetings::Fixture {
+        pg,
+        running,
+        seeded,
+        list_id,
+        ..
+    } = meetings::fixture().await;
+    let fixture = Fixture::over(pg, seeded, running).await;
+    let reviewer = support::reviewer_id(&fixture.pg).await;
+    let done = |action: &'static str, token: &'static str, input: Value| {
+        let fixture = &fixture;
+        async move {
+            let (status, output) = fixture.invoke(action, token, input).await;
+            assert!(matches!(status, 200 | 201), "{action}: {status} {output}");
+            output
+        }
+    };
+    let meeting = done(
+        "meetings.schedule",
+        "dev:alice",
+        json!({
+            "title": "Publication board",
+            "list_id": list_id,
+            "meeting_type_key": "board",
+            "policy": meetings::policy(),
+            "convener_kind": "app_user",
+            "convener_id": fixture.author_id
+        }),
+    )
+    .await["id"]
+        .clone();
+    done("meetings.open", "dev:alice", json!({"meeting_id": meeting})).await;
+    let seat = done(
+        "meetings.invite",
+        "dev:alice",
+        json!({
+            "meeting_id": meeting,
+            "participant_kind": "app_user",
+            "participant_id": reviewer,
+            "seat": "member"
+        }),
+    )
+    .await["id"]
+        .clone();
+    done(
+        "meetings.invite",
+        "dev:alice",
+        json!({
+            "meeting_id": meeting,
+            "participant_kind": "app_user",
+            "participant_id": fixture.author_id,
+            "seat": "delegate",
+            "delegated_from": seat
+        }),
+    )
+    .await;
+
+    // The reviewer's seat approves: once answered by its delegate, once by the reviewer.
+    for (key, answered_by) in [
+        ("met_delegate", "dev:alice"),
+        ("met_reviewer", support::REVIEWER),
+    ] {
+        let draft_id = fixture.ready(&widgets(key, "write")).await;
+        let approval_id = fixture.request(&draft_id).await;
+        let item = done(
+            "meetings.agenda_add",
+            "dev:alice",
+            json!({
+                "meeting_id": meeting,
+                "resolved_kind": "approval",
+                "resolved_id": approval_id,
+                "evidence_refs": []
+            }),
+        )
+        .await["id"]
+            .clone();
+        done(
+            "meetings.respond",
+            answered_by,
+            json!({
+                "meeting_id": meeting,
+                "participant_kind": "app_user",
+                "participant_id": reviewer,
+                "response": "accepted"
+            }),
+        )
+        .await;
+        done(
+            "meetings.position",
+            answered_by,
+            json!({
+                "meeting_id": meeting,
+                "agenda_item_id": item,
+                "participant_kind": "app_user",
+                "participant_id": reviewer,
+                "stance": "approve",
+                "surface": "web"
+            }),
+        )
+        .await;
+        let closed = done(
+            "meetings.close_item",
+            "dev:alice",
+            json!({"meeting_id": meeting, "agenda_item_id": item}),
+        )
+        .await;
+        assert_eq!(closed["approval_status"], "approved", "{key}: {closed}");
+
+        let refused = fixture
+            .assert_refused(
+                &draft_id,
+                approval_id,
+                key,
+                (403, "meeting_decision_not_counted"),
+            )
+            .await;
+        for term in ["approvals.decide", "without approval_id"] {
+            assert!(
+                refused.to_string().contains(term),
+                "{key}: the refusal names the way forward: {refused}"
+            );
+        }
+        fixture.publish_with_a_new_gate(&draft_id).await;
+        assert_eq!(fixture.versions(key).await, 1, "{key}");
+    }
+}
+
+// @verify=PUBAP.16
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_approval_publishes_one_version() {
+    let fixture = Fixture::new().await;
+    let draft_id = fixture.ready(&widgets("once", "write")).await;
+    let approval_id = fixture.publish_with_a_new_gate(&draft_id).await;
+
+    let decision: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, kind, title, status, category, body, publishable,
+                               published_at)
+         VALUES ($1, 'document', 'Retire the toolkit', 'active', 'decision', 'owner decision',
+                 true, now())
+         RETURNING id",
+    )
+    .bind(fixture.tenant_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("publish the retirement decision");
+    let (status, retired) = fixture
+        .invoke(
+            "tools.retire",
+            "dev:alice",
+            json!({"toolkit_key": "once", "decision_ref": decision}),
+        )
+        .await;
+    assert_eq!(status, 200, "{retired}");
+
+    let (status, refused) = fixture.publish(&draft_id, Some(approval_id)).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "approval_already_used", "{refused}");
+    assert!(
+        refused.to_string().contains("without approval_id"),
+        "the refusal names the way forward: {refused}"
+    );
+    assert_eq!(fixture.versions("once").await, 1);
+
+    // A second version takes a second approval, and repeating that publication changes nothing.
+    let renewed = fixture.publish_with_a_new_gate(&draft_id).await;
+    assert_ne!(renewed, approval_id);
+    let (status, repeated) = fixture.publish(&draft_id, Some(renewed)).await;
+    assert_eq!(status, 200, "{repeated}");
+    assert_eq!(repeated["outcome"], "unchanged", "{repeated}");
+    assert_eq!(fixture.versions("once").await, 2);
+}
+
+// @verify=PUBAP.19
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rejected_draft_does_not_publish() {
+    let fixture = Fixture::new().await;
+    let draft_id = fixture.ready(&widgets("rejected", "read")).await;
+    let approval_id = fixture.approved(&draft_id).await;
+    let (status, reviewed) = fixture
+        .invoke(
+            "tool_authoring.review",
+            "dev:alice",
+            json!({"draft_id": draft_id, "decision": "reject"}),
+        )
+        .await;
+    assert_eq!(status, 200, "{reviewed}");
+
+    let refused = fixture
+        .assert_refused(&draft_id, approval_id, "rejected", (409, "draft_rejected"))
+        .await;
+    assert!(
+        refused.to_string().contains("tool_authoring.review"),
+        "the refusal names the way forward: {refused}"
+    );
+    let (status, refused) = fixture.publish(&draft_id, None).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "draft_rejected", "{refused}");
+    assert_eq!(
+        fixture.gates(&draft_id).await,
+        vec![(approval_id, "approved".to_owned())],
+        "a rejected draft requests no gate"
+    );
+
+    fixture.review(&draft_id, "Alice").await;
+    let (status, published) = fixture.publish(&draft_id, Some(approval_id)).await;
+    assert_eq!(status, 200, "{published}");
+    assert_eq!(published["outcome"], "published", "{published}");
+}
+
+// @verify=PUBAP.18
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn a_test_and_a_review_keep_a_change_made_meanwhile() {
+    let fixture = Fixture::new().await;
+    let draft_id = fixture.ready(&widgets("kept", "read")).await;
+    let id = Uuid::parse_str(&draft_id).expect("uuid");
+    for (action, input) in [
+        (
+            "tool_authoring.test",
+            json!({
+                "draft_id": draft_id,
+                "replay": {"operation": "createwidget", "response": {"status": 200}}
+            }),
+        ),
+        (
+            "tool_authoring.review",
+            json!({"draft_id": draft_id, "decision": "approve"}),
+        ),
+    ] {
+        let mut change = fixture.pg.super_pool.begin().await.expect("begin");
+        sqlx::query(
+            "UPDATE governed_asset SET meta = meta || jsonb_build_object('meanwhile', $2::text)
+              WHERE id = $1",
+        )
+        .bind(id)
+        .bind(action)
+        .execute(&mut *change)
+        .await
+        .expect("change the draft");
+        let call = fixture.invoke(action, "dev:alice", input);
+        tokio::pin!(call);
+        assert!(
+            tokio::time::timeout(Duration::from_secs(2), &mut call)
+                .await
+                .is_err(),
+            "{action} waits for the change in progress"
+        );
+        change.commit().await.expect("commit the change");
+        let (status, body) = call.await;
+        assert_eq!(status, 200, "{action}: {body}");
+        let kept: Option<String> =
+            sqlx::query_scalar("SELECT meta ->> 'meanwhile' FROM governed_asset WHERE id = $1")
+                .bind(id)
+                .fetch_one(&fixture.pg.super_pool)
+                .await
+                .expect("read the draft");
+        assert_eq!(kept.as_deref(), Some(action), "{action} keeps the change");
+    }
+}
+
+// @verify=PUBAP.17
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_gate_shows_what_each_operation_does() {
+    let fixture = Fixture::new().await;
+    let describe = |approval_id: Uuid| {
+        let fixture = &fixture;
+        async move {
+            fixture.gate(approval_id).await.1["description"]
+                .as_str()
+                .expect("a description")
+                .to_owned()
+        }
+    };
+
+    let limit = json!([{"name": "limit", "in": "query", "schema": {"type": "integer"}}]);
+    let input = with_operation(&widgets("detail", "write"), "/parameters", limit);
+    let input = with_operation(&input, "/x-redact", json!(["name"]));
+    let approval_id = fixture.request(&fixture.ready(&input).await).await;
+    let description = describe(approval_id).await;
+    assert!(
+        description.contains(
+            r#""createwidget" (write; "POST" "/widgets"; parameters: 1; body: yes; redacted fields: 1)"#
+        ),
+        "{description}"
+    );
+    for absent in ["Attention", "cut off"] {
+        assert!(!description.contains(absent), "{description}");
+    }
+
+    // One operation of 26 counts as a read and calls POST. It sorts last, so the list leaves it
+    // out, and the description still names it.
+    let mut input = widgets("many", "write");
+    let operation = input["document"]["paths"]["/widgets"]["post"].take();
+    let paths: serde_json::Map<String, Value> = (0..26)
+        .map(|index| {
+            let mut operation = operation.clone();
+            operation["operationId"] = json!(format!("item_{index}"));
+            if index == 7 {
+                operation["x-effect"] = json!("read");
+            }
+            (format!("/items/{index}"), json!({"post": operation}))
+        })
+        .collect();
+    input["document"]["paths"] = Value::Object(paths);
+    let approval_id = fixture.request(&fixture.ready(&input).await).await;
+    let description = describe(approval_id).await;
+    for term in [
+        "26 operation(s)",
+        "list cut off: 20 of 26 shown",
+        r#"Attention: 1 operation(s) count as read but use a writing method: "item_7" ("POST")."#,
+    ] {
+        assert!(description.contains(term), "{term:?}: {description}");
+    }
+    assert!(!description.contains(r#""item_7" (read"#), "{description}");
 }
 
 /// A tenant's own MCP server; its tool set grows when `extended` is set.

@@ -1800,6 +1800,21 @@ async fn load_toolkit(
     Ok((draft, toolkit))
 }
 
+/// [`load_toolkit`] for an action that writes the draft back: the draft stays locked, so a
+/// change made in between is neither lost nor overlooked.
+async fn lock_toolkit(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    draft_id: Uuid,
+) -> Result<(store::tool_authoring::DraftRecord, DraftToolkit), ActionError> {
+    let draft = store::tool_authoring::draft_for_update_tx(&mut *tx, ctx.tenant, draft_id)
+        .await
+        .map_err(|error| authoring_store_error(error, "tool draft"))?
+        .ok_or_else(|| ActionError::resource_not_found("tool draft"))?;
+    let toolkit = DraftToolkit::from_meta(&draft.meta)?;
+    Ok((draft, toolkit))
+}
+
 /// Validate a draft: the closed schema, the effect/idempotency rules and the egress.
 #[crate::action(
     name = "tool_authoring.validate",
@@ -1838,7 +1853,7 @@ async fn tool_authoring_test(
     ctx: HandlerCtx,
     input: TestIn,
 ) -> Result<TestOut, ActionError> {
-    let (draft, toolkit) = load_toolkit(&mut *tx, &ctx, input.draft_id).await?;
+    let (draft, toolkit) = lock_toolkit(&mut *tx, &ctx, input.draft_id).await?;
     let (resolved, findings) = validate_draft(&toolkit);
     let mut checks = vec![TestCheck {
         check: "draft_validates".to_owned(),
@@ -1980,7 +1995,7 @@ async fn tool_authoring_review(
     ctx: HandlerCtx,
     input: ReviewIn,
 ) -> Result<ReviewOut, ActionError> {
-    let (draft, toolkit) = load_toolkit(&mut *tx, &ctx, input.draft_id).await?;
+    let (draft, toolkit) = lock_toolkit(&mut *tx, &ctx, input.draft_id).await?;
     if draft.status == "approved" {
         return Err(ActionError::new(
             409,
@@ -2155,7 +2170,8 @@ async fn source_terms_tx(
 
 /// Everything an approver of a publication relies on: the whole draft, the destination it will
 /// use, each operation's resolved effect and idempotency, and a destructive tool's named
-/// approver. The value behind a credential alias is not part of it; the alias is.
+/// approver. That name is shown and compared as text; who may decide is the policy's question.
+/// The value behind a credential alias is not part of it; the alias is.
 struct PublicationContent<'a> {
     toolkit: &'a DraftToolkit,
     source: SourceTerms,
@@ -2190,10 +2206,37 @@ impl PublicationContent<'_> {
         let max = max_effect(self.resolved);
         let mut operations: Vec<&(String, Effect, String)> = self.resolved.iter().collect();
         operations.sort_by_key(|(_, effect, _)| std::cmp::Reverse(effect.rank()));
-        let operations: Vec<String> = operations
+        let declared: std::collections::BTreeMap<&str, &DraftOperation> = self
+            .toolkit
+            .operations
             .iter()
-            .map(|(key, effect, _)| format!("{key:?} ({})", effect.as_str()))
+            .map(|operation| (operation.key.as_str(), operation))
             .collect();
+        let mut shown = Vec::with_capacity(operations.len());
+        let mut writing_reads = Vec::new();
+        for (key, effect, _) in operations {
+            let Some(operation) = declared.get(key.as_str()) else {
+                continue;
+            };
+            shown.push(described_operation(operation, *effect));
+            if let Some(method) = operation.method.as_deref()
+                && *effect == Effect::Read
+                && operation.mcp_tool.is_none()
+                && method != "GET"
+            {
+                writing_reads.push(format!("{key:?} ({method:?})"));
+            }
+        }
+        // Said before any list, so no number of operations can push it out of sight.
+        let attention = if writing_reads.is_empty() {
+            String::new()
+        } else {
+            format!(
+                " Attention: {} operation(s) count as read but use a writing method: {}.",
+                writing_reads.len(),
+                listed(&writing_reads)
+            )
+        };
         let hosts: Vec<String> = self
             .source
             .egress
@@ -2205,7 +2248,7 @@ impl PublicationContent<'_> {
             None => "none".to_owned(),
         };
         let mut text = format!(
-            "Publish toolkit {:?}; highest effect: {}; content {hash}. \
+            "Publish toolkit {:?}; highest effect: {}; content {hash}.{attention} \
              Destination {:?} ({}) at {:?}; authentication: {:?}; credential alias: {credential}; \
              allowed hosts: {}. {} operation(s): {}.",
             self.toolkit.key,
@@ -2215,14 +2258,49 @@ impl PublicationContent<'_> {
             self.source.base_url,
             self.source.auth_adapter,
             listed(&hosts),
-            operations.len(),
-            listed(&operations),
+            shown.len(),
+            listed(&shown),
         );
         if let Some(name) = self.named_approver {
             text.push_str(&format!(" Named approver: {name:?}."));
         }
         text
     }
+}
+
+/// One operation as its approver reads it: the call it makes, and whether it carries
+/// parameters, a body and redacted fields. The draft holds their full terms.
+fn described_operation(operation: &DraftOperation, effect: Effect) -> String {
+    let properties = operation
+        .input_schema
+        .get("properties")
+        .and_then(Value::as_object)
+        .map_or(0, serde_json::Map::len);
+    let (call, parameters, body) = match (&operation.mcp_tool, &operation.placement) {
+        (Some(tool), _) => (format!("MCP tool {tool:?}"), properties, false),
+        (None, placement) => {
+            let method = operation.method.as_deref().unwrap_or_default();
+            let path = operation.path.as_deref().unwrap_or_default();
+            let (parameters, body) = match placement {
+                Some(placement) => (placement.parameter_count(), placement.has_body()),
+                // Without a placement the whole input is the query or the body.
+                None if matches!(method, "GET" | "DELETE") => (properties, false),
+                None => (0, properties > 0),
+            };
+            (format!("{method:?} {path:?}"), parameters, body)
+        }
+    };
+    let declared = match operation.effect.as_deref() {
+        None | Some("") => ", not declared",
+        Some(_) => "",
+    };
+    format!(
+        "{:?} ({}{declared}; {call}; parameters: {parameters}; body: {}; redacted fields: {})",
+        operation.key,
+        effect.as_str(),
+        if body { "yes" } else { "no" },
+        operation.redact.len()
+    )
 }
 
 fn listed(items: &[String]) -> String {
@@ -2232,10 +2310,13 @@ fn listed(items: &[String]) -> String {
         .cloned()
         .collect::<Vec<_>>()
         .join(", ");
-    match items.len().saturating_sub(DESCRIBED_ITEMS) {
-        0 => shown,
-        more => format!("{shown} and {more} more"),
+    if items.len() <= DESCRIBED_ITEMS {
+        return shown;
     }
+    format!(
+        "{shown} [list cut off: {DESCRIBED_ITEMS} of {} shown, the draft holds them all]",
+        items.len()
+    )
 }
 
 /// The gate must record exactly the content that would be published now.
@@ -2282,10 +2363,22 @@ fn is_delegated(decision: &store::approval::ApprovalDecisionRecord) -> bool {
         .is_some_and(|reference| !reference.is_null())
 }
 
+/// Whether a meeting recorded the decision: the position of a seat, not an approver's own
+/// answer to this gate.
+fn is_by_meeting(decision: &store::approval::ApprovalDecisionRecord) -> bool {
+    decision
+        .via
+        .as_ref()
+        .and_then(|via| via.get("surface"))
+        .and_then(Value::as_str)
+        == Some("meeting")
+}
+
 /// The gate's quorum, counted again at publication from the recorded decisions.
 ///
-/// A delegated decision counts only when its document covers this gate and draft. A document
-/// has no way to state that today, so none counts.
+/// Only a decision its approver took directly counts. A meeting's does not. A delegated one
+/// counts only when its document covers this gate and draft; a document has no way to state
+/// that today, so none counts.
 async fn require_counted_quorum_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
@@ -2317,9 +2410,17 @@ async fn require_counted_quorum_tx(
             "the requester decided their own gate",
         ));
     }
-    let before = decisions.len();
-    decisions.retain(|decision| !is_delegated(decision));
-    if decisions.len() < required && before > decisions.len() {
+    let by_meeting = decisions.iter().any(is_by_meeting);
+    let delegated = decisions.iter().any(is_delegated);
+    decisions.retain(|decision| !is_by_meeting(decision) && !is_delegated(decision));
+    if decisions.len() < required && by_meeting {
+        return Err(refuse(
+            "meeting_decision_not_counted",
+            "a meeting recorded a decision, and a publication counts only what an approver \
+             decides with approvals.decide",
+        ));
+    }
+    if decisions.len() < required && delegated {
         return Err(refuse(
             "delegation_not_covering",
             "a decision was delegated, and its document does not state that it covers this gate",
@@ -2352,11 +2453,7 @@ async fn tool_authoring_publish(
     input: PublishIn,
 ) -> Result<PublishOut, ActionError> {
     // The draft stays locked to the end, so what is compared with the approval is published.
-    let draft = store::tool_authoring::draft_for_update_tx(&mut *tx, ctx.tenant, input.draft_id)
-        .await
-        .map_err(|error| authoring_store_error(error, "tools.publish"))?
-        .ok_or_else(|| ActionError::resource_not_found("tool draft"))?;
-    let toolkit = DraftToolkit::from_meta(&draft.meta)?;
+    let (draft, toolkit) = lock_toolkit(&mut *tx, &ctx, input.draft_id).await?;
 
     let (resolved, findings) = validate_draft(&toolkit);
     if !findings.is_empty() {
@@ -2433,6 +2530,14 @@ async fn tool_authoring_publish(
                 .unwrap_or("read")
                 .to_owned(),
         });
+    }
+
+    if draft.status == "archived" {
+        return Err(ActionError::new(
+            409,
+            "draft_rejected",
+            "the last review rejected this draft; tool_authoring.review records an approving one",
+        ));
     }
 
     let policy = policy_of(
@@ -2547,6 +2652,18 @@ async fn tool_authoring_publish(
             format!(
                 "the publication gate is {}; {REQUEST_A_NEW_GATE}",
                 record.approval.status.as_str()
+            ),
+        ));
+    }
+    // An approval publishes one version. A repeat of that publication answered `unchanged` above.
+    if let Some(published) = record.meta.get("published").filter(|used| !used.is_null()) {
+        return Err(ActionError::new(
+            409,
+            "approval_already_used",
+            format!(
+                "approval {} published version {} of this toolkit; {REQUEST_A_NEW_GATE}",
+                record.approval.id,
+                published.get("toolkit_version").unwrap_or(&Value::Null)
             ),
         ));
     }

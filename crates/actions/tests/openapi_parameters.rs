@@ -718,7 +718,7 @@ async fn the_called_address_stays_on_the_registered_origin() {
         .await
         .expect("store the path");
         let (status, answer) = tool.call(input).await;
-        answers.push((toolkit, status, answer["code"].clone()));
+        answers.push((toolkit, status, answer["type"].clone()));
     }
     assert_eq!(other.take().len(), 0, "the other origin: {answers:?}");
     assert_eq!(answers[0].1, 403, "{answers:?}");
@@ -776,7 +776,7 @@ async fn a_path_stays_below_the_registered_path() {
         store_tool_path(&tool, path).await;
         let (status, answer) = tool.call(json!({})).await;
         let lines: Vec<String> = wire.take().into_iter().map(|sent| sent.line).collect();
-        called.push((status, answer["code"].clone(), lines));
+        called.push((status, answer["type"].clone(), lines));
     }
 
     let refused = (403, json!("tool_egress_forbidden"), Vec::new());
@@ -815,7 +815,7 @@ async fn a_published_path_with_an_unfilled_parameter_is_not_called() {
     store_tool_path(&tool, "/items/{id}").await;
     let (status, answer) = tool.call(json!({})).await;
     assert_eq!(
-        (status, answer["code"].clone(), wire.take().len()),
+        (status, answer["type"].clone(), wire.take().len()),
         (500, json!("tool_misconfigured"), 0),
         "{answer}"
     );
