@@ -1769,6 +1769,9 @@ mod tests {
     fn a_validation_that_uses_the_whole_budget_ends_in_time() {
         let text = "a".repeat(1_000_000);
         let names: Vec<String> = (0..100_000).map(|index| format!("c-{index}")).collect();
+        // The last branch accepts, so the values give no errors that would end the validation.
+        let mut branches = vec![json!({"type": "string"}); 1_000];
+        branches.push(json!({"type": "integer"}));
         let cases = [
             (
                 "comparing texts",
@@ -1781,7 +1784,7 @@ mod tests {
             (
                 "reading a vocabulary",
                 json!({"items": {"enum": names}}),
-                json!(vec!["other"; 2_000]),
+                json!(vec!["c-99999"; 2_000]),
             ),
             (
                 "matching small patterns",
@@ -1812,7 +1815,7 @@ mod tests {
             ),
             (
                 "offering values to branches",
-                json!({"items": {"anyOf": vec![json!({"type": "string"}); 1_000]}}),
+                json!({"items": {"anyOf": branches}}),
                 json!(vec![1; 100_000]),
             ),
         ];
@@ -1825,6 +1828,7 @@ mod tests {
                 check.work,
                 check.errors.len()
             );
+            assert!(check.exhausted, "{kind}");
             assert!(
                 took < std::time::Duration::from_secs(120),
                 "{kind}: {took:?}"
