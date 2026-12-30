@@ -8,7 +8,7 @@
 //! The predicates are the ones the view is built with (`crate::snapshot::snapshot_tx` and the
 //! outputs index): a published, active document inside the portfolio; an active attachment of a
 //! published parent; a project bound to a programme or in flight, and not marked as a test row; a
-//! card on a board of a shown project. A row that merely changed is not withdrawn: the next
+//! card of the same type on the same board of a shown project. A row that merely changed is not withdrawn: the next
 //! rebuild shows the change.
 
 use chrono::{DateTime, Utc};
@@ -30,8 +30,20 @@ pub struct PublicRows {
     /// Every programme-bound project the outputs index draws from. It is not a subset of
     /// `projects`: the snapshot leaves test rows out and the index does not.
     pub programme_projects: Vec<Uuid>,
-    /// Every shown card.
-    pub cards: Vec<Uuid>,
+    /// Every card row the snapshot carries.
+    pub cards: Vec<ShownCard>,
+}
+
+/// A card as the view saw it. Whether a card's text is public depends on its type and its board,
+/// so a card whose type or board changed counts as withdrawn, whatever the publication rule is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ShownCard {
+    /// The card.
+    pub id: Uuid,
+    /// Its board.
+    pub board_id: Uuid,
+    /// Its type.
+    pub card_type_id: Uuid,
 }
 
 /// What [`check_tx`] found.
@@ -52,6 +64,12 @@ pub async fn check_tx(
 ) -> Result<PublicCheck, sqlx::Error> {
     let (documents, published): (Vec<Uuid>, Vec<DateTime<Utc>>) =
         shown.documents.iter().copied().unzip();
+    let (mut cards, mut boards, mut types) = (Vec::new(), Vec::new(), Vec::new());
+    for card in &shown.cards {
+        cards.push(card.id);
+        boards.push(card.board_id);
+        types.push(card.card_type_id);
+    }
     sqlx::query_as(
         "SELECT
            (SELECT count(*) FROM unnest($2::uuid[], $3::timestamptz[]) AS shown(id, published_at)
@@ -77,11 +95,14 @@ pub async fn check_tx(
              WHERE NOT EXISTS (
                    SELECT 1 FROM project p
                     WHERE p.tenant_id = $1 AND p.id = shown.id AND p.programme_id IS NOT NULL))
-         + (SELECT count(*) FROM unnest($7::uuid[]) AS shown(id)
+         + (SELECT count(*) FROM unnest($7::uuid[], $8::uuid[], $9::uuid[])
+                                 AS shown(id, board_id, card_type_id)
              WHERE NOT EXISTS (
                    SELECT 1 FROM card c
                      JOIN board b ON b.id = c.board_id AND b.tenant_id = c.tenant_id
                     WHERE c.tenant_id = $1 AND c.id = shown.id
+                      AND c.board_id = shown.board_id
+                      AND c.card_type_id = shown.card_type_id
                       AND b.project_id = ANY($5::uuid[]))) AS withdrawn,
            COALESCE((SELECT max(seq) FROM event WHERE tenant_id = $1), 0) AS newest_event",
     )
@@ -91,7 +112,9 @@ pub async fn check_tx(
     .bind(&shown.attachments)
     .bind(&shown.projects)
     .bind(&shown.programme_projects)
-    .bind(&shown.cards)
+    .bind(cards)
+    .bind(boards)
+    .bind(types)
     .fetch_one(&mut *conn)
     .await
 }

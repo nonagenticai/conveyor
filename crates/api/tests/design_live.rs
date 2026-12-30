@@ -998,6 +998,11 @@ async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("card type");
+    sqlx::query("INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'other', 'Other')")
+        .bind(owner)
+        .execute(&pg.super_pool)
+        .await
+        .expect("another card type");
     let mut cards = Vec::new();
     for project in [bound, alone] {
         let board: Uuid = sqlx::query_scalar(
@@ -1126,6 +1131,13 @@ async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
             bound,
         ),
         ("DELETE FROM card WHERE id = $1", cards[0]),
+        // The public rule for card text reads the type and the board.
+        (
+            "UPDATE card SET card_type_id =
+                    (SELECT id FROM card_type WHERE tenant_id = card.tenant_id AND code = 'other')
+              WHERE id = $1",
+            cards[0],
+        ),
     ] {
         assert!(withdrawn(change, id).await > 0, "{change}");
     }

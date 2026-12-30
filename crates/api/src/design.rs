@@ -147,6 +147,10 @@ enum LivePath {
 }
 
 fn live_path(path: &str) -> Option<LivePath> {
+    // The static lookup ignores `//`, `/./` and a trailing slash, so the live lookup must too:
+    // otherwise such a spelling skips this route and reads an old copy from the stored pack.
+    let path = format!("/{}", crate::web::sanitize(path)?.to_str()?);
+    let path = path.as_str();
     match path {
         "/design/data/snapshot.js" => return Some(LivePath::Snapshot),
         "/design/data/programme.json" => return Some(LivePath::Programme),
@@ -859,10 +863,47 @@ mod tests {
     // crates/api/src/tests + four ups = the repository root.
     use super::test_common as common;
 
-    use super::{serve, sha256_hex};
+    use super::{live_path, serve, sha256_hex};
     use crate::state::AppState;
     use axum::body::to_bytes;
     use axum::http::{HeaderMap, Method, StatusCode, Uri, header};
+
+    /// @verify=DVIEW.11 — the pack in the image and the synced pack hold older copies of these
+    /// files. Every spelling the static lookup resolves to one of them is a live path.
+    #[test]
+    fn every_spelling_of_a_live_path_is_live() {
+        let id = uuid::Uuid::nil();
+        for path in [
+            "/design/data/snapshot.js".to_owned(),
+            "/design/data/programme.json".to_owned(),
+            "/design/docs/outputs.js".to_owned(),
+            format!("/design/docs/output-{id}.html"),
+            format!("/design/docs/attachment-{id}"),
+        ] {
+            let (folder, file) = path.rsplit_once('/').expect("a folder");
+            for spelling in [
+                path.clone(),
+                format!("/{path}"),
+                format!("{path}/"),
+                format!("{folder}//{file}"),
+                format!("{folder}/./{file}"),
+                path.replacen("/design/", "/design//", 1),
+            ] {
+                assert_eq!(
+                    crate::web::sanitize(&spelling),
+                    crate::web::sanitize(&path),
+                    "{spelling} names the stored copy"
+                );
+                assert!(
+                    live_path(&spelling).is_some(),
+                    "{spelling} skips the live route"
+                );
+            }
+        }
+        assert!(live_path("/design/docs/control.json").is_none());
+        assert!(live_path("/design/docs/../docs/outputs.js").is_none());
+        assert!(crate::web::sanitize("/design/docs/../docs/outputs.js").is_none());
+    }
 
     /// An `AppState` for a fresh test database, with `slug` as the public tenant.
     async fn state_with_public_tenant(db: &common::TestDb, slug: &str) -> (AppState, uuid::Uuid) {

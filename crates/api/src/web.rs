@@ -483,7 +483,7 @@ async fn live_design_index(design_root: Option<&Path>, relative: &Path) -> Optio
 }
 
 /// A path that cannot escape the site root: only normal components are accepted.
-fn sanitize(path: &str) -> Option<PathBuf> {
+pub(crate) fn sanitize(path: &str) -> Option<PathBuf> {
     let mut out = PathBuf::new();
     for component in Path::new(path.trim_start_matches('/')).components() {
         match component {

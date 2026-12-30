@@ -20,7 +20,7 @@ use conveyor_domain::TenantId;
 use conveyor_store as store;
 #[cfg(test)]
 use conveyor_store::document::DocumentRecord;
-use conveyor_store::public_rows::PublicRows;
+use conveyor_store::public_rows::{PublicRows, ShownCard};
 use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -248,7 +248,16 @@ fn shown_rows(
             .map(|(id, _)| id)
             .collect(),
         programme_projects: projects.iter().map(|project| project.id).collect(),
-        cards: rows(&data.work, "cards").map(|(id, _)| id).collect(),
+        cards: rows(&data.work, "cards")
+            .filter_map(|(id, row)| {
+                let field = |key: &str| row.get(key)?.as_str()?.parse().ok();
+                Some(ShownCard {
+                    id,
+                    board_id: field("board_id")?,
+                    card_type_id: field("card_type_id")?,
+                })
+            })
+            .collect(),
     }
 }
 
