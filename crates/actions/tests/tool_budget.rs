@@ -950,3 +950,87 @@ async fn an_unbudgeted_legacy_run_cannot_buy_a_model_call() {
     );
     assert_eq!(fixture.inference_calls().await, 0);
 }
+
+/// `@verify=T5-RQ08.1` — a kata's agent run is an ordinary run on the binding the kata pins, so
+/// that binding's ceiling stops it: each admitted call has a ledger row for the run, and the call
+/// after the budget is spent never reaches the model.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_katas_model_calls_are_ledgered_and_stop_at_its_budget() {
+    let _serial = SERIAL.lock().await;
+    let pg = support::Pg::fresh().await;
+    let anchor = support::kata::kata_tenant(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let router = Router::start().await;
+    support::register_service_endpoint(&pg, tenant, "llm_medium", &router.base, None).await;
+    support::set_env(support::STUB_ENV, &router.base);
+    let instrument =
+        support::kata::instrument(&pg, &anchor.seeded, &[0.5], &[0.0], &[0.5], &[0.0]).await;
+    let running = support::Running::start(&pg).await;
+    let kata = support::kata::open(
+        &running,
+        &anchor,
+        instrument.version_id,
+        "kata-budget",
+        "process:kata-budget",
+        0.1,
+    )
+    .await;
+    running.shutdown().await;
+
+    let run_id = seed_run(&pg, tenant).await;
+    let mut tx = begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("scope the kata's budget");
+    // The run takes its binding from the kata's row, and only that binding declares a ceiling.
+    let binding: Uuid =
+        sqlx::query_scalar("SELECT job_binding_id FROM kata WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(Uuid::parse_str(&kata).expect("the kata id"))
+            .fetch_one(&mut *tx)
+            .await
+            .expect("the kata's binding");
+    // Two calls: the first leaves the run under the ceiling, the second crosses it.
+    sqlx::query("UPDATE job_binding SET meta = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(tenant.as_uuid())
+        .bind(binding)
+        .bind(json!({"limits": {"cost_budget_usd": 1.5 * ONE_CALL_USD}}))
+        .execute(&mut *tx)
+        .await
+        .expect("declare the kata's budget");
+    tx.commit().await.expect("commit the kata's budget");
+    let fixture = Fixture {
+        pg,
+        tenant,
+        user_id: anchor.seeded.user_id,
+        run_id,
+        router,
+    };
+    fixture.attach_binding(binding).await;
+
+    for call in 1..=2 {
+        let outcome = fixture
+            .call_model()
+            .await
+            .unwrap_or_else(|error| panic!("call {call} is inside the budget: {error:?}"));
+        assert_eq!(outcome.status, 200, "{}", outcome.body);
+        assert_eq!(
+            fixture.inference_calls().await,
+            call,
+            "call {call} has its ledger row"
+        );
+    }
+    let error = fixture
+        .call_model()
+        .await
+        .expect_err("the kata's budget is spent");
+
+    assert_eq!(error.status, 429, "{error:?}");
+    assert_eq!(error.code, "tool_budget_exceeded", "{error:?}");
+    assert!(error.detail.contains("has spent"), "{}", error.detail);
+    assert_eq!(
+        fixture.router.hits(),
+        2,
+        "the refused call never reached the model"
+    );
+    assert_eq!(fixture.inference_calls().await, 2);
+}
