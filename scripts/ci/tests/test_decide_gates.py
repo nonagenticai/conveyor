@@ -258,6 +258,7 @@ class DecideGatesTests(unittest.TestCase):
             DG.decide_one(FakeClient(), "", note="x")
 
     def test_main_single_gate_cli_writes_decision_receipt(self) -> None:
+        """@verify=KRDUR.1 — a one-shot decide takes approval-id, note, delegation-ref and tenant."""
         created = []
 
         class FakeLive(FakeClient):
@@ -359,6 +360,7 @@ class DecideGatesTests(unittest.TestCase):
             self.assertFalse(marker.exists(), "the driver contacted the operator path")
 
     def test_live_client_tenant_header_and_helpers(self) -> None:
+        """@verify=KRDUR.2 — the configured tenant and delegation_ref ride each request."""
         calls = []
 
         def fake_http(
@@ -378,6 +380,7 @@ class DecideGatesTests(unittest.TestCase):
                 return 200, {"access_token": "fixture-token", "expires_in": 300}
             return 200, {
                 "output": {
+                    "items": [],
                     "id": "g1",
                     "status": "approved",
                     "decided_by_label": DG.APPROVER_USERNAME,
@@ -411,6 +414,9 @@ class DecideGatesTests(unittest.TestCase):
         )
         self.assertEqual(calls[0]["form"]["username"], DG.APPROVER_USERNAME)
         self.assertEqual(calls[0]["form"]["client_id"], DG.APPROVER_CLIENT_ID)
+        live.list_approvals()
+        self.assertIn("approvals.list", calls[-1]["url"])
+        self.assertEqual(calls[-1]["tenant"], "kata")
 
         token = DG.mint_token(
             "",
@@ -466,6 +472,7 @@ class DecideGatesTests(unittest.TestCase):
         self.assertEqual(headers.get("authorization"), "Bearer fixture-token")
 
     def test_kata_evidence_scripts_are_sanitised_and_import(self) -> None:
+        """@verify=KRDUR.3 — no host, IP, key path or secret literal; offline import."""
         self.assertTrue(EVID.is_dir(), EVID)
         for name in (
             "README.md",
@@ -539,6 +546,7 @@ class DecideGatesTests(unittest.TestCase):
         self.assertEqual(proc.stdout.strip(), "ok")
 
     def test_kata_manifest_and_readback_record_measured_counts(self) -> None:
+        """@verify=KRDUR.4 — the manifest and read-back carry the measured counts."""
         manifest = json.loads((EVID / "manifest.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["schema"], "kata-closure-evidence/v1")
         rb = manifest["readback"]
