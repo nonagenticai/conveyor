@@ -41,6 +41,12 @@ pub enum CapabilityStoreError {
     /// A publish was asked of a row that is not a draft.
     #[error("the capability is {0}, not a draft")]
     NotDraft(String),
+    /// A create or an edit named `active`; only a publication sets it.
+    #[error("a capability becomes active through its publication")]
+    PublicationRequired,
+    /// An edit would change an approved field of an active capability in place.
+    #[error("{0} of an active capability changes through a draft and a new publication")]
+    ApprovedField(&'static str),
     /// A referenced capability does not exist in this tenant.
     #[error(transparent)]
     Parent(#[from] ParentError),
@@ -455,7 +461,7 @@ async fn ensure_capability_parent_tx(
     Ok(())
 }
 
-/// Create one capability.
+/// Create one capability. It is never `active`: [`publish_capability_tx`] sets that status.
 pub async fn create_capability_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -463,6 +469,29 @@ pub async fn create_capability_tx(
 ) -> Result<CapabilityRecord, CapabilityStoreError> {
     let status = CapabilityStatus::parse(&capability.status)
         .ok_or_else(|| CapabilityStoreError::UnknownStatus(capability.status.clone()))?;
+    if status == CapabilityStatus::Active {
+        return Err(CapabilityStoreError::PublicationRequired);
+    }
+    insert_capability_tx(conn, tenant, capability, status).await
+}
+
+/// Install one capability that ships with the product, `active` from the start. Crate-private:
+/// tenant provisioning is its one caller, and no action or tenant input reaches it.
+pub(crate) async fn install_capability_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    capability: &NewCapability,
+) -> Result<CapabilityRecord, CapabilityStoreError> {
+    insert_capability_tx(conn, tenant, capability, CapabilityStatus::Active).await
+}
+
+/// The one insert both routes share; the caller has decided `status`.
+async fn insert_capability_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    capability: &NewCapability,
+    status: CapabilityStatus,
+) -> Result<CapabilityRecord, CapabilityStoreError> {
     if capability.code.trim().is_empty() {
         return Err(CapabilityStoreError::Blank("code"));
     }
@@ -551,7 +580,52 @@ pub struct CapabilityPatch {
     pub action_patterns: Option<Vec<String>>,
 }
 
-/// Apply an edit guarded by `expected_version`, or write nothing.
+/// The first field `patch` would change that the publication approved: what the capability is
+/// called, what it says and which actions it covers. A repeated value is no change.
+///
+/// `parent_id` and `domain_id` are the only fields that stay editable while a row is active. They
+/// file the capability in the catalogue; neither is read when an action is resolved. The patch is
+/// taken apart field by field, so a new one does not compile until it is placed here.
+fn approved_field_changed(
+    current: &CapabilityRecord,
+    patch: &CapabilityPatch,
+) -> Option<&'static str> {
+    let CapabilityPatch {
+        label,
+        description,
+        parent_id: _,
+        domain_id: _,
+        status: _,
+        meta,
+        action_patterns,
+    } = patch;
+    if label.as_ref().is_some_and(|new| *new != current.label) {
+        Some("label")
+    } else if description
+        .as_ref()
+        .is_some_and(|new| *new != current.description)
+    {
+        Some("description")
+    } else if meta.as_ref().is_some_and(|new| *new != current.meta) {
+        Some("meta")
+    } else if action_patterns
+        .as_ref()
+        .is_some_and(|new| *new != current.action_patterns)
+    {
+        Some("action_patterns")
+    } else {
+        None
+    }
+}
+
+/// Apply an edit guarded by `expected_version`, or write nothing. An edit may name the status a
+/// row already has; it never makes a row `active` ([`publish_capability_tx`] does).
+///
+/// A row that stays active keeps its approved fields: the edit names `draft` to change one, and
+/// the row is published again with a new approval.
+///
+/// `updated_at` is the time of the statement, not of the transaction's start: the publication
+/// compares it with the time its approval was requested.
 pub async fn update_capability_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -574,6 +648,16 @@ pub async fn update_capability_tx(
         ),
         None => None,
     };
+    if status == Some(CapabilityStatus::Active)
+        && current.status != CapabilityStatus::Active.as_str()
+    {
+        return Err(CapabilityStoreError::PublicationRequired);
+    }
+    let stays_active = current.status == CapabilityStatus::Active.as_str()
+        && status.is_none_or(|status| status == CapabilityStatus::Active);
+    if stays_active && let Some(field) = approved_field_changed(&current, patch) {
+        return Err(CapabilityStoreError::ApprovedField(field));
+    }
     if let Some(label) = patch.label.as_deref()
         && label.trim().is_empty()
     {
@@ -605,7 +689,7 @@ pub async fn update_capability_tx(
                 meta = COALESCE($8, meta),
                 action_patterns = COALESCE($9::text[], action_patterns),
                 version = version + 1,
-                updated_at = now()
+                updated_at = clock_timestamp()
           WHERE tenant_id = $1 AND id = $2 AND version = $10
          RETURNING {CAPABILITY_COLUMNS}"
     );
@@ -738,6 +822,9 @@ pub async fn publish_capability_tx(
 
 /// Import one capability from the seed document. Idempotent by `(tenant_id, code)`; a change bumps
 /// `version`, so a seed refresh is visible to an If-Match caller rather than silently applied.
+///
+/// The first import installs the row with the document's status. A later one never makes a draft
+/// or retired row `active` again: the tenant's own status decision stands.
 pub async fn import_capability_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -786,15 +873,16 @@ pub async fn import_capability_tx(
         .ok_or_else(|| CapabilityStoreError::UnknownCapability(row.code.clone()))?;
     let unchanged = current.label == row.label
         && current.description == row.description
-        && current.status == status.as_str()
+        && (status == CapabilityStatus::Active || current.status == status.as_str())
         && current.meta == row.meta;
     if unchanged {
         return Ok(ImportOutcome::Skipped);
     }
     sqlx::query(
         "UPDATE capability
-            SET label = $3, description = $4, status = $5, meta = $6,
-                version = version + 1, updated_at = now()
+            SET label = $3, description = $4, meta = $6,
+                status = CASE WHEN $5::text = 'active' THEN status ELSE $5::text END,
+                version = version + 1, updated_at = clock_timestamp()
           WHERE tenant_id = $1 AND code = $2",
     )
     .bind(tenant.as_uuid())

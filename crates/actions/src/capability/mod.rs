@@ -187,6 +187,17 @@ pub(crate) fn store_error(error: CapabilityStoreError, action: &str, what: &str)
             "capability.not_draft",
             format!("the capability is {status}, not a draft"),
         ),
+        CapabilityStoreError::PublicationRequired => invalid(
+            "status",
+            "publication_required",
+            "a capability becomes active through capabilities.publish",
+        ),
+        CapabilityStoreError::ApprovedField(field) => invalid(
+            field,
+            "publication_required",
+            "an active capability keeps its approved text and coverage; return it to draft with \
+             this edit, then publish it with a new approval",
+        ),
         CapabilityStoreError::UnknownStatus(raw) => invalid(
             "status",
             "invalid_value",

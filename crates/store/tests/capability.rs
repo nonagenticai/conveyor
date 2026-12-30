@@ -20,8 +20,8 @@ use conveyor_domain::TenantId;
 use conveyor_domain::capability::RelationKind;
 use conveyor_store::begin_scoped;
 use conveyor_store::capability::{
-    self, AgentPatch, CapabilityImport, CapabilityStoreError, NewAgent, NewCapability,
-    RelationImport,
+    self, AgentPatch, CapabilityImport, CapabilityPatch, CapabilityRecord, CapabilityStoreError,
+    NewAgent, NewCapability, RelationImport,
 };
 use rust_decimal::Decimal;
 use serde_json::json;
@@ -66,12 +66,15 @@ async fn new_capability(db: &support::TestDb, seed: &support::Seeded, code: &str
             code: code.to_owned(),
             label: code.to_owned(),
             description: String::new(),
-            status: "active".to_owned(),
+            status: "draft".to_owned(),
             meta: json!({}),
         },
     )
     .await
     .expect("create a capability");
+    capability::publish_capability_tx(&mut tx, tenant(seed), created.id, created.version)
+        .await
+        .expect("publish the capability");
     tx.commit().await.expect("commit");
     created.id
 }
@@ -159,7 +162,7 @@ async fn a_duplicate_code_and_a_duplicate_agent_key_are_typed_conflicts() {
                 code: "analysis".to_owned(),
                 label: "Analysis".to_owned(),
                 description: String::new(),
-                status: "active".to_owned(),
+                status: "draft".to_owned(),
                 meta: json!({}),
             },
         )
@@ -184,7 +187,7 @@ async fn a_duplicate_code_and_a_duplicate_agent_key_are_typed_conflicts() {
                 code: "analysis".to_owned(),
                 label: "Analysis again".to_owned(),
                 description: String::new(),
-                status: "active".to_owned(),
+                status: "draft".to_owned(),
                 meta: json!({}),
             },
         )
@@ -423,7 +426,7 @@ async fn blank_fields_and_a_bad_pack_version_are_typed_refusals() {
             code: "   ".to_owned(),
             label: "Label".to_owned(),
             description: String::new(),
-            status: "active".to_owned(),
+            status: "draft".to_owned(),
             meta: json!({}),
         },
     )
@@ -735,4 +738,358 @@ async fn the_five_capability_tables_isolate_runtime_owner_and_superuser() {
         "a forged tenant_id must fail the RLS WITH CHECK"
     );
     tx.rollback().await.expect("roll back");
+}
+
+/// A draft for the status tests.
+fn draft(code: &str) -> NewCapability {
+    NewCapability {
+        portfolio_id: None,
+        parent_id: None,
+        domain_id: None,
+        action_patterns: Vec::new(),
+        code: code.to_owned(),
+        label: code.to_owned(),
+        description: String::new(),
+        status: "draft".to_owned(),
+        meta: json!({}),
+    }
+}
+
+/// An edit that names one status and nothing else.
+fn status_patch(status: &str) -> CapabilityPatch {
+    CapabilityPatch {
+        status: Some(status.to_owned()),
+        ..CapabilityPatch::default()
+    }
+}
+
+/// A refused publication status is a typed refusal that names the publication.
+fn assert_needs_publication(refused: Result<CapabilityRecord, CapabilityStoreError>, what: &str) {
+    match refused {
+        Err(error) => assert_eq!(
+            error.to_string(),
+            "a capability becomes active through its publication",
+            "{what}"
+        ),
+        Ok(record) => panic!("{what}: the row was written as {}", record.status),
+    }
+}
+
+/// The store itself keeps the rule, whoever calls it: a create and an edit never set `active`.
+/// @verify=CAPST.5
+#[tokio::test]
+async fn a_store_create_or_edit_never_sets_active() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "capst-store").await;
+    let tenant = tenant(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+
+    let refused = capability::create_capability_tx(
+        &mut tx,
+        tenant,
+        &NewCapability {
+            status: "active".to_owned(),
+            ..draft("created_active")
+        },
+    )
+    .await;
+    assert_needs_publication(refused, "a create that names active");
+    let written = capability::get_capability_by_code_tx(&mut tx, tenant, "created_active")
+        .await
+        .expect("read back");
+    assert!(written.is_none(), "the refused create wrote no row");
+
+    let row = capability::create_capability_tx(&mut tx, tenant, &draft("status_rule"))
+        .await
+        .expect("create a draft");
+    let refused = capability::update_capability_tx(
+        &mut tx,
+        tenant,
+        row.id,
+        row.version,
+        &status_patch("active"),
+    )
+    .await;
+    assert_needs_publication(refused, "an edit of a draft");
+
+    // The publication sets it, and an edit may name the status the row already has.
+    let published = capability::publish_capability_tx(&mut tx, tenant, row.id, row.version)
+        .await
+        .expect("publish");
+    assert_eq!(published.status, "active");
+    let same = capability::update_capability_tx(
+        &mut tx,
+        tenant,
+        row.id,
+        published.version,
+        &status_patch("active"),
+    )
+    .await
+    .expect("an edit that keeps the status");
+    assert_eq!(same.status, "active");
+
+    let retired = capability::retire_capability_tx(&mut tx, tenant, row.id, same.version)
+        .await
+        .expect("retire");
+    let refused = capability::update_capability_tx(
+        &mut tx,
+        tenant,
+        row.id,
+        retired.version,
+        &status_patch("active"),
+    )
+    .await;
+    assert_needs_publication(refused, "an edit of a retired row");
+    tx.commit().await.expect("commit");
+}
+
+/// An active row keeps what was approved: each such field changes through a draft. Its place in the
+/// catalogue (parent and domain) stays editable, and a repeated value is no change.
+/// @verify=CAPST.8
+#[tokio::test]
+async fn an_active_capability_keeps_its_approved_fields() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "capst-fields").await;
+    let tenant = tenant(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let parent = capability::create_capability_tx(&mut tx, tenant, &draft("parent"))
+        .await
+        .expect("create the parent");
+    let row = capability::create_capability_tx(
+        &mut tx,
+        tenant,
+        &NewCapability {
+            action_patterns: vec!["cards.create".to_owned()],
+            ..draft("approved_fields")
+        },
+    )
+    .await
+    .expect("create");
+    let active = capability::publish_capability_tx(&mut tx, tenant, row.id, row.version)
+        .await
+        .expect("publish");
+
+    let edits = [
+        (
+            "label",
+            CapabilityPatch {
+                label: Some("Another label".to_owned()),
+                ..CapabilityPatch::default()
+            },
+        ),
+        (
+            "description",
+            CapabilityPatch {
+                description: Some("Another description".to_owned()),
+                ..CapabilityPatch::default()
+            },
+        ),
+        (
+            "meta",
+            CapabilityPatch {
+                meta: Some(json!({"executor_required": false})),
+                ..CapabilityPatch::default()
+            },
+        ),
+        (
+            "action_patterns",
+            CapabilityPatch {
+                action_patterns: Some(vec!["cards.*".to_owned()]),
+                ..CapabilityPatch::default()
+            },
+        ),
+    ];
+    for (field, patch) in &edits {
+        // With no status, and with the status the row already has.
+        for status in [None, Some("active".to_owned())] {
+            let patch = CapabilityPatch {
+                status,
+                ..patch.clone()
+            };
+            let refused =
+                capability::update_capability_tx(&mut tx, tenant, row.id, active.version, &patch)
+                    .await
+                    .map(|record| record.version)
+                    .map_err(|error| error.to_string());
+            assert_eq!(
+                refused,
+                Err(format!(
+                    "{field} of an active capability changes through a draft and a new publication"
+                ))
+            );
+        }
+    }
+
+    // Filing the row elsewhere, with every approved value repeated, is allowed.
+    let filed = capability::update_capability_tx(
+        &mut tx,
+        tenant,
+        row.id,
+        active.version,
+        &CapabilityPatch {
+            label: Some(active.label.clone()),
+            description: Some(active.description.clone()),
+            parent_id: Some(parent.id),
+            domain_id: active.domain_id,
+            status: Some("active".to_owned()),
+            meta: Some(active.meta.clone()),
+            action_patterns: Some(active.action_patterns.clone()),
+        },
+    )
+    .await
+    .expect("a new parent");
+    assert_eq!(
+        (filed.status.as_str(), filed.parent_id),
+        ("active", Some(parent.id))
+    );
+
+    // The same edits in one draft.
+    let edited = capability::update_capability_tx(
+        &mut tx,
+        tenant,
+        row.id,
+        filed.version,
+        &CapabilityPatch {
+            action_patterns: Some(vec!["cards.*".to_owned()]),
+            ..status_patch("draft")
+        },
+    )
+    .await
+    .expect("an edit that returns the row to draft");
+    assert_eq!(edited.status, "draft");
+    assert_eq!(edited.action_patterns, ["cards.*"]);
+    tx.commit().await.expect("commit");
+}
+
+/// One capability by its code; the row must exist.
+async fn by_code(tx: &mut sqlx::PgConnection, tenant: TenantId, code: &str) -> CapabilityRecord {
+    capability::get_capability_by_code_tx(tx, tenant, code)
+        .await
+        .expect("read")
+        .expect("the row exists")
+}
+
+/// The first seed import installs its rows active; a later one keeps the tenant's own status.
+/// @verify=CAPST.6
+#[tokio::test]
+async fn a_repeated_seed_keeps_the_tenants_status() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "capst-seed").await;
+    let tenant = tenant(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let rows = vec![analysis(), architecture()];
+    capability::import_capabilities_tx(&mut tx, tenant, &rows)
+        .await
+        .expect("first import");
+    let analysis_row = by_code(&mut tx, tenant, "analysis").await;
+    assert_eq!(analysis_row.status, "active", "the product installs it");
+
+    // The tenant retires one row and returns the other to draft.
+    capability::retire_capability_tx(&mut tx, tenant, analysis_row.id, analysis_row.version)
+        .await
+        .expect("retire");
+    let architecture_row = by_code(&mut tx, tenant, "architecture").await;
+    capability::update_capability_tx(
+        &mut tx,
+        tenant,
+        architecture_row.id,
+        architecture_row.version,
+        &status_patch("draft"),
+    )
+    .await
+    .expect("return to draft");
+
+    let again = capability::import_capabilities_tx(&mut tx, tenant, &rows)
+        .await
+        .expect("the same document again");
+    assert_eq!(
+        (again.created, again.updated, again.skipped),
+        (0, 0, 2),
+        "the same document rewrites nothing"
+    );
+    assert_eq!(by_code(&mut tx, tenant, "analysis").await.status, "retired");
+    assert_eq!(
+        by_code(&mut tx, tenant, "architecture").await.status,
+        "draft"
+    );
+
+    // A changed label still arrives, without the status.
+    let mut changed = rows.clone();
+    for row in &mut changed {
+        row.label = format!("{} (renamed)", row.label);
+    }
+    let third = capability::import_capabilities_tx(&mut tx, tenant, &changed)
+        .await
+        .expect("a changed document");
+    assert_eq!((third.created, third.updated, third.skipped), (0, 2, 0));
+    let analysis_row = by_code(&mut tx, tenant, "analysis").await;
+    assert_eq!(
+        (analysis_row.label.as_str(), analysis_row.status.as_str()),
+        ("Analysis (renamed)", "retired")
+    );
+    assert_eq!(
+        by_code(&mut tx, tenant, "architecture").await.status,
+        "draft"
+    );
+    tx.commit().await.expect("commit");
+}
+
+/// A new tenant's starter set is installed active and marked as such; provisioning the tenant
+/// again keeps the status the tenant gave a starter.
+/// @verify=CAPST.7
+#[tokio::test]
+async fn provisioning_installs_the_marked_starter_set_once() {
+    use conveyor_store::provisioning::{STARTER_CAPABILITIES, TenantProvision, provision};
+
+    let db = support::TestDb::fresh().await;
+    let spec = TenantProvision {
+        slug: "capst-provision",
+        name: "Provisioned",
+        site_slug: "capst-provision",
+        admin_email: "admin@capst.invalid",
+        admin_name: "Admin",
+        tenant_id: None,
+        licence_token: None,
+        request_id: None,
+    };
+    let first = provision(&db.runtime, &spec, "conveyor-test")
+        .await
+        .expect("provision a tenant");
+    assert_eq!(first.created_capabilities, STARTER_CAPABILITIES.len());
+    let marked: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM capability
+          WHERE tenant_id = $1 AND status = 'active' AND meta @> '{\"starter\": true}'::jsonb",
+    )
+    .bind(first.tenant_id)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the starters");
+    assert_eq!(
+        usize::try_from(marked).expect("a count"),
+        STARTER_CAPABILITIES.len(),
+        "every starter is active and names itself as one"
+    );
+
+    let tenant = TenantId::from_uuid(first.tenant_id).expect("non-nil");
+    let code = STARTER_CAPABILITIES[0].code;
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let row = capability::get_capability_by_code_tx(&mut tx, tenant, code)
+        .await
+        .expect("read")
+        .expect("the starter exists");
+    capability::retire_capability_tx(&mut tx, tenant, row.id, row.version)
+        .await
+        .expect("retire a starter");
+    tx.commit().await.expect("commit");
+
+    let second = provision(&db.runtime, &spec, "conveyor-test")
+        .await
+        .expect("provision again");
+    assert_eq!(second.created_capabilities, 0);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let row = capability::get_capability_by_code_tx(&mut tx, tenant, code)
+        .await
+        .expect("read")
+        .expect("the starter exists");
+    assert_eq!(row.status, "retired", "the tenant's decision stands");
 }
