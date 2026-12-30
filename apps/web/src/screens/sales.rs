@@ -1,7 +1,8 @@
 //! Sales pipeline & SDR — the served M3 sales records and the conversational SDR surface.
 //!
-//! Every panel reads a real registry action through the one action client: `sdr.policy_get` and
-//! `lead.handover_list` render the tenant's rows directly, the ICP profiles panel surfaces the
+//! Every panel reads a real registry action through the one action client: `lead.held_list` shows
+//! the enquiries held for review with `lead.held_decide` as their two decisions, `sdr.policy_get`
+//! and `lead.handover_list` render the tenant's rows directly, the ICP profiles panel surfaces the
 //! tenant's evidence-backed ICP profiles (`strategy.icp_list` / `strategy.icp_get`) with a
 //! cross-link to the strategy room, and the record lookup invokes the served get reads
 //! `pipeline.get`, `company.get`, `contact.get`, `contact.links`, `opportunity.get` and
@@ -125,6 +126,21 @@ async fn load_handovers(ctx: AppCtx) -> Result<Vec<Value>, ApiError> {
     Ok(rows(&invocation.output))
 }
 
+async fn load_held_enquiries(ctx: AppCtx) -> Result<Value, ApiError> {
+    if !ctx.has_action("lead.held_list") {
+        return Ok(Value::Null);
+    }
+    let client = ctx.client();
+    let invocation = client
+        .invoke(
+            "lead.held_list",
+            json!({ "limit": 50 }),
+            InvokeOptions::default(),
+        )
+        .await?;
+    Ok(invocation.output)
+}
+
 async fn load_icp_profiles(ctx: AppCtx) -> Result<Vec<Value>, ApiError> {
     if !ctx.has_action("strategy.icp_list") {
         return Ok(Vec::new());
@@ -145,10 +161,166 @@ pub fn SalesScreen() -> impl IntoView {
                     </p>
                 </div>
             </header>
+            <HeldEnquiriesPanel/>
             <SdrPolicyPanel/>
             <SalesIcpPanel/>
             <SalesHandoversPanel/>
             <SalesLookupPanel/>
+        </section>
+    }
+}
+
+/// Why an enquiry was held, in the words a sales person reads.
+fn held_reason(row: &Value) -> &'static str {
+    match row.get("reason").and_then(Value::as_str) {
+        Some("address_limit") => "Many from this address",
+        Some("source_limit") => "Many from this source",
+        Some("tenant_limit") => "Many today",
+        _ => "—",
+    }
+}
+
+/// Enquiries that arrived over a limit. Nothing runs for them until a person decides.
+#[component]
+fn HeldEnquiriesPanel() -> impl IntoView {
+    let ctx = expect_context::<AppCtx>();
+    let refresh = RwSignal::new(0_u32);
+    let busy = RwSignal::new(false);
+    let refusal = RwSignal::new(None::<String>);
+    let held = LocalResource::new(move || {
+        let _tenant = ctx.tenant.get();
+        let _ = refresh.get();
+        async move { load_held_enquiries(ctx).await }
+    });
+    let retry = Callback::new(move |_| refresh.update(|count| *count += 1));
+    let decide = move |id: String, decision: &'static str| {
+        if decision == "dismiss" {
+            let confirmed = web_sys::window().is_some_and(|window| {
+                window
+                    .confirm_with_message("Erase this enquiry? It cannot be brought back.")
+                    .unwrap_or(false)
+            });
+            if !confirmed {
+                return;
+            }
+        }
+        busy.set(true);
+        refusal.set(None);
+        let client = ctx.client();
+        leptos::task::spawn_local(async move {
+            let input = json!({ "ids": [id], "decision": decision });
+            if let Err(error) = client
+                .invoke("lead.held_decide", input, InvokeOptions::default())
+                .await
+            {
+                refusal.set(Some(refusal_text(&error)));
+            }
+            busy.set(false);
+            refresh.update(|count| *count += 1);
+        });
+    };
+
+    view! {
+        <section class="panel" style="margin-top:12px" data-testid="sales-held">
+            <div class="ph">
+                <span>"Enquiries held for review"</span>
+                <span class="muted">"lead.held_list"</span>
+            </div>
+            {move || refusal.get().map(|text| view! {
+                <p role="alert" data-testid="sales-held-refusal">{text}</p>
+            })}
+            {move || {
+                if !ctx.has_action("lead.held_list") {
+                    return view! {
+                        <Planned
+                            title="Held enquiries are not in this role's manifest".to_owned()
+                            detail="lead.held_list is required to read the enquiries held for review.".to_owned()
+                        />
+                    }
+                    .into_any();
+                }
+                let output = match held.get() {
+                    None => {
+                        return view! {
+                            <p class="muted" data-testid="sales-held-loading">"Reading the held enquiries…"</p>
+                        }
+                        .into_any();
+                    }
+                    Some(Err(error)) => return read_error(error, retry, "sales-held-error"),
+                    Some(Ok(output)) => output,
+                };
+                let items = rows(&output);
+                if items.is_empty() {
+                    return view! {
+                        <div data-testid="sales-held-empty">
+                            <Empty message="No enquiry is waiting for review.".to_owned()/>
+                        </div>
+                    }
+                    .into_any();
+                }
+                view! {
+                    <p class="muted" data-testid="sales-held-total">
+                        {format!(
+                            "{} waiting, oldest first. These arrived over a daily limit, so nothing has been done with them yet. Release one to make it a lead, or dismiss it to erase it.",
+                            field_text(&output, "held_total"),
+                        )}
+                    </p>
+                    <div class="tablewrap">
+                        <table class="table" data-testid="sales-held-table">
+                            <thead>
+                                <tr>
+                                    <th>"Name"</th>
+                                    <th>"Address"</th>
+                                    <th>"Message"</th>
+                                    <th>"Source"</th>
+                                    <th>"Held because"</th>
+                                    <th>"Received"</th>
+                                    <th>"Decision"</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {items.iter().map(|row| {
+                                    let release_id = field_text(row, "id");
+                                    let dismiss_id = release_id.clone();
+                                    view! {
+                                        <tr>
+                                            <td>{field_text(row, "name")}</td>
+                                            <td>{field_text(row, "address")}</td>
+                                            <td>{field_text(row, "message")}</td>
+                                            <td>{field_text(row, "source")}</td>
+                                            <td>{held_reason(row)}</td>
+                                            <td class="muted mono">{field_text(row, "created_at")}</td>
+                                            <td>
+                                                {ctx.has_action("lead.held_decide").then(|| view! {
+                                                    <button
+                                                        type="button"
+                                                        class="btn"
+                                                        data-testid="sales-held-release"
+                                                        disabled=move || busy.get()
+                                                        on:click=move |_| decide(release_id.clone(), "release")
+                                                    >
+                                                        "Release"
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        class="btn"
+                                                        data-testid="sales-held-dismiss"
+                                                        disabled=move || busy.get()
+                                                        on:click=move |_| decide(dismiss_id.clone(), "dismiss")
+                                                    >
+                                                        "Dismiss"
+                                                    </button>
+                                                })}
+                                            </td>
+                                        </tr>
+                                    }
+                                }).collect_view()}
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                .into_any()
+            }}
         </section>
     }
 }

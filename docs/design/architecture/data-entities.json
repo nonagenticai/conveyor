@@ -4162,7 +4162,7 @@
     },
     {
       "term": "lead_capture",
-      "definition": "The `lead_capture` table records captured leads for the ten-minute dedupe and rolling caps (#2377).",
+      "definition": "The `lead_capture` table records every enquiry that is on a lead card, for the resend check and the daily limits (#2377, #4595).",
       "owner": "conveyor-work-data-owner",
       "steward": "conveyor-work-data-steward"
     },
@@ -12163,6 +12163,24 @@
       "definition": "The prerequisite WBS node of a WBS dependency edge.",
       "owner": "conveyor-delivery-data-owner",
       "steward": "conveyor-delivery-data-steward"
+    },
+    {
+      "term": "lead_held_enquiry",
+      "definition": "The `lead_held_enquiry` table holds website enquiries that arrived over a limit until a person releases or dismisses them (#4595).",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "held_enquiry_id",
+      "definition": "Identifier of the held enquiry a released lead capture came from.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
+    },
+    {
+      "term": "enquiry_content_sha256",
+      "definition": "SHA-256 checksum of an enquiry's address, source and content, used to recognise an identical resend.",
+      "owner": "conveyor-work-data-owner",
+      "steward": "conveyor-work-data-steward"
     }
   ],
   "external_stores": [
@@ -51630,7 +51648,7 @@
       "created_in": "0192_lead_capture.sql",
       "tenancy": "force",
       "lifecycle_class": "append-only",
-      "definition": "The `lead_capture` table records captured leads for the ten-minute dedupe and rolling caps (#2377).",
+      "definition": "The `lead_capture` table records every enquiry that is on a lead card, for the resend check and the daily limits (#2377, #4595).",
       "glossary_term": "lead_capture",
       "owner": "conveyor-work-data-owner",
       "classification": "confidential",
@@ -51640,6 +51658,10 @@
       "relationships": [
         {
           "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "lead_held_enquiry",
           "kind": "foreign_key"
         },
         {
@@ -51726,6 +51748,32 @@
           "constraints": [],
           "definition": "Creation timestamp of a row.",
           "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "content_sha256",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [],
+          "definition": "Checksum that recognises an identical resend; empty on rows recorded before 0339.",
+          "glossary_term": "enquiry_content_sha256",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "held_enquiry_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references lead_held_enquiry(id)"
+          ],
+          "definition": "The held enquiry this capture was released from.",
+          "glossary_term": "held_enquiry_id",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
           "retention_class": "tenant-lifetime"
@@ -51963,6 +52011,203 @@
           "default": "now()",
           "constraints": [],
           "definition": "When the handover was recorded.",
+          "glossary_term": "created_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        }
+      ]
+    },
+    {
+      "table": "lead_held_enquiry",
+      "context": "work",
+      "created_in": "0339_lead_held_enquiry.sql",
+      "tenancy": "force",
+      "lifecycle_class": "mutable",
+      "definition": "The `lead_held_enquiry` table holds website enquiries that arrived over a limit until a person releases or dismisses them (#4595).",
+      "glossary_term": "lead_held_enquiry",
+      "owner": "conveyor-work-data-owner",
+      "classification": "confidential",
+      "retention_class": "tenant-lifetime",
+      "core": false,
+      "notes": "",
+      "relationships": [
+        {
+          "to": "app_user",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "card",
+          "kind": "foreign_key"
+        },
+        {
+          "to": "tenant",
+          "kind": "foreign_key"
+        }
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "uuidv7()",
+          "constraints": [
+            "primary key"
+          ],
+          "definition": "Primary identifier of the row.",
+          "glossary_term": "id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "tenant_id",
+          "type": "uuid",
+          "nullable": false,
+          "default": "app_current_tenant()",
+          "constraints": [
+            "references tenant(id)"
+          ],
+          "definition": "Tenant that owns the row; defaults to the caller's tenant scope.",
+          "glossary_term": "tenant_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "source",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (btrim(source) <> '')"
+          ],
+          "definition": "Site, campaign or connector the enquiry came from.",
+          "glossary_term": "source",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "reason",
+          "type": "text",
+          "nullable": false,
+          "default": null,
+          "constraints": [
+            "check: (reason IN ('address_limit', 'source_limit', 'tenant_limit'))"
+          ],
+          "definition": "The limit the enquiry was over: address, source or tenant.",
+          "glossary_term": "reason",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "status",
+          "type": "text",
+          "nullable": false,
+          "default": "'held'",
+          "constraints": [
+            "check: ( (status = 'held' AND address IS NOT NULL AND content IS NOT NULL AND content_sha256 IS NOT NULL AND decided_at IS NULL) OR (status <> 'held' AND address IS NULL AND content IS NULL AND content_sha256 IS NULL AND decided_at IS NOT NULL) )",
+            "check: (status IN ('held', 'released', 'dismissed'))"
+          ],
+          "definition": "held, released or dismissed.",
+          "glossary_term": "status",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (status = 'held' AND address IS NOT NULL AND content IS NOT NULL AND content_sha256 IS NOT NULL AND decided_at IS NULL) OR (status <> 'held' AND address IS NULL AND content IS NULL AND content_sha256 IS NULL AND decided_at IS NOT NULL) )"
+          ],
+          "definition": "Normalised sender address; cleared when the enquiry is decided.",
+          "glossary_term": "address",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "content",
+          "type": "jsonb",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (status = 'held' AND address IS NOT NULL AND content IS NOT NULL AND content_sha256 IS NOT NULL AND decided_at IS NULL) OR (status <> 'held' AND address IS NULL AND content IS NULL AND content_sha256 IS NULL AND decided_at IS NOT NULL) )"
+          ],
+          "definition": "The enquiry's name, message, details and target board; cleared when the enquiry is decided.",
+          "glossary_term": "content",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "content_sha256",
+          "type": "text",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (status = 'held' AND address IS NOT NULL AND content IS NOT NULL AND content_sha256 IS NOT NULL AND decided_at IS NULL) OR (status <> 'held' AND address IS NULL AND content IS NULL AND content_sha256 IS NULL AND decided_at IS NOT NULL) )"
+          ],
+          "definition": "Checksum that recognises an identical resend; cleared when the enquiry is decided.",
+          "glossary_term": "enquiry_content_sha256",
+          "owner": "conveyor-work-data-owner",
+          "classification": "confidential",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "card_id",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references card(id)"
+          ],
+          "definition": "The lead card a released enquiry is on.",
+          "glossary_term": "card_id",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "decided_by",
+          "type": "uuid",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "references app_user(id)"
+          ],
+          "definition": "The person who released or dismissed the enquiry.",
+          "glossary_term": "decided_by",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "decided_at",
+          "type": "timestamptz",
+          "nullable": true,
+          "default": null,
+          "constraints": [
+            "check: ( (status = 'held' AND address IS NOT NULL AND content IS NOT NULL AND content_sha256 IS NOT NULL AND decided_at IS NULL) OR (status <> 'held' AND address IS NULL AND content IS NULL AND content_sha256 IS NULL AND decided_at IS NOT NULL) )"
+          ],
+          "definition": "When the enquiry was released or dismissed.",
+          "glossary_term": "decided_at",
+          "owner": "conveyor-work-data-owner",
+          "classification": "internal",
+          "retention_class": "tenant-lifetime"
+        },
+        {
+          "name": "created_at",
+          "type": "timestamptz",
+          "nullable": false,
+          "default": "now()",
+          "constraints": [],
+          "definition": "When the enquiry was received.",
           "glossary_term": "created_at",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",

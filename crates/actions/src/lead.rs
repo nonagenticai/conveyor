@@ -1,15 +1,18 @@
 #![forbid(unsafe_code)]
-//! `lead.capture` — one inbound request becomes exactly one typed lead card (#2377 U3).
+//! `lead.capture` — every inbound enquiry is recorded, and one sender's enquiries stay together.
 //!
 //! The action is the conveyor home for the book funnel's `POST /api/requests` and the merqi site
-//! form. Its rules are the measured parity rows:
+//! form (#2377 U3). Its rules (#4595; the reasons are in `docs/plans/merqi/M4/enquiry-limits.md`):
 //!
-//! - **one request, one lead card**: a new capture writes one `card` row of the tenant's `lead`
-//!   card type plus one `lead_capture` row in the same transaction;
-//! - **same address inside 10 minutes returns the existing outcome**: the same card id, capture
-//!   id and first-seen time, with `deduplicated: true`, and no second card or capture row;
-//! - **caps**: 3 captures per address and 20 per source in a rolling 24 hours, refused `429`
-//!   (`lead_address_cap` / `lead_source_cap`).
+//! - **a new sender makes one lead card**: one `card` row of the tenant's `lead` card type plus
+//!   one `lead_capture` row in the same transaction;
+//! - **an identical resend within 24 hours changes nothing** and returns the first record;
+//! - **different content from the same address within 24 hours** is added to the same lead as a
+//!   comment, with its own `lead_capture` row and no second card;
+//! - **over a soft limit** (per address, source or tenant) the enquiry is held for a person to
+//!   review ([`crate::lead_held`]): no card, comment, event or webhook. The reply then has no card;
+//! - **at the held ceiling** the enquiry is refused `429 enquiry_not_recorded`, in words a website
+//!   can show to the sender.
 //!
 //! The card is born in an intake lane. A caller may name `board_id` and/or `list_id`; with
 //! neither, the action lazily ensures a tenant `LEADS` project, its `Leads` board, the `lead`
@@ -27,10 +30,11 @@ use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-use crate::board::events::{CARD_CREATED, RawEvent, append_raw_event};
-use crate::board::views::card_out;
-use crate::board::{invalid, list_error, store_error};
+use crate::board::events::{CARD_CREATED, COMMENT_CREATED, RawEvent, append_raw_event};
+use crate::board::views::{card_out, comment_out};
+use crate::board::{invalid, list_error, parent_error, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
+use crate::lead_held::{find_identical_held_tx, hold_enquiry_tx, limit_reached_tx};
 use crate::spec::HandlerOutput;
 
 /// The card type code every captured lead carries.
@@ -39,24 +43,32 @@ pub const LEAD_CARD_TYPE: &str = "lead";
 pub const DEFAULT_LEADS_PROJECT_KEY: &str = "LEADS";
 /// The lazily provisioned project/board name.
 pub const DEFAULT_LEADS_BOARD_NAME: &str = "Leads";
-/// The dedupe window, in minutes, for a repeat from the same address.
-pub const DEDUPE_WINDOW_MINUTES: i64 = 10;
-/// The rolling-day cap per address.
-pub const DAILY_PER_ADDRESS: i64 = 3;
-/// The rolling-day cap per source (site, campaign or connector).
-pub const DAILY_PER_SOURCE: i64 = 20;
+/// The longest message an enquiry may carry, in characters.
+pub const MAX_MESSAGE_CHARS: usize = 10_000;
+/// The longest name an enquiry may carry, in characters.
+pub const MAX_NAME_CHARS: usize = 200;
+/// Card meta keys the action owns; the caller's `meta` cannot set them.
+const RESERVED_META_KEYS: [&str; 7] = [
+    "address",
+    "source",
+    "site",
+    "locale",
+    "utm",
+    "consent_to_contact",
+    "received_at",
+];
 
 /// `lead.capture` input.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct LeadCaptureIn {
     /// The lead's email address; trimmed and lower-cased before dedupe and storage.
     pub address: String,
-    /// The source (site slug, campaign or connector) the 20/day cap counts.
+    /// The source (site slug, campaign or connector). The connector sets it, never the visitor.
     pub source: String,
-    /// The lead's display name; defaults to the address.
+    /// The lead's display name, at most 200 characters; defaults to the address.
     #[serde(default)]
     pub name: Option<String>,
-    /// Free-text message from the request form.
+    /// Free-text message from the request form, at most 10,000 characters.
     #[serde(default)]
     pub message: Option<String>,
     /// The site or channel the request came through.
@@ -83,27 +95,30 @@ pub struct LeadCaptureIn {
     pub meta: Option<Value>,
 }
 
-/// `lead.capture` output. A repeat inside ten minutes returns the same capture and card ids with
-/// `deduplicated: true`.
+/// `lead.capture` output. The enquiry is recorded; `card_id` is absent while no lead card exists.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct LeadCaptureOut {
-    /// The `lead_capture` row id (the dedupe unit).
+    /// The id of the recorded enquiry.
     pub capture_id: Uuid,
-    /// The lead card id.
-    pub card_id: Uuid,
+    /// The lead card id; absent when the enquiry is recorded but has no lead card yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub card_id: Option<Uuid>,
     /// The card's board.
-    pub board_id: Uuid,
-    /// The lane the card was born in.
-    pub list_id: Uuid,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub board_id: Option<Uuid>,
+    /// The lane the card is in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub list_id: Option<Uuid>,
     /// The card type code (`lead`).
     pub card_type_code: String,
     /// The normalised address.
     pub address: String,
-    /// The source that was recorded (the existing row's source on a dedupe).
+    /// The source that was recorded.
     pub source: String,
-    /// `true` when this call returned the capture made inside the last ten minutes.
+    /// `true` when no second record was made: an identical resend, or content added to the lead the
+    /// sender already has.
     pub deduplicated: bool,
-    /// When the capture was first recorded.
+    /// When the enquiry was recorded.
     pub created_at: DateTime<Utc>,
 }
 
@@ -229,9 +244,10 @@ async fn resolve_default_board(
 async fn resolve_target(
     tx: &mut PgConnection,
     tenant: conveyor_domain::TenantId,
-    input: &LeadCaptureIn,
+    board_id: Option<Uuid>,
+    list_id: Option<Uuid>,
 ) -> Result<(Uuid, Uuid), ActionError> {
-    let board_id = if let Some(list_id) = input.list_id {
+    let board_id = if let Some(list_id) = list_id {
         let lane = store::list::get_list_record_tx(&mut *tx, tenant, list_id)
             .await
             .map_err(|error| list_error(error, "lead.capture"))?
@@ -243,7 +259,7 @@ async fn resolve_target(
                 "a lead card is not born in the archive lane",
             ));
         }
-        if let Some(board_id) = input.board_id
+        if let Some(board_id) = board_id
             && board_id != lane.list.board_id
         {
             return Err(invalid(
@@ -253,7 +269,7 @@ async fn resolve_target(
             ));
         }
         return Ok((lane.list.board_id, lane.list.id));
-    } else if let Some(board_id) = input.board_id {
+    } else if let Some(board_id) = board_id {
         let board = store::board::get_board_tx(&mut *tx, tenant, board_id)
             .await
             .map_err(|error| store_error(error, "lead.capture"))?
@@ -291,7 +307,380 @@ async fn resolve_target(
     Ok((board_id, list.id))
 }
 
-/// Capture an inbound lead as one typed `lead` card.
+/// The content of one enquiry, as it is kept while the enquiry is held.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub(crate) struct EnquiryContent {
+    /// The sender's name, or the address when none was given.
+    pub name: String,
+    /// The message; empty when none was given.
+    pub message: String,
+    /// The lead card meta: address, source, consent and the caller's extra fields.
+    pub meta: serde_json::Map<String, Value>,
+    /// The board the caller named.
+    pub board_id: Option<Uuid>,
+    /// The lane the caller named.
+    pub list_id: Option<Uuid>,
+}
+
+/// One validated enquiry.
+#[derive(Clone, Debug)]
+pub(crate) struct Enquiry {
+    pub address: String,
+    pub source: String,
+    pub content: EnquiryContent,
+}
+
+impl Enquiry {
+    /// The hash that recognises an identical resend.
+    fn content_sha256(&self) -> Result<String, ActionError> {
+        let bytes = serde_json::to_vec(&(&self.address, &self.source, &self.content))
+            .map_err(|_| ActionError::internal())?;
+        Ok(crate::spec::sha256_hex(&bytes))
+    }
+}
+
+/// A recorded enquiry and the lead card it is on.
+pub(crate) struct Recorded {
+    pub capture_id: Uuid,
+    pub created_at: DateTime<Utc>,
+    pub card: store::card::CardRecord,
+    /// `true` when the enquiry was added to a lead that already existed.
+    pub joined: bool,
+}
+
+/// Validate the input. Size is checked before anything is read or stored.
+fn validate(input: LeadCaptureIn) -> Result<Enquiry, ActionError> {
+    let address = normalize_address(&input.address)?;
+    let source = input.source.trim();
+    if source.is_empty() || source.len() > 128 {
+        return Err(invalid(
+            "source",
+            "invalid_value",
+            "source must be 1–128 non-blank characters",
+        ));
+    }
+    let source = source.to_owned();
+    let text = |value: &Option<String>| value.as_deref().map(str::trim).unwrap_or("").to_owned();
+    let message = text(&input.message);
+    if message.chars().count() > MAX_MESSAGE_CHARS {
+        return Err(invalid(
+            "message",
+            "too_large",
+            format!("message must be at most {MAX_MESSAGE_CHARS} characters"),
+        ));
+    }
+    let mut name = text(&input.name);
+    if name.chars().count() > MAX_NAME_CHARS {
+        return Err(invalid(
+            "name",
+            "too_large",
+            format!("name must be at most {MAX_NAME_CHARS} characters"),
+        ));
+    }
+    if name.is_empty() {
+        name.clone_from(&address);
+    }
+
+    let mut meta = serde_json::Map::new();
+    meta.insert("address".to_owned(), Value::String(address.clone()));
+    meta.insert("source".to_owned(), Value::String(source.clone()));
+    meta.insert(
+        "consent_to_contact".to_owned(),
+        Value::Bool(input.consent_to_contact),
+    );
+    for (key, value) in [("site", text(&input.site)), ("locale", text(&input.locale))] {
+        if !value.is_empty() {
+            meta.insert(key.to_owned(), Value::String(value));
+        }
+    }
+    if let Some(utm) = &input.utm {
+        meta.insert(
+            "utm".to_owned(),
+            serde_json::to_value(utm).unwrap_or(Value::Null),
+        );
+    }
+    if let Some(extra) = input.meta {
+        let Value::Object(object) = extra else {
+            return Err(invalid(
+                "meta",
+                "invalid_value",
+                "meta must be a JSON object",
+            ));
+        };
+        for (key, value) in object {
+            if !RESERVED_META_KEYS.contains(&key.as_str()) {
+                meta.insert(key, value);
+            }
+        }
+    }
+    let size = serde_json::to_vec(&meta).map_or(usize::MAX, |bytes| bytes.len());
+    if size > 16 * 1024 {
+        return Err(invalid(
+            "meta",
+            "too_large",
+            "the merged card meta must be at most 16 KiB when serialized",
+        ));
+    }
+    Ok(Enquiry {
+        address,
+        source,
+        content: EnquiryContent {
+            name,
+            message,
+            meta,
+            board_id: input.board_id,
+            list_id: input.list_id,
+        },
+    })
+}
+
+/// Serialise the tenant's intake: the counts and the insert are one decision, and one lock per
+/// tenant covers the address, source and tenant limits without a lock order to get wrong.
+pub(crate) async fn lock_intake(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+) -> Result<(), ActionError> {
+    lock_key(tx, &format!("lead:intake:{}", tenant.as_uuid())).await
+}
+
+/// The live lead card an enquiry from this address belongs to: the newest one captured in the
+/// last 24 hours, on the board the caller named if it named one.
+async fn open_lead_for(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    enquiry: &Enquiry,
+) -> Result<Option<Uuid>, ActionError> {
+    sqlx::query_scalar(
+        "SELECT c.card_id
+           FROM lead_capture c
+           JOIN card k ON k.tenant_id = c.tenant_id AND k.id = c.card_id
+          WHERE c.tenant_id = $1 AND c.address = $2
+            AND c.created_at > now() - interval '24 hours'
+            AND k.archived_at IS NULL
+            AND ($3::uuid IS NULL OR k.board_id = $3)
+            AND ($4::uuid IS NULL
+                 OR k.board_id = (SELECT board_id FROM list WHERE tenant_id = $1 AND id = $4))
+          ORDER BY c.created_at DESC, c.id DESC
+          LIMIT 1",
+    )
+    .bind(ctx.tenant.as_uuid())
+    .bind(&enquiry.address)
+    .bind(enquiry.content.board_id)
+    .bind(enquiry.content.list_id)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| store_error(error, ctx.action))
+}
+
+/// The comment that keeps a repeat enquiry on its lead.
+fn repeat_comment(enquiry: &Enquiry, received_at: Option<DateTime<Utc>>) -> String {
+    let content = &enquiry.content;
+    let consent = content.meta.get("consent_to_contact") == Some(&Value::Bool(true));
+    let mut body = format!(
+        "Another enquiry from the same address (the address is not verified).\n\
+         Name: {}\nSource: {}\nConsent to contact: {}",
+        content.name,
+        enquiry.source,
+        if consent { "yes" } else { "no" },
+    );
+    if let Some(received_at) = received_at {
+        body.push_str(&format!("\nReceived: {}", received_at.to_rfc3339()));
+    }
+    let details: serde_json::Map<String, Value> = content
+        .meta
+        .iter()
+        .filter(|(key, _)| !matches!(key.as_str(), "address" | "source" | "consent_to_contact"))
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect();
+    if !details.is_empty() {
+        body.push_str(&format!("\nDetails: {}", Value::Object(details)));
+    }
+    if !content.message.is_empty() {
+        body.push_str("\n\n");
+        body.push_str(&content.message);
+    }
+    body
+}
+
+/// Record an enquiry as a lead: added to the sender's open lead, or a new lead card.
+///
+/// `released` is the held enquiry this came from and when it was received. The caller holds the
+/// intake lock and has applied the limits.
+pub(crate) async fn record_enquiry(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    enquiry: Enquiry,
+    released: Option<(Uuid, DateTime<Utc>)>,
+) -> Result<Recorded, ActionError> {
+    let content_sha256 = enquiry.content_sha256()?;
+    let received_at = released.map(|(_, received_at)| received_at);
+    let existing = open_lead_for(&mut *tx, ctx, &enquiry).await?;
+    let joined = existing.is_some();
+    let card_id = match existing {
+        Some(card_id) => {
+            add_to_lead(&mut *tx, ctx, card_id, &enquiry, received_at).await?;
+            card_id
+        }
+        None => create_lead(&mut *tx, ctx, &enquiry, received_at).await?,
+    };
+    let (capture_id, created_at): (Uuid, DateTime<Utc>) = sqlx::query_as(
+        "INSERT INTO lead_capture
+             (tenant_id, card_id, address, source, content_sha256, held_enquiry_id)
+         VALUES ($1, $2, $3, $4, $5, $6)
+         RETURNING id, created_at",
+    )
+    .bind(ctx.tenant.as_uuid())
+    .bind(card_id)
+    .bind(&enquiry.address)
+    .bind(&enquiry.source)
+    .bind(&content_sha256)
+    .bind(released.map(|(held_id, _)| held_id))
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "lead.capture: insert the capture row");
+        ActionError::internal()
+    })?;
+    let card = read_lead(&mut *tx, ctx, card_id).await?;
+    if !joined {
+        append_raw_event(
+            &mut *tx,
+            ctx,
+            &RawEvent {
+                topic: format!("board:{}", card.card.board_id),
+                board_id: Some(card.card.board_id),
+                aggregate_type: "card",
+                aggregate_id: card.card.id,
+                event_type: CARD_CREATED,
+                payload: json!({
+                    "card_id": card.card.id,
+                    "list_id": card.card.list_id,
+                    "capture_id": capture_id,
+                    "source": &enquiry.source,
+                }),
+                data: serde_json::to_value(card_out(&card)).unwrap_or(Value::Null),
+                prev_data: Value::Null,
+            },
+        )
+        .await?;
+    }
+    Ok(Recorded {
+        capture_id,
+        created_at,
+        card,
+        joined,
+    })
+}
+
+async fn read_lead(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    card_id: Uuid,
+) -> Result<store::card::CardRecord, ActionError> {
+    store::card::get_card_record_tx(&mut *tx, ctx.tenant, card_id)
+        .await
+        .map_err(|error| store_error(error, ctx.action))?
+        .ok_or_else(ActionError::internal)
+}
+
+fn recording_user(ctx: &HandlerCtx) -> Option<Uuid> {
+    (ctx.actor_kind != "service").then_some(ctx.actor_id)
+}
+
+async fn add_to_lead(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    card_id: Uuid,
+    enquiry: &Enquiry,
+    received_at: Option<DateTime<Utc>>,
+) -> Result<(), ActionError> {
+    let card = read_lead(&mut *tx, ctx, card_id).await?;
+    let comment = store::comment::insert_comment_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::comment::NewComment {
+            card_id,
+            author_id: recording_user(ctx),
+            body: repeat_comment(enquiry, received_at),
+        },
+    )
+    .await
+    .map_err(|error| match error {
+        store::comment::CommentStoreError::Database(error) => store_error(error, ctx.action),
+        store::comment::CommentStoreError::Parent(parent) => parent_error(parent, ctx.action),
+    })?;
+    append_raw_event(
+        &mut *tx,
+        ctx,
+        &RawEvent {
+            topic: format!("board:{}", card.card.board_id),
+            board_id: Some(card.card.board_id),
+            aggregate_type: "comment",
+            aggregate_id: comment.id,
+            event_type: COMMENT_CREATED,
+            payload: json!({"comment_id": comment.id, "card_id": card_id}),
+            data: serde_json::to_value(comment_out(&comment)).unwrap_or(Value::Null),
+            prev_data: Value::Null,
+        },
+    )
+    .await
+}
+
+async fn create_lead(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    enquiry: &Enquiry,
+    received_at: Option<DateTime<Utc>>,
+) -> Result<Uuid, ActionError> {
+    let content = &enquiry.content;
+    let card_type = ensure_lead_card_type(&mut *tx, ctx.tenant).await?;
+    let (board_id, list_id) =
+        match resolve_target(&mut *tx, ctx.tenant, content.board_id, content.list_id).await {
+            // The board or lane was removed while the enquiry waited: a release must still work,
+            // so the lead goes to the default leads board.
+            Err(error) if received_at.is_some() && matches!(error.status, 404 | 422) => {
+                resolve_target(&mut *tx, ctx.tenant, None, None).await?
+            }
+            target => target?,
+        };
+    store::position::lock_board_tx(&mut *tx, ctx.tenant, board_id)
+        .await
+        .map_err(|error| store_error(error, ctx.action))?;
+    let position = store::position::next_card_position_tx(&mut *tx, ctx.tenant, board_id, list_id)
+        .await
+        .map_err(|error| store_error(error, ctx.action))?;
+    let mut meta = content.meta.clone();
+    if let Some(received_at) = received_at {
+        meta.insert("received_at".to_owned(), json!(received_at));
+    }
+    let created = store::card::insert_card_tx(
+        &mut *tx,
+        ctx.tenant,
+        &store::card::NewCard {
+            list_id,
+            card_type_id: card_type.id,
+            name: content.name.clone(),
+            description: content.message.clone(),
+            position,
+            parent_card_id: None,
+            due_at: None,
+            start_at: None,
+            assignee_id: None,
+            created_by: recording_user(ctx),
+            job_binding_id: None,
+            feature_id: None,
+            meta: Value::Object(meta),
+        },
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "lead.capture: insert the lead card");
+        ActionError::internal()
+    })?;
+    Ok(created.id)
+}
+
+/// Record an inbound enquiry as a lead card, or hold it for review when it is over a limit.
 #[crate::action(
     name = "lead.capture",
     version = 1,
@@ -308,259 +697,97 @@ async fn lead_capture(
     ctx: HandlerCtx,
     input: LeadCaptureIn,
 ) -> Result<HandlerOutput<LeadCaptureOut>, ActionError> {
-    let address = normalize_address(&input.address)?;
-    let source = input.source.trim();
-    if source.is_empty() || source.len() > 128 {
-        return Err(invalid(
-            "source",
-            "invalid_value",
-            "source must be 1–128 non-blank characters",
-        ));
-    }
-    let source = source.to_owned();
+    let action = ctx.action;
+    let enquiry = validate(input)?;
+    let content_sha256 = enquiry.content_sha256()?;
+    let address = enquiry.address.clone();
+    let source = enquiry.source.clone();
+    lock_intake(&mut *tx, ctx.tenant).await?;
 
-    // Serialise concurrent captures for this address and this source before reading the dedupe
-    // window and the caps: the counts and the insert are one decision.
-    let tenant_key = ctx.tenant.as_uuid();
-    lock_key(&mut *tx, &format!("lead:address:{tenant_key}:{address}")).await?;
-    lock_key(&mut *tx, &format!("lead:source:{tenant_key}:{source}")).await?;
-
-    let existing: Option<(Uuid, Uuid, String, DateTime<Utc>)> = sqlx::query_as(
-        "SELECT id, card_id, source, created_at
+    // A double click or a retry: the same content again changes nothing.
+    let identical: Option<(Uuid, Uuid, DateTime<Utc>)> = sqlx::query_as(
+        "SELECT id, card_id, created_at
            FROM lead_capture
-          WHERE tenant_id = $1 AND address = $2
-            AND created_at > now() - interval '10 minutes'
+          WHERE tenant_id = $1 AND address = $2 AND content_sha256 = $3
+            AND created_at > now() - interval '24 hours'
           ORDER BY created_at DESC, id DESC
           LIMIT 1",
     )
-    .bind(tenant_key)
+    .bind(ctx.tenant.as_uuid())
     .bind(&address)
+    .bind(&content_sha256)
     .fetch_optional(&mut *tx)
     .await
-    .map_err(|error| store_error(error, "lead.capture"))?;
-    if let Some((capture_id, card_id, recorded_source, created_at)) = existing {
-        let record = store::card::get_card_record_tx(&mut *tx, ctx.tenant, card_id)
-            .await
-            .map_err(|error| store_error(error, "lead.capture"))?
-            .ok_or_else(ActionError::internal)?;
-        return Ok(HandlerOutput::ok(LeadCaptureOut {
-            capture_id,
-            card_id,
-            board_id: record.card.board_id,
-            list_id: record.card.list_id,
-            card_type_code: record.card_type_code,
+    .map_err(|error| store_error(error, action))?;
+    if let Some((capture_id, card_id, created_at)) = identical {
+        let card = read_lead(&mut *tx, &ctx, card_id).await?;
+        return Ok(HandlerOutput::ok(lead_out(
             address,
-            source: recorded_source,
-            deduplicated: true,
-            created_at,
-        }));
+            source,
+            Recorded {
+                capture_id,
+                created_at,
+                card,
+                joined: true,
+            },
+        )));
     }
-
-    let address_count: i64 = sqlx::query_scalar(
-        "SELECT count(*)::bigint
-           FROM lead_capture
-          WHERE tenant_id = $1 AND address = $2
-            AND created_at > now() - interval '24 hours'",
-    )
-    .bind(tenant_key)
-    .bind(&address)
-    .fetch_one(&mut *tx)
-    .await
-    .map_err(|error| store_error(error, "lead.capture"))?;
-    if address_count >= DAILY_PER_ADDRESS {
-        return Err(ActionError::new(
-            429,
-            "lead_address_cap",
-            format!(
-                "this address already produced {} leads in the last 24 hours",
-                DAILY_PER_ADDRESS
-            ),
-        ));
-    }
-    let source_count: i64 = sqlx::query_scalar(
-        "SELECT count(*)::bigint
-           FROM lead_capture
-          WHERE tenant_id = $1 AND source = $2
-            AND created_at > now() - interval '24 hours'",
-    )
-    .bind(tenant_key)
-    .bind(&source)
-    .fetch_one(&mut *tx)
-    .await
-    .map_err(|error| store_error(error, "lead.capture"))?;
-    if source_count >= DAILY_PER_SOURCE {
-        return Err(ActionError::new(
-            429,
-            "lead_source_cap",
-            format!(
-                "this source already produced {} leads in the last 24 hours",
-                DAILY_PER_SOURCE
-            ),
-        ));
-    }
-
-    let card_type = ensure_lead_card_type(&mut *tx, ctx.tenant).await?;
-
-    let mut meta_map = serde_json::Map::new();
-    meta_map.insert("address".to_owned(), Value::String(address.clone()));
-    meta_map.insert("source".to_owned(), Value::String(source.clone()));
-    meta_map.insert(
-        "consent_to_contact".to_owned(),
-        Value::Bool(input.consent_to_contact),
-    );
-    if let Some(site) = input
-        .site
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
+    let mut held =
+        find_identical_held_tx(&mut *tx, ctx.tenant, &enquiry, &content_sha256, action).await?;
+    if held.is_none()
+        && let Some(reason) = limit_reached_tx(&mut *tx, ctx.tenant, &enquiry, action).await?
     {
-        meta_map.insert("site".to_owned(), Value::String(site.to_owned()));
-    }
-    if let Some(locale) = input
-        .locale
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-    {
-        meta_map.insert("locale".to_owned(), Value::String(locale.to_owned()));
-    }
-    if let Some(utm) = &input.utm {
-        meta_map.insert(
-            "utm".to_owned(),
-            serde_json::to_value(utm).unwrap_or(Value::Null),
+        held = Some(
+            hold_enquiry_tx(
+                &mut *tx,
+                ctx.tenant,
+                &enquiry,
+                &content_sha256,
+                reason,
+                action,
+            )
+            .await?,
         );
     }
-    if let Some(extra) = &input.meta {
-        let Some(object) = extra.as_object() else {
-            return Err(invalid(
-                "meta",
-                "invalid_value",
-                "meta must be a JSON object",
-            ));
+    if let Some(held) = held {
+        let out = LeadCaptureOut {
+            capture_id: held.id,
+            card_id: None,
+            board_id: None,
+            list_id: None,
+            card_type_code: LEAD_CARD_TYPE.to_owned(),
+            address,
+            source,
+            deduplicated: held.already_held,
+            created_at: held.created_at,
         };
-        for (key, value) in object {
-            if matches!(
-                key.as_str(),
-                "address" | "source" | "site" | "locale" | "utm" | "consent_to_contact"
-            ) {
-                continue;
-            }
-            meta_map.insert(key.clone(), value.clone());
-        }
+        return Ok(if held.already_held {
+            HandlerOutput::ok(out)
+        } else {
+            HandlerOutput::created(out)
+        });
     }
-    let meta = Value::Object(meta_map);
-    let size = serde_json::to_vec(&meta)
-        .map(|bytes| bytes.len())
-        .unwrap_or(usize::MAX);
-    if size > 16 * 1024 {
-        return Err(invalid(
-            "meta",
-            "too_large",
-            "the merged card meta must be at most 16 KiB when serialized",
-        ));
-    }
-    let name = match input
-        .name
-        .as_deref()
-        .map(str::trim)
-        .filter(|name| !name.is_empty())
-    {
-        Some(name) => name.to_owned(),
-        None => address.clone(),
-    };
-    let description = input
-        .message
-        .as_deref()
-        .map(str::trim)
-        .unwrap_or("")
-        .to_owned();
 
-    let (board_id, list_id) = resolve_target(&mut *tx, ctx.tenant, &input).await?;
-    store::position::lock_board_tx(&mut *tx, ctx.tenant, board_id)
-        .await
-        .map_err(|error| store_error(error, "lead.capture"))?;
-    let position = store::position::next_card_position_tx(&mut *tx, ctx.tenant, board_id, list_id)
-        .await
-        .map_err(|error| store_error(error, "lead.capture"))?;
-    let created = store::card::insert_card_tx(
-        &mut *tx,
-        ctx.tenant,
-        &store::card::NewCard {
-            list_id,
-            card_type_id: card_type.id,
-            name,
-            description,
-            position,
-            parent_card_id: None,
-            due_at: None,
-            start_at: None,
-            assignee_id: None,
-            created_by: if ctx.actor_kind == "service" {
-                None
-            } else {
-                Some(ctx.actor_id)
-            },
-            job_binding_id: None,
-            feature_id: None,
-            meta,
-        },
-    )
-    .await
-    .map_err(|error| {
-        tracing::error!(%error, "lead.capture: insert the lead card");
-        ActionError::internal()
-    })?;
-    let record = store::card::get_card_record_tx(&mut *tx, ctx.tenant, created.id)
-        .await
-        .map_err(|error| store_error(error, "lead.capture"))?
-        .ok_or_else(ActionError::internal)?;
+    let recorded = record_enquiry(&mut *tx, &ctx, enquiry, None).await?;
+    let joined = recorded.joined;
+    let out = lead_out(address, source, recorded);
+    Ok(if joined {
+        HandlerOutput::ok(out)
+    } else {
+        HandlerOutput::created(out)
+    })
+}
 
-    let (capture_id, created_at): (Uuid, DateTime<Utc>) = sqlx::query_as(
-        "INSERT INTO lead_capture (tenant_id, card_id, address, source)
-         VALUES ($1, $2, $3, $4)
-         RETURNING id, created_at",
-    )
-    .bind(tenant_key)
-    .bind(record.card.id)
-    .bind(&address)
-    .bind(&source)
-    .fetch_one(&mut *tx)
-    .await
-    .map_err(|error| {
-        tracing::error!(%error, "lead.capture: insert the capture row");
-        ActionError::internal()
-    })?;
-
-    append_raw_event(
-        &mut *tx,
-        &ctx,
-        &RawEvent {
-            topic: format!("board:{}", record.card.board_id),
-            board_id: Some(record.card.board_id),
-            aggregate_type: "card",
-            aggregate_id: record.card.id,
-            event_type: CARD_CREATED,
-            payload: json!({
-                "card_id": record.card.id,
-                "list_id": record.card.list_id,
-                "capture_id": capture_id,
-                "source": &source,
-            }),
-            data: serde_json::to_value(card_out(&record)).unwrap_or(Value::Null),
-            prev_data: Value::Null,
-        },
-    )
-    .await?;
-
-    Ok(HandlerOutput::created(LeadCaptureOut {
-        capture_id,
-        card_id: record.card.id,
-        board_id: record.card.board_id,
-        list_id: record.card.list_id,
-        card_type_code: record.card_type_code,
+fn lead_out(address: String, source: String, recorded: Recorded) -> LeadCaptureOut {
+    LeadCaptureOut {
+        capture_id: recorded.capture_id,
+        card_id: Some(recorded.card.card.id),
+        board_id: Some(recorded.card.card.board_id),
+        list_id: Some(recorded.card.card.list_id),
+        card_type_code: recorded.card.card_type_code,
         address,
         source,
-        deduplicated: false,
-        created_at,
-    }))
+        deduplicated: recorded.joined,
+        created_at: recorded.created_at,
+    }
 }

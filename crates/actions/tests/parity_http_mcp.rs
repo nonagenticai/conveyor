@@ -5696,6 +5696,8 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
         plain("lead.handover", json!({}), None),
         plain("lead.handover_get", json!({}), None),
         plain("lead.handover_list", json!({}), None),
+        plain("lead.held_decide", json!({}), None),
+        plain("lead.held_list", json!({}), None),
         plain("lead.intake", json!({}), None),
         plain("lead.qualification_get", json!({}), None),
         plain("lead.qualify", json!({}), None),

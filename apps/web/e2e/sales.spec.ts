@@ -324,3 +324,65 @@ test("[four-state][happy] the sales record picker lists through the list reads a
   await page.getByTestId("sales-list-open").click();
   await expect(page.getByTestId("sales-lookup-detail")).toContainText("Listed Pipeline");
 });
+
+test("@verify=LEADLIM.11 held enquiries are listed with their two decisions and a release removes one", async ({
+  page,
+}) => {
+  const held = {
+    id: "00000000-0000-0000-0000-0000000000f1",
+    address: "reader@example.com",
+    source: "merqi-site",
+    name: "Reader",
+    message: "Can you call me about a pilot?",
+    reason: "source_limit",
+    created_at: "2026-12-30T09:00:00Z",
+  };
+  const limits = { per_address_daily: 5, per_source_daily: 100, per_tenant_daily: 200 };
+  let released = false;
+  let decision: unknown = null;
+  await stubAction(page, "sdr.policy_get", 200, { output: POLICY_OUTPUT });
+  await stubAction(page, "lead.handover_list", 200, { output: { items: [] } });
+  await stubAction(page, "strategy.icp_list", 200, { output: { items: [] } });
+  await page.route("**/api/actions/lead.held_list/invocations", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        output: {
+          items: released ? [] : [held],
+          held_total: released ? 0 : 1,
+          held_ceiling: 2500,
+          limits,
+        },
+      }),
+    }),
+  );
+  await page.route("**/api/actions/lead.held_decide/invocations", (route) => {
+    decision = route.request().postDataJSON().input;
+    released = true;
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ output: { items: [{ id: held.id, status: "released" }] } }),
+    });
+  });
+
+  await page.goto("/sales");
+  const table = page.getByTestId("sales-held-table");
+  await expect(table).toContainText("Can you call me about a pilot?");
+  await expect(table).toContainText("reader@example.com");
+  await expect(table).toContainText("Many from this source");
+  await expect(page.getByTestId("sales-held-total")).toContainText("1 waiting");
+  await expect(page.getByTestId("sales-held-dismiss")).toBeVisible();
+
+  // Dismissing erases, so declining the question must send nothing.
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByTestId("sales-held-dismiss").click();
+  expect(decision).toBeNull();
+
+  await page.getByTestId("sales-held-release").click();
+  await expect(page.getByTestId("sales-held-empty")).toContainText(
+    "No enquiry is waiting for review.",
+  );
+  expect(decision).toEqual({ ids: [held.id], decision: "release" });
+});
