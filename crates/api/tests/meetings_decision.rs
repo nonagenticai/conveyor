@@ -354,6 +354,76 @@ async fn the_conflict_rule_excludes_the_judged_seat() {
     assert_eq!(rows[0].0, Some(bob), "only the independent seat counts");
 }
 
+/// T10-RQ06.4 — a PI plan decided in a meeting: whoever prepared the plan has a seat but no vote,
+/// also when somebody else opened the gate.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_preparer_of_a_pi_plan_has_no_vote_on_it() {
+    let f = meetings::fixture().await;
+    let bob = meetings::member(&f.pg, f.seeded.tenant_id, "dev:bob").await;
+    let plan = meetings::cadence_slot(&f.pg, f.seeded.tenant_id).await;
+    let evidence = json!([{"kind": "document", "ref": "readme.md"}]);
+    // The row `cadences.create` writes for the plan's author.
+    sqlx::query(
+        "INSERT INTO audit_event
+             (tenant_id, actor_id, actor_kind, action, resource_type, resource_id, status)
+         VALUES ($1, $2, 'user', 'cadences.create', 'cadences', $3, 'ok')",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(f.seeded.user_id)
+    .bind(plan)
+    .execute(&f.pg.super_pool)
+    .await
+    .expect("record the plan's author");
+    // Nobody is named as requester, so only the author record can exclude the preparer's seat.
+    let approval: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, required_decisions, meta)
+         VALUES ($1, 'cadences.approve_plan', 'plan', 'pending', 1, $2) RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(json!({"target": plan, "cadence_id": plan, "evidence": evidence}))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert the plan's gate");
+
+    let policy = policy_with(json!([]), 2, "majority");
+    let meeting = meetings::schedule(&f, "board", Some(policy), None).await;
+    let meeting_id = meetings::id_of(&meeting);
+    meetings::open(&f, &meeting_id).await;
+    meetings::agenda_add(&f, &meeting_id, "approval", approval, evidence).await;
+    seat(
+        &f,
+        &meeting_id,
+        "app_user",
+        f.seeded.user_id,
+        None,
+        "approve",
+    )
+    .await;
+    seat(&f, &meeting_id, "app_user", bob, None, "approve").await;
+
+    let result = meetings::ok(
+        &f.running,
+        "meetings.close_item",
+        json!({"meeting_id": meeting_id, "agenda_item_id": meetings::ok(
+            &f.running, "meetings.get", json!({"meeting_id": meeting_id}), None
+        ).await["agenda"][0]["id"]}),
+        None,
+    )
+    .await;
+    assert_eq!(result["item"]["outcome"], "decision", "{result}");
+    assert_eq!(result["decisions_written"], 1, "{result}");
+
+    let approvers: Vec<Option<Uuid>> = sqlx::query_scalar(
+        "SELECT approver_id FROM approval_decision WHERE tenant_id = $1 AND approval_id = $2",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(approval)
+    .fetch_all(&f.pg.super_pool)
+    .await
+    .expect("decision rows");
+    assert_eq!(approvers, [Some(bob)], "only the independent seat counts");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_unanimous_reject_resolves_rejected() {
     let f = meetings::fixture().await;
