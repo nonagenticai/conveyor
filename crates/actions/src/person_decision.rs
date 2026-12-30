@@ -460,7 +460,7 @@ mod tests {
     ];
 
     /// Flagged by name or scope, looked at, and not a decision in the caller's name.
-    const REVIEWED: [(&str, &[&str]); 7] = [
+    const REVIEWED: [(&str, &[&str]); 8] = [
         (
             "asks for a decision or opens its gate; somebody else takes it",
             &[
@@ -505,6 +505,10 @@ mod tests {
         (
             "destructive: the copilot can only propose it, and another person approves",
             &["channels.unbind", "pm.close", "projects.close"],
+        ),
+        (
+            "the action itself always asks for a proposal in a copilot chat",
+            &["lead.held_decide"],
         ),
         (
             "publishes or replaces content under its own checks; records nobody's approval",
@@ -673,6 +677,8 @@ mod tests {
             let spec = registry.get(name).expect("registered");
             assert_eq!(spec.effect, Effect::Destructive, "{name}");
         }
+        let held = registry.get("lead.held_decide").expect("registered");
+        assert!(held.proposal_required, "lead.held_decide");
     }
 
     #[test]

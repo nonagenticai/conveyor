@@ -204,7 +204,7 @@ use serde_json::{Value, json};
 /// #2377's capability/domain, site, lead, email and book actions at the 2026-12-15 merge.
 // 1,036 &str entries exceed clippy's large_const_arrays threshold; this is a test fixture table.
 #[allow(clippy::large_const_arrays)]
-const EXPECTED: [&str; 1548] = [
+const EXPECTED: [&str; 1550] = [
     "actions.available",
     "actions.describe",
     "actions.list",
@@ -960,6 +960,8 @@ const EXPECTED: [&str; 1548] = [
     "lead.handover",
     "lead.handover_get",
     "lead.handover_list",
+    "lead.held_decide",
+    "lead.held_list",
     "lead.intake",
     "lead.qualification_get",
     "lead.qualify",
@@ -1924,7 +1926,7 @@ fn the_registry_is_exactly_the_declared_set() {
     // Batch A fold: the carrier's 1,545 actions (1,440 internal + 105 external) plus the
     // agent-plan round's three internal actions (authoring.promote_source,
     // tenant_services.slot_sync_list, tenant_services.slot_sync_replay).
-    assert_eq!((internal, external), (1443, 105));
+    assert_eq!((internal, external), (1445, 105));
     println!(
         "registry: {} actions ({} internal, {} external), all consistent",
         registry.len(),
@@ -2442,6 +2444,9 @@ fn no_eval_signoff_or_answer_key_action_is_machine_reachable() {
         "departments.create",
         "webhooks.create",
         "boards.set_member",
+        // #4595: a stranger's unreviewed text, and the decision about it.
+        "lead.held_list",
+        "lead.held_decide",
         "secrets.get",
         "tenants.update_settings",
         "schedules.upsert",

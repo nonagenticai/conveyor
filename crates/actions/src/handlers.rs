@@ -447,6 +447,7 @@ async fn tenants_update_settings(
             detail: "must be a JSON object".into(),
         }]));
     }
+    crate::lead_held::validate_intake_settings(&input.settings)?;
     match store::actions::tenant_update_settings(
         &mut *tx,
         ctx.tenant,

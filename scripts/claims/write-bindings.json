@@ -3441,6 +3441,12 @@
       "owner": "solution-architect",
       "review_at": "2027-01-12"
     },
+    "lead.held_decide": {
+      "class": "write",
+      "reason": "new action delivered by #4595; not yet served; execution tests are in crates/actions/tests/lead_capture.rs",
+      "owner": "solution-architect",
+      "review_at": "2027-01-12"
+    },
     "media.export_captions": {
       "class": "write",
       "reason": "the deployed manifest serves this action as write with no execution binding or recorded run; effect write: this probe invokes reads; the scratch round trip is #2084",

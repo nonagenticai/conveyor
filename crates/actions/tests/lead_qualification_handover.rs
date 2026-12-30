@@ -75,7 +75,7 @@ async fn capture_lead(
         .await
         .unwrap_or_else(|error| panic!("lead.capture refused: {} — {}", error.code, error.detail));
     assert_eq!(outcome.status, 201, "{}", outcome.body);
-    Uuid::parse_str(output(&outcome)["card_id"].as_str().expect("card_id")).expect("card uuid")
+    crate::lead_capture::lead_card(pg, &outcome.body).await
 }
 
 async fn qualify(
@@ -640,8 +640,7 @@ async fn capture_records_consent() {
     .await
     .expect("capture with attempted meta override");
     assert_eq!(outcome.status, 201, "{}", outcome.body);
-    let override_card =
-        Uuid::parse_str(output(&outcome)["card_id"].as_str().expect("card_id")).expect("uuid");
+    let override_card = crate::lead_capture::lead_card(&pg, &outcome.body).await;
     let (override_meta, _) = card_state(&pg, seeded.tenant_id, override_card).await;
     assert_eq!(override_meta["consent_to_contact"], json!(false));
 }

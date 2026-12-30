@@ -67,8 +67,15 @@ class FakeClient:
     def list_approvals(self):
         return dict(self.gates)
 
-    def decide(self, approval_id, decision, note):
-        self.calls.append({"approval_id": approval_id, "decision": decision, "note": note})
+    def decide(self, approval_id, decision, note, delegation_ref):
+        self.calls.append(
+            {
+                "approval_id": approval_id,
+                "decision": decision,
+                "note": note,
+                "delegation_ref": delegation_ref,
+            }
+        )
         return 200, {
             "id": approval_id,
             "status": "approved",
@@ -92,6 +99,7 @@ class DecideGatesTests(unittest.TestCase):
             ENTRIES,
             approver_user_id=DG.APPROVER_USER_ID,
             approver_username=DG.APPROVER_USERNAME,
+            delegation_ref="delegation-1",
         )
         self.assertEqual(receipt["schema"], "decisions/v1")
         self.assertEqual([i["approval_id"] for i in receipt["items"]], ["g1"])
@@ -106,6 +114,50 @@ class DecideGatesTests(unittest.TestCase):
         text = json.dumps(receipt)
         for word in ("access_token", "client_secret", "refresh_token"):
             self.assertNotIn(word, text)
+
+    def test_a_decision_names_its_delegation(self) -> None:
+        client = FakeClient()
+        receipt = DG.decide_batch(
+            client,
+            ENTRIES,
+            approver_user_id=DG.APPROVER_USER_ID,
+            approver_username=DG.APPROVER_USERNAME,
+            delegation_ref="delegation-1",
+        )
+        self.assertEqual([c["delegation_ref"] for c in client.calls], ["delegation-1"])
+        self.assertEqual(receipt["delegation_ref"], "delegation-1")
+        refused = FakeClient()
+        for missing in (None, "", "  "):
+            with self.assertRaises(DG.Refusal):
+                DG.decide_batch(
+                    refused,
+                    ENTRIES,
+                    approver_user_id=DG.APPROVER_USER_ID,
+                    approver_username=DG.APPROVER_USERNAME,
+                    delegation_ref=missing,
+                )
+        self.assertEqual(refused.calls, [])
+
+    def test_the_live_request_carries_the_delegation(self) -> None:
+        sent: list[dict] = []
+
+        def http(method, url, *, token=None, body=None, form=None, tenant=None, timeout=30):
+            if form is not None:
+                return 200, {"access_token": "fixture-token"}
+            sent.append(body)
+            return 200, {"output": {"status": "approved"}}
+
+        live = DG.LiveClient(
+            base_url="https://example.invalid",
+            tenant=DG.DEFAULT_TENANT,
+            auth_url="https://example.invalid/token",
+            client_id=DG.APPROVER_CLIENT_ID,
+            username=DG.APPROVER_USERNAME,
+            secret_reader=lambda field: "fixture",
+            http=http,
+        )
+        live.decide("g1", "approve", "note", "delegation-1")
+        self.assertEqual(sent[0]["input"]["delegation_ref"], "delegation-1")
 
     def test_dry_run_resume_and_limit(self) -> None:
         client = FakeClient()
@@ -125,6 +177,7 @@ class DecideGatesTests(unittest.TestCase):
             ENTRIES,
             approver_user_id=DG.APPROVER_USER_ID,
             approver_username=DG.APPROVER_USERNAME,
+            delegation_ref="delegation-1",
             resume={e["approval_id"] for e in ENTRIES},
         )
         self.assertEqual(len(resumed["skipped"]), 4)
@@ -136,6 +189,7 @@ class DecideGatesTests(unittest.TestCase):
             ENTRIES,
             approver_user_id=DG.APPROVER_USER_ID,
             approver_username=DG.APPROVER_USERNAME,
+            delegation_ref="delegation-1",
             limit=1,
         )
         self.assertEqual(len(limited_client.calls), 1)
