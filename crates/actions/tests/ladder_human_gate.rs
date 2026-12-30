@@ -364,7 +364,8 @@ async fn a_service_principal_cannot_record_a_human_decision() {
 }
 
 /// 2. A human decision is refused unless its cited approval is an approved gate with a human
-/// `approve` decision — and, when the decision names a card, the approval covers that card.
+/// `approve` decision — and, when the decision names a card, the approval covers that card. With
+/// such an approval it is recorded.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_human_decision_without_an_approved_human_gate_is_refused() {
     let fx = fixture().await;
@@ -454,6 +455,24 @@ async fn a_human_decision_without_an_approved_human_gate_is_refused() {
         .await
         .expect_err("an approval on no card cannot authorise a decision on this card");
     assert_field_refusal(&refused, "approval_missing");
+
+    // The positive control: the refused machine case with a person's approve decision instead is
+    // recorded, so the refusals above are not a refusal of every human decision.
+    let person = fx.gate(Some((fx.seeded.user_id, DeciderKind::Human))).await;
+    let recorded = fx
+        .invoke(
+            "ladder.record",
+            human_record(Some(fx.card_id), person, "gate.precheck"),
+            "user",
+        )
+        .await
+        .expect("an approved human gate on the card authorises the human decision");
+    assert_eq!(recorded.status, 201, "{}", recorded.body);
+    assert_eq!(
+        recorded.body["output"]["actor_kind"], "user",
+        "{}",
+        recorded.body
+    );
 }
 
 /// 3. A pending approval cannot gate a draft — not through `ladder.record`, and not through a
