@@ -1,7 +1,7 @@
 //! #4414 — the public design-view build holds one copy of its data.
 //!
-//! @verify=DVIEW.9 — a held view costs the bytes of its files, and a second build beside it, the
-//! refresh's swap (#4600), stays under the limit of APIMEM.1.
+//! @verify=DVIEW.9 — a held view and a second build beside it, the refresh's swap (#4600), stay
+//! under five times that size.
 //!
 //! @verify=APIMEM.1 — a view whose issue registry serialises to several megabytes is assembled
 //! with extra heap under four times the size of the published snapshot.
@@ -157,11 +157,11 @@ async fn the_view_build_does_not_copy_its_inputs() {
 }
 
 /// @verify=DVIEW.9 — the refresh builds the next view while the last one is still served. The
-/// held view costs the bytes of its files, and the build beside it stays under the limit of
-/// APIMEM.1. The swap takes at most the two together.
+/// held view costs the bytes of its files, and with the peak of the build beside it that stays
+/// under five times the snapshot. The build's input is not counted, as in APIMEM.1.
 ///
-/// They are limited apart because this fixture is one large section, which is both in
-/// `snapshot.js` and in `programme.json`: the held files alone are twice the snapshot.
+/// This fixture is one large section, which is both in `snapshot.js` and in `programme.json`:
+/// the held files alone are twice the snapshot. Measured 2026-12-30: 2.10 held, 2.06 build.
 #[tokio::test]
 async fn a_second_build_beside_a_held_view_stays_bounded() {
     let db = common::TestDb::fresh().await;
@@ -218,10 +218,11 @@ async fn a_second_build_beside_a_held_view_stays_bounded() {
         held_bytes < files + files / 10,
         "the held view takes {held_bytes} bytes for {files} bytes of files"
     );
-    let limit = 4 * published;
+    let swap = held_bytes + build_peak;
+    let limit = 5 * published;
     assert!(
-        build_peak < limit,
-        "the build beside a held view took {build_peak} bytes (limit {limit})"
+        swap < limit,
+        "a held view and the build beside it took {swap} bytes (limit {limit})"
     );
 }
 
