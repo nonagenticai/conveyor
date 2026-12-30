@@ -32,6 +32,8 @@ mod board_cursor;
 mod board_rls;
 #[path = "capability_readiness.rs"]
 mod capability_readiness;
+#[path = "channel_callback.rs"]
+mod channel_callback;
 #[path = "channel_inbound.rs"]
 mod channel_inbound;
 #[path = "channel_policy.rs"]
@@ -246,6 +248,8 @@ mod toolkit_publication;
 mod unit_readiness_parity;
 #[path = "version.rs"]
 mod version;
+#[path = "walk_auth_session.rs"]
+mod walk_auth_session;
 #[path = "web_hosts.rs"]
 mod web_hosts;
 #[path = "webhook_shape.rs"]
@@ -263,3 +267,5 @@ mod keybind_gap_readiness;
 mod meetings;
 #[path = "../../actions/tests/support/mod.rs"]
 mod support;
+#[path = "watched_body.rs"]
+mod watched_body;
