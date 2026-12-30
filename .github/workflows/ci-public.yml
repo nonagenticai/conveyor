@@ -2766,6 +2766,15 @@ jobs:
             echo "the PR closes no issue: the scenario attestation is not applicable"
             exit 0
           fi
+          # The script is the one at the PR head. One from before #4598 keeps only the last
+          # `--issue-body` and knows no `--anchor`, so it can judge a single issue and no more.
+          usage=$(python3 scripts/ci/scenario_attest.py --help)
+          several=no
+          if grep -q -- '--anchor' <<< "$usage"; then several=yes; fi
+          if [ "$several" = no ] && [ "$(wc -l < "$WORK/closes.txt")" -gt 1 ]; then
+            echo "::error::this branch can prove only one closed issue, and the PR closes several: merge main first"
+            exit 1
+          fi
           args=(--pr-body "$WORK/pr.md" --head-sha "$HEAD_SHA")
           count=0
           while IFS= read -r url; do
@@ -2775,7 +2784,9 @@ jobs:
             echo "closed issue $count: $url"
             # An anchor may declare no scenario itself; any other issue beside it must (#4598).
             labels=$(gh issue view "$url" --json labels --jq '.labels[].name' < /dev/null)
-            if grep -qx work-package <<< "$labels"; then args+=(--anchor "$count"); fi
+            if [ "$several" = yes ] && grep -qx work-package <<< "$labels"; then
+              args+=(--anchor "$count")
+            fi
           done < "$WORK/closes.txt"
           echo "proving the scenarios of $count closed issue(s)"
           # The proof routes (#2512): `--run-exec` executes the declared harness and repository

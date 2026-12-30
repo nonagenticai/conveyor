@@ -18,12 +18,13 @@
 # @verify=ATMAIN.15 a branch from before this check is skipped and one that deletes it is refused
 # @verify=ATMAIN.16 an issue without scenarios and an id with two texts are refused
 # @verify=ATMAIN.17 every time limit fits inside the job and stops what a test started
+# @verify=ATMAIN.18 a branch from before #4598 is judged on its one issue or told to merge main
 #
 # Usage: bash scripts/ci/tests/scenario_attest_main.sh [ATMAIN.<n>]
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
 
-ids=(ATMAIN.{1..17})
+ids=(ATMAIN.{1..18})
 if [ $# -gt 0 ]; then
   case " ${ids[*]} " in
     *" $1 "*) ids=("$1") ;;

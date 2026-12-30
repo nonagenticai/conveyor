@@ -115,6 +115,10 @@ python3 scripts/ci/scenario_attest_main.py --hash 'scripts/ci/tests/test_example
 python3 scripts/ci/scenario_attest_main.py --check-review origin/main   # after committing
 ```
 
+In a shell script, a helper is every file it reads in with `source`, `.` or `eval "$(cat <file>)"`, and
+every script below `scripts/ci/tests/` that it names or runs. Write a path that names exactly one file
+of the repository: `source "$HERE/lib/x.sh"` works, `source "$HELPER"` makes the test not count.
+
 A helper that cannot be found makes the test not count, and the message names it. That includes a Rust
 helper in a product crate, such as `conveyor_store::test_tenant`: move it to `tests/`. The entries do
 not cover product code or data files such as SQL, and a unit test in `src/` has no helper entries.
