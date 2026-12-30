@@ -33,6 +33,9 @@
 //!
 //! @verify=OAPAR.14
 //! Scenario: a redirect to another origin never carries a credential
+//!
+//! @verify=PROTMERGE.20
+//! Scenario: a merge route whose parts are parameters is checked on the address that is sent
 
 use std::sync::{Arc, Mutex};
 
@@ -969,5 +972,134 @@ async fn a_parameter_value_reaches_no_log_error_or_ledger_row() {
         ("the ledger", rows.join("\n")),
     ] {
         assert!(!text.contains(VALUE), "{place} holds the value: {text}");
+    }
+}
+
+/// @verify=PROTMERGE.20 — the protected-path check reads the address and the body after the
+/// parameters are placed (#4607 with #4605).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_parameter_that_completes_a_merge_route_is_checked() {
+    use crate::protected_merge::{GithubStub, file, protect};
+    const HEAD: &str = "1111111111111111111111111111111111111111";
+    let fixture = Fixture::new().await;
+    let github = GithubStub::start(HEAD, "issue/7-lane", vec![file("migrations/9.sql")]).await;
+    // The broker re-enters the engine, which reads its GitHub base from the process environment.
+    crate::support::set_env("CONVEYOR_GITHUB_API_BASE", &github.base);
+    protect(
+        &fixture.pg,
+        fixture.tenant,
+        "acme/site",
+        json!(["migrations/**"]),
+    )
+    .await;
+
+    let place = |name: &str, kind: &str| json!({"name": name, "in": "path", "required": true, "schema": {"type": kind}});
+    let route = |parameters: Vec<Value>| {
+        json!({"put": {
+            "operationId": "call",
+            "parameters": parameters,
+            "requestBody": {"content": {"application/json": {"schema": {
+                "type": "object",
+                "properties": {
+                    "merge_method": {"type": "string"},
+                    "sha": {"type": "string"}
+                },
+                "additionalProperties": false
+            }}}},
+            "responses": {"200": {"description": "ok"}}
+        }})
+    };
+    let action = Tool::publish(
+        &fixture,
+        "pullaction",
+        document(
+            "/repos/acme/site/pulls/7/{action}",
+            route(vec![place("action", "string")]),
+        ),
+        &github.base,
+    )
+    .await;
+    let merge = Tool::publish(
+        &fixture,
+        "pullmerge",
+        document(
+            "/repos/{owner}/{repo}/pulls/{pull_number}/merge",
+            route(vec![
+                place("owner", "string"),
+                place("repo", "string"),
+                place("pull_number", "integer"),
+            ]),
+        ),
+        &github.base,
+    )
+    .await;
+    let by_action = json!({"action": "merge", "body": {}});
+    let by_route = json!({
+        "owner": "acme", "repo": "site", "pull_number": 7, "body": {"merge_method": "squash"}
+    });
+
+    for (tool, input) in [(&action, &by_action), (&merge, &by_route)] {
+        let (status, refused) = tool.call(input.clone()).await;
+        assert_eq!(status, 409, "{refused}");
+        assert_eq!(refused["type"], "dev_gate_protected", "{refused}");
+        assert_eq!(github.take_writes(), vec![], "nothing left the server");
+    }
+
+    // The same tool with another value is not a merge.
+    let (status, updated) = action
+        .call(json!({"action": "update-branch", "body": {}}))
+        .await;
+    assert_eq!(status, 200, "{updated}");
+    assert_eq!(
+        github.take_writes(),
+        vec![(
+            "PUT /repos/acme/site/pulls/7/update-branch".to_owned(),
+            json!({})
+        )]
+    );
+
+    let (status, gate) = fixture
+        .invoke(
+            "approvals.request",
+            "dev:alice",
+            json!({
+                "gate": "dev.protected_paths",
+                "kind": "gate",
+                "description": "A migration changes",
+                "target": format!("acme/site#7@{HEAD}:main"),
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "{gate}");
+    let (status, decided) = fixture
+        .invoke(
+            "approvals.decide",
+            crate::support::REVIEWER,
+            json!({"approval_id": gate["id"], "decision": "approve"}),
+        )
+        .await;
+    assert_eq!(status, 200, "{decided}");
+
+    // The approved merge leaves pinned, and the pin is in the body that is sent.
+    let mut without_body = by_route.clone();
+    without_body
+        .as_object_mut()
+        .expect("an input")
+        .remove("body");
+    for (tool, input, sent) in [
+        (&action, by_action, json!({"sha": HEAD})),
+        (
+            &merge,
+            by_route,
+            json!({"merge_method": "squash", "sha": HEAD}),
+        ),
+        (&merge, without_body, json!({"sha": HEAD})),
+    ] {
+        let (status, merged) = tool.call(input).await;
+        assert_eq!(status, 200, "the approved merge: {merged}");
+        assert_eq!(
+            github.take_writes(),
+            vec![("PUT /repos/acme/site/pulls/7/merge".to_owned(), sent)]
+        );
     }
 }

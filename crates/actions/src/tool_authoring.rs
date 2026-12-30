@@ -3454,40 +3454,61 @@ pub(crate) async fn invoke_destination(
                         })?,
                 ),
             };
-            let (url, body) = match &placed {
-                Some((placement, _)) => placement.request(&base, path, &call.arguments)?,
+            let (method, url, mut body) = match placed {
+                Some((placement, method)) => {
+                    let (url, body) = placement.request(&base, path, &call.arguments)?;
+                    (method, url, body)
+                }
                 None => {
                     let url = format!("{}{path}", source.base_url.trim_end_matches('/'));
-                    let url = reqwest::Url::parse(&url).map_err(|_| {
+                    let mut url = reqwest::Url::parse(&url).map_err(|_| {
                         misconfigured("the registered URL and the published path form no URL")
                     })?;
-                    (url, None)
+                    // An earlier version could publish a path whose parameters nothing fills.
+                    if path.contains(['{', '}']) {
+                        on_registered_destination(&base, &url)?;
+                        return Err(misconfigured(
+                            "the published path names a parameter the tool does not place; import \
+                             and publish its document again",
+                        ));
+                    }
+                    let method = match method {
+                        "GET" => reqwest::Method::GET,
+                        "DELETE" => reqwest::Method::DELETE,
+                        "PUT" => reqwest::Method::PUT,
+                        "PATCH" => reqwest::Method::PATCH,
+                        _ => reqwest::Method::POST,
+                    };
+                    if matches!(method, reqwest::Method::GET | reqwest::Method::DELETE) {
+                        let pairs = query_pairs(&call.arguments);
+                        if !pairs.is_empty() {
+                            url.query_pairs_mut().extend_pairs(pairs);
+                        }
+                        (method, url, None)
+                    } else {
+                        (method, url, Some(call.arguments))
+                    }
                 }
             };
             on_registered_destination(&base, &url)?;
-            // An earlier version could publish a path whose parameters nothing fills.
-            if placed.is_none() && path.contains(['{', '}']) {
-                return Err(misconfigured(
-                    "the published path names a parameter the tool does not place; import and \
-                     publish its document again",
-                ));
+            // The check reads the address and body that are sent, after every parameter is in its
+            // place (#4607).
+            crate::protected_merge::guard_request(
+                pool,
+                ctx.tenant,
+                &ctx.sources,
+                ctx.actor_id,
+                crate::protected_merge::Outgoing::Http {
+                    method: method.as_str(),
+                    url: &url,
+                    body: &mut body,
+                },
+            )
+            .await?;
+            let mut request = destination_client()?.request(method, url);
+            if let Some(body) = &body {
+                request = request.json(body);
             }
-            let client = destination_client()?;
-            let mut request = if let Some((_, method)) = placed {
-                let request = client.request(method, url);
-                match body {
-                    Some(body) => request.json(&body),
-                    None => request,
-                }
-            } else {
-                match method {
-                    "GET" => client.get(url).query(&query_pairs(&call.arguments)),
-                    "DELETE" => client.delete(url).query(&query_pairs(&call.arguments)),
-                    "PUT" => client.put(url).json(&call.arguments),
-                    "PATCH" => client.patch(url).json(&call.arguments),
-                    _ => client.post(url).json(&call.arguments),
-                }
-            };
             request = request.header(crate::invoke::TENANT_HEADER, ctx.tenant.to_string());
             if let Some(token) = &token {
                 request = request.bearer_auth(token);
