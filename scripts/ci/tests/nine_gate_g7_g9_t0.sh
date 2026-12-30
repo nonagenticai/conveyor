@@ -18,13 +18,14 @@
 # @verify=NGG79.3 the evaluator reads the per-project `benefit_measurement` receipt row (a
 #   measured transition PASS, a post value re-claiming the baseline without the D9
 #   maintained-benefit declaration FAIL, a fresh maintained reading with the declaration PASS)
-#   and keeps the `benefit_baseline` fallback (the nine_gate_evaluator.sh NINEGATE.7 fixture).
+#   and reads UNKNOWN when the manifest declares only `benefit_baseline` (the
+#   nine_gate_evaluator.sh NINEGATE.7 fixture).
 # @verify=NGG79.4 the tranche-0 manifests (ARCH-*, P0, T0) declare the per-project
 #   `<KEY>-benefit-measurement` check (check = "benefit_measurement", severity P1) and P0/T0
-#   keep their benefit_baseline fallback: with a bound benefit profile and a recorded transition
+#   keep their own benefit_baseline check: with a bound benefit profile and a recorded transition
 #   the evaluator reads G9 PASS via benefit_measurement; with the check declared and no bound
 #   profile G9 is FAIL naming the missing profile (never UNKNOWN); a manifest declaring only
-#   benefit_baseline still reads G9 PASS via the fallback.
+#   benefit_baseline reads G9 UNKNOWN although that check passes (owner ruling D1).
 #
 # Offline: temp fixture snapshots and manifests only; `gh` is a stub that serves the published
 # live proof, so the verdict never depends on the live service. No network, database or compile.
@@ -416,7 +417,7 @@ def scenario_3() -> None:
         return
     ok("NGG79.3",
        "the evaluator reads the per-project benefit_measurement row (measured transition PASS, "
-       "re-claimed baseline FAIL) and keeps the benefit_baseline fallback PASS")
+       "re-claimed baseline FAIL) and reads UNKNOWN on a benefit_baseline-only manifest")
 
 
 def benefit_check_text(manifest: dict) -> tuple[str, list[str]]:
@@ -439,7 +440,8 @@ def benefit_check_text(manifest: dict) -> tuple[str, list[str]]:
 
 def scenario_4() -> None:
     # D1 owner ruling (2026-12-29): the tranche 0-2 manifests declare the per-project
-    # benefit_measurement check; P0 and T0 keep benefit_baseline as the fallback.
+    # benefit_measurement check; P0 and T0 also keep their programme-wide benefit_baseline check,
+    # which does not decide G9.
     for key in KEYS:
         manifest = load_manifest(key)
         checks = check_rows(manifest)
@@ -455,7 +457,7 @@ def scenario_4() -> None:
         manifest = load_manifest(key)
         rows = check_rows(manifest)
         if not any(r.get("check") == "benefit_baseline" for r in rows.values()):
-            fail(f"NGG79.4 {key} lost its benefit_baseline fallback check")
+            fail(f"NGG79.4 {key} lost its benefit_baseline check")
         if f"{key}-benefit-baseline" not in ((manifest.get("project") or {}).get("gate_checks") or []):
             fail(f"NGG79.4 {key} gate_checks lost {key}-benefit-baseline")
 
@@ -504,13 +506,13 @@ def scenario_4() -> None:
             elif "no benefit profile bound to it" not in str(row.get("detail") or ""):
                 fail(f"NGG79.4 {key} G9 detail does not name the missing profile: {row.get('detail')!r}")
 
-    # Where the per-project row is absent, P0/T0's benefit_baseline fallback still reads G9 PASS.
-    with tempfile.TemporaryDirectory(prefix="ngg79-4-fallback-") as tmp:
+    # Where the per-project row is absent, a passing benefit_baseline check leaves G9 UNKNOWN.
+    with tempfile.TemporaryDirectory(prefix="ngg79-4-baseline-only-") as tmp:
         fixture = build_fixture(pathlib.Path(tmp), ["P0", "T0"])
         msp_path = fixture["data"] / "msp.json"
         msp_doc = json.loads(msp_path.read_text(encoding="utf-8"))
         msp_doc["benefit_profiles"] = [{
-            "id": "bp-fallback",
+            "id": "bp-baseline-only",
             "project_id": "project-1",
             "baseline": {
                 "value": 28.0, "unit": "open findings",
@@ -534,18 +536,18 @@ def scenario_4() -> None:
             return
         for key in ("P0", "T0"):
             row = gate(doc, key, "G9")
-            if row.get("verdict") != "PASS":
-                fail(f"NGG79.4 {key} G9 is {row.get('verdict')}, expected PASS on benefit_baseline fallback: {row.get('detail')}")
-            elif "benefit_baseline" not in str(row.get("checker") or ""):
-                fail(f"NGG79.4 {key} G9 checker is {row.get('checker')!r}, expected benefit_baseline")
+            if row.get("verdict") != "UNKNOWN":
+                fail(f"NGG79.4 {key} G9 is {row.get('verdict')}, expected UNKNOWN on a benefit_baseline-only manifest: {row.get('detail')}")
+            elif "no per-project benefit measurement checker" not in str(row.get("detail") or ""):
+                fail(f"NGG79.4 {key} G9 detail does not name the missing per-project checker: {row.get('detail')!r}")
 
     if FAILURES:
         return
     ok("NGG79.4",
        "the tranche-0 manifests declare the per-project benefit_measurement check; a bound "
        "profile with a recorded transition reads G9 PASS via benefit_measurement, no bound "
-       "profile reads G9 FAIL naming the missing profile (never UNKNOWN), and P0/T0's "
-       "benefit_baseline fallback still reads G9 PASS where the per-project row is absent")
+       "profile reads G9 FAIL naming the missing profile (never UNKNOWN), and a manifest with "
+       "only the benefit_baseline check reads G9 UNKNOWN")
 
 
 SCENARIOS = {

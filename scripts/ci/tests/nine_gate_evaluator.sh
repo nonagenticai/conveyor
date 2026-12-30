@@ -30,8 +30,8 @@
 # @verify=NINEGATE.7 G9 reads the per-project benefit_measurement row when the manifest declares it
 #   (a measured transition PASSes, a post value that re-claims the baseline without the D9
 #   maintained-benefit declaration FAILs, and a held baseline with a fresh post reading and the
-#   D9 declaration PASSes), keeps the benefit_baseline fallback for a manifest declaring only
-#   that check, and reports UNKNOWN naming the governed gap when the manifest declares neither.
+#   D9 declaration PASSes), and reports UNKNOWN naming the missing per-project checker when the
+#   manifest declares only the programme-wide benefit_baseline check or neither (owner ruling D1).
 #
 # Offline: builds temporary snapshots, manifests, receipts and a pin; runs the real evaluator,
 # which runs the real checkers; `gh` is a stub that serves the published live proof. No network, no database, no compile. Each scenario prints one
@@ -876,7 +876,7 @@ def scenario_6() -> None:
 
 
 def scenario_7() -> None:
-    """G9 reads the per-project benefit_measurement row, with the benefit_baseline fallback."""
+    """G9 reads only the per-project benefit_measurement row; benefit_baseline never decides it."""
     benefit_profile = {
         "id": "bp-1",
         "project_id": "project-1",
@@ -899,7 +899,7 @@ def scenario_7() -> None:
 
     def benefit_manifest(tree: pathlib.Path, check_name: str) -> str:
         # The green manifest already declares FIXTURE-benefit as benefit_measurement (#4392);
-        # each case derives its manifest from it: measurement keeps it, the baseline fallback
+        # each case derives its manifest from it: measurement keeps it, baseline-only
         # swaps the check type, and "neither" drops the check and its gate_checks entry.
         text = manifest_for("green", tree)
         if check_name == "benefit_measurement":
@@ -941,8 +941,8 @@ def scenario_7() -> None:
          [dict(transition, post_value=28.0, post_measured_at="2026-12-04T06:00:00+00:00",
                evidence=maintained_evidence)],
          "FAIL", "benefit_measurement", "re-claims the baseline value"),
-        ("baseline-fallback", "benefit_baseline", [benefit_profile], [],
-         "PASS", "benefit_baseline", "benefit baselines are measured"),
+        ("baseline-only", "benefit_baseline", [benefit_profile], [],
+         "UNKNOWN", "benefit_measurement", "no per-project benefit measurement checker"),
         ("neither", "", [], [], "UNKNOWN", "benefit_measurement",
          "no per-project benefit measurement checker"),
     )
@@ -974,7 +974,7 @@ def scenario_7() -> None:
                 fail(f"NINEGATE.7 {tag} G9 detail is {row.get('detail')!r}, expected it to name {detail_needle!r}")
     if FAILURES:
         return
-    ok("NINEGATE.7", "G9 reads the per-project benefit_measurement row (measured transition PASS, re-claimed baseline FAIL, D9 maintained-benefit fresh PASS and stale FAIL), keeps the benefit_baseline fallback PASS, and reports UNKNOWN naming the governed gap when neither is declared")
+    ok("NINEGATE.7", "G9 reads the per-project benefit_measurement row (measured transition PASS, re-claimed baseline FAIL, D9 maintained-benefit fresh PASS and stale FAIL), and reports UNKNOWN naming the missing per-project checker when the manifest declares only benefit_baseline or neither")
 
 
 SCENARIOS = {
