@@ -1,0 +1,11 @@
+{
+  "schema": "scenario-evidence-review/v1",
+  "tests": {
+    "crates/actions/tests/support/mod.rs::ROLES_SQL": {
+      "reason": "shared database setup: the file is SQL that is executed to create the two test roles, never a source text that a test inspects"
+    },
+    "apps/server/tests/common/mod.rs::ROLES_SQL": {
+      "reason": "shared database setup: the same role SQL, executed for the server tests"
+    }
+  }
+}

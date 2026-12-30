@@ -929,6 +929,40 @@ def attest(
     }
 
 
+def attest_issues(issue_bodies: list[str], *args, **kwargs) -> dict:
+    """One record over every issue the PR closes (#4598), not only the first.
+
+    An id that two issues bind to different commands proves neither: the PR's DoD table has one
+    row per id, so nobody could tell which of the two ran. The same id with the same command is
+    one scenario, and its least favourable verdict stands.
+    """
+    records = [attest(body, *args, **kwargs) for body in issue_bodies]
+    if len(records) == 1:
+        return records[0]
+    merged: dict[str, dict] = {}
+    for record in records:
+        for row in record["scenarios"]:
+            known = merged.get(row["id"])
+            if known is None:
+                merged[row["id"]] = row
+            elif known["command"] != row["command"]:
+                detail = "two of the closed issues bind this id to different commands"
+                merged[row["id"]] = {
+                    **known, "passed": False, "deferred": False, "detail": detail,
+                    "evidence": detail,
+                }
+            elif (row["passed"], row["deferred"]) < (known["passed"], known["deferred"]):
+                merged[row["id"]] = row
+    rows = list(merged.values())
+    return {
+        **records[0],
+        "scenarios": rows,
+        "passed": sum(1 for row in rows if row["passed"]),
+        "deferred": sum(1 for row in rows if row["deferred"]),
+        "total": len(rows),
+    }
+
+
 def gaps_of(record: dict) -> list[str]:
     """Every scenario the record refuses, in the merge gate's own words.
 
@@ -1483,7 +1517,10 @@ def self_test() -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--issue-body", metavar="PATH")
+    parser.add_argument(
+        "--issue-body", action="append", default=[], metavar="PATH",
+        help="the body of an issue the PR closes; repeat it for every closed issue",
+    )
     parser.add_argument("--pr-body", metavar="PATH", help="the PR body (a DoD table is reported on)")
     parser.add_argument("--head-sha", default="")
     parser.add_argument("--junit", action="append", default=[], metavar="PATH")
@@ -1518,13 +1555,13 @@ def main() -> int:
         print("scenario_attest: --issue-body PATH is required", file=sys.stderr)
         return 2
     try:
-        issue_body = Path(args.issue_body).read_text(encoding="utf-8")
+        issue_bodies = [Path(path).read_text(encoding="utf-8") for path in args.issue_body]
         pr_body = Path(args.pr_body).read_text(encoding="utf-8") if args.pr_body else ""
     except OSError as error:
         print(f"scenario_attest: {error}", file=sys.stderr)
         return 2
-    record = attest(
-        issue_body,
+    record = attest_issues(
+        issue_bodies,
         pr_body,
         args.head_sha,
         [Path(path) for path in args.junit],
