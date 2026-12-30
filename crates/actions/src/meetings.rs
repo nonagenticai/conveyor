@@ -794,6 +794,7 @@ async fn meetings_position(
     )
     .await?;
     // A person's vote is the person's own, or that of another person who holds the seat for them.
+    // On an approval only the first counts (`position_tx`).
     if participant_kind == "app_user"
         && participant_id != ctx.actor_id
         && crate::control::approvals::decider_kind_tx(&mut *tx, &ctx).await?
@@ -818,6 +819,7 @@ async fn meetings_position(
             conditions: &conditions,
             commitment: input.commitment.as_ref(),
             surface: &input.surface,
+            cast_by: ctx.actor_id,
         },
     )
     .await

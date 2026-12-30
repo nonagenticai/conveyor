@@ -41,10 +41,9 @@ From `docs/plans/merqi/M0/briefs/M4-marketing-capability.md`:
   calls rather than adding a second scraping or analysis service.
 - **Recording a target as typed cards already has a code path.**
   `crates/actions/src/lead.rs` registers `lead.capture`: one inbound request writes one `lead`
-  card and one `lead_capture` row in the same transaction. A repeat from the same address within a
-  day joins that lead, and enquiries over a limit are held for review
-  (`docs/plans/merqi/M4/enquiry-limits.md`). Schema migrations `migrations/0192_lead_capture.sql`
-  and `migrations/0339_lead_held_enquiry.sql` create those records. `crates/actions/src/campaign.rs`
+  card and one `lead_capture` row in the same transaction, with a 10-minute same-address dedupe
+  and rolling-day caps (3 per address, 20 per source). Schema migration
+  `migrations/0192_lead_capture.sql` creates that record. `crates/actions/src/campaign.rs`
   registers `campaign.create` and `lead.intake`, writing a typed `crm_lead` card with ensured
   custom fields, a consent state and an accountable seat; migration
   `migrations/0208_campaign_lead_sales.sql` creates the `campaign`, `lead` and
@@ -118,7 +117,6 @@ PR #3449 CI; no live discovery run is claimed.
 - `crates/actions/tests/lead_qualification_handover.rs`
 - `crates/actions/tests/m4.rs`
 - `migrations/0192_lead_capture.sql`
-- `migrations/0339_lead_held_enquiry.sql`
 - `migrations/0194_email_suppression.sql`
 - `migrations/0208_campaign_lead_sales.sql`
 - `migrations/0212_lead_qualification_handover.sql`

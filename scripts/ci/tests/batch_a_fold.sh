@@ -58,7 +58,6 @@ expected = {
     "0336_slot_sync_replay.sql",
     "0337_capability_agent_timeout_bound_1560.sql",
     "0338_run_started_by.sql",
-    "0339_lead_held_enquiry.sql",
     "0340_register_agent_account.sql",
 }
 files = sorted(p.name for p in mig.glob("*.sql"))
@@ -75,14 +74,14 @@ for old in ("0332_surface_action_nonce.sql", "0333_portfolio_recommendation_trut
         problems.append(f"old-numbered migration still present: {old}")
 if files and max(versions) != 340:
     problems.append(f"highest migration version is {max(versions)}, expected 340")
-if len(files) != 335:
-    problems.append(f"expected 335 migration files, found {len(files)}")
+if len(files) != 334:
+    problems.append(f"expected 334 migration files, found {len(files)}")
 migrate = (root / "crates/store/src/migrate.rs").read_text()
 for version, name in (
     (332, "wbs dependency"), (333, "surface action nonce"),
     (334, "portfolio recommendation truth"), (335, "authoring promote provenance"),
     (336, "slot sync replay"), (337, "capability agent timeout bound 1560"),
-    (338, "run started by"), (339, "lead held enquiry"),
+    (338, "run started by"),
     (340, "register agent account"),
 ):
     if not re.search(rf'\(\s*{version},\s*"{re.escape(name)}"', migrate):
@@ -217,8 +216,8 @@ if lock.get("GET /api/actions") != expected:
     print("batch_a_fold: served-spec.lock GET /api/actions does not hold the 1,548-action hash", file=sys.stderr)
     sys.exit(1)
 claims = json.loads((root / "docs/evidence/claims.json").read_text())
-if len(claims.get("rows", [])) != 4002:
-    print(f"batch_a_fold: claims ledger has {len(claims.get('rows', []))} rows, expected 4002", file=sys.stderr)
+if len(claims.get("rows", [])) != 4000:
+    print(f"batch_a_fold: claims ledger has {len(claims.get('rows', []))} rows, expected 4000", file=sys.stderr)
     sys.exit(1)
 rows = {row["id"]: row for row in claims["rows"]}
 for action in ("authoring.promote_source", "tenant_services.slot_sync_list",

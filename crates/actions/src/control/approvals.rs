@@ -2846,9 +2846,21 @@ pub async fn require_human_gate_tx(
             tracing::error!(%error, "read the publication approval's decisions");
             ActionError::internal()
         })?;
-    let human = decisions
+    // The account decides too: a decision stored before its account was registered as an agent does
+    // not count (conveyor#4616).
+    let mut human = false;
+    for decision in decisions
         .iter()
-        .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
+        .filter(|decision| decision.decision == "approve" && decision.decided_by_kind == "human")
+    {
+        human = human
+            || store::approval::account_is_person_tx(&mut *tx, decision.approver_id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "read the publication approver's account");
+                    ActionError::internal()
+                })?;
+    }
     if !human {
         return Err(ActionError::new(
             403,

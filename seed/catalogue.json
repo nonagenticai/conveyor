@@ -5011,6 +5011,11 @@
             "code": "development_source_security_patch",
             "phase": "implement",
             "is_entry": false
+          },
+          {
+            "code": "architecture_task",
+            "phase": "design",
+            "is_entry": false
           }
         ],
         "matrix": {
@@ -5204,6 +5209,27 @@
             ]
           },
           "development_source_security_patch": {
+            "intake": [
+              "active",
+              "archive"
+            ],
+            "active": [
+              "waiting",
+              "done",
+              "archive"
+            ],
+            "waiting": [
+              "active",
+              "archive"
+            ],
+            "done": [
+              "archive"
+            ],
+            "archive": [
+              "intake"
+            ]
+          },
+          "architecture_task": {
             "intake": [
               "active",
               "archive"

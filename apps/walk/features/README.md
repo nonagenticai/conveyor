@@ -34,6 +34,14 @@ A detail (`:param`) route asserts `h1` + no router fall-through, and does not as
 of `.problem`: a real row may legitimately render an empty or refused detail state, and the
 sentence's job at this layer is to prove the route resolved to its detail view.
 
+A page that mounts its `h1` before its data (#4582: `portfolio.js`, `meetings.js`, `execution.js`,
+`plan.js`) proves nothing with that `h1` about the reads behind it. Its section carries
+`data-reads="loading"` until the first reads have finished, successfully or not, and
+`data-reads="settled"` afterwards (`apps/walk/src/destinations/reads.js`). Its scenario therefore
+also has `I wait for "[data-reads=settled]" within 20000 ms` before the assertions: a refused read
+fails on `.problem`, a read that does not finish in time fails on the wait.
+`mount-first.test.js` checks that these scenarios keep that step.
+
 ## The detail fixtures
 
 | Route | Path used here | Fixture |

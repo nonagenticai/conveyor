@@ -21,6 +21,19 @@ async fn register(pg: &support::Pg, subject: &str, kind: &str) {
     assert_eq!(updated.rows_affected(), 1, "one account {subject}");
 }
 
+/// Grant the tenant's agents these actions: an account registered as an agent acts through the
+/// `mcp` grant set, over HTTP too, and none of these is in the compiled default.
+async fn grant_agents(pg: &support::Pg, seeded: &support::Seeded, actions: &[&str]) {
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the grant");
+    let entries: Vec<(&str, bool)> = actions.iter().map(|action| (*action, true)).collect();
+    conveyor_store::rbac::set_channel_policy_tx(&mut tx, seeded.tenant, "mcp", &entries)
+        .await
+        .expect("grant the actions");
+    tx.commit().await.expect("commit the grant");
+}
+
 /// A pending gate requested by `alice`, so `dev:reviewer` may decide it.
 async fn pending_gate(pg: &support::Pg, seeded: &support::Seeded, gate: &str) -> Uuid {
     sqlx::query_scalar(
@@ -467,6 +480,7 @@ async fn an_agent_account_approves_a_baseline_and_a_change_under_a_delegation() 
     let (pg, running, seeded) = fixture().await;
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project(&pg, &running, &seeded).await;
+    charter(&running, &project).await;
     register(&pg, support::REVIEWER, "agent").await;
 
     let (status, body) = running
@@ -542,6 +556,15 @@ async fn an_agent_account_approves_a_contract_under_a_delegation() {
     let delegation = support::delegation_ref(&running, TOKEN).await;
     let project = programme_project(&pg, &running, &seeded).await;
     register(&pg, support::REVIEWER, "agent").await;
+    grant_agents(
+        &pg,
+        &seeded,
+        &[
+            "architecture.board_decide",
+            "architecture.contracts_approve",
+        ],
+    )
+    .await;
 
     let (status, body) = running
         .invoke(
@@ -832,6 +855,7 @@ async fn the_engine_answers_the_shared_closure_cases() {
 async fn a_governed_asset_approval_records_its_decider() {
     let (pg, running, seeded) = fixture().await;
     let reviewer = support::reviewer_id(&pg).await;
+    grant_agents(&pg, &seeded, &["governed_assets.approve"]).await;
     for kind in ["human", "agent"] {
         register(&pg, support::REVIEWER, kind).await;
         let asset: Uuid = sqlx::query_scalar(
@@ -902,6 +926,7 @@ async fn an_artefact_approval_records_its_decider() {
     .await;
     let id: Uuid = arch::id_of(&created).parse().expect("the artefact id");
     register(&f.pg, support::REVIEWER, "agent").await;
+    grant_agents(&f.pg, &f.seeded, &["architecture.artifacts_approve"]).await;
     let version = created["version"].as_i64().unwrap_or(1);
     let (status, body) = arch::call_as(
         &f.running,
@@ -941,4 +966,71 @@ async fn an_artefact_approval_records_its_decider() {
             .await
             .expect("read the successor");
     assert_eq!(successor, copied, "a new draft carries no approval");
+}
+
+/// Publishing a capability takes a person's approval: an account registered as an agent cannot give
+/// it, and what such an account approved earlier no longer carries a release.
+/// @verify=PERSON.4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_accounts_approval_does_not_publish_a_capability() {
+    let (pg, running, _) = fixture().await;
+    let (status, body) = running
+        .invoke(
+            "capabilities.design",
+            TOKEN,
+            json!({"code": "person_publish", "label": "A capability"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let capability = text(output(&body), "id");
+    let version = format!("\"{}\"", output(&body)["version"]);
+
+    for (case, expected) in [
+        ("a person, registered as an agent later", 403),
+        ("a person", 200),
+    ] {
+        let (status, body) = running
+            .invoke(
+                "approvals.request",
+                TOKEN,
+                json!({"gate": "capabilities.publish", "kind": "human_approval",
+                       "target": capability, "description": "publish the capability"}),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{body}");
+        let gate: Uuid = text(output(&body), "id").parse().expect("a gate");
+
+        register(&pg, support::REVIEWER, "agent").await;
+        let (status, body) = decide(&running, gate, None).await;
+        assert_eq!(
+            status, 403,
+            "an agent account approves nothing itself: {body}"
+        );
+        register(&pg, support::REVIEWER, "human").await;
+        let (status, body) = decide(&running, gate, None).await;
+        assert_eq!(status, 200, "{body}");
+        if expected == 403 {
+            decided_by_a_later_agent(&pg, gate).await;
+        }
+
+        let (status, body) = running
+            .invoke_approved(
+                "capabilities.publish",
+                TOKEN,
+                json!({"capability_id": capability}),
+                Some(&version),
+                gate,
+            )
+            .await;
+        assert_eq!(status, expected, "{case}: {body}");
+        if expected == 403 {
+            assert_eq!(body["type"], "human_decision_required", "{body}");
+        }
+    }
 }

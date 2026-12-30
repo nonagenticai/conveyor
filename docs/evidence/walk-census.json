@@ -1,8 +1,8 @@
 {
   "schema": 1,
   "baseline": {
-    "date": "2026-12-30",
-    "git_sha": "b4aa7a22101cdfc252c3755a3a68b65d21f0cf76",
+    "date": "2026-12-29",
+    "git_sha": "8cf4741c64929490265f983dbf06e45e7f5ca3a4",
     "prior": {
       "routes": 52,
       "actions": 597,
@@ -11,14 +11,14 @@
   },
   "counts": {
     "routes": 96,
-    "actions": 1550,
-    "attrs": 1434,
+    "actions": 1548,
+    "attrs": 1432,
     "manual": 116
   },
   "provenance": {
     "app_sha256": "4e5ddf69f97eda6b52231e3906d0f8a1c9993bf7d78d6f5246bbae735e54b2fc",
-    "actions_sha256": "cb2284a643973a9bfa2b4eea11486456523ed8298f1186dbd87f6fcf979df2d8",
-    "actions_json_sha256": "03f4c7f9d45bf85a133080bd5ff5164109c2057bb6bbdf08f156656e53108478",
+    "actions_sha256": "212431bde7aa3a86e354f16cec494f3c4f1d402786c70538b3f4084a4237ac0e",
+    "actions_json_sha256": "45e0cc12a61ba69ca8f65ed8f72120e7b183b6de5fccd4db6b021c30371d04ec",
     "scope_map_entries": 87
   },
   "routes": [
@@ -12118,36 +12118,6 @@
     },
     {
       "name": "lead.handover_list",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "read",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "cards:read"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "lead.held_decide",
-      "source": "attr",
-      "kind": "internal",
-      "effect": "write",
-      "confirm": "none",
-      "tenancy": "tenant",
-      "idempotent": true,
-      "timeout_ms": 30000,
-      "scopes": [
-        "cards:write"
-      ],
-      "metadata_complete": true,
-      "status": "absent"
-    },
-    {
-      "name": "lead.held_list",
       "source": "attr",
       "kind": "internal",
       "effect": "read",

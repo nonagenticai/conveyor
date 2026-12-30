@@ -11,7 +11,7 @@ Checks the authored Phase D / E / F / G / H / A / B package content in
     standard in `crates/store/src/architecture.rs` (`seed_standard_tx`). Each baseline, target
     and standards entry is grounded in its OWN cited source paths: every cited path exists, every
     version token the entry names occurs in a cited file, and a named item occurs in a cited
-    file; the repository manifests are also cross-checked (Rust 1.100.0, axum 0.8.9, tokio
+    file; the repository manifests are also cross-checked (Rust 1.101.0, axum 0.8.9, tokio
     1.53.3, sqlx 0.9.0, rmcp 3.9.0, leptos 0.9.0-rc2, utoipa 6.0.0, pulldown-cmark 0.13.6,
     pgvector/pgvector:0.8.7-pg19, edoburu/pgbouncer:v1.26.1-p0, redis 8.10.1-alpine,
     cargo-leptos 0.3.11, wasm-bindgen 0.2.130, bevy_ecs 0.20.1).
@@ -65,9 +65,9 @@ Checks the authored Phase D / E / F / G / H / A / B package content in
     `principle_derivation` and `principle_realization` (33 AP-01..AP-33 entries each, grounded in
     the PF-1 v5 catalogue snapshot and the P0 preliminary derivation/realization views); served
     from the snapshot, no live row claimed.
-  * Phase C (ADMC.5): the measured committed-HEAD state (423 tables, 13 contexts, 5314 columns,
-    28 core entities, 2022 glossary terms, 13 tenancy_allowlist, 410 force-RLS, 1134 FK
-    relationships on 385 entities, lifecycle 263/149/11, 335 committed migration files ending 0340,
+  * Phase C (ADMC.5): the measured committed-HEAD state (422 tables, 13 contexts, 5300 columns,
+    28 core entities, 2019 glossary terms, 13 tenancy_allowlist, 409 force-RLS, 1130 FK
+    relationships on 384 entities, lifecycle 262/149/11, 334 committed migration files ending 0340,
     migrate.rs pin 337, HEAD 68cb69f25a) and three prepared diagram artefacts under the seeded
     c/hld types `conceptual_data` (10 entries CD-01..CD-10), `logical_data` (12 entries
     LD-01..LD-12) and `data_dissemination` (10 entries DD-01..DD-10: 7 external stores + 3
@@ -179,17 +179,17 @@ MODEL_COUNT_PROSE_RE = re.compile(
     r"(\d+)\s+elements\s*[/,]\s*(\d+)\s+relationships\s*[/,]\s*(\d+)\s+views"
 )
 C_MEASURED = {
-    "tables": 423, "contexts": 13, "columns": 5314, "core_entities": 28, "glossary_terms": 2022,
-    "tenancy_allowlist": 13, "force_rls_tables": 410, "fk_relationships": 1134,
-    "entities_with_fk": 385, "external_stores": 7, "committed_migration_files": 335,
+    "tables": 422, "contexts": 13, "columns": 5300, "core_entities": 28, "glossary_terms": 2019,
+    "tenancy_allowlist": 13, "force_rls_tables": 409, "fk_relationships": 1130,
+    "entities_with_fk": 384, "external_stores": 7, "committed_migration_files": 334,
     "highest_version": 340, "migrate_rs_pin": 340,
 }
-C_CONTEXT_COUNTS = {"delivery": 58, "spine": 46, "work": 89, "knowledge": 99, "architecture": 39,
+C_CONTEXT_COUNTS = {"delivery": 58, "spine": 46, "work": 88, "knowledge": 99, "architecture": 39,
                     "inference": 29, "organisation": 21, "eval": 12, "operations": 10, "kata": 7,
                     "benefits": 6, "benchmark": 4, "licensing": 3}
-C_LIFECYCLE = {"mutable": 263, "append_only": 149, "configuration": 11}
-C_CLASSIFICATION = {"internal": 296, "confidential": 114, "restricted": 12, "public": 1}
-C_RETENTION = {"tenant_lifetime": 310, "permanent": 100, "operational": 11, "snapshot_window": 2}
+C_LIFECYCLE = {"mutable": 262, "append_only": 149, "configuration": 11}
+C_CLASSIFICATION = {"internal": 296, "confidential": 113, "restricted": 12, "public": 1}
+C_RETENTION = {"tenant_lifetime": 309, "permanent": 100, "operational": 11, "snapshot_window": 2}
 C_EXTERNAL_STORE_NAMES = ["apps/research", "apps/licenses", "apps/inference-router",
                           "apps/scientific", "strata", "minio", "served-record"]
 C_REVIEW_REL = "docs/plans/architecture/data-architecture-review.md"
@@ -249,7 +249,7 @@ DOC_SECTIONS = [
 ]
 
 VERSION_GROUNDING = [
-    ("rust-toolchain.toml", "1.100.0"),
+    ("rust-toolchain.toml", "1.101.0"),
     ("Cargo.toml", "0.8.9"),
     ("Cargo.toml", "1.53.3"),
     ("Cargo.toml", "0.9.0"),
@@ -755,7 +755,7 @@ def main() -> int:
                 errors,
             )
     d_blob = json.dumps(phase_d)
-    for needle in ("PostgreSQL 19", "MinIO", "conveyor-archimate-3.2-v1", "61 element kinds / 11 relationship kinds", "8930", "1.100.0", "0.8.7-pg19"):
+    for needle in ("PostgreSQL 19", "MinIO", "conveyor-archimate-3.2-v1", "61 element kinds / 11 relationship kinds", "8930", "1.101.0", "0.8.7-pg19"):
         if needle not in d_blob:
             errors.append(f"phase_d content does not carry the grounded standard {needle!r}")
     for rel, needle in VERSION_GROUNDING:
@@ -1922,7 +1922,7 @@ def main() -> int:
             if not isinstance(c_ms.get(field), str) or not c_ms[field].strip():
                 errors.append(f"phase_c.measured_state missing {field}")
         if c_ms.get("highest_committed_migration") != "migrations/0340_register_agent_account.sql":
-            errors.append("phase_c.measured_state.highest_committed_migration must be 0340_lead_held_enquiry.sql")
+            errors.append("phase_c.measured_state.highest_committed_migration must be 0340_register_agent_account.sql")
         if c_ms.get("next_free_committed_id") != "0341":
             errors.append("phase_c.measured_state.next_free_committed_id must be 0341")
         if c_ms.get("lifecycle") != C_LIFECYCLE:
@@ -1969,11 +1969,11 @@ def main() -> int:
         review_text = read_text(ROOT / C_REVIEW_REL, errors, C_REVIEW_REL)
         review_norm = " ".join(review_text.split())
         for needle in (
-            "423 tables in 13 bounded contexts", "5314 columns and 28 core entities",
-            "2022 glossary terms", "1134 foreign-key relationships on 385 entities",
-            "263 mutable / 149 append-only / 11 configuration lifecycle classes",
-            "13 `tenancy_allowlist` tables (410 force-RLS, 13 none)",
-            "335 migration files", "0340_register_agent_account.sql",
+            "422 tables in 13 bounded contexts", "5300 columns and 28 core entities",
+            "2019 glossary terms", "1130 foreign-key relationships on 384 entities",
+            "262 mutable / 149 append-only / 11 configuration lifecycle classes",
+            "13 `tenancy_allowlist` tables (409 force-RLS, 13 none)",
+            "334 migration files", "0340_register_agent_account.sql",
         ):
             if needle not in review_norm:
                 errors.append(f"{C_REVIEW_REL}: missing the committed measurement statement {needle!r}")
@@ -2373,8 +2373,8 @@ def main() -> int:
             "`conceptual_data`",
             "`logical_data`",
             "`data_dissemination`",
-            "423 tables",
-            "5314 columns",
+            "422 tables",
+            "5300 columns",
             "ADM-P-GAP-01",
             "ADM-C-GAP-01",
             "Phase B — Business Architecture",
@@ -2487,7 +2487,7 @@ def main() -> int:
         "architecture capability project plan 5 projects / 11 milestones / 28 work packages, and 3 mandatory "
         "artefacts principles_catalog/principle_derivation/principle_realization (33 entries each, 7 gaps); "
         "Phase C conceptual_data 10 + logical_data 12 + data_dissemination 10 entries plus data_entity_catalog "
-        "13 entries (423 tables measured, 7 gaps); Phase B business_capability_map 24 entries + 3 optional views "
+        "13 entries (422 tables measured, 7 gaps); Phase B business_capability_map 24 entries + 3 optional views "
         "+ 2 notation keys (4 gaps); 53 gap rows (43 closed, 10 live-pending); all 18 mandatory seeded keys covered; "
         "model 143/270/4; prepared/live-pending, no approval claimed"
     )

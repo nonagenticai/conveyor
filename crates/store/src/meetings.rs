@@ -267,6 +267,8 @@ pub struct NewPosition<'a> {
     pub conditions: &'a Value,
     pub commitment: Option<&'a Value>,
     pub surface: &'a str,
+    /// The account that casts the vote.
+    pub cast_by: Uuid,
 }
 
 /// The outcome a non-decision item closes with. A commitment and an action both become a card;
@@ -1387,6 +1389,14 @@ pub async fn position_tx(
         });
     }
     if resolved_kind == "approval" {
+        // On a gate a person's vote is a decision, so nobody casts it for them (conveyor#4616).
+        if new.participant_kind == "app_user" && new.participant_id != new.cast_by {
+            return Err(MeetingStoreError::Refused {
+                code: "own_vote_only",
+                detail: "a person's vote on an approval is cast by that person's own account"
+                    .into(),
+            });
+        }
         // First decision wins: once the linked approval holds this seat's decision, no
         // position may replace it, whichever surface arrives second.
         let gate: Option<(String,)> =

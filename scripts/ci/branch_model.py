@@ -41,7 +41,7 @@ THE RULES
   `depends_on_tranches` prerequisites must be complete.
 - CI per level (`ci_plan`, `merge_policy`): task commits push to `wp/**` run only the free
   `preflight.yml` compile loop; a work-package PR against its project branch runs one
-  `ci-public` pull_request suite with the nine required contexts, no merge queue, strict
+  `ci-public` pull_request suite with the eight required contexts, no merge queue, strict
   up-to-date and a squash merge; a project roll-up PR runs one pull_request suite plus the
   `branch-model` check; a tranche->main PR runs one pull_request suite plus the main merge queue
   (HEADGREEN/build-1) and one push-to-main validation; `project/**` and `tranche/**` get no
@@ -843,6 +843,7 @@ def ci_plan(head_ref: str, event: str) -> dict[str, Any]:
                         "classify",
                         "checks-early",
                         "checks-fast",
+                        "checks-lint",
                         "checks-shard",
                         "checks-doc",
                         "policy",
