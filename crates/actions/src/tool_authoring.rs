@@ -63,6 +63,7 @@ use std::borrow::Cow;
 mod parameters;
 
 use self::parameters::Placement;
+use crate::ingest::{Expansion, TooLarge, VALUE_BYTES};
 use crate::invoke::{ActionError, HandlerCtx, InvokeOutcome, InvokeRequest};
 use crate::spec::{
     ActionKind, ActionSpec, AgentHints, AgentTier, Confirm, Effect, FieldError, HandlerRef,
@@ -476,6 +477,18 @@ fn validate_draft(toolkit: &DraftToolkit) -> (Vec<(String, Effect, String)>, Vec
                         detail: "an OpenAPI operation names a method and a path".to_owned(),
                     });
                 }
+                if let Some(fault) = operation
+                    .path
+                    .as_deref()
+                    .and_then(|path| parameters::path_fault(path, operation.placement.as_ref()))
+                {
+                    findings.push(Finding {
+                        operation: Some(operation.key.clone()),
+                        field: "path".to_owned(),
+                        code: "path_invalid".to_owned(),
+                        detail: fault,
+                    });
+                }
             }
             "mcp" if operation.mcp_tool.as_deref().unwrap_or_default().is_empty() => {
                 findings.push(Finding {
@@ -716,8 +729,9 @@ fn parse_operation(
     path: &str,
     method: &str,
     operation: &Value,
+    expansion: &mut Expansion,
 ) -> Result<DraftOperation, ActionError> {
-    let operation = crate::ingest::resolve(operation, document, 0);
+    let operation = crate::ingest::resolve(operation, document, 0, expansion).map_err(too_large)?;
     let operation_id = operation.get("operationId").and_then(Value::as_str);
     let key = operation_key(operation_id, method, path);
     if let Some(scheme) = parameters::unmet_security(document, &operation) {
@@ -810,6 +824,11 @@ fn unsupported(code: &str, detail: String) -> ActionError {
     invalid("document.paths", code, detail)
 }
 
+/// The refusal for a document whose references expand past the bound.
+fn too_large(error: TooLarge) -> ActionError {
+    unsupported("openapi_too_large", error.to_string())
+}
+
 /// `$ref` siblings that annotate and never constrain; dropping one keeps the contract.
 const REF_ANNOTATIONS: [&str; 7] = [
     "$ref",
@@ -821,75 +840,158 @@ const REF_ANNOTATIONS: [&str; 7] = [
     "title",
 ];
 
-/// Walks every `$ref` a path item reaches, before [`crate::ingest::resolve`] rewrites the tree.
+/// The extensions [`parse_operation`] reads. Beside an operation's `$ref` they are members, not
+/// annotations: dropping one would change the tool.
+const READ_EXTENSIONS: [&str; 5] = [
+    "x-effect",
+    "x-egress",
+    "x-idempotency",
+    "x-redact",
+    "x-timeout-seconds",
+];
+
+/// Where in a path item a value stands: it decides which `$ref` siblings count.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Place {
+    PathItem,
+    Operation,
+    Other,
+}
+
+impl Place {
+    /// The place of the member `key`.
+    fn member(self, key: &str) -> Self {
+        let methods = [
+            "get", "put", "post", "delete", "options", "head", "patch", "trace", "query",
+        ];
+        if self == Self::PathItem && methods.contains(&key) {
+            Self::Operation
+        } else {
+            Self::Other
+        }
+    }
+}
+
+/// What [`RefCheck`] does next.
+enum Step<'a> {
+    Read(&'a Value, Place),
+    /// Everything the reference leads to has been read.
+    Leave(&'a str),
+}
+
+/// Reads every `$ref` a path item reaches, before [`crate::ingest::resolve`] rewrites the tree.
 ///
 /// `resolve` replaces a `$ref` object with its target, keeps a reference it cannot follow and
 /// stops at a depth guard. Each of those would publish a contract that differs from the document,
-/// so the walk refuses them: a constraining sibling, an unresolved target and a cycle. It follows
+/// so the check refuses them: a constraining sibling, an unresolved target and a cycle. It follows
 /// each target, because a defect inside a referenced component is dropped just the same.
+///
+/// The steps are kept on the heap and counted against the document's [`Expansion`]: how long a
+/// chain of references is must not decide how much stack the server uses.
 struct RefCheck<'a> {
     document: &'a Value,
-    /// OpenAPI 3.0 ignores `$ref` siblings by definition; 3.1 applies them.
+    /// OpenAPI 3.1 applies the siblings of a schema's `$ref`. In 3.0 that `$ref` is a Reference
+    /// Object, whose siblings are ignored by definition, so dropping them is faithful. A path
+    /// item or an operation is never a Reference Object: its siblings count in every version.
     siblings_apply: bool,
-    /// The references being followed, outermost first.
-    active: Vec<String>,
-    /// The references already followed.
-    checked: std::collections::BTreeSet<String>,
+    /// The references already followed, with the place they were followed from.
+    checked: std::collections::BTreeSet<(&'a str, Place)>,
 }
 
-impl RefCheck<'_> {
-    fn walk(&mut self, path: &str, value: &Value) -> Result<(), ActionError> {
-        match value {
-            Value::Object(map) => {
-                let Some(reference) = map.get("$ref").and_then(Value::as_str) else {
-                    return map.values().try_for_each(|nested| self.walk(path, nested));
-                };
-                if map.contains_key("type") {
-                    return Err(unsupported(
-                        "openapi_typed_ref",
-                        format!(
-                            "{path}: the OpenAPI 3.1 typed $ref {reference:?} carries a sibling \
-                             `type` and cannot be imported"
-                        ),
-                    ));
+impl<'a> RefCheck<'a> {
+    fn path_item(
+        &mut self,
+        path: &str,
+        item: &'a Value,
+        expansion: &mut Expansion,
+    ) -> Result<(), ActionError> {
+        let document = self.document;
+        // The references being followed.
+        let mut open = std::collections::BTreeSet::new();
+        let mut steps = vec![Step::Read(item, Place::PathItem)];
+        while let Some(step) = steps.pop() {
+            let (value, place) = match step {
+                Step::Read(value, place) => (value, place),
+                Step::Leave(reference) => {
+                    open.remove(reference);
+                    continue;
                 }
-                if self.siblings_apply
-                    && let Some(sibling) = map.keys().find(|key| {
-                        !REF_ANNOTATIONS.contains(&key.as_str()) && !key.starts_with("x-")
-                    })
-                {
-                    return Err(unsupported(
-                        "openapi_ref_sibling",
-                        format!(
-                            "{path}: the $ref {reference:?} carries a sibling {sibling:?} the \
-                             import would drop"
-                        ),
-                    ));
+            };
+            let map = match value {
+                Value::Object(map) => map,
+                Value::Array(items) => {
+                    expansion
+                        .take(VALUE_BYTES * items.len())
+                        .map_err(too_large)?;
+                    steps.extend(
+                        items
+                            .iter()
+                            .rev()
+                            .map(|item| Step::Read(item, Place::Other)),
+                    );
+                    continue;
                 }
-                if self.active.iter().any(|open| open == reference) {
-                    return Err(unsupported(
-                        "openapi_recursive_ref",
-                        format!("{path}: the $ref {reference:?} refers to itself"),
-                    ));
-                }
-                if !self.checked.insert(reference.to_owned()) {
-                    return Ok(());
-                }
-                let document = self.document;
-                let Some(target) = crate::ingest::pointer(document, reference) else {
-                    return Err(unsupported(
-                        "openapi_unresolved_ref",
-                        format!("{path}: the $ref {reference:?} names nothing in this document"),
-                    ));
-                };
-                self.active.push(reference.to_owned());
-                let walked = self.walk(path, target);
-                self.active.pop();
-                walked
+                _ => continue,
+            };
+            let Some(reference) = map.get("$ref").and_then(Value::as_str) else {
+                expansion.take(VALUE_BYTES * map.len()).map_err(too_large)?;
+                steps.extend(
+                    map.iter()
+                        .rev()
+                        .map(|(key, nested)| Step::Read(nested, place.member(key))),
+                );
+                continue;
+            };
+            expansion
+                .take(VALUE_BYTES + reference.len())
+                .map_err(too_large)?;
+            if map.contains_key("type") {
+                return Err(unsupported(
+                    "openapi_typed_ref",
+                    format!(
+                        "{path}: the OpenAPI 3.1 typed $ref {reference:?} carries a sibling \
+                         `type` and cannot be imported"
+                    ),
+                ));
             }
-            Value::Array(items) => items.iter().try_for_each(|item| self.walk(path, item)),
-            _ => Ok(()),
+            let counts = |key: &str| {
+                if key.starts_with("x-") {
+                    place == Place::Operation && READ_EXTENSIONS.contains(&key)
+                } else {
+                    !REF_ANNOTATIONS.contains(&key)
+                }
+            };
+            if (self.siblings_apply || place != Place::Other)
+                && let Some(sibling) = map.keys().find(|key| counts(key.as_str()))
+            {
+                return Err(unsupported(
+                    "openapi_ref_sibling",
+                    format!(
+                        "{path}: the $ref {reference:?} carries a sibling {sibling:?} the import \
+                         would drop"
+                    ),
+                ));
+            }
+            if open.contains(reference) {
+                return Err(unsupported(
+                    "openapi_recursive_ref",
+                    format!("{path}: the $ref {reference:?} refers to itself"),
+                ));
+            }
+            if !self.checked.insert((reference, place)) {
+                continue;
+            }
+            let Some(target) = crate::ingest::pointer(document, reference) else {
+                return Err(unsupported(
+                    "openapi_unresolved_ref",
+                    format!("{path}: the $ref {reference:?} names nothing in this document"),
+                ));
+            };
+            open.insert(reference);
+            steps.push(Step::Leave(reference));
+            steps.push(Step::Read(target, place));
         }
+        Ok(())
     }
 }
 
@@ -930,14 +1032,15 @@ fn parse_openapi(document: &Value) -> Result<Vec<DraftOperation>, ActionError> {
     let mut refs = RefCheck {
         document,
         siblings_apply: !version.starts_with("3.0"),
-        active: Vec::new(),
         checked: std::collections::BTreeSet::new(),
     };
+    let mut expansion = Expansion::new();
     for (path, raw_item) in paths {
         // The reference check reads the RAW path item: `resolve` replaces a `$ref` object with its
         // target, so checking the resolved tree could never see the defects this refuses.
-        refs.walk(path, raw_item)?;
-        let item = crate::ingest::resolve(raw_item, document, 0);
+        refs.path_item(path, raw_item, &mut expansion)?;
+        let item =
+            crate::ingest::resolve(raw_item, document, 0, &mut expansion).map_err(too_large)?;
         if let Some(method) = ["head", "options", "trace", "query", "additionalOperations"]
             .into_iter()
             .find(|method| item.get(method).is_some_and(Value::is_object))
@@ -951,7 +1054,7 @@ fn parse_openapi(document: &Value) -> Result<Vec<DraftOperation>, ActionError> {
             let Some(operation) = item.get(method).filter(|value| value.is_object()) else {
                 continue;
             };
-            let parsed = parse_operation(document, &item, path, method, operation)?;
+            let parsed = parse_operation(document, &item, path, method, operation, &mut expansion)?;
             if !keys.insert(parsed.key.clone()) {
                 return Err(invalid(
                     "document.paths",
@@ -1552,6 +1655,20 @@ async fn tool_authoring_draft(
             }
         };
     check_alias(&mut *tx, ctx.tenant, credential_alias.as_deref()).await?;
+    if source_kind == "openapi"
+        && let Some(operation) = input.operations.iter().find(|operation| {
+            operation
+                .path
+                .as_deref()
+                .is_some_and(|path| !path.starts_with('/'))
+        })
+    {
+        return Err(invalid(
+            &format!("operations.{}.path", operation.key),
+            "path_invalid",
+            "a path begins with a slash",
+        ));
+    }
     let operations = input
         .operations
         .into_iter()
@@ -2983,20 +3100,31 @@ pub(crate) async fn invoke_destination(
                 .get("path")
                 .and_then(Value::as_str)
                 .unwrap_or("/");
-            let url = format!("{}{}", source.base_url.trim_end_matches('/'), path);
-            let client = destination_client()?;
-            let mut request = if let Some(placement) = call.destination.get("placement") {
-                let (placement, method) = Placement::deserialize(placement)
-                    .ok()
-                    .zip(reqwest::Method::from_bytes(method.as_bytes()).ok())
-                    .ok_or_else(|| {
-                        ActionError::new(
-                            500,
-                            "tool_misconfigured",
-                            "the published parameter placement cannot be read",
-                        )
+            let misconfigured = |detail: &str| ActionError::new(500, "tool_misconfigured", detail);
+            let placed = match call.destination.get("placement") {
+                None => None,
+                Some(placement) => Some(
+                    Placement::deserialize(placement)
+                        .ok()
+                        .zip(reqwest::Method::from_bytes(method.as_bytes()).ok())
+                        .ok_or_else(|| {
+                            misconfigured("the published parameter placement cannot be read")
+                        })?,
+                ),
+            };
+            let (url, body) = match &placed {
+                Some((placement, _)) => placement.request(&base, path, &call.arguments)?,
+                None => {
+                    let url = format!("{}{path}", source.base_url.trim_end_matches('/'));
+                    let url = reqwest::Url::parse(&url).map_err(|_| {
+                        misconfigured("the registered URL and the published path form no URL")
                     })?;
-                let (url, body) = placement.request(&base, path, &call.arguments)?;
+                    (url, None)
+                }
+            };
+            on_registered_origin(&base, &url)?;
+            let client = destination_client()?;
+            let mut request = if let Some((_, method)) = placed {
                 let request = client.request(method, url);
                 match body {
                     Some(body) => request.json(&body),
@@ -3004,11 +3132,11 @@ pub(crate) async fn invoke_destination(
                 }
             } else {
                 match method {
-                    "GET" => client.get(&url).query(&query_pairs(&call.arguments)),
-                    "DELETE" => client.delete(&url).query(&query_pairs(&call.arguments)),
-                    "PUT" => client.put(&url).json(&call.arguments),
-                    "PATCH" => client.patch(&url).json(&call.arguments),
-                    _ => client.post(&url).json(&call.arguments),
+                    "GET" => client.get(url).query(&query_pairs(&call.arguments)),
+                    "DELETE" => client.delete(url).query(&query_pairs(&call.arguments)),
+                    "PUT" => client.put(url).json(&call.arguments),
+                    "PATCH" => client.patch(url).json(&call.arguments),
+                    _ => client.post(url).json(&call.arguments),
                 }
             };
             request = request.header(crate::invoke::TENANT_HEADER, ctx.tenant.to_string());
@@ -3064,6 +3192,22 @@ pub(crate) async fn invoke_destination(
             format!("the registered source kind {other:?} is unknown"),
         )),
     }
+}
+
+/// The URL that is sent keeps the scheme, host, port and user of the registered one.
+///
+/// The allowlist reads the registered URL. This reads the URL of the request, whatever version
+/// stored its path.
+fn on_registered_origin(base: &reqwest::Url, url: &reqwest::Url) -> Result<(), ActionError> {
+    let user = |url: &reqwest::Url| (url.username().to_owned(), url.password().map(str::to_owned));
+    if url.origin() == base.origin() && user(url) == user(base) {
+        return Ok(());
+    }
+    Err(ActionError::new(
+        403,
+        "tool_egress_forbidden",
+        "the published path does not stay on the registered origin",
+    ))
 }
 
 /// The client of one destination call.

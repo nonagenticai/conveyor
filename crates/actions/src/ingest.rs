@@ -66,6 +66,9 @@ pub enum IngestError {
         /// One line per breaking change.
         changes: Vec<String>,
     },
+    /// The document's references expand past the bound.
+    #[error(transparent)]
+    TooLarge(#[from] TooLarge),
     /// The database refused the write.
     #[error("database: {0}")]
     Database(#[from] sqlx::Error),
@@ -151,32 +154,108 @@ fn sanitize(text: &str) -> String {
         .collect()
 }
 
-/// Resolve a same-document `$ref` chain (the stored spec must stand alone).
-pub(crate) fn resolve(value: &Value, root: &Value, depth: usize) -> Value {
-    if depth > 32 {
-        return value.clone();
+/// How deep [`resolve`] follows references, counted in nested values and references together.
+const MAX_DEPTH: usize = 32;
+
+/// How much one document may expand to, in the bytes its copies allocate. The largest service
+/// document at hand on 2026-12-30, half a megabyte with recursive schemas, needs about 92 MB.
+const MAX_EXPANSION_BYTES: usize = 128 * 1024 * 1024;
+
+/// What a list spends on one item: a value, and as much again while the list grows.
+pub(crate) const VALUE_BYTES: usize = 64;
+
+/// What the allocator adds to a text.
+const TEXT_BYTES: usize = 16;
+
+/// `serde_json` keeps the members of an object in tree nodes of this size. A node holds up to
+/// eleven, and at least [`NODE_MEMBERS`] when the object needs more than one.
+const NODE_BYTES: usize = 640;
+const NODE_MEMBERS: usize = 6;
+
+/// The document's references expand past [`MAX_EXPANSION_BYTES`].
+#[derive(Debug, thiserror::Error)]
+#[error("the document expands to more than {} MiB", MAX_EXPANSION_BYTES / (1024 * 1024))]
+pub struct TooLarge;
+
+/// What is left of one document's bound. A depth limit alone does not bound the work: every
+/// level may refer to the next one several times, and each reference is a copy.
+pub(crate) struct Expansion {
+    left: usize,
+}
+
+impl Expansion {
+    pub(crate) fn new() -> Self {
+        Self {
+            left: MAX_EXPANSION_BYTES,
+        }
     }
-    match value {
+
+    /// Counts `bytes` before they are read or copied.
+    pub(crate) fn take(&mut self, bytes: usize) -> Result<(), TooLarge> {
+        self.left = self.left.checked_sub(bytes).ok_or(TooLarge)?;
+        Ok(())
+    }
+}
+
+/// Resolve a same-document `$ref` chain (the stored spec must stand alone).
+///
+/// Below [`MAX_DEPTH`] a reference is copied as it stands. One `expansion` serves a whole
+/// document, so many small expansions are bounded like a single large one.
+pub(crate) fn resolve(
+    value: &Value,
+    root: &Value,
+    depth: usize,
+    expansion: &mut Expansion,
+) -> Result<Value, TooLarge> {
+    Ok(match value {
         Value::Object(map) => {
-            if let Some(reference) = map.get("$ref").and_then(Value::as_str)
-                && let Some(target) = pointer(root, reference)
+            if depth <= MAX_DEPTH
+                && let Some(reference) = map.get("$ref").and_then(Value::as_str)
             {
-                return resolve(target, root, depth + 1);
+                expansion.take(TEXT_BYTES + reference.len())?;
+                if let Some(target) = pointer(root, reference) {
+                    return resolve(target, root, depth + 1, expansion);
+                }
             }
-            Value::Object(
-                map.iter()
-                    .map(|(key, nested)| (key.clone(), resolve(nested, root, depth + 1)))
-                    .collect(),
+            expansion.take(NODE_BYTES * map.len().div_ceil(NODE_MEMBERS))?;
+            let mut copy = serde_json::Map::new();
+            for (key, nested) in map {
+                expansion.take(TEXT_BYTES + key.len())?;
+                copy.insert(key.clone(), resolve(nested, root, depth + 1, expansion)?);
+            }
+            Value::Object(copy)
+        }
+        Value::Array(items) => {
+            expansion.take(VALUE_BYTES * (items.len() + 1))?;
+            Value::Array(
+                items
+                    .iter()
+                    .map(|item| resolve(item, root, depth + 1, expansion))
+                    .collect::<Result<_, _>>()?,
             )
         }
-        Value::Array(items) => Value::Array(
-            items
-                .iter()
-                .map(|item| resolve(item, root, depth + 1))
-                .collect(),
-        ),
+        Value::String(text) => {
+            expansion.take(TEXT_BYTES + text.len())?;
+            Value::String(text.clone())
+        }
         other => other.clone(),
+    })
+}
+
+/// The value a chain of references ends in, read in place: nothing is copied or expanded.
+/// A chain longer than [`MAX_DEPTH`] answers the reference it stopped at.
+pub(crate) fn follow<'a>(mut value: &'a Value, root: &'a Value) -> &'a Value {
+    for _ in 0..=MAX_DEPTH {
+        let target = value
+            .get("$ref")
+            .and_then(Value::as_str)
+            .and_then(|reference| pointer(root, reference));
+        match target {
+            Some(target) => value = target,
+            None => break,
+        }
     }
+    value
 }
 
 pub(crate) fn pointer<'a>(root: &'a Value, reference: &str) -> Option<&'a Value> {
@@ -201,6 +280,7 @@ pub fn discover(
         .map_err(|error| IngestError::Parse(error.to_string()))?;
 
     let mut out = Vec::new();
+    let mut expansion = Expansion::new();
     for (path, item) in spec.paths.paths.iter() {
         let openapiv3::ReferenceOr::Item(item) = item else {
             continue;
@@ -225,7 +305,7 @@ pub fn discover(
             }
             let operation = serde_json::to_value(operation)
                 .map_err(|error| IngestError::Parse(error.to_string()))?;
-            let operation = resolve(&operation, &document, 0);
+            let operation = resolve(&operation, &document, 0, &mut expansion)?;
 
             let input = operation
                 .pointer("/requestBody/content/application~1json/schema")
@@ -568,7 +648,7 @@ mod tests {
             });
             serde_json::to_vec(&document).expect("a document")
         };
-        let refused = discover("levels", &document(20 * 1024), &[])
+        let refused = discover("levels", &document(40 * 1024), &[])
             .err()
             .map(|error| error.to_string())
             .unwrap_or_default();

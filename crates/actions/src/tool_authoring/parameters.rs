@@ -19,7 +19,11 @@
 //! * a `default` in the document stays visible in the input schema and is never sent for the
 //!   caller: the destination applies it.
 //!
-//! What the import does not carry it refuses by name; nothing is dropped.
+//! What a call needs and the import does not carry, it refuses by name. Left out without a refusal
+//! is what a client may leave out or what does not describe the call to the registered
+//! destination: an optional header or cookie parameter, the header names OpenAPI reserves, the
+//! tenant header the dispatcher sets, `servers`, `callbacks`, `links` and `webhooks`. The import
+//! answer does not list them.
 
 use std::collections::BTreeSet;
 
@@ -149,10 +153,10 @@ impl Placement {
     /// request could break are checked again here. No refusal repeats a value.
     pub(super) fn request(
         &self,
-        base: &reqwest::Url,
+        base: &url::Url,
         template: &str,
         arguments: &Value,
-    ) -> Result<(reqwest::Url, Option<Value>), ActionError> {
+    ) -> Result<(url::Url, Option<Value>), ActionError> {
         if !plain_base(base) {
             return Err(ActionError::new(
                 500,
@@ -235,7 +239,7 @@ impl Placement {
 }
 
 /// A base URL that parameters can extend: nothing after its path.
-pub(super) fn plain_base(base: &reqwest::Url) -> bool {
+pub(super) fn plain_base(base: &url::Url) -> bool {
     base.query().is_none() && base.fragment().is_none()
 }
 
@@ -365,9 +369,21 @@ fn kinds_of(schema: &Value, kinds: &mut BTreeSet<&'static str>) -> bool {
     })
 }
 
-/// The path template names each path parameter exactly once and holds nothing a URL would rewrite.
+/// Why the path of a stored operation cannot be called, if it cannot. A draft is written by hand
+/// or by an earlier version as well as by the import, so the publication gate asks again.
+pub(super) fn path_fault(path: &str, placement: Option<&Placement>) -> Option<String> {
+    let parameters = placement.map_or(&[][..], |placement| &placement.parameters);
+    let (_, fault) = check_template(path, parameters).err()?;
+    Some(fault)
+}
+
+/// The path template begins with a slash, so it extends the path of the base URL and nothing in
+/// front of it, names each path parameter exactly once and holds nothing a URL would rewrite.
 fn check_template(path: &str, parameters: &[Parameter]) -> Result<(), Refusal> {
     let refuse = |why: &str| Err((PARAMETER, format!("the path template {why}")));
+    if !path.starts_with('/') {
+        return refuse("does not begin with a slash");
+    }
     let mut literals = path.to_owned();
     for parameter in parameters {
         if parameter.location == Location::Path {
@@ -382,9 +398,7 @@ fn check_template(path: &str, parameters: &[Parameter]) -> Result<(), Refusal> {
         return refuse("names a parameter the operation does not declare");
     }
     let plain = |ch: char| ch.is_ascii_alphanumeric() || "-._~:@!$&'()*+,;=/".contains(ch);
-    if !parameters.is_empty()
-        && (!literals.starts_with('/') || !literals.chars().all(plain) || dot_segment(&literals))
-    {
+    if !parameters.is_empty() && (!literals.chars().all(plain) || dot_segment(&literals)) {
         return refuse("holds a character or a dot segment a URL would rewrite");
     }
     Ok(())
@@ -482,8 +496,9 @@ fn unmet_scheme(document: &Value, name: &str) -> Option<String> {
     let scheme = document
         .pointer("/components/securitySchemes")
         .and_then(|schemes| schemes.get(name))
-        .map(|scheme| crate::ingest::resolve(scheme, document, 0))
-        .unwrap_or_default();
+        .map_or(&Value::Null, |scheme| {
+            crate::ingest::follow(scheme, document)
+        });
     let text = |field: &str| {
         scheme
             .get(field)
@@ -573,6 +588,8 @@ mod tests {
             ("/a/../{id}", json!([id])),
             ("/a%2e/{id}", json!([id])),
             ("items/{id}", json!([id])),
+            ("items", json!([])),
+            ("", json!([])),
         ] {
             let refused = import(path, parameters.clone());
             assert!(
@@ -669,7 +686,7 @@ mod tests {
 
     #[test]
     fn a_dot_segment_the_template_completes_is_refused() {
-        let base = reqwest::Url::parse("https://api.example.com/v2").expect("a base");
+        let base = url::Url::parse("https://api.example.com/v2").expect("a base");
         let parameters = json!([
             {"name": "a", "in": "path", "required": true, "schema": {"type": "string"}}
         ]);
@@ -683,7 +700,7 @@ mod tests {
         assert!(place(".").is_err());
 
         // A registered base with a query is refused at the call as it is at the import.
-        let base = reqwest::Url::parse("https://api.example.com/v2?key=1").expect("a base");
+        let base = url::Url::parse("https://api.example.com/v2?key=1").expect("a base");
         let refused = placement.request(&base, "/x/.{a}/y", &json!({"a": "b"}));
         assert_eq!(refused.expect_err("a base with a query").status, 500);
     }
