@@ -929,6 +929,76 @@ def attest(
     }
 
 
+def log_line(text: object) -> str:
+    """One printable line: data in it cannot start a workflow command or hide in the log.
+
+    GitHub reads `::command::` at the start of a line and the older `##[command]` anywhere in it.
+    """
+    line = "".join(char if char.isprintable() else " " for char in str(text))
+    return " ".join(line.split()).replace("##[", "## [")
+
+
+def _claims(body: str) -> dict[str, list]:
+    """{verify id: what its scenarios say}, so two texts under one id can be told apart."""
+    claims: dict[str, list] = {}
+    for scenario in contract._scenario_detail(body):
+        said = [scenario["name"], *(scenario[step] for step in ("given", "when", "then"))]
+        claims.setdefault(scenario["key"], []).append(" ".join(json.dumps(said).split()))
+    return claims
+
+
+def attest_issues(issue_bodies: list[str], *args, anchors: tuple[int, ...] = (), **kwargs) -> dict:
+    """One record over every issue the PR closes (#4598), not only the first.
+
+    The PR's DoD table has one row per id. So an id that two issues bind to different commands, or
+    to different scenarios, proves neither: nobody could tell which of the two ran. The same
+    scenario with the same command is one row, and its least favourable verdict stands.
+
+    Each issue is also counted by itself. One without scenarios is a gap when another is proven,
+    except the positions in `anchors`: a work-package anchor carries its scenarios in its tasks.
+    """
+    records = [attest(body, *args, **kwargs) for body in issue_bodies]
+    counts = [
+        {
+            "issue": index + 1,
+            "passed": record["passed"],
+            "deferred": record["deferred"],
+            "total": record["total"],
+            "missing": len(records) > 1 and not record["total"] and index not in anchors,
+        }
+        for index, record in enumerate(records)
+    ]
+    merged: dict[str, dict] = {}
+    claimed: dict[str, list] = {}
+    for body, record in zip(issue_bodies, records):
+        claims = _claims(body)
+        for row in record["scenarios"]:
+            claim = claims.get(row["id"], [])
+            known = merged.get(row["id"])
+            if known is None:
+                merged[row["id"]], claimed[row["id"]] = row, claim
+                continue
+            differ = "commands" if known["command"] != row["command"] else ""
+            differ = differ or ("scenarios" if claimed[row["id"]] != claim else "")
+            if differ:
+                detail = f"two of the closed issues bind this id to different {differ}"
+                merged[row["id"]] = {
+                    **known, "passed": False, "deferred": False, "detail": detail,
+                    "evidence": detail,
+                }
+            elif (row["passed"], row["deferred"]) < (known["passed"], known["deferred"]):
+                merged[row["id"]] = row
+    rows = list(merged.values())
+    return {
+        **records[0],
+        "scenarios": rows,
+        "passed": sum(1 for row in rows if row["passed"]),
+        "deferred": sum(1 for row in rows if row["deferred"]),
+        "total": len(rows),
+        "issues": counts,
+    }
+
+
 def gaps_of(record: dict) -> list[str]:
     """Every scenario the record refuses, in the merge gate's own words.
 
@@ -939,6 +1009,11 @@ def gaps_of(record: dict) -> list[str]:
         f"`unit_scenario_unverified`: {row['id']} — {row['detail']}"
         for row in record["scenarios"]
         if not row["passed"] and not row.get("deferred")
+    ] + [
+        f"`unit_scenario_unverified`: closed issue {issue['issue']} declares no scenario, so this PR "
+        "proves nothing for it"
+        for issue in record.get("issues", [])
+        if issue["missing"]
     ]
 
 
@@ -1483,7 +1558,14 @@ def self_test() -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--issue-body", metavar="PATH")
+    parser.add_argument(
+        "--issue-body", action="append", default=[], metavar="PATH",
+        help="the body of an issue the PR closes; repeat it for every closed issue",
+    )
+    parser.add_argument(
+        "--anchor", action="append", type=int, default=[], metavar="N",
+        help="the Nth --issue-body is a work-package anchor, which may declare no scenario itself",
+    )
     parser.add_argument("--pr-body", metavar="PATH", help="the PR body (a DoD table is reported on)")
     parser.add_argument("--head-sha", default="")
     parser.add_argument("--junit", action="append", default=[], metavar="PATH")
@@ -1518,13 +1600,13 @@ def main() -> int:
         print("scenario_attest: --issue-body PATH is required", file=sys.stderr)
         return 2
     try:
-        issue_body = Path(args.issue_body).read_text(encoding="utf-8")
+        issue_bodies = [Path(path).read_text(encoding="utf-8") for path in args.issue_body]
         pr_body = Path(args.pr_body).read_text(encoding="utf-8") if args.pr_body else ""
     except OSError as error:
         print(f"scenario_attest: {error}", file=sys.stderr)
         return 2
-    record = attest(
-        issue_body,
+    record = attest_issues(
+        issue_bodies,
         pr_body,
         args.head_sha,
         [Path(path) for path in args.junit],
@@ -1533,6 +1615,7 @@ def main() -> int:
         timeout=args.timeout,
         web_junit=[Path(path) for path in args.web_junit],
         web_head_sha=args.web_head_sha or args.head_sha,
+        anchors=tuple(number - 1 for number in args.anchor),
     )
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
@@ -1543,7 +1626,12 @@ def main() -> int:
     else:
         for row in record["scenarios"]:
             mark = "ok" if row["passed"] else ("wait" if row.get("deferred") else "FAIL")
-            print(f"{mark}: {row['id']} [{row['kind']}] {row['detail']}")
+            print(log_line(f"{mark}: {row['id']} [{row['kind']}] {row['detail']}"))
+        for issue in record["issues"]:
+            unproven = issue["passed"] + issue["deferred"] < issue["total"]
+            mark = "FAIL" if issue["missing"] or unproven else "wait" if issue["deferred"] else "ok"
+            mark = mark if issue["total"] or issue["missing"] else "note"
+            print(f"{mark}: closed issue {issue['issue']}: {issue['passed']} of {issue['total']} scenarios proven")
         print(
             f"attested {record['passed']}/{record['total']} at {record['head_sha'] or 'no head sha'}"
             f" ({record['deferred']} deferred)"
