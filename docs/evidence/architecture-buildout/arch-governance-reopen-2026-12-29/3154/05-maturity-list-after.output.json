@@ -1,0 +1,47 @@
+{
+  "items": [
+    {
+      "assessment_id": "01a1f2c2-3e8c-730f-906d-cd2baf65722a",
+      "dimensions": [
+        {
+          "key": "architecture_communication",
+          "score": 2
+        },
+        {
+          "key": "architecture_development",
+          "score": 2
+        },
+        {
+          "key": "architecture_governance",
+          "score": 2
+        },
+        {
+          "key": "architecture_process",
+          "score": 3
+        },
+        {
+          "key": "business_linkage",
+          "score": 2
+        },
+        {
+          "key": "investment_strategy",
+          "score": 2
+        },
+        {
+          "key": "it_security",
+          "score": 3
+        },
+        {
+          "key": "operating_unit_participation",
+          "score": 1
+        },
+        {
+          "key": "senior_management",
+          "score": 3
+        }
+      ],
+      "owner_role": "architect",
+      "stage": "under development (baseline 2026-11-19)"
+    }
+  ]
+}

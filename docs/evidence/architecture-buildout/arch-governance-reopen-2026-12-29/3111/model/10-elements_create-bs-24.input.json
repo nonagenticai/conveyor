@@ -1,0 +1,10 @@
+{
+ "documentation": "Business service for capability C-24; status exposed.",
+ "kind": "business_service",
+ "meta": {
+  "authoring_key": "bs-24",
+  "layer": "business"
+ },
+ "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+ "name": "BS-24 HR staffing"
+}

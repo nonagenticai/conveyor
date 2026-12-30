@@ -1,0 +1,6 @@
+SET
+model|id:uuid, tenant_id:uuid, project_id:uuid, language:text, language_version:text, title:text, description:text, head_revision:integer, published_revision_id:uuid, meta:jsonb, version:bigint, created_at:timestamp with time zone, updated_at:timestamp with time zone, programme_id:uuid, portfolio_id:uuid
+model_element|id:uuid, tenant_id:uuid, model_id:uuid, kind:text, name:text, documentation:text, parent_element_id:uuid, meta:jsonb, version:bigint, created_at:timestamp with time zone, updated_at:timestamp with time zone
+model_relationship|id:uuid, tenant_id:uuid, model_id:uuid, kind:text, source_id:uuid, target_id:uuid, meta:jsonb, version:bigint, created_at:timestamp with time zone, updated_at:timestamp with time zone
+model_validation_run|id:uuid, tenant_id:uuid, model_id:uuid, revision_id:uuid, ruleset:text, ruleset_version:text, status:text, findings:jsonb, content_hash:text, created_at:timestamp with time zone
+model_view|id:uuid, tenant_id:uuid, model_id:uuid, kind:text, name:text, meta:jsonb, version:bigint, created_at:timestamp with time zone, updated_at:timestamp with time zone

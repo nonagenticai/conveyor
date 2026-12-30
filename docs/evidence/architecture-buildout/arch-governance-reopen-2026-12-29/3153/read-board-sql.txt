@@ -1,0 +1,4 @@
+SET
+01a2c1cb-3132-7949-aac4-8533df2058cc|design_board|conveyor-design-board|Design Board|active|2
+approval
+01a2c1cb-4350-773f-b223-89b50c097eff|architecture_board|architecture_board|approved|1|01a1e8a7-8b23-76a9-9114-aafb95f7a545|01a1e8a7-8b23-76a9-9114-aafb95f7a545|approve|rule|{"channel": "internal", "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b"}
