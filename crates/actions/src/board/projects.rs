@@ -1483,16 +1483,12 @@ async fn projects_close_request(
         // `closure_human_decision_required`, and the decision writer refuses a non-pending
         // gate, so a superseding request is the one recovery path (#1830). An approved gate
         // decided before the current scope baseline is the same dead end (#4608).
-        let decisions =
-            store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[gate_id])
-                .await
-                .map_err(|error| {
-                    tracing::error!(%error, "projects.close_request: read the closure decisions");
-                    ActionError::internal()
-                })?;
-        let human = decisions
-            .iter()
-            .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
+        let human = store::approval::approved_by_persons_tx(&mut *tx, ctx.tenant, gate_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "projects.close_request: read the closure decisions");
+                ActionError::internal()
+            })?;
         let stale = status == "approved"
             && crate::programme::stale_close_approval(&mut *tx, ctx.tenant, &project, gate_id)
                 .await?
