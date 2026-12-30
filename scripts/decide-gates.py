@@ -23,7 +23,8 @@ Usage:
 
 The tenant defaults to `nonagentic` and is sent as `X-Active-Tenant` (`--tenant kata` for
 the kata tenant, #2414). The one-shot mode posts a single `approvals.decide` (no list gate)
-with the optional `delegation_ref` in the input and writes the `decision/v1` receipt; the
+with the optional `delegation_ref` in the input and writes the `decision/v1` receipt; it always
+posts, so it refuses the batch-only `--dry-run`, `--resume` and `--limit`. The
 receipt mode reads gates through `approvals.list` and writes the `decisions/v1` receipt.
 `--resume` skips every approval id the prior receipt already recorded.
 
@@ -636,6 +637,7 @@ def decide_batch(
                 raise exception
     return receipt
 
+
 def decide_one(
     client,
     approval_id: str,
@@ -674,7 +676,7 @@ def decide_one(
         "state": "refused",
         "approver": approver_username,
     }
-    if status in (200, 201):
+    if status == 200:
         receipt["state"] = "approved" if decision == "approve" else "decided"
         receipt["status"] = body.get("status") or receipt["state"]
         receipt["approver"] = body.get("decided_by_label") or approver_username
@@ -939,7 +941,7 @@ def main(argv=None) -> int:
         type=pathlib.Path,
         help="a file of approval ids, source ids or document ids (one per line or JSON array)",
     )
-    parser.add_argument("--dry-run", action="store_true", help="list gates; decide nothing")
+    parser.add_argument("--dry-run", action="store_true", help="batch mode: list gates; decide nothing")
     parser.add_argument("--limit", type=int, default=0, help="gates to decide (0 = all)")
     parser.add_argument(
         "--resume", type=pathlib.Path, help="a prior decisions/v1 receipt; skip its ids"
@@ -991,6 +993,9 @@ def main(argv=None) -> int:
     if single:
         if not args.note:
             raise Refusal("--note is required with --approval-id")
+        # The one-shot mode always posts, so a batch-only flag must never be silently ignored.
+        if args.dry_run or args.resume or args.limit:
+            raise Refusal("--dry-run, --resume and --limit apply to the receipt batch mode only")
         entries = []
     else:
         if not args.receipt and not args.only_file:

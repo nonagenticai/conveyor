@@ -19,7 +19,7 @@ approvals route (`conveyor-approver` user token); the read-back was re-run read-
 | File | What it is |
 |---|---|
 | `SUMMARY.md` | The closure summary, re-verified counts and incidents |
-| `driver.py` | The idempotent, resumable kata closure driver (stages `delegation`, `board_baseline`, `project <KEY>`, `tranche_reopen`, `tranche_review <N>`, `cascade`, `archive`, `status`, `all`) |
+| `driver.py` | The idempotent, resumable kata closure driver (stages `delegation`, `board_baseline`, `project <KEY>`, `project_build <KEY>`, `tranche_reopen`, `tranche_review <N>`, `cascade`, `archive`, `status`, `all`). A stage is required: with none it prints its usage, contacts nothing and exits 2; every stage except `status` writes to the live tenant |
 | `bodies.py` | Honest document bodies derived from the live project row and required headings |
 | `kata.py` | Shared operator helper: `act`/`read`/`psql`, evidence writing, human `decide_human` |
 | `verify.py` | Per-project read-only read-back (12 projects, `ALL_OK True`) |
@@ -63,7 +63,8 @@ python3 -I scripts/decide-gates.py --approval-id <ID> --note "<note>" \
 ```
 
 `--tenant` sets `X-Active-Tenant` (default `nonagentic`); the one-shot mode posts a single
-`approvals.decide` and writes a `decision/v1` receipt. The existing `--receipt` / `--only-file`
+`approvals.decide` and writes a `decision/v1` receipt; it refuses the batch-only `--dry-run`,
+`--resume` and `--limit`. The existing `--receipt` / `--only-file`
 batch mode is unchanged (`decisions/v1`). `kata.py::decide_human` mints a user token with the same
 tool (`decide-gates.py::mint_token` / `decide_with_token`), refreshes it on HTTP 401, retries
 transient 5xx/429/transport errors, and tolerates a repeated 409 for an already-approved gate.

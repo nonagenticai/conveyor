@@ -14,8 +14,8 @@ and the human approvals route (`conveyor-approver` user token, no `delegation_re
   Each: charter gate approved; WBS deliverable accepted under approved change; scope/schedule/cost
   baselines approved; risk/issue/assumption/dependency registers live; delivery_contract live and
   board-approved; Phase-G compliance review `compliant` recorded by conveyor-approver (≠ requester);
-  declared documents published (18 each; 22 each for the two `track=programme` projects
-  GEMBA-WALK and PLATFORM, including the 4 TOGAF categories); closure request + approved closure
+  declared documents published (18 each; 22 each for GEMBA-WALK and
+  PLATFORM, the two of these 12 with `track=programme`, including the 4 TOGAF categories); closure request + approved closure
   gate with a **human** decision and approved closure asset; `projects.close` gate approved (human)
   and `projects.close` executed; project archived.
 - Documents: **238 published total** (10×18 + 2×22 = 224 project output docs + 13 tranche-review
@@ -40,8 +40,10 @@ and the human approvals route (`conveyor-approver` user token, no `delegation_re
     with a planned successor. T11 and T12 were therefore also continue-reviewed (closed); T13 is
     authorised. Engine-sanctioned, same evidence; no project closure depended on it (T11 was
     already authorised after T10).
-- Decisions: **human=343, rule=13** (only the 13 board decisions); approval status
-  **pending=2, approved=356**. No fake approvals; no owner/approved_by rows written directly.
+- Decisions (tenant totals): **human=343, rule=13** (only the 13 board decisions); approval status
+  **pending=2, approved=356**. Of the 343 human decisions, 338 were made by this closure on
+  2026-12-29; the other 5 (3 `job_bindings.create`, 2 `job_catalogue.update`) date from 2026-12-01
+  to 2026-12-10. No fake approvals; no owner/approved_by rows written directly.
 - Pending approvals left in kata (2): `01a260b5-85f9-7cd8-863e-68fa3243f5b1` (`job_bindings.create`,
   pre-existing 2026-12-10) and `01a2c288-4f22-768e-aac6-13e75c325067` (`tranches.review` target T13
   `tranche/01a232e3-e79f-7c02-bc23-274e7e7e4c46/review`, created by the engine, not by this
@@ -52,8 +54,8 @@ and the human approvals route (`conveyor-approver` user token, no `delegation_re
 Commands (host/key from `CONVEYOR_HOST` / `CONVEYOR_SSH_KEY`, never committed):
 
 ```
-python3 -I docs/evidence/kata-closure-2026-12-29/verify_tenant.py > readback/verify_tenant.out.txt   # exit 0
-python3 -I docs/evidence/kata-closure-2026-12-29/verify.py        > readback/verify.out.txt        # exit 0
+python3 -I docs/evidence/kata-closure-2026-12-29/verify_tenant.py > docs/evidence/kata-closure-2026-12-29/readback/verify_tenant.out.txt   # exit 0
+python3 -I docs/evidence/kata-closure-2026-12-29/verify.py > docs/evidence/kata-closure-2026-12-29/readback/verify.out.txt   # exit 0
 ```
 
 - `readback/verify_tenant.out.txt`: projects `archived=53`; tranches `authorised=1, closed=13`;

@@ -318,6 +318,46 @@ class DecideGatesTests(unittest.TestCase):
                         ]
                     )
 
+    def test_single_gate_mode_refuses_batch_only_flags(self) -> None:
+        def no_client(**kwargs):
+            raise AssertionError("a refused one-shot run must not build a live client")
+
+        with mock.patch.object(DG, "LiveClient", no_client):
+            for extra in (["--dry-run"], ["--resume", "prior.json"], ["--limit", "1"]):
+                with self.subTest(extra=extra), self.assertRaises(DG.Refusal):
+                    DG.main(["--approval-id", "g1", "--note", "x", "--tenant", "kata", *extra])
+
+    def test_single_gate_mode_accepts_only_http_200(self) -> None:
+        class CreatedClient(FakeClient):
+            def decide(self, approval_id, decision, note, delegation_ref=None):
+                return 201, {"id": approval_id, "status": "approved"}
+
+        self.assertEqual(DG.decide_one(CreatedClient(), "g1", note="x")["state"], "refused")
+
+    def test_kata_driver_without_a_stage_runs_nothing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            marker = pathlib.Path(tmp) / "ssh-called"
+            ssh = pathlib.Path(tmp) / "ssh"
+            ssh.write_text(f"#!/bin/sh\n: > '{marker}'\nexit 1\n", encoding="utf-8")
+            ssh.chmod(0o755)
+            env = dict(
+                os.environ,
+                PATH=f"{tmp}{os.pathsep}{os.environ.get('PATH', '')}",
+                CONVEYOR_HOST="host.invalid",
+                CONVEYOR_SSH_KEY="unused",
+                KATA_WORK_DIR=tmp,
+                KATA_STATE=str(EVID / "state.json"),
+            )
+            proc = subprocess.run(
+                [sys.executable, "-I", "-B", str(EVID / "driver.py")],
+                capture_output=True,
+                text=True,
+                env=env,
+            )
+            self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+            self.assertIn("Stages (argv[1], required", proc.stderr)
+            self.assertFalse(marker.exists(), "the driver contacted the operator path")
+
     def test_live_client_tenant_header_and_helpers(self) -> None:
         calls = []
 

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """WS-12 / D13 — kata tenant closure chain driver (live record via conveyor action API).
 
-Stages (argv[1]):
-  delegation | board_baseline | project <KEY> | tranche_reopen | cascade | tranche_review <N> |
-  archive | status | all
+Stages (argv[1], required; without one the driver prints this usage, contacts nothing and exits 2):
+  delegation | board_baseline | project <KEY> | project_build <KEY> | tranche_reopen | cascade |
+  tranche_review <N> | archive | status | all
+Every stage except `status` writes to the live kata tenant.
 Every act is idempotent: it reads the live record first and skips what already exists.
 Evidence under `$KATA_WORK_DIR/acts/<KEY>/` (default `/tmp/kata-d13/acts`); state in
 `$KATA_STATE` (default `$KATA_WORK_DIR/STATE.json`). Host and SSH key come from
@@ -953,7 +954,10 @@ def stage_status():
 
 
 def main():
-    cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
+    if len(sys.argv) < 2:
+        print(__doc__, file=sys.stderr)
+        return 2
+    cmd = sys.argv[1]
     if cmd == "delegation":
         stage_delegation()
     elif cmd == "board_baseline":
@@ -986,7 +990,8 @@ def main():
         stage_archive()
     else:
         raise SystemExit(f"unknown stage {cmd}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
