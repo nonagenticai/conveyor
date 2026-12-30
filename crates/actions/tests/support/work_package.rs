@@ -762,10 +762,8 @@ pub async fn record_bound_runner_step(
     )
     .await;
     let instruction = bound_instruction(job_id, kind, &params);
-    let result = match report {
-        Some(name) => json!({"artefacts": [{"name": name}]}),
-        None => json!(null),
-    };
+    // An attempt with no result holds SQL NULL; the table refuses a JSON `null`.
+    let result = report.map(|name| json!({"artefacts": [{"name": name}]}));
     sqlx::query(
         "INSERT INTO runner_run
              (tenant_id, job_id, attempt, image, namespace, job_name, instruction, status,
