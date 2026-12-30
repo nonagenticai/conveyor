@@ -25,6 +25,7 @@ Provider: `apps/server` (R-A01), `crates/actions` (R-A05). Source:
 | `dev.merge` | merge only after a green verdict |
 | `dev.release` | deploy the merged revision |
 | `dev.rollback` | restore the previous revision |
+| `dev.gate_set_get`, `dev.gate_set_set` | read and change a repository's gate set (protected paths, required checks, auto-merge); a change needs its own approved gate, and the implementing principal can neither make nor decide it |
 
 ## User story
 
