@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "PROMPT-PARTS",
+  "artifact_type_key": "benefits_diagram",
+  "authoring_key": "prompt-parts-benefits_diagram-v1",
+  "model": "models/e_hld.archimate.json",
+  "view": "view-benefits",
+  "title": "PROMPT-PARTS — Benefits",
+  "purpose": "Tie the delivered change to the one benefit the record measures, and show the limit of that measurement.",
+  "scope": "Benefit B-PROMPT-PARTS as recorded, read on 30 December 2026.",
+  "stakeholders": [
+    "the programme owner",
+    "prompt authors",
+    "evaluators"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Benefits",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "business_capability_map",
+      "kind": "derivation"
+    }
+  ]
+}

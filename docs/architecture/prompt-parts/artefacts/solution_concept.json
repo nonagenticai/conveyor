@@ -1,0 +1,23 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "PROMPT-PARTS",
+  "artifact_type_key": "solution_concept",
+  "authoring_key": "prompt-parts-solution_concept-v1",
+  "model": "models/a_psa.archimate.json",
+  "view": "view-solution-concept",
+  "title": "PROMPT-PARTS — Solution concept",
+  "purpose": "Show how one compiler prepares, uses and records a prompt, how recipes are improved, and which built steps the nonagentic tenant does not use.",
+  "scope": "The ADR 0041 change as merged in PR #3471 (docs/decisions/0041-prompt-parts-preparation-and-improvement-loop.md); live facts read on 30 December 2026.",
+  "stakeholders": [
+    "the programme owner",
+    "prompt authors",
+    "evaluators"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Solution Concept",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": []
+}

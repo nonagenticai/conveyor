@@ -1,0 +1,462 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "PROMPT-PARTS",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "e",
+  "plateau": "hld",
+  "authoring_key": "prompt-parts-archimate-e-hld-v1",
+  "title": "PROMPT-PARTS — Benefits and project context (E / HLD)",
+  "description": "The one benefit the record holds for this project, and the project in its setting. Live facts were read on 30 December 2026.",
+  "elements": [
+    {
+      "key": "stk-owner",
+      "kind": "stakeholder",
+      "name": "Programme owner",
+      "documentation": "Sponsor; gave the direction in ADR 0041."
+    },
+    {
+      "key": "drv-refused",
+      "kind": "driver",
+      "name": "Prompts that were too long were refused, never shortened",
+      "documentation": "Measured on 22 December 2026 (ADR 0041, context)."
+    },
+    {
+      "key": "asm-limits",
+      "kind": "assessment",
+      "name": "Small sample: 33 calls, and none needed pruning (30 Dec 2026)",
+      "documentation": "The laya step was skipped on all 33 and no compaction was recorded, so the benefit shows that preparation runs and is recorded, not that it improves answers."
+    },
+    {
+      "key": "goal-parts",
+      "kind": "goal",
+      "name": "Prompt parts are checked and pruned before use",
+      "documentation": "The goal in the record's driver, goal and objective catalogue."
+    },
+    {
+      "key": "out-record",
+      "kind": "outcome",
+      "name": "Prompt calls that record preparation: 0 of 84 before, 33 of 33 after",
+      "documentation": "Benefit B-PROMPT-PARTS, profile 01a2c52b-8274-79ef-a006-08a648e48c6b, counted from run_context_call."
+    },
+    {
+      "key": "del-change",
+      "kind": "deliverable",
+      "name": "ADR 0041 change, merged as PR #3471",
+      "documentation": "Merged on 24 December 2026."
+    },
+    {
+      "key": "ba-owner",
+      "kind": "business_actor",
+      "name": "Programme owner",
+      "documentation": "Gave the direction and sponsors the project."
+    },
+    {
+      "key": "ba-author",
+      "kind": "business_actor",
+      "name": "Prompt author",
+      "documentation": "Edits recipes and applies findings."
+    },
+    {
+      "key": "ba-evaluator",
+      "kind": "business_actor",
+      "name": "Evaluator",
+      "documentation": "Measures drafts before activation."
+    },
+    {
+      "key": "ev-direction",
+      "kind": "implementation_event",
+      "name": "Owner direction, 22 Dec 2026",
+      "documentation": "ADR 0041: correct parts, pruned before use, and a closed improvement loop."
+    },
+    {
+      "key": "wp-project",
+      "kind": "work_package",
+      "name": "PROMPT-PARTS project",
+      "documentation": "Project 01a2c509-fa81-7844-9788-22b5113c1276, tranche 0, active."
+    },
+    {
+      "key": "wp-arc",
+      "kind": "work_package",
+      "name": "Architecture contract and scope baseline: open on 30 Dec 2026",
+      "documentation": "Work package 01a2c51a-6ce7-771b-a835-09de8b8d0e52, status open; not accepted."
+    },
+    {
+      "key": "wp-std",
+      "kind": "work_package",
+      "name": "Delivery-item standard (RQ-01): open on 30 Dec 2026",
+      "documentation": "Work package 01a2c51a-8682-7b27-b4f2-bb70efcba4c2, status open; not accepted."
+    },
+    {
+      "key": "wp-lad",
+      "kind": "work_package",
+      "name": "Decision ladder enforcement (RQ-05): open on 30 Dec 2026",
+      "documentation": "Work package 01a2c51a-9ba6-7346-a13c-ebb99e7f7f00, status open; not accepted."
+    },
+    {
+      "key": "wp-sur",
+      "kind": "work_package",
+      "name": "Three interaction surfaces only (RQ-11): open on 30 Dec 2026",
+      "documentation": "Work package 01a2c51a-b3ce-70ff-9ce5-9627ad55d34f, status open; not accepted."
+    },
+    {
+      "key": "ac-compiler",
+      "kind": "application_component",
+      "name": "The one prompt compiler",
+      "documentation": "Changed by PR #3471."
+    },
+    {
+      "key": "ac-surfaces",
+      "kind": "application_component",
+      "name": "Agent runs, copilot, prompt audit and eval",
+      "documentation": "Every caller that compiles a prompt."
+    },
+    {
+      "key": "as-laya",
+      "kind": "application_service",
+      "name": "laya decision service: not asked in this tenant (30 Dec 2026)",
+      "documentation": "The compiler can ask it; the nonagentic tenant has no prompt_prepare policy, so it is skipped."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "b1",
+      "kind": "influence",
+      "source": "stk-owner",
+      "target": "goal-parts"
+    },
+    {
+      "key": "b2",
+      "kind": "influence",
+      "source": "drv-refused",
+      "target": "goal-parts"
+    },
+    {
+      "key": "b3",
+      "kind": "influence",
+      "source": "asm-limits",
+      "target": "goal-parts"
+    },
+    {
+      "key": "b4",
+      "kind": "realization",
+      "source": "out-record",
+      "target": "goal-parts"
+    },
+    {
+      "key": "b5",
+      "kind": "realization",
+      "source": "del-change",
+      "target": "out-record"
+    },
+    {
+      "key": "p1",
+      "kind": "association",
+      "source": "ba-owner",
+      "target": "ev-direction"
+    },
+    {
+      "key": "p2",
+      "kind": "triggering",
+      "source": "ev-direction",
+      "target": "wp-project"
+    },
+    {
+      "key": "p3",
+      "kind": "realization",
+      "source": "wp-project",
+      "target": "del-change"
+    },
+    {
+      "key": "p4",
+      "kind": "realization",
+      "source": "del-change",
+      "target": "ac-compiler"
+    },
+    {
+      "key": "p5",
+      "kind": "serving",
+      "source": "ac-compiler",
+      "target": "ac-surfaces"
+    },
+    {
+      "key": "p6",
+      "kind": "serving",
+      "source": "as-laya",
+      "target": "ac-compiler"
+    },
+    {
+      "key": "p7",
+      "kind": "association",
+      "source": "ba-author",
+      "target": "del-change"
+    },
+    {
+      "key": "p8",
+      "kind": "association",
+      "source": "ba-evaluator",
+      "target": "del-change"
+    },
+    {
+      "key": "w1",
+      "kind": "composition",
+      "source": "wp-project",
+      "target": "wp-arc"
+    },
+    {
+      "key": "w2",
+      "kind": "composition",
+      "source": "wp-project",
+      "target": "wp-std"
+    },
+    {
+      "key": "w3",
+      "kind": "composition",
+      "source": "wp-project",
+      "target": "wp-lad"
+    },
+    {
+      "key": "w4",
+      "kind": "composition",
+      "source": "wp-project",
+      "target": "wp-sur"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-benefits",
+      "artifact_type_key": "benefits_diagram",
+      "kind": "archimate_view",
+      "name": "PROMPT-PARTS — Benefits",
+      "meta": {
+        "viewpoint": "Benefits",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "stk-owner",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "drv-refused",
+          "bounds": {
+            "x": 320,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "asm-limits",
+          "bounds": {
+            "x": 600,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "goal-parts",
+          "bounds": {
+            "x": 320,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "out-record",
+          "bounds": {
+            "x": 320,
+            "y": 360,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "del-change",
+          "bounds": {
+            "x": 320,
+            "y": 520,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        }
+      ],
+      "connections": [
+        "b1",
+        "b2",
+        "b3",
+        "b4",
+        "b5"
+      ]
+    },
+    {
+      "key": "view-project-context",
+      "artifact_type_key": "project_context_diagram",
+      "kind": "archimate_view",
+      "name": "PROMPT-PARTS — Project context",
+      "meta": {
+        "viewpoint": "Implementation & Migration / Project",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-owner",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "ba-author",
+          "bounds": {
+            "x": 600,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "ba-evaluator",
+          "bounds": {
+            "x": 880,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "ev-direction",
+          "bounds": {
+            "x": 40,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "wp-project",
+          "bounds": {
+            "x": 320,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "del-change",
+          "bounds": {
+            "x": 600,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "ac-compiler",
+          "bounds": {
+            "x": 880,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "ac-surfaces",
+          "bounds": {
+            "x": 1160,
+            "y": 200,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "wp-arc",
+          "bounds": {
+            "x": 40,
+            "y": 380,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "wp-std",
+          "bounds": {
+            "x": 320,
+            "y": 380,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "wp-lad",
+          "bounds": {
+            "x": 600,
+            "y": 380,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "wp-sur",
+          "bounds": {
+            "x": 880,
+            "y": 380,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "as-laya",
+          "bounds": {
+            "x": 1160,
+            "y": 380,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        }
+      ],
+      "connections": [
+        "p1",
+        "p2",
+        "p3",
+        "p4",
+        "p5",
+        "p6",
+        "p7",
+        "p8",
+        "w1",
+        "w2",
+        "w3",
+        "w4"
+      ]
+    }
+  ]
+}

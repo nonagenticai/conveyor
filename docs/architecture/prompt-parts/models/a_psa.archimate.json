@@ -1,0 +1,383 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "PROMPT-PARTS",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "a",
+  "plateau": "psa",
+  "authoring_key": "prompt-parts-archimate-a-psa-v1",
+  "title": "PROMPT-PARTS — Solution concept (A / PSA)",
+  "description": "How a prompt is prepared, used, recorded and improved, as built by PR #3471 (ADR 0041). Two steps are built but have not run in the nonagentic tenant; the diagram says so. Live facts were read on 30 December 2026. Source: docs/decisions/0041-prompt-parts-preparation-and-improvement-loop.md and the code under crates/domain/src/prompt.rs and crates/actions/src/prompt/.",
+  "elements": [
+    {
+      "key": "ba-author",
+      "kind": "business_actor",
+      "name": "Prompt author",
+      "documentation": "Edits recipes and applies accepted findings (the record's stakeholder map)."
+    },
+    {
+      "key": "ba-evaluator",
+      "kind": "business_actor",
+      "name": "Evaluator",
+      "documentation": "Measures a draft before it is activated (the record's stakeholder map)."
+    },
+    {
+      "key": "as-recipes",
+      "kind": "application_service",
+      "name": "Recipe and finding actions",
+      "documentation": "prompt_recipes.* and prompt_findings.*: an edit or an applied finding always makes a new draft and never activates it (scenario PMP.4)."
+    },
+    {
+      "key": "ac-surfaces",
+      "kind": "application_component",
+      "name": "Agent runs, copilot and prompt audit",
+      "documentation": "The callers that compile a prompt for a model call."
+    },
+    {
+      "key": "as-eval",
+      "kind": "application_service",
+      "name": "Prompt evaluation",
+      "documentation": "Runs a prompt recipe, a draft included, against eval cases (scenario PMP.6)."
+    },
+    {
+      "key": "ac-recipes",
+      "kind": "application_component",
+      "name": "Recipe store and versioning",
+      "documentation": "crates/actions/src/prompt/recipes.rs: versions, drafts, activation and retirement."
+    },
+    {
+      "key": "as-compile",
+      "kind": "application_service",
+      "name": "Prompt compilation",
+      "documentation": "One compile service for every caller."
+    },
+    {
+      "key": "ac-eval",
+      "kind": "application_component",
+      "name": "Eval runner and prompt climb",
+      "documentation": "Compiles an active or draft recipe for an eval; the climb compares a draft with the active version (scenario PMP.6)."
+    },
+    {
+      "key": "af-gate",
+      "kind": "application_function",
+      "name": "Activation gate: built, off in this tenant (30 Dec 2026)",
+      "documentation": "With the tenant setting prompt_improvement.require_eval on, activation needs valid eval evidence (scenario PMP.7). The nonagentic tenant has no such setting, so the gate is off there."
+    },
+    {
+      "key": "do-prompt",
+      "kind": "data_object",
+      "name": "Prompt recipe and its preparation policy",
+      "documentation": "The prompt row and its sections; prompt.prepare holds the policy (migration 0275)."
+    },
+    {
+      "key": "ac-compiler",
+      "kind": "application_component",
+      "name": "The one prompt compiler",
+      "documentation": "Preparation is a stage of the existing compiler; there is no second compiler (ADR 0041, decision 2)."
+    },
+    {
+      "key": "do-context",
+      "kind": "data_object",
+      "name": "Run context record: sizes and decisions, no prompt text",
+      "documentation": "run_context_call.budget holds parts and preparation. No compiled or compacted text is stored (ADR 0041, decision 3)."
+    },
+    {
+      "key": "af-prune",
+      "kind": "application_function",
+      "name": "Check and prune the three parts",
+      "documentation": "prepare_facts: knowledge, procedure and context are checked and pruned by fixed rules (scenario PMP.1). In the nonagentic tenant the 33 prepared calls read on 30 December 2026 were checked and none needed pruning."
+    },
+    {
+      "key": "af-laya",
+      "kind": "application_function",
+      "name": "laya decision: built, not used in this tenant (30 Dec 2026)",
+      "documentation": "Asks laya whether the parts are sufficient (scenario PMP.3). The nonagentic tenant has no prompt_prepare policy, so every prepared call recorded the step as skipped, laya_no_policy."
+    },
+    {
+      "key": "af-compact",
+      "kind": "application_function",
+      "name": "Agent compaction: built, not used in this tenant (30 Dec 2026)",
+      "documentation": "Shortens a part that is still too long (scenario PMP.3, PMP.2). The nonagentic tenant has no prompt_compact row, so this step cannot run there; no compaction call is recorded."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "s1",
+      "kind": "serving",
+      "source": "as-recipes",
+      "target": "ba-author"
+    },
+    {
+      "key": "s2",
+      "kind": "serving",
+      "source": "as-eval",
+      "target": "ba-evaluator"
+    },
+    {
+      "key": "r1",
+      "kind": "realization",
+      "source": "ac-recipes",
+      "target": "as-recipes"
+    },
+    {
+      "key": "r2",
+      "kind": "realization",
+      "source": "ac-eval",
+      "target": "as-eval"
+    },
+    {
+      "key": "r3",
+      "kind": "realization",
+      "source": "ac-compiler",
+      "target": "as-compile"
+    },
+    {
+      "key": "s3",
+      "kind": "serving",
+      "source": "as-compile",
+      "target": "ac-surfaces"
+    },
+    {
+      "key": "s4",
+      "kind": "serving",
+      "source": "as-compile",
+      "target": "ac-eval"
+    },
+    {
+      "key": "a1",
+      "kind": "access",
+      "source": "ac-recipes",
+      "target": "do-prompt"
+    },
+    {
+      "key": "a2",
+      "kind": "access",
+      "source": "ac-compiler",
+      "target": "do-prompt"
+    },
+    {
+      "key": "a3",
+      "kind": "access",
+      "source": "ac-compiler",
+      "target": "do-context"
+    },
+    {
+      "key": "g1",
+      "kind": "assignment",
+      "source": "ac-recipes",
+      "target": "af-gate"
+    },
+    {
+      "key": "g2",
+      "kind": "assignment",
+      "source": "ac-compiler",
+      "target": "af-prune"
+    },
+    {
+      "key": "g3",
+      "kind": "assignment",
+      "source": "ac-compiler",
+      "target": "af-laya"
+    },
+    {
+      "key": "g4",
+      "kind": "assignment",
+      "source": "ac-compiler",
+      "target": "af-compact"
+    },
+    {
+      "key": "t1",
+      "kind": "triggering",
+      "source": "af-prune",
+      "target": "af-laya"
+    },
+    {
+      "key": "t2",
+      "kind": "triggering",
+      "source": "af-laya",
+      "target": "af-compact"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-solution-concept",
+      "artifact_type_key": "solution_concept",
+      "kind": "archimate_view",
+      "name": "PROMPT-PARTS — Solution concept",
+      "meta": {
+        "viewpoint": "Solution Concept",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "ba-author",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "ba-evaluator",
+          "bounds": {
+            "x": 1160,
+            "y": 40,
+            "w": 220,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "as-recipes",
+          "bounds": {
+            "x": 40,
+            "y": 180,
+            "w": 220,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "ac-surfaces",
+          "bounds": {
+            "x": 600,
+            "y": 180,
+            "w": 220,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "as-eval",
+          "bounds": {
+            "x": 1160,
+            "y": 180,
+            "w": 220,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "ac-recipes",
+          "bounds": {
+            "x": 40,
+            "y": 320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "as-compile",
+          "bounds": {
+            "x": 600,
+            "y": 320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "ac-eval",
+          "bounds": {
+            "x": 1160,
+            "y": 320,
+            "w": 220,
+            "h": 80
+          },
+          "position": 7
+        },
+        {
+          "element": "af-gate",
+          "bounds": {
+            "x": 40,
+            "y": 460,
+            "w": 220,
+            "h": 80
+          },
+          "position": 8
+        },
+        {
+          "element": "do-prompt",
+          "bounds": {
+            "x": 320,
+            "y": 460,
+            "w": 220,
+            "h": 80
+          },
+          "position": 9
+        },
+        {
+          "element": "ac-compiler",
+          "bounds": {
+            "x": 600,
+            "y": 460,
+            "w": 220,
+            "h": 80
+          },
+          "position": 10
+        },
+        {
+          "element": "do-context",
+          "bounds": {
+            "x": 880,
+            "y": 460,
+            "w": 220,
+            "h": 80
+          },
+          "position": 11
+        },
+        {
+          "element": "af-prune",
+          "bounds": {
+            "x": 320,
+            "y": 600,
+            "w": 220,
+            "h": 80
+          },
+          "position": 12
+        },
+        {
+          "element": "af-laya",
+          "bounds": {
+            "x": 600,
+            "y": 600,
+            "w": 220,
+            "h": 80
+          },
+          "position": 13
+        },
+        {
+          "element": "af-compact",
+          "bounds": {
+            "x": 880,
+            "y": 600,
+            "w": 220,
+            "h": 80
+          },
+          "position": 14
+        }
+      ],
+      "connections": [
+        "s1",
+        "s2",
+        "r1",
+        "r2",
+        "r3",
+        "s3",
+        "s4",
+        "a1",
+        "a2",
+        "a3",
+        "g1",
+        "g2",
+        "g3",
+        "g4",
+        "t1",
+        "t2"
+      ]
+    }
+  ]
+}

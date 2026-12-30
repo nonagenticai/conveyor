@@ -1,0 +1,28 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "PROMPT-PARTS",
+  "artifact_type_key": "business_capability_map",
+  "authoring_key": "prompt-parts-business_capability_map-v1",
+  "model": "models/b_hld.archimate.json",
+  "view": "view-capability-map",
+  "title": "PROMPT-PARTS — Business capability map",
+  "purpose": "Name the abilities this project added or extended and tie them to the one registered capability they belong with.",
+  "scope": "The six abilities proved by scenarios PMP.1 to PMP.7, and the tenant capability meta_prompt.",
+  "stakeholders": [
+    "the programme owner",
+    "prompt authors",
+    "evaluators"
+  ],
+  "building_block": "ArchiMate 3.2",
+  "viewpoint": "Capability Map",
+  "metamodel": "ArchiMate 3.2",
+  "notation": "ArchiMate 3.2",
+  "ruleset": "conveyor-archimate-3.2-v1",
+  "format": "svg",
+  "links": [
+    {
+      "to": "solution_concept",
+      "kind": "derivation"
+    }
+  ]
+}

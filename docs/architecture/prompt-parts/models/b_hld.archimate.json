@@ -1,0 +1,208 @@
+{
+  "schema": "model-artefacts/v1",
+  "project_key": "PROMPT-PARTS",
+  "language": "archimate",
+  "language_version": "3.2",
+  "phase_code": "b",
+  "plateau": "hld",
+  "authoring_key": "prompt-parts-archimate-b-hld-v1",
+  "title": "PROMPT-PARTS — Business capability map (B / HLD)",
+  "description": "The abilities PR #3471 added or extended, each proved in code by a PMP scenario. Only \"Prompt improvement\" is a row in the tenant's capability list; the other names are this project's own and are not registered there.",
+  "elements": [
+    {
+      "key": "cap-root",
+      "kind": "capability",
+      "name": "Prompt preparation and improvement",
+      "documentation": "What the project covers as a whole (ADR 0041). A name in this diagram, not a registered capability."
+    },
+    {
+      "key": "cap-live",
+      "kind": "capability",
+      "name": "Prompt improvement (registered tenant capability)",
+      "documentation": "capability row 01a1d039-0cfd-7b5f-b09a-19939e065f76, code meta_prompt, active."
+    },
+    {
+      "key": "cap-parts",
+      "kind": "capability",
+      "name": "Three-part view of a prompt",
+      "documentation": "Knowledge, procedure and context cover every section kind (scenario PMP.1)."
+    },
+    {
+      "key": "cap-prepare",
+      "kind": "capability",
+      "name": "Prompt preparation",
+      "documentation": "Check and prune by fixed rules, then an optional laya decision and an optional compaction (scenarios PMP.1 to PMP.3). The two optional steps are built and not used in the nonagentic tenant."
+    },
+    {
+      "key": "cap-record",
+      "kind": "capability",
+      "name": "Preparation record",
+      "documentation": "Sizes before and after and each decision, on the run context record; no text (scenario PMP.3)."
+    },
+    {
+      "key": "cap-version",
+      "kind": "capability",
+      "name": "Recipe versioning",
+      "documentation": "A new draft from any version; no version is edited in place (scenario PMP.4)."
+    },
+    {
+      "key": "cap-audit",
+      "kind": "capability",
+      "name": "Recipe audit and findings",
+      "documentation": "The audit covers every section kind and an accepted finding becomes a draft (scenarios PMP.4, PMP.5). The nonagentic tenant holds two finished audits and no findings."
+    },
+    {
+      "key": "cap-eval",
+      "kind": "capability",
+      "name": "Draft evaluation and activation evidence",
+      "documentation": "A draft can be evaluated, and activation can require that evidence (scenarios PMP.6, PMP.7). The requirement is off in the nonagentic tenant."
+    }
+  ],
+  "relationships": [
+    {
+      "key": "m1",
+      "kind": "association",
+      "source": "cap-live",
+      "target": "cap-root"
+    },
+    {
+      "key": "c1",
+      "kind": "composition",
+      "source": "cap-root",
+      "target": "cap-parts"
+    },
+    {
+      "key": "c2",
+      "kind": "composition",
+      "source": "cap-root",
+      "target": "cap-prepare"
+    },
+    {
+      "key": "c3",
+      "kind": "composition",
+      "source": "cap-root",
+      "target": "cap-record"
+    },
+    {
+      "key": "c4",
+      "kind": "composition",
+      "source": "cap-root",
+      "target": "cap-version"
+    },
+    {
+      "key": "c5",
+      "kind": "composition",
+      "source": "cap-root",
+      "target": "cap-audit"
+    },
+    {
+      "key": "c6",
+      "kind": "composition",
+      "source": "cap-root",
+      "target": "cap-eval"
+    }
+  ],
+  "views": [
+    {
+      "key": "view-capability-map",
+      "artifact_type_key": "business_capability_map",
+      "kind": "archimate_view",
+      "name": "PROMPT-PARTS — Business capability map",
+      "meta": {
+        "viewpoint": "Capability Map",
+        "metamodel": "ArchiMate 3.2"
+      },
+      "objects": [
+        {
+          "element": "cap-root",
+          "bounds": {
+            "x": 360,
+            "y": 200,
+            "w": 240,
+            "h": 80
+          },
+          "position": 0
+        },
+        {
+          "element": "cap-live",
+          "bounds": {
+            "x": 680,
+            "y": 200,
+            "w": 240,
+            "h": 80
+          },
+          "position": 1
+        },
+        {
+          "element": "cap-parts",
+          "bounds": {
+            "x": 40,
+            "y": 40,
+            "w": 240,
+            "h": 80
+          },
+          "position": 2
+        },
+        {
+          "element": "cap-prepare",
+          "bounds": {
+            "x": 360,
+            "y": 40,
+            "w": 240,
+            "h": 80
+          },
+          "position": 3
+        },
+        {
+          "element": "cap-record",
+          "bounds": {
+            "x": 680,
+            "y": 40,
+            "w": 240,
+            "h": 80
+          },
+          "position": 4
+        },
+        {
+          "element": "cap-version",
+          "bounds": {
+            "x": 40,
+            "y": 360,
+            "w": 240,
+            "h": 80
+          },
+          "position": 5
+        },
+        {
+          "element": "cap-audit",
+          "bounds": {
+            "x": 360,
+            "y": 360,
+            "w": 240,
+            "h": 80
+          },
+          "position": 6
+        },
+        {
+          "element": "cap-eval",
+          "bounds": {
+            "x": 680,
+            "y": 360,
+            "w": 240,
+            "h": 80
+          },
+          "position": 7
+        }
+      ],
+      "connections": [
+        "m1",
+        "c1",
+        "c2",
+        "c3",
+        "c4",
+        "c5",
+        "c6"
+      ]
+    }
+  ]
+}
