@@ -633,7 +633,21 @@ async fn pm_close_refuses_approvals_older_than_the_scope_baseline() {
         .await;
     assert_eq!(status, 201, "{body}");
     let change = id_of(output(&body), "change_id");
-    let (status, body) = decide(&running, id_of(output(&body), "approval_id"), "approve").await;
+    // A change decision carries its rationale.
+    let (status, body) = running
+        .invoke(
+            "approvals.decide",
+            support::REVIEWER,
+            json!({
+                "approval_id": id_of(output(&body), "approval_id"),
+                "decision": "approve",
+                "note": "The wider scope is accepted.",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
     assert_eq!(status, 200, "{body}");
     let (status, body) = running
         .invoke(
@@ -642,7 +656,7 @@ async fn pm_close_refuses_approvals_older_than_the_scope_baseline() {
             json!({
                 "job_binding_id": bindings.pm,
                 "project_id": project_id,
-                "wbs": [{"kind": "phase", "title": "Hardening"}],
+                "wbs": [],
                 "change_id": change,
             }),
             None,
