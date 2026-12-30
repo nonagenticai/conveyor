@@ -1732,6 +1732,32 @@ async fn published_model_revision_tx(
     Ok(row)
 }
 
+/// Whoever prepared a model's published revision: its publisher, and the authors of the drafts
+/// written since the revision published before it.
+pub async fn model_preparers_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    model_id: Uuid,
+) -> Result<Vec<Uuid>, sqlx::Error> {
+    sqlx::query_scalar(
+        "SELECT DISTINCT r.author_id
+           FROM model m
+           JOIN revision p ON p.tenant_id = m.tenant_id AND p.id = m.published_revision_id
+           JOIN revision r ON r.tenant_id = m.tenant_id
+            AND r.entity_type = 'model' AND r.entity_id = m.id AND r.seq <= p.seq
+          WHERE m.tenant_id = $1 AND m.id = $2 AND r.author_id IS NOT NULL
+            AND NOT EXISTS (
+                SELECT 1 FROM revision s
+                 WHERE s.tenant_id = m.tenant_id AND s.entity_type = 'model'
+                   AND s.entity_id = m.id AND s.status = 'superseded'
+                   AND s.seq >= r.seq AND s.seq < p.seq)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(model_id)
+    .fetch_all(&mut *conn)
+    .await
+}
+
 /// Validate an artefact's `meta.model_id` / `meta.view_id` / `meta.graph_hash` binding.
 ///
 /// An artefact that names no model is a legacy unbacked row and stays valid (C-U3.4). A bound

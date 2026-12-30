@@ -1739,6 +1739,33 @@ pub async fn approved_gate_tx(
     .await
 }
 
+/// Whoever prepared what an approval decides, for the gates whose subject has its own author
+/// record: a PI plan, and a model before the Architecture Board. Empty for every other gate.
+///
+/// Both decision writers ([`record_decision_tx`] and the meeting's item close) read this, so no
+/// door lets a preparer decide their own work (AP-03).
+pub async fn gate_preparers_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<Vec<Uuid>, sqlx::Error> {
+    let model: Option<Option<String>> = sqlx::query_scalar(
+        "SELECT meta->>'subject_id' FROM approval
+          WHERE tenant_id = $1 AND id = $2 AND gate = 'architecture_board'
+            AND meta->>'subject_kind' = 'model'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    match model.flatten().and_then(|raw| Uuid::parse_str(&raw).ok()) {
+        Some(model_id) => {
+            crate::architecture::model_preparers_tx(&mut *conn, tenant, model_id).await
+        }
+        None => crate::spine::pi_plan_preparers_for_approval_tx(conn, tenant, approval_id).await,
+    }
+}
+
 /// Record one decision and apply it to the gate, in the caller's transaction.
 ///
 /// Order is deliberate: lock the gate, count the approvals that came before, ask the domain
@@ -1860,11 +1887,11 @@ pub async fn record_decision_tx(
         }
         _ => None,
     };
-    // Whoever prepared a PI plan takes the requester position on its gate, whoever opened it:
+    // Whoever prepared the subject takes the requester position on its gate, whoever opened it:
     // `cadences.approve_plan` opens the gate itself when nobody requested it, so `requested_by`
     // alone would let a preparer approve their own plan.
     let requester_is_approver = requested_by == Some(decision.approver_id)
-        || crate::spine::pi_plan_preparers_for_approval_tx(&mut *conn, tenant, approval_id)
+        || gate_preparers_tx(&mut *conn, tenant, approval_id)
             .await?
             .contains(&decision.approver_id);
     let starter_is_approver = run_starter == Some(decision.approver_id);

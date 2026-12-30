@@ -2694,12 +2694,10 @@ pub async fn close_item_tx(
                 .into(),
         });
     }
-    // A PI plan's preparers hold the requester position on its gate, as in
+    // The subject's preparers hold the requester position on its gate, as in
     // `approval::record_decision_tx`.
     let preparers = match &gate {
-        Some(gate) => {
-            crate::spine::pi_plan_preparers_for_approval_tx(&mut *conn, tenant, gate.id).await?
-        }
+        Some(gate) => crate::approval::gate_preparers_tx(&mut *conn, tenant, gate.id).await?,
         None => Vec::new(),
     };
     // P4 (§5.4, ledger v1-w4b-4): self-approval is never allowed. The lane removed the

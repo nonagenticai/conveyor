@@ -516,17 +516,38 @@ async fn board_decides_model_subject_by_published_content_hash() {
     let board = arch::open_board(&f.running).await;
     let board_id = arch::id_of(&board);
     let model = published_model(&f, "Board model").await;
+    let approve = json!({
+        "body_id": board_id,
+        "decision": "approved",
+        "evidence": {"note": "the published graph is approved"},
+        "subject_kind": "model",
+        "subject_id": model.model_id,
+    });
 
-    let decision = arch::created(
+    // AP-03 — whoever published the model cannot approve it for the Board.
+    let (status, refused) = arch::call(
         &f.running,
         "architecture.board_decide",
-        json!({
-            "body_id": board_id,
-            "decision": "approved",
-            "evidence": {"note": "the published graph is approved"},
-            "subject_kind": "model",
-            "subject_id": model.model_id,
-        }),
+        approve.clone(),
+        None,
+    )
+    .await;
+    assert_eq!(status, 409, "the publisher approved the model: {refused}");
+    assert_eq!(refused["type"], "requester_is_approver", "{refused}");
+    let written: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM approval WHERE tenant_id = $1 AND meta->>'subject_kind' = 'model'",
+    )
+    .bind(f.seeded.tenant_id)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("count the model decisions");
+    assert_eq!(written, 0, "the refusal wrote no decision");
+
+    let decision = arch::created_as(
+        &f.running,
+        support::REVIEWER,
+        "architecture.board_decide",
+        approve,
         None,
     )
     .await;

@@ -233,7 +233,7 @@ async fn submit_then_approve_moves_the_mandate_through_the_lifecycle() {
     let (status, body) = running
         .invoke(
             "governed_assets.approve",
-            TOKEN,
+            support::REVIEWER,
             json!({"id": id}),
             None,
             None,
@@ -266,6 +266,43 @@ async fn submit_then_approve_moves_the_mandate_through_the_lifecycle() {
         ["status:approved", "status:in_review", "created"],
         "newest first, one revision per mutation: {detail}"
     );
+}
+
+/// AP-03 — a programme artefact's approval is a gate (SPEC_V2 §8.3): neither its author nor the
+/// person who submitted it can approve it. A principle has no such gate and is unaffected.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_author_or_submitter_cannot_approve_a_programme_artefact() {
+    let (_pg, running, _seeded) = fixture().await;
+    let step = async |action: &str, token: &str, id: &str| {
+        running
+            .invoke(action, token, json!({"id": id}), None, None, None)
+            .await
+    };
+    let submitted = async |kind: &str, submitter: &str| {
+        let (status, body) = compose(&running, kind, kind, None).await;
+        assert_eq!(status, 201, "{body}");
+        let id = text(output(&body), "id");
+        let (status, body) = step("governed_assets.submit", submitter, &id).await;
+        assert_eq!(status, 200, "submit: {body}");
+        id
+    };
+
+    let mandate = submitted("mandate", support::REVIEWER).await;
+    for (who, token) in [("author", TOKEN), ("submitter", support::REVIEWER)] {
+        let (status, refused) = step("governed_assets.approve", token, &mandate).await;
+        assert_eq!(status, 409, "the {who} approved: {refused}");
+        assert_eq!(refused["type"], "requester_is_approver", "{refused}");
+    }
+    let (status, detail) = step("governed_assets.get", TOKEN, &mandate).await;
+    assert_eq!(status, 200, "{detail}");
+    assert_eq!(output(&detail)["status"], "in_review", "nothing changed");
+    assert_eq!(output(&detail)["version"], 2, "nothing changed");
+    let (status, body) = step("governed_assets.approve", support::REVIEWER_TWO, &mandate).await;
+    assert_eq!(status, 200, "a third person approves: {body}");
+
+    let principle = submitted("principle", TOKEN).await;
+    let (status, body) = step("governed_assets.approve", TOKEN, &principle).await;
+    assert_eq!(status, 200, "a principle is no gate: {body}");
 }
 
 /// `approve` does not weaken the guard: a draft is refused, exactly as the family transition

@@ -5106,8 +5106,7 @@ pub async fn pi_plan_author_recorded_tx(
 
 /// [`pi_plan_preparers_tx`] for the plan an approval gates; empty for every other gate.
 ///
-/// Both decision writers (`approval::record_decision_tx` and the meeting's item close) read
-/// this, so no door lets a plan's preparer decide it.
+/// Read through `approval::gate_preparers_tx`, which every decision writer calls.
 pub async fn pi_plan_preparers_for_approval_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

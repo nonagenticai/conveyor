@@ -457,6 +457,33 @@ pub async fn list_asset_benefit_bindings_tx(
     Ok(rows)
 }
 
+/// Whether `user` wrote or submitted the asset: every revision names who made it.
+///
+/// The asset row is locked first, so an edit in flight is counted.
+pub async fn asset_prepared_by_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asset_id: Uuid,
+    user: Uuid,
+) -> Result<bool, GovernanceStoreError> {
+    sqlx::query("SELECT 1 FROM governed_asset WHERE tenant_id = $1 AND id = $2 FOR UPDATE")
+        .bind(tenant.as_uuid())
+        .bind(asset_id)
+        .execute(&mut *conn)
+        .await?;
+    Ok(sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM revision
+              WHERE tenant_id = $1 AND entity_type = $2 AND entity_id = $3 AND author_id = $4)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(GOVERNED_ASSET_ENTITY_TYPE)
+    .bind(asset_id)
+    .bind(user)
+    .fetch_one(&mut *conn)
+    .await?)
+}
+
 /// `true` when the asset schedules at least one benefit profile.
 pub async fn asset_has_benefit_binding_tx(
     conn: &mut PgConnection,

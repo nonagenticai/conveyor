@@ -322,7 +322,7 @@ async fn plan_approval_requires_binding() {
     let (status, body) = running
         .invoke(
             "governed_assets.approve",
-            TOKEN,
+            support::REVIEWER,
             json!({"id": plan_id}),
             None,
             None,
@@ -367,7 +367,7 @@ async fn plan_approval_requires_binding() {
     let (status, body) = running
         .invoke(
             "governed_assets.approve",
-            TOKEN,
+            support::REVIEWER,
             json!({"id": plan_id}),
             None,
             None,

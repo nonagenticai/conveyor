@@ -3327,6 +3327,24 @@ async fn architecture_board_decide(
         }
         evidence["delegation_ref"] = Value::String(delegation_ref.to_string());
     }
+    // A model has no approval step of its own, so the Board's decision is the one that needs a
+    // distinct approver (AP-03). A contract and an artefact are checked in `contracts_approve`
+    // and `artifacts_approve`.
+    if input.decision == "approved"
+        && input.subject_kind.as_deref() == Some("model")
+        && let Some(model_id) = input.subject_id
+        && store::architecture::model_preparers_tx(&mut *tx, ctx.tenant, model_id)
+            .await
+            .map_err(|error| arch_error(error.into(), ctx.action))?
+            .contains(&ctx.actor_id)
+    {
+        return Err(ActionError::new(
+            409,
+            "requester_is_approver",
+            "a model is approved by an actor other than the one that prepared its published \
+             revision",
+        ));
+    }
     let approval_id = store::architecture::decide_board_tx(
         &mut *tx,
         ctx.tenant,

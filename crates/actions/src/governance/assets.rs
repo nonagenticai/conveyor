@@ -48,10 +48,10 @@ use conveyor_domain::{AssetKind, AssetStatus, Code, RequirementType, Version};
 use conveyor_store as store;
 use conveyor_store::governance::{
     AssetFilter, AssetPatch, GOVERNED_ASSET_ENTITY_TYPE, GovernanceStoreError, GovernedAssetRecord,
-    NewAsset, PageRequest, RevisionMetaRecord, asset_has_benefit_binding_tx, bind_asset_benefit_tx,
-    get_asset_record_tx, insert_asset_tx, list_asset_benefit_bindings_tx, list_assets_tx,
-    list_revision_meta_tx, snapshot, supersede_asset_tx, transition_asset_with_prior_tx,
-    unbind_asset_benefit_tx, update_asset_tx,
+    NewAsset, PageRequest, RevisionMetaRecord, asset_has_benefit_binding_tx, asset_prepared_by_tx,
+    bind_asset_benefit_tx, get_asset_record_tx, insert_asset_tx, list_asset_benefit_bindings_tx,
+    list_assets_tx, list_revision_meta_tx, snapshot, supersede_asset_tx,
+    transition_asset_with_prior_tx, unbind_asset_benefit_tx, update_asset_tx,
 };
 use conveyor_store::quality::{
     PrincipleConflictRecord, QualityStoreError, dismiss_conflict_tx, list_conflicts_tx,
@@ -1439,7 +1439,41 @@ async fn governed_assets_submit(
     step_governed_asset(&mut *tx, &ctx, input.id, AssetStatus::InReview).await
 }
 
+/// Whether approving an asset of this kind is a gate the specification names: the programme
+/// artefacts of SPEC_V2 §8.3's gate table, and the PM's charter and closure (§12 T3: the PM
+/// cannot approve its own gate). AP-03's dual control applies to every gate.
+fn approval_needs_a_second_person(kind: AssetKind) -> bool {
+    matches!(
+        kind,
+        AssetKind::Mandate
+            | AssetKind::ProgrammeBrief
+            | AssetKind::Blueprint
+            | AssetKind::BusinessCase
+            | AssetKind::RefinedVision
+            | AssetKind::BenefitsStrategy
+            | AssetKind::BenefitsRealizationPlan
+            | AssetKind::ProjectsDossier
+            | AssetKind::InformationStrategy
+            | AssetKind::RiskStrategy
+            | AssetKind::IssueStrategy
+            | AssetKind::MonitoringStrategy
+            | AssetKind::CommunicationsStrategy
+            | AssetKind::QualityStrategy
+            | AssetKind::ResourceStrategy
+            | AssetKind::InformationPlan
+            | AssetKind::CommunicationsPlan
+            | AssetKind::QualityPlan
+            | AssetKind::ResourcePlan
+            | AssetKind::ProgrammePlan
+            | AssetKind::Charter
+            | AssetKind::Closure
+    )
+}
+
 /// Approve one governed asset: `in_review → approved`.
+///
+/// A programme artefact, charter or closure is approved by an actor who neither wrote nor
+/// submitted it (`409 requester_is_approver`), mirroring `architecture.artifacts_approve`.
 ///
 /// Approval is the same guarded step `requirements.transition` takes. It does NOT bypass the
 /// guard: an asset still in `draft` is a `409` here exactly as it is there, because the
@@ -1475,6 +1509,20 @@ async fn governed_assets_approve(
                 "a benefits realization plan must name at least one benefit profile before approval",
             ));
         }
+    }
+    // Only a submitted asset can be approved; any other status keeps the transition's own refusal.
+    if record.status == AssetStatus::InReview
+        && approval_needs_a_second_person(record.kind)
+        && asset_prepared_by_tx(&mut *tx, ctx.tenant, input.id, ctx.actor_id)
+            .await
+            .map_err(|error| governance_error(error, ctx.action))?
+    {
+        return Err(ActionError::new(
+            409,
+            "requester_is_approver",
+            "a governed artefact is approved by an actor other than the ones that wrote or \
+             submitted it",
+        ));
     }
     step_governed_asset(&mut *tx, &ctx, input.id, AssetStatus::Approved).await
 }
