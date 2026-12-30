@@ -1,35 +1,49 @@
 ---
 document: evidence/governance-baseline/procedures-publication-prepared
-version: 1
-status: pending
+version: 2
+status: published
 owner: programme-architect
 reviewer: Board
 review_date: 2027-01-15
 category: evidence
 related_project: T9, T17
-rationale: prepared evidence for publishing the four governance procedure drafts PR-ARCH-11…PR-ARCH-14 through the governed T17 authoring route and human review gate; status pending — no procedure row is published by this evidence.
+live_readback: 2026-12-29
+rationale: live evidence for the four governance procedures PR-ARCH-11…PR-ARCH-14 published through the governed T17 authoring route and human review gate on 2026-12-26; read back 2026-12-29 with procedures.get (status published, version 1, lock_version 2) — the preparation of 2026-12-21 is kept as a dated record.
 ---
 
-# Governance procedures publication — prepared evidence (pending)
+# Governance procedures publication — live evidence (published 2026-12-26; read back 2026-12-29)
 
-**Status: pending — nothing is published by this evidence.** This file prepares the governed
-publication of the four governance procedure drafts
+**Status: published (live read-back 2026-12-29).** The four governance procedures
 `PR-ARCH-11…PR-ARCH-14` in
 [`../../plans/procedures/architecture-and-pm-procedures.md`](../../plans/procedures/architecture-and-pm-procedures.md)
-(version 2). It records the route, the gate and the prepared steps; it records no procedure row,
-no approval row and no published release.
+were published in the tenant on 2026-12-26 through the governed T17 route and the human review
+gate. Read back with `procedures.get` on 2026-12-29: each row is status `published`, version 1,
+lock_version 2.
 
 | Field | Value |
 |---|---|
 | Subject procedures | `PR-ARCH-11` compliance review; `PR-ARCH-12` waiver and PDCA review calendar; `PR-ARCH-13` phase advance; `PR-ARCH-14` Board lifecycle |
-| Source document | `docs/plans/procedures/architecture-and-pm-procedures.md` (status `draft`, version 2) |
+| Source document | `docs/plans/procedures/architecture-and-pm-procedures.md` (version 2) |
 | Route | T17 authoring route (`docs/SPEC_V2.md` §5.7): `authoring.intake` → `authoring.draft` → `authoring.review` → `approvals.request` → `approvals.decide` → `authoring.publish` |
 | Owning publish action | `authoring.publish` delegates to `procedures.publish` in one transaction; it writes no target table itself |
 | Human review gate | T17 human review gate: `authoring.review` and the owning procedure review `procedures.review_source`; the tenant-configurable default is a human reviewer; an unreviewed draft refuses `draft_not_reviewed` |
 | Read-back | `procedures.get` / `procedures.list` |
 | Trigger | conveyor#3153 Part P1 (`docs/plans/architecture/preliminary/governance-baseline.md` §2, §7) |
 
-## 1. Why the T17 authoring route
+## 1. Live read-back (2026-12-29)
+
+| Procedure | Procedure id | Published | Status | Version | Lock version | Read-back |
+|---|---|---|---|---|---|---|
+| PR-ARCH-11 | `01a2b152-adcf-7900-b821-e2dde0eebdb2` | 2026-12-26 | published | 1 | 2 | `procedures.get` — status `published`, title "Compliance review" |
+| PR-ARCH-12 | `01a2b152-c2a0-7566-892d-aa4fb630e690` | 2026-12-26 | published | 1 | 2 | `procedures.get` — status `published`, title "Waiver and PDCA review calendar" |
+| PR-ARCH-13 | `01a2b152-d687-7a9e-b332-edcddda0795c` | 2026-12-26 | published | 1 | 2 | `procedures.get` — status `published`, title "Phase advance" |
+| PR-ARCH-14 | `01a2b152-eab0-7ba8-843e-ba4e7f17a2ca` | 2026-12-26 | published | 1 | 2 | `procedures.get` — status `published`, title "Board lifecycle" |
+
+The `procedure.published` events were recorded on 2026-12-26 (08:48:26Z–08:48:52Z), one per
+procedure, each carrying `key` and `version: 1`. The published rows are the immutable releases;
+a later change is a new version, never an edit of the published row.
+
+## 2. Why the T17 authoring route
 
 The four procedures are authored documents first, so their route is the T17 authoring path
 (`docs/SPEC_V2.md` §5.6–§5.7; `docs/plans/inception/T17/02-architecture-design.md`), not the
@@ -48,7 +62,7 @@ authoring.intake → authoring.draft → authoring.review → approvals.request 
   approve its own artefact (`draft_not_reviewed`) or widen a tool grant
   (`tool_grant_widening`).
 
-## 2. Prepared steps (not executed)
+## 3. Steps (prepared 2026-12-21; executed 2026-12-26)
 
 1. **Intake** — call `authoring.intake` with the procedure document reference, the four
    procedure ids and their capability owners (`C-02`, `C-19`).
@@ -65,26 +79,27 @@ authoring.intake → authoring.draft → authoring.review → approvals.request 
    the immutable procedure release; a re-ingest or re-publish is a new version, never an edit
    of the published one.
 7. **Read-back** — read each published procedure with `procedures.get` / `procedures.list` and
-   record the receipt (procedure id, version, source pack) in this evidence file's completion
-   row.
+   record the receipt (procedure id, version, source pack) in the completion row below.
 
-## 3. Status and what is not claimed
+## 4. Status and what is claimed
 
-- **Pending.** No procedure row exists for `PR-ARCH-11…PR-ARCH-14`; no `authoring.*` call has
-  been made; no human review approval is recorded; no `procedures.publish` release exists.
-- **The governed route requires an owner/Board act.** The human review gate and publication are
-  owner/Board-signed through the governed path (`conveyor-gate-approval` /
-  `architecture-board-operation`); a session prepares the evidence and never records the
-  approval or the publication itself.
+- **Published (live read-back 2026-12-29).** Procedure rows exist for
+  `PR-ARCH-11…PR-ARCH-14` — status `published`, version 1, lock_version 2 (table in §1); the
+  `procedure.published` events are recorded on 2026-12-26.
+- **Historical preparation record (2026-12-21).** At preparation time no procedure row existed,
+  no `authoring.*` call had been made and no `procedures.publish` release existed; the governed
+  route required an owner/Board act through the governed path
+  (`conveyor-gate-approval` / `architecture-board-operation`). That preparation was executed on
+  2026-12-26.
 - **Not a callable claim.** `authoring.intake`, `authoring.draft`, `authoring.review`,
   `authoring.publish`, `approvals.request`, `approvals.decide`, `procedures.validate`,
   `procedures.review_source`, `procedures.publish`, `procedures.get` and `procedures.list`
-  resolve in `docs/design/data/actions.json`; preparation is not a claim that any call ran.
-- **Completion row (to fill on the live act).**
+  resolve in `docs/design/data/actions.json`.
+- **Completion row (live read-back 2026-12-29).**
 
   | Procedure | Published version | Release receipt | Read-back | Status |
   |---|---|---|---|---|
-  | PR-ARCH-11 | — | — | — | pending |
-  | PR-ARCH-12 | — | — | — | pending |
-  | PR-ARCH-13 | — | — | — | pending |
-  | PR-ARCH-14 | — | — | — | pending |
+  | PR-ARCH-11 | 1 (`01a2b152-adcf-7900-b821-e2dde0eebdb2`) | `procedure.published` 2026-12-26 | `procedures.get`: published, v1, lock_version 2 | published |
+  | PR-ARCH-12 | 1 (`01a2b152-c2a0-7566-892d-aa4fb630e690`) | `procedure.published` 2026-12-26 | `procedures.get`: published, v1, lock_version 2 | published |
+  | PR-ARCH-13 | 1 (`01a2b152-d687-7a9e-b332-edcddda0795c`) | `procedure.published` 2026-12-26 | `procedures.get`: published, v1, lock_version 2 | published |
+  | PR-ARCH-14 | 1 (`01a2b152-eab0-7ba8-843e-ba4e7f17a2ca`) | `procedure.published` 2026-12-26 | `procedures.get`: published, v1, lock_version 2 | published |

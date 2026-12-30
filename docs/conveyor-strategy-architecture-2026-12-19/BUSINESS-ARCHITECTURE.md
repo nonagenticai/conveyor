@@ -5,14 +5,25 @@
 decided the Phase B positions (`P-BA-01…P-BA-08`) on 2026-12-19 (decision date and adoption date
 2026-12-19; `DECISION-REGISTER.md` §1a, §2a, §2b). The Business-layer content, its catalogues and
 matrices are adopted as the Phase B baseline. BA1.1–BA1.2 (catalogues, capability × stage matrix,
-new roles BR-39/BR-40 and the 21-capability RACI) **landed locally in WP-8 (#3111, C-U9 session)**
-— prepared-only, no live/DB claim; the 2026-12-27 owner decisions (C-11 opened with M3, C-23
+new roles BR-39/BR-40 and the 21-capability RACI) **landed locally in WP-8 (#3111, C-U9 session)**;
+the 2026-12-27 owner decisions (C-11 opened with M3, C-23
 Research, C-24 HR staffing) extended the model and this page to 24 active capabilities with new
 roles BR-41…BR-43 and the 24-capability RACI (2026-12-28). BA1.3 — the C-U6/model-binding/DB half — **landed locally in WP-14 (#3164)**: migration 0282
-creates the DB `artifact_type` rows and 5 view bindings are declared. The ArchiMate model stays
-an offline draft (no `content_hash`, model_id, view_id, render, database row or live
-`models.*`/`architecture.artifacts_*` apply) until a live publish; this page is not an ArchiMate
-certification or full TOGAF conformance claim.
+creates the DB `artifact_type` rows and 5 view bindings are declared. **Live read-back 2026-12-29
+(live build `5271e6eaa0`, main `8098254717`):** the CONVEYOR-STRATEGY Business-layer model
+`01a2ab48-538a-7352-9853-81191838d917` is synced to the committed graph
+(`docs/architecture/conveyor-strategy/models/business_hld.archimate.json`, 173 elements / 336
+relationships / 5 views, 24 active capabilities) and **published** — model version 8, head_revision
+4, published_revision_id `01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b`, content_hash
+`d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8`, 365,882 bytes. The Architecture
+Board decision `01a2c1d3-5330-7088-b654-dd660e51e942` approved the published revision (subject_kind
+model, decided by rule via delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b`, actor
+`01a1cf1e-09dd-7580-99cc-de395f3e86cc`), and the validation run
+`01a2c1d3-44d5-780f-b3c9-a054e94890e1` is `ok` with findings `[]` and the same content_hash; the
+2026-12-26 seq 1 revision `01a2b446-d9ff-7bfc-9eeb-dd134c967eab` (and the seq 2/3 revisions with
+their approvals) is superseded. The live `raci_assignment` rows are **not** written — the RACI
+baseline stays live-pending (§3.3). This page is not an ArchiMate certification or full TOGAF
+conformance claim.
 
 **Shorthand used in this page.** `01`–`06` = `00-decisions/01-principles-authoritative.md` …
 `00-decisions/06-final-review-readiness.md`; `prior` = `01-prior/02-strategy-motivation-analysis.md`;
@@ -27,9 +38,10 @@ verified repository evidence; **`[N]`** = new framing or synthesis authored for 
 **PROPOSED** = still-open proposal awaiting an owner decision; **GAP** = not evidenced in
 the sources; **UNVERIFIED** = named but not measurable offline.
 
-**Reading companion.** The profile-legal ArchiMate 3.2 Phase B model and its three bound views are
-in the conveyor-tool project `docs/architecture/conveyor-strategy/` (manifest, model, bindings — one declared binding plus four unbound draft views;
-checked offline by `scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY`). Mermaid
+**Reading companion.** The profile-legal ArchiMate 3.2 Phase B model and its five bound views are
+in the conveyor-tool project `docs/architecture/conveyor-strategy/` (manifest, model, five view
+bindings; checked offline by `scripts/model-artefacts.py --check --project CONVEYOR-STRATEGY`; the
+model is published — live read-back 2026-12-29, revision seq 4). Mermaid
 viewpoints mirrored from that model are in `05-model/BUSINESS-VIEWPOINTS.md`. The Motivation +
 Strategy model is unchanged in `05-model/conveyor-target.archimate.json`. The Phase B baseline
 RACI (24 active capabilities + new programme roles BR-39…BR-43) is machine-checkable in
@@ -60,7 +72,7 @@ work package, in the ArchiMate 3.2 Business layer, with every element traceable 
 | Stage `ST-14` Sales is served by `C-11` (VS-03 ST-13–ST-14) and stays in the model for composition/flow continuity; no active business process realizes it yet (M3's design/requirements session is pending) | `prior §3.10`; `02 §3b`; `DEC-M3-DEFERRAL` |
 | No new element kind; the profile stays `conveyor-archimate-3.2-v1` (30 kinds / 11 relationships). `business_event`, `business_interaction`, `product`, `contract`, `representation` are deferred profile kinds and are not used; events are expressed by `triggering`/`flow` between existing elements | `crates/domain/src/profile/archimate.rs`; `archimate-modeller` skill |
 | No new table, second store or runtime; no change to `003/0009/0054/0144/0187/0200/0208` schemas; business objects are described over the existing tables | `03 §1`, `§3`; `SPEC V2 §10.3` |
-| No live `models.*` / `architecture.artifacts_*` create, validate-as-live, render, publish or approval; no model hash is claimed | `03 §1`; `archimate-modeller` skill transport rules |
+| No live `models.*` / `architecture.artifacts_*` create, validate-as-live, render or approval is performed by this page; the live Business-layer model publish (revision seq 4, content_hash `d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8`), its Architecture Board decision and validation run are recorded from the 2026-12-29 live read-back (§14) | `03 §1`; `archimate-modeller` skill transport rules |
 | No full ArchiMate 3.2 metamodel or TOGAF conformance claim; profile + reference legality only | `04 §5`, `§6`; `SPEC V2 §8.6` |
 
 **Method and notation.**
@@ -628,7 +640,7 @@ the owner decided the PROPOSED items on 2026-12-19 (see §13).
 |---|---|---|
 | Architecture terminology and definitions | Covered as a vocabulary (package glossary + business terms) | `GLOSSARY.md`; §1 and §3–§10 below |
 | Architecture process: adapted ADM and RCDA | ADM process represented (BP-02, BP-03); RCDA **DECIDED 2026-12-19** — adopt under C-02/C-19 (follow-up; unit and procedure map to be named) | §8; `03-sources/06-framework-application.md` Table B #1 |
-| Stakeholder viewpoints and views | Business-layer Mermaid views + model views supplied as DRAFT; stakeholder-map edges remain GAP | §14; `05-model/BUSINESS-VIEWPOINTS.md`; `docs/architecture/conveyor-strategy/` |
+| Stakeholder viewpoints and views | Business-layer Mermaid views + model views (published live 2026-12-29); stakeholder-map edges remain GAP | §14; `05-model/BUSINESS-VIEWPOINTS.md`; `docs/architecture/conveyor-strategy/` |
 | Architecture framework: adapted TOGAF and RCDA | TOGAF ADM applied (Phase A–H map in `ARCHITECTURE-VISION.md` §8); RCDA **DECIDED 2026-12-19** — adopt under C-02/C-19 | `ARCHITECTURE-VISION.md` §8; `03-sources/06-framework-application.md` |
 | RACI accountability matrix | **DECIDED 2026-12-19** — adopt and derive/create new roles and RACI in the conveyor development programme; **assigned 2026-12-21 in WP-8 (#3111 BA1.2, C-U9 session), extended to the 24 active capabilities 2026-12-28:** 24 active capabilities + new roles BR-39…BR-43 in §3.3 and `docs/architecture/programme/models/business_layer_raci.json`; prepared-only, live `raci_assignment` rows live-pending | §3; `docs/architecture/programme/models/business_layer_raci.json` |
 | Architecture performance metrics and KPIs | Existing measures named in §10; KPI set **authored** (#3121, 2026-12-21) in `05-model/KPI-HEATMAP-VIEW.md` §1 (targets GAP — no target invented) | §10; `05-model/KPI-HEATMAP-VIEW.md` §1; `03-sources/06-framework-application.md` Table B #8 |
@@ -659,13 +671,13 @@ no invented artefact.
 | Matrix | Value Stream/Capability | Covered | §5 capability × stage matrix |
 | Matrix | Strategy/Capability | Covered in the package | `TRACEABILITY.md` (a)–(b); target model |
 | Matrix | Capability/Organization | Partial (decided 2026-12-19) | owner roles mapped in §4; department-level mapping GAP |
-| Diagram | Business Footprint | Covered as DRAFT model view; **DECIDED 2026-12-19** — `artifact_type` row via DB/migration (P-BA-08), then view bound | `view-business-footprint` in `docs/architecture/conveyor-strategy/`; `BUSINESS-VIEWPOINTS.md` |
+| Diagram | Business Footprint | Covered as model view (published live 2026-12-29); **DECIDED 2026-12-19** — `artifact_type` row via DB/migration (P-BA-08), view bound | `view-business-footprint` in `docs/architecture/conveyor-strategy/`; `BUSINESS-VIEWPOINTS.md` |
 | Diagram | Business Service/Information | Partial (decided 2026-12-19) | service→object coupling shown by process access in §8/§9 and `view-business-footprint`; no dedicated service-information view authored |
-| Diagram | Functional Decomposition | Covered as DRAFT model view; **DECIDED 2026-12-19** — `artifact_type` row via DB/migration (P-BA-08), then view bound | `view-functional-decomposition`; §7 |
+| Diagram | Functional Decomposition | Covered as model view (published live 2026-12-29); **DECIDED 2026-12-19** — `artifact_type` row via DB/migration (P-BA-08), view bound | `view-functional-decomposition`; §7 |
 | Diagram | Product Lifecycle | **GAP** — no lifecycle states for products in sources; not invented | — |
 | Diagram | Business Model (Canvas) | **DECIDED 2026-12-19** — adopted (Table C flip); authored as package content (#3116) in `05-model/STRATEGY-ARTEFACTS.md` §1 (cells GAP) | `05-model/STRATEGY-ARTEFACTS.md` §1; `03-sources/06-framework-application.md` Table C |
-| Diagram | Business Capability Map | Covered as DRAFT model view (bound) | `business_capability_map` binding; §4 |
-| Diagram | Value Stream Map | Covered as DRAFT view | §5; model view `view-value-stream-process` (viewpoint "Value Stream") |
+| Diagram | Business Capability Map | Covered as model view (bound; published live 2026-12-29) | `business_capability_map` binding; §4 |
+| Diagram | Value Stream Map | Covered as model view (published live 2026-12-29) | §5; model view `view-value-stream-process` (viewpoint "Value Stream") |
 | Diagram | Goal/Objective/Service | **ADOPTED 2026-12-19** (`P-BA-05`); **authored** (#3121, 2026-12-21) as package view `05-model/KPI-HEATMAP-VIEW.md` §3 and `05-model/VIEWPOINTS.md` (h) — 12 goals ↔ 24 active services, 41 derived links; service metric per goal GAP | `05-model/KPI-HEATMAP-VIEW.md` §3; `05-model/VIEWPOINTS.md` (h) |
 | Diagram | Business Use Case | **Not adopted** — UML subject (`business_use_case` is a UML key), outside this ArchiMate Phase B | `archimate-modeller` skill |
 | Diagram | Organization Decomposition / Organization maps | Partial | §3 actor/role; department structure from `seed/organisation.json` only (as-is measurement `current-state §2.1`) |
@@ -680,16 +692,16 @@ All eight positions were PROPOSED in this draft; the owner decided them on 2026-
 date and adoption date 2026-12-19; `DECISION-REGISTER.md` §2a). Nothing decided in
 `00-decisions/01–03` is changed.
 
-| ID | Position | Owner decision (2026-12-19) | Follow-up / affects | Landing status (prepared locally, 2026-12-21) | Source |
+| ID | Position | Owner decision (2026-12-19) | Follow-up / affects | Landing status (landed locally; live read-back 2026-12-29) | Source |
 |---|---|---|---|---|---|
-| **P-BA-01** | Adopt the Business layer in the programme architecture | **DECIDED** — adopt the Business layer; extend C-U9 and C-U6 scopes with Business-layer elements | C-U9, C-U6; model split (recorded under the 256 KiB cap at the time; the cap is now 512 KiB, session 31 2026-12-25) | **BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):** Business-layer content is extended in the Phase B `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` (173 elements / 336 relationships / 5 views, 43 BR roles incl. `br-39`…`br-43`) + §3–§9 catalogues and §5 matrix; the programme strategy model `docs/architecture/programme/models/programme_strategy.archimate.json` (WP-8, #3151 C-U9) references this Business-layer model via `meta.business_layer.model` and does not absorb the Business layer under the 256 KiB `revision.content` cap. **BA1.3 — the C-U6/model-binding/DB half — landed locally in WP-14 (#3164):** migration 0282 creates the three `artifact_type` rows and the four remaining views are bound (5 bound views); no live publish/hash/DB row. | `03-sources/06-framework-application.md` Table B #10; `02` addendum B; §14 |
-| **P-BA-02** | Adopt business-service catalogue `BS-01…BS-22` | **DECIDED** — adopt 21 active; `BS-11` deferred with `C-11`; BS-18…BS-22 included | C-18…C-22; service-catalogue draft | **BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):** §6 catalogue BS-01…BS-22 with 21 active; §3.3 RACI assigns the service seats. **Extended 2026-12-28:** §6 catalogue BS-01…BS-24 with 24 active (BS-01…BS-22 plus BS-23 Research and BS-24 HR staffing), `BS-11` active since `C-11` opened with M3 on 2026-12-27. **BA1.3 (model-binding/DB half) landed locally in WP-14 (#3164):** migration 0282 and 5 bound views; no live publish/hash/DB row. | `service-catalogue §2`; `02 §3a`; §6 |
-| **P-BA-03** | Adopt actor/role/function/process/object catalogues | **DECIDED** — adopt all five catalogues (BA, BR, BF, BP, BO) as baseline; owner-seat names confirmed | C-06, C-19; §3, §7–§9 | **BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):** §3.1 BA 11, §3.2 BR-01…BR-40 (new programme roles BR-39/BR-40), §7 BF 14, §8 BP 19, §9 BO 21; §3.3 RACI assigned. **Extended 2026-12-28:** BR-41 M3 sales accountable seat, BR-42 Research lead, BR-43 HR desk owner (BR-01…BR-43). **BA1.3 (model-binding/DB half) landed locally in WP-14 (#3164):** migration 0282 and 5 bound views; no live publish/hash/DB row. | §3–§9 |
+| **P-BA-01** | Adopt the Business layer in the programme architecture | **DECIDED** — adopt the Business layer; extend C-U9 and C-U6 scopes with Business-layer elements | C-U9, C-U6; model split (recorded under the 256 KiB cap at the time; the cap is now 512 KiB, session 31 2026-12-25) | **BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):** Business-layer content is extended in the Phase B `docs/architecture/conveyor-strategy/models/business_hld.archimate.json` (173 elements / 336 relationships / 5 views, 43 BR roles incl. `br-39`…`br-43`) + §3–§9 catalogues and §5 matrix; the programme strategy model `docs/architecture/programme/models/programme_strategy.archimate.json` (WP-8, #3151 C-U9) references this Business-layer model via `meta.business_layer.model` and does not absorb the Business layer under the 256 KiB `revision.content` cap. **BA1.3 — the C-U6/model-binding/DB half — landed locally in WP-14 (#3164):** migration 0282 creates the three `artifact_type` rows and the four remaining views are bound (5 bound views); the Business-layer model is published live (live read-back 2026-12-29: revision seq 4 `01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b`, content_hash `d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8`, 365,882 bytes; Board decision `01a2c1d3-5330-7088-b654-dd660e51e942`; validation `01a2c1d3-44d5-780f-b3c9-a054e94890e1` ok). | `03-sources/06-framework-application.md` Table B #10; `02` addendum B; §14 |
+| **P-BA-02** | Adopt business-service catalogue `BS-01…BS-22` | **DECIDED** — adopt 21 active; `BS-11` deferred with `C-11`; BS-18…BS-22 included | C-18…C-22; service-catalogue draft | **BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):** §6 catalogue BS-01…BS-22 with 21 active; §3.3 RACI assigns the service seats. **Extended 2026-12-28:** §6 catalogue BS-01…BS-24 with 24 active (BS-01…BS-22 plus BS-23 Research and BS-24 HR staffing), `BS-11` active since `C-11` opened with M3 on 2026-12-27. **BA1.3 (model-binding/DB half) landed locally in WP-14 (#3164):** migration 0282 and 5 bound views; the Business-layer model is published live (revision seq 4, content_hash `d3e0d6e8…28c8`; live read-back 2026-12-29). | `service-catalogue §2`; `02 §3a`; §6 |
+| **P-BA-03** | Adopt actor/role/function/process/object catalogues | **DECIDED** — adopt all five catalogues (BA, BR, BF, BP, BO) as baseline; owner-seat names confirmed | C-06, C-19; §3, §7–§9 | **BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):** §3.1 BA 11, §3.2 BR-01…BR-40 (new programme roles BR-39/BR-40), §7 BF 14, §8 BP 19, §9 BO 21; §3.3 RACI assigned. **Extended 2026-12-28:** BR-41 M3 sales accountable seat, BR-42 Research lead, BR-43 HR desk owner (BR-01…BR-43). **BA1.3 (model-binding/DB half) landed locally in WP-14 (#3164):** migration 0282 and 5 bound views; the Business-layer model is published live (revision seq 4, content_hash `d3e0d6e8…28c8`; live read-back 2026-12-29). | §3–§9 |
 | **P-BA-04** | Adopt the RACI matrix and capability × stage matrix | **DECIDED** — adopt both and assign seats now: derive and create new roles and RACI as part of the business architecture of the conveyor development programme (fill R/C/I and C-18…C-22 accountable seats) | C-06, C-20; §3, §5 | **BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):** §3.3 RACI assigned (one `A`, ≥1 `R` with `R ≠ A`, `C`/`I` where grounded), new roles BR-39/BR-40, machine-checkable `docs/architecture/programme/models/business_layer_raci.json` (`business-layer-raci/v1`: RACI + `capability_stage_matrix` rows matching §5). **Extended 2026-12-28:** §3.3 RACI assigned for all 24 active capabilities, new roles BR-41…BR-43, RACI 24 rows + `capability_stage_matrix` 24 rows matching §5; §5 matrix verified (24 active rows, C-11 row with ST-13–ST-14 marks). Live `raci_assignment` rows are NOT written — **live-pending**. **BA1.3 landed locally in WP-14 (#3164):** migration 0282 and 5 bound views; live `raci_assignment` rows stay live-pending. | `02 §3b`; `SPEC V2 §4.7` |
 | **P-BA-05** | KPI/measure set, capability heat-map criteria, Goal/Objective/Service view | **DECIDED** — adopt all three as follow-ups under C-07/C-19/C-20; no invented targets | C-07, C-19, C-20 | Not changed by WP-8 BA1.1–BA1.2; KPI set authored (#3121, 2026-12-21) in `05-model/KPI-HEATMAP-VIEW.md`. | Table B #8/#9; §10 |
 | **P-BA-06** | Board charter, compliance categories + waiver cycle, contract chain | **DECIDED** — adopt all in C-19/C-02/C-U3 | C-19; `ARCHITECTURE-VISION.md` §8 | Not changed by WP-8 BA1.1–BA1.2. | Table B #4/#5; `deck 1 slide 11, 13, 14–16` |
 | **P-BA-07** | RCDA solution-architecture decision cycle and runway | **DECIDED** — adopt under C-02/C-19; name the unit and procedure map | C-02, C-19 | Not changed by WP-8 BA1.1–BA1.2. | Table B #1; `deck 1 slide 4, 32–35` |
-| **P-BA-08** | Publication route, binding ownership, missing Phase B `artifact_type` rows | **DECIDED** — keep the separate Phase B draft; create the 3 `artifact_type` rows (`business_footprint`, `functional_decomposition`, `value_stream_stages`) via DB/migration, not a seed file; bind the 4 other views; no live publish/hash until C-U9/C-U6 | C-U9, C-U6; model 256 KiB cap; `artifact_type` standard | **BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):** catalogues/matrix/RACI prepared; no live publish/hash/DB claim. **BA1.3 landed locally in WP-14 (#3164):** the 3 `artifact_type` rows (`business_footprint`, `functional_decomposition`, `value_stream_stages`) are created by DB/migration 0282 and the 4 remaining view bindings (5 views bound total) are declared in the manifest; no live publish/hash/DB claim. | `03 §3.1`; `archimate-modeller` skill; `crates/store/src/architecture.rs` |
+| **P-BA-08** | Publication route, binding ownership, missing Phase B `artifact_type` rows | **DECIDED** — keep the separate Phase B draft; create the 3 `artifact_type` rows (`business_footprint`, `functional_decomposition`, `value_stream_stages`) via DB/migration, not a seed file; bind the 4 other views; no live publish/hash until C-U9/C-U6 (satisfied: published live 2026-12-29) | C-U9, C-U6; model 256 KiB cap; `artifact_type` standard | **BA1.1/BA1.2 landed locally in WP-8 (C-U9 session, #3111):** catalogues/matrix/RACI prepared; the RACI rows stay live-pending (not claimed). **BA1.3 landed locally in WP-14 (#3164):** the 3 `artifact_type` rows (`business_footprint`, `functional_decomposition`, `value_stream_stages`) are created by DB/migration 0282 and the 4 remaining view bindings (5 views bound total) are declared in the manifest; the Business-layer model is published live (live read-back 2026-12-29: revision seq 4 `01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b`, content_hash `d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8`, 365,882 bytes; Board decision `01a2c1d3-5330-7088-b654-dd660e51e942`; validation `01a2c1d3-44d5-780f-b3c9-a054e94890e1` ok). | `03 §3.1`; `archimate-modeller` skill; `crates/store/src/architecture.rs` |
 
 **WP-8 landing (prepared locally, 2026-12-21).** #3111 BA1.1–BA1.2 (C-U9 session) landed locally
 in the shared lane: the Business-layer content is extended in the Phase B
@@ -707,9 +719,17 @@ RACI and matrix) are recorded in §3.2–§3.3 and
 `docs/architecture/programme/models/business_layer_raci.json`. **BA1.3 — the C-U6/model-binding/DB
 half — landed locally in WP-14 (#3164):** migration 0282 creates the 3 `artifact_type` rows
 (`business_footprint`, `functional_decomposition`, `value_stream_stages`) and the 4 remaining
-view bindings (5 views bound total) are declared in `docs/architecture/conveyor-strategy/`. No
-live `models.*`/`architecture.artifacts_*` create, validate, publish, render or hash and no live
-`raci_assignment` row is written or claimed — prepared-only, live-pending.
+view bindings (5 views bound total) are declared in `docs/architecture/conveyor-strategy/`.
+**Live read-back 2026-12-29 (live build `5271e6eaa0`, main `8098254717`):** the CONVEYOR-STRATEGY
+Business-layer model `01a2ab48-538a-7352-9853-81191838d917` is synced to the committed graph and
+**published** — model version 8, head_revision 4, published_revision_id
+`01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b`, content_hash
+`d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8`, 365,882 bytes; the Architecture
+Board decision `01a2c1d3-5330-7088-b654-dd660e51e942` approved the published revision (decided by
+rule via delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b`), and the validation run
+`01a2c1d3-44d5-780f-b3c9-a054e94890e1` is `ok` with findings `[]` and the same content_hash. The
+earlier 2026-12-26 seq 1 revision `01a2b446-d9ff-7bfc-9eeb-dd134c967eab` is superseded. No live
+`raci_assignment` row is written or claimed — the RACI baseline stays live-pending (§3.3).
 
 **Other decisions and directions recorded 2026-12-19.**
 
@@ -735,8 +755,12 @@ live `models.*`/`architecture.artifacts_*` create, validate, publish, render or 
 **Remaining carried gaps.** Benefit baselines mostly
 unmeasured (G-06); 100 of 151 live contracts lack a compliance review (G-07); BA1.1–BA1.2 landed
 locally in WP-8 (#3111, C-U9 session) and BA1.3 landed locally in WP-14 (#3164) — migration
-0243 and 5 bound views — but the Business-layer model is not yet published (no `content_hash`,
-live-pending); live `raci_assignment` rows are live-pending; department-level
+0282 and 5 bound views — and the Business-layer model is published (live read-back 2026-12-29:
+revision seq 4 `01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b`, content_hash
+`d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8`, 365,882 bytes; Board decision
+`01a2c1d3-5330-7088-b654-dd660e51e942`); live `raci_assignment` rows are live-pending (no live
+`C-01…C-24` capability rows, 13 BR roles lack a live position and 10 A/R seat pairs share one
+holder — `dual_control_same_holder`); department-level
 capability→organisation mapping, Product Lifecycle, Event/Product kinds and Business Use Case
 remain GAP/not adopted.
 
@@ -747,18 +771,26 @@ remain GAP/not adopted.
 `business_footprint`, `functional_decomposition`, `actor_role_process`, `value_stream_stages`),
 `README.md` (conveyor-tool layout read by `scripts/model-artefacts.py`).
 
-- **Model:** DRAFT ArchiMate 3.2 `phase_code: b`, `plateau: hld`; **173 elements** — 24 active
-  capabilities `c-01…c-10`, `c-12…c-22` (Strategy reference slice; `c-11` absent), 3 value streams
-  `vs-01…vs-03`, 14 stages `st-01…st-14`, 11 business actors `ba-01…ba-11`, 40 business roles
-  `br-01…br-40` (BA1.1 adds `br-39` T8 knowledge job seat and `br-40` C2 data-architecture owner
-  seat with assignment edges to BP-14/BP-19 and serving edges from BS-16/BS-22; no actor→role
+- **Model:** ArchiMate 3.2 `phase_code: b`, `plateau: hld`; **173 elements** — 24 active
+  capabilities `c-01…c-24` (Strategy reference slice; `c-11` opened with M3 on 2026-12-27, `c-23`
+  Research, `c-24` HR staffing), 3 value streams
+  `vs-01…vs-03`, 14 stages `st-01…st-14`, 11 business actors `ba-01…ba-11`, 43 business roles
+  `br-01…br-43` (BA1.1 adds `br-39` T8 knowledge job seat and `br-40` C2 data-architecture owner
+  seat with assignment edges to BP-14/BP-19 and serving edges from BS-16/BS-22; the 2026-12-28
+  extension adds `br-41`…`br-43`; no actor→role
   edge is stated in the sources), 14 business functions `bf-01…bf-14`, 19 business processes
-  `bp-01…bp-19`, 21 business services `bs-01…bs-10`, `bs-12…bs-22` (`bs-11` absent), 21 business
+  `bp-01…bp-19`, 24 business services `bs-01…bs-24` (incl. `bs-11`, `bs-23`, `bs-24`), 21 business
   objects `bo-01…bo-21` — and **336 relationships** (`assignment`, `realization`, `serving`,
   `access`, `triggering`, plus the Strategy reference `composition`/`flow`), every one carrying
   `meta.source`. The machine-readable `capability_stage_matrix` and RACI live in
   `docs/architecture/programme/models/business_layer_raci.json`; the model-binding/DB half landed
-  locally in BA1.3 (WP-14 #3164): migration 0282 and the five bound views; no live publish.
+  locally in BA1.3 (WP-14 #3164): migration 0282 and the five bound views. **Live read-back
+  2026-12-29:** the model `01a2ab48-538a-7352-9853-81191838d917` is published as revision seq 4
+  (`01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b`, content_hash
+  `d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8`, 365,882 bytes, model version 8,
+  head_revision 4) with Architecture Board decision `01a2c1d3-5330-7088-b654-dd660e51e942` and
+  validation run `01a2c1d3-44d5-780f-b3c9-a054e94890e1` `ok` (findings `[]`); live
+  `raci_assignment` rows remain live-pending.
 - **Model views (5 `archimate_view` objects):** `view-business-capability-map` (Capability Map),
   `view-business-footprint` (Business Footprint), `view-functional-decomposition` (Functional
   Decomposition), `view-actor-role-process` (Business Footprint), `view-value-stream-process`
@@ -775,13 +807,17 @@ remain GAP/not adopted.
   `python3 docs/conveyor-strategy-architecture-2026-12-19/05-model/check_business_model.py`
   (package-local business-family/C-11/meta.source check);
   `python3 docs/conveyor-strategy-architecture-2026-12-19/check_package.py`.
-- **Not claimed:** no live `models.validate`/`models.publish`/`models.render`, no
-  `architecture.artifacts_*` row, no `content_hash`/`model_id`/`view_id`/`graph_hash`/
-  `render_sha256`, no database row. The Phase B positions are owner-decided 2026-12-19 (`P-BA-01`,
+- **Not claimed:** no live `models.render`, no `architecture.artifacts_*` row, no
+  `model_id`/`view_id`/`graph_hash`/`render_sha256`, no database row, and no live
+  `raci_assignment` row is written or claimed (live-pending). The live model publish (revision
+  seq 4 `01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b`, content_hash
+  `d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8`, 365,882 bytes), its
+  Architecture Board decision (`01a2c1d3-5330-7088-b654-dd660e51e942`) and validation run
+  (`01a2c1d3-44d5-780f-b3c9-a054e94890e1`, `ok`) are recorded from the 2026-12-29 live read-back.
+  The Phase B positions are owner-decided 2026-12-19 (`P-BA-01`,
   `P-BA-08`); BA1.1–BA1.2 landed locally in WP-8 (#3111, C-U9 session); BA1.3 landed locally in WP-14
   (#3164): migration 0282 creates the DB `artifact_type` rows and five view bindings are
-  declared; the model remains an offline draft with no live publish/hash; profile legality
-  only, not full ArchiMate/TOGAF certification.
+  declared; profile legality only, not full ArchiMate/TOGAF certification.
 
 **Carried source conflicts (owner direction 2026-12-19).** Campaign/lead service presence,
 `W1` acceptance status and `ops.host_*` availability are not resolved as paper edits: the new

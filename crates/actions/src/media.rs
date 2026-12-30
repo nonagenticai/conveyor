@@ -4868,7 +4868,6 @@ mod tests {
         assert!(psm.params().is_err(), "an unserved psm is refused");
     }
 }
-
 #[cfg(test)]
 mod declared {
     use super::*;
