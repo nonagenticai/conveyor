@@ -834,6 +834,176 @@ async fn an_owl_file_becomes_a_knowledge_pack() {
     let _ = &stub;
 }
 
+/// What one `strata_ingest` push carried: its bearer and its raw multipart body.
+type StrataPush = (String, Vec<u8>);
+
+/// A `strata_ingest` that keeps what it is sent, so a test can prove WHERE the content went.
+async fn stub_strata() -> (String, Arc<Mutex<Vec<StrataPush>>>) {
+    let pushes: Arc<Mutex<Vec<StrataPush>>> = Arc::new(Mutex::new(Vec::new()));
+    let state = pushes.clone();
+    let app = axum::Router::new().route(
+        "/api/ingest/jobs",
+        axum::routing::post(
+            move |headers: axum::http::HeaderMap, body: axum::body::Bytes| {
+                let state = state.clone();
+                async move {
+                    let bearer = headers
+                        .get("authorization")
+                        .and_then(|value| value.to_str().ok())
+                        .unwrap_or_default()
+                        .to_owned();
+                    state.lock().await.push((bearer, body.to_vec()));
+                    (
+                        axum::http::StatusCode::ACCEPTED,
+                        axum::Json(json!({"jobs": [{
+                            "job_id": "0199c3c6-0000-7000-8000-0000000000aa",
+                            "status": "queued"
+                        }]})),
+                    )
+                }
+            },
+        ),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the strata stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (base, pushes)
+}
+
+/// Every table of the conveyor database with a row carrying `needle`, as text or as raw bytes.
+async fn tables_carrying(pg: &support::Pg, needle: &str) -> Vec<String> {
+    let as_hex: String = needle.bytes().map(|byte| format!("{byte:02x}")).collect();
+    let tables: Vec<String> = sqlx::query_scalar(
+        "SELECT c.oid::regclass::text FROM pg_class c
+           JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') ORDER BY 1",
+    )
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("list the conveyor tables");
+    assert!(tables.len() > 100, "the scan covers the migrated schema");
+    let mut carrying = Vec::new();
+    for table in tables {
+        let found: bool = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+            "SELECT EXISTS (SELECT 1 FROM {table} AS scanned
+              WHERE strpos(scanned::text, $1) > 0 OR strpos(scanned::text, $2) > 0)"
+        )))
+        .bind(needle)
+        .bind(&as_hex)
+        .fetch_one(&pg.super_pool)
+        .await
+        .unwrap_or_else(|error| panic!("scan {table}: {error}"));
+        if found {
+            carrying.push(table);
+        }
+    }
+    carrying
+}
+
+/// `@verify=T16CON07.1` — one service = one database = one database user (CON-07).
+///
+/// An ontology belongs to strata's database. Ingestion hands it over on strata's API with the
+/// tenant's own credential and keeps only the pack reference: no conveyor table carries the
+/// content, the conveyor works in one database as one unprivileged user, and that database has
+/// no link through which it could reach another service's.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_ontology_reaches_strata_by_its_api_and_never_a_conveyor_table() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (base, pushes) = stub_strata().await;
+    support::register_service_endpoint(&pg, seeded.tenant, "strata_ingest", &base, None).await;
+    support::seal_tenant_secret(
+        &pg,
+        seeded.tenant,
+        "strata_ingest.token",
+        "test-token-not-a-credential",
+    )
+    .await;
+
+    let marker = "OwnedByStrataOnlyT16Con07";
+    let ontology = format!(
+        "{}\nex:{marker} a ex:Artefact .\n",
+        std::fs::read_to_string("tests/fixtures/t16/ontology.ttl").expect("fixture")
+    );
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_rdf",
+            TOKEN,
+            json!({
+                "title": "Synthetic receiving ontology",
+                "source_key": "receiving-ontology-con07",
+                "source": {"kind": "rdf", "media_type": "text/turtle", "text": ontology},
+                "strata_store_id": "0199c3c6-0000-7000-8000-000000000001",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let pack = field(&body, "knowledge_pack_ref").to_owned();
+
+    // The content went to its owner, once, under the tenant's own strata credential.
+    let received = pushes.lock().await.clone();
+    assert_eq!(received.len(), 1);
+    assert_eq!(received[0].0, "Bearer test-token-not-a-credential");
+    assert!(
+        String::from_utf8_lossy(&received[0].1).contains(marker),
+        "strata received the ontology"
+    );
+
+    // The conveyor kept the reference (which also proves the scan finds what is there) and no
+    // copy of the content.
+    let referencing = tables_carrying(&pg, &pack).await;
+    for table in ["document", "governed_asset"] {
+        assert!(
+            referencing.iter().any(|name| name == table),
+            "{table} names the pack: {referencing:?}"
+        );
+    }
+    assert_eq!(
+        tables_carrying(&pg, marker).await,
+        Vec::<String>::new(),
+        "the ontology content is strata's; no conveyor table may carry it"
+    );
+
+    // The service works in its one database as its one user, and that user is not a door to
+    // another: no elevated attribute and no membership of another role.
+    let (user, database): (String, String) =
+        sqlx::query_as("SELECT current_user::text, current_database()::text")
+            .fetch_one(&running.state.pool)
+            .await
+            .expect("the service's session identity");
+    assert_eq!(
+        (user.as_str(), database),
+        ("conveyor_runtime", pg.name.clone())
+    );
+    let elevated: bool = sqlx::query_scalar(
+        "SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls
+                OR EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = r.oid)
+           FROM pg_roles r WHERE rolname = current_user",
+    )
+    .fetch_one(&running.state.pool)
+    .await
+    .expect("the service user's attributes");
+    assert!(!elevated, "the service user holds only its own rights");
+    let links: i64 = sqlx::query_scalar(
+        "SELECT (SELECT count(*) FROM pg_foreign_data_wrapper)
+              + (SELECT count(*) FROM pg_foreign_server)
+              + (SELECT count(*) FROM pg_extension WHERE extname = 'dblink')",
+    )
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the cross-database links");
+    assert_eq!(links, 0, "no link into another service's database");
+
+    running.shutdown().await;
+}
+
 /// `@verify=BPMND.1` — a converted lifecycle is publishable or not a process.
 ///
 /// The fixture's activities are human tasks: no activity names an executable action, so the
