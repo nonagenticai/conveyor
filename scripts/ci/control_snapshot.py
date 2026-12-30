@@ -27,8 +27,13 @@ failure is named in `errors`. The pack is built in one pass and the file is writ
 
 Usage:
     python3 scripts/ci/control_snapshot.py --out docs/design/docs/control.json
+    python3 scripts/ci/control_snapshot.py --out docs/design/docs/control.json --skip-live-record
     python3 scripts/ci/control_snapshot.py --claims-only --out "$RUNNER_TEMP/control.json"
     python3 scripts/ci/control_snapshot.py --self-test     # pure functions, no network
+
+`--skip-live-record` is for the pull-request dry run, whose snapshot is discarded: it does not read
+the 12 MB canonical record from the live site, and says so in `agreement` and `errors`. The publish
+job never passes it, so the served page always shows a measured agreement or why there is none.
 
 `--claims-only` measures just the claimed branches and their stale state (plus the open pull
 request list it needs to know which claims have a PR); the daily PMO card reads that file.
@@ -457,6 +462,13 @@ def agreement_reading(errors: list[str]) -> dict:
     return parse_agreement(cp.returncode, cp.stdout, errors)
 
 
+def agreement_not_measured(errors: list[str]) -> dict:
+    """The `--skip-live-record` reading: unknown, never agreement and never divergence."""
+    reason = "not measured: --skip-live-record, the live record was not read"
+    errors.append(f"record agreement: {reason}")
+    return {"ok": None, "reason": reason}
+
+
 def section(errors: list[str], label: str, fn):
     """Run one measurement; an unreadable section is null and named, never fabricated."""
     try:
@@ -466,7 +478,8 @@ def section(errors: list[str], label: str, fn):
         return None
 
 
-def collect(repo: str, branch: str, latency_sample: int, measured: datetime) -> dict:
+def collect(repo: str, branch: str, latency_sample: int, measured: datetime,
+            live_record: bool = True) -> dict:
     errors: list[str] = []
     pulls = section(errors, "open pull requests",
                     lambda: list_pages(f"repos/{repo}/pulls?state=open&per_page=100"))
@@ -574,7 +587,7 @@ def collect(repo: str, branch: str, latency_sample: int, measured: datetime) -> 
 
     # The two readings the page must never invent: category coverage and record agreement.
     coverage = coverage_reading(errors)
-    agreement = agreement_reading(errors)
+    agreement = agreement_reading(errors) if live_record else agreement_not_measured(errors)
 
     pull_heads = [row["head"] for row in pull_rows] if pulls is not None else None
     lanes = lane_numbers(claims, pull_heads)
@@ -897,6 +910,12 @@ def self_test() -> bool:
     check("an unparseable agreement output is ok: null",
           parse_agreement(0, "not json", agreement_errors)["ok"] is None
           and bool(agreement_errors))
+    agreement_errors = []
+    agreement = agreement_not_measured(agreement_errors)
+    check("a skipped live record is ok: null, named as not measured",
+          agreement["ok"] is None and agreement["reason"].startswith("not measured")
+          and agreement_errors == [f"record agreement: {agreement['reason']}"],
+          json.dumps(agreement))
 
     passed = 0
     for label, ok, detail in cases:
@@ -928,6 +947,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--latency-sample", type=int, default=30)
     parser.add_argument("--claims-only", action="store_true",
                         help="measure only the claims (the daily PMO card's stale-claim gate)")
+    parser.add_argument("--skip-live-record", action="store_true",
+                        help="do not read the canonical record from the live site (the CI dry run)")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
 
@@ -938,7 +959,8 @@ def main(argv: list[str]) -> int:
     if args.claims_only:
         payload = collect_claims(args.repo, args.branch, measured)
     else:
-        payload = collect(args.repo, args.branch, args.latency_sample, measured)
+        payload = collect(args.repo, args.branch, args.latency_sample, measured,
+                          live_record=not args.skip_live_record)
     if args.out:
         write_atomic(Path(args.out), payload)
         target = args.out
