@@ -101,9 +101,8 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
         .into_iter()
         .filter(|project| project.programme_id.is_some())
         .collect();
-    let mut records = in_programme(records, &bound, |record| record.project_id);
-    let mut attachments = in_programme(attachments, &bound, |attachment| attachment.project_id);
-    crate::outputs::drop_withheld(&data, &mut records, &mut attachments);
+    let records = in_programme(records, &bound, |record| record.project_id);
+    let attachments = in_programme(attachments, &bound, |attachment| attachment.project_id);
 
     let generated_at = snapshot_generated_at(&data);
     let shown = shown_rows(&data, facts, &records, &attachments, &projects);
@@ -173,8 +172,9 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
 
 /// Render one published output from its own row, or `None` when it is not public now.
 ///
-/// The publication rule and the renderer are the ones the published pack uses. `generated_at`
-/// is the instant the page names; `None` names the output's own last change.
+/// The publication rule, the withholding rule (#4599) and the renderer are the ones the published
+/// pack uses. `generated_at` is the instant the page names; `None` names the output's own last
+/// change.
 pub async fn output_page_html(
     pool: &PgPool,
     tenant: TenantId,
@@ -204,7 +204,7 @@ pub async fn output_page_html(
         projects.extend(store::project::get_project_tx(&mut tx, tenant, project).await?);
     }
     let records = [record];
-    let names = crate::outputs::author_names(&mut tx, &records).await?;
+    let names = crate::outputs::author_names(&mut tx, tenant, &records).await?;
     tx.rollback().await?;
 
     let changed = records[0].updated_at.to_rfc3339();
@@ -265,6 +265,10 @@ fn shown_rows(
         documents: documents.into_iter().collect(),
         attachments: attachments.iter().map(|row| row.id).collect(),
         projects: rows(&data.programme, "projects")
+            .map(|(id, _)| id)
+            .collect(),
+        described_projects: rows(&data.programme, "projects")
+            .filter(|(_, row)| row["work_withheld"] != true)
             .map(|(id, _)| id)
             .collect(),
         programme_projects: projects.iter().map(|project| project.id).collect(),

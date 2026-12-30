@@ -492,10 +492,26 @@ pub async fn published_bodies_tx(
     Ok(rows)
 }
 
+/// The rows a public reader may serve: those that do not hang from withheld work (#4599). Every
+/// public reader of this module ends here, so an index, a page and a byte route follow one rule.
+async fn public_records_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    rows: Vec<DocumentRow>,
+) -> Result<Vec<DocumentRecord>, DocumentStoreError> {
+    let ids: Vec<Uuid> = rows.iter().map(|row| row.id).collect();
+    let withheld = crate::public_rows::withheld_documents_tx(conn, tenant, &ids).await?;
+    Ok(rows
+        .into_iter()
+        .filter(|row| !withheld.contains(&row.id))
+        .map(Into::into)
+        .collect())
+}
+
 /// Every published, active output a public reader can serve, oldest first.
 ///
 /// This is the publish path's read: the filter is the publication decision (`published_at IS NOT
-/// NULL AND status='active'`), and the row must carry content the pack can present — a text body,
+/// NULL AND status='active'`) and the withholding rule ([`public_records_tx`]), and the row must carry content the pack can present — a text body,
 /// or object-stored bytes with the hash the byte route verifies. `publishable` alone is not
 /// publication — a row composed through the bulk path can carry the bit without ever having been
 /// published.
@@ -515,7 +531,7 @@ pub async fn list_published_outputs_tx(
         .bind(tenant.as_uuid())
         .fetch_all(&mut *conn)
         .await?;
-    Ok(rows.into_iter().map(Into::into).collect())
+    public_records_tx(conn, tenant, rows).await
 }
 
 /// The rows of [`list_published_outputs_tx`] without their bodies, for a reader that lists the
@@ -535,7 +551,7 @@ pub async fn list_published_output_rows_tx(
         .bind(tenant.as_uuid())
         .fetch_all(&mut *conn)
         .await?;
-    Ok(rows.into_iter().map(Into::into).collect())
+    public_records_tx(conn, tenant, rows).await
 }
 
 /// One published, active output with its body: the same rule as [`list_published_outputs_tx`].
@@ -554,7 +570,8 @@ pub async fn get_published_output_tx(
         .bind(id)
         .fetch_optional(&mut *conn)
         .await?;
-    Ok(row.map(Into::into))
+    let public = public_records_tx(conn, tenant, row.into_iter().collect()).await?;
+    Ok(public.into_iter().next())
 }
 
 /// Update the title and/or metadata of one document, at the caller's version.
@@ -1006,7 +1023,7 @@ pub async fn request_publish_tx(
 
 // ── attachments ──────────────────────────────────────────────────────────────────────────
 
-/// Every active attachment of one output, oldest first.
+/// Every active attachment the public page of one output may show, oldest first.
 pub async fn list_attachments_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1022,7 +1039,7 @@ pub async fn list_attachments_tx(
         .bind(parent_document_id)
         .fetch_all(&mut *conn)
         .await?;
-    Ok(rows.into_iter().map(Into::into).collect())
+    public_records_tx(conn, tenant, rows).await
 }
 
 /// Every attachment whose parent is currently public — the pack builds one index from this.
@@ -1043,13 +1060,14 @@ pub async fn list_published_attachments_tx(
     .bind(tenant.as_uuid())
     .fetch_all(&mut *conn)
     .await?;
-    Ok(rows.into_iter().map(Into::into).collect())
+    public_records_tx(conn, tenant, rows).await
 }
 
 /// One document whose bytes the public may serve: active, object-backed and hashed, and either
 /// published itself (a published byte-backed output) or an attachment child of an active,
 /// published output. Both shapes resolve through the same route, and both follow the page's
-/// boundary: the project of the row and of its parent, when they have one, is in a programme.
+/// boundary: the project of the row and of its parent, when they have one, is in a programme, and
+/// neither hangs from withheld work.
 pub async fn get_public_document_bytes_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1075,7 +1093,8 @@ pub async fn get_public_document_bytes_tx(
     .bind(id)
     .fetch_optional(&mut *conn)
     .await?;
-    Ok(row.map(Into::into))
+    let public = public_records_tx(conn, tenant, row.into_iter().collect()).await?;
+    Ok(public.into_iter().next())
 }
 
 /// The display names for a set of `app_user` ids, for the author columns on an output.

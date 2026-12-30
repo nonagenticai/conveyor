@@ -63,6 +63,13 @@ async fn fixture(db: &support::TestDb) -> Fixture {
     .fetch_one(&db.super_pool)
     .await
     .expect("insert the reviewer");
+    // The snapshot names a reviewer only when they are a member (#4599).
+    sqlx::query("INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'member')")
+        .bind(tenant_id)
+        .bind(reviewer)
+        .execute(&db.super_pool)
+        .await
+        .expect("make the reviewer a member");
     let bound_project = project(&db.super_pool, tenant_id, Some(programme), "BOUND").await;
     let unbound_project = project(&db.super_pool, tenant_id, None, "PRIVATE").await;
 

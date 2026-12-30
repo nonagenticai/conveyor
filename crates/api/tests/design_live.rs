@@ -1231,6 +1231,259 @@ async fn an_attachment_leaves_with_its_project() {
     }
 }
 
+/// A programme project and a standalone one, each with a board, a card and a published document
+/// that names the card and no project; the programme document has an attachment.
+struct Work {
+    tenant: Uuid,
+    alone: Uuid,
+    cards: Vec<Uuid>,
+    documents: Vec<Uuid>,
+    attachment: Uuid,
+}
+
+async fn work(pg: &support::Pg, tenant: TenantId) -> Work {
+    let tenant = tenant.as_uuid();
+    let insert = async |sql: &'static str, ids: &[Option<Uuid>], text: &str| -> Uuid {
+        let mut query = sqlx::query_scalar(sql).bind(tenant).bind(text);
+        for id in ids {
+            query = query.bind(*id);
+        }
+        query.fetch_one(&pg.super_pool).await.expect(sql)
+    };
+    let programme = insert(
+        "INSERT INTO programme (tenant_id, name) VALUES ($1, $2) RETURNING id",
+        &[],
+        "Work",
+    )
+    .await;
+    let mut card_types = Vec::new();
+    for code in ["delivery", "crm_lead"] {
+        card_types.push(
+            insert(
+                "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, $2, $2)
+                 ON CONFLICT (tenant_id, code) DO UPDATE SET label = excluded.label RETURNING id",
+                &[],
+                code,
+            )
+            .await,
+        );
+    }
+    let (mut projects, mut cards, mut documents) = (Vec::new(), Vec::new(), Vec::new());
+    for (name, programme) in [("Bound", Some(programme)), ("Alone", None)] {
+        let project = insert(
+            "INSERT INTO project (tenant_id, key, name, status, programme_id)
+             VALUES ($1, $2, $2, 'active', $3) RETURNING id",
+            &[programme],
+            name,
+        )
+        .await;
+        let board = insert(
+            "INSERT INTO board (tenant_id, name, project_id) VALUES ($1, $2, $3) RETURNING id",
+            &[Some(project)],
+            name,
+        )
+        .await;
+        let list = insert(
+            "INSERT INTO list (tenant_id, name, board_id, position, kind)
+             VALUES ($1, $2, $3, 0, 'active') RETURNING id",
+            &[Some(board)],
+            name,
+        )
+        .await;
+        let card = insert(
+            "INSERT INTO card (tenant_id, name, board_id, list_id, card_type_id, position)
+             VALUES ($1, $2, $3, $4, $5, 0) RETURNING id",
+            &[Some(board), Some(list), Some(card_types[0])],
+            name,
+        )
+        .await;
+        documents.push(
+            insert(
+                "INSERT INTO document (tenant_id, title, body, card_id, kind, status, publishable,
+                                       published_at)
+                 VALUES ($1, $2, $2, $3, 'document', 'active', true, now()) RETURNING id",
+                &[Some(card)],
+                &format!("Output of {name}"),
+            )
+            .await,
+        );
+        projects.push(project);
+        cards.push(card);
+    }
+    // Not an image, so the route answers 415 before it asks the object store for the bytes.
+    let attachment = insert(
+        "INSERT INTO document (tenant_id, title, parent_document_id, kind, status, object_key,
+                               content_hash, meta)
+         VALUES ($1, $2, $3, 'attachment', 'active', 'attachments/a', repeat('a', 64),
+                 '{\"content_type\": \"application/pdf\"}') RETURNING id",
+        &[Some(documents[0])],
+        "a.pdf",
+    )
+    .await;
+    Work {
+        tenant,
+        alone: projects[1],
+        cards,
+        documents,
+        attachment,
+    }
+}
+
+const TO_LEAD: &str = "UPDATE card SET card_type_id =
+        (SELECT id FROM card_type WHERE tenant_id = card.tenant_id AND code = 'crm_lead')
+  WHERE id = $1";
+
+/// @verify=PUBPROJ.10 — an output of a withheld card, its attachment and an output of work on a
+/// customer project answer 404 at their own addresses, and the Markdown export leaves them out.
+#[tokio::test(flavor = "multi_thread")]
+async fn withheld_work_is_not_served_at_its_own_address() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let work = work(&pg, seeded.tenant).await;
+    let running =
+        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
+    let pool = conveyor_store::connect(&pg.runtime_url)
+        .await
+        .expect("the runtime pool");
+    let change = async |sql: &'static str, id: Uuid| {
+        let changed = sqlx::query(sql)
+            .bind(id)
+            .execute(&pg.super_pool)
+            .await
+            .expect(sql);
+        assert_eq!(changed.rows_affected(), 1, "{sql}");
+    };
+    // The statuses of the two pages and the attachment, and which outputs the export carries.
+    let served = async || {
+        let mut statuses = Vec::new();
+        for path in [
+            format!("/design/docs/output-{}.html", work.documents[0]),
+            format!("/design/docs/output-{}.html", work.documents[1]),
+            format!("/design/docs/attachment-{}", work.attachment),
+        ] {
+            let response = get(&running, &path).await;
+            statuses.push(response.status().as_u16());
+            let body = response.text().await.expect("the body");
+            if statuses.last() == Some(&404) {
+                assert!(!body.contains("Output of"), "{path}: {body}");
+            }
+        }
+        let export = conveyor_pack::export::build(&pool, seeded.tenant)
+            .await
+            .expect("the export");
+        let text: String = export.map().into_values().collect();
+        let exported = ["Output of Bound", "Output of Alone"].map(|title| text.contains(title));
+        (statuses, exported)
+    };
+
+    assert_eq!(served().await, (vec![200, 200, 415], [true, true]));
+    // A lead on the programme board: its output and the attachment go, the other stays.
+    change(TO_LEAD, work.cards[0]).await;
+    assert_eq!(served().await, (vec![404, 200, 404], [false, true]));
+    // The standalone project becomes customer work; its card keeps a public type.
+    change(
+        "INSERT INTO erp_contract (tenant_id, project_id, title)
+         SELECT tenant_id, id, 'Contract' FROM project WHERE id = $1",
+        work.alone,
+    )
+    .await;
+    assert_eq!(served().await, (vec![404, 404, 404], [false, false]));
+}
+
+/// @verify=PUBPROJ.11 — a project that becomes customer work, by each tie the rule follows, is a
+/// withdrawal from the view that shows its work; work that was withheld when the view was built
+/// is not one.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_project_that_becomes_customer_work_is_withdrawn() {
+    use conveyor_store::public_rows::{PublicRows, check_tx};
+
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
+    let work = work(&pg, seeded.tenant).await;
+    // Withheld from the start: a lead's output in the programme, and a customer's own project.
+    sqlx::query(TO_LEAD)
+        .bind(work.cards[0])
+        .execute(&pg.super_pool)
+        .await
+        .expect("the lead");
+    let customer: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, status, project_type_code)
+         VALUES ($1, 'CUSTOMER', 'Customer', 'active', 'crm') RETURNING id",
+    )
+    .bind(work.tenant)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the customer project");
+    sqlx::query("INSERT INTO board (tenant_id, name, project_id) VALUES ($1, 'b', $2)")
+        .bind(work.tenant)
+        .bind(customer)
+        .execute(&pg.super_pool)
+        .await
+        .expect("the customer board");
+
+    let pool = conveyor_store::connect(&pg.runtime_url)
+        .await
+        .expect("the runtime pool");
+    let rows: PublicRows = conveyor_pack::live::site_view(
+        &pool,
+        conveyor_pack::live::SiteArgs {
+            tenant: seeded.tenant,
+            tenant_slug: "public",
+            issues: json!({"issues": []}),
+            rework: None,
+            feedback_url: "https://example.test/feedback",
+            git_sha: "unknown",
+            build_time: "unknown",
+        },
+    )
+    .await
+    .expect("the view")
+    .shown;
+    assert!(rows.projects.contains(&customer), "{rows:?}");
+    assert!(!rows.described_projects.contains(&customer), "{rows:?}");
+    assert!(rows.described_projects.contains(&work.alone), "{rows:?}");
+    let shown: Vec<Uuid> = rows.documents.iter().map(|(id, _)| *id).collect();
+    assert_eq!(shown, [work.documents[1]], "{rows:?}");
+    assert!(rows.attachments.is_empty(), "{rows:?}");
+
+    let withdrawn = async |change: Option<&'static str>| -> i64 {
+        let mut tx = pg.super_pool.begin().await.expect("begin");
+        if let Some(sql) = change {
+            let changed = sqlx::query(sql)
+                .bind(work.alone)
+                .execute(&mut *tx)
+                .await
+                .expect(sql);
+            assert_eq!(changed.rows_affected(), 1, "{sql}");
+        }
+        let check = check_tx(&mut tx, seeded.tenant, &rows)
+            .await
+            .expect("the check");
+        tx.rollback().await.expect("rollback");
+        check.withdrawn
+    };
+    assert_eq!(withdrawn(None).await, 0, "the view is steady");
+    for change in [
+        "UPDATE project SET project_type_code = 'crm' WHERE id = $1",
+        "INSERT INTO sales_pipeline (tenant_id, name, board_id)
+         SELECT tenant_id, 'Pipeline', id FROM board WHERE project_id = $1",
+        "INSERT INTO erp_contract (tenant_id, project_id, title)
+         SELECT tenant_id, id, 'Contract' FROM project WHERE id = $1",
+        "INSERT INTO card (tenant_id, name, board_id, list_id, card_type_id, position)
+         SELECT b.tenant_id, 'Lead', b.id, l.id, t.id, 1
+           FROM board b
+           JOIN list l ON l.board_id = b.id
+           JOIN card_type t ON t.tenant_id = b.tenant_id AND t.code = 'crm_lead'
+          WHERE b.project_id = $1",
+        "UPDATE project SET parent_project_id =
+                (SELECT id FROM project other
+                  WHERE other.tenant_id = project.tenant_id AND other.key = 'CUSTOMER')
+          WHERE id = $1",
+    ] {
+        assert!(withdrawn(Some(change)).await > 0, "{change}");
+    }
+}
+
 /// @verify=DVIEW.15 — publishing a published row keeps its instant, so it is no withdrawal; a
 /// publish after an unpublish has a new one.
 #[tokio::test(flavor = "multi_thread")]
