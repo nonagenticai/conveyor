@@ -37,8 +37,9 @@ one implementer. Each step adds one immutable row of evidence. People decide bet
 | Release | patches a workload image, checks it live, restores the previous revision | `crates/actions/src/development.rs:development_projects_deploy`, `:development_projects_live_verify`, `:development_projects_rollback` |
 
 **Live record.** The three development gates ask for one human decision and forbid self-approval.
-Conveyor's own repository has a gate set. Two conveyor changes were delivered and closed (#837, #1565),
-and three more reached the live check. No row names a dependency repository.
+Conveyor's own repository has a gate set. Two conveyor changes are closed (#837, #1565), both recorded
+after their merge. Three more passed their review and merge gates before the merge and reached the live
+check, but are not closed. No row names a dependency repository.
 
 **Not built.** No merge reads the protected paths (#4607). The inception analysis,
 `01-inception-analysis.md` (version 1.1, #4123), lists every gap with its evidence.
@@ -109,7 +110,10 @@ question. **No choice for the final form is recorded.**
 
 Recorded: D3 and invariant I4 in `02-architecture-design.md`; an owner decision of 2026-12-30 that the
 refusal is enforced, in #4607. Until that lands, "the project cannot change its own gates" is true for
-the gate set, the approval policy and the instrument only.
+the repository gate set. For the approval policy, only the project's own action refuses;
+`approval_policies.set` has no implementer check. There, waiving a gate or handing it to a rule through an
+`auto` policy needs a separate approval, but another change, such as the number of decisions, does not
+(`crates/actions/src/control/policies.rs:approval_policies_set`).
 
 ### 6. Who approves (RQ-06)
 
@@ -118,7 +122,7 @@ the gate set, the approval policy and the instrument only.
 | The reviewer job's verdict is the approval | fast; no waiting | a machine approves a machine's work | rejected in D7 |
 | **One human decision by someone other than implementer and requester** | clear accountability; one rule in one writer | waits for a person | **chosen; the default** |
 | Two decisions on every gate | strongest control | a small team cannot meet it | available per gate as `required_decisions`, not the default |
-| Sole-holder waiver | a tenant with one person can still deliver | it is self-approval; it must be visible | allowed as an exception, recorded on the decision |
+| Sole-holder waiver | a tenant with one person can record the decision; `pr_merge` and closure still need another approver | it is self-approval; it must be visible | allowed as an exception, recorded on the decision |
 | Earned auto-merge | no wait for low-risk changes | its track record is not measured yet | built for the merge gate only, off by default |
 
 Recorded: SPEC_V2 §5.4 and D77 for the rule and the waiver, D34 and §9.3 for auto-merge, D7 and D8 in
@@ -143,7 +147,8 @@ Recorded: D4, SPEC_V2 §9.3 and D34.
 
 Recorded: D6 for the plan. For the reversal there is code and a drill
 (`docs/evidence/t6/production-deploy-rollback.json`), and the 1.1 design draft (#4120), which rewrites D6
-but keeps I9, "a dev job performs no cluster write". **No approved decision was found.** The candidate-solutions catalogue of 2026-12-29 contradicts itself here:
+but keeps I9, "a dev job performs no cluster write". **No approved decision was found.** The approved Statement of
+Architecture Work of 2026-12-03 also places the deploy applier's implementation outside T6. The candidate-solutions catalogue of 2026-12-29 contradicts itself here:
 it accepts the deploy applier and rejects direct cluster writes citing D6.
 
 ## Risks
@@ -156,7 +161,8 @@ it accepts the deploy applier and rejects direct cluster writes citing D6.
 | Evidence is accepted unchecked | an unregistered repository, or one without synced facts, records whatever the caller states | `:verify_step_against_github_facts`; no refusal exists for that case |
 | The patched image and the manifest differ | a later reconcile may undo or repeat a release | none found; not measured |
 | Rollback meets a destructive migration | the old binary cannot use the new schema | refusal test `::an_application_rollback_across_a_non_additive_migration_is_refused`; no live exercise |
-| The sole-holder waiver becomes routine | RQ-06 holds on paper only | the waiver is on each decision (`sole_holder_waiver`); test `::the_sole_holder_implementer_decides_its_own_merge_gate` |
+| The sole-holder waiver becomes routine | RQ-06 holds on paper only | the waiver is on each decision (`sole_holder_waiver`); `pr_merge` refuses `409 self_approved` (`:require_distinct_approval`), but the delivery run reads only the gate's status (`crates/actions/src/executor/delivery.rs:gate_step`); test `::the_sole_holder_implementer_decides_its_own_merge_gate` |
+| A failed live check is entered by hand | `live_verify` returns an error and writes no step, but rollback needs a recorded failure | none; see `:development_projects_live_verify` and `:development_projects_rollback` |
 | Readers trust action names | an operator believes `dev.release` deployed | correct the AS-29 table or the names |
 | A `wp/…` lane cannot use `dev.open` | work packages skip the named entry point and call `development_projects.charter`, which has no claim check | `:dev_open`; no issue found on 2026-12-30 |
 
@@ -193,10 +199,11 @@ Projects that wait for T6 in the live record: T12 and T15.
 | T13 and T16 | supporting projects for AS-29 |
 | Coding service | runs check and test jobs and holds the GitHub credential |
 
-**Ownership is open.** The plan on main names T6 as owner of AS-09, AS-29 and BS-09. The reported rule
-is that a project owns the part it built and that the service's owner in the plan stays accountable for
-the whole. The correction is not on main. AS-09 (under T3's capability) and BS-09 (which contains T7's
-AS-30) are the two places where it matters most.
+**Ownership.** T6 owns AS-09 and AS-29: the plan and the contract approved on 2026-12-30 say so, and
+SPEC_V2 §12 and the delivered code (#80, #1420) support it. T13 and T16 support AS-29. The service
+catalogue still places AS-09 under C-03 and BS-03, T3's capability and service; that is a contradiction to
+correct. **BS-09 is open:** the plan and the contract name T6, but no independent source confirms it, and
+the service contains AS-30, which is T7's.
 
 ## Decisions
 
@@ -207,10 +214,10 @@ This analysis takes no new decision. It finds:
 | Typed row, wrappers, separate gates, human approval | chosen, recorded and built |
 | Refusal on protected paths | chosen and recorded; not built |
 | Own tables instead of existing rows (D1, D5) | built; the design draft 1.1 follows it, without approval |
-| Conveyor applies the deploy (D6) | built against design 1.0; the 1.1 draft follows the code; needs a decision by the Architecture Board |
+| Conveyor applies the deploy (D6) | built against design 1.0; outside T6 in the approved Statement of Architecture Work; the 1.1 draft follows the code; needs a decision by the Architecture Board |
 | Who writes the change (D2) | open |
 | Which dependency repository comes first | open |
-| Ownership of AS-09, AS-29 and BS-09 | open |
+| Ownership of BS-09 | open |
 
 Recommendation for the Board: confirm the built deploy action only for workloads whose manifest does
 not pin the image, or require a manifest change in the same delivery. This is advice, not a decision.

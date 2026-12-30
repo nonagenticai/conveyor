@@ -36,7 +36,8 @@ entries, links). Current-state rows cite `path:symbol`; every future claim is ph
 
 **T6** also carries [`T6/03-architecture-analysis.md`](T6/03-architecture-analysis.md), category
 `architecture-analysis` (Current state, Options considered, Risks, Dependency map). The remediation plan
-declares it as an output of work package #4124. It is a draft of 2026-12-30 and has no published version.
+declares it as an output of work package #4124. It is a draft of 2026-12-30; this file has no published
+version. The programme does publish a short retrospective T6 analysis of 2026-11-28 in the same category.
 
 **GEMBA-WALK** is the exception to the three-category shape: its `programme` class requires the
 brief and evidence, and ADR 0021's architecture adds the PSA/HLD set, the artefact register, the MSP
