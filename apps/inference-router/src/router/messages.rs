@@ -284,6 +284,7 @@ pub async fn create_message(
         Ok(mut completion) => {
             // The client is told the name it asked for, not the tier that name was mapped to.
             completion.model = request.model;
+            completion.served_model = None;
             Json(to_anthropic_response(&completion)).into_response()
         }
         Err(error) => anthropic_error(
