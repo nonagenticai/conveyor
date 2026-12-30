@@ -649,7 +649,8 @@ svg.icon {
   border-radius: 50%;
   margin-right: 5px;
 }
-.search-button {
+.search-button,
+.sign-out-button {
   font-size: 11px;
   color: var(--muted);
   display: flex;
@@ -748,6 +749,7 @@ main.content:has(> .canvas-overlay) > :not(.canvas-overlay) {
 .btn.primary,
 [data-ds="studio"] .btn.primary,
 .search-button,
+.sign-out-button,
 .icon-button,
 .toggle,
 .breadcrumb button,
@@ -872,8 +874,8 @@ main.content:has(> .canvas-overlay) > :not(.canvas-overlay) {
 @media (max-width: 760px) {
   .topbar {
     height: 56px;
-    padding: 0 15px;
-    gap: 10px;
+    padding: 0 12px;
+    gap: 6px;
   }
   .breadcrumb .tenant-mark,
   .breadcrumb .slash,
@@ -882,7 +884,7 @@ main.content:has(> .canvas-overlay) > :not(.canvas-overlay) {
   }
   .top-actions {
     margin-left: auto;
-    gap: 10px;
+    gap: 6px;
   }
   .search-button {
     font-size: 0;
@@ -894,6 +896,16 @@ main.content:has(> .canvas-overlay) > :not(.canvas-overlay) {
   }
   .search-button kbd {
     display: none;
+  }
+  .sign-out-button {
+    font-size: 0;
+    gap: 0;
+    padding: 0;
+  }
+  .sign-out-button:before {
+    content: "⏻";
+    font-size: 16px;
+    line-height: 1;
   }
   .page {
     padding: 23px 17px;

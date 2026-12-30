@@ -27,6 +27,21 @@ use super::{
 
 const ANTHROPIC_VERSION: &str = "2023-06-01";
 
+/// The whole prompt and the part of it read from the cache. The Messages API reports the cached
+/// and newly cached tokens beside `input_tokens`; the router's `prompt_tokens` includes them.
+fn input_usage(usage: Option<&Value>) -> (i64, i64) {
+    let count = |key: &str| {
+        usage
+            .and_then(|usage| usage.get(key))
+            .and_then(Value::as_i64)
+            .unwrap_or(0)
+            .max(0)
+    };
+    let cached = count("cache_read_input_tokens");
+    let total = count("input_tokens") + count("cache_creation_input_tokens") + cached;
+    (total, cached)
+}
+
 /// One BYO Anthropic-protocol provider.
 pub struct AnthropicProvider {
     name: String,
@@ -549,10 +564,7 @@ fn parse_anthropic_message(
             body: data.to_string(),
         });
     }
-    let input_tokens = data
-        .pointer("/usage/input_tokens")
-        .and_then(Value::as_i64)
-        .unwrap_or(0);
+    let (input_tokens, cached_tokens) = input_usage(data.get("usage"));
     let output_tokens = data
         .pointer("/usage/output_tokens")
         .and_then(Value::as_i64)
@@ -561,6 +573,7 @@ fn parse_anthropic_message(
         prompt_tokens: input_tokens,
         completion_tokens: output_tokens,
         total_tokens: input_tokens + output_tokens,
+        cache_read_input_tokens: cached_tokens,
         ..Usage::default()
     };
     let message = ChatMessage {
@@ -630,6 +643,7 @@ where
         message_id: String::new(),
         served_model: None,
         input_tokens: 0,
+        cached_tokens: 0,
         output_tokens: 0,
         stop_reason: None,
         pending: std::collections::VecDeque::new(),
@@ -688,6 +702,7 @@ struct AnthropicSseState {
     message_id: String,
     served_model: Option<String>,
     input_tokens: i64,
+    cached_tokens: i64,
     output_tokens: i64,
     stop_reason: Option<String>,
     pending: std::collections::VecDeque<ChatCompletionChunk>,
@@ -738,10 +753,7 @@ impl AnthropicSseState {
                         .get("model")
                         .and_then(Value::as_str)
                         .map(str::to_owned);
-                    self.input_tokens = message
-                        .pointer("/usage/input_tokens")
-                        .and_then(Value::as_i64)
-                        .unwrap_or(0);
+                    (self.input_tokens, self.cached_tokens) = input_usage(message.get("usage"));
                     chunks.push(self.chunk(
                         ChunkDelta {
                             role: Some("assistant".to_owned()),
@@ -832,6 +844,7 @@ impl AnthropicSseState {
                     prompt_tokens: self.input_tokens,
                     completion_tokens: self.output_tokens,
                     total_tokens: self.input_tokens + self.output_tokens,
+                    cache_read_input_tokens: self.cached_tokens,
                     ..Usage::default()
                 };
                 chunks.push(self.chunk(ChunkDelta::default(), Some(finish), Some(usage)));

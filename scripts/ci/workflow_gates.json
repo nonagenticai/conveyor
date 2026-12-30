@@ -77,6 +77,11 @@
       "reason": "Tag push v* and workflow_dispatch release pipeline; no PR trigger and no required context.",
       "required_contexts": []
     },
+    "scenario-attest-main.yml": {
+      "class": "non-pr-event",
+      "reason": "Main push only; reads the merge-queue run of the same commit and uploads the scenario record; no PR trigger and no required context.",
+      "required_contexts": []
+    },
     "walk.yml": {
       "class": "required-gate",
       "reason": "PR, merge_group and main push validation workflow providing the required walk-gate status context.",

@@ -62,8 +62,18 @@ mod approval_window_decide;
 mod approvals;
 #[path = "approvals_null_approver_email.rs"]
 mod approvals_null_approver_email;
+#[path = "arch_adm_content.rs"]
+mod arch_adm_content;
+#[path = "arch_delivered_models.rs"]
+mod arch_delivered_models;
 #[path = "arch_model_artefacts.rs"]
 mod arch_model_artefacts;
+#[path = "arch_package_content.rs"]
+mod arch_package_content;
+#[path = "arch_role_grants.rs"]
+mod arch_role_grants;
+#[path = "arch_strategy_session.rs"]
+mod arch_strategy_session;
 #[path = "architecture_artifact_approval.rs"]
 mod architecture_artifact_approval;
 #[path = "architecture_artifact_type.rs"]
