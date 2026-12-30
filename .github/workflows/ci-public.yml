@@ -766,6 +766,10 @@ jobs:
       - name: closure-review item owner
         run: bash scripts/ci/tests/closure_item_owner.sh
 
+      # #3120: the live citation check's rules, on built-in examples. The live run needs a database.
+      - name: retired principle citation check self-test
+        run: python3 -I scripts/ci/p_series_live_check.py --self-test
+
       # #3064/#3065/#3066: the T10, T2 and T4 closure P1 findings are carried by their OPEN
       # owner units and the delivered code/test witnesses exist in the tree.
       - name: closure owner units T10/T2/T4
