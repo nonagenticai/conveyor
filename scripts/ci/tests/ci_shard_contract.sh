@@ -61,6 +61,9 @@
 # @verify=ci-flow.service-image-push.4 merge_group skips service-image at job level
 # @verify=ci-followup.classify.2 — an owned diff emits the full eight-shard plan (no affected selection)
 # @verify=ci-followup.classify.3 — classify emits the full eight-shard defaults even when the diff metadata is unusable
+# @verify=MQLAT-RES.3 — the shard contract passes, the eight-leg matrix is unchanged, the per-shard
+#                        setup runs in parallel and the merge_group peak concurrency stays within the
+#                        Free org's 20-job cap (checks-build starts at classify; #4509)
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -189,8 +192,8 @@ if "matrix: ${{ fromJSON(needs.classify.outputs.shard_matrix) }}" not in shard_t
     fail("checks-shard does not take its matrix from classify's shard plan")
 if re.search(r"^\s+shard:\s*\[[0-9,]+\]\s*$", shard_text, re.M):
     fail("checks-shard still hard-codes the matrix shards")
-# #1893: the archive build. #1893 shard8.2: the doc job never depends on checks-build.
-# conveyor#4578: the design-precheck/design-pack data gates are out of the shard's needs.
+# #1893: the shards wait on the archive build. #1893 shard8.2: the doc job never depends on
+# checks-build. #4578: the design data gates are no longer a shard need.
 if "needs: [classify, policy, no-private-refs, checks-early, shard-plan, checks-build]" not in shard_text:
     fail("checks-shard does not need checks-early, shard-plan and checks-build")
 if "(needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped')" not in shard_condition:
@@ -199,6 +202,8 @@ if "needs.shard-plan.result == 'success'" not in (shard_condition or ""):
     fail("checks-shard does not require the shard-plan marker job to succeed")
 if "needs.checks-build.result == 'success'" not in (shard_condition or ""):
     fail("checks-shard does not gate on checks-build success")
+if "needs.design-" in shard_condition:
+    fail("checks-shard still waits on a removed design gate (#4578)")
 exemptions = [
     f"line {shard_start + 1 + offset}: {line.strip()}"
     for offset, line in enumerate(lines[shard_start:shard_end])
@@ -406,72 +411,216 @@ def evaluate(expr, case):
 
 
 CASES = [
-    ('checks-shard', 'a code pull request selects checks-shard', False, 'false', 'false', 'pull_request', True),
-    ('checks-shard', 'a code pull request with a red pr-contract still selects checks-shard', False, 'false', 'false', 'pull_request', True, 'failure'),
-    ('checks-shard', 'a docs-only pull request skips checks-shard', False, 'true', 'false', 'pull_request', False),
-    ('checks-shard', 'a generated-only pull request skips checks-shard', False, 'false', 'true', 'pull_request', False),
-    ('checks-shard', 'a push skips checks-shard', False, 'false', 'false', 'push', False),
-    ('checks-shard', 'a generated-only push skips checks-shard too', False, 'false', 'true', 'push', False),
-    ('checks-build', 'a code pull request selects checks-build', False, 'false', 'false', 'pull_request', True),
-    ('checks-build', 'a docs-only pull request skips checks-build', False, 'true', 'false', 'pull_request', False),
-    ('checks-build', 'a generated-only pull request skips checks-build', False, 'false', 'true', 'pull_request', False),
-    ('checks-build', 'a push skips checks-build', False, 'false', 'false', 'push', False),
-    ('checks-build', 'a merge_group selects checks-build', False, 'false', 'false', 'merge_group', True),
-    ('checks-build', 'a generated-only merge_group skips checks-build', False, 'false', 'true', 'merge_group', False),
-    ('checks-build', 'a workflow_dispatch selects checks-build', False, 'false', 'false', 'workflow_dispatch', True),
-    ('checks-build', 'a private repository skips checks-build', True, 'false', 'false', 'pull_request', False),
-    ('checks-doc', 'a code pull request selects checks-doc', False, 'false', 'false', 'pull_request', True),
-    ('checks-doc', 'a docs-only pull request skips checks-doc', False, 'true', 'false', 'pull_request', False),
-    ('checks-doc', 'a docs-only merge_group skips checks-doc', False, 'true', 'false', 'merge_group', False),
-    ('checks-doc', 'a generated-only pull request skips checks-doc', False, 'false', 'true', 'pull_request', False),
-    ('checks-doc', 'a push skips checks-doc', False, 'false', 'false', 'push', False),
-    ('checks-doc', 'a merge_group selects checks-doc', False, 'false', 'false', 'merge_group', True),
-    ('checks-doc', 'a generated-only merge_group skips checks-doc', False, 'false', 'true', 'merge_group', False),
-    ('checks-doc', 'a workflow_dispatch selects checks-doc', False, 'false', 'false', 'workflow_dispatch', True),
-    ('checks-doc', 'a private repository skips checks-doc', True, 'false', 'false', 'pull_request', False),
-    ('checks-shard', 'a failed checks-build skips checks-shard', False, 'false', 'false', 'pull_request', False, 'success', 'success', 'success', 'failure'),
-    ('checks-build', 'a failed checks-early skips checks-build', False, 'false', 'false', 'pull_request', False, 'success', 'failure'),
-    ('checks-fast', 'a push still selects checks-fast', False, 'false', 'false', 'push', True),
-    ('policy', 'a push still selects policy', False, 'false', 'false', 'push', True),
-    ('image', 'a push still selects image', False, 'false', 'false', 'push', True),
-    ('service-image', 'a push with a non-empty publish matrix skips service-image (#2938)', False, 'false', 'false', 'push', False),
-    ('service-image', 'a generated-only push keeps service-image (#2938)', False, 'false', 'true', 'push', True),
-    ('service-image', 'a pull request skips service-image when service_image_needed is false', False, 'false', 'false', 'pull_request', False),
-    ('service-image', 'a merge_group skips service-image at job level', False, 'false', 'false', 'merge_group', False),
-    ('service-image', 'a private repository skips service-image', True, 'false', 'false', 'pull_request', False),
-    ('publish-service-images', 'a push to main still selects publish-service-images', False, 'false', 'false', 'push', True),
-    ('checks-shard', 'a merge_group selects checks-shard', False, 'false', 'false', 'merge_group', True),
-    ('checks-shard', 'a generated-only merge_group skips checks-shard', False, 'false', 'true', 'merge_group', False),
-    ('checks-shard', 'a workflow_dispatch still selects checks-shard', False, 'false', 'false', 'workflow_dispatch', True),
-    ('checks-shard', 'a private repository selects nothing', True, 'false', 'false', 'pull_request', False),
-    ('checks-early', 'a code pull request selects checks-early', False, 'false', 'false', 'pull_request', True),
-    ('checks-early', 'a code merge_group selects checks-early', False, 'false', 'false', 'merge_group', True),
-    ('checks-early', 'a workflow_dispatch selects checks-early', False, 'false', 'false', 'workflow_dispatch', True),
-    ('checks-early', 'an unproven push selects checks-early', False, 'false', 'false', 'push', True),
-    ('checks-early', 'a docs-only pull request skips checks-early', False, 'true', 'false', 'pull_request', False),
-    ('checks-early', 'a generated-only pull request skips checks-early', False, 'false', 'true', 'pull_request', False),
-    ('checks-early', 'a generated-only merge_group skips checks-early', False, 'false', 'true', 'merge_group', False),
-    ('checks-early', 'a private repository skips checks-early', True, 'false', 'false', 'pull_request', False),
-    ('checks-shard', 'a red checks-early skips checks-shard on a pull request', False, 'false', 'false', 'pull_request', False, 'success', 'failure'),
-    ('checks-shard', 'a red checks-early skips checks-shard on merge_group', False, 'false', 'false', 'merge_group', False, 'success', 'failure'),
-    ('checks-shard', 'a skipped checks-early is tolerated by checks-shard', False, 'false', 'false', 'pull_request', True, 'success', 'skipped'),
-    ('checks-shard', 'a generated-only merge_group skips checks-shard with checks-early skipped', False, 'false', 'true', 'merge_group', False, 'skipped', 'skipped'),
-    ('checks-shard', 'a failed shard-plan skips checks-shard', False, 'false', 'false', 'pull_request', False, 'success', 'success', 'failure'),
-    ('checks-fast', 'a merge_group selects checks-fast', False, 'false', 'false', 'merge_group', True),
-    ('checks-fast', 'a generated-only merge_group skips checks-fast', False, 'false', 'true', 'merge_group', False),
-    ('checks-merge', 'a merge_group selects checks-merge', False, 'false', 'false', 'merge_group', True),
-    ('checks-merge', 'a pull request skips checks-merge', False, 'false', 'false', 'pull_request', False),
-    ('checks-merge', 'a push skips checks-merge', False, 'false', 'true', 'push', False),
-    ('checks-merge', 'a workflow_dispatch skips checks-merge', False, 'false', 'false', 'workflow_dispatch', False),
-    ('checks-merge', 'a private repository skips checks-merge', True, 'false', 'false', 'merge_group', False),
-    ('checks-build-cache', 'a main push selects checks-build-cache', False, 'false', 'false', 'push', True),
-    ('checks-build-cache', 'a pull request skips checks-build-cache', False, 'false', 'false', 'pull_request', False),
-    ('checks-build-cache', 'a merge_group skips checks-build-cache', False, 'false', 'false', 'merge_group', False),
-    ('checks-build-cache', 'a docs-only main push skips checks-build-cache', False, 'true', 'false', 'push', False),
-    ('checks-build-cache', 'a generated-only main push skips checks-build-cache', False, 'false', 'true', 'push', False),
-    ('checks-build-cache', 'a private repository skips checks-build-cache', True, 'false', 'false', 'push', False),
+    # job, name, private, docs_only, generated_only, event, expected selection,
+    # optional pr-contract result (default: success on a PR, skipped elsewhere)
+    ("checks-shard", "a code pull request selects checks-shard", False, "false", "false", "pull_request", True),
+    # #1910: the shards no longer wait on the PR contract — a red contract must still run them.
+    (
+        "checks-shard",
+        "a code pull request with a red pr-contract still selects checks-shard",
+        False,
+        "false",
+        "false",
+        "pull_request",
+        True,
+        "failure",
+    ),
+    ("checks-shard", "a docs-only pull request skips checks-shard", False, "true", "false", "pull_request", False),
+    (
+        "checks-shard",
+        "a generated-only pull request skips checks-shard",
+        False,
+        "false",
+        "true",
+        "pull_request",
+        False,
+    ),
+    # #2635: a push to main skips the shard suite: the merge queue already proved it on
+    # the merged tree, and merge-verdict verifies the push against that queue run.
+    ("checks-shard", "a push skips checks-shard", False, "false", "false", "push", False),
+    ("checks-shard", "a generated-only push skips checks-shard too", False, "false", "true", "push", False),
+    # #1893: checks-build and checks-doc select the same code events as checks-shard.
+    ("checks-build", "a code pull request selects checks-build", False, "false", "false", "pull_request", True),
+    ("checks-build", "a docs-only pull request skips checks-build", False, "true", "false", "pull_request", False),
+    ("checks-build", "a generated-only pull request skips checks-build", False, "false", "true", "pull_request", False),
+    ("checks-build", "a push skips checks-build", False, "false", "false", "push", False),
+    ("checks-build", "a merge_group selects checks-build", False, "false", "false", "merge_group", True),
+    ("checks-build", "a generated-only merge_group skips checks-build", False, "false", "true", "merge_group", False),
+    ("checks-build", "a workflow_dispatch selects checks-build", False, "false", "false", "workflow_dispatch", True),
+    ("checks-build", "a private repository skips checks-build", True, "false", "false", "pull_request", False),
+    ("checks-doc", "a code pull request selects checks-doc", False, "false", "false", "pull_request", True),
+    ("checks-doc", "a docs-only pull request skips checks-doc", False, "true", "false", "pull_request", False),
+    ("checks-doc", "a docs-only merge_group skips checks-doc", False, "true", "false", "merge_group", False),
+    ("checks-doc", "a generated-only pull request skips checks-doc", False, "false", "true", "pull_request", False),
+    ("checks-doc", "a push skips checks-doc", False, "false", "false", "push", False),
+    ("checks-doc", "a merge_group selects checks-doc", False, "false", "false", "merge_group", True),
+    ("checks-doc", "a generated-only merge_group skips checks-doc", False, "false", "true", "merge_group", False),
+    ("checks-doc", "a workflow_dispatch selects checks-doc", False, "false", "false", "workflow_dispatch", True),
+    ("checks-doc", "a private repository skips checks-doc", True, "false", "false", "pull_request", False),
+    # #1893: a failed checks-build skips checks-shard (shard8.1).
+    (
+        "checks-shard",
+        "a failed checks-build skips checks-shard",
+        False,
+        "false",
+        "false",
+        "pull_request",
+        False,
+        "success",
+        "success",
+        "success",
+        "failure",
+    ),
+    # #4509: checks-build no longer waits on each cheap gate; it starts at classify's verdict,
+    # and the gates still skip `checks-shard` (cases above) and red `checks-merge`/`checks`.
+    (
+        "checks-build",
+        "a failed checks-early still selects checks-build (the shards gate on it)",
+        False,
+        "false",
+        "false",
+        "pull_request",
+        True,
+        "success",
+        "failure",
+    ),
+    # The push-main jobs that still run: checks-fast, policy, image and the
+    # service-image publish; service-image skips when that publish matrix is non-empty (#2938).
+    # CI-COST.3.
+    ("checks-fast", "a push still selects checks-fast", False, "false", "false", "push", True),
+    ("policy", "a push still selects policy", False, "false", "false", "push", True),
+    ("image", "a push still selects image", False, "false", "false", "push", True),
+    ("service-image", "a push with a non-empty publish matrix skips service-image (#2938)", False, "false", "false", "push", False),
+    ("service-image", "a generated-only push keeps service-image (#2938)", False, "false", "true", "push", True),
+    # #2803: on a PR the service-image job runs only when service_image_needed is true (the
+    # default in these inputs is false, so the PR case skips it); merge_group and private skip.
+    ("service-image", "a pull request skips service-image when service_image_needed is false", False, "false", "false", "pull_request", False),
+    ("service-image", "a merge_group skips service-image at job level", False, "false", "false", "merge_group", False),
+    ("service-image", "a private repository skips service-image", True, "false", "false", "pull_request", False),
+    (
+        "publish-service-images",
+        "a push to main still selects publish-service-images",
+        False,
+        "false",
+        "false",
+        "push",
+        True,
+    ),
+    # #2575: the queue runs the SAME package-partitioned four shards as a PR; a generated-only
+    # merged diff still skips them (classify computes generated_only on merge_group).
+    ("checks-shard", "a merge_group selects checks-shard", False, "false", "false", "merge_group", True),
+    (
+        "checks-shard",
+        "a generated-only merge_group skips checks-shard",
+        False,
+        "false",
+        "true",
+        "merge_group",
+        False,
+    ),
+    (
+        "checks-shard",
+        "a workflow_dispatch still selects checks-shard",
+        False,
+        "false",
+        "false",
+        "workflow_dispatch",
+        True,
+    ),
+    ("checks-shard", "a private repository selects nothing", True, "false", "false", "pull_request", False),
+    # #2804: checks-early selects the static-gate events and skips the fast paths.
+    ("checks-early", "a code pull request selects checks-early", False, "false", "false", "pull_request", True),
+    ("checks-early", "a code merge_group selects checks-early", False, "false", "false", "merge_group", True),
+    ("checks-early", "a workflow_dispatch selects checks-early", False, "false", "false", "workflow_dispatch", True),
+    ("checks-early", "an unproven push selects checks-early", False, "false", "false", "push", True),
+    ("checks-early", "a docs-only pull request skips checks-early", False, "true", "false", "pull_request", False),
+    ("checks-early", "a generated-only pull request skips checks-early", False, "false", "true", "pull_request", False),
+    ("checks-early", "a generated-only merge_group skips checks-early", False, "false", "true", "merge_group", False),
+    ("checks-early", "a private repository skips checks-early", True, "false", "false", "pull_request", False),
+    # #2804: a failed checks-early skips the shards; a skipped early is tolerated and a
+    # generated-only diff still skips the shards legitimately.
+    (
+        "checks-shard",
+        "a red checks-early skips checks-shard on a pull request",
+        False,
+        "false",
+        "false",
+        "pull_request",
+        False,
+        "success",
+        "failure",
+    ),
+    (
+        "checks-shard",
+        "a red checks-early skips checks-shard on merge_group",
+        False,
+        "false",
+        "false",
+        "merge_group",
+        False,
+        "success",
+        "failure",
+    ),
+    (
+        "checks-shard",
+        "a skipped checks-early is tolerated by checks-shard",
+        False,
+        "false",
+        "false",
+        "pull_request",
+        True,
+        "success",
+        "skipped",
+    ),
+    (
+        "checks-shard",
+        "a generated-only merge_group skips checks-shard with checks-early skipped",
+        False,
+        "false",
+        "true",
+        "merge_group",
+        False,
+        "skipped",
+        "skipped",
+    ),
+    # #2805: a red shard-plan marker job skips the shards before any compile is paid.
+    (
+        "checks-shard",
+        "a failed shard-plan skips checks-shard",
+        False,
+        "false",
+        "false",
+        "pull_request",
+        False,
+        "success",
+        "success",
+        "failure",
+    ),
+    # #2684: checks-fast runs on the merge queue and on a proven push main the gate jobs skip.
+    ("checks-fast", "a merge_group selects checks-fast", False, "false", "false", "merge_group", True),
+    (
+        "checks-fast",
+        "a generated-only merge_group skips checks-fast",
+        False,
+        "false",
+        "true",
+        "merge_group",
+        False,
+    ),
+    # #1885: the compile-once gate is the queue's alone.
+    ("checks-merge", "a merge_group selects checks-merge", False, "false", "false", "merge_group", True),
+    ("checks-merge", "a pull request skips checks-merge", False, "false", "false", "pull_request", False),
+    ("checks-merge", "a push skips checks-merge", False, "false", "true", "push", False),
+    ("checks-merge", "a workflow_dispatch skips checks-merge", False, "false", "false", "workflow_dispatch", False),
+    ("checks-merge", "a private repository skips checks-merge", True, "false", "false", "merge_group", False),
+    # #3374: the push-main cache-seeding job runs only on a non-docs, non-generated push to main.
+    ("checks-build-cache", "a main push selects checks-build-cache", False, "false", "false", "push", True),
+    ("checks-build-cache", "a pull request skips checks-build-cache", False, "false", "false", "pull_request", False),
+    ("checks-build-cache", "a merge_group skips checks-build-cache", False, "false", "false", "merge_group", False),
+    ("checks-build-cache", "a docs-only main push skips checks-build-cache", False, "true", "false", "push", False),
+    ("checks-build-cache", "a generated-only main push skips checks-build-cache", False, "false", "true", "push", False),
+    ("checks-build-cache", "a private repository skips checks-build-cache", True, "false", "false", "push", False),
 ]
-
 conditions = {
     "checks-shard": shard_condition,
     "checks-build": build_condition,
@@ -577,7 +726,7 @@ elif evaluate(mutated_shard, base_case(**{
 else:
     print("ok: mutation control: removing checks-shard's shard-plan clause is refused")
 
-# #2684 P2: a push main with merge_proven=true skips the six proven gate jobs; an unproven
+# #2684 P2: a push main with merge_proven=true skips the five proven gate jobs; an unproven
 # push (merge_proven false) keeps them; lean-model is never gated on merge_proven.
 for job in ("checks-early", "checks-fast", "policy", "secret-scan", "no-private-refs"):
     proven = evaluate(conditions[job], base_case(**{"needs.classify.outputs.merge_proven": "true"}))
@@ -1041,6 +1190,26 @@ def active(block: list[str]) -> str:
 
 
 build = job_block("checks-build")
+# #4509: the compile starts at classify's verdict, not after the cheap gates. Measured
+# 2026-12-29 on runs 52543024166 / 52549267396: policy 94–250 s + checks-early 45–50 s +
+# no-private-refs 42–67 s + design-precheck 75 s pushed checks-build start out by 94–257 s.
+build_needs = next(
+    (line.strip() for line in build if line.strip().startswith("needs:")), ""
+)
+if build_needs != "needs: [classify]":
+    fail(f"checks-build must need classify only (#4509), found {build_needs!r}")
+build_condition_text = next(
+    (line.strip() for line in build if line.strip().startswith("if:")), ""
+)
+for clause in (
+    "needs.policy.result",
+    "needs.no-private-refs.result",
+    "needs.design-precheck.result",
+    "needs.checks-early.result",
+    "needs.shard-plan.result",
+):
+    if clause in build_condition_text:
+        fail(f"checks-build condition still waits on {clause} (#4509)")
 shard = job_block("checks-shard")
 doc = job_block("checks-doc")
 merge = job_block("checks-merge")
@@ -1091,16 +1260,27 @@ for needle in (
     "--tests \"$RUNNER_TEMP/nextest-list.json\"",
     "--weights scripts/ci/shard_runtimes.json",
     "--of 8 --out shard-plan.json",
-    "--archive-file nextest-archive.tar.zst --message-format json",
+    # #4509: the shard list comes from the binaries just built in this job (a cargo
+    # fingerprint check), not from extracting the 1.47 GB archive a second time.
+    "nextest list --locked --workspace --profile ci",
+    "--message-format json > \"$RUNNER_TEMP/nextest-list.json\"",
     "name: shard-plan",
 ):
     if needle not in build_code:
         fail(f"checks-build lacks {needle!r}")
+if "nextest list \\\n            --archive-file" in build_code:
+    fail("checks-build still extracts the archive to list tests (#4509)")
 upload_start = next((i for i, line in enumerate(build) if "upload the nextest archive" in line), None)
 if upload_start is None:
     fail("checks-build has no archive upload step")
 upload_text = active(build[upload_start : upload_start + 12])
-for needle in ("name: nextest-archive", "path: nextest-archive.tar.zst", "retention-days: 1"):
+for needle in (
+    "name: nextest-archive",
+    "path: nextest-archive.tar.zst",
+    "retention-days: 1",
+    # #4509: the archive is already Zstandard-compressed; store it (no Zlib) for faster upload.
+    "compression-level: 0",
+):
     if needle not in upload_text:
         fail(f"archive upload step lacks {needle!r}")
 if build_code.count("name: nextest-archive") != 1:
@@ -1155,6 +1335,51 @@ if "nextest run" not in shard_code:
     fail("checks-shard does not run nextest against the archive")
 if 'matrix: ${{ fromJSON(needs.classify.outputs.shard_matrix) }}' not in shard_code:
     fail("checks-shard matrix is not from classify")
+
+# #4509: the per-shard fixed setup runs in the background/parallel instead of four serial
+# steps (media 17.6 s + Postgres/Redis 15.6 s + RustFS 11.2 s + archive download 39 s,
+# measured run 52543024166). The service setup script is written and launched in the start
+# step, overlaps the toolchain and downloads, and is awaited before `disk account (before
+# the suite)`; the old serial media/RustFS steps are gone. The matrix stays eight legs.
+if "start-shard-services.sh" not in shard_code or "nohup" not in shard_code:
+    fail("checks-shard does not launch the shard services setup in the background (#4509)")
+if "wait for shard services and media prerequisites" not in shard_code:
+    fail("checks-shard does not wait for the background services setup (#4509)")
+if "- name: install media test prerequisites" in shard_code:
+    fail("checks-shard still runs the media install as a serial step (#4509)")
+if "- name: start RustFS" in shard_code:
+    fail("checks-shard still runs RustFS as a separate serial step (#4509)")
+for needle in (
+    "apt-get install -y --no-install-recommends ffmpeg",
+    "RUSTFS_SSE_S3_MASTER_KEY",
+    "docker-pull-retry.sh \"$PG_IMAGE\" \"$REDIS_IMAGE\"",
+    "docker-pull-retry.sh \"$RUSTFS_IMAGE\"",
+    "docker run -d --rm --name ci-rustfs",
+):
+    if needle not in shard_code:
+        fail(f"checks-shard parallel setup lacks {needle!r} (#4509)")
+shard_step_names = [
+    line.strip()
+    for line in shard
+    if line.lstrip().startswith("- name:")
+]
+wait_at = next(
+    (i for i, name in enumerate(shard_step_names) if "wait for shard services" in name), None
+)
+run_at = next(
+    (i for i, name in enumerate(shard_step_names) if name.startswith("- name: nextest run")),
+    None,
+)
+if wait_at is None or run_at is None or wait_at > run_at:
+    fail("checks-shard does not await the shard services before the suite runs (#4509)")
+# A leg-count or setup change must stay within the Free org's 20 concurrent-job cap: the
+# eight archive legs are the only matrix; the setup changes add no job and no leg (measured
+# peak concurrent jobs in run 52543024166 = 10, run 52549267396 = 9; the 26-min shard-3 wait
+# in 52549267396 came from other org workflows filling the shared cap, not from this job).
+if matrix.get("shard") != [1, 2, 3, 4, 5, 6, 7, 8]:
+    fail("checks-shard leg count changed away from the eight-leg matrix (#4509)")
+if "matrix:" in shard_code and shard_code.count("  matrix:") > 1:
+    fail("checks-shard added a second matrix (#4509)")
 # shard8.2: no doctest step in checks-shard.
 if "--doc" in shard_code or "doctest" in shard_code.lower():
     fail("checks-shard still carries a doctest step")
@@ -1465,5 +1690,6 @@ if [ "$fail" -eq 0 ]; then
   echo "ok: ci-flow.early-format.5 checks names a failed checks-early and tolerates its legitimate skip"
   echo "ok: CI-LATENCY.5 doctests run in checks-doc with Postgres/Redis; checks-shard has no doctest step; checks-merge and checks require it"
   echo "ok: CI-LATENCY.1 docs-only merge_group skips shards and doctests with the valid docs-only marker while every required context reports"
+  echo "ok: MQLAT-RES.3 the shard contract passes, the eight-leg matrix is unchanged, the per-shard setup runs in parallel and the merge_group peak concurrency stays within the Free org's 20-job cap"
 fi
 echo "ci_shard_contract: passed"

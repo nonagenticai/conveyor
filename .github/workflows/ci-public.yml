@@ -469,6 +469,9 @@ jobs:
       - name: merge-queue latency fixtures (#3374)
         run: bash scripts/ci/tests/merge_queue_latency.sh all
 
+      - name: shard services parallel setup fixtures (#4509)
+        run: bash scripts/ci/tests/shard_services_setup.sh
+
   # THE PR GATE (#1152, restored to full coverage by #1489). Every static proof that used to sit
   # inside the Rust suite's shard 1 runs here without `cargo nextest`; a code pull request also
   # runs the same compile-once archive, eight shards and doctest job the merge queue runs, so a
@@ -1131,9 +1134,8 @@ jobs:
         id: lint_ci_theatre_phase4
         run: bash scripts/ci/tests/ci_theatre_phase4.sh all
 
-      # conveyor#4578: the verify-key job, the design-pack data gates and the failing
-      # design-pack-publish workflow are out while the pack core invariants and the kept gates
-      # stay wired.
+      # conveyor#4578: the gap-harness job and the design data gates are out while the pack core
+      # invariants and the kept gates stay wired.
       - name: "lint: CI theatre phase 3 cut is wired"
         id: lint_ci_theatre_phase3
         run: bash scripts/ci/tests/ci_theatre_phase3.sh all
@@ -1194,9 +1196,17 @@ jobs:
   # matches `checks-shard`: code PR / merge_group / workflow_dispatch, never push main, and
   # skipped on the docs-only / generated-only fast paths. `CARGO_PROFILE_TEST_STRIP=symbols`
   # shrinks the archive that travels once to every shard.
+  #
+  # #4509: the compile is the longest serial piece of the run, so it does NOT wait for the
+  # cheap gates. Measured 2026-12-29 on merge_group runs 52543024166 and 52549267396: the
+  # max of `policy` (94–250 s), `checks-early` (45–50 s), `no-private-refs` (42–67 s) and
+  # the retired design precheck (75 s) delayed checks-build's start by 94–257 s on every green run.
+  # Those gates still gate `checks-shard`, `checks-merge` and the required `checks` aggregate,
+  # so a red cheap gate still skips the shards before the suite is paid; only the compile
+  # starts at classify's verdict instead of after the gate chain.
   checks-build:
-    needs: [classify, policy, no-private-refs, checks-early, shard-plan]
-    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped') && needs.shard-plan.result == 'success' && github.event.action != 'edited' }}
+    needs: [classify]
+    if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && github.event.action != 'edited' }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -1332,9 +1342,12 @@ jobs:
       - name: plan the runtime-balanced eight shards
         run: |
           set -euo pipefail
-          "$RUNNER_TEMP/cargo-nextest" nextest list \
-            --archive-file nextest-archive.tar.zst --message-format json \
-            > "$RUNNER_TEMP/nextest-list.json"
+          # #4509: list the test cases from the binaries just built in this job's target dir
+          # instead of extracting the 1.47 GB archive to a temp dir first (measured 15–20 s
+          # on runs 52543024166/52549267396; the workspace list is a cargo fingerprint check,
+          # no compile). The archive is still the single artifact the shards consume.
+          "$RUNNER_TEMP/cargo-nextest" nextest list --locked --workspace --profile ci \
+            --message-format json > "$RUNNER_TEMP/nextest-list.json"
           python3 scripts/ci/shard_plan.py \
             --tests "$RUNNER_TEMP/nextest-list.json" \
             --weights scripts/ci/shard_runtimes.json \
@@ -1346,6 +1359,9 @@ jobs:
           name: nextest-archive
           path: nextest-archive.tar.zst
           if-no-files-found: error
+          # #4509: the archive is already Zstandard-compressed; Zlib level 6 over 1.47 GB of
+          # incompressible data only burns CPU on upload and download. Store it instead.
+          compression-level: 0
           retention-days: 1
 
       # #3332: the pinned cargo-nextest tarball is downloaded and sha256-verified ONCE here; the
@@ -1486,7 +1502,7 @@ jobs:
     # pull request or merge_queue entry. The matrix comes from classify's plan: the full eight
     # archive-consuming legs for every code run (#1893); a docs-only merge_queue entry skips the
     # suite with the docs-only marker.
-    # #4578: the design-pack data gates (design-precheck/design-pack) are out of the PR path;
+    # #4578: the design-pack data gates are out of the PR path;
     # the shards gate on the cheap static checks (policy, no-private-refs, checks-early) only.
     if: ${{ always() && needs.classify.result == 'success' && !github.event.repository.private && github.event_name != 'push' && needs.classify.outputs.docs_only != 'true' && needs.classify.outputs.generated_only != 'true' && (needs.policy.result == 'success' || needs.policy.result == 'skipped') && (needs.no-private-refs.result == 'success' || needs.no-private-refs.result == 'skipped') && (needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped') && needs.shard-plan.result == 'success' && needs.checks-build.result == 'success' && github.event.action != 'edited' }}
     # GitHub-hosted only. The 2026-11-30 estate-pool routing was reverted 2026-12-01 on
@@ -1557,19 +1573,23 @@ jobs:
         with:
           persist-credentials: false
 
-      # The shards compile nothing, but some integration tests (keybind_gap_ci) run
-      # `cargo metadata --no-deps`; install the pinned toolchain once before the suite so
-      # concurrent test processes never race rustup's auto-install. Same step as checks-build.
-      - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
+      # T13 P1: the un-ignored S3 wire tests (`s3_wire`, `tool_job_storage`) run against a real
+      # S3-compatible endpoint (RustFS) that accepts SSE-S3 AES256, never the in-memory backend.
+      # #3374: every leg consumes a runtime-balanced filter list of the one nextest archive,
+      # not a package subset, so any shard can carry the wire tests; `shard_s3_profile.py`
+      # answers the archive-shard question and every shard starts the endpoint. Shards keep
+      # the real endpoint available; none can accidentally run a wire test against memory.
+      - name: does this shard run the S3 wire proof?
+        id: s3-proof
+        env:
+          SHARD: ${{ matrix.shard }}
+          SHARD_OF: ${{ needs.classify.outputs.shard_of }}
         run: |
           set -euo pipefail
-          rustup show
-          rustc --version
-          want=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
-          got=$(sed -n 's/^ARG RUST_TOOLCHAIN=\(.*\)/\1/p' Dockerfile | head -1)
-          if [ "$want" != "$got" ]; then
-            echo "::error::Dockerfile ARG RUST_TOOLCHAIN=$got != rust-toolchain.toml channel=$want"
-            exit 1
+          if python3 -I scripts/ci/shard_s3_profile.py --archive; then
+            echo "needs_s3=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "needs_s3=false" >> "$GITHUB_OUTPUT"
           fi
 
       # The ubuntu-latest image ships ~10 GB of toolchains this job never uses. On a large PR the
@@ -1629,20 +1649,201 @@ jobs:
           fi
           df -h /
 
-      # #2935 DI-4.2 / #2961 RUP-SHORTCUT.8: the real media fixtures compose through
-      # ffmpeg/ffprobe and the real-browser tests need Chrome (the retained /opt/google
-      # binary named by CHROME_BIN); install ffmpeg when absent and fail loudly if any
-      # prerequisite is missing so a silent skip cannot return.
-      - name: install media test prerequisites (ffmpeg/ffprobe; Chrome is preinstalled)
+      # #4509: per-shard fixed setup is three independent pieces — media prerequisites, image
+      # pulls and container starts — plus the archive download that follows. Measured
+      # 2026-12-29 (run 52543024166): media 17.6 s + Postgres/Redis 15.6 s + RustFS 11.2 s ran
+      # serially BEFORE the 39 s archive download. Launch them in the background here (after the
+      # gate-reclaim.1 reclaim step, never before it: disk is freed before the images are pulled
+      # and Postgres writes its data) so they overlap the toolchain and download steps;
+      # `wait for shard services` below checks the status file and runs the same script in the
+      # foreground if the background job did not survive the step boundary. The pulls still go
+      # through the bounded retry helper before any container starts (see
+      # `docker_pull_retry.sh`).
+      - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
+        env:
+          NEEDS_S3: ${{ steps.s3-proof.outputs.needs_s3 == 'true' }}
         run: |
           set -euo pipefail
+          cat > "$RUNNER_TEMP/start-shard-services.sh" <<'SHARD_SETUP'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          # The shards compile nothing, but some integration tests (keybind_gap_ci) run
+          # `cargo metadata --no-deps`; install the pinned toolchain once before the suite so
+          # concurrent test processes never race rustup's auto-install, and assert the
+          # Dockerfile still agrees with rust-toolchain.toml.
+          toolchain_log="$RUNNER_TEMP/shard-toolchain.log"
+          (
+            set -euo pipefail
+            rustup show
+            rustc --version
+            want=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+            got=$(sed -n 's/^ARG RUST_TOOLCHAIN=\(.*\)/\1/p' Dockerfile | head -1)
+            if [ "$want" != "$got" ]; then
+              echo "::error::Dockerfile ARG RUST_TOOLCHAIN=$got != rust-toolchain.toml channel=$want"
+              exit 1
+            fi
+          ) >"$toolchain_log" 2>&1 &
+          toolchain_pid=$!
+          media_log="$RUNNER_TEMP/shard-media.log"
+          media_pid=""
           if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install -y --no-install-recommends ffmpeg
+            (
+              set -euo pipefail
+              sudo apt-get update
+              sudo apt-get install -y --no-install-recommends ffmpeg
+            ) >"$media_log" 2>&1 &
+            media_pid=$!
+          fi
+          # The pull is the network edge: a transient Docker Hub token failure (504/500) reds
+          # the whole shard before a test runs (main run 48864673091, 2026-12-11). Pull the
+          # public images through the bounded retry helper first; `docker run` then uses the
+          # local image, whose default pull policy is `missing`.
+          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE" &
+          pg_pull=$!
+          s3_pull=""
+          if [ "$NEEDS_S3" = "true" ]; then
+            bash scripts/ci/docker-pull-retry.sh "$RUSTFS_IMAGE" &
+            s3_pull=$!
+          fi
+          pull_rc=0
+          wait "$pg_pull" || pull_rc=1
+          if [ -n "$s3_pull" ]; then wait "$s3_pull" || pull_rc=1; fi
+          if [ "$pull_rc" -ne 0 ]; then
+            echo "::error::docker image pull failed"
+            exit 1
+          fi
+          # Idempotent: a foreground fallback after a partially completed background run must not
+          # collide with containers that already exist in this job's runner.
+          docker rm -f ci-pg ci-redis ci-redis-private >/dev/null 2>&1 || true
+          if [ "$NEEDS_S3" = "true" ]; then docker rm -f ci-rustfs >/dev/null 2>&1 || true; fi
+          # ⛔ Both storage choices here are load-bearing, and they are different resources.
+          #
+          # --shm-size: Docker's default /dev/shm is 64 MB and Postgres parallel workers allocate
+          # dynamic shared memory there. The first public run failed three prompt_catalogue tests
+          # with `53100 could not resize shared memory segment … No space left on device`
+          # (run 43313232334, dsm_impl.c). 1 GB is far above what this suite touches.
+          #
+          # NO --tmpfs for the data directory: a tmpfs is RAM-backed and capped at half the RAM
+          # (8 GB here), while 1225 tests each get a fresh migrated database. The second run died
+          # at test 1081 with `53100 could not extend file "base/…" (md.c)` — the tmpfs filled, not
+          # the disk. The container's writable layer is on the runner's 86 GB of free disk.
+          # --rm so the container and its data go at job end.
+          docker run -d --rm --name ci-pg \
+            -e POSTGRES_PASSWORD=postgres \
+            --shm-size=1g \
+            -p 127.0.0.1:5432:5432 \
+            "$PG_IMAGE" -c fsync=off -c max_connections=300 &
+          pg_run=$!
+          docker run -d --name ci-redis \
+            --tmpfs /data -p 127.0.0.1:6379:6379 \
+            "$REDIS_IMAGE" &
+          redis_run=$!
+          # Second server for the FLUSHALL rehearsal (TEST_REDIS_PRIVATE_URL above): the wipe
+          # cannot reach the shared server, and the test starts no container of its own.
+          docker run -d --name ci-redis-private \
+            --tmpfs /data -p 127.0.0.1:6380:6379 \
+            "$REDIS_IMAGE" &
+          redis_private_run=$!
+          s3_run=""
+          if [ "$NEEDS_S3" = "true" ]; then
+            RUSTFS_SSE_MASTER_KEY="$(python3 -I -c 'import base64; print(base64.b64encode(b"0123456789abcdef0123456789abcdef").decode())')"
+            docker run -d --rm --name ci-rustfs \
+              -e RUSTFS_ACCESS_KEY=conveyor \
+              -e RUSTFS_SECRET_KEY=conveyor-dev-secret \
+              -e RUSTFS_SSE_S3_MASTER_KEY="$RUSTFS_SSE_MASTER_KEY" \
+              -p 127.0.0.1:9000:9000 "$RUSTFS_IMAGE" &
+            s3_run=$!
+          fi
+          run_rc=0
+          wait "$pg_run" || run_rc=1
+          wait "$redis_run" || run_rc=1
+          wait "$redis_private_run" || run_rc=1
+          if [ -n "$s3_run" ]; then wait "$s3_run" || run_rc=1; fi
+          if [ "$run_rc" -ne 0 ]; then
+            echo "::error::docker run failed"
+            exit 1
+          fi
+          ready_pg() {
+            for _ in $(seq 1 60); do
+              docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && return 0
+              sleep 1
+            done
+            return 1
+          }
+          ready_redis() {
+            for _ in $(seq 1 60); do
+              docker exec ci-redis redis-cli ping >/dev/null 2>&1 && return 0
+              sleep 1
+            done
+            return 1
+          }
+          ready_redis_private() {
+            for _ in $(seq 1 60); do
+              docker exec ci-redis-private redis-cli ping >/dev/null 2>&1 && return 0
+              sleep 1
+            done
+            return 1
+          }
+          ready_rustfs() {
+            local healthy=0 aliased=0
+            for _ in $(seq 1 120); do
+              if curl -fsS -o /dev/null http://127.0.0.1:9000/health; then healthy=1; break; fi
+              sleep 0.5
+            done
+            [ "$healthy" = 1 ] || return 1
+            for _ in $(seq 1 120); do
+              if docker exec ci-rustfs rc alias set ci-proof http://127.0.0.1:9000 conveyor conveyor-dev-secret >/dev/null 2>&1; then aliased=1; break; fi
+              sleep 0.5
+            done
+            [ "$aliased" = 1 ] || return 1
+            docker exec ci-rustfs rc bucket create ci-proof/conveyor-documents >/dev/null
+          }
+          ready_pg & r1=$!
+          ready_redis & r2=$!
+          ready_redis_private & r3=$!
+          ready_s3=""
+          if [ "$NEEDS_S3" = "true" ]; then ready_rustfs & ready_s3=$!; fi
+          ready_rc=0
+          wait "$r1" || ready_rc=1
+          wait "$r2" || ready_rc=1
+          wait "$r3" || ready_rc=1
+          if [ -n "$ready_s3" ]; then wait "$ready_s3" || ready_rc=1; fi
+          if [ "$ready_rc" -ne 0 ]; then
+            echo "::error::one or more shard services did not become ready"
+            exit 1
+          fi
+          media_rc=0
+          if [ -n "$media_pid" ]; then wait "$media_pid" || media_rc=1; fi
+          if [ "$media_rc" -ne 0 ]; then
+            tail -80 "$media_log" || true
+            echo "::error::media test prerequisites install failed"
+            exit 1
+          fi
+          toolchain_rc=0
+          if [ -n "$toolchain_pid" ]; then wait "$toolchain_pid" || toolchain_rc=1; fi
+          if [ "$toolchain_rc" -ne 0 ]; then
+            tail -40 "$toolchain_log" || true
+            echo "::error::rust toolchain setup failed"
+            exit 1
           fi
           "$CHROME_BIN" --version
           ffmpeg -version | head -1
           ffprobe -version | head -1
+          echo "shard services and media prerequisites ready"
+          SHARD_SETUP
+          rm -f "$RUNNER_TEMP/shard-services.status" "$RUNNER_TEMP/shard-services.log"
+          nohup bash -c "rc=0; bash \"\$RUNNER_TEMP/start-shard-services.sh\" || rc=\$?; echo \"\$rc\" > \"\$RUNNER_TEMP/shard-services.status\"" \
+            >"$RUNNER_TEMP/shard-services.log" 2>&1 </dev/null &
+          echo $! > "$RUNNER_TEMP/shard-services.pid"
+          echo "shard services launching in the background (pid $(cat "$RUNNER_TEMP/shard-services.pid"))"
+
+      # #4509: the pinned-toolchain install + Dockerfile assertion (see checks-build) now runs
+      # inside the background shard-services setup launched above, so it overlaps the download.
+
+      # #2935 DI-4.2 / #2961 RUP-SHORTCUT.8: the real media fixtures compose through
+      # ffmpeg/ffprobe and the real-browser tests need Chrome (the retained /opt/google
+      # binary named by CHROME_BIN). #4509: the ffmpeg install and the version checks now run
+      # inside the background shard-services setup launched above (it overlaps the downloads).
 
       # The one archive `checks-build` uploaded: no shard compiles the workspace (#1893).
       - name: download the compile-once archive
@@ -1665,104 +1866,55 @@ jobs:
           name: shard-plan
           path: ${{ runner.temp }}
 
-      - name: start Postgres 19 and Redis (the archetype's postgres_image / redis_image)
-        run: |
-          set -euo pipefail
-          # The pull is the network edge: a transient Docker Hub token failure (504/500) reds
-          # the whole shard before a test runs (main run 48864673091, 2026-12-11). Pull both
-          # public images through the bounded retry helper first; `docker run` then uses the
-          # local image, whose default pull policy is `missing`.
-          bash scripts/ci/docker-pull-retry.sh "$PG_IMAGE" "$REDIS_IMAGE"
-          # ⛔ Both storage choices here are load-bearing, and they are different resources.
-          #
-          # --shm-size: Docker's default /dev/shm is 64 MB and Postgres parallel workers allocate
-          # dynamic shared memory there. The first public run failed three prompt_catalogue tests
-          # with `53100 could not resize shared memory segment … No space left on device`
-          # (run 43313232334, dsm_impl.c). 1 GB is far above what this suite touches.
-          #
-          # NO --tmpfs for the data directory: a tmpfs is RAM-backed and capped at half the RAM
-          # (8 GB here), while 1225 tests each get a fresh migrated database. The second run died
-          # at test 1081 with `53100 could not extend file "base/…" (md.c)` — the tmpfs filled, not
-          # the disk. The container's writable layer is on the runner's 86 GB of free disk.
-          # --rm so the container and its data go at job end.
-          docker run -d --rm --name ci-pg \
-            -e POSTGRES_PASSWORD=postgres \
-            --shm-size=1g \
-            -p 127.0.0.1:5432:5432 \
-            "$PG_IMAGE" -c fsync=off -c max_connections=300
-          docker run -d --name ci-redis \
-            --tmpfs /data -p 127.0.0.1:6379:6379 \
-            "$REDIS_IMAGE"
-          # Second server for the FLUSHALL rehearsal (TEST_REDIS_PRIVATE_URL above): the wipe
-          # cannot reach the shared server, and the test starts no container of its own.
-          docker run -d --name ci-redis-private \
-            --tmpfs /data -p 127.0.0.1:6380:6379 \
-            "$REDIS_IMAGE"
-          for _ in $(seq 1 60); do
-            docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1 && break
-            sleep 1
-          done
-          docker exec ci-pg pg_isready -h 127.0.0.1 -U postgres
-          for _ in $(seq 1 60); do
-            docker exec ci-redis redis-cli ping >/dev/null 2>&1 && break
-            sleep 1
-          done
-          docker exec ci-redis redis-cli ping
-          for _ in $(seq 1 60); do
-            docker exec ci-redis-private redis-cli ping >/dev/null 2>&1 && break
-            sleep 1
-          done
-          docker exec ci-redis-private redis-cli ping
-
-      # T13 P1: the un-ignored S3 wire tests (`s3_wire`, `tool_job_storage`) run against a real
-      # S3-compatible endpoint (RustFS) that accepts SSE-S3 AES256, never the in-memory backend.
-      # #3374: every leg consumes a runtime-balanced filter list of the one nextest archive,
-      # not a package subset, so any shard can carry the wire tests; `shard_s3_profile.py`
-      # answers the archive-shard question and every shard starts the endpoint. Shards keep
-      # the real endpoint available; none can accidentally run a wire test against memory.
-      - name: does this shard run the S3 wire proof?
-        id: s3-proof
+      # #4509: wait for the background shard-services/media setup launched after checkout. The
+      # status file is written by the background wrapper; if the runner reaped the background
+      # process at the step boundary (no status and the pid is gone) run the same script in the
+      # foreground so the shard still gets its services. The bound is generous on purpose: the
+      # image pulls are the network edge and eight shards pull concurrently — run 52573558290
+      # (2026-12-29) took 232 s on shard 3 and over 250 s on shards 1 and 2, so a 240 s cap
+      # failed two shards while their pulls were still progressing. The job timeout (120 min)
+      # remains the outer bound; a real stall still fails with the log tail named below.
+      - name: wait for shard services and media prerequisites
         env:
-          SHARD: ${{ matrix.shard }}
-          SHARD_OF: ${{ needs.classify.outputs.shard_of }}
+          NEEDS_S3: ${{ steps.s3-proof.outputs.needs_s3 == 'true' }}
         run: |
           set -euo pipefail
-          if python3 -I scripts/ci/shard_s3_profile.py --archive; then
-            echo "needs_s3=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "needs_s3=false" >> "$GITHUB_OUTPUT"
+          status="$RUNNER_TEMP/shard-services.status"
+          log="$RUNNER_TEMP/shard-services.log"
+          pid="$(cat "$RUNNER_TEMP/shard-services.pid" 2>/dev/null || true)"
+          for _ in $(seq 1 20); do
+            [ -f "$status" ] && break
+            if [ -z "$pid" ] || ! kill -0 "$pid" 2>/dev/null; then
+              rc=0
+              bash "$RUNNER_TEMP/start-shard-services.sh" >>"$log" 2>&1 || rc=$?
+              echo "$rc" > "$status"
+              break
+            fi
+            sleep 0.5
+          done
+          for _ in $(seq 1 1200); do
+            [ -f "$status" ] && break
+            sleep 1
+          done
+          if [ ! -f "$status" ]; then
+            tail -100 "$log" || true
+            echo "::error::shard services setup did not finish"
+            exit 1
           fi
-
-      - name: start RustFS (SSE-S3 AES256) for the real S3 wire proof
-        if: steps.s3-proof.outputs.needs_s3 == 'true'
-        run: |
-          set -euo pipefail
-          bash scripts/ci/docker-pull-retry.sh "$RUSTFS_IMAGE"
-          RUSTFS_SSE_MASTER_KEY="$(python3 -I -c 'import base64; print(base64.b64encode(b"0123456789abcdef0123456789abcdef").decode())')"
-          docker run -d --rm --name ci-rustfs \
-            -e RUSTFS_ACCESS_KEY=conveyor \
-            -e RUSTFS_SECRET_KEY=conveyor-dev-secret \
-            -e RUSTFS_SSE_S3_MASTER_KEY="$RUSTFS_SSE_MASTER_KEY" \
-            -p 127.0.0.1:9000:9000 "$RUSTFS_IMAGE"
-          healthy=0
-          for _ in $(seq 1 120); do
-            if curl -fsS -o /dev/null http://127.0.0.1:9000/health; then healthy=1; break; fi
-            sleep 0.5
-          done
-          [ "$healthy" = 1 ]
-          aliased=0
-          for _ in $(seq 1 120); do
-            if docker exec ci-rustfs rc alias set ci-proof http://127.0.0.1:9000 conveyor conveyor-dev-secret >/dev/null 2>&1; then aliased=1; break; fi
-            sleep 0.5
-          done
-          [ "$aliased" = 1 ]
-          docker exec ci-rustfs rc bucket create ci-proof/conveyor-documents >/dev/null
-          {
-            echo "CONVEYOR_S3_ENDPOINT=http://127.0.0.1:9000"
-            echo "CONVEYOR_S3_ACCESS_KEY=conveyor"
-            echo "CONVEYOR_S3_SECRET_KEY=conveyor-dev-secret"
-            echo "CONVEYOR_S3_BUCKET=conveyor-documents"
-          } >> "$GITHUB_ENV"
+          if [ "$(cat "$status")" != "0" ]; then
+            tail -120 "$log" || true
+            echo "::error::shard services setup failed"
+            exit 1
+          fi
+          if [ "$NEEDS_S3" = "true" ]; then
+            {
+              echo "CONVEYOR_S3_ENDPOINT=http://127.0.0.1:9000"
+              echo "CONVEYOR_S3_ACCESS_KEY=conveyor"
+              echo "CONVEYOR_S3_SECRET_KEY=conveyor-dev-secret"
+              echo "CONVEYOR_S3_BUCKET=conveyor-documents"
+            } >> "$GITHUB_ENV"
+          fi
+          echo "shard services and media prerequisites ready"
 
       # The baseline account, and the early low-disk guard it carries (a `::warning`, never a
       # failure). This replaces a bare `df -h /`: the `if: failure()` twin at the end of the job
