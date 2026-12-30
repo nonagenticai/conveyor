@@ -506,7 +506,12 @@ async fn draw(
     .await;
     let view_id = arch::id_of(&created);
     let mut objects = BTreeMap::new();
+    // Broken on purpose: ap-21 leaves the derivation view.
+    let leaves = |key: &str| view["key"] == "view-principle-derivation" && key == "ap-21";
     for object in rows(view, "objects") {
+        if leaves(text(object, "element")) {
+            continue;
+        }
         let element = &stored.elements[text(object, "element")];
         let placed = arch::created(
             running,
@@ -528,6 +533,9 @@ async fn draw(
             .iter()
             .find(|row| row["key"] == key)
             .unwrap_or_else(|| panic!("no relationship {key}"));
+        if leaves(text(relationship, "source")) || leaves(text(relationship, "target")) {
+            continue;
+        }
         arch::created(
             running,
             "view_connections.create",

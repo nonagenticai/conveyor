@@ -51733,7 +51733,7 @@
       ]
     },
     {
-      "table": "lead_handover",
+      "table": "lead_handover_gone",
       "context": "work",
       "created_in": "0212_lead_qualification_handover.sql",
       "tenancy": "force",
