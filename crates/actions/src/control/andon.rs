@@ -14,7 +14,7 @@
 //! so `andon.history` filters without a second table.
 //!
 //! The gauge is NOT request-driven: a background task in the serving process reads
-//! `store::andon::gauge_snapshot` on a fixed interval and `/metrics` renders the last result with
+//! `store::andon::gauge_snapshot` pass after pass and `/metrics` renders the last result with
 //! its refresh time (`crates/api/src/metrics.rs`, S06 decision 5). It measures the tenant cord.
 
 use conveyor_store as store;

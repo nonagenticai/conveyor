@@ -304,9 +304,6 @@ pub async fn engage_tx(
     engage_scoped_tx(conn, tenant, &AndonScope::tenant(), engaged_by, reason).await
 }
 
-/// How long one tenant may take inside a gauge pass before the pass moves on to the next one.
-const GAUGE_TENANT_TIMEOUT: Duration = Duration::from_secs(10);
-
 /// One tenant's **tenant-global** cord as a gauge pass read it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct CordSample {
@@ -338,10 +335,10 @@ pub struct GaugeReads {
 /// like "no tenant has ever pulled the cord".
 ///
 /// A tenant with no row is **not** an error: the cord is lazily created, so absence means
-/// `engaged = false`, and the sample must still exist. A tenant whose read **failed** or ran
-/// into `GAUGE_TENANT_TIMEOUT` is left out rather than reported as `false`, and the pass goes
-/// on to the other tenants.
-pub async fn gauge_snapshot(pool: &PgPool, reads: &mut GaugeReads) -> bool {
+/// `engaged = false`, and the sample must still exist. A tenant whose read **failed** or took
+/// longer than `tenant_limit` is left out rather than reported as `false`, and the pass goes on
+/// to the other tenants.
+pub async fn gauge_snapshot(pool: &PgPool, tenant_limit: Duration, reads: &mut GaugeReads) -> bool {
     let tenants = match active_tenants(pool).await {
         Ok(tenants) => tenants,
         Err(error) => {
@@ -351,7 +348,7 @@ pub async fn gauge_snapshot(pool: &PgPool, reads: &mut GaugeReads) -> bool {
     };
     let mut complete = true;
     for tenant in tenants {
-        match tokio::time::timeout(GAUGE_TENANT_TIMEOUT, read_tenant(pool, tenant, reads)).await {
+        match tokio::time::timeout(tenant_limit, read_tenant(pool, tenant, reads)).await {
             Ok(Ok(())) => {}
             Ok(Err(error)) => {
                 complete = false;
@@ -359,7 +356,7 @@ pub async fn gauge_snapshot(pool: &PgPool, reads: &mut GaugeReads) -> bool {
             }
             Err(_) => {
                 complete = false;
-                tracing::warn!(tenant = %tenant, "gauge refresh: read exceeded its budget");
+                tracing::warn!(tenant = %tenant, "gauge refresh: read exceeded its limit");
             }
         }
     }
@@ -369,7 +366,7 @@ pub async fn gauge_snapshot(pool: &PgPool, reads: &mut GaugeReads) -> bool {
 async fn active_tenants(pool: &PgPool) -> Result<Vec<TenantId>, sqlx::Error> {
     let mut conn = GaugeConnection::acquire(pool).await?;
     let tenants = crate::tenants::active_ids_on(&mut conn.inner).await?;
-    conn.release();
+    conn.release().await;
     Ok(tenants)
 }
 
@@ -392,15 +389,15 @@ async fn read_tenant(
     let seq = max_seq_tx(&mut tx).await?;
     reads.outbox_seq = reads.outbox_seq.max(seq.unwrap_or(0));
     tx.commit().await?;
-    conn.release();
+    conn.release().await;
     Ok(())
 }
 
 /// A pooled connection that returns to the pool only through [`GaugeConnection::release`].
 ///
-/// A pass is cancelled at its deadline. The pool tests a dropped connection with a round trip
-/// that has no time limit, so a connection whose statement never answers would keep its pool
-/// slot. Closing it instead is bounded and gives the slot back to the request handlers.
+/// A read is cancelled at its limit. The pool tests a dropped connection with a round trip that
+/// has no time limit, so a connection whose statement never answers would keep its pool slot.
+/// Closing it instead is bounded and gives the slot back to the request handlers.
 struct GaugeConnection {
     inner: PoolConnection<Postgres>,
     released: bool,
@@ -414,8 +411,11 @@ impl GaugeConnection {
         })
     }
 
-    fn release(mut self) {
+    /// Hand the connection back and wait for the pool's test of it, so that the caller's limit
+    /// bounds this round trip too: cancelling it frees the slot.
+    async fn release(mut self) {
         self.released = true;
+        self.inner.return_to_pool().await;
     }
 }
 

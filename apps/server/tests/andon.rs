@@ -133,8 +133,25 @@ impl Served {
     async fn refresh(&self, deadline: Duration) -> bool {
         self.state
             .metrics
-            .refresh_gauges(&self.state.pool, deadline)
+            .refresh_gauges(&self.state.pool, deadline, AMPLE)
             .await
+    }
+
+    /// The first scrape whose refresh timestamp is not `previous`: what the next refresh to
+    /// finish has published. `None` stands for a process without a full refresh.
+    async fn scrape_after_refresh(&self, previous: Option<f64>) -> String {
+        tokio::time::timeout(NEXT_REFRESH, async {
+            loop {
+                let text = self.metrics().await;
+                let refreshed = plain_value(&text, LAST_REFRESH);
+                if refreshed.is_some() && refreshed != previous {
+                    return text;
+                }
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+        })
+        .await
+        .expect("the background task publishes its next full refresh")
     }
 
     fn base(&self) -> String {
@@ -342,8 +359,8 @@ fn gauge_value(text: &str, metric: &str, tenant_id: &str) -> Option<f64> {
     None
 }
 
-/// The scenario's own steps take seconds and each gauge change may take one refresh interval.
-/// This is a ceiling, not a budget.
+/// The scenario's own steps take seconds and each gauge change appears by the end of the next
+/// full refresh. This is a ceiling, not a budget.
 ///
 /// The per-request and per-poll bounds below name *which* await blocked, but anything
 /// outside them — the pool connect, a migration advisory lock, a child process that
@@ -441,9 +458,9 @@ async fn andon_scenario() {
     );
     assert_eq!(run_status(&db, &run_id).await, "queued");
 
-    // ── the scrape reports the cord within one refresh interval ─────────────────────────
+    // ── the scrape reports the cord by the end of the next full refresh ────────────────
     let tenant = fixture.tenant_id.to_string();
-    wait_for_engaged_gauge(&served, &tenant, 1.0).await;
+    assert_engaged_by_the_next_full_refresh(&served, &tenant, 1.0).await;
     // The age gauge must derive from `engaged_at`, not a constant. The first scrape can
     // legitimately read 0 (the cord was pulled moments ago), so poll the scrape — bounded —
     // until it reaches a whole second; the released assertion below then proves it returns
@@ -482,7 +499,7 @@ async fn andon_scenario() {
         "the drained handler started the run"
     );
 
-    wait_for_engaged_gauge(&served, &tenant, 0.0).await;
+    assert_engaged_by_the_next_full_refresh(&served, &tenant, 0.0).await;
     let text = served.metrics().await;
     assert_eq!(
         gauge_value(&text, "conveyor_andon_engaged_at_seconds", &tenant),
@@ -503,20 +520,105 @@ const ENGAGED_AGE: &str = "conveyor_andon_engaged_at_seconds";
 const OUTBOX_SEQ: &str = "conveyor_outbox_seq";
 const LAST_REFRESH: &str = "conveyor_andon_last_refresh_timestamp_seconds";
 
-/// What one pass itself may take on the test database, on top of the interval between passes.
-const PASS_ALLOWANCE: Duration = Duration::from_secs(5);
-
-/// A pass deadline that a healthy test database never reaches.
+/// A deadline or limit that a healthy test database never reaches.
 const AMPLE: Duration = Duration::from_secs(30);
 
-/// Poll the scrape until the tenant's cord reads `expected`, for one refresh interval at most.
-async fn wait_for_engaged_gauge(served: &Served, tenant: &str, expected: f64) {
-    wait_for(
-        &format!("the scrape to report {ENGAGED} {expected}"),
-        andon_refresh::REFRESH_INTERVAL + PASS_ALLOWANCE,
-        || async { gauge_value(&served.metrics().await, ENGAGED, tenant) == Some(expected) },
-    )
-    .await;
+/// The longest the background task may take to publish its next pass.
+const NEXT_REFRESH: Duration =
+    andon_refresh::REFRESH_PAUSE.saturating_add(andon_refresh::PASS_DEADLINE);
+
+/// The tenant's cord reads `expected` by the end of the next full refresh. The first refresh to
+/// finish may be a pass that had already read the tenant, so the second one must show it.
+async fn assert_engaged_by_the_next_full_refresh(served: &Served, tenant: &str, expected: f64) {
+    let mut text = served.metrics().await;
+    for _ in 0..2 {
+        if gauge_value(&text, ENGAGED, tenant) == Some(expected) {
+            return;
+        }
+        text = served
+            .scrape_after_refresh(plain_value(&text, LAST_REFRESH))
+            .await;
+    }
+    assert_eq!(
+        gauge_value(&text, ENGAGED, tenant),
+        Some(expected),
+        "the next full refresh must report the cord:\n{text}"
+    );
+}
+
+/// The advisory-lock key of [`Gate`].
+const GATE_KEY: i64 = 4639;
+
+/// [`on_read`]: the read fails.
+const RAISE: &str = "RAISE EXCEPTION 'injected read failure';";
+
+/// [`on_read`]: the read waits while a [`Gate`] is closed.
+const WAIT_AT_GATE: &str = "PERFORM pg_advisory_xact_lock_shared(4639);";
+
+/// Test-only: run `statement` whenever a transaction scoped to `tenant` reads a row of `table`.
+/// The policy is restrictive, so `tenant_isolation` stays in force.
+async fn on_read(db: &common::TestDb, table: &str, tenant: Uuid, statement: &str) {
+    sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
+        "CREATE FUNCTION test_on_read() RETURNS boolean LANGUAGE plpgsql AS $f$
+         BEGIN
+             IF app_current_tenant() = '{tenant}'::uuid THEN {statement} END IF;
+             RETURN true;
+         END $f$;
+         GRANT EXECUTE ON FUNCTION test_on_read() TO conveyor_runtime;
+         CREATE POLICY test_on_read ON {table} AS RESTRICTIVE FOR SELECT USING (test_on_read());"
+    )))
+    .execute(&db.super_pool)
+    .await
+    .expect("install the test-only policy");
+}
+
+/// Holds every read that [`WAIT_AT_GATE`] applies to, until it is opened.
+struct Gate {
+    conn: sqlx::pool::PoolConnection<sqlx::Postgres>,
+}
+
+impl Gate {
+    async fn close(db: &common::TestDb) -> Gate {
+        let mut conn = db.super_pool.acquire().await.expect("a connection");
+        sqlx::query("SELECT pg_advisory_lock($1)")
+            .bind(GATE_KEY)
+            .execute(&mut *conn)
+            .await
+            .expect("close the gate");
+        Gate { conn }
+    }
+
+    /// Wait until a read stands at the gate, and return its backend's pid.
+    async fn waiting_backend(&self, db: &common::TestDb) -> i32 {
+        tokio::time::timeout(NEXT_REFRESH, async {
+            loop {
+                let waiting: Option<i32> = sqlx::query_scalar(
+                    "SELECT pid FROM pg_locks
+                      WHERE locktype = 'advisory' AND NOT granted AND objid = $1::bigint::oid
+                        AND database = (SELECT oid FROM pg_database
+                                         WHERE datname = current_database())",
+                )
+                .bind(GATE_KEY)
+                .fetch_optional(&db.super_pool)
+                .await
+                .expect("read the waiting locks");
+                if let Some(pid) = waiting {
+                    return pid;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("a read reaches the gate")
+    }
+
+    async fn open(mut self) {
+        sqlx::query("SELECT pg_advisory_unlock($1)")
+            .bind(GATE_KEY)
+            .execute(&mut *self.conn)
+            .await
+            .expect("open the gate");
+    }
 }
 
 /// `count` active tenants, in the order a refresh pass reads them.
@@ -752,33 +854,63 @@ async fn a_failed_refresh_keeps_the_timestamp_and_the_last_state() {
     assert!(plain_value(&served.metrics().await, LAST_REFRESH) > refreshed);
 }
 
-/// @verify=ANDONREFRESH.3 — with the real background task, an engage and a release each appear on
-/// the scrape within one refresh interval.
+/// @verify=ANDONREFRESH.3 — with the real background task, an engage and a release that each land
+/// just after the current pass has read the tenant appear by the end of the next full refresh.
+///
+/// A gate on a tenant that is read later holds the pass at that exact point. The scrapes are then
+/// ordered by the refresh timestamp: the pass that was held publishes the state it read before
+/// the change, and the next one publishes the change.
 #[tokio::test(flavor = "multi_thread")]
-async fn engage_and_release_appear_within_one_refresh_interval() {
+async fn engage_and_release_appear_by_the_end_of_the_next_full_refresh() {
+    assert!(
+        andon_refresh::REFRESH_PAUSE <= Duration::from_secs(15),
+        "a pass starts at most 15 s after the previous one ends"
+    );
     let db = common::TestDb::fresh().await;
     let fixture = seed(&db).await;
     conveyor_store::seed::catalogue(&db.owner)
         .await
         .expect("the catalogue seed");
+    let later = seed_tenants(&db, 1).await[0];
+    assert!(fixture.tenant_id < later, "a pass reads tenants by id");
+    engage(&db, later).await;
+    on_read(&db, "andon_state", later, WAIT_AT_GATE).await;
     let tenant = fixture.tenant_id.to_string();
+
+    let mut gate = Gate::close(&db).await;
     let served = Served::start(&db).await;
-    wait_for_engaged_gauge(&served, &tenant, 0.0).await;
+    let mut refreshed = None;
+    for (action, input, old, new) in [
+        ("andon.engage", json!({"reason": "drill"}), 0.0, 1.0),
+        ("andon.release", json!({}), 1.0, 0.0),
+    ] {
+        gate.waiting_backend(&db).await;
+        let (status, body) = served.invoke(action, "dev:alice", input).await;
+        assert_eq!(status, 200, "{body}");
+        gate.open().await;
 
-    let (status, body) = served
-        .invoke("andon.engage", "dev:alice", json!({"reason": "drill"}))
-        .await;
-    assert_eq!(status, 200, "{body}");
-    wait_for_engaged_gauge(&served, &tenant, 1.0).await;
-
-    let (status, body) = served.invoke("andon.release", "dev:alice", json!({})).await;
-    assert_eq!(status, 200, "{body}");
-    wait_for_engaged_gauge(&served, &tenant, 0.0).await;
-    assert_eq!(
-        gauge_value(&served.metrics().await, ENGAGED_AGE, &tenant),
-        Some(0.0),
-        "a released cord reports age 0"
-    );
+        let current = served.scrape_after_refresh(refreshed).await;
+        assert_eq!(
+            gauge_value(&current, ENGAGED, &tenant),
+            Some(old),
+            "the held pass read the tenant before {action}:\n{current}"
+        );
+        let next = served
+            .scrape_after_refresh(plain_value(&current, LAST_REFRESH))
+            .await;
+        // Closed at once: the task is in its pause, so the next pass meets the gate again.
+        gate = Gate::close(&db).await;
+        assert_eq!(
+            gauge_value(&next, ENGAGED, &tenant),
+            Some(new),
+            "the next full refresh shows {action}:\n{next}"
+        );
+        if new == 0.0 {
+            assert_eq!(gauge_value(&next, ENGAGED_AGE, &tenant), Some(0.0));
+        }
+        refreshed = plain_value(&next, LAST_REFRESH);
+    }
+    gate.open().await;
 }
 
 /// @verify=ANDONREFRESH.4 — a pass that reads one tenant and fails on the other shows the new
@@ -801,20 +933,7 @@ async fn a_partial_refresh_is_not_a_full_refresh() {
     release(&db, failing).await;
     engage(&db, read).await;
     let seq = seed_event(&db, read).await;
-    // Test-only: reading the first tenant's cord raises. `tenant_isolation` stays in force.
-    sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
-        "CREATE FUNCTION andon_read_fault(tenant uuid) RETURNS boolean LANGUAGE plpgsql AS $f$
-         BEGIN
-             IF tenant = '{failing}'::uuid THEN RAISE EXCEPTION 'injected read failure'; END IF;
-             RETURN true;
-         END $f$;
-         GRANT EXECUTE ON FUNCTION andon_read_fault(uuid) TO conveyor_runtime;
-         CREATE POLICY andon_read_fault ON andon_state AS RESTRICTIVE FOR SELECT
-             USING (andon_read_fault(app_current_tenant()));"
-    )))
-    .execute(&db.super_pool)
-    .await
-    .expect("install the failing policy");
+    on_read(&db, "andon_state", failing, RAISE).await;
 
     assert!(!served.refresh(AMPLE).await, "a partial pass is not full");
     let partial = served.metrics().await;
@@ -830,7 +949,7 @@ async fn a_partial_refresh_is_not_a_full_refresh() {
     assert_eq!(gauge_value(&partial, ENGAGED, &failing_label), Some(1.0));
 
     // Once both tenants can be read the next pass is full and everything moves.
-    sqlx::query("DROP POLICY andon_read_fault ON andon_state")
+    sqlx::query("DROP POLICY test_on_read ON andon_state")
         .execute(&db.super_pool)
         .await
         .expect("drop the failing policy");
@@ -839,6 +958,102 @@ async fn a_partial_refresh_is_not_a_full_refresh() {
     assert!(plain_value(&after, LAST_REFRESH) > plain_value(&before, LAST_REFRESH));
     assert_eq!(plain_value(&after, OUTBOX_SEQ), Some(seq as f64));
     assert_eq!(gauge_value(&after, ENGAGED, &failing_label), Some(0.0));
+}
+
+/// A pass that reads every cord but not every outbox sequence is not a full refresh, and the
+/// connection of the failed read does not go back to the pool.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failed_outbox_read_is_not_a_full_refresh_and_closes_its_connection() {
+    let db = common::TestDb::fresh().await;
+    let tenant = seed_tenants(&db, 1).await[0];
+    seed_event(&db, tenant).await;
+    let metrics = conveyor_api::Metrics::install();
+    // One slot, so the same backend answers for as long as its connection is returned.
+    let pool = conveyor_store::connect_bounded(&db.runtime_url, 1)
+        .await
+        .expect("a pool of one connection");
+    let backend = || async {
+        sqlx::query_scalar::<_, i32>("SELECT pg_backend_pid()")
+            .fetch_one(&pool)
+            .await
+            .expect("the pool answers")
+    };
+    let first = backend().await;
+    assert!(metrics.refresh_gauges(&pool, AMPLE, AMPLE).await);
+    assert_eq!(backend().await, first, "a complete read returns it");
+    let before = metrics.render();
+    assert!(plain_value(&before, LAST_REFRESH).is_some(), "{before}");
+
+    let_the_clock_advance().await;
+    engage(&db, tenant).await;
+    seed_event(&db, tenant).await;
+    on_read(&db, "event", tenant, RAISE).await;
+    assert!(!metrics.refresh_gauges(&pool, AMPLE, AMPLE).await);
+    assert_ne!(backend().await, first, "a failed read closes it");
+    let after = metrics.render();
+    for metric in [LAST_REFRESH, OUTBOX_SEQ] {
+        assert_eq!(
+            plain_value(&after, metric),
+            plain_value(&before, metric),
+            "{metric} is unchanged:\n{after}"
+        );
+    }
+    assert_eq!(
+        gauge_value(&after, ENGAGED, &tenant.to_string()),
+        Some(1.0),
+        "the cord itself was read:\n{after}"
+    );
+}
+
+/// A tenant whose read exceeds the per-tenant limit keeps its last state and does not block the
+/// others, and the cancelled read gives its pool slot back although its statement still waits.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_tenant_over_its_limit_does_not_block_the_others_or_keep_a_pool_slot() {
+    let db = common::TestDb::fresh().await;
+    let tenants = seed_tenants(&db, 2).await;
+    let (stuck, other) = (tenants[0], tenants[1]);
+    engage(&db, stuck).await;
+    let served = Served::without_refresh(&db, &db.runtime_url).await;
+    assert!(served.refresh(AMPLE).await, "the first pass is full");
+    let refreshed = plain_value(&served.metrics().await, LAST_REFRESH);
+
+    let_the_clock_advance().await;
+    release(&db, stuck).await;
+    engage(&db, other).await;
+    on_read(&db, "andon_state", stuck, WAIT_AT_GATE).await;
+    let gate = Gate::close(&db).await;
+    let pool = &served.state.pool;
+    let (full, backend) = tokio::join!(
+        served
+            .state
+            .metrics
+            .refresh_gauges(pool, AMPLE, Duration::from_secs(2)),
+        gate.waiting_backend(&db)
+    );
+    assert!(!full, "a tenant over its limit is not a full refresh");
+    let text = served.metrics().await;
+    assert_eq!(plain_value(&text, LAST_REFRESH), refreshed, "{text}");
+    for tenant in [stuck, other] {
+        // The last state of the stuck tenant, the new state of the other one.
+        let label = tenant.to_string();
+        assert_eq!(gauge_value(&text, ENGAGED, &label), Some(1.0), "{text}");
+    }
+
+    // The gate is still closed, so a slot that waited for the statement would stay taken.
+    wait_for("every pool slot", Duration::from_secs(10), || async {
+        pool.size() as usize == pool.num_idle()
+    })
+    .await;
+    gate.open().await;
+    wait_for("the cancelled backend to end", AMPLE, || async {
+        sqlx::query_scalar::<_, i64>("SELECT count(*) FROM pg_stat_activity WHERE pid = $1")
+            .bind(backend)
+            .fetch_one(&db.super_pool)
+            .await
+            .expect("read the backends")
+            == 0
+    })
+    .await;
 }
 
 /// @verify=ANDONREFRESH.5 — before the first full refresh a scrape is a 200 with no timestamp and

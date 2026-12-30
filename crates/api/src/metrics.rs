@@ -6,7 +6,7 @@
 //! outage, never hang until the client gives up and report the whole service down.
 //!
 //! The per-tenant gauges (the andon cord, the outbox) are read outside the scrape: the serving
-//! process calls [`Metrics::refresh_gauges`] on a fixed interval, and a scrape renders the last
+//! process calls [`Metrics::refresh_gauges`] again and again, and a scrape renders the last
 //! result together with the time of the last full refresh.
 
 use std::collections::BTreeMap;
@@ -96,7 +96,8 @@ impl Metrics {
     }
 
     /// Run one refresh pass over every active tenant and publish what it read. Returns whether
-    /// the pass was a full refresh: everything was read before `deadline`.
+    /// the pass was a full refresh: everything was read before `deadline`, and no tenant took
+    /// longer than `tenant_limit`.
     ///
     /// Only a full refresh advances the timestamp and `conveyor_outbox_seq` and drops tenants
     /// that are no longer active. After a partial one the tenants that were read show their new
@@ -105,10 +106,15 @@ impl Metrics {
     ///
     /// The timestamp is the instant the pass **began**, so the age a reader computes from it is
     /// never smaller than the real age of any state in the snapshot.
-    pub async fn refresh_gauges(&self, pool: &PgPool, deadline: Duration) -> bool {
+    pub async fn refresh_gauges(
+        &self,
+        pool: &PgPool,
+        deadline: Duration,
+        tenant_limit: Duration,
+    ) -> bool {
         let began = Utc::now();
         let mut reads = GaugeReads::default();
-        let pass = conveyor_store::andon::gauge_snapshot(pool, &mut reads);
+        let pass = conveyor_store::andon::gauge_snapshot(pool, tenant_limit, &mut reads);
         let full = matches!(tokio::time::timeout(deadline, pass).await, Ok(true));
         let cords = reads.cords.into_iter().map(|cord| (cord.tenant, cord));
 
