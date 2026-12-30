@@ -73,8 +73,13 @@ $roles$;
 
 -- Per-database privileges. `current_database()` keeps this script usable against a test
 -- database with a generated name.
+--
+-- One service = one database = one database user (CON-07). PostgreSQL lets PUBLIC, so every
+-- other service's user, connect to a new database; the REVOKE leaves only the roles granted here.
+-- It has to run per database: CREATE DATABASE ... TEMPLATE does not copy database privileges.
 DO $grants$
 BEGIN
+    EXECUTE format('REVOKE CONNECT ON DATABASE %I FROM PUBLIC', current_database());
     EXECUTE format('GRANT CONNECT, CREATE ON DATABASE %I TO conveyor_migrate', current_database());
     EXECUTE format('GRANT CONNECT ON DATABASE %I TO conveyor_runtime', current_database());
 END

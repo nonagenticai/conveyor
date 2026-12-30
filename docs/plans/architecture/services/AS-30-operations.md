@@ -54,6 +54,12 @@ not own tool bindings (T13), the approval engine (AS-12) or the kata lifecycle (
 | `dependency_registry` | the endpoints `ops.stack` and `ops.dependency_health` probe |
 | `repository` | the tenant's CI repository binding |
 
+**One service = one database = one database user (CON-07).** Operations runs inside the engine's
+transaction as `conveyor_runtime`, on conveyor's own database. It opens no connection of its own,
+and neither client crate depends on a database driver. The schema owner `conveyor_migrate` and the
+request role `conveyor_runtime` belong to conveyor alone. `scripts/db-roles.sql` revokes `CONNECT`
+from `PUBLIC`, so another service's user is refused. Proof: `scripts/ci/tests/t7_db_ownership.sh`.
+
 ## User story
 
 As an **operator**, I want **an incident lifecycle whose mitigations are approved, whose

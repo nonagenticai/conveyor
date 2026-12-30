@@ -6,4 +6,6 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 fail=0
 # conveyor#4125 — the architecture contract and scope baseline.
 bash scripts/ci/tests/t7_architecture_contract.sh || fail=1
+# conveyor#4126 — one service = one database = one database user (CON-07).
+bash scripts/ci/tests/t7_db_ownership.sh || fail=1
 exit "$fail"
