@@ -186,9 +186,26 @@ async fn run(request: RunRequest<'_>) -> Result<(), ExecutorFailure> {
     }
     // The prompt facts read the run's capability; a `runs.create` run has none until now.
     let capability_id = binding.capability_id.or(Some(agent.capability_id));
-    store::run::bind_executor_tx(&mut tx, tenant, run_id, capability_id, Some(agent_id))
-        .await
-        .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+    match store::run::bind_executor_tx(&mut tx, tenant, run_id, capability_id, Some(agent_id)).await
+    {
+        Ok(()) => {}
+        Err(error @ store::run::RunStoreError::CapabilityNotActive { .. }) => {
+            finish_failed(
+                &mut tx,
+                tenant,
+                app_key,
+                run_id,
+                "capability_not_ready",
+                &error.to_string(),
+            )
+            .await?;
+            tx.commit()
+                .await
+                .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+            return Ok(());
+        }
+        Err(error) => return Err(ExecutorFailure::retryable(format!("database: {error}"))),
+    }
 
     // A configured gate that cannot decide must refuse before the run spends a model call.
     let policy =

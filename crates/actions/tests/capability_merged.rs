@@ -93,6 +93,15 @@ async fn one_definition_covers_run_and_dial() {
         "no domain was named, so the tenant's `operations` domain is set: {created}"
     );
 
+    // A run starts on a published capability. The publication route is proven in `named_verbs_u2`;
+    // here the fixture sets the status directly.
+    sqlx::query("UPDATE capability SET status = 'active' WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("activate the fixture capability");
+
     // `runs.create` cannot carry a capability (#2377) — the store binds it, so the run is
     // inserted through the store helper inside this test's own scoped transaction.
     let project_id: Uuid = sqlx::query_scalar(

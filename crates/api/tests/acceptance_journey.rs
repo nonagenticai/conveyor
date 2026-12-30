@@ -310,7 +310,7 @@ async fn fixture() -> Fixture {
     // The conversational seat: a capability agent whose release pins `agent@1` and a
     // `surfaces.show` read grant, and its minted agent principal.
     let capability: Uuid = sqlx::query_scalar(
-        "INSERT INTO capability (tenant_id, code, label) VALUES ($1, 'delivery', 'Delivery')
+        "INSERT INTO capability (tenant_id, code, label, status) VALUES ($1, 'delivery', 'Delivery', 'active')
          RETURNING id",
     )
     .bind(seeded.tenant_id)

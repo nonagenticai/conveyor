@@ -198,6 +198,14 @@ pub(crate) fn store_error(error: CapabilityStoreError, action: &str, what: &str)
             "an active capability keeps its approved text and coverage; return it to draft with \
              this edit, then publish it with a new approval",
         ),
+        CapabilityStoreError::UnfinishedRuns(count) => ActionError::new(
+            409,
+            "capability.runs_unfinished",
+            format!(
+                "{count} unfinished run(s) name this capability; wait until they finish or cancel \
+                 them, then change its action patterns"
+            ),
+        ),
         CapabilityStoreError::UnknownStatus(raw) => invalid(
             "status",
             "invalid_value",

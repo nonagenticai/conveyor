@@ -1202,3 +1202,159 @@ async fn an_active_capability_changes_through_a_draft() {
         "{published}"
     );
 }
+
+/// Start one run on a capability in a project of its own.
+async fn start_on(fixture: &Fixture, capability: &str) -> Result<Uuid, String> {
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name) VALUES ($1, $2, 'Capability run') RETURNING id",
+    )
+    .bind(fixture._seeded.tenant_id)
+    .bind(format!("CAPRUN-{}", Uuid::now_v7().simple()))
+    .fetch_one(&fixture._pg.super_pool)
+    .await
+    .expect("insert a project");
+    let mut tx = conveyor_store::begin_scoped(&fixture._pg.runtime, fixture._seeded.tenant)
+        .await
+        .expect("scope");
+    let mut input = conveyor_store::run::NewRun::new(project, None);
+    input.capability_id = Some(Uuid::parse_str(capability).expect("a capability id"));
+    match conveyor_store::run::insert_run_tx(&mut tx, fixture._seeded.tenant, &input).await {
+        Ok(run) => {
+            tx.commit().await.expect("commit the run");
+            Ok(run.id)
+        }
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+/// @verify=CAPRUN.6
+#[tokio::test]
+async fn new_work_follows_the_new_publication() {
+    let fixture = fixture().await;
+    let running = &fixture.running;
+    let (id, version) = draft_capability(running, "caprun_return").await;
+    let (status, edited) = capability_verb(
+        running,
+        "capabilities.update",
+        json!({"capability_id": id, "action_patterns": ["cards.get"]}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 200, "{edited}");
+    let version = output(&edited)["version"].as_i64().expect("version");
+    let first = approve_gate(running, "capabilities.publish", &id).await;
+    let (status, published) = publish_with(running, &id, version, first).await;
+    assert_eq!(status, 200, "{published}");
+    let version = output(&published)["version"].as_i64().expect("version");
+    let run = start_on(&fixture, &id).await.expect("a run on it");
+
+    // The list is not emptied under the unfinished run.
+    let emptied = json!({"capability_id": id, "status": "draft", "action_patterns": []});
+    let (status, refused) =
+        capability_verb(running, "capabilities.update", emptied.clone(), version).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "capability.runs_unfinished", "{refused}");
+    assert_eq!(
+        stored(&fixture, "caprun_return").await,
+        Some(("active".to_owned(), version)),
+        "the refused edit writes nothing"
+    );
+
+    sqlx::query("UPDATE run SET status = 'cancelled', finished_at = now() WHERE id = $1")
+        .bind(run)
+        .execute(&fixture._pg.super_pool)
+        .await
+        .expect("finish the run");
+    let (status, returned) =
+        capability_verb(running, "capabilities.update", emptied, version).await;
+    assert_eq!(status, 200, "{returned}");
+    let version = output(&returned)["version"].as_i64().expect("version");
+
+    // No new work until the edited capability is approved again.
+    start_on(&fixture, &id)
+        .await
+        .expect_err("a run on the returned draft");
+    let (status, refused) = publish_with(running, &id, version, first).await;
+    assert_eq!(status, 403, "{refused}");
+    start_on(&fixture, &id)
+        .await
+        .expect_err("a run after the refused publication");
+    let second = approve_gate(running, "capabilities.publish", &id).await;
+    let (status, published) = publish_with(running, &id, version, second).await;
+    assert_eq!(status, 200, "{published}");
+    start_on(&fixture, &id)
+        .await
+        .expect("a run on the newly published capability");
+}
+
+/// @verify=CAPRUN.7
+#[tokio::test]
+async fn a_publication_names_its_approval() {
+    let fixture = fixture().await;
+    let (id, version) = draft_capability(&fixture.running, "caprun_named").await;
+    support::allow_action(&fixture._pg, fixture._seeded.tenant, "capabilities.publish").await;
+    let (status, refused) = capability_verb(
+        &fixture.running,
+        "capabilities.publish",
+        json!({"capability_id": id}),
+        version,
+    )
+    .await;
+    assert_eq!(status, 403, "{refused}");
+    assert_eq!(refused["type"], "approval_required", "{refused}");
+    assert_eq!(
+        stored(&fixture, "caprun_named").await,
+        Some(("draft".to_owned(), version))
+    );
+}
+
+/// The two halves are told apart by setting one of them back past the action surface.
+/// @verify=CAPRUN.8
+#[tokio::test]
+async fn an_approval_names_the_version_it_covers() {
+    let fixture = fixture().await;
+    let running = &fixture.running;
+    let pool = &fixture._pg.super_pool;
+    let (id, version) = draft_capability(running, "caprun_version").await;
+    let capability = Uuid::parse_str(&id).expect("a capability id");
+    let approval = approve_gate(running, "capabilities.publish", &id).await;
+
+    // As old as the last change: the approval does not show which text was read.
+    sqlx::query(
+        "UPDATE capability SET updated_at = (SELECT created_at FROM approval WHERE id = $2)
+          WHERE id = $1",
+    )
+    .bind(capability)
+    .bind(approval)
+    .execute(pool)
+    .await
+    .expect("set the time of the last change");
+    let (status, refused) = publish_with(running, &id, version, approval).await;
+    assert_eq!(status, 403, "{refused}");
+    assert_eq!(refused["type"], "approval_outdated", "{refused}");
+
+    // Newer than the last change by the clock, but for another version.
+    sqlx::query(
+        "UPDATE capability
+            SET version = version + 1, updated_at = updated_at - interval '1 hour'
+          WHERE id = $1",
+    )
+    .bind(capability)
+    .execute(pool)
+    .await
+    .expect("set the version");
+    let (status, refused) = publish_with(running, &id, version + 1, approval).await;
+    assert_eq!(status, 403, "{refused}");
+    assert_eq!(refused["type"], "approval_outdated", "{refused}");
+
+    let current = approve_gate(running, "capabilities.publish", &id).await;
+    let named: Option<i64> =
+        sqlx::query_scalar("SELECT (meta->>'target_version')::bigint FROM approval WHERE id = $1")
+            .bind(current)
+            .fetch_one(pool)
+            .await
+            .expect("read the approval");
+    assert_eq!(named, Some(version + 1));
+    let (status, published) = publish_with(running, &id, version + 1, current).await;
+    assert_eq!(status, 200, "{published}");
+}

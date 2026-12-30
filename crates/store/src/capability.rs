@@ -47,6 +47,9 @@ pub enum CapabilityStoreError {
     /// An edit would change an approved field of an active capability in place.
     #[error("{0} of an active capability changes through a draft and a new publication")]
     ApprovedField(&'static str),
+    /// An edit would change the action patterns while runs on the capability are unfinished.
+    #[error("{0} unfinished run(s) name the capability; its action patterns change after them")]
+    UnfinishedRuns(i64),
     /// A referenced capability does not exist in this tenant.
     #[error(transparent)]
     Parent(#[from] ParentError),
@@ -618,11 +621,42 @@ fn approved_field_changed(
     }
 }
 
+/// Refuse new action patterns while a run that names the capability is unfinished: a run keeps the
+/// coverage it started with.
+///
+/// The row lock is the other half of [`crate::run::ensure_capabilities_active_tx`]: a run that is
+/// starting commits first and is counted, or waits and sees the edited row.
+async fn ensure_patterns_free_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<(), CapabilityStoreError> {
+    sqlx::query("SELECT 1 FROM capability WHERE tenant_id = $1 AND id = $2 FOR UPDATE")
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .execute(&mut *conn)
+        .await?;
+    let unfinished: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM run
+          WHERE tenant_id = $1 AND capability_id = $2
+            AND status IN ('queued', 'running', 'waiting_approval')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_one(&mut *conn)
+    .await?;
+    if unfinished > 0 {
+        return Err(CapabilityStoreError::UnfinishedRuns(unfinished));
+    }
+    Ok(())
+}
+
 /// Apply an edit guarded by `expected_version`, or write nothing. An edit may name the status a
 /// row already has; it never makes a row `active` ([`publish_capability_tx`] does).
 ///
 /// A row that stays active keeps its approved fields: the edit names `draft` to change one, and
-/// the row is published again with a new approval.
+/// the row is published again with a new approval. The action patterns of any row stay as they
+/// are while a run that names it is unfinished.
 ///
 /// `updated_at` is the time of the statement, not of the transaction's start: the publication
 /// compares it with the time its approval was requested.
@@ -657,6 +691,13 @@ pub async fn update_capability_tx(
         && status.is_none_or(|status| status == CapabilityStatus::Active);
     if stays_active && let Some(field) = approved_field_changed(&current, patch) {
         return Err(CapabilityStoreError::ApprovedField(field));
+    }
+    if patch
+        .action_patterns
+        .as_ref()
+        .is_some_and(|new| *new != current.action_patterns)
+    {
+        ensure_patterns_free_tx(&mut *conn, tenant, id).await?;
     }
     if let Some(label) = patch.label.as_deref()
         && label.trim().is_empty()
@@ -820,11 +861,12 @@ pub async fn publish_capability_tx(
     }
 }
 
-/// Import one capability from the seed document. Idempotent by `(tenant_id, code)`; a change bumps
-/// `version`, so a seed refresh is visible to an If-Match caller rather than silently applied.
+/// Import one capability from the seed document, once per `(tenant_id, code)`.
 ///
-/// The first import installs the row with the document's status. A later one never makes a draft
-/// or retired row `active` again: the tenant's own status decision stands.
+/// The first import installs the row as the document has it. After that the row is the tenant's:
+/// a later import keeps its label, description and metadata, and never makes a draft or retired
+/// row `active` again. It only follows a document that takes a capability out of use, and that
+/// bumps `version`.
 pub async fn import_capability_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -871,26 +913,17 @@ pub async fn import_capability_tx(
     let current = get_capability_by_code_tx(conn, tenant, &row.code)
         .await?
         .ok_or_else(|| CapabilityStoreError::UnknownCapability(row.code.clone()))?;
-    let unchanged = current.label == row.label
-        && current.description == row.description
-        && (status == CapabilityStatus::Active || current.status == status.as_str())
-        && current.meta == row.meta;
-    if unchanged {
+    if status == CapabilityStatus::Active || current.status == status.as_str() {
         return Ok(ImportOutcome::Skipped);
     }
     sqlx::query(
         "UPDATE capability
-            SET label = $3, description = $4, meta = $6,
-                status = CASE WHEN $5::text = 'active' THEN status ELSE $5::text END,
-                version = version + 1, updated_at = clock_timestamp()
+            SET status = $3, version = version + 1, updated_at = clock_timestamp()
           WHERE tenant_id = $1 AND code = $2",
     )
     .bind(tenant.as_uuid())
     .bind(&row.code)
-    .bind(&row.label)
-    .bind(&row.description)
     .bind(status.as_str())
-    .bind(&row.meta)
     .execute(&mut *conn)
     .await?;
     Ok(ImportOutcome::Updated)

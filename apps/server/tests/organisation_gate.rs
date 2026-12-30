@@ -149,7 +149,7 @@ async fn gate_fixture(db: &common::TestDb) -> Gate {
         .await
         .expect("release");
     let capability: Uuid = sqlx::query_scalar(
-        "INSERT INTO capability (tenant_id, code, label) VALUES ($1, 'delivery', 'Delivery')
+        "INSERT INTO capability (tenant_id, code, label, status) VALUES ($1, 'delivery', 'Delivery', 'active')
          RETURNING id",
     )
     .bind(tenant_id)

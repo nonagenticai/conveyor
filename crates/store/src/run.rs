@@ -233,6 +233,14 @@ pub enum RunStoreError {
     /// A stored `run.kind` the store does not know.
     #[error("the database holds run.kind = {0:?}, which the store does not know")]
     UnknownKind(String),
+    /// The run names a capability that is not published (`409 capability_not_ready`).
+    #[error("capability {id} is {status}, not active; work starts on a published capability")]
+    CapabilityNotActive {
+        /// The capability the run, its agent or its binding names.
+        id: Uuid,
+        /// The status it has now.
+        status: String,
+    },
     /// The run already executes under a different capability/agent than the binding names.
     #[error("the run already executes under a different executor configuration")]
     ExecutorMismatch,
@@ -505,6 +513,51 @@ fn constraint_of(error: &sqlx::Error) -> Option<&str> {
         .and_then(|database| database.constraint())
 }
 
+/// Refuse work on a capability that is not `active`: one named directly, one a capability agent
+/// belongs to, or one a job binding names. Work that names none passes.
+///
+/// The rows stay share-locked until the caller's transaction ends, so an edit of the capability
+/// ([`crate::capability::update_capability_tx`]) and the start of a run on it are one after the
+/// other: the edit sees the run, or the run sees the edited status.
+pub async fn ensure_capabilities_active_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    capabilities: &[Uuid],
+    agents: &[Uuid],
+    binding: Option<Uuid>,
+) -> Result<(), RunStoreError> {
+    if capabilities.is_empty() && agents.is_empty() && binding.is_none() {
+        return Ok(());
+    }
+    let rows: Vec<(Uuid, String)> = sqlx::query_as(
+        "SELECT c.id, c.status
+           FROM capability c
+          WHERE c.tenant_id = $1
+            AND (c.id = ANY($2)
+                 OR c.id IN (SELECT a.capability_id FROM capability_agent a
+                              WHERE a.tenant_id = $1 AND a.id = ANY($3))
+                 OR c.id IN (SELECT b.capability_id FROM job_binding b
+                              WHERE b.tenant_id = $1 AND b.id = $4)
+                 OR c.id IN (SELECT a.capability_id
+                               FROM job_binding b
+                               JOIN capability_agent a
+                                 ON a.tenant_id = b.tenant_id AND a.id = b.capability_agent_id
+                              WHERE b.tenant_id = $1 AND b.id = $4))
+          ORDER BY c.id
+            FOR SHARE OF c",
+    )
+    .bind(tenant.as_uuid())
+    .bind(capabilities)
+    .bind(agents)
+    .bind(binding)
+    .fetch_all(&mut *conn)
+    .await?;
+    match rows.into_iter().find(|(_, status)| status != "active") {
+        Some((id, status)) => Err(RunStoreError::CapabilityNotActive { id, status }),
+        None => Ok(()),
+    }
+}
+
 /// Insert a queued run inside the caller's scoped transaction.
 ///
 /// `project_id` is required and resolved in the caller's tenant; `card_id` is optional and
@@ -517,6 +570,9 @@ fn constraint_of(error: &sqlx::Error) -> Option<&str> {
 /// [`RunStoreError::BindingRequired`] before any write; the database CHECK is the second door.
 /// A [`RunKind::Job`] run with no card is refused [`RunStoreError::CardRequired`] the same way:
 /// the card is the work package the run executes (SPEC_V2 §5.1, v1-p5-5).
+///
+/// A run that names a capability, directly or through its agent or binding, starts only while
+/// that capability is active ([`RunStoreError::CapabilityNotActive`]).
 pub async fn insert_run_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -579,6 +635,14 @@ pub async fn insert_run_tx(
         None if input.release_hash.is_some() => return Err(RunStoreError::ReleaseWithoutBinding),
         None => (None, None, None),
     };
+    ensure_capabilities_active_tx(
+        &mut *conn,
+        tenant,
+        input.capability_id.as_slice(),
+        input.capability_agent_id.as_slice(),
+        job_binding_id,
+    )
+    .await?;
     let sql = format!(
         "INSERT INTO run (tenant_id, card_id, project_id, status, attempt, correlation_id,
                           process_id, inputs, capability_id, capability_agent_id,
@@ -839,6 +903,16 @@ pub async fn insert_child_run_tx(
         }
     };
     ensure_parent_tx(conn, tenant, Parent::Project, input.project_id).await?;
+    // A child is new work of its own: it names its own capability and agent. The parent's binding
+    // was checked when the root started.
+    ensure_capabilities_active_tx(
+        &mut *conn,
+        tenant,
+        input.capability_id.as_slice(),
+        input.capability_agent_id.as_slice(),
+        None,
+    )
+    .await?;
     let sql = format!(
         "INSERT INTO run (tenant_id, card_id, project_id, status, attempt, correlation_id,
                           process_id, inputs, capability_id, capability_agent_id,
@@ -1543,6 +1617,9 @@ pub async fn get_run_context_tx(
 
 /// Bind the run's executor configuration from its job binding (S21 step 4, ADR 0010).
 ///
+/// The capability and the agent's own capability are active here, also when the run waited in the
+/// queue while one was edited ([`RunStoreError::CapabilityNotActive`]).
+///
 /// A `runs.create` run names its binding but carries no `capability_agent`, because the binding
 /// is what supplies one. This fills the two columns the prompt facts and the loop read; a run
 /// that already names a *different* capability or agent is refused rather than overwritten.
@@ -1553,6 +1630,14 @@ pub async fn bind_executor_tx(
     capability_id: Option<Uuid>,
     capability_agent_id: Option<Uuid>,
 ) -> Result<(), RunStoreError> {
+    ensure_capabilities_active_tx(
+        &mut *conn,
+        tenant,
+        capability_id.as_slice(),
+        capability_agent_id.as_slice(),
+        None,
+    )
+    .await?;
     let updated = sqlx::query(
         "UPDATE run
             SET capability_id = CASE WHEN capability_id IS NULL THEN $3 ELSE capability_id END,

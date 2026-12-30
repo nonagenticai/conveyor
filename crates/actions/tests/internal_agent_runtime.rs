@@ -3154,3 +3154,94 @@ async fn undeclared_agent_step_records_no_keys() {
     tx.commit().await.expect("commit");
     assert!(!verified, "an empty step verifies no scenario");
 }
+
+/// Set the fixture capability's status directly; the actions that change it are proven elsewhere.
+async fn set_capability_status(pg: &support::Pg, capability: Uuid, status: &str) {
+    sqlx::query("UPDATE capability SET status = $2, version = version + 1 WHERE id = $1")
+        .bind(capability)
+        .bind(status)
+        .execute(&pg.super_pool)
+        .await
+        .expect("set the capability's status");
+}
+
+/// @verify=CAPRUN.1
+#[tokio::test]
+async fn a_run_without_a_capability_starts() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (capability, _) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
+    set_capability_status(&pg, capability, "draft").await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    let (status, created) = running
+        .invoke(
+            "runs.create",
+            TOKEN,
+            json!({ "card_id": card }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{created}");
+    let run = Uuid::parse_str(&text(output(&created), "id")).expect("a run id");
+    let named: Option<Uuid> = scalar(
+        &pg,
+        seeded.tenant,
+        "SELECT capability_id FROM run WHERE tenant_id = $1 AND id = $2",
+        run,
+    )
+    .await;
+    assert_eq!(named, None, "the run names no capability");
+}
+
+/// @verify=CAPRUN.3
+#[tokio::test]
+async fn a_bound_executor_works_on_a_published_capability() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (router, models) = stub_router().await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &router, None).await;
+    let (capability, agent) = seed_agent(&pg, &seeded, Some("agent@1"), "router/medium").await;
+    let (job, release) = seed_job(
+        &pg,
+        &seeded,
+        "published_job",
+        json!({"executor_kind": "internal_agent", "prompt_recipe": "agent@1",
+               "model_ref": "router/release", "title": "Draft job", "charter": "write a draft"}),
+    )
+    .await;
+    let binding = bind(&pg, &seeded, job, release, agent, capability).await;
+    let (board, lane) = board_and_lane(&running).await;
+    let card = create_card(&running, &board, &lane).await;
+    let run = start_run(&running, &card, binding).await;
+
+    // The capability is edited while the run waits in the queue.
+    set_capability_status(&pg, capability, "draft").await;
+    execute(&pg, &seeded, run).await;
+    let (status, class) = run_state(&pg, seeded.tenant, run).await;
+    assert_eq!(
+        (status.as_str(), class.as_deref()),
+        ("failed", Some("capability_not_ready"))
+    );
+    assert!(
+        models.lock().expect("models").is_empty(),
+        "no model call is made"
+    );
+
+    // A new run on the binding is refused before its row exists.
+    let card = create_card(&running, &board, &lane).await;
+    let input = json!({ "card_id": card, "job_binding_id": binding });
+    let (status, refused) = running
+        .invoke("runs.create", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], "capability_not_ready", "{refused}");
+
+    set_capability_status(&pg, capability, "active").await;
+    let run = start_run(&running, &card, binding).await;
+    execute(&pg, &seeded, run).await;
+    let (status, class) = run_state(&pg, seeded.tenant, run).await;
+    assert_eq!(status, "succeeded", "{class:?}");
+}

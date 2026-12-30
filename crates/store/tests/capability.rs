@@ -2,8 +2,8 @@
 //!
 //! The properties, each a way this could go wrong silently:
 //!
-//! 1. **The seed is idempotent** — a second import creates nothing and rewrites nothing; a changed
-//!    row bumps `version`, so an If-Match caller sees the change instead of a silent refresh.
+//! 1. **The seed is idempotent** — a second import creates nothing and keeps the tenant's text; a
+//!    row the document takes out of use bumps `version`, so an If-Match caller sees the change.
 //! 2. **Conflicts are typed** — a duplicate code/key is `DuplicateCode`/`DuplicateKey`, never a 500.
 //! 3. **The executor spec is version-guarded** — a stale If-Match is `VersionMismatch{current}`.
 //! 4. **The bindings resolve** — packs come back pinned and ordered; a card type resolves its
@@ -23,6 +23,7 @@ use conveyor_store::capability::{
     self, AgentPatch, CapabilityImport, CapabilityPatch, CapabilityRecord, CapabilityStoreError,
     NewAgent, NewCapability, RelationImport,
 };
+use conveyor_store::run::{NewRun, fail_run_tx, insert_run_tx};
 use rust_decimal::Decimal;
 use serde_json::json;
 use uuid::Uuid;
@@ -107,21 +108,21 @@ async fn the_seed_import_is_idempotent_and_a_change_bumps_the_version() {
     );
 
     let mut changed = rows.clone();
-    changed[0].label = "Analysis (renamed)".to_owned();
+    changed[0].status = "retired".to_owned();
     let third = capability::import_capabilities_tx(&mut tx, tenant(&seed), &changed)
         .await
         .expect("changed import");
     assert_eq!(
         (third.created, third.updated, third.skipped),
         (0, 1, 1),
-        "exactly the changed row is rewritten"
+        "exactly the row the document takes out of use is rewritten"
     );
 
     let record = capability::get_capability_by_code_tx(&mut tx, tenant(&seed), "analysis")
         .await
         .expect("read back")
         .expect("the row exists");
-    assert_eq!(record.label, "Analysis (renamed)");
+    assert_eq!(record.status, "retired");
     assert_eq!(record.version, 2, "a seed change is not silent");
 
     let relations = vec![RelationImport {
@@ -1013,7 +1014,7 @@ async fn a_repeated_seed_keeps_the_tenants_status() {
         "draft"
     );
 
-    // A changed label still arrives, without the status.
+    // A changed document changes neither the status nor the text.
     let mut changed = rows.clone();
     for row in &mut changed {
         row.label = format!("{} (renamed)", row.label);
@@ -1021,11 +1022,11 @@ async fn a_repeated_seed_keeps_the_tenants_status() {
     let third = capability::import_capabilities_tx(&mut tx, tenant, &changed)
         .await
         .expect("a changed document");
-    assert_eq!((third.created, third.updated, third.skipped), (0, 2, 0));
+    assert_eq!((third.created, third.updated, third.skipped), (0, 0, 2));
     let analysis_row = by_code(&mut tx, tenant, "analysis").await;
     assert_eq!(
         (analysis_row.label.as_str(), analysis_row.status.as_str()),
-        ("Analysis (renamed)", "retired")
+        ("Analysis", "retired")
     );
     assert_eq!(
         by_code(&mut tx, tenant, "architecture").await.status,
@@ -1092,4 +1093,258 @@ async fn provisioning_installs_the_marked_starter_set_once() {
         .expect("read")
         .expect("the starter exists");
     assert_eq!(row.status, "retired", "the tenant's decision stands");
+}
+
+/// What an edit or an import could change on a row.
+fn content(
+    row: &CapabilityRecord,
+) -> (String, String, serde_json::Value, Vec<String>, String, i64) {
+    (
+        row.label.clone(),
+        row.description.clone(),
+        row.meta.clone(),
+        row.action_patterns.clone(),
+        row.status.clone(),
+        row.version,
+    )
+}
+
+/// One more project, so that several unfinished runs without a card can exist side by side.
+async fn project(db: &support::TestDb, seed: &support::Seeded, key: &str) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id, project_type_code, owner_user_id)
+         VALUES ($1, $2, $2, $3, 'delivery', $4) RETURNING id",
+    )
+    .bind(seed.tenant)
+    .bind(key)
+    .bind(seed.programme)
+    .bind(seed.user)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert a project")
+}
+
+/// Start a run that names a capability, an agent, or neither, in its own transaction.
+async fn start(
+    db: &support::TestDb,
+    tenant: TenantId,
+    project: Uuid,
+    capability: Option<Uuid>,
+    agent: Option<Uuid>,
+) -> Result<Uuid, String> {
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let mut input = NewRun::new(project, None);
+    input.capability_id = capability;
+    input.capability_agent_id = agent;
+    match insert_run_tx(&mut tx, tenant, &input).await {
+        Ok(run) => {
+            tx.commit().await.expect("commit the run");
+            Ok(run.id)
+        }
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+/// A run starts while its capability is active, not before its publication and not after its
+/// retirement, and the same holds for the capability its agent belongs to.
+/// @verify=CAPRUN.2
+#[tokio::test]
+async fn a_run_starts_on_a_published_capability() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "caprun-start").await;
+    let tenant = tenant(&seed);
+    let published = new_capability(&db, &seed, "published").await;
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let unpublished = capability::create_capability_tx(&mut tx, tenant, &draft("unpublished"))
+        .await
+        .expect("create a draft");
+    let agent = capability::create_agent_tx(
+        &mut tx,
+        tenant,
+        &NewAgent {
+            capability_id: unpublished.id,
+            key: "unpublished-agent".to_owned(),
+            status: "active".to_owned(),
+            model_ref: "local-llm".to_owned(),
+            prompt_ref: None,
+            params: json!({}),
+            allowed_actions: Vec::new(),
+            max_iterations: 1,
+            timeout_secs: 60,
+        },
+    )
+    .await
+    .expect("create its agent");
+    tx.commit().await.expect("commit");
+
+    let first = project(&db, &seed, "caprun-a").await;
+    for (capability, agent, what) in [
+        (Some(unpublished.id), None, "a run that names the draft"),
+        (None, Some(agent.id), "a run that names the draft's agent"),
+        (
+            Some(published),
+            Some(agent.id),
+            "a run that names an active capability and the draft's agent",
+        ),
+    ] {
+        let refused = start(&db, tenant, first, capability, agent)
+            .await
+            .expect_err(what);
+        assert!(
+            refused.contains("is draft, not active"),
+            "{what}: {refused}"
+        );
+    }
+
+    start(&db, tenant, first, Some(published), None)
+        .await
+        .expect("a run on the published capability");
+    // An unpublished capability in the tenant does not touch a run that names none.
+    let second = project(&db, &seed, "caprun-b").await;
+    start(&db, tenant, second, None, None)
+        .await
+        .expect("a run without a capability");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let row = by_code(&mut tx, tenant, "published").await;
+    capability::retire_capability_tx(&mut tx, tenant, row.id, row.version)
+        .await
+        .expect("retire");
+    tx.commit().await.expect("commit");
+    let third = project(&db, &seed, "caprun-c").await;
+    let refused = start(&db, tenant, third, Some(published), None)
+        .await
+        .expect_err("a run on the retired capability");
+    assert!(refused.contains("is retired, not active"), "{refused}");
+}
+
+/// The action patterns of a capability change only while no unfinished run names it.
+/// @verify=CAPRUN.5
+#[tokio::test]
+async fn the_patterns_stay_fixed_during_a_run() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "caprun-patterns").await;
+    let tenant = tenant(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let row = capability::create_capability_tx(
+        &mut tx,
+        tenant,
+        &NewCapability {
+            action_patterns: vec!["cards.get".to_owned()],
+            ..draft("covered")
+        },
+    )
+    .await
+    .expect("create");
+    capability::publish_capability_tx(&mut tx, tenant, row.id, row.version)
+        .await
+        .expect("publish");
+    tx.commit().await.expect("commit");
+    let project = project(&db, &seed, "caprun-patterns").await;
+    let run = start(&db, tenant, project, Some(row.id), None)
+        .await
+        .expect("a run on the capability");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let current = by_code(&mut tx, tenant, "covered").await;
+    for (patterns, what) in [
+        (Vec::new(), "an empty list"),
+        (vec!["*".to_owned()], "a wider list"),
+    ] {
+        let refused = capability::update_capability_tx(
+            &mut tx,
+            tenant,
+            row.id,
+            current.version,
+            &CapabilityPatch {
+                action_patterns: Some(patterns),
+                ..status_patch("draft")
+            },
+        )
+        .await
+        .expect_err(what);
+        assert!(
+            refused.to_string().contains("1 unfinished run(s)"),
+            "{what}: {refused}"
+        );
+    }
+    assert_eq!(
+        content(&by_code(&mut tx, tenant, "covered").await),
+        content(&current),
+        "the refused edits write nothing"
+    );
+
+    // Returning it to draft alone changes no pattern; the list still waits for the run.
+    let returned = capability::update_capability_tx(
+        &mut tx,
+        tenant,
+        row.id,
+        current.version,
+        &status_patch("draft"),
+    )
+    .await
+    .expect("return to draft");
+    let emptied = CapabilityPatch {
+        action_patterns: Some(Vec::new()),
+        ..CapabilityPatch::default()
+    };
+    let refused =
+        capability::update_capability_tx(&mut tx, tenant, row.id, returned.version, &emptied)
+            .await
+            .expect_err("an edit of the draft");
+    assert!(
+        refused.to_string().contains("1 unfinished run(s)"),
+        "{refused}"
+    );
+
+    fail_run_tx(&mut tx, tenant, run, Some("test"), Some("finished"))
+        .await
+        .expect("finish the run");
+    let edited =
+        capability::update_capability_tx(&mut tx, tenant, row.id, returned.version, &emptied)
+            .await
+            .expect("the edit after the run");
+    assert!(edited.action_patterns.is_empty());
+    tx.commit().await.expect("commit");
+}
+
+/// The seed installs a capability once; the text the tenant gives it afterwards stands.
+/// @verify=CAPRUN.9
+#[tokio::test]
+async fn a_repeated_seed_keeps_the_tenants_text() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "caprun-seed").await;
+    let tenant = tenant(&seed);
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let rows = vec![analysis()];
+    capability::import_capabilities_tx(&mut tx, tenant, &rows)
+        .await
+        .expect("first import");
+    let installed = by_code(&mut tx, tenant, "analysis").await;
+    let edited = capability::update_capability_tx(
+        &mut tx,
+        tenant,
+        installed.id,
+        installed.version,
+        &CapabilityPatch {
+            label: Some("The tenant's analysis".to_owned()),
+            description: Some("The tenant's own words.".to_owned()),
+            meta: Some(json!({"executor_required": false})),
+            ..status_patch("draft")
+        },
+    )
+    .await
+    .expect("the tenant's edit");
+    let published =
+        capability::publish_capability_tx(&mut tx, tenant, installed.id, edited.version)
+            .await
+            .expect("publish");
+
+    let again = capability::import_capabilities_tx(&mut tx, tenant, &rows)
+        .await
+        .expect("the same document again");
+    let kept = by_code(&mut tx, tenant, "analysis").await;
+    assert_eq!(content(&kept), content(&published));
+    assert_eq!((again.created, again.updated, again.skipped), (0, 0, 1));
+    tx.commit().await.expect("commit");
 }

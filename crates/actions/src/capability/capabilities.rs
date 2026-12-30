@@ -7,10 +7,12 @@
 //! `design` and `publish` carry §10.4's names (#2331): the design writes the same draft
 //! `procedures.ingest_sop` writes, and the publish is the §5.6 release — a derived capability's
 //! source must be approved and the release carries an approved human approval naming the row,
-//! requested after the row's last change (the `processes.publish` gate). It is the one action that
-//! makes a capability `active`: `create` and `update` refuse that status, and
-//! `approval_policies.set` accepts no waiver for this gate.
+//! naming the version it covers (the `processes.publish` gate). `create` and `update` refuse
+//! `active`; besides this publication only `authoring.publish` sets it, for a new capability it
+//! writes from an authored asset, on that asset's own approval by a person. No waiver replaces
+//! the approval here: `approval_policies.set` accepts none, and a stored one is not honoured.
 
+use serde_json::Value;
 use sqlx::PgConnection;
 use uuid::Uuid;
 
@@ -125,7 +127,10 @@ async fn emit_capability_event(
 
 /// The gate name the publication approval carries — the action's own name, the same convention
 /// `processes.publish` uses for its derived-artefact gate.
-const CAPABILITY_PUBLISH_GATE: &str = "capabilities.publish";
+pub(crate) const CAPABILITY_PUBLISH_GATE: &str = "capabilities.publish";
+/// The member of a publication approval's `meta` that holds the capability version it covers.
+/// `approvals.request` writes it from the stored row; no caller names it.
+pub(crate) const APPROVED_VERSION: &str = "target_version";
 
 /// One page of capabilities, ordered by code.
 #[crate::action(
@@ -413,29 +418,32 @@ async fn require_capability_source_reviewed_tx(
     Ok(())
 }
 
-/// The publication approval covers the capability as it is now: one requested before the row's
-/// last change (an edit, or a retirement and return to draft) decided on something else.
+/// The publication approval covers the capability as it is now: it names the current version and
+/// was requested after the row's last change (an edit, or a retirement and return to draft). An
+/// approval as old as that change does not show which text was read, so it does not count either.
 async fn require_current_approval_tx(
     tx: &mut PgConnection,
     tenant: conveyor_domain::TenantId,
     approval_id: Uuid,
     capability: &store::capability::CapabilityRecord,
 ) -> Result<(), ActionError> {
-    let requested_at = store::approval::get_approval_tx(&mut *tx, tenant, approval_id)
+    let approval = store::approval::get_approval_tx(&mut *tx, tenant, approval_id)
         .await
         .map_err(|error| {
             tracing::error!(%error, "read when the publication approval was requested");
             ActionError::internal()
         })?
-        .ok_or_else(ActionError::internal)?
-        .created_at;
-    if requested_at < capability.updated_at {
+        .ok_or_else(ActionError::internal)?;
+    let approved_version = approval.meta.get(APPROVED_VERSION).and_then(Value::as_i64);
+    if approved_version != Some(capability.version) || approval.created_at <= capability.updated_at
+    {
         return Err(ActionError::new(
             403,
             "approval_outdated",
             format!(
-                "approval {approval_id} was requested before the capability's last change; \
-                 request a new one for the current version"
+                "approval {approval_id} does not cover version {} of the capability; request a \
+                 new one for the current version",
+                capability.version
             ),
         ));
     }
@@ -446,7 +454,7 @@ async fn require_current_approval_tx(
 ///
 /// Publication is a person's act: the action requires an approved human approval whose gate is
 /// `capabilities.publish` and whose target is this capability (the `processes.publish` pattern),
-/// requested after the capability's last change, and a capability derived from an archived
+/// naming the capability's current version, and a capability derived from an archived
 /// source additionally requires that source to be approved. A stale version writes nothing, and
 /// a repeated publish returns the same active row.
 #[crate::action(
@@ -489,9 +497,18 @@ async fn capabilities_publish(
         current.id,
     )
     .await?;
-    if let Some(approval) = approval {
-        require_current_approval_tx(&mut *tx, ctx.tenant, approval, &current).await?;
-    }
+    let Some(approval) = approval else {
+        return Err(ActionError::new(
+            403,
+            "approval_required",
+            format!(
+                "{action} needs a person's approval for {} named in `approval_id`; no policy \
+                 replaces it",
+                current.id
+            ),
+        ));
+    };
+    require_current_approval_tx(&mut *tx, ctx.tenant, approval, &current).await?;
 
     let expected = require_precondition_with(
         &ctx,

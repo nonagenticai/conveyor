@@ -183,7 +183,7 @@ pub async fn anchor(pg: &Pg) -> Anchor {
     .expect("run b");
 
     let capability_id: Uuid = sqlx::query_scalar(
-        "INSERT INTO capability (tenant_id, code, label) VALUES ($1, 'lesson', 'Lesson')
+        "INSERT INTO capability (tenant_id, code, label, status) VALUES ($1, 'lesson', 'Lesson', 'active')
          RETURNING id",
     )
     .bind(seeded.tenant_id)

@@ -88,7 +88,7 @@ async fn fixture() -> Fixture {
     .expect("project");
 
     let capability: Uuid = sqlx::query_scalar(
-        "INSERT INTO capability (tenant_id, code, label) VALUES ($1, 'delivery', 'Delivery')
+        "INSERT INTO capability (tenant_id, code, label, status) VALUES ($1, 'delivery', 'Delivery', 'active')
          RETURNING id",
     )
     .bind(seeded.tenant_id)
@@ -729,8 +729,8 @@ async fn a_programme_manager_job_key_seat_resolves_as_conversational() {
             .expect("programme_manager allowed_actions");
 
     let capability: Uuid = sqlx::query_scalar(
-        "INSERT INTO capability (tenant_id, code, label)
-         VALUES ($1, 'program_management', 'Programme management')
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, 'program_management', 'Programme management', 'active')
          RETURNING id",
     )
     .bind(seeded.tenant_id)

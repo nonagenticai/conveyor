@@ -30,6 +30,7 @@ use uuid::Uuid;
 
 use crate::board::CARD_DONE_GATE;
 use crate::board::events::{self, RawEvent};
+use crate::capability::capabilities::{APPROVED_VERSION, CAPABILITY_PUBLISH_GATE};
 use crate::invoke::{ActionError, Authority, HandlerCtx, InvokeRequest};
 use crate::views::{EmptyIn, Page};
 
@@ -756,6 +757,23 @@ async fn approvals_request(
         if let Some(value) = value {
             meta.insert(key.to_owned(), Value::String(value));
         }
+    }
+    // The approval of a capability's publication names the version it covers. It is read here, not
+    // taken from the caller; `capabilities.publish` compares it with the version it publishes.
+    if gate == CAPABILITY_PUBLISH_GATE
+        && let Some(capability_id) = meta
+            .get("target")
+            .and_then(Value::as_str)
+            .and_then(|target| Uuid::parse_str(target).ok())
+        && let Some(capability) =
+            store::capability::get_capability_tx(&mut *tx, ctx.tenant, capability_id)
+                .await
+                .map_err(|error| {
+                    tracing::error!(%error, "approvals.request: read the capability's version");
+                    ActionError::internal()
+                })?
+    {
+        meta.insert(APPROVED_VERSION.to_owned(), Value::from(capability.version));
     }
     if let Some(allowed) = input.allowed_decisions {
         // #2181 P3: the panel may only be offered decisions the server accepts. The vocabulary
