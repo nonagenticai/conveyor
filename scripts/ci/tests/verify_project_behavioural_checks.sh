@@ -30,6 +30,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import importlib.util
+import io
 import json
 import os
 import pathlib
@@ -37,6 +38,7 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+import unittest
 
 ROOT = pathlib.Path.cwd()
 ONLY = sys.argv[1] if len(sys.argv) > 1 else ""
@@ -1217,212 +1219,21 @@ def scenario_b6a4() -> None:
     )
 
 
-# ── CTR-4 — the approved scope names every open or accepted work package ─────────────────
-
-CTR4_MANIFEST = '''
-[project]
-key = "FIXTURE"
-name = "Scope cover fixture"
-gate = "every open work package is approved scope"
-evidence_class = "document"
-gate_checks = ["FIXTURE-scope-cover"]
-
-[[check]]
-id = "FIXTURE-scope-cover"
-check = "scope_covers_open_packages"
-severity = "P0"
-'''
+# ── CTR-4 — the approved scope lists every open or accepted work package ─────────────────
 
 
 def scenario_ctr4() -> None:
-    old_id, new_id, change_id = "baseline-old", "baseline-new", "change-1"
-
-    def package(number: int, **fields) -> dict:
-        return {
-            "id": f"wp-{number}",
-            "project_id": "project-1",
-            "kind": "work_package",
-            "status": "open",
-            "title": f"Package {number}",
-            **fields,
-        }
-
-    def baseline(identifier: str, day: int, listed, **fields) -> dict:
-        return {
-            "id": identifier,
-            "project_id": "project-1",
-            "kind": "scope",
-            "approved_by": "approver-1",
-            "taken_by": "taker-1",
-            "taken_at": f"2026-12-{day:02d}T00:00:00+00:00",
-            "snapshot": {"frozen": True, "wbs": listed, "register": []},
-            **fields,
-        }
-
-    # An approved change that names every package, and its approved gate.
-    change = {
-        "id": "change-1",
-        "project_id": "project-1",
-        "kind": "change",
-        "status": "approved",
-        "baseline_ref": old_id,
-        "title": "Add Package 1, Package 2, Package 3 and Package 4 to the scope",
-        "body": "Adds wp-1, wp-2, wp-3 and wp-4.",
-        "meta": {"impact": {"scope": "adds wp-1, wp-2, wp-3 and wp-4"}},
-    }
-    change_gate = {
-        "id": "approval-1",
-        "project_id": "project-1",
-        "gate": "change",
-        "status": "approved",
-        "meta": {"change_id": "change-1"},
-    }
-
-    deliverable = {"id": "out-1", "kind": "deliverable", "title": "The model", "status": "open"}
-    four = [package(number) for number in range(1, 5)]
-    # T0's real shape: the first approved baseline listed one deliverable and none of the four
-    # packages; the second lists all four.
-    old = baseline(old_id, 1, [deliverable])
-    new = baseline(new_id, 30, [deliverable, *four])
-
-    def record(nodes=four, baselines=(old,), changes=(), approvals=()) -> tuple[dict, dict]:
-        return (
-            {
-                "wbs_nodes": list(nodes),
-                "project_baselines": list(baselines),
-                "register_items": list(changes),
-            },
-            {"approvals": list(approvals), "approval_decisions": []},
-        )
-
-    def without(field: str) -> tuple[dict, dict]:
-        msp, work = record(baselines=(old, new))
-        del msp[field]
-        return msp, work
-
-    every = ("wp-1", "wp-2", "wp-3", "wp-4")
-    # (case, record, passes, text the detail must carry)
-    cases = (
-        ("covered by the latest baseline", record(baselines=(new, old)), True, (new_id,)),
-        (
-            "an accepted package in the baseline",
-            record(nodes=[package(1, status="accepted"), *four[1:]], baselines=(new,)),
-            True,
-            (new_id,),
-        ),
-        (
-            "a cancelled package needs no cover",
-            record(nodes=[*four, package(5, status="cancelled")], baselines=(new,)),
-            True,
-            ("4 open or accepted",),
-        ),
-        (
-            "an approved change followed by a new approved baseline",
-            record(baselines=(old, new), changes=(change,), approvals=(change_gate,)),
-            True,
-            (new_id,),
-        ),
-        ("T0 before its new baseline", record(), False, ("4 of 4", old_id, *every)),
-        (
-            "one package the baseline does not list",
-            record(nodes=[*four, package(5)], baselines=(old, new)),
-            False,
-            ("1 of 5", "wp-5"),
-        ),
-        (
-            "an accepted package the baseline does not list",
-            record(nodes=[*four, package(5, status="accepted")], baselines=(new,)),
-            False,
-            ("wp-5", "accepted"),
-        ),
-        (
-            "the latest baseline dropped a package an older one listed",
-            record(baselines=(baseline(old_id, 1, four), baseline(new_id, 30, four[:3]))),
-            False,
-            ("1 of 4", "wp-4"),
-        ),
-        (
-            "a schedule baseline is not scope",
-            record(baselines=(old, baseline(new_id, 30, four, kind="schedule"))),
-            False,
-            every,
-        ),
-        (
-            "another project's baseline",
-            record(baselines=(old, baseline(new_id, 30, four, project_id="project-2"))),
-            False,
-            every,
-        ),
-        (
-            "an approved change with no new baseline after it",
-            record(changes=(change,), approvals=(change_gate,)),
-            False,
-            (old_id, *every),
-        ),
-        ("no baseline", record(baselines=()), False, ("no approved scope baseline",)),
-        (
-            "an unapproved baseline",
-            record(baselines=(baseline(new_id, 30, four, approved_by=None),)),
-            False,
-            ("no approved scope baseline",),
-        ),
-        (
-            "a baseline its taker approved",
-            record(baselines=(baseline(new_id, 30, four, taken_by="approver-1"),)),
-            False,
-            ("its own taker",),
-        ),
-        (
-            "a baseline that is not frozen",
-            record(baselines=(baseline(new_id, 30, four, snapshot={"wbs": four}),)),
-            False,
-            ("not a frozen snapshot",),
-        ),
-        (
-            "a baseline with no wbs list",
-            record(baselines=(baseline(new_id, 30, four, snapshot={"frozen": True}),)),
-            False,
-            ("no `wbs` list",),
-        ),
-        (
-            "a baseline with no date",
-            record(baselines=(baseline(new_id, 30, four, taken_at=None),)),
-            False,
-            ("taken_at",),
-        ),
-        ("no work package recorded", record(nodes=(), baselines=(new,)), False, ("nothing was",)),
-        ("no wbs_nodes list", without("wbs_nodes"), False, ("wbs_nodes",)),
-        ("no project_baselines list", without("project_baselines"), False, ("project_baselines",)),
-    )
-    for name, (msp, work), passes, needles in cases:
-        with tempfile.TemporaryDirectory(prefix="ctr4-") as tmp:
-            base = pathlib.Path(tmp)
-            data, manifest_path, evidence_dir = build_fixture(base, manifest=CTR4_MANIFEST)
-            write_json(data / "msp.json", msp)
-            write_json(data / "work.json", work)
-            result = run_fixture(data, manifest_path, evidence_dir)
-            rows = failing_rows(result, identifier="FIXTURE-scope-cover")
-            if len(rows) != 1:
-                fail(f"CTR-4 {name}: the check did not run once: {result.get('checks')}")
-            verdict, detail = rows[0].get("result"), str(rows[0].get("detail"))
-            if (verdict == "pass") is not passes or (result["verdict"] == "green") is not passes:
-                fail(f"CTR-4 {name}: expected pass={passes}, got {verdict}: {detail}")
-            missing = [needle for needle in needles if needle not in detail]
-            if missing:
-                fail(f"CTR-4 {name}: the detail does not carry {missing}: {detail}")
-            if name == "T0 before its new baseline":
-                # The gap this check closes: the older check passes the same record.
-                old_ok, _ = VP.check_project_baseline(
-                    VP.Snapshot(data), KEY, {"require_approved": True}
-                )
-                if not old_ok:
-                    fail("CTR-4 the T0 fixture no longer reproduces the project_baseline gap")
-    refused = sum(1 for case in cases if not case[2])
-    ok(
-        "CTR-4",
-        f"{len(cases) - refused} covered records pass and {refused} uncovered or unreadable "
-        "records are refused",
-    )
+    # The fixtures live in test_ctr4.py only; this runs that class.
+    path = ROOT / "scripts" / "ci" / "tests" / "test_ctr4.py"
+    spec = importlib.util.spec_from_file_location("test_ctr4", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(module.Ctr4FixtureTests)
+    report = io.StringIO()
+    result = unittest.TextTestRunner(stream=report).run(suite)
+    if not result.testsRun or result.skipped or not result.wasSuccessful():
+        fail(f"CTR-4 test_ctr4.py Ctr4FixtureTests did not pass:\n{report.getvalue()}")
+    ok("CTR-4", f"all {result.testsRun} tests of test_ctr4.py Ctr4FixtureTests pass")
 
 
 SCENARIOS = {
