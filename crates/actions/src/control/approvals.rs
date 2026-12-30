@@ -2171,7 +2171,7 @@ async fn step_proves_scenario(
             NotProof::NotAnExecutor
         }));
     };
-    if false && step.version != 1 {
+    if step.version != 1 {
         return Ok(Some(NotProof::OutputEdited));
     }
     let (job_kind, report) = match executor.proof {
