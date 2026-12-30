@@ -734,9 +734,11 @@ impl Config {
     ///
     /// Outside development: the variable must be set (the compose default is a refusal, whether
     /// it was inherited or typed), every connection this process was given must name the same
-    /// database, and the runtime must not run as the migration owner, whose rights bypass the
-    /// grants that keep the ledgers append-only. A variable the process was not given is judged
-    /// only when it is asked for: the migrate container carries one URL, not three.
+    /// database, and neither the runtime nor its listen connection may use the migration owner's
+    /// role, whose rights bypass the grants that keep the ledgers append-only. A variable the
+    /// process was not given is judged only when it is asked for: the migrate container carries one
+    /// URL, not three. `scripts/check-database-settings.py` answers the same question for a
+    /// deployment's secret before a rollout; keep the two in step.
     pub fn database_url_for(&self, connection: DatabaseConnection) -> Result<&str, ConfigError> {
         let url = self.raw_database_url(connection);
         if !self.is_production() {
@@ -764,11 +766,9 @@ impl Config {
                     ),
                 });
             }
-            let owner_and_runtime = matches!(
-                (connection, other),
-                (DatabaseConnection::Runtime, DatabaseConnection::Migrate)
-                    | (DatabaseConnection::Migrate, DatabaseConnection::Runtime)
-            );
+            // Runtime and Listen are both the runtime role; only Migrate is the owner.
+            let owner_and_runtime = (connection == DatabaseConnection::Migrate)
+                != (other == DatabaseConnection::Migrate);
             if owner_and_runtime && other_role == role {
                 return Err(ConfigError::Invalid {
                     name: connection.variable(),

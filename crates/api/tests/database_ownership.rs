@@ -116,6 +116,24 @@ fn the_runtime_never_connects_as_the_migration_owner() {
     }
 }
 
+// @verify=T13.CON07.6
+#[test]
+fn the_listen_connection_never_uses_the_migration_owner() {
+    let c = cfg(&[
+        ("APP_ENV", "production"),
+        ("DATABASE_URL", RUNTIME),
+        ("DATABASE_MIGRATE_URL", MIGRATE),
+        ("DATABASE_LISTEN_URL", MIGRATE),
+    ])
+    .unwrap();
+    for connection in [DatabaseConnection::Listen, DatabaseConnection::Migrate] {
+        let refused = c.database_url_for(connection).unwrap_err().to_string();
+        assert!(refused.contains("\"conveyor_owner\""), "{refused}");
+        assert!(!refused.contains("s3cret"), "no password: {refused}");
+    }
+    assert_eq!(c.database_url_for(DatabaseConnection::Runtime), Ok(RUNTIME));
+}
+
 // @verify=T13.CON07.4
 #[test]
 fn the_deployed_database_shapes_are_accepted() {
