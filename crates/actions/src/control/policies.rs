@@ -73,6 +73,7 @@ fn is_gate_policy(name: &str) -> bool {
         || name == crate::development::REVIEW_GATE
         || name == crate::development::MERGE_GATE
         || name == crate::development::DEPLOY_GATE
+        || name == crate::protected_merge::PROTECTED_PATHS_GATE
 }
 
 /// The action this policy names, refused unless the registry carries it.

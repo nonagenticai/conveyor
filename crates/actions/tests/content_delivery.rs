@@ -86,6 +86,8 @@ struct StubState {
     graphql_reads: usize,
     graphql_enqueues: usize,
     merge_rest_calls: usize,
+    /// The files every pull request changes.
+    files: Vec<Value>,
 }
 
 #[derive(Clone)]
@@ -369,6 +371,9 @@ fn route(state: &mut StubState, method: &str, path: &str, body: &Value) -> Optio
         });
         return Some((201, json!({"number": number, "html_url": html_url})));
     }
+    if rest.len() == 3 && rest[0] == "pulls" && rest[2] == "files" && method == "GET" {
+        return Some((200, json!(state.files)));
+    }
     if rest.len() == 2 && rest[0] == "pulls" && method == "GET" {
         let number: u64 = rest[1].parse().ok()?;
         let pull = state.pulls.iter().find(|pull| pull.number == number)?;
@@ -385,6 +390,7 @@ fn route(state: &mut StubState, method: &str, path: &str, body: &Value) -> Optio
                 "merged": pull.merged,
                 "merge_commit_sha": pull.merge_commit_sha,
                 "mergeable": true,
+                "changed_files": state.files.len(),
                 "html_url": pull.html_url,
                 "head": {
                     "sha": sha,
@@ -2002,5 +2008,89 @@ async fn status_approval_merge_cleanup() {
         refused["errors"][0]["code"],
         json!("delivery_integrity_failed")
     );
+    running.shutdown().await;
+}
+
+/// @verify=PROTMERGE.5 — the content merge gate does not stand in for the protected-path approval
+/// (#4607).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn page_merge_needs_the_protected_path_approval() {
+    const PROTECTED_GATE: &str = "dev.protected_paths";
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = GhStub::start().await;
+    let running =
+        support::Running::start_with_config(support::config_with_github(&pg, &stub.base)).await;
+    let repository_id = repository(&pg, &seeded).await;
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    store::development::set_gate_set_tx(
+        &mut tx,
+        seeded.tenant,
+        repository_id,
+        &json!(["content/pages/**"]),
+        &json!([]),
+        false,
+        None,
+    )
+    .await
+    .expect("protect the pages");
+    tx.commit().await.expect("commit");
+    stub.state.lock().expect("stub state").files =
+        vec![json!({"filename": "content/pages/home.md", "status": "added"})];
+
+    let (delivery_id, plan_sha) = commit_page(&running, repository_id).await;
+    let pr_number = open_pr_flow(&pg, &seeded, &running, &delivery_id, &plan_sha).await;
+    let (branch, head) = {
+        let state = stub.state.lock().expect("stub state");
+        let branch = state
+            .pulls
+            .iter()
+            .find(|pull| pull.number == pr_number)
+            .expect("the opened pull request")
+            .branch
+            .clone();
+        let head = state.refs.get(&branch).cloned().expect("the branch head");
+        (branch, head)
+    };
+    let merge_target = conveyor_actions::content::delivery::delivery_gate_target(
+        &delivery_id,
+        &plan_sha,
+        Some(&head),
+    );
+    let merge_gate = request_and_approve(&running, "content.page_merge", &merge_target).await;
+    let merge = || {
+        running.invoke(
+            "content.page_merge",
+            TOKEN,
+            json!({"delivery_document_id": delivery_id, "approval_id": merge_gate}),
+            None,
+            None,
+            None,
+        )
+    };
+
+    let target = format!("acme/site#{pr_number}@{head}:main");
+    let (status, refused) = merge().await;
+    assert_eq!(status, 409, "{branch}: {refused}");
+    assert_eq!(refused["type"], json!("dev_gate_protected"), "{refused}");
+    let detail = refused["detail"].as_str().expect("detail");
+    assert!(detail.contains("content/pages/home.md"), "{detail}");
+    assert!(detail.contains(&target), "{detail}");
+
+    self_approve_gate(&pg, &seeded, &running, PROTECTED_GATE, &target).await;
+    let (status, refused) = merge().await;
+    assert_eq!(
+        status, 409,
+        "the author's approval does not count: {refused}"
+    );
+    assert_eq!(refused["type"], json!("dev_gate_protected"), "{refused}");
+    assert_eq!(stub.state.lock().expect("stub state").graphql_enqueues, 0);
+
+    request_and_approve(&running, PROTECTED_GATE, &target).await;
+    let (status, merged) = merge().await;
+    assert_eq!(status, 200, "content.page_merge: {merged}");
+    assert_eq!(stub.state.lock().expect("stub state").graphql_enqueues, 1);
     running.shutdown().await;
 }

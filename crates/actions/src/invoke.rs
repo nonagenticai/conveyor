@@ -2825,7 +2825,7 @@ pub async fn invoke_with_timeout(
     // registry rows. The compiled path is untouched, and both transports reach this function,
     // so HTTP and MCP cannot diverge.
     if registry.get(&request.action).is_none() {
-        return invoke_imported(pool, tenant, request).await;
+        return invoke_imported(pool, tenant, request, &sources).await;
     }
     let Prechecked {
         spec,
@@ -2937,7 +2937,14 @@ pub async fn invoke_with_timeout(
             };
             let call_ctx = ctx.call();
             invoke_external(
-                pool, &call, &call_ctx, input, input_hash, &request, timeout_ms,
+                pool,
+                &call,
+                &call_ctx,
+                input,
+                input_hash,
+                &request,
+                timeout_ms,
+                &ctx.sources,
             )
             .await
         }
@@ -2951,6 +2958,7 @@ async fn invoke_imported(
     pool: &PgPool,
     tenant: TenantId,
     request: InvokeRequest,
+    sources: &crate::sources::IntegrationSources,
 ) -> Result<InvokeOutcome, ActionError> {
     let action = crate::resolve::get(pool, tenant, &request.action).await?;
     // T13 (#3133): an imported row may never reopen a direct path to a coding destination; the
@@ -3088,6 +3096,7 @@ async fn invoke_imported(
         input_hash,
         &request,
         call.timeout_ms,
+        sources,
     )
     .await
 }
@@ -4015,6 +4024,18 @@ impl<'a> ExternalCall<'a> {
     }
 }
 
+/// The action's path with its bound members substituted.
+fn external_path(call: &ExternalCall<'_>, input: &Value) -> String {
+    let mut path = call.path.to_owned();
+    if let Some(bindings) = call.bindings {
+        for member in &bindings.path {
+            let value = input.get(member).map(scalar_text).unwrap_or_default();
+            path = path.replace(&format!("{{{member}}}"), &encode_segment(&value));
+        }
+    }
+    path
+}
+
 /// The upstream URL: the operation path with its `{name}` templates substituted from the input
 /// and the query binding appended. Compiled actions declare no bindings and keep the literal
 /// join.
@@ -4023,13 +4044,7 @@ fn external_url(
     call: &ExternalCall<'_>,
     input: &Value,
 ) -> Result<reqwest::Url, ActionError> {
-    let mut path = call.path.to_owned();
-    if let Some(bindings) = call.bindings {
-        for member in &bindings.path {
-            let value = input.get(member).map(scalar_text).unwrap_or_default();
-            path = path.replace(&format!("{{{member}}}"), &encode_segment(&value));
-        }
-    }
+    let path = external_path(call, input);
     let joined = crate::service_endpoint::gateway::join_endpoint(base, &path);
     let mut url = reqwest::Url::parse(&joined).map_err(|_| {
         if crate::service_endpoint::service::lookup(call.service).is_some() {
@@ -4133,14 +4148,16 @@ fn encode_segment(value: &str) -> String {
     out
 }
 
+#[allow(clippy::too_many_arguments)] // the engine's dispatch inputs, as `invoke_detached` has
 async fn invoke_external(
     pool: &PgPool,
     call: &ExternalCall<'_>,
     ctx: &CallContext,
-    input: Value,
+    mut input: Value,
     input_hash: String,
     request: &InvokeRequest,
     timeout_ms: u32,
+    sources: &crate::sources::IntegrationSources,
 ) -> Result<InvokeOutcome, ActionError> {
     let service = call.service;
     let auth = call.auth;
@@ -4270,6 +4287,40 @@ async fn invoke_external(
                 tracing::warn!(%error, action = call.name, alias, "read the credential quarantine");
             }
         }
+    }
+
+    // A pull-request merge that touches a protected path waits for its approval, whichever action
+    // carries it, and leaves pinned to the head that was checked (#4607).
+    let path = external_path(call, &input);
+    if let Err(error) = crate::protected_merge::guard_request(
+        pool,
+        ctx.tenant,
+        sources,
+        ctx.actor_id,
+        call.method,
+        &path,
+        &mut input,
+        |input| external_body(call, input),
+    )
+    .await
+    {
+        let elapsed = started.elapsed().as_millis() as i32;
+        record_failure(
+            pool,
+            call.name,
+            call.version,
+            ctx,
+            &input_hash,
+            request,
+            "refused",
+            "refused",
+            elapsed,
+            // No call was made, so there is no refusal to classify.
+            None,
+        )
+        .await;
+        settle_claim(&claim_settled);
+        return Err(error);
     }
 
     let canonical_service = crate::service_endpoint::service::normalise(service).to_owned();

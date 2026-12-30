@@ -665,7 +665,8 @@ pub fn recipient_matches(pattern: &str, address: &str) -> bool {
     address.contains(&pattern)
 }
 
-fn glob_match(pattern: &str, text: &str) -> bool {
+/// Whether `text` matches `pattern`, where `*` stands for any run of characters and `?` for one.
+pub fn glob_match(pattern: &str, text: &str) -> bool {
     let pattern: Vec<char> = pattern.chars().collect();
     let text: Vec<char> = text.chars().collect();
     let (mut p, mut t) = (0usize, 0usize);

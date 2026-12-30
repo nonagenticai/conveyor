@@ -1,0 +1,728 @@
+//! #4607 — a merge that touches a protected path needs an independent approval of that exact head
+//! (`409 dev_gate_protected`).
+//!
+//! These tests drive the generic doors a merge can leave through; `development_pr_actions`,
+//! `delivery_executor`, `work_package_pr`, `content_delivery` and `tool_authoring` each prove
+//! their own. Every test runs on a real Postgres and one local stub that is both GitHub's REST API
+//! and the coding gateway, so "nothing was merged" is read from the wire.
+
+use crate::support;
+
+use std::sync::{Arc, Mutex};
+
+use axum::extract::State;
+use axum::http::{Method, StatusCode, Uri};
+use axum::response::{IntoResponse, Response};
+use conveyor_actions::{Authority, InvokeRequest, invoke, registry};
+use conveyor_auth::Role;
+use conveyor_domain::TenantId;
+use conveyor_store as store;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+/// The base URLs are process-global: one test at a time.
+static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+
+const ALICE: &str = "dev:alice";
+const GATE: &str = "dev.protected_paths";
+const SITE: &str = "acme/site";
+const HEAD: &str = "1111111111111111111111111111111111111111";
+const NEXT_HEAD: &str = "2222222222222222222222222222222222222222";
+const MERGE_SHA: &str = "3333333333333333333333333333333333333333";
+const LANE: &str = "issue/7-lane";
+
+/// What the stub answers, and what reached it.
+pub(crate) struct GithubState {
+    pub(crate) head: String,
+    pub(crate) head_ref: String,
+    pub(crate) base_ref: String,
+    pub(crate) files: Vec<Value>,
+    /// `changed_files` where it differs from the listed files.
+    pub(crate) changed_files: Option<usize>,
+    /// The status of the pull request read and of the file list read.
+    pub(crate) pull_status: u16,
+    pub(crate) files_status: u16,
+    /// The head the pull request gets while its files are being read.
+    pub(crate) moves_to: Option<String>,
+    /// How many GitHub reads were made.
+    pub(crate) reads: usize,
+    /// Every write that left the server: its method and path, and its body.
+    pub(crate) writes: Vec<(String, Value)>,
+}
+
+/// GitHub's REST API and the coding gateway in one local server.
+pub(crate) struct GithubStub {
+    pub(crate) base: String,
+    state: Arc<Mutex<GithubState>>,
+}
+
+pub(crate) fn file(name: &str) -> Value {
+    json!({"filename": name, "status": "modified"})
+}
+
+async fn answer(
+    State(state): State<Arc<Mutex<GithubState>>>,
+    method: Method,
+    uri: Uri,
+    body: axum::body::Bytes,
+) -> Response {
+    let mut state = state.lock().expect("stub state");
+    let body: Value = serde_json::from_slice(&body).unwrap_or(Value::Null);
+    if method != Method::GET {
+        state
+            .writes
+            .push((format!("{method} {}", uri.path()), body));
+        let merged = json!({"sha": MERGE_SHA, "merged": true, "message": "merged"});
+        return axum::Json(merged).into_response();
+    }
+    state.reads += 1;
+    let segments: Vec<&str> = uri
+        .path()
+        .split('/')
+        .filter(|part| !part.is_empty())
+        .collect();
+    let (status, body) = match segments.as_slice() {
+        ["repos", _, _, "pulls", number] => (
+            state.pull_status,
+            json!({
+                "number": number.parse::<u64>().expect("a pull request number"),
+                "state": "open",
+                "head": {"sha": state.head, "ref": state.head_ref},
+                "base": {"sha": MERGE_SHA, "ref": state.base_ref},
+                "changed_files": state.changed_files.unwrap_or(state.files.len()),
+            }),
+        ),
+        ["repos", _, _, "pulls", _, "files"] => {
+            let query = uri.query().unwrap_or_default();
+            let of = |key: &str| {
+                query
+                    .split('&')
+                    .filter_map(|pair| pair.split_once('='))
+                    .find(|(name, _)| *name == key)
+                    .and_then(|(_, value)| value.parse::<usize>().ok())
+            };
+            let (size, page) = (of("per_page").unwrap_or(30), of("page").unwrap_or(1));
+            let rows: Vec<Value> = state
+                .files
+                .iter()
+                .skip(size * (page - 1))
+                .take(size)
+                .cloned()
+                .collect();
+            if let Some(head) = state.moves_to.take() {
+                state.head = head;
+            }
+            (state.files_status, Value::Array(rows))
+        }
+        _ => (404, json!({"message": "Not Found"})),
+    };
+    let status = StatusCode::from_u16(status).expect("a stub status");
+    (status, axum::Json(body)).into_response()
+}
+
+impl GithubStub {
+    /// A pull request at `head` on branch `head_ref` that changes `files`.
+    pub(crate) async fn start(head: &str, head_ref: &str, files: Vec<Value>) -> GithubStub {
+        let state = Arc::new(Mutex::new(GithubState {
+            head: head.to_owned(),
+            head_ref: head_ref.to_owned(),
+            base_ref: "main".to_owned(),
+            files,
+            changed_files: None,
+            pull_status: 200,
+            files_status: 200,
+            moves_to: None,
+            reads: 0,
+            writes: Vec::new(),
+        }));
+        let app = axum::Router::new()
+            .fallback(answer)
+            .with_state(Arc::clone(&state));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the GitHub stub");
+        let addr = listener.local_addr().expect("stub addr");
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        GithubStub {
+            base: format!("http://{addr}"),
+            state,
+        }
+    }
+
+    pub(crate) fn set(&self, change: impl FnOnce(&mut GithubState)) {
+        change(&mut self.state.lock().expect("stub state"));
+    }
+
+    pub(crate) fn reads(&self) -> usize {
+        self.state.lock().expect("stub state").reads
+    }
+
+    /// The writes that reached the stub since the last call.
+    pub(crate) fn take_writes(&self) -> Vec<(String, Value)> {
+        std::mem::take(&mut self.state.lock().expect("stub state").writes)
+    }
+}
+
+/// Register `slug` with a sealed credential and `protected` paths.
+pub(crate) async fn protect(pg: &support::Pg, tenant: TenantId, slug: &str, protected: Value) {
+    let mut tx = store::begin_scoped(&pg.owner, tenant).await.expect("scope");
+    let secret = store::secret::create_secret_tx(
+        &mut tx,
+        tenant,
+        "github.protected",
+        b"test-delivery-token",
+        "tenant",
+    )
+    .await
+    .expect("the sealed GitHub credential");
+    let repository = store::repository::create_repository_tx(
+        &mut tx,
+        tenant,
+        &store::repository::NewRepository {
+            provider: "github".to_owned(),
+            url: format!("https://github.com/{slug}"),
+            default_branch: "main".to_owned(),
+            installation_ref: None,
+            credential_secret_id: Some(secret.id),
+        },
+    )
+    .await
+    .expect("the repository row");
+    store::development::set_gate_set_tx(
+        &mut tx,
+        tenant,
+        repository.id,
+        &protected,
+        &json!([]),
+        false,
+        None,
+    )
+    .await
+    .expect("the repository gate set");
+    tx.commit().await.expect("commit");
+}
+
+/// Replace the protected paths of every gate set of the tenant.
+pub(crate) async fn set_protected(pg: &support::Pg, tenant: TenantId, protected: Value) {
+    let changed = sqlx::query("UPDATE dev_gate_set SET protected_paths = $2 WHERE tenant_id = $1")
+        .bind(tenant.as_uuid())
+        .bind(protected)
+        .execute(&pg.super_pool)
+        .await
+        .expect("set the protected paths");
+    assert_eq!(changed.rows_affected(), 1, "one gate set");
+}
+
+fn target(head: &str) -> String {
+    format!("{SITE}#7@{head}:main")
+}
+
+struct Fixture {
+    pg: support::Pg,
+    seeded: support::Seeded,
+    running: support::Running,
+    stub: GithubStub,
+}
+
+impl Fixture {
+    /// Pull request 7 of `acme/site`, which protects `migrations/**` and `docs/plans/**`.
+    async fn new(files: Vec<Value>) -> Fixture {
+        let pg = support::Pg::fresh().await;
+        let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+        let stub = GithubStub::start(HEAD, LANE, files).await;
+        support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
+        support::set_env("CONVEYOR_GITHUB_API_BASE", &stub.base);
+        protect(
+            &pg,
+            seeded.tenant,
+            SITE,
+            json!(["migrations/**", "docs/plans/**"]),
+        )
+        .await;
+        let running =
+            support::Running::start_with_config(support::config_with_github(&pg, &stub.base)).await;
+        Fixture {
+            pg,
+            seeded,
+            running,
+            stub,
+        }
+    }
+
+    async fn call(&self, token: &str, action: &str, input: Value) -> (u16, Value) {
+        let (status, body) = self
+            .running
+            .invoke(action, token, input, None, None, None)
+            .await;
+        (status, body.get("output").cloned().unwrap_or(body))
+    }
+
+    /// `github.pulls_merge` of pull request 7, pinned to `head` when one is named.
+    async fn merge_as(&self, token: &str, head: Option<&str>) -> (u16, Value) {
+        let mut input = json!({"op": "pulls_merge", "repo": SITE, "pull_number": 7});
+        if let Some(head) = head {
+            input["sha"] = json!(head);
+        }
+        self.call(token, "github.pulls_merge", input).await
+    }
+
+    /// Expect the refusal, naming each of `paths`, with nothing written to GitHub.
+    fn expect_protected(&self, answer: &(u16, Value), paths: &[&str]) {
+        let (status, body) = answer;
+        assert_eq!(*status, 409, "{body}");
+        assert_eq!(body["type"], json!("dev_gate_protected"), "{body}");
+        let detail = body["detail"].as_str().expect("the refusal's detail");
+        for path in paths {
+            assert!(detail.contains(path), "{path} is named: {detail}");
+        }
+        assert_eq!(self.stub.take_writes(), vec![], "nothing left the server");
+    }
+
+    async fn request_approval(&self, target: &str) -> String {
+        let (status, gate) = self
+            .call(
+                ALICE,
+                "approvals.request",
+                json!({
+                    "gate": GATE,
+                    "kind": "gate",
+                    "description": "A protected path changes",
+                    "target": target,
+                }),
+            )
+            .await;
+        assert_eq!(status, 200, "approvals.request: {gate}");
+        gate["id"].as_str().expect("the gate id").to_owned()
+    }
+
+    async fn decide(&self, token: &str, approval_id: &str) -> (u16, Value) {
+        self.call(
+            token,
+            "approvals.decide",
+            json!({"approval_id": approval_id, "decision": "approve"}),
+        )
+        .await
+    }
+
+    /// Alice asks and `token` approves.
+    async fn approve_as(&self, token: &str, target: &str) {
+        let id = self.request_approval(target).await;
+        let (status, decided) = self.decide(token, &id).await;
+        assert_eq!(status, 200, "approvals.decide: {decided}");
+    }
+
+    /// An approved gate whose one decision was written by `approver` as `kind`.
+    async fn approved_by(&self, approver: Uuid, kind: &str, target: &str) {
+        let id = self.request_approval(target).await;
+        let id = Uuid::parse_str(&id).expect("an approval id");
+        sqlx::query("UPDATE approval SET status = 'approved' WHERE id = $1")
+            .bind(id)
+            .execute(&self.pg.super_pool)
+            .await
+            .expect("mark the gate approved");
+        sqlx::query(
+            "INSERT INTO approval_decision
+                 (tenant_id, approval_id, approver_id, decision, decided_by_kind)
+             VALUES ($1, $2, $3, 'approve', $4)",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(id)
+        .bind(approver)
+        .bind(kind)
+        .execute(&self.pg.super_pool)
+        .await
+        .expect("write the decision");
+    }
+
+    /// A second possible approver.
+    async fn carol(&self) -> &'static str {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO app_user (oidc_subject, email, display_name)
+             VALUES ('dev:carol', 'carol@dev.invalid', 'Carol') RETURNING id",
+        )
+        .fetch_one(&self.pg.super_pool)
+        .await
+        .expect("insert carol");
+        sqlx::query("INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'admin')")
+            .bind(self.seeded.tenant_id)
+            .bind(id)
+            .execute(&self.pg.super_pool)
+            .await
+            .expect("carol's membership");
+        "dev:carol"
+    }
+
+    /// A development project on the pull request's lane, implemented by `implementer`.
+    async fn deliver_as(&self, implementer: Uuid) {
+        let mut tx = store::begin_scoped(&self.pg.owner, self.seeded.tenant)
+            .await
+            .expect("scope");
+        let project_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name) VALUES ($1, 'PROT', 'Protected') RETURNING id",
+        )
+        .bind(self.seeded.tenant_id)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the project");
+        store::development::insert_tx(
+            &mut tx,
+            self.seeded.tenant,
+            &store::development::NewDevelopmentProject {
+                project_id,
+                repo: SITE.to_owned(),
+                lane: LANE.to_owned(),
+                issue_ref: None,
+                implementer_id: implementer,
+                gate_set: json!(["review", "merge", "deploy"]),
+                instrument_ref: None,
+                acceptance_command: "true".to_owned(),
+                created_by: Some(self.seeded.user_id),
+            },
+        )
+        .await
+        .expect("the development project");
+        tx.commit().await.expect("commit");
+    }
+}
+
+/// @verify=PROTMERGE.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn gateway_merge_needs_an_approval_of_the_exact_head() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file("README.md"), file("migrations/9.sql")]).await;
+
+    let refused = f.merge_as(ALICE, Some(HEAD)).await;
+    f.expect_protected(&refused, &["migrations/9.sql", &target(HEAD)]);
+    let detail = refused.1["detail"].as_str().expect("detail");
+    assert!(!detail.contains("README.md"), "only the matches: {detail}");
+
+    // A pending approval, and an approval of another pull request, admit nothing.
+    let pending = f.request_approval(&target(HEAD)).await;
+    f.approve_as(support::REVIEWER, &format!("{SITE}#8@{HEAD}:main"))
+        .await;
+    f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &["migrations/9.sql"]);
+
+    let (status, decided) = f.decide(support::REVIEWER, &pending).await;
+    assert_eq!(status, 200, "{decided}");
+    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 200, "the approved merge: {merged}");
+    assert_eq!(merged["merged"], json!(true), "{merged}");
+
+    // A merge that names no head is pinned to the approved one.
+    let (status, merged) = f.merge_as(ALICE, None).await;
+    assert_eq!(status, 200, "the unpinned merge: {merged}");
+    let writes = f.stub.take_writes();
+    assert_eq!(writes.len(), 2, "{writes:?}");
+    for (route, body) in writes {
+        assert_eq!(route, "POST /api/github");
+        assert_eq!(body["op"], json!("pulls_merge"));
+        assert_eq!(body["sha"], json!(HEAD), "the merge is pinned");
+    }
+}
+
+/// @verify=PROTMERGE.6
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn imported_and_raw_gateway_merges_need_the_approval() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file("migrations/9.sql")]).await;
+
+    // The coding gateway's raw door, which only the engine itself may open.
+    let raw = || InvokeRequest {
+        action: "coding_github.call".to_owned(),
+        input: json!({"op": "pulls_merge", "repo": SITE, "pull_number": 7, "sha": HEAD}),
+        precondition: None,
+        idempotency_key: None,
+        approval_id: None,
+        actor_id: f.seeded.user_id,
+        actor_kind: "user".to_owned(),
+        role: Role::Admin,
+        policy: Default::default(),
+        authority: Authority::Internal,
+        credential_alias: None,
+        request_id: Some("rid-protected".to_owned()),
+        trace_id: Some("trace-protected".to_owned()),
+        depth: 0,
+        app_key: "conveyor-test".to_owned(),
+        usage: None,
+    };
+    let refused = invoke(&f.pg.runtime, registry(), f.seeded.tenant, raw())
+        .await
+        .expect_err("the raw gateway merge is refused");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "dev_gate_protected", "{}", refused.detail);
+    assert_eq!(f.stub.take_writes(), vec![], "nothing left the server");
+
+    // An imported action that is GitHub's own merge route.
+    support::set_env("CONVEYOR_EXTERNAL_WIDGETS_URL", &f.stub.base);
+    conveyor_actions::ingest::ingest_production(
+        &f.pg.owner,
+        f.seeded.tenant,
+        "widgets",
+        include_bytes!("fixtures/external/widgets_v1.json"),
+        false,
+    )
+    .await
+    .expect("ingest widgets");
+    let spec = json!({
+        "method": "PUT",
+        "path": "/repos/{owner}/{repo}/pulls/{number}/merge",
+        "input": {
+            "type": "object",
+            "properties": {
+                "owner": {"type": "string"},
+                "repo": {"type": "string"},
+                "number": {"type": "integer"},
+                "sha": {"type": "string"}
+            },
+            "required": ["owner", "repo", "number"],
+            "additionalProperties": false
+        },
+        "output": {"type": "object"},
+        "required": ["owner", "repo", "number"],
+        "schema_hash": "merge",
+        "runtime": {"auth": "widgets-token"},
+        "bindings": {"path": ["owner", "repo", "number"], "query": [], "body": ["sha"]}
+    });
+    sqlx::query(
+        "UPDATE action_registry SET spec = $2 WHERE tenant_id = $1 AND name = 'widgets.list'",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(spec)
+    .execute(&f.pg.super_pool)
+    .await
+    .expect("point the approved row at the merge route");
+    let (status, sealed) = f
+        .call(
+            ALICE,
+            "secrets.create",
+            json!({"name": "widgets-token", "value": "s3cret"}),
+        )
+        .await;
+    assert!(
+        (200..300).contains(&status),
+        "seal the credential: {sealed}"
+    );
+    let input = json!({"owner": "Acme", "repo": "site", "number": 7});
+    let refused = f.call(ALICE, "widgets.list", input.clone()).await;
+    f.expect_protected(&refused, &["migrations/9.sql"]);
+
+    // Both go through behind the approval, pinned to the approved head.
+    f.approve_as(support::REVIEWER, &target(HEAD)).await;
+    invoke(&f.pg.runtime, registry(), f.seeded.tenant, raw())
+        .await
+        .unwrap_or_else(|error| panic!("the raw merge: {} {}", error.code, error.detail));
+    let (status, merged) = f.call(ALICE, "widgets.list", input).await;
+    assert_eq!(status, 200, "the imported merge: {merged}");
+    let writes = f.stub.take_writes();
+    assert_eq!(writes.len(), 2, "{writes:?}");
+    assert_eq!(writes[0].0, "POST /api/github");
+    assert_eq!(writes[0].1["sha"], json!(HEAD));
+    assert_eq!(writes[1].0, "PUT /repos/Acme/site/pulls/7/merge");
+    assert_eq!(writes[1].1, json!({"sha": HEAD}));
+}
+
+/// @verify=PROTMERGE.8
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_new_head_voids_the_approval() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file("migrations/9.sql")]).await;
+    f.approve_as(support::REVIEWER, &target(HEAD)).await;
+
+    f.stub.set(|state| state.head = NEXT_HEAD.to_owned());
+    // Naming the approved head does not merge it: the pull request is elsewhere.
+    let (status, moved) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 409, "{moved}");
+    assert_eq!(moved["type"], json!("dev_gate_head_moved"), "{moved}");
+    assert_eq!(f.stub.take_writes(), vec![]);
+    // The new head has no approval of its own.
+    for head in [Some(NEXT_HEAD), None] {
+        f.expect_protected(&f.merge_as(ALICE, head).await, &[&target(NEXT_HEAD)]);
+    }
+
+    // The same head against another base is another merge.
+    f.stub.set(|state| {
+        state.head = HEAD.to_owned();
+        state.base_ref = "release".to_owned();
+    });
+    f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &["migrations/9.sql"]);
+
+    f.stub.set(|state| {
+        state.head = NEXT_HEAD.to_owned();
+        state.base_ref = "main".to_owned();
+    });
+    f.approve_as(support::REVIEWER, &target(NEXT_HEAD)).await;
+    let (status, merged) = f.merge_as(ALICE, Some(NEXT_HEAD)).await;
+    assert_eq!(status, 200, "the re-approved head merges: {merged}");
+    assert_eq!(f.stub.take_writes()[0].1["sha"], json!(NEXT_HEAD));
+}
+
+/// @verify=PROTMERGE.9
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn own_and_rule_approvals_do_not_count() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file("migrations/9.sql")]).await;
+    let reviewer = support::reviewer_id(&f.pg).await;
+    let named = ["migrations/9.sql"];
+
+    // The requester cannot decide the gate, and a decision recorded for them does not count.
+    let own = f.request_approval(&target(HEAD)).await;
+    let (status, refused) = f.decide(ALICE, &own).await;
+    assert_ne!(
+        status, 200,
+        "the requester decided their own gate: {refused}"
+    );
+    f.approved_by(f.seeded.user_id, "human", &target(HEAD))
+        .await;
+    f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &named);
+
+    // Neither does a rule's decision.
+    f.approved_by(reviewer, "rule", &target(HEAD)).await;
+    f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &named);
+
+    // Whoever approved may not be the one who merges.
+    f.approve_as(support::REVIEWER, &target(HEAD)).await;
+    f.expect_protected(&f.merge_as(support::REVIEWER, Some(HEAD)).await, &named);
+
+    // The implementer of the lane's development project approves nothing.
+    f.deliver_as(reviewer).await;
+    f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &named);
+
+    let carol = f.carol().await;
+    f.approve_as(carol, &target(HEAD)).await;
+    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 200, "an independent approval counts: {merged}");
+    assert_eq!(f.stub.take_writes().len(), 1);
+}
+
+/// @verify=PROTMERGE.10
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn renames_deletions_and_later_pages_count() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(Vec::new()).await;
+
+    let renamed = |from: &str, to: &str| json!({"filename": to, "status": "renamed", "previous_filename": from});
+    let mut pages: Vec<Value> = (0..150).map(|n| file(&format!("src/{n}.rs"))).collect();
+    pages.push(file("docs/plans/last.md"));
+    for (files, path) in [
+        (
+            vec![renamed("docs/plans/a.md", "notes/a.md")],
+            "docs/plans/a.md",
+        ),
+        (
+            vec![renamed("notes/b.md", "docs/plans/b.md")],
+            "docs/plans/b.md",
+        ),
+        (
+            vec![json!({"filename": "migrations/1.sql", "status": "removed"})],
+            "migrations/1.sql",
+        ),
+        (pages, "docs/plans/last.md"),
+    ] {
+        f.stub.set(|state| state.files = files);
+        f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &[path]);
+    }
+}
+
+/// @verify=PROTMERGE.11
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unreadable_answer_refuses_the_merge() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file("README.md")]).await;
+    let healthy = |state: &mut GithubState| {
+        state.head = HEAD.to_owned();
+        state.files = vec![file("README.md")];
+        state.changed_files = None;
+        state.pull_status = 200;
+        state.files_status = 200;
+        state.moves_to = None;
+    };
+
+    type Break = fn(&mut GithubState);
+    let breaks: [(&str, u16, Break); 7] = [
+        ("the pull request is unknown", 409, |s| s.pull_status = 404),
+        ("the pull request read fails", 503, |s| s.pull_status = 500),
+        ("the file list fails", 503, |s| s.files_status = 500),
+        ("the file list is short", 409, |s| s.changed_files = Some(2)),
+        ("the file list is no list of files", 503, |s| {
+            s.files = vec![json!({"path": "README.md"})];
+        }),
+        ("a rename hides its old name", 503, |s| {
+            s.files = vec![json!({"filename": "a.md", "status": "renamed"})];
+        }),
+        ("the head moves during the read", 409, |s| {
+            s.moves_to = Some(NEXT_HEAD.to_owned());
+        }),
+    ];
+    for (what, expected, break_it) in breaks {
+        f.stub.set(healthy);
+        f.stub.set(break_it);
+        let (status, refused) = f.merge_as(ALICE, Some(HEAD)).await;
+        assert_eq!(status, expected, "{what}: {refused}");
+        assert_eq!(
+            refused["type"],
+            json!("dev_gate_unreadable"),
+            "{what}: {refused}"
+        );
+        assert_eq!(f.stub.take_writes(), vec![], "{what}: nothing was merged");
+    }
+
+    // A stored list that is not a list of patterns, and a merge that names no repository.
+    f.stub.set(healthy);
+    set_protected(&f.pg, f.seeded.tenant, json!(["migrations/**", 7])).await;
+    let (status, refused) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], json!("dev_gate_unreadable"), "{refused}");
+    set_protected(&f.pg, f.seeded.tenant, json!(["migrations/**"])).await;
+    let (status, refused) = f
+        .call(
+            ALICE,
+            "github.pulls_merge",
+            json!({"op": "pulls_merge", "repo": "site", "pull_number": 7}),
+        )
+        .await;
+    assert_ne!(status, 200, "{refused}");
+    assert_eq!(f.stub.take_writes(), vec![], "nothing was merged");
+
+    // The same pull request merges once everything can be read again.
+    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 200, "{merged}");
+}
+
+/// @verify=PROTMERGE.12
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn unprotected_changes_merge_as_before() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file("README.md"), file("docs/planning.md")]).await;
+
+    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 200, "no protected path is touched: {merged}");
+    assert_eq!(f.stub.take_writes().len(), 1);
+
+    // A read through the same gateway, and a repository without a gate set, cost no GitHub read.
+    let reads = f.stub.reads();
+    let (status, read) = f
+        .call(
+            ALICE,
+            "github.pulls_get",
+            json!({"op": "pulls_get", "repo": SITE, "pull_number": 7}),
+        )
+        .await;
+    assert_eq!(status, 200, "{read}");
+    let other = json!({"op": "pulls_merge", "repo": "acme/other", "pull_number": 7});
+    let (status, merged) = f.call(ALICE, "github.pulls_merge", other.clone()).await;
+    assert_eq!(status, 200, "{merged}");
+    assert_eq!(f.stub.take_writes()[1].1, other, "the request is untouched");
+
+    // An empty list keeps the old behaviour even for a migration.
+    set_protected(&f.pg, f.seeded.tenant, json!([])).await;
+    f.stub
+        .set(|state| state.files = vec![file("migrations/9.sql")]);
+    let (status, merged) = f.merge_as(ALICE, None).await;
+    assert_eq!(status, 200, "{merged}");
+    let writes = f.stub.take_writes();
+    assert_eq!(writes.len(), 1);
+    assert_eq!(writes[0].1.get("sha"), None, "nothing is added: {writes:?}");
+    assert_eq!(f.stub.reads(), reads, "GitHub was not read");
+}

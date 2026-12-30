@@ -88,6 +88,8 @@ struct StubState {
     refuse_merge: bool,
     /// The check runs GitHub reports, by commit SHA.
     checks: BTreeMap<String, Vec<Value>>,
+    /// The files every pull request changes.
+    files: Vec<Value>,
 }
 
 #[derive(Clone)]
@@ -363,6 +365,9 @@ fn route(
         pull.state = "closed".to_owned();
         return Some((200, json!({"sha": "merge-sha", "merged": true})));
     }
+    if method == "GET" && rest.len() == 3 && rest[0] == "pulls" && rest[2] == "files" {
+        return Some((200, json!(state.files)));
+    }
     if method == "GET" && rest.len() == 2 && rest[0] == "pulls" {
         let number: u64 = rest[1].parse().ok()?;
         let pull = state.pulls.iter().find(|pull| pull.number == number)?;
@@ -374,6 +379,7 @@ fn route(
                 "merged": pull.merged,
                 "merge_commit_sha": null,
                 "mergeable": true,
+                "changed_files": state.files.len(),
                 "html_url": pull.html_url,
                 "head": {
                     "sha": pull.sha,
@@ -1459,4 +1465,62 @@ async fn merge_refuses_no_gate_self_approval_and_moved_head() {
     assert_eq!(refused["type"], json!("merge_refused"));
     assert_eq!(f.stub.merge_calls(), 1);
     assert_eq!(f.stub.enqueue_calls(), 0, "no merge queue below main");
+}
+
+/// @verify=PROTMERGE.4 — the work-package gate does not stand in for the protected-path approval,
+/// whichever way the base takes the change (#4607).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn work_package_merge_needs_the_protected_path_approval() {
+    const PROTECTED_GATE: &str = "dev.protected_paths";
+    let f = fixture().await;
+    let project_id = project(&f, "PROT", None, None).await;
+    link_repository(&f, project_id).await;
+    sqlx::query("UPDATE dev_gate_set SET protected_paths = $2 WHERE tenant_id = $1")
+        .bind(f.seeded.tenant_id)
+        .bind(json!(["migrations/**"]))
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("protect the migrations");
+    f.stub.state.lock().expect("stub state").files =
+        vec![json!({"filename": "migrations/9.sql", "status": "added"})];
+    let wp = insert_wbs(&f, project_id, "work_package", "Protected merge").await;
+    let branch = branch_for("PROT", wp, "protected-merge");
+    let pr_number = open_pr(&f, open_input(wp, &branch, "project/PROT", &[])).await;
+    let gate = request_and_approve(&f.running, GATE, &format!("wp:{wp}#{pr_number}")).await;
+    let merge = || {
+        f.running.invoke(
+            "work_package.pr_merge",
+            TOKEN,
+            json!({
+                "work_package_id": wp,
+                "pr_number": pr_number,
+                "head_sha": "head-sha",
+                "approval_id": gate,
+            }),
+            None,
+            None,
+            None,
+        )
+    };
+
+    let target = format!("acme/site#{pr_number}@head-sha:project/PROT");
+    let (status, refused) = merge().await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], json!("dev_gate_protected"), "{refused}");
+    let detail = refused["detail"].as_str().expect("detail");
+    assert!(detail.contains("migrations/9.sql"), "{detail}");
+    assert!(detail.contains(&target), "{detail}");
+
+    self_approve_gate(&f, PROTECTED_GATE, &target).await;
+    let (status, refused) = merge().await;
+    assert_eq!(status, 409, "a self-approval does not count: {refused}");
+    assert_eq!(refused["type"], json!("dev_gate_protected"), "{refused}");
+    assert_eq!(f.stub.merge_calls(), 0);
+    assert_eq!(f.stub.enqueue_calls(), 0);
+
+    request_and_approve(&f.running, PROTECTED_GATE, &target).await;
+    let (status, merged) = merge().await;
+    assert_eq!(status, 200, "work_package.pr_merge: {merged}");
+    assert_eq!(output(&merged)["merged"], json!(true));
+    assert_eq!(f.stub.merge_calls(), 1);
 }

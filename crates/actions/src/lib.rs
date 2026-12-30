@@ -221,6 +221,8 @@ pub mod prompt;
 pub mod proof;
 // S16: the prompt-audit surface and its deterministic scan.
 pub mod prompt_audit;
+/// The protected-path check every merge passes (#4607).
+pub mod protected_merge;
 pub mod publish;
 pub mod rbac;
 pub mod registry;

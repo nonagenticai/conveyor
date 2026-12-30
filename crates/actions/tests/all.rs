@@ -805,6 +805,8 @@ mod proofs_catalogue;
 mod proofs_record;
 #[path = "proofs_reverify.rs"]
 mod proofs_reverify;
+#[path = "protected_merge.rs"]
+mod protected_merge;
 #[path = "queues.rs"]
 mod queues;
 #[path = "raci.rs"]

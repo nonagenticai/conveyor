@@ -175,7 +175,7 @@ pub struct PullSummary {
 }
 
 /// The `head` or `base` block of a pull request.
-#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct PullHead {
     /// The branch name.
     #[serde(rename = "ref", default)]
@@ -213,6 +213,27 @@ pub struct PullStatus {
     pub base: PullHead,
     /// Its browser URL.
     pub html_url: String,
+}
+
+/// What a pull request changes, read whole at one head (#4607).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PullChange {
+    /// The head commit the file list belongs to.
+    pub head_sha: String,
+    /// The head branch.
+    pub head_ref: String,
+    /// The base branch.
+    pub base_ref: String,
+    /// Every changed path; a renamed file counts under its old and its new name.
+    pub paths: Vec<String>,
+}
+
+/// The pull-request members [`PullChange`] is bound to.
+#[derive(Debug, PartialEq, Eq, serde::Deserialize)]
+struct PullIdentity {
+    head: PullHead,
+    base: PullHead,
+    changed_files: usize,
 }
 
 /// One pull request in any state, as the blog claim check reads it (B02, #1714).
@@ -1042,6 +1063,105 @@ impl GitHub {
         })
     }
 
+    /// Every path pull request `number` changes, with the head and base the list belongs to.
+    ///
+    /// The list is whole or it is an error: GitHub stops at 3000 files, so the rows must add up to
+    /// the pull request's own `changed_files`, and the pull request must read the same after the
+    /// last page as before the first.
+    pub async fn pull_change(
+        &self,
+        repo: &RepoRef,
+        number: u64,
+    ) -> Result<PullChange, GitHubError> {
+        const PER_PAGE: usize = 100;
+        const MAX_PAGES: usize = 30;
+        #[derive(serde::Deserialize)]
+        struct Row {
+            filename: String,
+            status: String,
+            previous_filename: Option<String>,
+        }
+        let before = self.pull_identity(repo, number).await?;
+        let mut paths = Vec::new();
+        let mut listed = 0;
+        for page in 1..=MAX_PAGES {
+            let value = self
+                .send(
+                    Method::GET,
+                    &format!(
+                        "/repos/{}/{}/pulls/{number}/files?per_page={PER_PAGE}&page={page}",
+                        repo.owner, repo.name
+                    ),
+                    "pull request files",
+                )
+                .await?;
+            let rows: Vec<Row> = serde_json::from_value(value).map_err(|error| {
+                GitHubError::Protocol(format!("the changed files are not readable: {error}"))
+            })?;
+            let last = rows.len() < PER_PAGE;
+            listed += rows.len();
+            for row in rows {
+                if row.status == "renamed" && row.previous_filename.is_none() {
+                    return Err(GitHubError::Protocol(format!(
+                        "the renamed file {} has no old name",
+                        row.filename
+                    )));
+                }
+                paths.extend(row.previous_filename);
+                paths.push(row.filename);
+            }
+            if last {
+                break;
+            }
+        }
+        if listed != before.changed_files {
+            return Err(GitHubError::Validation {
+                status: 409,
+                body: format!(
+                    "GitHub lists {listed} of the {} files pull request #{number} changes",
+                    before.changed_files
+                ),
+            });
+        }
+        if self.pull_identity(repo, number).await? != before {
+            return Err(GitHubError::Validation {
+                status: 409,
+                body: format!("pull request #{number} moved while its files were read"),
+            });
+        }
+        Ok(PullChange {
+            head_sha: before.head.sha,
+            head_ref: before.head.ref_name,
+            base_ref: before.base.ref_name,
+            paths,
+        })
+    }
+
+    async fn pull_identity(
+        &self,
+        repo: &RepoRef,
+        number: u64,
+    ) -> Result<PullIdentity, GitHubError> {
+        let value = self
+            .send(
+                Method::GET,
+                &format!("/repos/{}/{}/pulls/{number}", repo.owner, repo.name),
+                "pull request",
+            )
+            .await?;
+        let mut pull: PullIdentity = serde_json::from_value(value).map_err(|error| {
+            GitHubError::Protocol(format!("the pull request is not readable: {error}"))
+        })?;
+        if pull.head.sha.is_empty() || pull.base.ref_name.is_empty() {
+            return Err(GitHubError::Protocol(
+                "the pull request names no head commit or base branch".to_owned(),
+            ));
+        }
+        // The base branch moving on is not a change of this pull request.
+        pull.base.sha.clear();
+        Ok(pull)
+    }
+
     /// Move an existing branch ref to `sha` without force (`force: false`). A non-fast-forward
     /// update is answered as [`GitHubError::Validation`] with status 422 and never retried here.
     pub async fn update_ref(
@@ -1172,10 +1292,11 @@ impl GitHub {
                 ),
             });
         }
-        let mutation = "mutation($pullRequestId:ID!){enqueuePullRequest(input:{pullRequestId:$pullRequestId}){mergeQueueEntry{position state}}}";
+        // `expectedHeadOid` makes GitHub refuse a head pushed after the read above.
+        let mutation = "mutation($pullRequestId:ID!,$expectedHeadOid:GitObjectID){enqueuePullRequest(input:{pullRequestId:$pullRequestId,expectedHeadOid:$expectedHeadOid}){mergeQueueEntry{position state}}}";
         let queued_body = json!({
             "query": mutation,
-            "variables": { "pullRequestId": id }
+            "variables": { "pullRequestId": id, "expectedHeadOid": head }
         });
         let queued = self
             .send_json(Method::POST, "/graphql", &queued_body, "graphql")

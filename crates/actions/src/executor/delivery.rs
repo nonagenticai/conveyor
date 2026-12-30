@@ -26,6 +26,8 @@
 //!    GitHub's own check runs at the pull request's head sha and nothing else;
 //! 6. the human review gate (`development_projects.review`): the run parks `waiting_approval`;
 //! 7. the human merge gate (`development_projects.merge_gate`): the run parks again;
+//!    A pull request that touches a protected path of the repository's gate set parks a third time
+//!    on the `dev.protected_paths` gate, bound to that pull request and head (#4607);
 //! 8. `github.pulls_merge`, squashed and pinned to that head sha, then
 //!    `development_projects.record_step` for `merge`. CI is read again at the head just before
 //!    the merge: a red check or a head that moved since the gate refuses the merge;
@@ -123,6 +125,7 @@ use crate::development::{
 };
 use crate::integrations::github::{GitHubError, RepoRef};
 use crate::invoke::{ActionError, Authority, InvokeRequest, invoke};
+use crate::protected_merge::{self, Merge, PROTECTED_PATHS_GATE, Verdict};
 use crate::registry::registry;
 use crate::sources::IntegrationSources;
 use crate::spec::{Effect, admitted_by};
@@ -144,6 +147,9 @@ const STEP_MERGE_GATE: i32 = 11;
 const STEP_MERGE: i32 = 12;
 const STEP_MERGE_RECORD: i32 = 13;
 const STEP_RECEIPT: i32 = 14;
+/// Decided between the merge gate and the merge, and only when the pull request touches a
+/// protected path (#4607); its number is the next free one so recorded runs keep theirs.
+const STEP_PROTECTED_GATE: i32 = 15;
 
 /// One operation the chain needs from the run's release, with the effect the grant must admit.
 pub struct RequiredGrant {
@@ -1116,16 +1122,32 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
     }
 
     // ── 10–11. the human review and merge gates (never self-approved) ──────────────────────
-    let review_approval_id =
-        match gate_step(&ctx, STEP_REVIEW_GATE, REVIEW_GATE, &head_sha, pr_number).await? {
-            Gate::Approved(id) => id,
-            Gate::Parked => return Ok(()),
-        };
-    let merge_approval_id =
-        match gate_step(&ctx, STEP_MERGE_GATE, MERGE_GATE, &head_sha, pr_number).await? {
-            Gate::Approved(id) => id,
-            Gate::Parked => return Ok(()),
-        };
+    let review_approval_id = match gate_step(
+        &ctx,
+        STEP_REVIEW_GATE,
+        REVIEW_GATE,
+        &head_sha,
+        pr_number,
+        None,
+    )
+    .await?
+    {
+        Gate::Approved(id) => id,
+        Gate::Parked => return Ok(()),
+    };
+    let merge_approval_id = match gate_step(
+        &ctx,
+        STEP_MERGE_GATE,
+        MERGE_GATE,
+        &head_sha,
+        pr_number,
+        None,
+    )
+    .await?
+    {
+        Gate::Approved(id) => id,
+        Gate::Parked => return Ok(()),
+    };
 
     // ── 12. merge the pull request through the gateway ──────────────────────────────────────
     let merge_sha = match succeeded_output(&steps, STEP_MERGE) {
@@ -1148,6 +1170,9 @@ async fn dispatch(request: RunRequest<'_>) -> Result<(), Stop> {
             // Read CI again at the pull request head just before the merge: a red check or a
             // head that moved since the gate must not merge.
             recheck_ci_at_merge(&ctx, pr_number, &head_sha).await?;
+            if !protected_paths_admit(&ctx, &steps, pr_number, &head_sha).await? {
+                return Ok(());
+            }
             let input = json!({
                 "op": "pulls_merge",
                 "repo": ctx.repo,
@@ -1976,7 +2001,71 @@ fn gate_judges_head(record: &store::approval::ApprovalRecord, head_sha: &str) ->
     gate_head_sha(record).is_some_and(|sha| sha.eq_ignore_ascii_case(head_sha))
 }
 
+/// Whether the protected-path gate admits the merge; `false` when the run parked on it (#4607).
+///
+/// The merge itself repeats the check, so this only turns a refusal into a gate somebody can
+/// decide.
+async fn protected_paths_admit(
+    ctx: &Delivery<'_>,
+    steps: &BTreeMap<i32, RunStepRow>,
+    pr_number: u64,
+    head_sha: &str,
+) -> Result<bool, Stop> {
+    let merge = Merge {
+        repo: &ctx.repo,
+        number: pr_number,
+        head: Some(head_sha),
+    };
+    let sources = IntegrationSources::from_env();
+    let excluded = [ctx.actor_id, ctx.implementer_id];
+    let (target, paths) =
+        match protected_merge::verdict(ctx.pool, ctx.tenant, &sources, merge, &excluded).await {
+            Ok(Verdict::NeedsApproval { target, paths, .. }) => (target, paths),
+            Ok(Verdict::Unprotected | Verdict::Allowed { .. }) => {
+                // The gate this run parked on is approved: finish its step.
+                if steps.contains_key(&STEP_PROTECTED_GATE)
+                    && succeeded_output(steps, STEP_PROTECTED_GATE).is_none()
+                {
+                    let output = json!({"gate": PROTECTED_PATHS_GATE, "status": "approved"});
+                    finish_step(ctx, STEP_PROTECTED_GATE, "succeeded", &output).await?;
+                }
+                return Ok(true);
+            }
+            Err(error) if error.status >= 500 => {
+                return Err(Stop::Retry(ExecutorFailure::retryable(format!(
+                    "{}: {}",
+                    error.code, error.detail
+                ))));
+            }
+            Err(error) => {
+                return Err(refuse_run(
+                    ctx.pool,
+                    ctx.tenant,
+                    ctx.app_key,
+                    ctx.run_id,
+                    None,
+                    "delivery_action_refused",
+                    &format!("{}: {}", error.code, error.detail),
+                )
+                .await);
+            }
+        };
+    let gate = gate_step(
+        ctx,
+        STEP_PROTECTED_GATE,
+        PROTECTED_PATHS_GATE,
+        head_sha,
+        pr_number,
+        Some((&target, &paths)),
+    )
+    .await?;
+    Ok(matches!(gate, Gate::Approved(_)))
+}
+
 /// Park the run on one human gate of the development project.
+///
+/// `protected` carries the target and the matching paths of the protected-path gate; the review
+/// and merge gates derive their target from the project and the head.
 ///
 /// An existing run-linked approval for the gate AT THIS HEAD decides: `Approved` finishes the
 /// step and continues; `Pending` re-parks the run; any other status finishes the run
@@ -1993,6 +2082,7 @@ async fn gate_step(
     gate: &'static str,
     head_sha: &str,
     pr_number: u64,
+    protected: Option<(&str, &[String])>,
 ) -> Result<Gate, Stop> {
     let mut tx = store::begin_scoped(ctx.pool, ctx.tenant)
         .await
@@ -2128,12 +2218,14 @@ async fn gate_step(
             Ok(None) => 1,
             Err(error) => return Err(Stop::Retry(db(error))),
         };
-        let target = if gate == REVIEW_GATE {
+        let target = if let Some((target, _)) = protected {
+            target.to_owned()
+        } else if gate == REVIEW_GATE {
             format!("review:{}:{head_sha}", ctx.project_id)
         } else {
             format!("merge:{}:{head_sha}", ctx.project_id)
         };
-        let meta = json!({
+        let mut meta = json!({
             "development_project_id": ctx.development_project_id.to_string(),
             "implementer_id": ctx.implementer_id.to_string(),
             "target": target,
@@ -2142,6 +2234,9 @@ async fn gate_step(
             "pr_number": pr_number,
             "run_id": ctx.run_id.to_string(),
         });
+        if let Some((_, paths)) = protected {
+            meta["protected_paths"] = json!(paths);
+        }
         let approval = store::approval::open_gate_with_meta_tx(
             &mut tx,
             ctx.tenant,

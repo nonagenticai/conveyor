@@ -1714,3 +1714,81 @@ async fn promotion_is_not_an_admin_toggle() {
     assert_eq!(promoted["status"], "requested", "{promoted}");
     assert_eq!(promoted["review_approval_id"], review_id.to_string());
 }
+
+/// @verify=PROTMERGE.6 — a registered tool that is GitHub's merge route waits for the
+/// protected-path approval like every other merge (#4607).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_registered_tool_cannot_merge_a_protected_change() {
+    use crate::protected_merge::{GithubStub, file, protect};
+    const HEAD: &str = "1111111111111111111111111111111111111111";
+    let mut fixture = Fixture::new().await;
+    let github = GithubStub::start(HEAD, "issue/7-lane", vec![file("migrations/9.sql")]).await;
+    fixture.running =
+        support::Running::start_with_config(support::config_with_github(&fixture.pg, &github.base))
+            .await;
+    protect(
+        &fixture.pg,
+        fixture.tenant,
+        "acme/site",
+        json!(["migrations/**"]),
+    )
+    .await;
+
+    let mut document = widgets_document("mergePull");
+    let mut route = document["paths"]["/widgets"]["post"].take();
+    route["requestBody"]["content"]["application/json"]["schema"] = json!({
+        "type": "object",
+        "properties": {"sha": {"type": "string"}},
+        "additionalProperties": false
+    });
+    document["paths"] = json!({"/repos/acme/site/pulls/7/merge": {"put": route}});
+    fixture
+        .publish_approved("forge", document, &github.base)
+        .await;
+    let (_project, run_id) = fixture.run().await;
+    fixture.bind(run_id, "forge", Vec::new(), "read").await;
+    assert_eq!(github.take_writes(), vec![], "nothing merged so far");
+    let call = || {
+        fixture.invoke(
+            "tools.call",
+            "dev:alice",
+            json!({"run_id": run_id, "tool": "forge.mergepull", "input": {}}),
+        )
+    };
+
+    let (status, refused) = call().await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], json!("dev_gate_protected"), "{refused}");
+    assert_eq!(github.take_writes(), vec![], "nothing left the server");
+
+    let (status, gate) = fixture
+        .invoke(
+            "approvals.request",
+            "dev:alice",
+            json!({
+                "gate": "dev.protected_paths",
+                "kind": "gate",
+                "description": "A migration changes",
+                "target": format!("acme/site#7@{HEAD}:main"),
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "{gate}");
+    let (status, decided) = fixture
+        .invoke(
+            "approvals.decide",
+            &fixture.reviewer,
+            json!({"approval_id": gate["id"], "decision": "approve"}),
+        )
+        .await;
+    assert_eq!(status, 200, "{decided}");
+    let (status, merged) = call().await;
+    assert_eq!(status, 200, "the approved merge: {merged}");
+    assert_eq!(
+        github.take_writes(),
+        vec![(
+            "PUT /repos/acme/site/pulls/7/merge".to_owned(),
+            json!({"sha": HEAD})
+        )]
+    );
+}

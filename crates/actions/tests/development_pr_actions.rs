@@ -908,3 +908,75 @@ async fn pr_merge_propagates_a_gateway_refusal_and_a_refused_merge() {
     assert_eq!(status, 200, "{output}");
     assert_eq!(output["merge_sha"], json!(merge_sha));
 }
+
+/// @verify=PROTMERGE.2 — the review and merge gates do not stand in for the protected-path
+/// approval, and the implementer cannot give it (#4607).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn pr_merge_needs_the_protected_path_approval() {
+    const PROTECTED_GATE: &str = "dev.protected_paths";
+    let _serial = SERIAL.lock().await;
+    let fx = Fixture::new().await;
+    crate::protected_merge::protect(&fx.pg, fx.tenant, REPO_SLUG, json!(["migrations/**"])).await;
+    let (dev, head) = ready_to_merge(&fx, "protected").await;
+    let github = crate::protected_merge::GithubStub::start(
+        &head,
+        LANE,
+        vec![crate::protected_merge::file("migrations/9.sql")],
+    )
+    .await;
+    support::set_env(CODING_URL, &github.base);
+    support::set_env("CONVEYOR_GITHUB_API_BASE", &github.base);
+    let review = fx
+        .gate(fx.implementer, "development_projects.review_gate", &dev)
+        .await;
+    fx.decide(fx.reviewer, &review).await;
+    let merge_gate = fx
+        .gate(fx.implementer, "development_projects.merge_gate", &dev)
+        .await;
+    fx.decide(fx.reviewer, &merge_gate).await;
+
+    let target = format!("{REPO_SLUG}#77@{head}:main");
+    let approve = async |approver: Uuid| {
+        let gate = ok(
+            &fx.pg,
+            fx.tenant,
+            fx.admin,
+            "approvals.request",
+            json!({
+                "gate": PROTECTED_GATE,
+                "kind": "gate",
+                "description": "A migration changes",
+                "target": target,
+            }),
+        )
+        .await;
+        fx.decide(approver, gate["id"].as_str().expect("a gate id"))
+            .await;
+    };
+    let refused = fx
+        .merge(fx.admin, &dev, json!({}))
+        .await
+        .expect_err("no protected-path approval");
+    assert_eq!(refused.status, 409, "{}", refused.detail);
+    assert_eq!(refused.code, "dev_gate_protected", "{}", refused.detail);
+    assert!(refused.detail.contains("migrations/9.sql"));
+    assert!(refused.detail.contains(&target), "{}", refused.detail);
+
+    approve(fx.implementer).await;
+    let refused = fx
+        .merge(fx.admin, &dev, json!({}))
+        .await
+        .expect_err("the implementer's approval does not count");
+    assert_eq!(refused.code, "dev_gate_protected", "{}", refused.detail);
+    assert_eq!(github.take_writes(), vec![], "nothing left the server");
+
+    approve(fx.reviewer).await;
+    let (status, merged) = fx
+        .merge(fx.admin, &dev, json!({}))
+        .await
+        .expect("the approved merge");
+    assert_eq!(status, 200, "{merged}");
+    let writes = github.take_writes();
+    assert_eq!(writes.len(), 1, "{writes:?}");
+    assert_eq!(writes[0].1["sha"], json!(head));
+}

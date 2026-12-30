@@ -2604,6 +2604,20 @@ async fn content_page_merge(
                 "the delivery record binds no commit sha; refusing to enqueue the merge",
             )
         })?;
+    let mut excluded = authors;
+    excluded.push(ctx.actor_id);
+    crate::protected_merge::require(
+        &mut *tx,
+        ctx.tenant,
+        &ctx.sources,
+        crate::protected_merge::Merge {
+            repo: &repo.slug(),
+            number: pr_number,
+            head: Some(expected_head),
+        },
+        &excluded,
+    )
+    .await?;
     let entry = github
         .enqueue_pull(&repo, pr_number, expected_head)
         .await

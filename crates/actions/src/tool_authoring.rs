@@ -2708,7 +2708,7 @@ pub(crate) async fn invoke_destination(
     input: Value,
     _request: &InvokeRequest,
 ) -> Result<InvokeOutcome, ActionError> {
-    let call: ToolDispatchIn = serde_json::from_value(input).map_err(|error| {
+    let mut call: ToolDispatchIn = serde_json::from_value(input).map_err(|error| {
         tracing::error!(%error, action = %spec.name, "the broker's dispatch document is invalid");
         ActionError::internal()
     })?;
@@ -2761,6 +2761,25 @@ pub(crate) async fn invoke_destination(
             format!("{host:?} is not in the registered allowlist"),
         ));
     }
+
+    // A registered tool is a merge path like any other (#4607).
+    let method = call.destination.get("method").and_then(Value::as_str);
+    let path = call.destination.get("path").and_then(Value::as_str);
+    crate::protected_merge::guard_request(
+        pool,
+        ctx.tenant,
+        &ctx.sources,
+        ctx.actor_id,
+        method.unwrap_or("POST"),
+        &format!(
+            "{}{}",
+            base.path().trim_end_matches('/'),
+            path.unwrap_or("/")
+        ),
+        &mut call.arguments,
+        |arguments| Some(arguments.clone()),
+    )
+    .await?;
 
     let kind = call
         .destination

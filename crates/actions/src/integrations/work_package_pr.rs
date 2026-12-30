@@ -374,6 +374,18 @@ async fn work_package_pr_merge(
             ),
         ));
     }
+    crate::protected_merge::require(
+        &mut *tx,
+        ctx.tenant,
+        &ctx.sources,
+        crate::protected_merge::Merge {
+            repo: &repo.slug(),
+            number: input.pr_number,
+            head: Some(expected_head),
+        },
+        &[ctx.actor_id],
+    )
+    .await?;
     let required = required_checks_tx(&mut *tx, ctx.tenant, repository_id, action).await?;
     let landed = land_pull(
         &github,
@@ -418,7 +430,7 @@ pub enum Landed {
 /// Land a pull request the way its base takes changes (ADR 0044, `branch_model.py:merge_policy`):
 /// `main` has a merge queue, which validates the merged tree itself; every other base has none, so
 /// the pull request is squash-merged directly, pinned to `expected_head`, once every `required`
-/// check is green at that SHA. The caller owns the human gate.
+/// check is green at that SHA. The caller owns the human gate and the protected-path check.
 pub async fn land_pull(
     github: &GitHub,
     repo: &RepoRef,

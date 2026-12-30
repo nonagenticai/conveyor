@@ -672,6 +672,55 @@ pub async fn gate_set_tx(
         .await
 }
 
+/// Every repository of the tenant that has a gate set: its id, its URL and its protected paths.
+pub async fn protected_paths_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<Vec<(Uuid, String, Value)>, sqlx::Error> {
+    sqlx::query_as(
+        "SELECT r.id, r.url, g.protected_paths
+           FROM dev_gate_set g
+           JOIN repository r ON r.tenant_id = g.tenant_id AND r.id = g.repository_id
+          WHERE g.tenant_id = $1
+          ORDER BY r.id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_all(&mut *conn)
+    .await
+}
+
+/// The implementers of the development projects that deliver pull request `number` of `slug`: the
+/// project whose lane is the pull request's head branch, or that recorded this number.
+pub async fn implementers_for_pull_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    slug: &str,
+    head_ref: &str,
+    number: u64,
+) -> Result<Vec<Uuid>, sqlx::Error> {
+    let rows: Vec<(String, Uuid)> = sqlx::query_as(
+        "SELECT p.repo, p.implementer_id
+           FROM development_project p
+           LEFT JOIN development_step s
+             ON s.tenant_id = p.tenant_id AND s.development_project_id = p.id
+            AND s.step = 'pull_request'
+          WHERE p.tenant_id = $1 AND (p.lane = $2 OR s.evidence->>'number' = $3)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(head_ref)
+    .bind(number.to_string())
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .filter(|(repo, _)| {
+            crate::repository::github_repo_slug(repo)
+                .is_some_and(|have| have.eq_ignore_ascii_case(slug))
+        })
+        .map(|(_, implementer)| implementer)
+        .collect())
+}
+
 /// Insert or replace a repository's development gate set, returning the stored row.
 pub async fn set_gate_set_tx(
     conn: &mut PgConnection,

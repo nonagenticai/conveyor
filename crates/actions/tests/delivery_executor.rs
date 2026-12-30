@@ -100,6 +100,8 @@ struct GithubState {
     merge_unlisted: bool,
     /// The check runs by commit sha.
     checks: BTreeMap<String, Vec<Value>>,
+    /// The files pull request 42 changes.
+    files: Vec<Value>,
 }
 
 /// One check run of pull request 42.
@@ -313,6 +315,13 @@ async fn github_rest(
                 }
             }
         }
+        ["pulls", "42"] => json!({
+            "number": 42,
+            "head": {"ref": state.opened.as_ref().map(|opened| &opened["head"]), "sha": state.head_sha},
+            "base": {"ref": state.opened.as_ref().map(|opened| &opened["base"]), "sha": OTHER_SHA},
+            "changed_files": state.files.len(),
+        }),
+        ["pulls", "42", "files"] => json!(state.files),
         ["commits", sha, "check-runs"] => {
             let runs = state.checks.get(*sha).cloned().unwrap_or_default();
             json!({"total_count": runs.len(), "check_runs": runs})
@@ -358,6 +367,7 @@ impl DeliveryStub {
                         check(502, "image", HEAD_SHA, "completed", Some("skipped")),
                     ],
                 )]),
+                files: Vec::new(),
             }),
         });
         let app = axum::Router::new()
@@ -2187,5 +2197,89 @@ async fn a_pending_gate_blocks_the_next_run_with_delivery_gate_conflict() {
         h.development_steps().await,
         ["branch", "pull_request", "ci"],
         "the conflict stops before any merge"
+    );
+}
+
+/// @verify=PROTMERGE.3 — a pull request that touches a protected path parks the run a third time,
+/// on a gate the implementer cannot decide, and merges only once somebody else approves it (#4607).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_protected_delivery_waits_for_the_protected_path_gate() {
+    const PROTECTED_GATE: &str = "dev.protected_paths";
+    let _serial = SERIAL.lock().await;
+    let h = fixture().await;
+    crate::protected_merge::set_protected(&h.pg, h.seeded.tenant, json!(["migrations/**"])).await;
+    h.stub.github(|github| {
+        github.files = vec![
+            crate::protected_merge::file("src/lib.rs"),
+            crate::protected_merge::file("migrations/9.sql"),
+        ];
+    });
+    let run = h
+        .start_run(delivery_definition(Some(delivery_grants())))
+        .await;
+
+    h.execute(run).await.expect("run.execute");
+    h.approve(run, "development_projects.review").await;
+    h.execute(run).await.expect("run.execute");
+    h.approve(run, "development_projects.merge_gate").await;
+    assert!(h.gate_approval(run, PROTECTED_GATE).await.is_none());
+
+    // The merge gate is approved, and the run still waits: a repeat opens no second gate.
+    h.execute(run).await.expect("run.execute");
+    assert_eq!(h.run_row(run).await.0, "waiting_approval");
+    let (gate, status) = h
+        .gate_approval(run, PROTECTED_GATE)
+        .await
+        .expect("the protected-path gate");
+    assert_eq!(status, "pending");
+    h.execute(run).await.expect("run.execute");
+    assert_eq!(
+        h.gate_approval(run, PROTECTED_GATE).await,
+        Some((gate.clone(), "pending".to_owned()))
+    );
+    assert_eq!(h.stub.github_ops("pulls_merge"), 0, "nothing was merged");
+    let steps = h.steps(run).await;
+    let last = steps.last().expect("a step");
+    assert_eq!(
+        (last.0, last.1.as_str(), last.2.as_str()),
+        (15, PROTECTED_GATE, "running")
+    );
+
+    // The gate names the pull request, its head and base, and the protected path.
+    let meta: Value = sqlx::query_scalar("SELECT meta FROM approval WHERE id = $1")
+        .bind(Uuid::parse_str(&gate).expect("an approval id"))
+        .fetch_one(&h.pg.super_pool)
+        .await
+        .expect("the gate's meta");
+    assert_eq!(
+        meta["target"],
+        json!(format!(
+            "nonagenticai/conveyor#42@{HEAD_SHA}:project/{}",
+            h.project_key
+        )),
+        "{meta}"
+    );
+    assert_eq!(
+        meta["protected_paths"],
+        json!(["migrations/9.sql"]),
+        "{meta}"
+    );
+
+    // The implementer started the run and cannot decide its gate.
+    h.decide(h.seeded.user_id, &gate, "approve")
+        .await
+        .expect_err("the implementer decides no gate of its own delivery");
+    assert_eq!(h.stub.github_ops("pulls_merge"), 0);
+
+    h.approve(run, PROTECTED_GATE).await;
+    h.execute(run).await.expect("run.execute");
+    let (status, class) = h.run_row(run).await;
+    assert_eq!(status, "succeeded", "error_class: {class:?}");
+    assert_eq!(h.stub.github_ops("pulls_merge"), 1);
+    let steps = h.steps(run).await;
+    assert_eq!(steps.len(), 15);
+    assert!(
+        steps.iter().all(|step| step.2 == "succeeded"),
+        "every step is closed: {steps:?}"
     );
 }
