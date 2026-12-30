@@ -165,6 +165,10 @@ class ScopeCoversOpenPackagesTests(unittest.TestCase):
         snapshot = self.snapshot([*FOUR, package(5)], [BEFORE, AFTER])
         self.assert_refused(snapshot, {"wp-5"}, "1 of 5")
 
+    def test_a_listed_node_with_the_same_title_is_another_package(self) -> None:
+        listed = [*FOUR[:3], package(4, id="another-node")]
+        self.assert_refused(self.snapshot(FOUR, [baseline(NEW, 30, listed)]), {"wp-4"}, "1 of 4")
+
     def test_an_accepted_package_the_baseline_does_not_list(self) -> None:
         snapshot = self.snapshot([*FOUR, package(5, status="accepted")], [AFTER])
         self.assert_refused(snapshot, {"wp-5"}, "wp-5 (Package 5, accepted)")
@@ -202,8 +206,10 @@ class ScopeCoversOpenPackagesTests(unittest.TestCase):
         self.assert_refused(self.snapshot(FOUR, baselines), set(), "approved by its own taker")
 
     def test_a_baseline_that_is_not_frozen(self) -> None:
-        baselines = [baseline(NEW, 30, FOUR, snapshot={"wbs": FOUR})]
-        self.assert_refused(self.snapshot(FOUR, baselines), set(), "is not a frozen snapshot")
+        for document in ({"wbs": FOUR}, *({"frozen": value, "wbs": FOUR} for value in (False, 1, "true"))):
+            with self.subTest(frozen=document.get("frozen")):
+                snapshot = self.snapshot(FOUR, [baseline(NEW, 30, FOUR, snapshot=document)])
+                self.assert_refused(snapshot, set(), "is not a frozen snapshot")
 
     # ── the latest baseline is unusable and an older one lists every package ──
 
