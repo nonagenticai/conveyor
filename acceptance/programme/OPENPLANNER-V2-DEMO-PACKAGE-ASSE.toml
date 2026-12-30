@@ -122,4 +122,24 @@ surface = "code"
 description = "the package's known open items stay recorded as open"
 command = "bash scripts/ci/tests/openplanner_demo_package_proof.sh ODP.3"
 
-# The [[scope]] rows are written against the ids of the approved scope baseline.
+# Scope map: the four nodes of the approved scope baseline.
+
+[[scope]] # phase
+kind = "output"
+id = "01a2c539-3d5a-7f45-ba73-b57848e59d39"
+scenarios = ["ODP.1", "ODP.2", "ODP.3"]
+
+[[scope]] # WP1, assemble the package
+kind = "output"
+id = "01a2c539-3e17-78e2-8766-0784e0e76e89"
+scenarios = ["ODP.1", "ODP.2"]
+
+[[scope]] # WP2, keep the open items visible
+kind = "output"
+id = "01a2c539-3e9d-748e-8fb2-cfbb6a0d9960"
+scenarios = ["ODP.3"]
+
+[[scope]] # deliverable, the package
+kind = "output"
+id = "01a2c539-3f0a-7605-93c9-f3d1f26b8dc7"
+scenarios = ["ODP.1", "ODP.2"]
