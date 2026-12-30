@@ -973,14 +973,20 @@ async fn an_ontology_reaches_strata_by_its_api_and_never_a_conveyor_table() {
 
     // The service works in its one database as its one user, and that user is not a door to
     // another: no elevated attribute and no membership of another role.
+    // The server names the database: PostgreSQL truncates an identifier to 63 bytes, so the
+    // fixture's requested name is not the one a session reports.
+    let own_database: String = sqlx::query_scalar("SELECT current_database()::text")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the test database's name");
     let (user, database): (String, String) =
         sqlx::query_as("SELECT current_user::text, current_database()::text")
             .fetch_one(&running.state.pool)
             .await
             .expect("the service's session identity");
     assert_eq!(
-        (user.as_str(), database),
-        ("conveyor_runtime", pg.name.clone())
+        (user.as_str(), database.as_str()),
+        ("conveyor_runtime", own_database.as_str())
     );
     let elevated: bool = sqlx::query_scalar(
         "SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls
