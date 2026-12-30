@@ -828,8 +828,14 @@ impl Harness {
     }
 
     async fn execute(&self, run: Uuid) -> Result<(), ExecutorFailure> {
-        conveyor_actions::executor::execute_run(&self.pg.runtime, self.seeded.tenant, APP_KEY, run)
-            .await
+        // On the heap: a test awaits this many times, and every copy would sit on its stack.
+        Box::pin(conveyor_actions::executor::execute_run(
+            &self.pg.runtime,
+            self.seeded.tenant,
+            APP_KEY,
+            run,
+        ))
+        .await
     }
 
     async fn run_row(&self, run: Uuid) -> (String, Option<String>) {
@@ -2281,13 +2287,13 @@ async fn a_protected_delivery_waits_for_the_protected_path_gate() {
         .expect("scope");
     let mut delegated = conveyor_domain::Decision::approve(h.reviewer);
     delegated.decided_by_kind = conveyor_domain::DeciderKind::Agent;
-    let refused = store::approval::record_decision_tx(
+    let refused = Box::pin(store::approval::record_decision_tx(
         &mut tx,
         h.seeded.tenant,
         Uuid::parse_str(&gate).expect("an approval id"),
         &delegated,
         false,
-    )
+    ))
     .await
     .expect_err("an agent decides no protected-path gate");
     let _ = tx.rollback().await;
