@@ -1042,6 +1042,125 @@ async fn a_benefit_without_capabilities_or_an_area_is_refused() {
     );
 }
 
+/// §8.3 — the six field groups are mandatory, each on its own. Every group is removed whole from a
+/// complete profile, then every field by itself; each refusal names what is missing and nothing
+/// else, and leaves no row. `reference` belongs to the first group too, but the input check refuses
+/// a blank one before the profile rule runs, so it is asserted apart. The complete profile is
+/// accepted at the end, so no refusal came from another fault in the fixture.
+// @verify=T11-RQ03.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_benefit_profile_without_any_one_of_the_six_field_groups_is_refused() {
+    static GROUPS: [(&str, &[&str]); 6] = [
+        (
+            "identification_and_purpose",
+            &[
+                "description",
+                "category",
+                "objectives",
+                "observable_outcome",
+            ],
+        ),
+        (
+            "performance",
+            &["kpis", "baseline", "target", "measurement_method"],
+        ),
+        ("cost", &["cost"]),
+        ("conditions", &["capabilities", "preconditions"]),
+        ("uncertainty_and_dependencies", &["risks"]),
+        (
+            "responsibility_and_attribution",
+            &["owner_job_id", "benefit_owner_job_id", "operational_area"],
+        ),
+    ];
+
+    let (pg, running, seeded) = fixture().await;
+    let programme = create_programme(&running, "Six field groups programme").await;
+    let owner = owner_job(&pg, &seeded).await;
+    let complete = json!({
+        "programme_id": programme,
+        "reference": "BEN-01",
+        "description": "BEN-01 benefit",
+        "category": "delivery",
+        "objectives": ["deliver the measured improvement"],
+        "observable_outcome": "the measured outcome improves",
+        "kpis": ["cycle time"],
+        "baseline": {"value": 14, "measured_at": "2026-11-01"},
+        "target": {"value": 8},
+        "measurement_method": "card and run timestamps, weekly",
+        "cost": {"realization": "the existing delivery loop"},
+        "capabilities": ["delivery"],
+        "preconditions": ["the delivery loop keeps running"],
+        "risks": ["the measurement stops"],
+        "owner_job_id": owner,
+        "benefit_owner_job_id": owner,
+        "operational_area": "delivery",
+        "status": "draft",
+    });
+
+    let whole_groups = GROUPS
+        .iter()
+        .map(|(group, fields)| (*group, fields.to_vec()));
+    let single_fields = GROUPS
+        .iter()
+        .flat_map(|(group, fields)| fields.iter().map(move |field| (*group, vec![*field])));
+    for (group, removed) in whole_groups.chain(single_fields) {
+        let mut profile = complete.clone();
+        for field in &removed {
+            profile
+                .as_object_mut()
+                .expect("the profile is an object")
+                .remove(*field)
+                .unwrap_or_else(|| panic!("the complete profile has no {field}"));
+        }
+        let (status, body) = running
+            .invoke("benefits.create", TOKEN, profile, None, None, None)
+            .await;
+        assert_eq!(status, 422, "without {removed:?}: {body}");
+        assert_eq!(
+            body["errors"][0]["code"], "benefit_profile_incomplete",
+            "without {removed:?}: {body}"
+        );
+        let detail = text(&body["errors"][0], "detail");
+        for (other, fields) in GROUPS {
+            for field in fields {
+                assert_eq!(
+                    detail.contains(&format!("{other}: {field}")),
+                    other == group && removed.contains(field),
+                    "without {removed:?}, on {other}: {field}: {detail}"
+                );
+            }
+        }
+        let listed = list_benefits(&running, &programme, true).await;
+        assert!(
+            listed.is_empty(),
+            "a profile refused without {removed:?} left a row: {listed:?}"
+        );
+    }
+
+    let mut unnamed = complete.clone();
+    unnamed["reference"] = json!(" ");
+    let (status, body) = running
+        .invoke("benefits.create", TOKEN, unnamed, None, None, None)
+        .await;
+    assert_eq!(status, 422, "a blank reference: {body}");
+    assert!(
+        body.to_string().contains("a benefit reference is required"),
+        "a blank reference is refused by name: {body}"
+    );
+    let listed = list_benefits(&running, &programme, true).await;
+    assert!(
+        listed.is_empty(),
+        "a blank reference left a row: {listed:?}"
+    );
+
+    let (status, body) = running
+        .invoke("benefits.create", TOKEN, complete, None, None, None)
+        .await;
+    assert_eq!(status, 201, "the complete profile: {body}");
+    let listed = list_benefits(&running, &programme, true).await;
+    assert_eq!(listed.len(), 1, "{listed:?}");
+}
+
 /// §8.3 — a placeholder baseline ("not measured") is not a measurement: creation refuses it and
 /// the refusal names the baseline.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
