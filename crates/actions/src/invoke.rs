@@ -1774,11 +1774,14 @@ pub struct Prechecked {
 /// invalid input or a forbidden caller therefore fails the SUBMIT with the status the
 /// synchronous call would have returned — the work is never queued and the caller never has to
 /// poll to learn that its request was bad.
+///
+/// The input is moved out of `request` into the result, because a large one is expensive to hold
+/// twice. `request.input` is `null` afterwards.
 pub async fn precheck(
     pool: &PgPool,
     registry: &Registry,
     tenant: TenantId,
-    request: &InvokeRequest,
+    request: &mut InvokeRequest,
 ) -> Result<Prechecked, ActionError> {
     let spec = resolve_action(pool, registry, tenant, &request.action).await?;
     if request.depth > MAX_DEPTH {
@@ -2056,7 +2059,7 @@ pub async fn precheck(
     // header, when present, has already been folded into `precondition` by the route. A
     // JSON number is a row version; a JSON string is an opaque ETag (a table with no
     // `version` column). Anything else is not a precondition at all.
-    let mut input = request.input.clone();
+    let mut input = request.input.take();
     let mut precondition = request.precondition.clone();
     if let Some(object) = input.as_object_mut()
         && let Some(raw) = object.remove("_version")
@@ -2816,7 +2819,7 @@ pub async fn invoke_with_timeout(
     pool: &PgPool,
     registry: &Registry,
     tenant: TenantId,
-    request: InvokeRequest,
+    mut request: InvokeRequest,
     timeout_ms: Option<u64>,
     build: crate::build::BuildIdentity,
     sources: crate::sources::IntegrationSources,
@@ -2831,7 +2834,8 @@ pub async fn invoke_with_timeout(
         spec,
         input,
         precondition,
-    } = precheck(pool, registry, tenant, &request).await?;
+    } = precheck(pool, registry, tenant, &mut request).await?;
+    request.input = members_of(&input, &RECORDED_MEMBERS);
 
     // A caller's override may only LOWER the action's declared budget.
     let timeout_ms = effective_timeout_ms(spec.timeout_ms, timeout_ms);
@@ -2945,12 +2949,29 @@ pub async fn invoke_with_timeout(
     }
 }
 
+/// The input members the engine reads after the input went to its handler or destination: the
+/// audit row's resource ([`resource_id`]), the refused gate ([`record_failure`]), the requested
+/// model and the text a speech call is metered by ([`media_units`]).
+const RECORDED_MEMBERS: [&str; 6] = ["id", "user_id", "document_id", "gate", "model", "text"];
+
+/// The input members a recorded gate outage carries ([`PostRollback::GateOutage`]).
+const OUTAGE_MEMBERS: [&str; 5] = ["kind", "question", "project_id", "card_id", "meta"];
+
+/// An object with only the named members of `input`, so the whole input need not be copied to
+/// keep them.
+fn members_of(input: &Value, names: &[&str]) -> Value {
+    names
+        .iter()
+        .filter_map(|name| Some(((*name).to_owned(), input.get(name)?.clone())))
+        .collect()
+}
+
 /// Invoke an imported action: resolve it through the tenant's approved rows, run the same
 /// authorisation the compiled path runs, then the same external machinery.
 async fn invoke_imported(
     pool: &PgPool,
     tenant: TenantId,
-    request: InvokeRequest,
+    mut request: InvokeRequest,
 ) -> Result<InvokeOutcome, ActionError> {
     let action = crate::resolve::get(pool, tenant, &request.action).await?;
     // T13 (#3133): an imported row may never reopen a direct path to a coding destination; the
@@ -3050,7 +3071,8 @@ async fn invoke_imported(
     // D91 / S4.2: the imported (external) path bypasses `precheck` and carries the same autonomy
     // ceiling gate (the halt gate above is its twin).
     enforce_autonomy_ceiling(pool, tenant, &request, &action).await?;
-    let (input, _precondition) = crate::resolve::precheck(&action, &request)?;
+    let (input, _precondition) = crate::resolve::precheck(&action, &mut request)?;
+    request.input = members_of(&input, &RECORDED_MEMBERS);
     let crate::resolve::ResolvedHandler::External(external) = &action.handler else {
         return Err(ActionError::workflow(&action.name));
     };
@@ -3333,13 +3355,15 @@ async fn invoke_internal(
         }
     }
 
+    // The handler takes the input, so what a gate outage records is kept aside.
+    let outage_input = members_of(&input, &OUTAGE_MEMBERS);
     let work = async {
         // #282: the destructive gate, once, before any handler runs. It sits inside `work` and
         // not before it because a refusal here is recorded by `record_failure` below — an
         // unapproved destructive call leaves an `action_invocation` and an `audit_event` saying
         // so, which a refusal thrown before the timeout wrapper would not.
         crate::control::approvals::enforce_destructive_gate(&mut tx, &ctx, spec, &input).await?;
-        let output = handler(&mut tx, ctx.clone(), input.clone()).await?;
+        let output = handler(&mut tx, ctx.clone(), input).await?;
         let elapsed = started.elapsed().as_millis().min(i32::MAX as u128) as i32;
         let response = InvocationResponse::new(
             output.value.clone(),
@@ -3396,23 +3420,23 @@ async fn invoke_internal(
             if let Some(effect) = error.post_rollback.as_deref() {
                 match effect {
                     PostRollback::GateOutage(outage) => {
-                        let kind = input
+                        let kind = outage_input
                             .get("kind")
                             .and_then(Value::as_str)
                             .map(str::trim)
                             .filter(|kind| !kind.is_empty())
                             .unwrap_or(&spec.name);
-                        let question = input
+                        let question = outage_input
                             .get("question")
                             .and_then(Value::as_str)
                             .unwrap_or(kind);
                         let uuid = |field: &str| {
-                            input
+                            outage_input
                                 .get(field)
                                 .and_then(Value::as_str)
                                 .and_then(|raw| Uuid::parse_str(raw).ok())
                         };
-                        let mut meta = match input.get("meta").cloned() {
+                        let mut meta = match outage_input.get("meta").cloned() {
                             Some(Value::Object(meta)) => Value::Object(meta),
                             // Preserve a non-object caller meta rather than dropping it; the
                             // payload keys need an object to carry them.

@@ -17,6 +17,7 @@
 use std::time::Instant;
 
 use axum::Json;
+use axum::body::Bytes;
 use axum::extract::{FromRequest, FromRequestParts, Request, State};
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header, request::Parts};
 use axum::response::{IntoResponse, Response};
@@ -123,37 +124,43 @@ impl FromRequestParts<AppState> for Invoiced {
     }
 }
 
-/// The invocation body, deserialized by axum's [`Json`] extractor on the original request, so
-/// the router's 16 MiB transport limit still applies. Callers have always sent the protocol's
-/// JSON whatever the `Content-Type`, so the header is normalised before the framework parses.
-/// Keeping the parse inside axum keeps deserialization out of this crate's own surface; the
-/// rejection is the same RFC 9457 `invalid_json` problem the handler always returned.
+/// The invocation body, read by axum under the router's transport limit and deserialized by its
+/// [`Json`] type. Callers have always sent the protocol's JSON whatever the `Content-Type`, so
+/// the header is not looked at. Keeping the parse inside axum keeps deserialization out of this
+/// crate's own surface; the rejection is the same RFC 9457 `invalid_json` problem the handler
+/// always returned.
+///
+/// The bytes are measured before they are parsed: a body whose values would take too much memory
+/// is refused as invalid input without building them.
 pub struct ActionBody(Value);
 
 impl FromRequest<AppState> for ActionBody {
     type Rejection = Response;
 
-    async fn from_request(mut request: Request, state: &AppState) -> Result<Self, Self::Rejection> {
+    async fn from_request(request: Request, state: &AppState) -> Result<Self, Self::Rejection> {
         let instance = request.uri().path().to_owned();
         let request_id = request
             .extensions()
             .get::<RequestId>()
             .map(|id| id.0.clone())
             .unwrap_or_default();
-        request.headers_mut().insert(
-            header::CONTENT_TYPE,
-            HeaderValue::from_static("application/json"),
-        );
-        match Json::<Value>::from_request(request, state).await {
+        let refused = |code: &str, detail: String| {
+            let error = ActionError::invalid_input(vec![conveyor_actions::FieldError {
+                field: "body".into(),
+                code: code.into(),
+                detail,
+            }]);
+            problem(&error, &instance, &request_id)
+        };
+        let body = Bytes::from_request(request, state)
+            .await
+            .map_err(|rejection| refused("invalid_json", rejection.body_text()))?;
+        if let Some(detail) = crate::body_budget::refusal(&body) {
+            return Err(refused("invalid_value", detail.to_owned()));
+        }
+        match Json::<Value>::from_bytes(&body) {
             Ok(Json(value)) => Ok(ActionBody(value)),
-            Err(rejection) => {
-                let error = ActionError::invalid_input(vec![conveyor_actions::FieldError {
-                    field: "body".into(),
-                    code: "invalid_json".into(),
-                    detail: rejection.body_text(),
-                }]);
-                Err(problem(&error, &instance, &request_id))
-            }
+            Err(rejection) => Err(refused("invalid_json", rejection.body_text())),
         }
     }
 }
@@ -165,8 +172,8 @@ impl FromRequest<AppState> for ActionBody {
 /// spec declares an approval target is refused without it, and every other action ignores it. It
 /// lives beside `input` rather than inside it because every action input is
 /// `deny_unknown_fields` — a field the engine adds could not be added to 27 schemas at once.
-fn parse_body(value: Value) -> Result<(Value, Option<uuid::Uuid>), ActionError> {
-    let Some(input) = value.get("input") else {
+fn parse_body(mut value: Value) -> Result<(Value, Option<uuid::Uuid>), ActionError> {
+    let Some(input) = value.get_mut("input").map(Value::take) else {
         return Err(ActionError::invalid_input(vec![
             conveyor_actions::FieldError {
                 field: "input".into(),
@@ -194,7 +201,7 @@ fn parse_body(value: Value) -> Result<(Value, Option<uuid::Uuid>), ActionError> 
             ]));
         }
     };
-    Ok((input.clone(), approval_id))
+    Ok((input, approval_id))
 }
 
 /// `If-Match: "<version>"` (CONTRACT §3).
@@ -282,7 +289,7 @@ pub async fn invoke_http(
         .and_then(|value| value.to_str().ok())
         .map(str::to_owned);
 
-    let request = InvokeRequest {
+    let mut request = InvokeRequest {
         credential_alias: None,
         action: name.clone(),
         input,
@@ -322,13 +329,23 @@ pub async fn invoke_http(
     // HERE, synchronously: the work is never queued and nobody polls to learn their request was
     // bad.
     if wants_async(&headers) {
-        if let Err(error) =
-            conveyor_actions::invoke::precheck(&state.pool, registry(), caller.tenant, &request)
-                .await
-        {
-            return problem(&error, &instance, &request_id);
-        }
         let input_hash = conveyor_store::idempotency::request_hash(&request.input);
+        // The check takes the input out of the request; the checked input goes back in, with the
+        // precondition it named, so the job runs on it without a second copy.
+        match conveyor_actions::invoke::precheck(
+            &state.pool,
+            registry(),
+            caller.tenant,
+            &mut request,
+        )
+        .await
+        {
+            Ok(prechecked) => {
+                request.input = prechecked.input;
+                request.precondition = prechecked.precondition;
+            }
+            Err(error) => return problem(&error, &instance, &request_id),
+        }
         let reserved = conveyor_store::async_invocation::start(
             &state.pool,
             caller.tenant,
@@ -352,7 +369,7 @@ pub async fn invoke_http(
         };
         let pool = state.pool.clone();
         let tenant = caller.tenant;
-        let job = request.clone();
+        let job = request;
         // #1317: the build the action reports is the one THIS process was started with.
         let build = state.config.build_identity();
         // #1480: the integration credentials the action resolves against, from the same Config.

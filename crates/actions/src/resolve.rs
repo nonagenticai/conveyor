@@ -676,10 +676,10 @@ pub async fn imported_report(pool: &PgPool, tenant: TenantId) -> Result<ImportRe
 }
 
 /// The authorisation and input checks an invocation runs before any work starts, against a
-/// resolved action (compiled or imported).
+/// resolved action (compiled or imported). The input is moved out of `request` into the result.
 pub fn precheck(
     action: &ResolvedAction,
-    request: &InvokeRequest,
+    request: &mut InvokeRequest,
 ) -> Result<(Value, Option<Precondition>), ActionError> {
     if request.depth > MAX_DEPTH {
         return Err(ActionError::recursion(request.depth));
@@ -700,7 +700,7 @@ pub fn precheck(
         return Err(ActionError::workflow(&action.name));
     }
 
-    let mut input = request.input.clone();
+    let mut input = request.input.take();
     let mut precondition = request.precondition.clone();
     if let Some(object) = input.as_object_mut()
         && let Some(raw) = object.remove("_version")

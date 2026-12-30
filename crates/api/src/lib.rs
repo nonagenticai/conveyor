@@ -15,6 +15,7 @@
 pub mod actions;
 pub mod authoring_sources;
 pub mod board;
+mod body_budget;
 pub mod book_download;
 pub mod config;
 pub mod copilot;
@@ -38,13 +39,14 @@ pub mod state;
 pub mod unit_readiness;
 mod web;
 
-use axum::Router;
+use axum::body::{Body, Bytes};
 use axum::extract::DefaultBodyLimit;
-use axum::extract::{Request, State};
+use axum::extract::{FromRequest, Request, State};
 use axum::http::{Method, StatusCode, Uri, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
+use axum::{Json, Router};
 use tower_http::trace::TraceLayer;
 use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
@@ -340,12 +342,35 @@ async fn framework_problems(request: Request, next: Next) -> Response {
 /// The `/mcp` credential gate. It runs BEFORE the rmcp service, so an unresolvable tenant
 /// is an HTTP `401` and never reaches `tools/list`; the resolved `Session` is left in the
 /// request extensions for the handler.
+///
+/// A body whose parsed values would take too much memory is refused here as well, because rmcp
+/// parses the whole message itself. A body over rmcp's own limit is left to rmcp to refuse.
 async fn mcp_auth(State(state): State<AppState>, request: Request, next: Next) -> Response {
     let (mut parts, body) = request.into_parts();
     if let Err(error) = ready(&mut parts, state).await {
         return error.into_response();
     }
-    next.run(Request::from_parts(parts, body)).await
+    if parts.method != Method::POST {
+        return next.run(Request::from_parts(parts, body)).await;
+    }
+    let body = match Bytes::from_request(Request::from_parts(parts.clone(), body), &()).await {
+        Ok(body) => body,
+        Err(rejection) => return rejection.into_response(),
+    };
+    if let Some(detail) = body_budget::refusal(&body) {
+        return mcp_refusal(detail);
+    }
+    next.run(Request::from_parts(parts, Body::from(body))).await
+}
+
+/// The answer rmcp gives to a message it cannot read: `400` with a JSON-RPC "invalid request".
+fn mcp_refusal(detail: &str) -> Response {
+    let error = serde_json::json!({
+        "jsonrpc": "2.0",
+        "id": null,
+        "error": {"code": -32600, "message": format!("Invalid request: {detail}")},
+    });
+    (StatusCode::BAD_REQUEST, Json(error)).into_response()
 }
 
 async fn ready(parts: &mut axum::http::request::Parts, state: AppState) -> Result<(), ApiError> {
@@ -358,7 +383,7 @@ async fn ready(parts: &mut axum::http::request::Parts, state: AppState) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
-    use axum::body::{Body, to_bytes};
+    use axum::body::to_bytes;
     use axum::extract::Query;
     use axum::http::Request;
     use tower::ServiceExt;
