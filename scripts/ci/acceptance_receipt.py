@@ -21,7 +21,19 @@ running every command again would run the scenario from inside itself. The resul
   * a closed project row must not carry a failure of its own (see `own_failures`).
 
 There is no deadlock: `verify-project.py` writes what the replay computes, so a receipt is
-consistent directly after it is recorded, also when it is red. The order that converges:
+consistent directly after it is recorded, also when it is red. Two things come before the first
+recording, because other projects read them:
+
+  a. the file pins             a gate that compares pinned files (PLATFORM, P0, BLOG-PROGRAMME,
+                               WEBSITE-PROSPECTS: `docs/evidence/rework/KEY/test-pins.json`) fails
+                               after a pinned file changed. Review that change, then write the new
+                               sha256 in the pin file. PLATFORM pins CI scripts such as
+                               `ci_shard_contract.sh`, so do this after the last script change;
+  b. T2 before REMED           REMED.10 runs `verify_project_behavioural_checks.sh` VPB.8, which
+                               judges the committed scenario runs of T13, T16 and T2. While those of
+                               T2 are stale, REMED.10 fails.
+
+The order that converges, per project:
 
   1. record the receipt        `scripts/verify-project.py --project KEY`: complete, and red while
                                the scenario runs are stale;
@@ -37,9 +49,8 @@ still the previous one. In step 4 that is the receipt of step 1, which contradic
 the check fails; in step 5 it is the receipt of step 4, which agrees with them. A further recording
 changes nothing. A change to a declared scenario file starts the order again.
 
-A receipt whose recorded exit code was rewritten is not detected here. T0CL.5
-(`scripts/ci/tests/t0_closeout_2026_12_29.sh`) runs the offline commands of tranche 0 again and
-compares; it names the rows it cannot run.
+This script checks consistency. T0CL.5 (`scripts/ci/tests/t0_closeout_2026_12_29.sh`) compares the
+recorded results of tranche 0 with a new run, and names the rows it does not run.
 
     acceptance_receipt.py --project KEY [--project KEY …]
 
@@ -106,6 +117,14 @@ def ensure_design_pack(root: Path = ROOT) -> None:
 def load_manifest(key: str, root: Path = ROOT) -> dict[str, Any]:
     path = root / "acceptance" / "programme" / f"{key}.toml"
     return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+def in_snapshot(key: str, root: Path = ROOT) -> bool:
+    """Whether the installed snapshot has the project at all."""
+    programme = json.loads(
+        (root / "docs" / "design" / "data" / "programme.json").read_text(encoding="utf-8")
+    )
+    return any(row.get("key") == key for row in programme.get("projects") or [])
 
 
 def project_row(key: str, root: Path = ROOT) -> dict[str, Any]:
@@ -363,6 +382,12 @@ def receipt_problems(
     installed = json.loads(
         (root / "docs" / "design" / "data" / "manifest.json").read_text(encoding="utf-8")
     )
+    if not in_snapshot(key, root):
+        return [
+            f"the pinned design-pack snapshot ({str(installed.get('git_sha'))[:12]}) has no project "
+            f"{key}, so no receipt of {key} can be judged: pin a snapshot that contains the "
+            "project, then record the receipt"
+        ]
     problems = _structure_problems(key, receipt, manifest, installed)
     if problems:
         return problems

@@ -121,7 +121,7 @@ description = "every S01 baseline requirement and declared output maps to declar
 [[scenario]]
 id = "S01.1"
 surface = "code"
-description = "the decision-record gate is discharged by an executable clause-bound check (one positive and eleven refusal fixtures)"
+description = "the decision-record gate passes on the installed snapshot, and its check refuses eleven fixtures"
 command = "bash scripts/ci/tests/s01_acceptance_proof.sh S01.1"
 
 [[scenario]]

@@ -9,6 +9,8 @@ one. This file proves both, on the installed design-pack snapshot:
   ScenarioControls  the scenario tests themselves use the rule and require no verdict.
   PackFreeControls  the part that needs no design pack; ci_wiring.sh runs it on every pull request.
 
+The pr-contract job, which has the design pack, runs the whole file.
+
     python3 -I scripts/ci/tests/test_acceptance_receipt.py
     python3 -I scripts/ci/tests/test_acceptance_receipt.py PackFreeControls
     python3 -I scripts/ci/tests/test_acceptance_receipt.py --matrix [KEY …]
@@ -56,6 +58,7 @@ READERS = {
     "T3": ("t3", ("test_t3_1_declared_gate_is_discharged_by_an_executable_check", "test_t3_3_live_status_matches_measured_delivery")),
     "WEBSITE-PROSPECTS": ("website_prospects", ("test_declared_gate_is_discharged_by_an_executable_check", "test_live_status_matches_measured_delivery")),
 }
+PROJECT_ROW = ar.project_row
 COMPILED: dict[Path, types.CodeType] = {}
 SNAPSHOTS: dict[Path, object] = {}
 
@@ -130,13 +133,17 @@ class World:
                 row["content"] = old[row["id"]]["content"]
         assert self.receipt["verdict"] == verdict, (key, self.receipt["failures"])
 
+    # The controls do not depend on which projects the installed snapshot has closed.
+    status = "active"
+
     def surroundings(self):
-        stack = mock.patch.multiple(ar, claim_row=self._claim)
+        changed = {"claim_row": self._claim, "project_row": self._row}
         if self.verdict == "green":
-            stack = mock.patch.multiple(
-                ar, claim_row=self._claim, load_verifier=verifier_with_passing_checks
-            )
-        return stack
+            changed["load_verifier"] = verifier_with_passing_checks
+        return mock.patch.multiple(ar, **changed)
+
+    def _row(self, key: str, root: Path = ROOT) -> dict:
+        return dict(PROJECT_ROW(key, root), status=self.status)
 
     def _claim(self, key: str, root: Path = ROOT) -> dict:
         reason = "" if self.verdict == "green" else f"{ar.RED_CLAIM}: control"
@@ -275,10 +282,16 @@ class ReceiptControls(PackBound):
                 with mock.patch.object(subject, "_claim", lambda *_a, _row=row, **_k: _row):
                     self.assertTrue(subject.problems(subject.receipt))
 
+    def test_a_project_that_the_snapshot_lacks_is_refused_with_that_reason(self) -> None:
+        subject = world("P0", "red")
+        with mock.patch.object(ar, "in_snapshot", lambda *_a: False):
+            problems = subject.problems(subject.receipt)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("has no project P0, so no receipt of P0 can be judged", problems[0])
+
     def test_a_closed_row_refuses_an_own_failure(self) -> None:
-        closed = dict(ar.project_row("P0"), status="closed")
-        with mock.patch.object(ar, "project_row", lambda *_a, **_k: closed):
-            subject = world("P0", "red")
+        subject = world("P0", "red")
+        with mock.patch.object(subject, "status", "closed"):
             self.assertTrue(
                 any("closed while" in p for p in subject.problems(subject.receipt))
             )
@@ -410,19 +423,40 @@ class ScenarioControls(PackBound):
                 )
                 self.assertTrue(any("lacks the manifest check" in text for text in texts), texts)
 
-    def test_an_active_row_does_not_excuse_a_failed_own_gate(self) -> None:
-        """The receipt is consistent and red, the row is active: the failed gate still refuses."""
+    def test_a_failed_own_gate_is_a_true_receipt_and_a_failed_scenario(self) -> None:
+        """The audit accepts the consistent red receipt; the project's own scenario refuses it."""
         for key, gate in (("S00", "S00-parity-gate"), ("S01", "S01-decision-record")):
+            name, methods = READERS[key]
+            module = load_audit(name)
             with self.subTest(project=key):
-                self.assertEqual(ar.project_row(key)["status"], "active")
                 subject = World(key, "red", failing=gate)
-                self.assertEqual(subject.problems(subject.receipt), [])
-                name, methods = READERS[key]
-                module = load_audit(name)
-                texts = outcome(module, methods[-1], subject, subject.receipt)
-                self.assertTrue(any(f"'{gate}' unexpectedly found" in text for text in texts), texts)
-                healthy = world(key, "red")
-                self.assertEqual(outcome(module, methods[-1], healthy, healthy.receipt), [])
+
+                def hide_the_gate(receipt: dict, gate: str = gate) -> None:
+                    row = next(row for row in receipt["checks"] if row["id"] == gate)
+                    row.update(result="pass")
+
+                for method in methods:
+                    self.assertEqual(outcome(module, method, subject, subject.receipt), [])
+                    self.assertTrue(
+                        outcome(module, method, subject, subject.altered(hide_the_gate))
+                    )
+                with mock.patch.object(subject, "status", "closed"):
+                    self.assertTrue(outcome(module, methods[-1], subject, subject.receipt))
+            for code in (0, 1):
+                with self.subTest(project=key, gate_exit=code):
+                    real = module.run
+
+                    def answered(command, *args, _code=code, _real=real, **kwargs):
+                        if "--snapshot" in command:
+                            return subprocess.CompletedProcess(command, _code, "", "control")
+                        return _real(command, *args, **kwargs)
+
+                    result = unittest.TestResult()
+                    with mock.patch.object(module, "run", answered), mock.patch.object(
+                        ar, "load_verifier", verifier_with_passing_checks
+                    ):
+                        module.OwnGate("test_own_gate_passes").run(result)
+                    self.assertEqual((result.testsRun, result.wasSuccessful()), (1, code == 0))
 
 
 class PackFreeControls(unittest.TestCase):

@@ -3,7 +3,7 @@
 
 One real test per declared scenario, each with positive and negative fixtures:
 
-    @verify=S01.1  the declared gate is discharged by an executable check
+    @verify=S01.1  the own gate passes on the installed snapshot (`OwnGate`)
     @verify=S01.2  every closure output names its real gate and commit
     @verify=S01.3  the live status is corrected to the measured state
 
@@ -163,7 +163,7 @@ def closure_allowed(p1_pass: bool, p2_pass: bool) -> bool:
 
 class AuditS01(unittest.TestCase):
     def test_s01_1_declared_gate_is_discharged_by_an_executable_check(self) -> None:
-        """@verify=S01.1 the declared gate is discharged by an executable check."""
+        """The declared gate is discharged by an executable check."""
         manifest = tomllib.loads(MANIFEST.read_text(encoding="utf-8"))
         gate_checks = manifest["project"]["gate_checks"]
         self.assertIn("S01-decision-record", gate_checks)
@@ -212,7 +212,6 @@ class AuditS01(unittest.TestCase):
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         self.assertEqual(acceptance_receipt.receipt_problems("S01", receipt), [])
         checks = {check["id"]: check for check in receipt["checks"]}
-        self.assertEqual(checks["S01-decision-record"]["result"], "pass")
         self.assertEqual(
             checks["S01-decision-record"]["command"],
             "python3 scripts/check-s01-decision-record.py",
@@ -344,8 +343,7 @@ class AuditS01(unittest.TestCase):
         self.assertEqual(acceptance_receipt.receipt_problems("S01", receipt), [])
         own = acceptance_receipt.own_failures("S01", receipt)
         p1_pass = not own
-        # An active row does not excuse the project's own gate: its failure is refused always.
-        self.assertNotIn("S01-decision-record", own)
+        # A failed gate may stand in a truthful receipt here; `OwnGate` (S01.1) demands the pass.
         p2_pass = (
             provenance.get("assertions", {}).get("problems") == []
             and bool(provenance.get("assertions", {}).get("every_s01_output_has_gate"))
@@ -390,5 +388,23 @@ class AuditS01(unittest.TestCase):
         )
 
 
+class OwnGate(unittest.TestCase):
+    """What S01 demands of itself. This may fail, and is then recorded as a failed scenario.
+
+    `AuditS01` judges only whether the receipt is true, green or red. The proof harness runs this
+    class for S01.1; running the file without a name does not.
+    """
+
+    def test_own_gate_passes(self) -> None:
+        """@verify=S01.1 the decision-record gate passes on the installed snapshot, and its check refuses eleven fixtures."""
+        acceptance_receipt.ensure_design_pack()
+        self_test = run([sys.executable, "-I", str(SCRIPT), "--self-test"])
+        self.assertEqual(self_test.returncode, 0, self_test.stdout + self_test.stderr)
+        self.assertIn("self-test OK", self_test.stdout)
+        data = ROOT / "docs" / "design" / "data"
+        gate = run([sys.executable, "-I", str(SCRIPT), "--snapshot", str(data)])
+        self.assertEqual(gate.returncode, 0, gate.stdout + gate.stderr)
+
+
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    unittest.main(verbosity=2, defaultTest="AuditS01")

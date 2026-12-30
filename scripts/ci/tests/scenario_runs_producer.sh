@@ -32,6 +32,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tomllib
 
 ROOT = pathlib.Path.cwd()
 ONLY = sys.argv[1] if len(sys.argv) > 1 else ""
@@ -460,7 +461,8 @@ def scenario_srp4() -> None:
         if passed or "FIX.1" not in message:
             fail(f"SRP.4 a failed run was not refused naming the scenario key: passed={passed} {message}")
     # (d) a script the proof harness only names (a dispatch-table row, a sourced file, and the
-    # helper that file calls) is bound; a file named in a comment, or not at all, is not.
+    # helper that file calls) is bound, also when a line only prints it or carries it as a trailing
+    # comment; a file named on a comment line, or not at all, is not.
     with tempfile.TemporaryDirectory(prefix="srp4-helper-") as tmp:
         base = pathlib.Path(tmp)
         srp3_fixture(base)
@@ -502,8 +504,8 @@ def scenario_srp4() -> None:
         for name, bound in (
             ("only_a_comment.sh", False),
             ("unrelated.sh", False),
-            ("trailing_comment.sh", False),
-            ("only_printed.sh", False),
+            ("trailing_comment.sh", True),
+            ("only_printed.sh", True),
             ("other_suffix.bash", True),
             ("substituted.sh", True),
             ("../shared_rule.py", True),
@@ -528,7 +530,7 @@ def scenario_srp4() -> None:
         "SRP.4",
         "a mutated scenario script, a changed helper that script names, a stale snapshot git_sha "
         "and a failed run are each refused by check_scenario_runs naming the cause; a file named "
-        "only in a comment, or nowhere, does not make the receipt stale",
+        "only on a comment line, or nowhere, does not make the receipt stale",
     )
 
 
@@ -536,11 +538,11 @@ def scenario_srp6() -> None:
     # (a) a helper whose path is put together at run time is refused, however the proof script
     # builds it; the same helper is recorded when a row carries its whole path.
     for title, rows in {
-        "a joined path": 'name=late.sh; bash "scripts/ci/tests/$name"',
-        "a path from the script's own folder": 'bash "$(dirname "$0")/late.sh"',
-        "a changed directory": "(cd scripts/ci/tests && bash late.sh)",
-        "a Python helper": 'name=late.py; python3 -I "scripts/ci/tests/$name"',
-        "a direct start": 'here=scripts/ci/tests; "$here/late.sh"',
+        "a joined path": 'part=la; bash "scripts/ci/tests/${part}te.sh"',
+        "a path from the script's own folder": 'part=la; bash "$(dirname "$0")/${part}te.sh"',
+        "a changed directory": "part=la; (cd scripts/ci/tests && bash ${part}te.sh)",
+        "a Python helper": 'part=la; python3 -I "scripts/ci/tests/${part}te.py"',
+        "a direct start": 'here=scripts/ci/tests/la; "${here}te.sh"',
     }.items():
         with tempfile.TemporaryDirectory(prefix="srp6-started-") as tmp:
             base = pathlib.Path(tmp)
@@ -553,7 +555,7 @@ def scenario_srp6() -> None:
             body = HARNESS_BODY.replace("fail=0\n", f"fail=0\n{rows}\n", 1)
             harness.write_text(body, encoding="utf-8")
             proc = run_producer(base)
-            if proc.returncode != 2 or "which no scenario script declares" not in proc.stderr:
+            if proc.returncode != 2 or "that no scenario script declares" not in proc.stderr:
                 fail(f"SRP.6 an undeclared helper ({title}) was recorded: {proc.returncode} {proc.stderr}")
             if receipt_path(base).exists():
                 fail(f"SRP.6 a refused run ({title}) wrote a receipt")
@@ -600,7 +602,8 @@ def scenario_srp6() -> None:
             if judge(listed)[0]:
                 fail(f"SRP.6 a receipt listed under {title} was accepted")
 
-    # (c) the list itself: it only shrinks, names no tranche-0 project and no stale entry.
+    # (c) the list itself: it only shrinks, names no tranche-0 project, and each entry is needed
+    # and is for the receipt of the first day.
     listed = load_verifier(ROOT).RUNS_WITHOUT_NAMED_SCRIPTS
     plan = json.loads(
         (ROOT / "docs/plans/architecture/a3-remediation-plan.json").read_text(encoding="utf-8")
@@ -608,22 +611,44 @@ def scenario_srp6() -> None:
     tranche0 = next(t["projects"] for t in plan["tranches"] if t.get("number") == 0)
     if set(listed) & set(tranche0):
         fail(f"SRP.6 a tranche-0 project is on the list: {sorted(set(listed) & set(tranche0))}")
-    # The list on its first day. Remove a key here together with its entry; never add one.
-    first = "S09 S17 T10 T13 T15 T16 T19 T3 T4 T5 T6 T7 T8 T9".split()
-    if not set(listed) <= set(first):
-        fail(f"SRP.6 the list has grown: {sorted(set(listed) - set(first))}")
+    # The list on its first day. Remove an entry here together with the one in the verifier; never
+    # add one or change its sha256: the list covers those exact receipts only.
+    first = {
+        "S09": "4eaeaa230384dbffa99e1978637893a228d7eef07acc7b23497ba4885bb43906",
+        "S17": "09f6806bb5e5543ba1e98cee56f59b6986df74b3ad21966440e90cea44c29282",
+        "T10": "766501aafd7a0d7c5bc109987460e4efc35682204e89e493fc4fbf829fcb391e",
+        "T13": "2155a9b41b7c3510db97cd6b6b64c39081b195f00b76155a9439a2a327bcba4f",
+        "T15": "3937ea3277eab4c533847f642969e9cdd7ebabcd80f67369766d7f131aeefbeb",
+        "T16": "38c7b2edf24d6c6da0550a3019601a93cf4cded6ebf47888f0e62b7caca58f34",
+        "T19": "772dde9fe92d79938e0e0f19ff9f55aea8ea21ed41733bd96a433c1801d5f769",
+        "T3": "8b5ec668e72f534ce387ad3bbd81698e8589e3e7a2399f1c95004ed9deb45b32",
+        "T4": "fd3ac4ee2bce6ec7c371011990bdd2029de9158236d36122f55622f5d101fd76",
+        "T5": "75f7f94fd106a9f7d07559f694c1bea1c315dac473725db10b2dcef0e95bde11",
+        "T6": "3fbf8d9ee9b6e7022bc4b881d421d2d7b9a5c67541441c67a477408c3adfce05",
+        "T7": "a4559b591d6c227ef68f8fef24045530e9ebc82db0d5500a9232ada2f0ddb89f",
+        "T8": "a9e622726b7005c811697734d47a453523417c783b0fed6030b9641e8a9c7168",
+        "T9": "4aa393d735ecb90452669291bc49da724c6059d7245f2ea42c71d7f98b01a31c",
+    }
     for key, sha in listed.items():
-        path = ROOT / "docs" / "evidence" / "rework" / key / "scenario-runs.json"
-        body = path.read_bytes()
+        if first.get(key) != sha:
+            fail(f"SRP.6 the entry of {key} is new or was changed: remove it from RUNS_WITHOUT_NAMED_SCRIPTS")
+        body = (ROOT / "docs" / "evidence" / "rework" / key / "scenario-runs.json").read_bytes()
         if hashlib.sha256(body).hexdigest() != sha:
             fail(f"SRP.6 {key} was recorded again: remove its entry from RUNS_WITHOUT_NAMED_SCRIPTS")
-        if json.loads(body)["recorded_at"] >= "2026-12-30":
-            fail(f"SRP.6 {key} was recorded after the rule: record its declared files instead")
+        manifest_path = f"acceptance/programme/{key}.toml"
+        verifier = load_verifier(ROOT)
+        verifier.RUNS_WITHOUT_NAMED_SCRIPTS = {}
+        without = verifier._scenario_files_problems(
+            json.loads(body), ROOT, manifest=tomllib.loads((ROOT / manifest_path).read_text("utf-8")),
+            manifest_relative=manifest_path,
+        )
+        if not any("named by a scenario command script" in problem for problem in without):
+            fail(f"SRP.6 {key} needs no entry: remove it from RUNS_WITHOUT_NAMED_SCRIPTS")
     ok(
         "SRP.6",
         "a repository script a proof script starts without declaring its whole path is refused, and "
         "a receipt that omits a declared one is refused unless its key and sha256 are on the list, "
-        "which holds only receipts of before the rule and no tranche-0 project",
+        "which holds only the unchanged receipts that need it and no tranche-0 project",
     )
 
 

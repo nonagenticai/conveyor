@@ -149,8 +149,10 @@ python3 -I scripts/ci/tests/test_audit_t0.py || fail=1
 # conveyor#4451: the scope-cover check of verify-project.py on small fixture records
 # (@verify=CTR-4); needs no design pack, network or token.
 python3 -I scripts/ci/tests/test_ctr4.py || fail=1
-# #4451: the pack-free controls of the receipt rule; the rest needs the design pack (run by hand).
+# #4451: the pack-free controls of the receipt rule; the pr-contract job, which has the pack, runs all.
 python3 -I scripts/ci/tests/test_acceptance_receipt.py PackFreeControls || fail=1
+# #4451: which helper scripts a scenario-run receipt binds, for each tranche-0 project.
+python3 -I scripts/ci/tests/test_scenario_binding.py || fail=1
 # conveyor#4451: every tranche-0 manifest keeps the checks G1 and G2 read (project_baseline, a
 # behavioural check, evidence_class); reads the plan and the manifests only. The other T0CL
 # scenarios need the design pack or the final receipts: scenario-attest runs them on the unit's PR.

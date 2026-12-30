@@ -8,7 +8,7 @@
 # runs in preflight.yml / ci-public; this harness never compiles, never touches the network or
 # a database.
 #
-# @verify=S00.1 the declared gate is discharged by an executable clause-bound check (one positive and twelve refusal fixtures)
+# @verify=S00.1 the parity gate passes on the installed snapshot, the architecture contract and review hold, and the gate's check refuses twelve fixtures
 # @verify=S00.2 every S00 output names its real gate, commit, owner and existing page
 # @verify=S00.3 the signed parity contract validates over parity/parity.yaml and its native acceptance map
 #
@@ -27,7 +27,7 @@ bad() { echo "FAIL: $1 ${2:-}"; fail=1; }
 #   py   spec = <file>::<Class[.method]>       (runs the committed audit unittest)
 #   rust spec = <file>::<fn>                   (asserts the test is defined, not #[ignore]d)
 ROWS=(
-  "S00.1|cmd|self-test OK::python3 -I scripts/check-s00-parity-gate.py --self-test|the declared gate is discharged by an executable clause-bound check (one positive and twelve refusal fixtures)"
+  "S00.1|py|scripts/ci/tests/test_audit_s00.py::OwnGate.test_own_gate_passes|the parity gate passes on the installed snapshot, the architecture contract and review hold, and the gate's check refuses twelve fixtures"
   "S00.2|py|scripts/ci/tests/test_audit_s00.py::AuditS00.test_s00_2_every_closure_output_names_its_real_gate_and_commit|every S00 output names its real gate, commit, owner and existing page"
   "S00.3|cmd|parity: OK::python3 -I scripts/check-parity.py|the signed parity contract validates over parity/parity.yaml and its native acceptance map"
 )

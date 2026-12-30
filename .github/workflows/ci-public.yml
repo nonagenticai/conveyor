@@ -2889,6 +2889,21 @@ jobs:
             echo "::error title=pr-contract::${msg}"
             exit "$rc"
           fi
+      # #4451: these two need the design pack, and this is the pull-request job that has it. They
+      # take about 30 s together. They also run after a refused body, so one run shows both.
+      - name: the acceptance-receipt rule on the installed snapshot
+        if: ${{ !cancelled() && steps.in_flight.outputs.redundant != 'true' }}
+        run: timeout 120 python3 -I scripts/ci/tests/test_acceptance_receipt.py
+      - name: the nine-gate evaluator reads the real T0 record
+        if: ${{ !cancelled() && steps.in_flight.outputs.redundant != 'true' }}
+        # The evaluator reports; a FAIL gate is its answer, not an error of this step. The step
+        # fails when a gate is missing from that answer.
+        run: |
+          set -euo pipefail
+          timeout 90 python3 -I scripts/ci/nine_gate_evaluator.py --project T0 | tee "$RUNNER_TEMP/nine-gate.txt"
+          for gate in 1 2 3 4 5 6 7 8 9; do
+            grep -Eq "^ +G${gate} +(PASS|FAIL|UNKNOWN) " "$RUNNER_TEMP/nine-gate.txt"
+          done
 
   # The REQUIRED context (classic protection on main; ruleset 27178695 adds the queue). It runs
   # no tests of its own: its job is to name the verdict for the fast gate, the archive build,

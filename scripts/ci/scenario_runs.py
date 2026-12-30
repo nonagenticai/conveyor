@@ -30,11 +30,19 @@ snapshot or source sha, escaping receipt path) exit 2 and write nothing.
 The receipt binds the tree at HEAD: `scenario_files` carries `sha256:<hex>` for the acceptance
 manifest, every script the manifest's `[[check]]`/`[[scenario]]` command rows invoke, every
 script the recorded runs invoke — the set `verify-project._scenario_files_problems` requires —
-and every file those scripts declare (`verify-project._named_scripts`: the audit test a proof
-harness runs, a helper it calls, a module a test imports). The verifier requires each of them and
-checks the digest of every listed entry, so a changed helper makes the receipt stale. While the
-scenarios run, every repository script that starts is logged (`Trace`). One that a shell script
-started without declaring its path is refused; any other is bound as well.
+and the helpers of those scripts that `verify-project._bind_scripts` finds: whole paths and
+imports at any depth, and script names to depth 2. The verifier requires each of them and checks
+the digest of every listed entry, so a change to a bound helper makes the receipt stale.
+
+LIMIT: the receipt does not cover every helper. One that is named only at depth 3 or deeper, and
+that did not start while the scenarios ran, is not bound. Each run prints how many there are;
+`--list-unbound` prints their names.
+
+While the scenarios run, every repository script that starts is logged (`Trace`). One outside the
+bound set is refused, and nothing is written, until a proof script names its whole path. The log
+never adds a file to the receipt by itself: the receipt depends on the committed files alone, so a
+recording on macOS and one on a Linux runner bind the same files. A log without the scenario
+scripts themselves means that the logging does not work here, and is refused too.
 `source_sha` is `git rev-parse HEAD` unless `--source-sha` names it. The
 `snapshot.git_sha` is the installed design-data manifest's `git_sha`
 (`docs/design/data/manifest.json`) unless `--snapshot-sha` names it.
@@ -157,9 +165,9 @@ def _live_read_opt_in() -> dict[str, str]:
 class Trace:
     """The repository scripts that really start while the scenarios run, each with its caller.
 
-    bash reports itself through BASH_ENV, python3 and node through a wrapper first in PATH. A
-    script that clears its environment, a sourced file, and Python started by `sys.executable`
-    are not seen: this checks the declarations, it does not replace them.
+    bash reports itself through BASH_ENV, python3 and node through a wrapper first in PATH.
+    The log does not cover every way to start a script: it checks the bound set, it does not
+    replace it.
     """
 
     BASH = (
@@ -322,16 +330,9 @@ def _scenario_files(
     runs: list[dict],
     started: dict[str, str] | None = None,
 ) -> dict[str, str]:
-    """The HEAD content binding: the manifest, the command scripts, what they declare and what ran."""
+    """The HEAD content binding: the manifest, the command scripts and the helpers bound."""
     reader = _load_verify_project(root)
-    required: list[str] = [manifest_relative]
-    for script, _source in reader._manifest_command_scripts(manifest):  # noqa: SLF001
-        if script not in required:
-            required.append(script)
-    for run in runs:
-        for script in reader._command_script_paths(run["command"]):  # noqa: SLF001
-            if script not in required:
-                required.append(script)
+    required = [manifest_relative, *_command_scripts(reader, manifest, runs)]
     files: dict[str, str] = {}
     for relative in required:
         target = (root / relative).resolve()
@@ -345,22 +346,48 @@ def _scenario_files(
                 "(the verifier refuses a receipt whose scenario_files omits it)"
             )
         files[relative] = _digest(target)
-    for relative in reader._named_scripts(root, required):  # noqa: SLF001
+    helpers, unclear, _unbound = reader._bind_scripts(root, required)  # noqa: SLF001
+    if unclear:
+        raise Refusal("; ".join(unclear))
+    for relative in helpers:
         files[relative] = _digest(root / relative)
-    for relative, caller in sorted((started or {}).items()):
-        if (
-            relative not in files
-            and caller
-            and caller not in reader._ROLL_UPS  # noqa: SLF001
-            and relative not in reader._named_scripts(root, [caller])  # noqa: SLF001
-        ):
+    if started is not None:
+        silent = [
+            script
+            for run in runs
+            for script in reader._command_script_paths(run["command"])  # noqa: SLF001
+            if script not in started
+        ]
+        if silent:
+            raise Refusal(f"the log of started scripts lacks {silent[0]}: helpers cannot be checked")
+        missed = [
+            f"{caller or 'a scenario'} started {relative}"
+            for relative, caller in sorted(started.items())
+            if relative not in files
+        ]
+        if missed:
             raise Refusal(
-                f"{caller} started {relative}, which no scenario script declares: write the whole "
-                f"path {relative} in {caller} (a dispatch-table row), not a path put together at "
-                "run time"
+                f"{len(missed)} started script(s) that no scenario script declares: "
+                f"{'; '.join(missed)}. Write the whole path of each in the script that starts it "
+                "(a dispatch-table row), not a path put together at run time"
             )
-        files.setdefault(relative, _digest(root / relative))
     return files
+
+
+def _command_scripts(reader, manifest: dict, runs: list[dict]) -> list[str]:
+    """The scripts that the manifest's command rows and the recorded runs invoke."""
+    scripts = [script for script, _source in reader._manifest_command_scripts(manifest)]  # noqa: SLF001
+    for run in runs:
+        scripts += reader._command_script_paths(run["command"])  # noqa: SLF001
+    return list(dict.fromkeys(scripts))
+
+
+def _unbound_helpers(root: Path, manifest: dict, runs: list[dict]) -> list[str]:
+    """Scripts named only at depth 3 or deeper: the receipt does not bind them."""
+    reader = _load_verify_project(root)
+    return reader._bind_scripts(  # noqa: SLF001
+        root, _command_scripts(reader, manifest, runs), deeper=True
+    )[2]
 
 
 def _snapshot_sha(root: Path, override: str | None) -> str:
@@ -512,6 +539,7 @@ def produce(args: argparse.Namespace) -> int:
         "scenario_files": scenario_files,
     }
     text = json.dumps(document, indent=2) + "\n"
+    unbound = [f for f in _unbound_helpers(root, manifest, runs) if f not in scenario_files]
     if args.dry_run:
         sys.stdout.write(text)
     else:
@@ -527,6 +555,15 @@ def produce(args: argparse.Namespace) -> int:
         f"scenario(s) at source {source_sha[:12]} for {key}",
         file=sys.stderr if args.dry_run else sys.stdout,
     )
+    print(
+        f"scenario_runs: {len(scenario_files)} files bound; NOT bound: {len(unbound)} helper "
+        "script(s) named only at depth 3 or deeper that did not start"
+        + ("" if args.list_unbound or not unbound else " (names: --list-unbound)"),
+        file=sys.stderr if args.dry_run else sys.stdout,
+    )
+    if args.list_unbound:
+        for name in unbound:
+            print(f"scenario_runs: not bound: {name}", file=sys.stderr if args.dry_run else sys.stdout)
     for run in failed:
         print(
             f"scenario_runs: FAILED {run['id']} (exit {run['exit']}): "
@@ -583,6 +620,11 @@ def main(argv: list[str] | None = None) -> int:
         type=int,
         default=DEFAULT_TIMEOUT,
         help=f"per-scenario timeout in seconds (default {DEFAULT_TIMEOUT}, max {MAX_TIMEOUT})",
+    )
+    parser.add_argument(
+        "--list-unbound",
+        action="store_true",
+        help="also print the names of the helpers the receipt does not bind",
     )
     parser.add_argument(
         "--dry-run",

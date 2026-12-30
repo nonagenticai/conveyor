@@ -121,7 +121,7 @@ description = "every S00 baseline requirement and declared output maps to declar
 [[scenario]]
 id = "S00.1"
 surface = "code"
-description = "the declared gate is discharged by an executable clause-bound check (one positive and twelve refusal fixtures)"
+description = "the parity gate passes on the installed snapshot, the architecture contract and review hold, and the gate's check refuses twelve fixtures"
 command = "bash scripts/ci/tests/s00_acceptance_proof.sh S00.1"
 
 [[scenario]]

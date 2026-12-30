@@ -67,7 +67,7 @@ commit (`source_sha`) where the commands actually ran — the data pin is not a 
     tree was tested (provenance only — squash merges rewrite ancestry and may drop the branch
     commit, so ancestry is NOT required); `scenario_files` binds sha256 digests at HEAD of the
     scripts each `runs[].command` invokes, the acceptance manifest, the checker scripts its
-    command checks reference and the files all these declare (`_named_scripts`; the enforced content binding that survives squash and archive
+    command checks reference and the files all these declare (`_bind_scripts`; the enforced content binding that survives squash and archive
     verification; every required entry must be present and match); `runs[]` carry `command`,
     `status` passing, `exit` 0 and non-empty `scenario_keys` naming the declared `@verify` ids;
   * `docs/evidence/rework/<KEY>/live-probe.json` (`live-probe/v1`) — `proven: true`, a
@@ -1943,16 +1943,12 @@ _ROLL_UPS = frozenset(
 _PYTHON_IMPORT_RE = re.compile(r"^[ \t]*(?:from[ \t]+(\w+)[ \t]+import|import[ \t]+(\w[\w, \t]*))", re.M)
 
 
-def _named_scripts(root: Path, start: list[str]) -> list[str]:
-    """The repository files the scripts in `start` declare that they use, transitively.
-
-    This is the one reading of that declaration: the producer (`scripts/ci/scenario_runs.py`)
-    records a digest for each file and `_scenario_files_problems` requires it.
+def _declared_scripts(root: Path, start: list[str]) -> list[str]:
+    """The files the scripts in `start` declare by a whole path or an import, at any depth.
 
       * A shell script declares a file by its whole repository path (a dispatch-table row,
         `bash scripts/…`, `source "$ROOT/scripts/…"`). Comments and lines that only print do not
-        count. A path put together at run time is not a declaration; the producer refuses a run
-        in which a shell script starts a repository script that is not declared.
+        count. A path put together at run time is not a declaration.
       * A Python script declares the modules of `scripts/` and `scripts/ci/` that it imports.
 
     This is no parser of either language. In doubt a name counts: one digest too many only makes a receipt
@@ -1988,6 +1984,121 @@ def _named_scripts(root: Path, start: list[str]) -> list[str]:
                 found.append(item)
                 queue.append(item)
     return found
+
+
+# How far `_bind_scripts` follows a name: the scripts a command runs name helpers (1), which name
+# helpers of their own (2). Followed without a limit, nearly every project binds the same ~175 files,
+# and any change to a script makes every receipt stale.
+_NAME_DEPTH = 2
+_SCRIPT_SUFFIXES = (".sh", ".bash", ".py", ".cjs", ".mjs", ".js")
+_SCRIPT_FOLDERS = ("scripts/", "docs/design/scripts/", ".claude/", "archive/")
+_SHELL_VARIABLE_RE = re.compile(r"\$\{?\w+\}?")
+_SCRIPT_NAME_RE = re.compile(r"[\w./-]+\.(?:sh|bash|py|cjs|mjs|js)(?![\w-])")
+# The repository modules this verifier itself loads: its rules decide every receipt.
+_VERIFIER = "scripts/verify-project.py"
+_VERIFIER_MODULES = (
+    "scripts/rework_register.py",
+    "scripts/ci/claim_truth.py",
+    "scripts/ci/gate_evidence.py",
+)
+
+
+def _script_index(root: Path) -> dict[str, list[str]]:
+    """File name → the repository's script files of that name (as git lists them)."""
+    listed = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "--full-name", "-co", "--exclude-standard"],
+        capture_output=True, text=True, check=False,
+    )
+    if listed.returncode == 0 and (root / ".git").exists():
+        files = listed.stdout.splitlines()
+    else:  # an exported tree or a fixture
+        files = [
+            path.relative_to(root).as_posix()
+            for folder in _SCRIPT_FOLDERS
+            for path in (root / folder).rglob("*")
+        ]
+    index: dict[str, list[str]] = {}
+    for item in sorted(set(files)):
+        if item.startswith(_SCRIPT_FOLDERS) and item.endswith(_SCRIPT_SUFFIXES):
+            if (root / item).is_file():
+                index.setdefault(item.rsplit("/", 1)[-1], []).append(item)
+    return index
+
+
+def _names_in(root: Path, relative: str, index: dict[str, list[str]]) -> tuple[set[str], set[str]]:
+    """The script files a script names in any way, and the names that fit more than one file.
+
+    A name is a path, the end of a path or a file name, anywhere in the text (also in a string);
+    only lines that are a `#` comment do not count. For Python an imported module counts too.
+    """
+    lines = (root / relative).read_text(encoding="utf-8", errors="replace").splitlines()
+    text = "\n".join(line for line in lines if not line.lstrip().startswith("#"))
+    # `$HERE/x.sh` names x.sh: a variable is not a part of the path.
+    names = [name.lstrip("./") for name in _SCRIPT_NAME_RE.findall(_SHELL_VARIABLE_RE.sub("", text))]
+    if relative.endswith(".py"):
+        for one, many in _PYTHON_IMPORT_RE.findall(text):
+            modules = [one] if one else [part.split()[0] for part in many.split(",") if part.strip()]
+            names += [f"{module}.py" for module in modules]
+    found: set[str] = set()
+    ambiguous: set[str] = set()
+    for name in names:
+        same_name = index.get(name.rsplit("/", 1)[-1], [])
+        # The longest end of the name that fits a file: a leading folder may be another one's.
+        parts, fits = name.split("/"), []
+        while parts and same_name and not fits:
+            end = "/".join(parts)
+            fits = [end] if end in same_name else [f for f in same_name if f.endswith(f"/{end}")]
+            parts = parts[1:]
+        if len(fits) == 1:
+            found.add(fits[0])
+        elif fits:
+            ambiguous.add(name)
+    return found - {relative}, ambiguous
+
+
+def _bind_scripts(
+    root: Path, start: list[str], *, deeper: bool = False
+) -> tuple[list[str], list[str], list[str]]:
+    """(the files a receipt binds beside `start`, unclear names, helpers that are not bound).
+
+    This is the one reading of the binding: the producer (`scripts/ci/scenario_runs.py`) records a
+    digest for each file and `_scenario_files_problems` requires it. Bound are:
+
+      * every file declared by a whole path or an import, at any depth (`_declared_scripts`);
+      * every script file named in any way, to depth 2 (`_NAME_DEPTH`);
+      * the modules this verifier loads, when a command runs it.
+
+    NOT everything is bound. A helper that is only named at depth 3 or deeper is not, unless the
+    producer saw it start; it then has to be declared. The third list holds those files; it is
+    filled only with `deeper`.
+    """
+    index = _script_index(root)
+    declared = _declared_scripts(root, start)
+    if _VERIFIER in {*start, *declared}:
+        declared += [m for m in _VERIFIER_MODULES if (root / m).is_file() and m not in declared]
+    reached = dict.fromkeys(start, 0)
+    unclear: list[str] = []
+    queue = list(start)
+    while queue:
+        relative = queue.pop(0)
+        # The verifier names the checkers of all projects; its own modules are added above.
+        if relative in _ROLL_UPS or relative == _VERIFIER or not (root / relative).is_file():
+            continue
+        if reached[relative] >= _NAME_DEPTH and not deeper:
+            continue
+        found, ambiguous = _names_in(root, relative, index)
+        if reached[relative] < _NAME_DEPTH:
+            unclear += [
+                f"{relative} names {name}, which fits "
+                f"{', '.join(index[name.rsplit('/', 1)[-1]])}: "
+                "write the whole path"
+                for name in sorted(ambiguous)
+            ]
+        for item in sorted(found - reached.keys()):
+            reached[item] = reached[relative] + 1
+            queue.append(item)
+    bound = {*declared, *(item for item, depth in reached.items() if 0 < depth <= _NAME_DEPTH)}
+    return sorted(bound - set(start)), unclear, sorted(reached.keys() - bound - set(start))
 
 
 # The scenario-runs.json files recorded before the named scripts were bound (#4451): project key →
@@ -2029,8 +2140,9 @@ def _scenario_files_problems(
     `scenario_files` maps repo-relative scenario command script / manifest paths to their
     `sha256:...` digest in the tree being verified. The required entries are derived from the
     recorded evidence itself: every script invoked by `runs[].command`, the acceptance manifest,
-    the checker scripts referenced by manifest command checks, and every file those scripts
-    declare (`_named_scripts`). Each is required in the map with its sha256 at HEAD. This is the binding that survives a squash merge and binds the
+    the checker scripts referenced by manifest command checks, and the helpers of those scripts
+    that `_bind_scripts` finds, which are not all helpers: see its limit. Each is required in the
+    map with its sha256 at HEAD. This is the binding that survives a squash merge and binds the
     recorded runs to the actual scenario definitions at HEAD.
     """
     raw = document.get("scenario_files")
@@ -2077,7 +2189,9 @@ def _scenario_files_problems(
 
     allowed = RUNS_WITHOUT_NAMED_SCRIPTS.get(str(document.get("project") or ""))
     if allowed is None or allowed != _document_digest(document):
-        for script in _named_scripts(root, list(required)):
+        helpers, unclear, _unbound = _bind_scripts(root, list(required))
+        problems += unclear
+        for script in helpers:
             required.setdefault(script, "named by a scenario command script")
 
     for relative, expected in sorted(raw.items()):

@@ -8,7 +8,7 @@
 # runs in preflight.yml / ci-public; this harness never compiles, never touches the network or
 # a database.
 #
-# @verify=S01.1 the decision-record gate is discharged by an executable clause-bound check (one positive and eleven refusal fixtures)
+# @verify=S01.1 the decision-record gate passes on the installed snapshot, and its check refuses eleven fixtures
 # @verify=S01.2 every S01 output names its real gate, commit, owner and existing page
 # @verify=S01.3 the S01 model-artefact pack (two ArchiMate models and their artefact bindings) validates from committed source
 #
@@ -27,7 +27,7 @@ bad() { echo "FAIL: $1 ${2:-}"; fail=1; }
 #   py   spec = <file>::<Class[.method]>       (runs the committed audit unittest)
 #   rust spec = <file>::<fn>                   (asserts the test is defined, not #[ignore]d)
 ROWS=(
-  "S01.1|cmd|self-test OK::python3 -I scripts/check-s01-decision-record.py --self-test|the decision-record gate is discharged by an executable clause-bound check (one positive and eleven refusal fixtures)"
+  "S01.1|py|scripts/ci/tests/test_audit_s01.py::OwnGate.test_own_gate_passes|the decision-record gate passes on the installed snapshot, and its check refuses eleven fixtures"
   "S01.2|py|scripts/ci/tests/test_audit_s01.py::AuditS01.test_s01_2_every_closure_output_names_its_real_gate_and_commit|every S01 output names its real gate, commit, owner and existing page"
   "S01.3|cmd|check S01: ok::python3 -I scripts/model-artefacts.py --check --project S01|the S01 model-artefact pack (two ArchiMate models and their artefact bindings) validates from committed source"
 )

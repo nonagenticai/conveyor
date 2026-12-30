@@ -3,7 +3,7 @@
 
 One real test per declared scenario, each with positive and negative fixtures:
 
-    @verify=S00.1  the declared gate is discharged by an executable check
+    @verify=S00.1  the own gate passes on the installed snapshot (`OwnGate`)
     @verify=S00.2  every closure output names its real gate and commit
     @verify=S00.3  the live status is corrected to the measured state
 
@@ -189,7 +189,7 @@ def closure_allowed(p1_pass: bool, p2_pass: bool) -> bool:
 
 class AuditS00(unittest.TestCase):
     def test_s00_1_declared_gate_is_discharged_by_an_executable_check(self) -> None:
-        """@verify=S00.1 the declared gate is discharged by an executable check."""
+        """The declared gate is discharged by an executable check."""
         manifest = tomllib.loads(MANIFEST.read_text(encoding="utf-8"))
         gate_checks = manifest["project"]["gate_checks"]
         self.assertIn("S00-parity-gate", gate_checks)
@@ -235,12 +235,9 @@ class AuditS00(unittest.TestCase):
         receipt = json.loads(RECEIPT.read_text(encoding="utf-8"))
         self.assertEqual(acceptance_receipt.receipt_problems("S00", receipt), [])
         checks = {check["id"]: check for check in receipt["checks"]}
-        self.assertEqual(checks["S00-parity-gate"]["result"], "pass")
         self.assertEqual(
             checks["S00-parity-gate"]["command"], "python3 -I scripts/check-s00-parity-gate.py"
         )
-        self.assertEqual(checks["S00-contract"]["result"], "pass")
-        self.assertEqual(checks["S00-review"]["result"], "pass")
 
     def test_s00_2_every_closure_output_names_its_real_gate_and_commit(self) -> None:
         """@verify=S00.2 every closure output names its real gate and commit."""
@@ -344,8 +341,7 @@ class AuditS00(unittest.TestCase):
         self.assertEqual(acceptance_receipt.receipt_problems("S00", receipt), [])
         own = acceptance_receipt.own_failures("S00", receipt)
         p1_pass = not own
-        # An active row does not excuse the project's own gate: its failure is refused always.
-        self.assertNotIn("S00-parity-gate", own)
+        # A failed gate may stand in a truthful receipt here; `OwnGate` (S00.1) demands the pass.
         p2_pass = (
             provenance.get("assertions", {}).get("problems") == []
             and bool(provenance.get("assertions", {}).get("every_s00_output_has_gate"))
@@ -389,5 +385,34 @@ class AuditS00(unittest.TestCase):
         )
 
 
+class OwnGate(unittest.TestCase):
+    """What S00 demands of itself. This may fail, and is then recorded as a failed scenario.
+
+    `AuditS00` judges only whether the receipt is true, green or red. The proof harness runs this
+    class for S00.1; running the file without a name does not.
+    """
+
+    def test_own_gate_passes(self) -> None:
+        """@verify=S00.1 the parity gate passes on the installed snapshot, the architecture contract and review hold, and the gate's check refuses twelve fixtures."""
+        acceptance_receipt.ensure_design_pack()
+        self_test = run([sys.executable, "-I", str(SCRIPT), "--self-test"])
+        self.assertEqual(self_test.returncode, 0, self_test.stdout + self_test.stderr)
+        self.assertIn("self-test OK", self_test.stdout)
+        data = ROOT / "docs" / "design" / "data"
+        gate = run([sys.executable, "-I", str(SCRIPT), "--snapshot", str(data)])
+        self.assertEqual(gate.returncode, 0, gate.stdout + gate.stderr)
+
+        # The contract and the review come from the snapshot itself, not from the receipt.
+        verifier = acceptance_receipt.load_verifier()
+        snapshot = verifier.Snapshot(data)
+        rows = {row["id"]: row for row in tomllib.loads(MANIFEST.read_text("utf-8"))["check"]}
+        for identifier in ("S00-contract", "S00-review"):
+            with self.subTest(check=identifier):
+                passed, detail = verifier.CHECKS[rows[identifier]["check"]](
+                    snapshot, "S00", rows[identifier]
+                )
+                self.assertTrue(passed, detail)
+
+
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    unittest.main(verbosity=2, defaultTest="AuditS00")
