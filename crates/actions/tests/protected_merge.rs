@@ -877,6 +877,7 @@ async fn a_merge_without_a_checked_head_is_refused_by_name() {
 async fn a_delegated_decision_leaves_the_gate_open_for_a_person() {
     let _serial = SERIAL.lock().await;
     let f = Fixture::new(vec![file("migrations/9.sql")]).await;
+    support::seed_board_template(&f.pg, f.seeded.tenant).await;
     let delegation = support::delegation_ref(&f.running, ALICE).await;
     let gate = f.request_approval(&target(HEAD)).await;
 
