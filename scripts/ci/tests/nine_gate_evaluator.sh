@@ -3,7 +3,7 @@
 #
 # One scenario per `@verify` id. Run from anywhere in the repository:
 #   bash scripts/ci/tests/nine_gate_evaluator.sh NINEGATE.1
-#   bash scripts/ci/tests/nine_gate_evaluator.sh        # runs all five scenarios
+#   bash scripts/ci/tests/nine_gate_evaluator.sh        # runs every scenario
 #
 # @verify=NINEGATE.1 a fixture snapshot with a green receipt, a PROVEN claim, a clean retained
 #   conformance/WBS check, a clean closure ledger and a valid CI pin prints exactly G1..G9 for
@@ -28,6 +28,11 @@
 #   green live run (walk_live.py proof): a newer merge, an incomplete run and an unreadable proof
 #   FAIL it with the reason, although every CI pin passes.
 #
+# @verify=NINEGATE.7 G6 is PASS only when a person decided the closure: the approval of an account
+#   registered as an agent's, a service's or an account the record does not know FAILs it, whether
+#   the stored label says human or has been corrected, and a two-person gate needs two persons.
+#   (@verify=PERSON.7, conveyor#4616)
+#
 # Offline: builds temporary snapshots, manifests, receipts and a pin; runs the real evaluator,
 # which runs the real checkers; `gh` is a stub that serves the published live proof. No network, no database, no compile. Each scenario prints one
 # `ok: <id>` / `FAIL: <id>` line and exits non-zero on failure; unknown scenario exits 2.
@@ -38,7 +43,7 @@ cd "$ROOT" || exit 2
 
 scenario="${1:-}"
 case "$scenario" in
-  ""|NINEGATE.1|NINEGATE.2|NINEGATE.3|NINEGATE.4|NINEGATE.5|NINEGATE.6) ;;
+  ""|NINEGATE.1|NINEGATE.2|NINEGATE.3|NINEGATE.4|NINEGATE.5|NINEGATE.6|NINEGATE.7) ;;
   *) echo "nine_gate_evaluator: unknown scenario $scenario" >&2; exit 2 ;;
 esac
 
@@ -56,6 +61,8 @@ import tempfile
 ROOT = pathlib.Path.cwd()
 EVAL = ROOT / "scripts" / "ci" / "nine_gate_evaluator.py"
 KEY = "FIXTURE"
+PERSON = "00000000-0000-7000-8000-000000000001"
+OTHER = "00000000-0000-7000-8000-000000000002"
 SHA = "a" * 40
 SOURCE_SHA = "c" * 40
 SCENARIO_FILE = "fixture-scenario.sh"
@@ -383,6 +390,7 @@ def build(base: pathlib.Path, mode: str) -> dict:
         "cards": [],
         "runs": [],
         "card_types": [],
+        "people": [{"id": PERSON, "display_name": "a person", "kind": "human", "status": "active"}],
     }
     if green:
         work["approvals"] = [
@@ -422,7 +430,7 @@ def build(base: pathlib.Path, mode: str) -> dict:
                 "approval_id": "gate-closure-1",
                 "decision": "approve",
                 "decided_by_kind": "human",
-                "approver_id": "approver-human-1",
+                "approver_id": PERSON,
                 "created_at": "2026-12-27T00:00:00Z",
             }
         ]
@@ -841,12 +849,12 @@ def scenario_5() -> None:
         fail("NINEGATE.5 scripts/ci/design-pack.sh's DATA list does not run nine_gate_evaluator.py against the real T0 snapshot")
     harness = ROOT / "scripts" / "ci" / "tests" / "nine_gate_evaluator.sh"
     text = harness.read_text(encoding="utf-8")
-    for number in range(1, 7):
+    for number in range(1, 8):
         if f"@verify=NINEGATE.{number}" not in text:
             fail(f"NINEGATE.5 the harness does not declare @verify=NINEGATE.{number}")
     if FAILURES:
         return
-    ok("NINEGATE.5", "the fixture harness is in ci_wiring.sh (checks-fast) and absent from design-pack.sh DATA, the evaluator is wired in DATA for T0, and the harness declares NINEGATE.1–6")
+    ok("NINEGATE.5", "the fixture harness is in ci_wiring.sh (checks-fast) and absent from design-pack.sh DATA, the evaluator is wired in DATA for T0, and the harness declares NINEGATE.1–7")
 
 
 def scenario_6() -> None:
@@ -870,6 +878,48 @@ def scenario_6() -> None:
         ok("NINEGATE.6", "G7 FAILs with the reason while the merge SHA is not proven live, although every CI pin passes")
 
 
+def scenario_7() -> None:
+    sys.path.insert(0, str(ROOT / "scripts" / "ci"))
+    from decider_kind import registered_agents
+
+    registered = sorted(registered_agents(ROOT))[0]
+    person = {"id": OTHER, "display_name": "another person", "kind": "human", "status": "active"}
+    # (what, account, its row in the record, the stored label, required decisions, the verdict)
+    cases = [
+        ("a person", OTHER, person, "human", 1, "PASS"),
+        ("an agent under a corrected label", OTHER, {**person, "kind": "agent"}, "rule", 1, "FAIL"),
+        ("an account the record does not know", OTHER, None, "human", 1, "FAIL"),
+        ("a person where two are needed", OTHER, person, "human", 2, "FAIL"),
+    ]
+    for kind in ("agent", "service"):
+        cases.append((f"a {kind} account under the label human", OTHER, {**person, "kind": kind}, "human", 1, "FAIL"))
+    # A snapshot published before the registration still calls the account human.
+    cases.append(("a registered agent account in an older snapshot", registered, {**person, "id": registered}, "human", 1, "FAIL"))
+    for label, account, row, stored, required, expected in cases:
+        with tempfile.TemporaryDirectory(prefix="nine-gate-7-") as tmp:
+            fixture = build(pathlib.Path(tmp), "green")
+            path = fixture["data"] / "work.json"
+            work = json.loads(path.read_text(encoding="utf-8"))
+            work["people"] += [row] if row else []
+            for item in work["approvals"]:
+                if item["gate"] == "closure":
+                    item["required_decisions"] = required
+            for item in work["approval_decisions"]:
+                item.update(approver_id=account, decided_by_kind=stored)
+            write_json(path, work)
+            doc = parse_doc(run_eval(fixture))
+            if doc is None:
+                return
+            g6 = gate(doc, "G6")
+            if g6.get("verdict") != expected:
+                fail(f"NINEGATE.7 {label}: G6 is {g6.get('verdict')}, expected {expected}: {g6.get('detail')}")
+            elif expected == "FAIL" and "approvals by a person" not in str(g6.get("detail")):
+                fail(f"NINEGATE.7 {label}: the G6 detail does not say why: {g6.get('detail')!r}")
+    if FAILURES:
+        return
+    ok("NINEGATE.7", "G6 passes on a person's closure decision only; an agent's, a service's and an unknown account's FAIL it under either label")
+
+
 SCENARIOS = {
     "NINEGATE.1": scenario_1,
     "NINEGATE.2": scenario_2,
@@ -877,6 +927,7 @@ SCENARIOS = {
     "NINEGATE.4": scenario_4,
     "NINEGATE.5": scenario_5,
     "NINEGATE.6": scenario_6,
+    "NINEGATE.7": scenario_7,
 }
 selected = [ONLY] if ONLY else list(SCENARIOS)
 for identifier in selected:

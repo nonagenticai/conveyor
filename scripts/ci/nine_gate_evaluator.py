@@ -484,6 +484,17 @@ def _load_verify_project():
     return module
 
 
+def _load_decider_kind():
+    """Load the shared decision check (`scripts/ci/decider_kind.py`) by path (#4616)."""
+    import importlib.util
+
+    path = ROOT / "scripts" / "ci" / "decider_kind.py"
+    spec = importlib.util.spec_from_file_location("nine_gate_decider_kind", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def _register_row_is_live(row: dict[str, Any]) -> bool:
     """The engine's `register_row_is_live` (crates/actions/src/programme.rs)."""
     status = str(row.get("status") or "").strip().lower()
@@ -509,8 +520,8 @@ def _closure_engine_composition(
     * the declared closure outputs are published;
     * every published closure review carries no open item (a missing `## Open items` section
       refuses);
-    * the latest closure gate is approved by a distinct approver, carries a human approval
-      decision, names an approved closure asset whose owner is not the approver, and (programme
+    * the latest closure gate is approved by a distinct approver, carries the approval of a
+      person (the account's kind, not only the decision's label), names an approved closure asset whose owner is not the approver, and (programme
       project) cites a published standing delegation;
     * the project's tranche is authorised or closed;
     * the charter gate is approved; the scope, schedule and cost baselines are approved; a
@@ -578,7 +589,7 @@ def _closure_engine_composition(
             if text not in problems:
                 problems.append(text)
 
-    # 3. closure gate: distinct approver, human decision, approved closure asset, delegation
+    # 3. closure gate: distinct approver, a person's decision, approved closure asset, delegation
     gate = ct.closure_gate_result(project_id, approvals, decisions)
     if not gate.ok:
         problems.append(gate.problem or "no approved closure gate for the project")
@@ -587,18 +598,28 @@ def _closure_engine_composition(
         gate_row = snap.approval_by_id(gate_id) or {}
         gate_meta = gate_row.get("meta") if isinstance(gate_row.get("meta"), dict) else {}
         gate_decisions = snap.decisions(gate_id)
-        human = any(
-            str(d.get("decision") or "").lower() == "approve"
-            and str(d.get("decided_by_kind") or "") == "human"
+        # A person decides a closure: the label alone does not show who did, so the account
+        # behind the decision is read as well (#4616).
+        dk = _load_decider_kind()
+        accounts = dk.account_kinds(people=work.get("people") or [])
+        persons = {
+            dk.approver_of(d)
             for d in gate_decisions
-        )
-        if not human:
-            kinds = sorted(
-                {str(d.get("decided_by_kind") or "unknown") for d in gate_decisions}
+            if str(d.get("decision") or "").lower() == "approve"
+            and dk.decided_by_person(d, accounts)
+        }
+        required = max(int(gate_row.get("required_decisions") or 1), 1)
+        if len(persons) < required:
+            recorded = sorted(
+                {
+                    f"{dk.label_of(d) or 'unlabelled'} by "
+                    f"{accounts.get(dk.approver_of(d), 'an unknown')} account"
+                    for d in gate_decisions
+                }
             ) or ["none"]
             problems.append(
-                f"the closure gate {gate_id} carries no human approval decision "
-                f"(decisions recorded: {', '.join(kinds)})"
+                f"the closure gate {gate_id} carries {len(persons)} of {required} "
+                f"approvals by a person (decisions recorded: {', '.join(recorded)})"
             )
         asset_id = str(gate_meta.get("closure_asset_id") or "")
         assets = snap.artefacts.get("governed_assets") if isinstance(snap.artefacts, dict) else []

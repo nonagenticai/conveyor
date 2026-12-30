@@ -4,8 +4,10 @@
 `scripts/reauthor-outputs.py` composes each output as a new version and opens its
 `documents.publish` gate as the service actor; the requester can never decide its own gate.
 This driver reads each gate through `approvals.list`, refuses a gate whose requester IS the
-approver, then POSTs `approvals.decide` over the HTTP route with the designated human
-account's user token (#2414, conveyor-gate-approval).
+approver, then POSTs `approvals.decide` over the HTTP route with the designated approver's
+user token (#2414, conveyor-gate-approval). That account is an agent's, so every decision names
+the standing delegation it is taken under (`--delegation-ref`); without one the driver refuses
+before it reads a credential (#4616).
 
 The token is minted at run time from the two SOPS-managed `conveyor-secrets` fields
 (`CONVEYOR_APPROVER_PASSWORD`, `CONVEYOR_AGENT_APPROVER_CLIENT_SECRET`) through Keycloak's
@@ -15,9 +17,11 @@ memory: this script never prints, returns or writes a credential.
 Usage:
     python3 -I scripts/decide-gates.py --self-test
     python3 -I scripts/decide-gates.py --receipt /tmp/reauth.json --dry-run
-    python3 -I scripts/decide-gates.py --receipt /tmp/reauth.json --out /tmp/decisions.json
     python3 -I scripts/decide-gates.py --receipt /tmp/reauth.json \\
-        --only-file /tmp/ids.txt --resume /tmp/decisions.json --out /tmp/decisions-2.json
+        --delegation-ref <published delegation> --out /tmp/decisions.json
+    python3 -I scripts/decide-gates.py --receipt /tmp/reauth.json \\
+        --delegation-ref <published delegation> --only-file /tmp/ids.txt \\
+        --resume /tmp/decisions.json --out /tmp/decisions-2.json
 
 Environment for the live transport: CONVEYOR_SSH_KEY, CONVEYOR_HOST (the operator path to
 the cluster). The receipt schema is `decisions/v1`; `--resume` skips every approval id the
@@ -346,7 +350,7 @@ class LiveClient:
             self.invalidate_token()
         return status, body
 
-    def decide(self, approval_id: str, decision: str, note: str):
+    def decide(self, approval_id: str, decision: str, note: str, delegation_ref: str):
         status, body = self._post(
             "/api/actions/approvals.decide/invocations",
             {
@@ -354,6 +358,7 @@ class LiveClient:
                     "approval_id": approval_id,
                     "decision": decision,
                     "note": note,
+                    "delegation_ref": delegation_ref,
                 }
             },
         )
@@ -401,6 +406,7 @@ def decide_batch(
     approver_username: str,
     decision: str = "approve",
     note: str = NOTE,
+    delegation_ref: str | None = None,
     dry_run: bool = False,
     limit: int = 0,
     resume=(),
@@ -409,6 +415,12 @@ def decide_batch(
     workers: int = 1,
 ) -> dict:
     """Read every gate via approvals.list and decide each decidable one."""
+    delegation = (delegation_ref or "").strip()
+    if not dry_run and not delegation:
+        raise Refusal(
+            "a decision by the designated approver names its standing delegation "
+            "(--delegation-ref)"
+        )
     say = progress or (lambda _event: None)
     save = checkpoint or (lambda _receipt: None)
     lock = threading.RLock()
@@ -417,6 +429,7 @@ def decide_batch(
         "generated_at": iso_now(),
         "dry_run": dry_run,
         "decision": decision,
+        "delegation_ref": delegation or None,
         "population": len(entries),
         "items": [],
         "skipped": [],
@@ -495,7 +508,7 @@ def decide_batch(
                     save_locked()
                 say(f"plan decide {approval_id} ({item['target']})")
                 return
-            status, body = client.decide(approval_id, decision, note)
+            status, body = client.decide(approval_id, decision, note, delegation)
             item["decided_at"] = iso_now()
             item["http_status"] = status
             if status == 200:
@@ -627,9 +640,14 @@ def self_test() -> int:
         def list_approvals(self):
             return dict(self.gates)
 
-        def decide(self, approval_id, decision, note):
+        def decide(self, approval_id, decision, note, delegation_ref):
             self.calls.append(
-                {"approval_id": approval_id, "decision": decision, "note": note}
+                {
+                    "approval_id": approval_id,
+                    "decision": decision,
+                    "note": note,
+                    "delegation_ref": delegation_ref,
+                }
             )
             if approval_id == "gate-fail":
                 return 409, {"detail": "approval conflict"}
@@ -645,6 +663,7 @@ def self_test() -> int:
         entries,
         approver_user_id=APPROVER_USER_ID,
         approver_username=APPROVER_USERNAME,
+        delegation_ref="delegation-1",
     )
     _no_credential_in_receipt(receipt)
     assert receipt["schema"] == SCHEMA, receipt
@@ -656,6 +675,24 @@ def self_test() -> int:
     assert "requester == approver" in refused["gate-self"], refused
     assert "is not" in refused["gate-wrong"], refused
     assert [call["approval_id"] for call in client.calls] == ["gate-1"], client.calls
+    assert client.calls[0]["delegation_ref"] == "delegation-1", client.calls
+    assert receipt["delegation_ref"] == "delegation-1", receipt
+    # without a delegation nothing is read or posted.
+    undelegated_client = FakeClient()
+    for missing in (None, "", "  "):
+        try:
+            decide_batch(
+                undelegated_client,
+                entries,
+                approver_user_id=APPROVER_USER_ID,
+                approver_username=APPROVER_USERNAME,
+                delegation_ref=missing,
+            )
+        except Refusal as error:
+            assert "delegation" in str(error), error
+        else:
+            raise AssertionError("a decision without a delegation was not refused")
+    assert undelegated_client.calls == [], undelegated_client.calls
     # dry-run lists gates and posts no decision.
     dry_client = FakeClient()
     planned = decide_batch(
@@ -675,6 +712,7 @@ def self_test() -> int:
         entries,
         approver_user_id=APPROVER_USER_ID,
         approver_username=APPROVER_USERNAME,
+        delegation_ref="delegation-1",
         resume={"gate-1", "gate-self", "gate-done", "gate-wrong"},
     )
     assert resumed_client.calls == [], resumed_client.calls
@@ -686,6 +724,7 @@ def self_test() -> int:
         entries,
         approver_user_id=APPROVER_USER_ID,
         approver_username=APPROVER_USERNAME,
+        delegation_ref="delegation-1",
         limit=1,
     )
     assert len(limited_client.calls) == 1 and len(limited["items"]) == 1, limited
@@ -756,6 +795,11 @@ def main(argv=None) -> int:
     parser.add_argument("--approver-user-id", default=APPROVER_USER_ID)
     parser.add_argument("--decision", choices=("approve", "reject"), default="approve")
     parser.add_argument("--note", default=NOTE)
+    parser.add_argument(
+        "--delegation-ref",
+        help="the published standing delegation the decisions are taken under "
+        "(required unless --dry-run)",
+    )
     parser.add_argument("--ssh-key", default=os.environ.get("CONVEYOR_SSH_KEY", ""))
     parser.add_argument("--ssh-host", default=os.environ.get("CONVEYOR_HOST", ""))
     parser.add_argument("--namespace", default=SECRET_NAMESPACE)
@@ -814,6 +858,7 @@ def main(argv=None) -> int:
         approver_username=args.approver_username,
         decision=args.decision,
         note=args.note,
+        delegation_ref=args.delegation_ref,
         dry_run=args.dry_run,
         limit=args.limit,
         resume=resume,

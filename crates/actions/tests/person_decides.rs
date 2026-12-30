@@ -98,6 +98,21 @@ async fn decided_by_a_later_agent(pg: &support::Pg, gate: Uuid) {
         .expect("register the account as an agent");
 }
 
+/// The tenant's policy row for `action` names `approver` as the kind that decides.
+async fn policy_names(pg: &support::Pg, seeded: &support::Seeded, action: &str, approver: &str) {
+    sqlx::query(
+        "INSERT INTO approval_policy (tenant_id, action, approval, self_approval, approver_kind)
+         VALUES ($1, $2, 'required', 'forbidden', $3)
+         ON CONFLICT (tenant_id, action) DO UPDATE SET approver_kind = excluded.approver_kind",
+    )
+    .bind(seeded.tenant_id)
+    .bind(action)
+    .bind(approver)
+    .execute(&pg.super_pool)
+    .await
+    .expect("a policy that names the approver");
+}
+
 /// Every decision row of a gate, whole.
 async fn decision_rows(pg: &support::Pg, gate: Uuid) -> Vec<Value> {
     sqlx::query_scalar(
@@ -190,27 +205,20 @@ async fn a_closure_is_decided_by_a_person() {
     let (pg, running, seeded) = fixture().await;
     let delegation = support::delegation_ref(&running, TOKEN).await;
     for gate_name in conveyor_store::approval::CLOSURE_GATES {
-        for kind in ["agent", "service"] {
-            register(&pg, support::REVIEWER, kind).await;
-            sqlx::query(
-                "INSERT INTO approval_policy
-                     (tenant_id, action, approval, self_approval, approver_kind)
-                 VALUES ($1, $2, 'required', 'forbidden', $3)
-                 ON CONFLICT (tenant_id, action) DO UPDATE
-                     SET approver_kind = excluded.approver_kind",
-            )
-            .bind(seeded.tenant_id)
-            .bind(gate_name)
-            .bind(kind)
-            .execute(&pg.super_pool)
-            .await
-            .expect("a policy that names a machine approver");
+        for policy in ["agent", "service", "rule"] {
+            policy_names(&pg, &seeded, gate_name, policy).await;
             let gate = pending_gate(&pg, &seeded, gate_name).await;
-            for reference in [None, Some(delegation.as_str())] {
-                let (status, body) = decide(&running, gate, reference).await;
-                assert_eq!(status, 403, "{gate_name} by {kind}, {reference:?}: {body}");
-                assert_eq!(body["type"], "human_only_gate", "{body}");
-                assert_eq!(gate_state(&pg, gate).await, ("pending".to_owned(), vec![]));
+            for kind in ["agent", "service"] {
+                register(&pg, support::REVIEWER, kind).await;
+                for reference in [None, Some(delegation.as_str())] {
+                    let (status, body) = decide(&running, gate, reference).await;
+                    assert_eq!(
+                        status, 403,
+                        "{gate_name} by {kind}, policy {policy}, {reference:?}: {body}"
+                    );
+                    assert_eq!(body["type"], "human_only_gate", "{body}");
+                    assert_eq!(gate_state(&pg, gate).await, ("pending".to_owned(), vec![]));
+                }
             }
         }
         register(&pg, support::REVIEWER, "human").await;
@@ -221,12 +229,8 @@ async fn a_closure_is_decided_by_a_person() {
         assert_eq!(gate_state(&pg, gate).await, ("pending".to_owned(), vec![]));
     }
 
-    // The gates without an effect of their own on approval: a person decides them.
-    sqlx::query("DELETE FROM approval_policy WHERE tenant_id = $1")
-        .bind(seeded.tenant_id)
-        .execute(&pg.super_pool)
-        .await
-        .expect("back to the default policy");
+    // The gates without an effect of their own on approval: a person decides them, also while
+    // the policy row names a rule.
     for gate_name in ["projects.close", "pm.close", "tranches.review"] {
         let gate = pending_gate(&pg, &seeded, gate_name).await;
         let (status, body) = decide(&running, gate, None).await;
@@ -329,6 +333,21 @@ async fn a_standalone_project_closes_on_a_persons_approval() {
     assert_eq!(status, 200, "{body}");
 }
 
+/// Policy rows that name a rule or an agent for the closure do not stop a person from closing.
+/// @verify=PERSON.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_person_closes_whatever_kind_the_policy_names() {
+    for policy in ["rule", "agent"] {
+        let (pg, running, seeded) = fixture().await;
+        for action in ["closure", "projects.close"] {
+            policy_names(&pg, &seeded, action, policy).await;
+        }
+        let project = closable_project(&pg, &running, &seeded).await;
+        let (status, body) = close(&pg, &running, &seeded, &project).await;
+        assert_eq!(status, 200, "policy {policy}: {body}");
+    }
+}
+
 /// A policy row that waives the approval waives it for a person, not for a machine.
 /// @verify=PERSON.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -386,7 +405,7 @@ async fn closed_projects_and_stored_decisions_are_unchanged() {
 }
 
 /// The migration registers the accounts it lists, and changes nothing else.
-/// @verify=PERSON.5
+/// @verify=PERSON.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_migration_registers_the_listed_accounts() {
     let pg = support::Pg::fresh().await;
@@ -431,7 +450,7 @@ async fn the_migration_registers_the_listed_accounts() {
 }
 
 /// An approved governed asset names its approver, the time and the kind.
-/// @verify=PERSON.6
+/// @verify=PERSON.5
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_governed_asset_approval_records_its_decider() {
     let (pg, running, seeded) = fixture().await;
@@ -481,7 +500,7 @@ fn assert_recorded(meta: &Value, approver: Uuid, kind: &str) {
 
 /// An approved architecture artefact names its approver, the time and the kind; the draft that
 /// supersedes it starts without them.
-/// @verify=PERSON.7
+/// @verify=PERSON.6
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_artefact_approval_records_its_decider() {
     let f = arch::fixture().await;
