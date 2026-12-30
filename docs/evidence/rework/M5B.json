@@ -39,14 +39,14 @@
       "check": null,
       "command": "set -e\nif [ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ]; then\n  cargo nextest run --no-tests=fail --locked --color never -p conveyor-produce\nelse\n  python3 -I scripts/verify-project.py --ci-evidence-pin M5B --check-id M5B.2 --filter 'crates/produce/tests/' || {\n    rc=$?\n    if [ \"$rc\" -eq 3 ]; then echo \"M5B.2 crates/produce/tests/: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5B\"; fi\n    exit 1\n  }\nfi",
       "description": "an analysis procedure runs end to end: crates/produce/tests/ (every phase resolves and the analysis document is stored with its evidence)",
-      "detail": "exit 1: M5B.2 crates/produce/tests/: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5B",
+      "detail": "exit 1: verify-project: CI evidence pin docs/evidence/rework/M5B/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8098254717528539a201b79e0de1bae95d448602: CI evidence at another commit does not prove this snapshot",
       "exit": 1,
       "id": "M5B.2",
       "kind": "command",
       "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "M5B.2 crates/produce/tests/: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5B\n"
+      "stderr": "verify-project: CI evidence pin docs/evidence/rework/M5B/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8098254717528539a201b79e0de1bae95d448602: CI evidence at another commit does not prove this snapshot\n",
+      "stdout": ""
     },
     {
       "check": null,
@@ -258,7 +258,7 @@
     }
   ],
   "failures": [
-    "M5B.2 (P0): exit 1: M5B.2 crates/produce/tests/: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for M5B",
+    "M5B.2 (P0): exit 1: verify-project: CI evidence pin docs/evidence/rework/M5B/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8098254717528539a201b79e0de1bae95d448602: CI evidence at another commit does not prove this snapshot",
     "M5B-contract (P0): no live board-approved delivery contract",
     "M5B-review (P0): no Phase-G compliance review for the project's live contract",
     "M5B-wsjf (P0): WBS nodes without WSJF inputs: 01a2b633-3a9d-71b7-8f70-84e6df9d0b1e: every value input is zero, 01a27f48-286e-79aa-9540-d41408104228: every value input is zero, 01a2b633-3ab6-7aa1-97df-2363750cc772: every value input is zero, 01a27f48-485c-731e-8171-5709464c24a4: every value input is zero, 01a2b633-3acf-7db0-a241-59792308748e: every value input is zero, 01a27f48-a2a6-7298-ae2a-962cadb9cca1: every value input is zero, 01a2b633-3ae9-75c9-93f5-8080bf8b03c4: every value input is zero, 01a2b633-3b02-7831-b446-a6ee618d33db: every value input is zero, 01a2b633-3b1b-7dcd-b5d5-7807c63d3338: every value input is zero, 01a2b633-3b35-7713-aec7-52c2b51ff5bf: every value input is zero, 01a2b633-3b54-739f-9ed4-676b9a25189b: every value input is zero, 01a2b633-3b71-78d0-99fa-ac6b1681e93a: every value input is zero",
@@ -276,7 +276,7 @@
     "gate (P0): the gate check 'M5B-brief' did not pass; the gate check 'M5B.1' did not pass; the gate check 'M5B.2' did not pass; the gate check 'M5B.3' did not pass; the gate check 'M5B.4' did not pass; the gate check 'M5B.5' did not pass; the gate check 'M5B-contract' did not pass; the gate check 'M5B-review' did not pass; the gate check 'M5B-wsjf' did not pass; the gate check 'M5B-demo-credits' did not pass; the gate check 'M5B-product' did not pass; the gate check 'M5B-artefact-standard' did not pass; the gate check 'M5B-rework' did not pass"
   ],
   "gate": "production QC, campaign performance and market/audience analysis report as governed documents",
-  "generated_at": "2026-12-29T18:53:38.739439+00:00",
+  "generated_at": "2026-12-30T03:24:16.669263+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M5B.toml",
   "name": "Content analysis",

@@ -105,10 +105,10 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-29T15:03:42Z",
-  "source_sha": "91263af72009f0a6896eb28d3e835a7ac860fd23",
+  "recorded_at": "2026-12-30T03:23:26Z",
+  "source_sha": "b57d95826277ebb1c1d6da2dac96b862dc8e6787",
   "scenario_files": {
-    "acceptance/programme/REMED.toml": "sha256:f2bdb74e4ed183ff656958c8bc538065f026e2285ebff16fb7c77e79971381a9",
-    "scripts/ci/tests/remed_acceptance_proof.sh": "sha256:6c730b1a23506fd698d54f783a77f2461226221bfcaa7f6ec84b59b83e04a38b"
+    "acceptance/programme/REMED.toml": "sha256:08914b316bff9390555527d10ee8fd21a319aaecbd6f412174fa73b63f0e7b22",
+    "scripts/ci/tests/remed_acceptance_proof.sh": "sha256:2ae3e4fd2d25b5f5c46c167c0beebd5b53c04f249ae58951775679556e3d1e5e"
   }
 }

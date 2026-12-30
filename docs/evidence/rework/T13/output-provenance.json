@@ -14,11 +14,11 @@
     "exit": 0,
     "self_test_command": "node docs/design/scripts/check-outputs.cjs --self-test",
     "self_test_exit": 0,
-    "self_test_result": "check-outputs: self-test 32/32 refusals and acceptances",
+    "self_test_result": "check-outputs: self-test 26/26 refusals and acceptances",
     "stdout": "check-outputs: 2279 page(s) and the index agree"
   },
   "issue": 2893,
-  "measured_at": "2026-12-29T12:16:24.165502+00:00",
+  "measured_at": "2026-12-30T03:23:11.991613+00:00",
   "missing_commit_count": 0,
   "notes": [
     "Fresh live snapshot 8098254717528539a201b79e0de1bae95d448602@2026-12-29T11:45:22.347708+00:00 measures 45 T13 outputs; every row carries a gate, a real owner and provenance.commit from the manifest git_sha, 0 Gate unrecorded, 0 placeholder/TODO markers, 0 thin bodies.",

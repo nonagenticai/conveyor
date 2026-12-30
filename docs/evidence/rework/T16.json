@@ -163,7 +163,7 @@
           "crates/actions/tests/sop_ingestion.rs::a_false_precondition_stops_the_run",
           "crates/actions/tests/sop_ingestion.rs::an_unreviewed_source_cannot_bind"
         ],
-        "output_digest": "sha256:6777a89d0d97127d91bbb7801fca3f201bc5570c50ea79c0e3f9fbe3ce618b24",
+        "output_digest": "sha256:6c13af3b37773643fba1530f619ddf244cd2500b5f4c2bc302ac4255bca0b3e4",
         "schema": "gate-content/v1",
         "script": "scripts/check-t16-sop-gate.py",
         "snapshot": {
@@ -197,7 +197,7 @@
           "crates/actions/tests/procedure_bpmn.rs": "sha256:b817becca67299ac241daaf7793370f32e18edb2e283947158825952f64809d9",
           "crates/actions/tests/procedure_versioning.rs": "sha256:aaeab40624e94ab2a9c2907327acefba42d5409962fa0c14b3d5c312966ce780",
           "crates/actions/tests/sop_ingestion.rs": "sha256:05322c1b40ee0805998608fd51e60be801227d024c5c01f6ddff1aa0a8c18ba6",
-          "crates/actions/tests/support/mod.rs": "sha256:e372fda171b69ba3ef7ad2dc10d87cd7b54def5337014ba63ea9aafc80cf60c2"
+          "crates/actions/tests/support/mod.rs": "sha256:020e6570b41f7d6b466d452c9aabf56c18e7529b31db0b8923f6833b6546d3f2"
         },
         "tests_passed": [
           "crates/actions/tests/sop_ingestion.rs::a_pdf_sop_becomes_a_pddl_procedure_draft",
@@ -226,7 +226,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "t16-sop-gate: evidence at 29ef238ad7912019200c5feff8eef0a57ede966e covers all 16 named tests\n"
+      "stdout": "t16-sop-gate: evidence at b483b4f0e65e02a2477c28ea435e064ef31c1e95 covers all 16 named tests\n"
     },
     {
       "check": "scope_coverage",
@@ -358,7 +358,7 @@
     "gate (P0): the gate check 'T16-wsjf' did not pass; the gate check 'T16-artefact-standard' did not pass; the gate check 'T16-rework' did not pass"
   ],
   "gate": "a real SOP, an OWL file and a BPMN diagram are each ingested end to end; the procedure draft is published behind a human gate; a re-ingest creates the next draft version while the published row keeps its source and pack; a job bound to the procedure runs the PDDL steps; an unreviewed source never binds",
-  "generated_at": "2026-12-29T18:55:54.864295+00:00",
+  "generated_at": "2026-12-30T03:27:01.484477+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T16.toml",
   "name": "SOP, RDF/OWL and process-document ingestion",

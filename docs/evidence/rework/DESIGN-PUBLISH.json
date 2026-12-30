@@ -136,7 +136,7 @@
         },
         "source_files": {},
         "test_files": {
-          "docs/design/scripts/check-outputs.cjs": "sha256:d742854ba42a7f8341db594558bfc78a10bb2444bf004a4093846c47aa604b8f",
+          "docs/design/scripts/check-outputs.cjs": "sha256:5cfd5b4d3c06f0577e33a2ca070965b190e6c3145d2bd3a6b58fed8b1531c13f",
           "scripts/check-design-publish-gate.py": "sha256:8f2a3f7b522da3ed061139c92e25e9b927db4c6e68142c376c84eaee1e1c95ef",
           "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63"
         },
@@ -197,7 +197,7 @@
     "gate (P0): the gate check 'DESIGN-PUBLISH-rework' did not pass"
   ],
   "gate": "The closure review exists and every declared closure output is published; the project re-closes through the one gate.",
-  "generated_at": "2026-12-29T18:53:10.650828+00:00",
+  "generated_at": "2026-12-30T03:23:55.113296+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/DESIGN-PUBLISH.toml",
   "name": "Publish the SPEC_V2 studio design pack, live",

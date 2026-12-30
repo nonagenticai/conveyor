@@ -24,8 +24,8 @@
     },
     {
       "check": null,
-      "command": "python3 scripts/check-data-governance.py --check",
-      "description": "every catalogued table resolves to an owner, a classification and a retention class in the data governance gate",
+      "command": "python3 scripts/check-data-architecture.py --check",
+      "description": "the data-architecture catalogue gate verifies the catalogued table, column, lifecycle and tenancy records against the migrations",
       "detail": "exit 0",
       "exit": 0,
       "id": "C2-governance",
@@ -33,7 +33,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "data governance: 422 tables, 422 governed, 16 ownership rows, 5 classification assignments, 12 retention policies, clean\n"
+      "stdout": "data architecture: 422 tables, 5300 columns, 28 core, 13 contexts, clean\n"
     },
     {
       "check": null,
@@ -162,7 +162,7 @@
       "result": "pass",
       "severity": "P0",
       "stderr": "",
-      "stdout": "ok: DATA-MAT.1 the ten dimension levels are recomputed read time from catalogue/governance/lineage/quality/improvement rows and no level is stored\nok: DATA-MAT.2 a systemic breach can link a C1 improvement baseline through a tenant-composite trigger and retention/access evidence records its assurance-calendar review reference on the existing compliance obligation calendar\nok: DATA-MAT.3 the external-store inventory names all seven required stores with owner, boundary, retention class and access path and the drift gate enforces them\ndata_maturity: passed=3 failed=0\n"
+      "stdout": "ok: DATA-MAT.1 the ten dimension levels are recomputed read time from catalogue/governance/lineage/quality/improvement rows and no level is stored\nok: DATA-MAT.2 a systemic breach can link a C1 improvement baseline through a tenant-composite trigger and retention/access evidence records its assurance-calendar review reference on the existing compliance obligation calendar\nok: DATA-MAT.3 the external-store inventory names all seven required stores with owner, boundary, retention class and access path\ndata_maturity: passed=3 failed=0\n"
     },
     {
       "check": null,
@@ -308,7 +308,7 @@
     "gate (P0): the gate check 'C2-plan' did not pass; the gate check 'C2-baseline' did not pass; the gate check 'C2-contract' did not pass; the gate check 'C2-review' did not pass; the gate check 'C2-wsjf' did not pass; the gate check 'C2-demo-credits' did not pass; the gate check 'C2-product' did not pass; the gate check 'C2-artefact-standard' did not pass; the gate check 'C2-rework' did not pass"
   ],
   "gate": "every catalogued table resolves to an owner, classification and retention class; every column has a definition; a lineage query returns the provenance path or names the missing edge; every roadmap unit is accepted through its own Gherkin scenarios",
-  "generated_at": "2026-12-29T18:52:32.258809+00:00",
+  "generated_at": "2026-12-30T03:23:36.678528+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/C2.toml",
   "name": "Data governance and management (the data maturity roadmap)",

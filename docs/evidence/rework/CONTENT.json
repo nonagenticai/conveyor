@@ -26,40 +26,40 @@
       "check": null,
       "command": "set -e\nif [ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ]; then\n  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test content_spec spec_v2_and_legacy_v1\nelse\n  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.1 --filter 'crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1' || {\n    rc=$?\n    if [ \"$rc\" -eq 3 ]; then echo \"CONTENT.1 crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT\"; fi\n    exit 1\n  }\nfi",
       "description": "a content spec is valid at /2 and legacy /1 stays accepted: crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1",
-      "detail": "exit 1: CONTENT.1 crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT",
+      "detail": "exit 1: verify-project: CI evidence pin docs/evidence/rework/CONTENT/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8098254717528539a201b79e0de1bae95d448602: CI evidence at another commit does not prove this snapshot",
       "exit": 1,
       "id": "CONTENT.1",
       "kind": "command",
       "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "CONTENT.1 crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT\n"
+      "stderr": "verify-project: CI evidence pin docs/evidence/rework/CONTENT/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8098254717528539a201b79e0de1bae95d448602: CI evidence at another commit does not prove this snapshot\n",
+      "stdout": ""
     },
     {
       "check": null,
       "command": "set -e\nif [ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ]; then\n  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test content_evidence ledger_trace_and_supersedes\nelse\n  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.2 --filter 'crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes' || {\n    rc=$?\n    if [ \"$rc\" -eq 3 ]; then echo \"CONTENT.2 crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT\"; fi\n    exit 1\n  }\nfi",
       "description": "claims trace to pinned evidence and corrections supersede: crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes",
-      "detail": "exit 1: CONTENT.2 crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT",
+      "detail": "exit 1: verify-project: CI evidence pin docs/evidence/rework/CONTENT/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8098254717528539a201b79e0de1bae95d448602: CI evidence at another commit does not prove this snapshot",
       "exit": 1,
       "id": "CONTENT.2",
       "kind": "command",
       "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "CONTENT.2 crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT\n"
+      "stderr": "verify-project: CI evidence pin docs/evidence/rework/CONTENT/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8098254717528539a201b79e0de1bae95d448602: CI evidence at another commit does not prove this snapshot\n",
+      "stdout": ""
     },
     {
       "check": null,
       "command": "set -e\nif [ \"${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}\" = 1 ]; then\n  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test content_benchmarks benchmark_record_paired_and_comparability\nelse\n  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.3 --filter 'crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability' || {\n    rc=$?\n    if [ \"$rc\" -eq 3 ]; then echo \"CONTENT.3 crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT\"; fi\n    exit 1\n  }\nfi",
       "description": "benchmarks and leaderboards carry caveats and never an official rank: crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability",
-      "detail": "exit 1: CONTENT.3 crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT",
+      "detail": "exit 1: verify-project: CI evidence pin docs/evidence/rework/CONTENT/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8098254717528539a201b79e0de1bae95d448602: CI evidence at another commit does not prove this snapshot",
       "exit": 1,
       "id": "CONTENT.3",
       "kind": "command",
       "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "CONTENT.3 crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT\n"
+      "stderr": "verify-project: CI evidence pin docs/evidence/rework/CONTENT/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8098254717528539a201b79e0de1bae95d448602: CI evidence at another commit does not prove this snapshot\n",
+      "stdout": ""
     },
     {
       "check": null,
@@ -327,9 +327,9 @@
     }
   ],
   "failures": [
-    "CONTENT.1 (P0): exit 1: CONTENT.1 crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT",
-    "CONTENT.2 (P0): exit 1: CONTENT.2 crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT",
-    "CONTENT.3 (P0): exit 1: CONTENT.3 crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability: not executed \u2014 local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT",
+    "CONTENT.1 (P0): exit 1: verify-project: CI evidence pin docs/evidence/rework/CONTENT/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8098254717528539a201b79e0de1bae95d448602: CI evidence at another commit does not prove this snapshot",
+    "CONTENT.2 (P0): exit 1: verify-project: CI evidence pin docs/evidence/rework/CONTENT/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8098254717528539a201b79e0de1bae95d448602: CI evidence at another commit does not prove this snapshot",
+    "CONTENT.3 (P0): exit 1: verify-project: CI evidence pin docs/evidence/rework/CONTENT/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8098254717528539a201b79e0de1bae95d448602: CI evidence at another commit does not prove this snapshot",
     "CONTENT-contract (P0): no live board-approved delivery contract",
     "CONTENT-review (P0): no Phase-G compliance review for the project's live contract",
     "CONTENT-wsjf (P0): WBS nodes without WSJF inputs: 01a2b632-100f-732b-be7a-288ee3be42d3: every value input is zero, 01a2b632-1028-7adb-8071-decc9f312ff0: every value input is zero, 01a2b632-1042-7110-a134-abf4a555c914: every value input is zero, 01a2b632-105b-7947-a399-aa136b6c6c59: every value input is zero, 01a2b632-1074-7daa-adad-78c60653d104: every value input is zero, 01a2b632-108f-7426-bfcf-1f3b5ecfff7e: every value input is zero, 01a2b632-10a7-7790-b4d1-28d89594b6ed: every value input is zero, 01a2b632-10c0-77a2-bd56-36f0d6ca2d67: every value input is zero, 01a2b632-10d9-7ab7-9a64-4fc6dda8ef94: every value input is zero",
@@ -341,7 +341,7 @@
     "gate (P0): the gate check 'CONTENT.1' did not pass; the gate check 'CONTENT.2' did not pass; the gate check 'CONTENT.3' did not pass; the gate check 'CONTENT-contract' did not pass; the gate check 'CONTENT-review' did not pass; the gate check 'CONTENT-wsjf' did not pass; the gate check 'CONTENT-demo-credits' did not pass; the gate check 'CONTENT-product' did not pass; the gate check 'CONTENT-artefact-standard' did not pass; the gate check 'CONTENT-rework' did not pass; the gate check 'CONTENT-scope-coverage' did not pass"
   ],
   "gate": "a tenant brief becomes a reviewed, evidence-backed, channel-neutral content package that passes deterministic checks and browser QA and is delivered through one governed path to its channel adapter",
-  "generated_at": "2026-12-29T18:52:55.106259+00:00",
+  "generated_at": "2026-12-30T03:23:42.925319+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/CONTENT.toml",
   "name": "Content production",

@@ -150,12 +150,12 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-29T15:03:21Z",
-  "source_sha": "91263af72009f0a6896eb28d3e835a7ac860fd23",
+  "recorded_at": "2026-12-30T03:23:22Z",
+  "source_sha": "b57d95826277ebb1c1d6da2dac96b862dc8e6787",
   "scenario_files": {
     "acceptance/programme/GEMBA-WALK.toml": "sha256:ec3e3f008f9c385e8395d3715383f676f1b127b7dd30da0f81291c3bf410e038",
-    "scripts/ci/tests/walk_coverage.sh": "sha256:bb67bfb7479704022a6490dba839bb7bbd9a72f5c53ea14cbf275d0cc1c63286",
-    "scripts/ci/tests/walk_grounding.sh": "sha256:93bdf53d09453efac883634d76ef6b22578bb29ef83eb22284c025eac7fbc006",
+    "scripts/ci/tests/walk_coverage.sh": "sha256:cdcf75590618a012b839b61ae3b8b676d8bcb59e84a5fb37d097883cca2eaea4",
+    "scripts/ci/tests/walk_grounding.sh": "sha256:0bd21db238f0f75319a974f3d6dba4ac7715e3e337a44d9cb2f5997e4dbd4c1b",
     "scripts/ci/tests/walk_gate_decision.sh": "sha256:cf6498032925a25c7f988cc05d142c5bafdcc7a0225f0ddd6d7ce39c3067f841",
     "scripts/ci/tests/gemba_walk_motivation.sh": "sha256:6e108115afac7303357d147f7916b2e31d9ac3330cbd1be0a638a2b851585f16",
     "scripts/check-gemba-walk-gate.py": "sha256:204e822c2df36ca96422d70d8be0ff7f724c007787f070f4d53f7a6e7a69e113",
