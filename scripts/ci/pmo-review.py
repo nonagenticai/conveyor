@@ -51,7 +51,7 @@ import wip  # noqa: E402 — the stale-claim threshold's single source (#2029)
 
 TITLE_PREFIX = "PMO register review — due by"
 
-# The register checker's open states (`scripts/check-registers.py`): an issue is open only as
+# The register checker's open states: an issue is open only as
 # `open`; `accepted` is a closure record. Keep these in step with that file.
 OPEN_STATES = {
     "issue": {"open"},
@@ -189,7 +189,7 @@ def render(
         "",
         f"Rendered {today.isoformat()} from the published register pack "
         f"(`docs/design/data/msp.json`, generated_at {cell(generated_at)}); horizon "
-        f"{horizon_days} day(s). Maintained by `.github/workflows/pmo-review.yml` — do not edit "
+        f"{horizon_days} day(s). Maintained by `.github/workflows/the retired pmo-review cron` — do not edit "
         "this card by hand.",
         "",
         "**Procedure** (`pmo-lead`): read one scope with `registers.list`; re-date an open row with "

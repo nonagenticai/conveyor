@@ -80,6 +80,7 @@ evidence_dir.mkdir(parents=True, exist_ok=True)
 record = {
     "schema": 1,
     "mode": "job",
+    "complete": True,
     "baseline": {"git_sha": sha},
     "target": {
         "origin": "https://walk.example",
@@ -201,6 +202,7 @@ if not all(entry.get("run_id") == "job-corpus-1" and entry.get("result") == "pas
 record = {
     "schema": 1,
     "mode": "job",
+    "complete": True,
     "baseline": {"git_sha": "a" * 40},
     "target": {
         "origin": "https://walk.example",

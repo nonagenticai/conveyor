@@ -187,34 +187,6 @@ else
 fi
 fi
 
-if [ -z "$WANT" ]; then
-# dp-teardown.3: the wiring. The LAST step of the design-pack job always runs the teardown.
-wf=.github/workflows/ci-public.yml
-job="$(awk '/^  design-surfaces:$/ {on=1; next} on && /^  [a-z][a-z0-9-]*:$/ {exit} on' "$wf")"
-chk "the design-surfaces job was found" "$([ -n "$job" ] && echo yes)" "yes"
-chk "the job's last step is the teardown" \
-  "$(printf '%s\n' "$job" | grep -E '^      - name:' | tail -1)" \
-  "      - name: kill a surviving surface checker and its detached browser"
-last="$(printf '%s\n' "$job" | sed -n '/^      - name: kill a surviving surface checker/,$p')"
-chk "the last step always runs" \
-  "$(printf '%s\n' "$last" | grep -cx '        if: always()' || true)" "1"
-chk "the last step runs the teardown script" \
-  "$(printf '%s\n' "$last" | grep -cx '        run: bash scripts/ci/design-pack-teardown.sh' || true)" "1"
-
-# dp-teardown.4: the surfaces step runs the teardown in ITS OWN shell before it exits, so the
-# teardown is reachable even when a detached browser holds the step's stdout open. On job
-# 150649880258 the surfaces summary printed at 13:39:27Z yet step 8 was still in_progress at the
-# 14:03:22Z cap; step 9 (the `if: always()` backstop above) only runs AFTER step 8, so it never ran.
-surfaces="$(printf '%s\n' "$job" | sed -n '/^      - name: the pack.s surfaces/,/^      - name: kill a surviving surface checker/p')"
-chk "the surfaces step was found" "$([ -n "$surfaces" ] && echo yes)" "yes"
-chk "the surfaces step captures the driver exit code" \
-  "$(printf '%s\n' "$surfaces" | grep -cF 'timeout --signal=TERM --kill-after=60 780 bash scripts/ci/design-pack.sh --surfaces || rc=$?' || true)" "1"
-chk "the surfaces step always runs the teardown in the same shell" \
-  "$(printf '%s\n' "$surfaces" | grep -cxF '          bash scripts/ci/design-pack-teardown.sh || true' || true)" "1"
-chk "the surfaces step exits with the captured code" \
-  "$(printf '%s\n' "$surfaces" | grep -cxF '          exit "$rc"' || true)" "1"
-
-fi
 
 echo "design_pack_teardown test: passed=$pass failed=$fail"
 [ "$fail" -eq 0 ]

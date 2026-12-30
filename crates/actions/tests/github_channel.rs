@@ -7,6 +7,21 @@
 //! * GHCHP2.1 `ghchp2_1_ci_passing_claim_refused_when_synced_check_failed`
 //! * GHCHP2.2 `ghchp2_2_merge_step_accepted_only_for_synced_merge_sha`
 //! * GHCHP3.1 `ghchp3_1_unit_state_read_from_synced_rows_without_github`
+//!
+//! conveyor#4437 (development_projects.sync_github completes within its timeout):
+//!
+//! * @verify=SYNCGH.1 `ghchp1_1_sync_records_issue_branch_pr_check_and_merge_facts`
+//! * @verify=SYNCGH.2 `ghchp1_2_repeated_sync_is_idempotent_and_retains_history`
+//! * @verify=SYNCGH.3 `sync_github_fetches_check_runs_with_bounded_concurrency_and_dedupes`
+//! * @verify=SYNCGH.4 `sync_github_declares_a_240000_ms_timeout`
+//! * @verify=SYNCGH.5 the live sync on nonagenticai/conveyor after deploy: a produced
+//!   outcome deferred to `acceptance-blocked-by #1285`; no offline test proves it
+//!
+//! conveyor#4557 (development_projects.sync_github paginates the pull-request list):
+//!
+//! * @verify=SYNCPAGE.1 `sync_github_paginates_pull_requests_until_a_short_page`
+//! * @verify=SYNCPAGE.2 `sync_github_dedupes_pull_requests_across_page_boundaries`
+//! * @verify=SYNCPAGE.3 `sync_github_bounds_check_run_fetch_to_the_head_window`
 
 use crate::support;
 
@@ -14,7 +29,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use axum::Router;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::routing::get;
 use conveyor_actions::{InvokeRequest, invoke, invoke_with_build, registry};
 use conveyor_auth::Role;
@@ -41,6 +56,12 @@ struct StubState {
     pulls: Vec<Value>,
     check_runs: BTreeMap<String, Vec<Value>>,
     calls: Vec<String>,
+    /// Check-run reads currently being served; `max_in_flight` is the high-water mark
+    /// (conveyor#4437: the per-SHA reads run concurrently, bounded to 8).
+    in_flight: usize,
+    max_in_flight: usize,
+    /// An artificial delay in the check-run handler so overlapping reads are observable.
+    check_run_delay_ms: u64,
 }
 
 struct GhStub {
@@ -61,19 +82,56 @@ async fn stub_branches(State(state): State<Arc<Mutex<StubState>>>) -> axum::Json
     axum::Json(Value::Array(state.branches.clone()))
 }
 
-async fn stub_pulls(State(state): State<Arc<Mutex<StubState>>>) -> axum::Json<Value> {
+async fn stub_pulls(
+    State(state): State<Arc<Mutex<StubState>>>,
+    Query(query): Query<BTreeMap<String, String>>,
+) -> axum::Json<Value> {
+    let page: usize = query
+        .get("page")
+        .and_then(|value| value.parse().ok())
+        .filter(|page: &usize| *page > 0)
+        .unwrap_or(1);
+    let per_page: usize = query
+        .get("per_page")
+        .and_then(|value| value.parse().ok())
+        .filter(|size: &usize| *size > 0)
+        .unwrap_or(30);
+    let sort = query.get("sort").cloned().unwrap_or_default();
+    let direction = query.get("direction").cloned().unwrap_or_default();
     let mut state = state.lock().expect("stub state");
-    state.calls.push("pulls".to_owned());
-    axum::Json(Value::Array(state.pulls.clone()))
+    state.calls.push(format!(
+        "pulls:page={page}:per_page={per_page}:sort={sort}:direction={direction}"
+    ));
+    let start = page.saturating_sub(1).saturating_mul(per_page);
+    let rows = if start >= state.pulls.len() {
+        Vec::new()
+    } else {
+        let end = (start + per_page).min(state.pulls.len());
+        state.pulls[start..end].to_vec()
+    };
+    axum::Json(Value::Array(rows))
 }
 
 async fn stub_check_runs(
     State(state): State<Arc<Mutex<StubState>>>,
     Path((_owner, _repo, sha)): Path<(String, String, String)>,
 ) -> axum::Json<Value> {
-    let mut state = state.lock().expect("stub state");
-    state.calls.push(format!("check-runs:{sha}"));
-    let runs = state.check_runs.get(&sha).cloned().unwrap_or_default();
+    let (runs, delay_ms) = {
+        let mut state = state.lock().expect("stub state");
+        state.calls.push(format!("check-runs:{sha}"));
+        state.in_flight += 1;
+        if state.in_flight > state.max_in_flight {
+            state.max_in_flight = state.in_flight;
+        }
+        (
+            state.check_runs.get(&sha).cloned().unwrap_or_default(),
+            state.check_run_delay_ms,
+        )
+    };
+    if delay_ms > 0 {
+        tokio::time::sleep(std::time::Duration::from_millis(delay_ms)).await;
+    }
+    state.lock().expect("stub state").in_flight -= 1;
     axum::Json(json!({"total_count": runs.len(), "check_runs": runs}))
 }
 
@@ -462,6 +520,8 @@ fn base_state(elsewhere: bool) -> StubState {
 
 // ── GHCHP1.1 ────────────────────────────────────────────────────────────────────────────
 
+/// @verify=SYNCGH.1 — the concurrent fetch writes the same issue, branch, PR, check-run and
+/// merge facts.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn ghchp1_1_sync_records_issue_branch_pr_check_and_merge_facts() {
     let (pg, seeded, admin, _implementer, repository_id) = setup().await;
@@ -546,6 +606,7 @@ async fn ghchp1_1_sync_records_issue_branch_pr_check_and_merge_facts() {
 
 // ── GHCHP1.2 ────────────────────────────────────────────────────────────────────────────
 
+/// @verify=SYNCGH.2 — a repeated sync stays idempotent and retains the changed fact in history.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn ghchp1_2_repeated_sync_is_idempotent_and_retains_history() {
     let (pg, seeded, admin, _implementer, repository_id) = setup().await;
@@ -894,6 +955,332 @@ async fn ghchp3_1_unit_state_read_from_synced_rows_without_github() {
     assert!(
         pulls.iter().all(|pull| pull["number"] != 4002),
         "another unit's PR must not appear: {state}"
+    );
+    stub.shutdown();
+}
+
+// ── SYNCGH.3 / SYNCGH.4 (conveyor#4437) ─────────────────────────────────────────────────
+
+/// @verify=SYNCGH.4 — the action declares a 240000 ms timeout.
+#[test]
+fn sync_github_declares_a_240000_ms_timeout() {
+    let spec = registry()
+        .get("development_projects.sync_github")
+        .expect("development_projects.sync_github is registered");
+    assert_eq!(
+        spec.timeout_ms, 240_000,
+        "the sync reads ~100 PR head SHAs and upserts ~4,450 rows; at 120 s it rolled back (conveyor#4437)"
+    );
+}
+
+/// @verify=SYNCGH.3 — per-SHA check-run reads fan out with bounded concurrency (at most 8 in
+/// flight) and dedupe by check-run id.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sync_github_fetches_check_runs_with_bounded_concurrency_and_dedupes() {
+    let (pg, seeded, admin, _implementer, repository_id) = setup().await;
+    let main_sha = hex_sha(0xaa02);
+    let mut state = StubState {
+        branches: vec![branch_fixture("main", &main_sha)],
+        check_run_delay_ms: 40,
+        ..StubState::default()
+    };
+    for i in 0..20u64 {
+        let sha = hex_sha(0x1000 + i);
+        state.pulls.push(pull_fixture(
+            5000 + i,
+            900_000 + i,
+            &format!("issue/{}-sync", 5000 + i),
+            &sha,
+            "",
+            None,
+        ));
+        // One run per SHA, plus one run id GitHub repeats on every SHA (deduped to one row).
+        state.check_runs.insert(
+            sha.clone(),
+            vec![
+                check_run_fixture(
+                    700_000 + i,
+                    "checks",
+                    &sha,
+                    "completed",
+                    Some("success"),
+                    &[5000 + i],
+                ),
+                check_run_fixture(
+                    799_999,
+                    "shared",
+                    &sha,
+                    "completed",
+                    Some("success"),
+                    &[5000 + i],
+                ),
+            ],
+        );
+    }
+    let stub = GhStub::start(state).await;
+    let output = ok_with_sources(
+        &pg,
+        seeded.tenant,
+        admin,
+        "development_projects.sync_github",
+        json!({"repository_id": repository_id}),
+        stub.sources(),
+    )
+    .await;
+
+    // 20 per-SHA runs + the shared run once; the default branch head has no check runs.
+    assert_eq!(output["check_runs"], 21, "{output}");
+    assert_eq!(count(&pg, "github_check_run_fact", repository_id).await, 21);
+
+    let (max_in_flight, calls) = {
+        let state = stub.state.lock().expect("stub state");
+        (state.max_in_flight, state.calls.clone())
+    };
+    assert!(
+        max_in_flight > 1,
+        "the per-SHA check-run reads must run concurrently; max in flight was {max_in_flight}"
+    );
+    assert!(
+        max_in_flight <= 8,
+        "the check-run fan-out is bounded to 8; max in flight was {max_in_flight}"
+    );
+    let check_calls = calls
+        .iter()
+        .filter(|call| call.starts_with("check-runs:"))
+        .count();
+    assert_eq!(
+        check_calls, 21,
+        "one check-run read per distinct SHA (20 PR heads + the default branch): {calls:?}"
+    );
+    stub.shutdown();
+}
+
+// ── SYNCPAGE.1–3 (conveyor#4557) ─────────────────────────────────────────────────────────
+
+/// @verify=SYNCPAGE.1 — the pull list is read page by page in created-desc order until a short
+/// page, so a merged PR beyond the first 100 (PR #4423 on page 2) is synced as a fact row.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn sync_github_paginates_pull_requests_until_a_short_page() {
+    let (pg, seeded, admin, _implementer, repository_id) = setup().await;
+    let mut state = StubState::default();
+    for index in 0..100u64 {
+        let number = 6000 - index;
+        let head_sha = hex_sha(0x2000 + index);
+        let merge_sha = hex_sha(0x3000 + index);
+        state.pulls.push(pull_fixture(
+            number,
+            900_000 + index,
+            &format!("issue/{number}-page-one"),
+            &head_sha,
+            "",
+            Some((&merge_sha, "2026-12-28T00:00:00Z")),
+        ));
+    }
+    let work_package = "01a2c136-9811-79c7-8bbe-e33cac272b92";
+    let pr_head = hex_sha(0x4423);
+    let pr_merge = "3407a5cecb46c41dc4dd5ccb7fa6ea174c2a50e3";
+    state.pulls.push(pull_fixture(
+        4423,
+        800_423,
+        "wp/T0-10b4a322-sync",
+        &pr_head,
+        &format!("## Work packages\n\n| {work_package} |"),
+        Some((pr_merge, "2026-12-29T10:23:16Z")),
+    ));
+    let stub = GhStub::start(state).await;
+    let output = ok_with_sources(
+        &pg,
+        seeded.tenant,
+        admin,
+        "development_projects.sync_github",
+        json!({"repository_id": repository_id}),
+        stub.sources(),
+    )
+    .await;
+
+    assert_eq!(output["pull_requests"], 101, "{output}");
+    assert_eq!(
+        count(&pg, "github_pull_request_fact", repository_id).await,
+        101
+    );
+    let calls = stub.calls();
+    let pull_calls: Vec<&String> = calls
+        .iter()
+        .filter(|call| call.starts_with("pulls:"))
+        .collect();
+    assert_eq!(
+        pull_calls.len(),
+        2,
+        "page 1 and then the short page 2 stop the loop: {calls:?}"
+    );
+    for (call, page) in pull_calls.iter().zip(["page=1", "page=2"]) {
+        assert!(call.contains(page), "{call}");
+        assert!(call.contains("sort=created"), "{call}");
+        assert!(call.contains("direction=desc"), "{call}");
+        assert!(call.contains("per_page=100"), "{call}");
+    }
+    assert!(
+        calls.iter().all(|call| !call.contains("page=3")),
+        "the short second page ends the pagination: {calls:?}"
+    );
+
+    let (github_id, number, merged, merge_sha, body): (i64, i64, bool, Option<String>, String) =
+        sqlx::query_as(
+            "SELECT github_id, number, merged, merge_commit_sha, body
+               FROM github_pull_request_fact
+              WHERE repository_id = $1 AND number = 4423",
+        )
+        .bind(repository_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the PR #4423 fact row");
+    assert_eq!(github_id, 800_423);
+    assert_eq!(number, 4423);
+    assert!(merged, "the merged PR fact carries merged = true");
+    assert_eq!(merge_sha.as_deref(), Some(pr_merge));
+    assert!(
+        body.contains(work_package),
+        "the work-package id stays in the body fact: {body}"
+    );
+    stub.shutdown();
+}
+
+/// @verify=SYNCPAGE.2 — a pull request repeated at a page boundary (a creation during
+/// pagination shifts the window) is written once, keeping the first (newest-page) occurrence.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn sync_github_dedupes_pull_requests_across_page_boundaries() {
+    let (pg, seeded, admin, _implementer, repository_id) = setup().await;
+    let mut state = StubState::default();
+    for index in 0..100u64 {
+        let number = 7000 - index;
+        let head_sha = hex_sha(0x4000 + index);
+        state.pulls.push(pull_fixture(
+            number,
+            1_000_000 + number,
+            &format!("issue/{number}-boundary"),
+            &head_sha,
+            "",
+            None,
+        ));
+    }
+    let repeated = 6901;
+    state.pulls.push(pull_fixture(
+        repeated,
+        1_000_000 + repeated,
+        "issue/6901-boundary",
+        &hex_sha(0x4000 + 99),
+        "",
+        None,
+    ));
+    state.pulls.push(pull_fixture(
+        6900,
+        1_000_000 + 6900,
+        "issue/6900-boundary",
+        &hex_sha(0x4000 + 100),
+        "",
+        None,
+    ));
+    let stub = GhStub::start(state).await;
+    let output = ok_with_sources(
+        &pg,
+        seeded.tenant,
+        admin,
+        "development_projects.sync_github",
+        json!({"repository_id": repository_id}),
+        stub.sources(),
+    )
+    .await;
+
+    assert_eq!(output["pull_requests"], 101, "{output}");
+    assert_eq!(
+        count(&pg, "github_pull_request_fact", repository_id).await,
+        101
+    );
+    let repeated_rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM github_pull_request_fact
+          WHERE repository_id = $1 AND number = $2",
+    )
+    .bind(repository_id)
+    .bind(repeated as i64)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the repeated PR");
+    assert_eq!(repeated_rows, 1);
+    stub.shutdown();
+}
+
+/// @verify=SYNCPAGE.3 — the check-run fan-out stays bounded to the 100-head window: an open PR
+/// beyond the first page is checked, a merged PR beyond the window is not.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sync_github_bounds_check_run_fetch_to_the_head_window() {
+    let (pg, seeded, admin, _implementer, repository_id) = setup().await;
+    let mut state = StubState::default();
+    for index in 0..100u64 {
+        let number = 8000 - index;
+        let head_sha = hex_sha(0x5000 + index);
+        let merge_sha = hex_sha(0x6000 + index);
+        state.pulls.push(pull_fixture(
+            number,
+            1_100_000 + index,
+            &format!("issue/{number}-window"),
+            &head_sha,
+            "",
+            Some((&merge_sha, "2026-12-28T00:00:00Z")),
+        ));
+    }
+    let open_head = hex_sha(0x7777);
+    let pr_head = hex_sha(0x4423);
+    state.pulls.push(pull_fixture(
+        4424,
+        800_424,
+        "issue/4424-open",
+        &open_head,
+        "",
+        None,
+    ));
+    state.pulls.push(pull_fixture(
+        4423,
+        800_423,
+        "wp/T0-10b4a322-sync",
+        &pr_head,
+        "work package body",
+        Some((
+            "3407a5cecb46c41dc4dd5ccb7fa6ea174c2a50e3",
+            "2026-12-29T10:23:16Z",
+        )),
+    ));
+    let stub = GhStub::start(state).await;
+    let _ = ok_with_sources(
+        &pg,
+        seeded.tenant,
+        admin,
+        "development_projects.sync_github",
+        json!({"repository_id": repository_id}),
+        stub.sources(),
+    )
+    .await;
+
+    let calls = stub.calls();
+    let check_calls: Vec<&String> = calls
+        .iter()
+        .filter(|call| call.starts_with("check-runs:"))
+        .collect();
+    assert_eq!(
+        check_calls.len(),
+        100,
+        "the check-run reads stay at the 100-head bound: {calls:?}"
+    );
+    assert!(
+        check_calls
+            .iter()
+            .any(|call| call.ends_with(&format!(":{open_head}"))),
+        "the open PR beyond the first page is checked: {check_calls:?}"
+    );
+    assert!(
+        check_calls
+            .iter()
+            .all(|call| !call.ends_with(&format!(":{pr_head}"))),
+        "the merged PR outside the window is not checked: {check_calls:?}"
     );
     stub.shutdown();
 }

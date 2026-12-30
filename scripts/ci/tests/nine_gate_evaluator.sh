@@ -5,31 +5,36 @@
 #   bash scripts/ci/tests/nine_gate_evaluator.sh NINEGATE.1
 #   bash scripts/ci/tests/nine_gate_evaluator.sh        # runs all six scenarios
 #
-# @verify=NINEGATE.1 a fixture snapshot with a green receipt, a PROVEN claim, a clean audit, a clean
-#   closure ledger and a valid CI pin prints exactly G1..G9 for FIXTURE with a verdict in
-#   {PASS, FAIL, UNKNOWN}, a checker and evidence (exit code, receipt path, snapshot sha); the
-#   summary counts equal the gate verdicts, and the manifest's benefit_measurement check passes G9.
-# @verify=NINEGATE.2 a failing composed check is FAIL naming its checker: G1 from verify-project.py
-#   exit 1 (no approved baseline), G4 from the claims ledger row project:FIXTURE UNPROVEN, G5 from
-#   the audit gap rule closed_without_closure_review for FIXTURE.
+# @verify=NINEGATE.1 a fixture snapshot with a green receipt, a PROVEN claim, a clean retained
+#   conformance/WBS check, a clean closure ledger and a valid CI pin prints exactly G1..G9 for
+#   FIXTURE with a verdict in {PASS, FAIL, UNKNOWN}, a checker and evidence (exit code, receipt
+#   path, snapshot sha); the summary counts equal the gate verdicts, and the manifest's
+#   benefit_measurement check passes G9.
+# @verify=NINEGATE.2 an unfinished project FAIL naming its checker: G1 from verify-project.py exit 1
+#   (no approved baseline), G3 from an accepted work_package without verified DoD/evidence, G4 from
+#   the claims ledger row project:FIXTURE UNPROVEN, G5 from the retained snapshot closure rule
+#   closed_without_closure_review for FIXTURE.
 # @verify=NINEGATE.3 a missing or fail-open checker is UNKNOWN and never PASS: sequencing fail-open
 #   (G3, G8), no behavioural check (G2), no ci-evidence-pin check (G7), no benefit checker (G9);
 #   the composed G6 engine close check FAILs naming its preconditions (no closure review).
-# @verify=NINEGATE.4 the evaluator composes the real checkers over a fixture snapshot (audit report,
-#   verify-project receipt, tranche-exit report written to --out), exits 0 and leaves the
+# @verify=NINEGATE.4 the evaluator composes the real checkers over a fixture snapshot
+#   (verify-project receipt, tranche-exit report written to --out), exits 0 and leaves the
 #   repository tree unchanged.
 # @verify=NINEGATE.5 the fixture harness is named in scripts/ci/tests/ci_wiring.sh (checks-fast) and
 #   NOT in scripts/ci/design-pack.sh's DATA list, while the evaluator itself (nine_gate_evaluator.py)
 #   is wired in DATA against the real T0 snapshot (conveyor#4330, close plan B5); its @verify ids
 #   are unique and complete.
-# @verify=NINEGATE.6 G9 reads the per-project benefit_measurement row when the manifest declares it
+# @verify=NINEGATE.6 G7 is PASS only when the merge SHA is contained in a live version with a complete
+#   green live run (walk_live.py proof): a newer merge, an incomplete run and an unreadable proof
+#   FAIL it with the reason, although every CI pin passes.
+# @verify=NINEGATE.7 G9 reads the per-project benefit_measurement row when the manifest declares it
 #   (a measured transition PASSes, a post value that re-claims the baseline without the D9
 #   maintained-benefit declaration FAILs, and a held baseline with a fresh post reading and the
 #   D9 declaration PASSes), keeps the benefit_baseline fallback for a manifest declaring only
 #   that check, and reports UNKNOWN naming the governed gap when the manifest declares neither.
 #
 # Offline: builds temporary snapshots, manifests, receipts and a pin; runs the real evaluator,
-# which runs the real checkers. No network, no database, no compile. Each scenario prints one
+# which runs the real checkers; `gh` is a stub that serves the published live proof. No network, no database, no compile. Each scenario prints one
 # `ok: <id>` / `FAIL: <id>` line and exits non-zero on failure; unknown scenario exits 2.
 set -uo pipefail
 
@@ -38,7 +43,7 @@ cd "$ROOT" || exit 2
 
 scenario="${1:-}"
 case "$scenario" in
-  ""|NINEGATE.1|NINEGATE.2|NINEGATE.3|NINEGATE.4|NINEGATE.5|NINEGATE.6) ;;
+  ""|NINEGATE.1|NINEGATE.2|NINEGATE.3|NINEGATE.4|NINEGATE.5|NINEGATE.6|NINEGATE.7) ;;
   *) echo "nine_gate_evaluator: unknown scenario $scenario" >&2; exit 2 ;;
 esac
 
@@ -47,6 +52,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import pathlib
 import subprocess
 import sys
@@ -249,6 +255,18 @@ def build(base: pathlib.Path, mode: str) -> dict:
         "wbs_dependencies": [],
         "dependencies": {},
     }
+    if mode == "red":
+        msp["wbs_nodes"] = [
+            {
+                "id": "wp-unfinished",
+                "project_id": "project-1",
+                "kind": "work_package",
+                "status": "accepted",
+                "title": "Unfinished work package",
+                "card_id": "card-unfinished",
+                "evidence": ["no/such/evidence.md"],
+            }
+        ]
     if green:
         msp["project_baselines"] = [baseline_doc("scope"), baseline_doc("schedule"), baseline_doc("cost")]
         msp["wbs_nodes"] = [
@@ -572,6 +590,7 @@ def build(base: pathlib.Path, mode: str) -> dict:
         },
     )
     write_json(base / "closure-seed.json", {"reviews": []})
+    write_json(base / "closure-owners.json", {"issues": []})
     return {
         "base": base,
         "data": data,
@@ -583,7 +602,52 @@ def build(base: pathlib.Path, mode: str) -> dict:
     }
 
 
-def run_eval(fixture: dict, *, json_mode: bool = True, receipts_dir: pathlib.Path | None = None) -> subprocess.CompletedProcess:
+def live_record(**evidence) -> dict:
+    """What walk-live.yml publishes after a complete live pass on SHA."""
+    key = "apps/walk/features/x.feature::/x opens"
+    row = {"status": "verified", "grounded_scenario": key, "run_id": "job-1", "result": "passed"}
+    summary = {}
+    for kind in ("routes", "actions"):
+        summary.update({f"{kind}_total": 1, f"{kind}_verified": 1, f"{kind}_verified_or_excluded": 1})
+        summary.update({f"{kind}_{name}": 0 for name in ("absent", "ungrounded", "registered", "excluded")})
+    return {
+        "schema": 1, "baseline": {"git_sha": SHA}, "summary": summary,
+        "routes": [{"pattern": "/x", "walk": "/x", **row}], "actions": [{"name": "x.read", **row}],
+        "evidence": {
+            "mode": "job", "complete": True, "baseline_sha": SHA,
+            "target": {"deployed_sha": SHA, "deployed_sha_after": SHA, "run_id": 4100},
+            "counts": {"scenarios_total": 1, "scenarios_passed": 1, "scenarios_failed": 0,
+                       "scenarios_unavailable": 0, "scenarios_without_run": 0},
+            "run_ids": {key: "job-1"}, **evidence,
+        },
+    }
+
+
+def stub_gh(base: pathlib.Path, record: dict | None, compare: str = "identical") -> str:
+    """A PATH whose `gh` answers the reads of walk_live.py proof; without a record it fails."""
+    tools = base / "bin"
+    tools.mkdir(exist_ok=True)
+    write_json(base / "live-record.json", record)
+    write_json(base / "live-run.json", {"path": ".github/workflows/walk-live.yml", "head_branch": "main",
+                                        "event": "push", "conclusion": "success"})
+    write_json(base / "live-corpus.json", {"data": {"repository": {"object": {"entries": [
+        {"name": "x.feature", "object": {"text": "Feature: x\n  Scenario: /x opens\n    Given x\n"}}]}}}})
+    script = tools / "gh"
+    script.write_text(
+        "#!/bin/sh\n"
+        + ("echo 'HTTP 404' >&2; exit 1\n" if record is None else
+           f'case "$*" in\n  *"/compare/"*) echo {compare} ;;\n'
+           f"  *\"/actions/runs/4100/jobs\"*) echo walk-corpus; echo 'publish {SHA}' ;;\n"
+           f"  *\"/actions/runs/4100\"*) cat '{base / 'live-run.json'}' ;;\n"
+           f"  *\"graphql\"*) cat '{base / 'live-corpus.json'}' ;;\n"
+           f"  *\"/contents/\"*) cat '{base / 'live-record.json'}' ;;\n  *) exit 9 ;;\nesac\n"),
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+    return f"{tools}{os.pathsep}{os.environ['PATH']}"
+
+
+def run_eval(fixture: dict, *, path: str | None = None, json_mode: bool = True, receipts_dir: pathlib.Path | None = None) -> subprocess.CompletedProcess:
     argv = [
         sys.executable,
         str(EVAL),
@@ -601,12 +665,13 @@ def run_eval(fixture: dict, *, json_mode: bool = True, receipts_dir: pathlib.Pat
         "--closure-seed", str(fixture["base"] / "closure-seed.json"),
         "--closure-outputs", str(fixture["base"] / "docs" / "design" / "docs"),
         "--closure-registry", "",
-        "--closure-owners", "",
+        "--closure-owners", str(fixture["base"] / "closure-owners.json"),
         "--out", str(fixture["out"]),
     ]
     if json_mode:
         argv.append("--json")
-    return subprocess.run(argv, cwd=str(ROOT), capture_output=True, text=True, timeout=600)
+    env = {**os.environ, "PATH": path or stub_gh(fixture["base"], live_record())}
+    return subprocess.run(argv, cwd=str(ROOT), capture_output=True, text=True, timeout=600, env=env)
 
 
 def parse_doc(proc: subprocess.CompletedProcess) -> dict | None:
@@ -683,6 +748,9 @@ def scenario_2() -> None:
             fail(f"NINEGATE.2 G1 checker is {g1.get('checker')!r}")
         elif g1.get("exit") != 1:
             fail(f"NINEGATE.2 G1 exit is {g1.get('exit')}, expected 1 (verify-project red)")
+        g3 = gate(doc, "G3")
+        if g3.get("verdict") != "FAIL" or "wbs_accepted_without_verified_dod" not in str(g3.get("detail")):
+            fail(f"NINEGATE.2 G3 is {g3.get('verdict')} / {g3.get('detail')!r}, expected FAIL naming wbs_accepted_without_verified_dod")
         g4 = gate(doc, "G4")
         if g4.get("verdict") != "FAIL" or "UNPROVEN" not in str(g4.get("detail")):
             fail(f"NINEGATE.2 G4 is {g4.get('verdict')} / {g4.get('detail')!r}, expected FAIL naming UNPROVEN")
@@ -691,7 +759,7 @@ def scenario_2() -> None:
             fail(f"NINEGATE.2 G5 is {g5.get('verdict')} / {g5.get('detail')!r}, expected FAIL naming closed_without_closure_review")
         if FAILURES:
             return
-        ok("NINEGATE.2", "G1 FAIL (verify-project exit 1), G4 FAIL (claims row UNPROVEN), G5 FAIL (closed_without_closure_review)")
+        ok("NINEGATE.2", "G1 FAIL (verify-project exit 1), G3 FAIL (accepted WP without verified DoD), G4 FAIL (claims row UNPROVEN), G5 FAIL (closed_without_closure_review)")
 
 
 def scenario_3() -> None:
@@ -746,19 +814,11 @@ def scenario_4() -> None:
             return
         if before != after:
             fail("NINEGATE.4 the evaluator wrote to the repository tree")
-        for relative in ("conformance-gap-register.json", "conformance-gap-register.md", "tranche-0.json"):
+        for relative in ("tranche-0.json",):
             if not (fixture["out"] / relative).is_file():
                 fail(f"NINEGATE.4 the checker output {relative} is missing from --out")
         if not (fixture["out"] / "receipts" / f"{KEY}.json").is_file():
             fail("NINEGATE.4 the verify-project receipt is missing from --receipts-dir")
-        report, _ = (fixture["out"] / "conformance-gap-register.json"), None
-        try:
-            doc = json.loads(report.read_text(encoding="utf-8"))
-        except Exception as error:
-            fail(f"NINEGATE.4 the audit report is unreadable: {error}")
-            doc = None
-        if doc is not None and "gaps" not in doc:
-            fail("NINEGATE.4 the audit report carries no gaps list")
         receipt = fixture["out"] / "receipts" / f"{KEY}.json"
         try:
             receipt_doc = json.loads(receipt.read_text(encoding="utf-8"))
@@ -769,7 +829,7 @@ def scenario_4() -> None:
             fail(f"NINEGATE.4 the receipt schema is {receipt_doc.get('schema')!r}")
         if FAILURES:
             return
-        ok("NINEGATE.4", "the real checkers ran over the fixture (audit report, receipt, tranche report in --out), exit 0, repository tree unchanged")
+        ok("NINEGATE.4", "the real checkers ran over the fixture (receipt and tranche report in --out), exit 0, repository tree unchanged")
 
 
 def scenario_5() -> None:
@@ -786,15 +846,36 @@ def scenario_5() -> None:
         fail("NINEGATE.5 scripts/ci/design-pack.sh's DATA list does not run nine_gate_evaluator.py against the real T0 snapshot")
     harness = ROOT / "scripts" / "ci" / "tests" / "nine_gate_evaluator.sh"
     text = harness.read_text(encoding="utf-8")
-    for number in range(1, 7):
+    for number in range(1, 8):
         if f"@verify=NINEGATE.{number}" not in text:
             fail(f"NINEGATE.5 the harness does not declare @verify=NINEGATE.{number}")
     if FAILURES:
         return
-    ok("NINEGATE.5", "the fixture harness is in ci_wiring.sh (checks-fast) and absent from design-pack.sh DATA, the evaluator is wired in DATA for T0, and the harness declares NINEGATE.1–5")
+    ok("NINEGATE.5", "the fixture harness is in ci_wiring.sh (checks-fast) and absent from design-pack.sh DATA, the evaluator is wired in DATA for T0, and the harness declares NINEGATE.1–7")
 
 
 def scenario_6() -> None:
+    with tempfile.TemporaryDirectory(prefix="nine-gate-6-") as tmp:
+        fixture = build(pathlib.Path(tmp), "green")
+        for label, record, compare, needle in (
+            ("a merge after the last green live version", live_record(), "diverged", "does not contain"),
+            ("an incomplete live run", live_record(complete=False), "identical", "incomplete"),
+            ("an unreadable proof", None, "identical", "could not be read"),
+        ):
+            doc = parse_doc(run_eval(fixture, path=stub_gh(fixture["base"], record, compare)))
+            if doc is None:
+                return
+            row = gate(doc, "G7")
+            if row.get("verdict") != "FAIL" or row.get("checker") != "walk_live.py proof":
+                fail(f"NINEGATE.6 {label}: G7 is {row.get('verdict')} from {row.get('checker')!r}: {row.get('detail')!r}")
+            elif "NOT PROVEN LIVE" not in str(row.get("detail")) or needle not in str(row.get("detail")):
+                fail(f"NINEGATE.6 {label}: the G7 detail does not say why: {row.get('detail')!r}")
+        if FAILURES:
+            return
+        ok("NINEGATE.6", "G7 FAILs with the reason while the merge SHA is not proven live, although every CI pin passes")
+
+
+def scenario_7() -> None:
     """G9 reads the per-project benefit_measurement row, with the benefit_baseline fallback."""
     benefit_profile = {
         "id": "bp-1",
@@ -837,7 +918,7 @@ def scenario_6() -> None:
             'description = "the project\'s own benefit is measured through a recorded transition (#4290 G9)"\n'
         )
         if marker not in text:
-            fail("NINEGATE.6 could not locate the FIXTURE-benefit check in the green manifest")
+            fail("NINEGATE.7 could not locate the FIXTURE-benefit check in the green manifest")
             return text
         return text.replace(marker, '')
 
@@ -886,14 +967,14 @@ def scenario_6() -> None:
                 continue
             row = gate(doc, "G9")
             if row.get("verdict") != verdict:
-                fail(f"NINEGATE.6 {tag} G9 is {row.get('verdict')}, expected {verdict}: {row.get('detail')}")
+                fail(f"NINEGATE.7 {tag} G9 is {row.get('verdict')}, expected {verdict}: {row.get('detail')}")
             elif checker_needle not in str(row.get("checker") or ""):
-                fail(f"NINEGATE.6 {tag} G9 checker is {row.get('checker')!r}, expected it to name {checker_needle!r}")
+                fail(f"NINEGATE.7 {tag} G9 checker is {row.get('checker')!r}, expected it to name {checker_needle!r}")
             elif detail_needle not in str(row.get("detail") or ""):
-                fail(f"NINEGATE.6 {tag} G9 detail is {row.get('detail')!r}, expected it to name {detail_needle!r}")
+                fail(f"NINEGATE.7 {tag} G9 detail is {row.get('detail')!r}, expected it to name {detail_needle!r}")
     if FAILURES:
         return
-    ok("NINEGATE.6", "G9 reads the per-project benefit_measurement row (measured transition PASS, re-claimed baseline FAIL, D9 maintained-benefit fresh PASS and stale FAIL), keeps the benefit_baseline fallback PASS, and reports UNKNOWN naming the governed gap when neither is declared")
+    ok("NINEGATE.7", "G9 reads the per-project benefit_measurement row (measured transition PASS, re-claimed baseline FAIL, D9 maintained-benefit fresh PASS and stale FAIL), keeps the benefit_baseline fallback PASS, and reports UNKNOWN naming the governed gap when neither is declared")
 
 
 SCENARIOS = {
@@ -903,6 +984,7 @@ SCENARIOS = {
     "NINEGATE.4": scenario_4,
     "NINEGATE.5": scenario_5,
     "NINEGATE.6": scenario_6,
+    "NINEGATE.7": scenario_7,
 }
 selected = [ONLY] if ONLY else list(SCENARIOS)
 for identifier in selected:

@@ -1261,8 +1261,12 @@ def scenario_6() -> list[str]:
     if PLAN_LIVE.is_file():
         plan = json.loads(PLAN_LIVE.read_text(encoding="utf-8"))
         plan_ids = sorted(d.get("id") for d in plan.get("owner_decisions") or [])
-        ok(plan_ids == sorted(OWNER_DECISION_IDS), "fixture decision ids vs the live A3 plan", gaps)
+        ok(plan_ids == sorted([*OWNER_DECISION_IDS, "OD-49"]), "fixture decision ids vs the live A3 plan", gaps)
         plan_by_id = {d["id"]: d for d in plan.get("owner_decisions") or []}
+        od49 = plan_by_id.get("OD-49") or {}
+        ok(od49.get("status") == "decided", "live A3 OD-49 status is not decided", gaps)
+        ok(od49.get("answer") == "Record the REMED project as an owner decision — REMED — Programme remediation, tranche 0, C-04, 11 work packages",
+           "live A3 OD-49 answer differs", gaps)
         for decision_id, row in fixture_decisions.items():
             live = plan_by_id.get(decision_id) or {}
             ok(live.get("status") == row.get("status"), f"fixture status disagrees with the live A3 plan for {decision_id}", gaps)

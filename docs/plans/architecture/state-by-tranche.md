@@ -459,7 +459,7 @@ S20 and the other measured rows are unproven.
 
 | Key | As-is element(s) it changes | Future element(s) it creates | Evidence |
 |---|---|---|---|
-| S12 | 0 measured; the V1 UI screens remain the current route set | the V1 UI build-out (design-pack screens as routes) | `docs/plans/slices/S12-ui-buildout.md`; `docs/design/v2.js` |
+| S12 | 0 measured; the V1 UI screens remain the current route set | the V1 UI build-out (design-pack screens as routes) | `docs/plans/slices/S12-ui-buildout.md` |
 | T5 | 11 actions / 1 module / 5 table sightings | the kata procedure: held-out measurement, revert on regression, refused self-approval (§12 T5) | `crates/actions/src/kata.rs` |
 | T20 | 29 actions / 3 modules / 6 table sightings | `position`, `position_authority`, `position_delegation`, `raci_assignment`, `collaboration_request`, `message_thread`; the `chain_of_command` view; the authority resolver (§12 T20) | `apps/web/src/screens/org_chart.rs`; `docs/plans/T20-org-charts-and-chain-of-command.md` |
 

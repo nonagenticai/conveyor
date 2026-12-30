@@ -31,6 +31,7 @@ REQUIRED_DECISIONS = [
     *(f"OD-{n}" for n in range(33, 45)),
     "DEC-M3-DEFERRAL", "DEC-M7", "DEC-W1", "DEC-ASSET", "DEC-ORPHAN-WBS", "DEC-PROBES",
     *(f"ADR-0043-{n}" for n in range(1, 6)),
+    "OD-49",
 ]
 
 
@@ -212,9 +213,21 @@ def scenario_4() -> list[str]:
     by_project_wp = collections.Counter(n.get("project_key") for n in wps)
     for key in A2_TRACED:
         ok(by_project_wp.get(key, 0) >= 1, f"{key}: no work_package", gaps)
+    unproven = {
+        p.get("key")
+        for p in PLAN.get("projects") or []
+        if p.get("scenario_status") == "no behavioural scenario yet"
+    }
+    declared_gaps = (PLAN.get("dispositions") or {}).get("behavioural_scenario_gaps") or {}
+    ok(declared_gaps.get("count") == len(unproven),
+       f"behavioural_scenario_gaps.count {declared_gaps.get('count')!r} != {len(unproven)} unproven projects", gaps)
     for node in wps:
         ok(len(node.get("requirements") or []) >= 1, f"{node.get('id')}: no requirement trace", gaps)
-        ok(len(node.get("scenarios") or []) >= 1, f"{node.get('id')}: no scenario trace", gaps)
+        if node.get("project_key") in unproven:
+            ok(not (node.get("scenarios") or []),
+               f"{node.get('id')}: project without a behavioural scenario carries a scenario trace", gaps)
+        else:
+            ok(len(node.get("scenarios") or []) >= 1, f"{node.get('id')}: no scenario trace", gaps)
     for key in EXPECTED_BENEFIT_PROJECTS:
         ok(any(d.get("project_key") == key for d in deliverables),
            f"benefit project {key} has no deliverable", gaps)
@@ -280,11 +293,11 @@ def scenario_5() -> list[str]:
 
 
 def scenario_6() -> list[str]:
-    """The 27 owner decisions are recorded decided 2026-12-27 with answer and date."""
+    """The 28 owner decisions are recorded decided 2026-12-27 with answer and date."""
     gaps: list[str] = []
     gaps.extend(gaps_of(PLAN))
     decisions = PLAN.get("owner_decisions") or []
-    ok(len(decisions) == 27, f"owner decisions: {len(decisions)}, expected 27", gaps)
+    ok(len(decisions) == 28, f"owner decisions: {len(decisions)}, expected 28", gaps)
     by_id = {d.get("id"): d for d in decisions}
     for did in REQUIRED_DECISIONS:
         ok(did in by_id, f"owner decision {did} missing", gaps)
@@ -301,6 +314,8 @@ def scenario_6() -> list[str]:
            f"OD-27 does not name {key}", gaps)
     ok(len(((by_id.get("DEC-ORPHAN-WBS") or {}).get("blocks") or {}).get("skeleton", [])) == 9,
        "DEC-ORPHAN-WBS does not name the 9 orphan phase nodes", gaps)
+    ok((by_id.get("OD-49") or {}).get("answer") == "Record the REMED project as an owner decision — REMED — Programme remediation, tranche 0, C-04, 11 work packages",
+       "OD-49 does not carry the recorded REMED owner answer", gaps)
     # negative fixture: an unknown owner-decision status and a decided decision with no answer
     bad = copy.deepcopy(PLAN)
     bad["owner_decisions"][0]["status"] = "done"

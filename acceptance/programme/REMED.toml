@@ -129,7 +129,7 @@ command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.5"
 [[scenario]]
 id = "REMED.6"
 surface = "code"
-description = "WP5 — a work package is Ready only when it has no unaccepted needs prerequisite (studio_programme_plan.sh STUDIOPLAN.1)"
+description = "WP5 — a work package is Ready only when it has no unaccepted needs prerequisite (scripts/ci/tests/programme_plan_ready.py over scripts/build-programme-plan.py)"
 command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.6"
 
 [[scenario]]
@@ -159,7 +159,7 @@ command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.10"
 [[scenario]]
 id = "REMED.11"
 surface = "code"
-description = "WP10 — the CODET-8 re-audit keys are literal @verify tags on the keybind_gap_coding_toolkit tests (codet-8_reaudit_2410.sh R2410.P1)"
+description = "WP10 — the CODET-8 key is a literal @verify tag on the keybind_gap_coding_toolkit test (@verify=CODET.8)"
 command = "bash scripts/ci/tests/remed_acceptance_proof.sh REMED.11"
 
 # ── the scope map: REMED's requirements and deliverable ────────────────────────────────────

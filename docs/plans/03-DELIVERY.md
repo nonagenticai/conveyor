@@ -1,4 +1,4 @@
-# 03 — Delivery: one work package = one PR (owner direction 2026-12-27; legacy one issue = one PR)
+# 03 — Delivery: one project = one PR (owner direction 2026-12-28; legacy one issue = one PR)
 
 **Read this after `00-INDEX.md`, before you create a branch.** `CLAUDE.md` is the short form;
 this file is the authority.
@@ -21,39 +21,48 @@ line.
 
 ## The unit
 
-## Work-package PR lineage — the rule from 2026-12-27 (owner direction 2026-12-27)
+## Work-package PR lineage — the rule from 2026-12-27 (owner direction 2026-12-27), superseded in part by project = one PR (owner direction 2026-12-28)
 
 **Owner direction 2026-12-27 — ADR 0043 (`docs/decisions/0043-work-package-pr-lineage.md`,
 design `docs/plans/work-package-pr-lineage.md`): a work package is ONE PR.** The delivery lineage
 is programme → tranche → project (GitHub Project) → work package (one PR) → task (issue or
 commit). For work claimed on/after 2026-12-27T00:00:00Z:
 
-- **Work package = one branch, one PR.** The branch is `wp/<project-key>-<wp8>-<slug>` (`wp8` =
-  the first 8 hex characters of the WBS `work_package` node UUID), carrying many commits — one
-  per task/slice/defect — and exactly one non-draft PR.
+**Superseded in part 2026-12-28 (accepted 2026-12-29, ADR 0044): a project is ONE PR.** The
+delivery unit is the **project**: one non-draft PR `project/<KEY>` → `tranche/<n>-<slug>` carries
+all of its work packages as commits (or nested `task` issues); a work package never gets its own
+PR; a `wp/<project-key>-<wp8>-<slug>` branch may be merged locally into `project/<KEY>` with no
+PR of its own. Where a bullet below says a work package is one PR, the project = one PR rule
+supersedes it; the work-package identity, anchor issue, task rules and legacy exemption remain.
+
+- **Work package = one branch, commits inside the project's one PR.** The branch is
+  `wp/<project-key>-<wp8>-<slug>` (`wp8` = the first 8 hex characters of the WBS `work_package`
+  node UUID), carrying the work package's commits (one per task/slice/defect); it merges locally
+  into `project/<KEY>` with no PR of its own, and the project's one PR `project/<KEY>` →
+  `tranche/<n>-<slug>` carries all its work packages.
 - **Anchor issue.** The work package's anchor issue carries the `work-package` label and its
   `wp:<uuid>` label (the `wbs_node(kind='work_package')` id from `docs/design/data/msp.json`,
   never invented). It carries the claim, the discussion and the task nesting, and it is closed by
-  the PR (`Closes #<anchor>`).
+  the project PR (`Closes #<anchor>`).
 - **Task = issue or commit, never a branch or PR.** A task issue carries the `task` label and
   `wp:<uuid>`, is nested under the anchor (native sub-issue) and lands as a commit on the
   work-package branch; it closes with `Closes #<task>` in the same PR body. A task never gets its
   own branch or PR — refused `task_pr_forbidden`.
-- **One PR per work package.** A second PR naming the same `wp:<uuid>` is refused
-  `duplicate_work_package_pr`.
+- **One PR per project.** A work package never gets its own PR; a second PR for the same project
+  — or naming the same `wp:<uuid>` — is refused `duplicate_work_package_pr`.
 - **Claim check and hooks (hook-gate-wiring lane, issue #4166).** The claim check is
   `python3 scripts/ci/work_package_claim.py --repo nonagenticai/conveyor --ref <branch>` (exit 0
   ready); `block-unready-claim.py` runs it on a `wp/` branch creation, `block-over-cap-lane.py`
   counts the branch as a lane, `board.yml` runs `board.py --branch-claim` on the create event and
-  `block-unissued-pr.py` accepts the `wp/...` head when the body closes its anchor (refusing a
-  task-owned PR).
+  `block-unissued-pr.py` still reads a `wp/...` head as the superseded per-work-package PR form
+  until the enforcement follow-up.
 - **Project = GitHub Project.** One Projects v2 board per conveyor project, projected from the
   record + GitHub facts (`scripts/ci/work_package_lineage.py:project_board`); the board is
   observable and derived, never closure or status authority.
-- **CI budget per work-package PR:** one `ci-public` `pull_request` run + one `merge_group` run +
-  at most one fix run after a red. Task commits are pushed before the PR opens (branch pushes run
-  only the free `preflight.yml` compile/lint loop); the PR opens once when
-  `scripts/ci/gate-affected.sh` is green.
+- **CI budget per project PR:** one `ci-public` `pull_request` run (+ `merge_group` for the
+  tranche→main roll-up) + at most one fix run after a red. Task commits are pushed before the PR
+  opens (branch pushes run only the free `preflight.yml` compile/lint loop); the PR opens once
+  when `scripts/ci/gate-affected.sh` is green.
 - **Transitional branch form:** an `issue/<anchor>-<slug>` branch whose anchor carries
   `wp:<uuid>` on the same project is accepted until the anchor migrates. The pure resolver and
   contract are `scripts/ci/work_package_lineage.py`; its harness is
@@ -68,10 +77,10 @@ PRs (the hook-gate-wiring lane, issue #4166); the `wp/**` `preflight.yml` trigge
 CI-budget lane (#3832/#3837) and the PR-contract lineage wiring is #3834/#3847.
 
 **One issue = one deliverable = one branch = exactly one PR.** *(Legacy protocol — in-flight
-lanes created before 2026-12-27T00:00:00Z only; new work uses the work-package PR lineage above,
-owner direction 2026-12-27.)*
+lanes created before 2026-12-27T00:00:00Z only; new work uses the work-package lineage above — one
+project = one PR from 2026-12-28 — owner direction 2026-12-27.)*
 
-**Integration branch policy — the ADR 0044 hierarchy.** From 2026-12-27
+**Integration branch policy — the ADR 0044 hierarchy (accepted 2026-12-29; D4).** From 2026-12-27
 (`docs/decisions/0044-hierarchical-branch-merge-ci.md`,
 `docs/plans/hierarchical-branch-merge-ci.md`) the integration tree is:
 
@@ -81,14 +90,17 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
 
 - **Branch shapes.** `tranche/<n>-<slug>` is a long-living branch cut from `main`;
   `project/<KEY>` is a long-living branch cut from its tranche branch;
-  `wp/<project-key>-<wp8>-<slug>` is one work-package PR into its `project/<KEY>` (never
-  `main`); a task is a commit on the work-package branch, never a branch or PR
-  (`task_branch_forbidden`, `task_pr_forbidden`).
-- **PR targets and roll-up markers.** `wp/...` → `project/<KEY>` with `Closes #<anchor>` and the
-  four delivery headings; `project/<KEY>` → `tranche/<n>-<slug>` with
-  `Rolls-up: project <KEY>`; `tranche/<n>-<slug>` → `main` with `Rolls-up: tranche <n>`. A wrong
-  base is refused `wrong_base`, a missing or mismatched marker `rollup_marker_missing`. A legacy
-  `issue/<n>-<slug>` branch still targets `main`.
+  `wp/<project-key>-<wp8>-<slug>` is a work-package branch merged locally into its
+  `project/<KEY>` with no PR of its own; a task is a commit (or nested `task` issue) on the
+  work-package branch, never a branch or PR (`task_branch_forbidden`, `task_pr_forbidden`).
+- **One PR per project (owner direction 2026-12-28).** A project has ONE non-draft PR
+  `project/<KEY>` → `tranche/<n>-<slug>` carrying `Rolls-up: project <KEY>`. Its work packages
+  are commits (or nested `task` issues) inside that PR and never get their own PR; it closes its
+  anchor issues (`Closes #<anchor>`) and nested tasks (`Closes #<task>`) and carries the four
+  delivery headings. A tranche roll-up PR `tranche/<n>-<slug>` → `main` carries
+  `Rolls-up: tranche <n>`. A wrong base is refused `wrong_base`, a missing or mismatched marker
+  `rollup_marker_missing`. The earlier 2026-12-27 `wp/...` → `project/<KEY>` PR target is
+  superseded by commits-into-project; a legacy `issue/<n>-<slug>` branch still targets `main`.
 - **Roll-up ladder.** A project branch merges into its tranche branch only when every work
   package of the project (its accepted scope baseline when present, else all its WBS work
   packages) is `accepted` (`project_incomplete`, `project_no_work_packages`); a tranche branch
@@ -101,14 +113,15 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
   waits on its `depends_on_tranches`. `branch_model.py:order_verdict` prints ready/blocked and the
   deterministic topological order.
 - **Per-level CI budget.** Task commits push to `wp/**` and run only the free `preflight.yml`
-  compile loop. A work-package PR runs one `ci-public` `pull_request` suite (the nine required
-  contexts), no merge queue, strict up-to-date, squash merge. A project roll-up PR runs one
-  `pull_request` suite plus the `branch-model` check; a tranche→main PR runs one `pull_request`
-  suite plus the main merge queue (HEADGREEN/build-1) and one push-to-main validation.
-  `project/**` and `tranche/**` have no push CI — they move only by merged roll-up PRs.
+  compile loop. The project's one PR (carrying its work packages as commits) runs one `ci-public`
+  `pull_request` suite (the nine required contexts plus `branch-model`), no merge queue, strict
+  up-to-date, squash merge. A tranche→main PR runs one `pull_request` suite plus the main merge
+  queue (HEADGREEN/build-1) and one push-to-main validation. `project/**` and `tranche/**` have
+  no push CI — they move only by merged roll-up PRs.
 - **Roll-up branch creation.** Creating `project/<KEY>` or `tranche/<n>-<slug>` is a roll-up
   action, not a unit claim: admitted when the record says the project/tranche is active or the
-  branch exists, and excluded from the WIP lane count.
+  branch exists, and excluded from the WIP lane count. The `project/**` and `tranche/**` rulesets
+  are created by an ops step at the A4 boundary (settled 2026-12-29).
 
 - The issue exists before any branch. No issue → no branch → no work. This binds the repository's
   own **agent sessions** absolutely. A **human or external contributor** may open a `fix/<slug>`
@@ -144,7 +157,7 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
   delivery is the WBS `work_package` node delivered as one PR on `wp/<project-key>-<wp8>-<slug>`
   from an anchor issue (`work-package` + `wp:<uuid>`), targeting its `project/<KEY>` branch
   (ADR 0044, § Integration branch policy), with tasks as commits or nested `task`
-  issues (`docs/decisions/0043-work-package-pr-lineage.md`,
+  issues on that single integration branch (`docs/decisions/0043-work-package-pr-lineage.md`,
   `docs/plans/work-package-pr-lineage.md`). The 2026-12-01 issue-shaped delivery work package
   above and the one-issue rule in this section remain the legacy protocol for in-flight
   pre-2026-12-27 lanes only.
@@ -166,7 +179,7 @@ line per absorbed unit. "One plan = one issue" is the same rule at plan granular
   Config/Harness/Tool rows of the `## References` table, minus markdown documents and the shared
   automation roots (`.github/`, `.claude/`, `.githooks/`, `.ci/`, `docs/`) and the shared gate
   runner entry points (`scripts/ci/gate.sh`, `scripts/ci/gate-affected.sh`,
-  `scripts/ci/gate-remote-runner.sh`, `scripts/ci/preflight-affected-tests.sh`) every unit cites —
+  `scripts/ci/preflight-affected-tests.sh`) every unit cites —
   the contract doc and the gate command are references, not scope (conveyor#3564). The measured
   failure this prevents: 237 units created against 244 closed in the seven days to 2026-12-01 —
   the queue at equilibrium, not draining.
@@ -383,8 +396,8 @@ blocker that had closed. `reap-stale-claims.sh` cannot see any of it: a claim is
 
 A `unit` issue's GitHub state is a record the programme reads, so it may not close without
 protocol evidence (owner decisions 2026-12-22; forward-only from **2026-12-22**). The gate is
-`scripts/ci/issue_integrity.py`, run by `.github/workflows/issue-integrity.yml` on the `closed`
-event; it leaves non-`unit` issues (rollups, programme issues) untouched.
+`scripts/ci/issue_integrity.py --issue N --event closed`, run by the session that closes the unit;
+it leaves non-`unit` issues (rollups, programme issues) untouched.
 
 - **completed** is valid with a merged closing PR (`Closes`/`Fixes`/`Resolves #N` in a merged PR
   body, a merged `closedByPullRequestsReferences` entry, or a `scripts/proof/adopted.json`
@@ -397,6 +410,22 @@ event; it leaves non-`unit` issues (rollups, programme issues) untouched.
   `PRODUCED_GATE_SINCE`, `PROGRAMME_VALUES_SINCE`, `story_required`) are applied with
   `issue_contract.contract_gaps(...)`; remaining DoD/scenario-contract gaps make the closure
   premature. Earlier merged deliveries are exempt.
+- **Proven live** (owner decision 2026-12-28; closures from that date, for `unit` issues and
+  `work-package` anchors). `Closes #N` closes the issue at the merge, before the deploy, but the work
+  is not done until its merge commit is contained in a live version on which the complete live corpus
+  passed. Work merged into `project/<KEY>` is judged by the roll-up commit that brought it to `main`
+  and is "not on main yet" before that. Evidence other than a closing PR (adoption, `record`,
+  `already`, `covered by`, `supersede`) counts only when the PR it names is proven; a `duplicate`,
+  a decision and an issue closed as not planned have nothing to prove.
+  - `python3 scripts/ci/walk_live.py proof --repo nonagenticai/conveyor --sha <merge>` answers it from
+    the record `walk-live.yml` publishes, and asks GitHub whether the run named there is a
+    `walk-live.yml` run on `main` whose corpus passed and which published that version, with that
+    version's full number of scenarios. Missing, incomplete or unreadable is not proven.
+  - `issue_integrity.py --issue N --event closed` prints `NOT DONE` with the reason and exits 1, also
+    with `--apply`; the nine-gate evaluator fails G7. Neither reopens or comments.
+  - `merge-flow.yml` runs `issue_integrity.py --unproven-closures` every 15 minutes: every issue closed
+    for more than 3 hours and not proven live stands in the one tracking issue labelled
+    `closed-not-proven-live`. A merge that deploys nothing is proven by the next green live run.
 - **NOT_PLANNED** is valid ONLY with an explicit recorded disposition in the title, body or
   comments. The accepted case-insensitive patterns are: `duplicate of #N`, `superseded by #N`,
   `replaced by #N`, `owner decision`, `decision #N`, `not planned because ... #N` (within 240
@@ -636,18 +665,9 @@ gate.
   the final ready-lane head — the full gate once, not per push. The Rust compile/lint verdict is
   the repo's `preflight.yml` (open question default: `gate-affected.sh` stays the diff-scoped
   pre-PR gate; its internal local compile route is the recorded contradiction with the 2026-11-20
-  direction, raised in #2847's PR). On m4, `GATE_AFFECTED_REMOTE=m1 bash scripts/ci/gate-affected.sh` runs the same gate
-  on m1 over tailnet (private cargo target, ephemeral PostgreSQL 19 + Redis, one gate at a time)
-  and writes the local `conveyor-gate-ok` stamp on success; self-test modes stay local. The
-  variable (and `--host`) also accepts a comma-separated host list — `GATE_AFFECTED_REMOTE=m1,m4`
-  runs the gate on whichever of m1 and m4 has a free gate lock (each host keeps one gate at a time,
-  so two gates run concurrently; a busy host falls through to the next, a verdict is never retried
-  on another host, exit 75 when all hosts stay busy, exit 69 when none is reachable). On m4,
-  `GATE_FULL_REMOTE=m1 bash scripts/ci/gate.sh` (or `bash scripts/ci/gate-remote-full.sh --host m1`)
-  runs the full gate on m1 over tailnet with host PostgreSQL 19 + two Redis instances, bounded
-  concurrency, required betterleaks 2.0.3 and one gate at a time, returning its exact exit code,
-  and a host list (`GATE_FULL_REMOTE=m1,m4 bash scripts/ci/gate.sh`, or `--host m1,m4`) applies the
-  same pool selection as the affected gate; the local Docker path stays the default.
+  direction, raised in #2847's PR). Both gates run locally — the local Docker path stays the
+  default and its secret scan requires `betterleaks 2.0.3`; the remote gate wrappers were removed
+  in conveyor#4369.
 
 - **Gate-affected order and fail-fast (measured 2026-12-20).** `gate-affected.sh` runs its checks
   cheapest-first and **fails fast**: once a check fails, no later check runs (previously a stale
@@ -701,7 +721,7 @@ a verdict in a comment alone is advice.
 | `scenario_attest.py` | the PR (`scenario-attest` job, a need of `checks`) | `unit_scenario_unverified` — a `@verify` id whose proof route produced no passing result at the head: `test:rust`/`test:web` absent, skipped or failed in the JUnit; `harness`/`script` not executed, non-zero or timed out; a `harness` route whose harness is classified `source-seam` or `receipt-read` (`scripts/ci/harness_kinds.py`, overrides in `scripts/ci/harness-kinds.json`) refused for a UI (`test:web`/e2e-tagged) or `live:`/`produced:` scenario unless an executed web JUnit case carrying the tag at the head or an allow-listed produced record at the head attests it (`offline-behavioural` and `executed` harnesses keep proving scenarios); `produced` at another commit, with no allow-listed producer (`scenario-attest`, `lean-model`, `web`, `acceptance`, `release`), with no open `acceptance-blocked-by` gate (a DoR gap on units created on/after 2026-12-16), or missing without one; a `test:web` row with no web JUnit at the same head (then `deferred`, counted, never passed, and allowed only when the issue declares an `acceptance-blocked-by` gate; otherwise `unit_scenario_unverified`); the job uploads its `unit-verification/v1` record named with the head sha, `producer: scenario-attest` | 1 unverified |
 | `scripts/ci/check-ignored-tests.py` + `scripts/ci/tests/ignored_tests_honesty.sh` | CI gate and any session | a new `#[ignore]` in a Rust test with no linked issue/unit reference (`#N`, `issue/N`, `unit N`) and no owner/marker declaration in `scripts/ci/ignored-tests.json`; reports all 41 current occurrences in 14 files (32 attributes, 9 doc-comment mentions) with file/owner and makes `proof_bridge_witnesses.rs` (12) and `search_eval.rs` (1) explicit | 1 unreferenced |
 | `scripts/ci/tests/web_no_fixture.sh` | every destination-screen check and `scripts/ci/tests/evidence_honesty.sh` | a destination screen rendering a lowercase fixture binding, a static/const dataset, a `data-fixture=` attribute, a fixture include payload, or a row-shaped `json!` literal | 1 fixture |
-| `scripts/ci/tests/test_closure_live_receipts.sh` + `scripts/ci/receipt_status.py` | `ci-public.yml` closure live receipts | a receipt line recording GATED/NOT-RUN/UNPROVEN/NEEDS-LIVE as proof of a scenario (a later measured row for the same id supersedes an earlier GATED row; an exercised receipt passes) | 1 GATED/missing; a GATED row passes only when its id is listed in `docs/evidence/gated-receipt-waivers.json` with an issue OPEN in `docs/design/data/issues.json`; closed/unknown/unreadable/unwaived fails closed | 1 GATED/missing |
+| `scripts/ci/tests/test_closure_live_receipts.sh` + `scripts/ci/receipt_status.py` | `ci-public.yml` closure live receipts | a receipt line recording GATED/NOT-RUN/UNPROVEN/NEEDS-LIVE as proof of a scenario (a later measured row for the same id supersedes an earlier GATED row; an exercised receipt passes) | 1 GATED/missing; a GATED row passes only when its id is listed in `docs/evidence/gated-receipt-waivers.json` with an issue OPEN in the embedded issue registry of `docs/design/data/programme.json`; closed/unknown/unreadable/unwaived fails closed | 1 GATED/missing |
 | `acceptance_producer.py` | the post-merge acceptance job at main's sha, over every unit merged in a bounded lookback window (48 h default, or `--since-sha`/`--since`) | closes every deferred `produced` row and every gated `test:web` row with an `acceptance` producer record at that sha only when its named gate actually ran (closed issue + merged closing PR + recorded successful acceptance result); closure alone keeps the row deferred and names it stale in the machine-readable board report, uploaded artifact and job summary — a deferral is never permanent | 0 (reports stale deferrals) |
 | `ready_repair.py --issue N` | when a unit is not ready | nothing — it prints the derived repair and the human items; it never writes to GitHub | 1 gaps |
 
@@ -765,8 +785,10 @@ hooks, workflow triggers and contracts above still enforce the legacy `issue/<n>
 `queue_heal.py`, `served-spec-lock.py`, `wip.py` and `control_snapshot.py`.
 `scripts/ci/work_package_lineage.py` holds the target rules (`lineage_verdict`, `parse_branch`,
 `duplicate_work_package_pr`, `task_pr_forbidden`). The repo hooks, `board.yml` and
-`board.py --branch-claim` now accept `wp/` branches and PRs (`scripts/ci/work_package_claim.py`,
-issue #4166); the remaining `wp/**` wiring — the `preflight.yml` trigger (#3832/#3837), the PR
+`board.py --branch-claim` accept `wp/` branches and still read a `wp/...` head as the superseded
+per-work-package PR form (`scripts/ci/work_package_claim.py`, issue #4166); under the 2026-12-28
+project = one PR model, re-wiring the hooks and the PR contract off that layer is a recorded
+follow-up. The remaining `wp/**` wiring — the `preflight.yml` trigger (#3832/#3837), the PR
 contract (#3834/#3847) and the other listed files — is the gate-wiring/CI-budget lanes' work.
 The full conflict report is `docs/evidence/work-package-lineage/2026-12-27-hook-gate-conflicts.md`.
 
@@ -776,17 +798,20 @@ session. The protocol text is authoritative; the hooks are the seatbelt. Their c
 
 ## The PR — exactly one
 
-**One PR per work package** (new work, owner direction 2026-12-27, ADR 0043) or per legacy
-issue. The work-package PR body carries `Closes #<anchor>` and one `Closes #<task>` per task
-issue, the four delivery artefacts and the evidence; a second PR for the same `wp:<uuid>`
-(`duplicate_work_package_pr`) or a task-owned PR (`task_pr_forbidden`) is refused. The branch is
-`wp/<project-key>-<wp8>-<slug>` (transitional `issue/<anchor>-<slug>` accepted until the anchor
-migrates).
+**One PR per project** (new work, owner direction 2026-12-28; its work packages are commits or
+nested `task` issues inside it) or per legacy issue. The project's one non-draft PR
+`project/<KEY>` → `tranche/<n>-<slug>` carries `Rolls-up: project <KEY>`, `Closes #<anchor>` per
+work-package anchor and one `Closes #<task>` per task issue, the four delivery artefacts and the
+evidence; a work package never gets its own PR, and a second PR for the same project — or naming
+the same `wp:<uuid>` (`duplicate_work_package_pr`) — or a task-owned PR (`task_pr_forbidden`) is
+refused. The work-package branch `wp/<project-key>-<wp8>-<slug>` merges locally into
+`project/<KEY>` with no PR of its own (transitional `issue/<anchor>-<slug>` accepted until the
+anchor migrates).
 
 ```bash
-gh pr create --base main --head wp/<project-key>-<wp8>-<slug> \
-  --title "<project-key> wp:<wp8> <work package title>" \
-  --body-file -   # Closes #<anchor> + Closes #<task>, the four artefacts, evidence
+gh pr create --base tranche/<n>-<slug> --head project/<KEY> \
+  --title "<KEY> <project title>" \
+  --body-file -   # Rolls-up: project <KEY>, Closes #<anchor> + Closes #<task>, the four artefacts, evidence
 
 # legacy in-flight lane:
 gh pr create --base main --head issue/N-<slug> \
@@ -888,12 +913,12 @@ gh pr create --base main --head issue/N-<slug> \
   `queue-alarm.yml` keeps `pull_request` synchronize and `workflow_dispatch`; `ci-public.yml`
   carries a `merge_group` concurrency guard, `classify` runs on `ubuntu-latest`, and the Dockerfile
   `web` stage compiles third-party Rust dependencies in a cacheable layer before `COPY . .`.
-- **2 full pipeline runs per work package (legacy: per issue)**: one `ci-public` `pull_request`
-  run and one `merge_group` run, plus at most one fix run after a red (owner direction 2026-12-27,
-  ADR 0043: the budget is per work-package PR — one branch `wp/<project-key>-<wp8>-<slug>`, many
-  task commits pushed before the PR opens; task commits pay only the free `preflight.yml` loop);
-  preflight dispatches are the compile loop and are not counted. Every run is a verdict, never a
-  probe.
+- **2 full pipeline runs per project (legacy: per issue)**: one `ci-public` `pull_request` run
+  and one `merge_group` run, plus at most one fix run after a red (owner direction 2026-12-28:
+  the budget is per project PR — one branch `project/<KEY>`, its work packages are commits on
+  `wp/<project-key>-<wp8>-<slug>` merged locally into it before the PR opens; task commits pay
+  only the free `preflight.yml` loop); preflight dispatches are the compile loop and are not
+  counted. Every run is a verdict, never a probe.
 - **Affected shard plans (#2805) fail closed.** `classify` selects with
   `scripts/ci/affected.py --fail-closed`: an empty or unreadable diff, any global/CI path, any
   unowned path, or a failed workspace read selects every package (`full`, four shards). An owned
@@ -908,10 +933,12 @@ gh pr create --base main --head issue/N-<slug> \
   is docs-only; it then waives the shards and `checks-doc` while the required contexts still
   report. Shard weights use measured nextest runtimes (run 50806429469); the full four-shard
   assignment weights are 3237/3237/3294/3236 (max/min 1.02).
-- **Work-package PR CI budget (ADR 0043): 1 `ci-public` `pull_request` run + 1 `merge_group`
-  validation per work-package PR, plus at most one fix run after a red.** The work-package branch
-  convention is `wp/<project-key>-<wp8>-<slug>`; task commits are pushed to the work-package
-  branch before the PR opens and run only the free `preflight.yml` compile/lint loop (`wp/**`
+- **Work-package PR CI budget — now per project PR (owner direction 2026-12-28, ADR 0044): 1
+  `ci-public` `pull_request` run + 1 `merge_group` validation per project PR (the tranche→main
+  roll-up), plus at most one fix run after a red.** A work package never gets its own PR; its branch convention is
+  `wp/<project-key>-<wp8>-<slug>`, merged locally into `project/<KEY>` with no PR of its own,
+  and task commits are pushed before the project PR opens and run only the free `preflight.yml`
+  compile/lint loop (`wp/**`
   alongside `issue/**`, `lane/**`, `slice/**`), never `ci-public`. A newer push to the same PR/
   branch supersedes the in-progress `pull_request` run through the workflow concurrency group
   (per PR ref, `cancel-in-progress: true`); `push` to `main` and `merge_group` runs keep per-run
@@ -1069,9 +1096,9 @@ row); when the blocker lands, the owner of that issue flips it to `status:ready`
 ⭐ **The programme's live delivery record is #435** (label `programme`): one generated table of
 every project — status, tranche, what blocks it, its units — served by the live read model within
 30 s (the old bot workflow was retired in #1082/#1083; a scheduled refresh of the build-time
-fallback was restored by #3041 and lands through one auto-merged pull request). The committed
-`docs/design/data/issues.json`, generated by `scripts/fetch-issues.sh`, is the build-time
-fallback. The same rows download as `https://conveyor.nonagentic.ai/design/data/programme.json`
+fallback was restored by #3041 and lands through one auto-merged pull request). The retired build-time registry
+(`docs/design/data/issues.json`, generated by `scripts/fetch-issues.sh`) was archived in
+conveyor#4369; the snapshot carries its embedded issue registry. The same rows download as `https://conveyor.nonagentic.ai/design/data/programme.json`
 and `…/programme.csv`. Status there is the delivery unit rows (`development_project`), so a row
 that disagrees with the labels is a recorded fact to reconcile from GitHub, never a second truth
 to maintain by hand.

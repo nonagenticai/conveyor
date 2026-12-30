@@ -478,6 +478,7 @@ fn write_walk_evidence(dir: &Path, name: &str, keys: &[String]) -> PathBuf {
     let path = dir.join(name);
     let record = json!({
         "schema": 1,
+        "complete": true,
         "mode": "job",
         "baseline": {"git_sha": "a".repeat(40)},
         "target": {
@@ -1052,8 +1053,7 @@ fn find_projects(node: &Value) -> Option<&Vec<Value>> {
 
 /// seed-status.1 (#1954): the live record shows PLATFORM and S18 closed, and the seed carries
 /// each with status `closed`; the ten projects the 2026-12-27 record reset reopened (A1,
-/// GEMBA-WALK, M1, S00, S01, T19F, T2, T4, T6, T8) carry status `active`; the conformance
-/// audit's self-test control still refuses a lagging seed row.
+/// GEMBA-WALK, M1, S00, S01, T19F, T2, T4, T6, T8) carry status `active`.
 ///
 /// @verify=seed-status.1
 #[test]
@@ -1091,23 +1091,4 @@ fn seed_status_1_closed_projects_carry_closed_status_in_the_seed() {
             "{key} was reopened by the 2026-12-27 record reset and must carry status active in seed/programme.json"
         );
     }
-
-    let audit = run_command(
-        "python3",
-        &[
-            "-I",
-            "scripts/audit-programme-conformance.py",
-            "--self-test",
-        ],
-    );
-    assert!(
-        audit.0,
-        "audit-programme-conformance.py --self-test failed:\n{}\n{}",
-        audit.1, audit.2
-    );
-    assert!(
-        audit.1.contains("self-test OK"),
-        "the conformance audit's drift control answered: {}",
-        audit.1
-    );
 }

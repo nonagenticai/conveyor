@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 PLAN = ROOT / "docs/plans/architecture/a3-remediation-plan.json"
-SOURCE = "docs/plans/architecture/owner-decisions-2026-12-27.md"
+SOURCE = "acceptance/programme/REMED.toml"  # behavioural scenario source (the plan re-sourced REMED from the owner-decisions markdown)
 
 REMED_NS = "41572027-0000-5000-8000-000000000001"
 REMED_ID = "69eb632f-13e3-5e37-9197-aaf76909898d"

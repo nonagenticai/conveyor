@@ -4,7 +4,7 @@
   "project_id": "01a1d039-0d39-7414-b43c-450de170ffe1",
   "order": 14,
   "sources": [
-    "docs/design/STUDIO-SPEC.md § System architecture, § Files and boundaries, § Two surfaces",
+    "archive/ci-theatre/docs/design/STUDIO-SPEC.md § System architecture, § Files and boundaries, § Two surfaces",
     "docs/evidence/rework/DESIGN-PUBLISH.md",
     "the live register's row 14",
     "docs/SPEC_V2.md § 8.1",
@@ -34,7 +34,7 @@
       "keys": [],
       "reason": "The design pack's design names two surfaces, their files and boundaries, not an actor-goal use-case set.",
       "sources": [
-        "docs/design/STUDIO-SPEC.md § System architecture, § Files and boundaries, § Two surfaces",
+        "archive/ci-theatre/docs/design/STUDIO-SPEC.md § System architecture, § Files and boundaries, § Two surfaces",
         "the record's four approved diagram rows (no use-case key among them)"
       ]
     },

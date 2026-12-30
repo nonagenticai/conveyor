@@ -2,7 +2,7 @@
   "schema": "scenario-runs/v1",
   "project": "ARCH-PRELIM",
   "snapshot": {
-    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+    "git_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
   },
   "runs": [
     {
@@ -42,11 +42,10 @@
       ]
     }
   ],
-  "recorded_at": "2026-12-29T16:21:25Z",
-  "source_sha": "473bf73613aabab40d3f0262a5d118534b77bbeb",
+  "recorded_at": "2026-12-29T07:29:28Z",
+  "source_sha": "1fe01dd21f3ef3e9c4af53e76908e5ffe1694d11",
   "scenario_files": {
-    "acceptance/programme/ARCH-PRELIM.toml": "sha256:255a5c45cf59d1a38ce4fe164c872cb3853d28108ab81ebc9ce951bf03104591",
-    "scripts/verify-project.py": "sha256:55fde49a77b140745696d6e091268f5cfdd0ffc18faec7ef2edda1cd3ab260ed",
-    "scripts/ci/tests/arch_projects_acceptance_proof.sh": "sha256:e3b82b06a0826d5f29ada54785961fb8f626ed0b496c31737e08e1a0758184b0"
+    "acceptance/programme/ARCH-PRELIM.toml": "sha256:d4de685893f3fba9b4d1ec03c3af90d7a1eabe51ec71b19ce31f7ba9da187b53",
+    "scripts/ci/tests/arch_projects_acceptance_proof.sh": "sha256:216db7949aa58d9f31bad802a4e76b87775db4357ce17c3658b0e4b49437e5e9"
   }
 }

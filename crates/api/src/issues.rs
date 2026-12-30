@@ -52,7 +52,7 @@
 //! refresh. A reader that already has a previous snapshot waits up to [`REFRESH_WAIT`] for the
 //! refresh; a slower sweep is served the previous snapshot marked stale while the refresh
 //! finishes in the background and stores the fresh snapshot for the next reader. A cold reader
-//! (no previous snapshot) with a usable committed registry (rows in `docs/design/data/issues.json`)
+//! (no previous snapshot) with a usable committed issue-registry file (rows present)
 //! is answered immediately from that file (`source: "file"`, `stale: true`, `age_seconds` from
 //! the file mtime) and the GitHub sweep runs in the background; a cold reader with no data at
 //! all waits at most [`COLD_WAIT`] for the first refresh and then answers a clear error while
@@ -105,10 +105,13 @@ pub const MAX_CALLS: usize = 160;
 pub const REFRESH_TIMEOUT: Duration = Duration::from_secs(90);
 
 /// How long a reader that already has a cached snapshot waits for an in-flight refresh before
-/// it is served that snapshot marked stale (stale-while-revalidate). The refresh keeps running
-/// in the background and stores its result for the next reader. A cold reader with a usable
-/// committed registry is served the file immediately and never waits.
-pub const REFRESH_WAIT: Duration = Duration::from_secs(15);
+/// it is served that snapshot marked stale (stale-while-revalidate). An unchanged registry
+/// answers in one conditional request, well inside this wait; a changed one needs the whole
+/// sweep, measured at 31-32 s, so a longer wait delays the reader and still ends stale. At 15 s
+/// the walk's `/issues` page took most of its 20 s budget before it could draw (2026-12-29). The
+/// refresh keeps running in the background and stores its result for the next reader. A cold
+/// reader with a usable committed registry is served the file immediately and never waits.
+pub const REFRESH_WAIT: Duration = Duration::from_secs(5);
 
 /// How long a cold reader with no usable data at all (no cached snapshot and no committed
 /// registry rows) waits for the first GitHub refresh before answering a clear error. The

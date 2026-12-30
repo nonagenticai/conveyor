@@ -28,7 +28,7 @@
     {
       "path": "brand-facts.json",
       "role": "recorded brand facts and provenance traced to published repository sources",
-      "sha256": "762730157070b9e85daf097b68c8297acbd9437878f52c730e06600e487abcc1"
+      "sha256": "b070fef939cc1e85385052e0101da6789d12a189f1102c306af4cec5b0f44876"
     },
     {
       "path": "evidence.md",

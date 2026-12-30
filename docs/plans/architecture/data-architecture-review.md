@@ -30,11 +30,13 @@ at the 2026-12-15 baseline; the counts in this section and §2.1 are the merged-
 evidence paths cited by this re-measurement: `docs/design/architecture/data-entities.json`,
 `docs/design/architecture/data-architecture.md`, `docs/design/architecture/data-governance.json`,
 `docs/design/architecture/master-data.json`, `docs/design/architecture/data-lineage-gaps.json`,
-`docs/design/architecture/diagrams/er-canonical.mmd`, `docs/design/architecture.js`,
+`docs/design/architecture/diagrams/er-canonical.mmd`,
 `scripts/check-data-architecture.py`, `scripts/build-coverage.py`,
-`scripts/audit-programme-conformance.py`, `scripts/ci/tests/data_architecture_review.sh`.
+`scripts/ci/tests/data_architecture_review.sh`. The studio bundle measured here as
+docs/design/architecture.js was archived to `archive/ci-theatre/docs/design/architecture.js`
+in #4366.
 `docs/design/data/coverage.json` is a gitignored build output (`.gitignore` ignores
-`/docs/design/data/*` except `actions.json` and `issues.json`), regenerated and verified by
+`/docs/design/data/*` except `actions.json`), regenerated and verified by
 `python3 scripts/build-coverage.py --check`, not a missing committed snapshot.
 
 | Measurement | Command | Result |
@@ -118,7 +120,7 @@ The served record is written from record rows by a worker and stored in four tab
 - `record_snapshot` (`tenant_id`, `version`, `source_sha`, `generated_at`, `json`, `created_at`), `record_state` (current snapshot pointer, version) and `record_refresh` (durable outbox) — `0126_record_snapshot.sql`.
 - `record_page` (`tenant_id`, `version`, `path`, `content bytea`, `sha256`, `created_at`) — `0133_record_page.sql`. The path is `docs/standards/<artefact-id>.html`.
 
-The worker (`crates/store/src/record.rs::run_once`, generator `apps/server/src/record_worker.rs`) claims a refresh, runs `conveyor snapshot` and `publish-record.py`, inserts the snapshot and all pages in one transaction, then prunes old snapshots keeping the newest two and moves the pointer. The live API routes read `record_snapshot` and `record_page` (`crates/api/src/record.rs`, `crates/api/src/design.rs`); output pages `/design/docs/output-<uuid>.html` are rendered live from `document` rows (`crates/pack/src/live.rs`). The static design pack (`docs/design/data/*.json` and `docs/design/docs/output-*.html`) is a generated build product; only `docs/design/data/actions.json` and `issues.json` are tracked in git. `docs/design/data/coverage.json` is a gitignored build output verified by `python3 scripts/build-coverage.py --check`, not a missing committed snapshot. The publish scripts are `docs/design/scripts/publish-data.sh` (live half, read-only DB), `publish-standards.sh` (committed-pack half) and `scripts/ci/build-design-pack*.sh` (source-derived half).
+The worker (`crates/store/src/record.rs::run_once`, generator `apps/server/src/record_worker.rs`) claims a refresh, runs `conveyor snapshot` and `publish-record.py`, inserts the snapshot and all pages in one transaction, then prunes old snapshots keeping the newest two and moves the pointer. The live API routes read `record_snapshot` and `record_page` (`crates/api/src/record.rs`, `crates/api/src/design.rs`); output pages `/design/docs/output-<uuid>.html` are rendered live from `document` rows (`crates/pack/src/live.rs`). The static design pack (`docs/design/data/*.json` and `docs/design/docs/output-*.html`) is a generated build product; only `docs/design/data/actions.json` is tracked in git. `docs/design/data/coverage.json` is a gitignored build output verified by `python3 scripts/build-coverage.py --check`, not a missing committed snapshot. The publish scripts are `docs/design/scripts/publish-data.sh` (live half, read-only DB), `publish-standards.sh` (committed-pack half) and `scripts/ci/build-design-pack*.sh` (source-derived half).
 
 Provenance at the boundary is **indirect**:
 
@@ -305,7 +307,7 @@ In this unit (U0):
 - `docs/plans/architecture/future-state.md` §4: the target data domain adds the governance, lineage, master-data and metadata layers and links this review and the roadmap.
 - `docs/plans/architecture/programme-architecture.md` §6: the data layer states the full-scope ownership, the seven data principles and the data-management capabilities.
 - `docs/design/architecture/data-architecture.md` §8, §11, §12: links to this review and the roadmap; §8 names the bounded ledger joins and the roadmap; §11 names strata, MinIO and the served record; the tenancy paragraph names all thirteen global tables.
-- `docs/design/architecture.js`: four diagrams are registered (this review's full-scope and lineage diagrams, the roadmap's maturity and master/metadata diagrams); its embedded canonical ERD is regenerated from the catalogue.
+- the studio bundle measured here as docs/design/architecture.js was archived to `archive/ci-theatre/docs/design/architecture.js` in #4366; the canonical ERD (`docs/design/architecture/diagrams/er-canonical.mmd`) is regenerated from the catalogue, and the four diagrams remain registered in `docs/design/architecture/`.
 - `docs/plans/00-INDEX.md`: entry for this review and the roadmap.
 - `scripts/ci/tests/data_architecture_review.sh` and its line in `scripts/ci/design-pack.sh`: the static gate for this review, the roadmap, the four diagrams and the corrected documents.
 
