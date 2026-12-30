@@ -1,0 +1,132 @@
+# The deliverable is a stored package export, not code, so its evidence class is "document".
+# The scenarios still recompute their result from the committed manifests.
+[project]
+key = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2"
+name = "OpenPlanner v2 demo package assembly 2026-12-24"
+evidence_class = "document"
+gate = "The package re-issued on 2026-12-26 matches its recorded manifest, differs from the previous issue only by the recorded owner approval, and every known gap is recorded."
+gate_checks = ["OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-project", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-baseline", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-contract", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-review", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-waivers", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-wsjf", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-demo-credits", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-product", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-artefact-standard", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-rework", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-benefit-measurement", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-scope-coverage", "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-scenario-proof"]
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-project"
+check = "project"
+status = "active"
+severity = "P0"
+description = "the live project row is recorded"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-contract"
+check = "contract"
+severity = "P0"
+description = "a live, board-approved delivery contract exists"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published delegation"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "WBS nodes carry the four WSJF inputs"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact is evidenced"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-benefit-measurement"
+check = "benefit_measurement"
+severity = "P0"
+description = "the project benefit is measured through a recorded transition"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline item maps to a scenario with a passing run at the snapshot SHA"
+
+[[check]]
+id = "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2-scenario-proof"
+kind = "command"
+severity = "P0"
+description = "OPDP2.1 to OPDP2.3 pass against the committed evidence"
+command = "bash scripts/ci/tests/openplanner_package_reissue.sh"
+
+[[scenario]]
+id = "OPDP2.1"
+surface = "code"
+description = "the package manifest matches the recorded hash and lists 82 hashed files"
+command = "bash scripts/ci/tests/openplanner_package_reissue.sh OPDP2.1"
+
+[[scenario]]
+id = "OPDP2.2"
+surface = "code"
+description = "only technical/readiness.md changed and owner action OA-1 moved from open to approved"
+command = "bash scripts/ci/tests/openplanner_package_reissue.sh OPDP2.2"
+
+[[scenario]]
+id = "OPDP2.3"
+surface = "code"
+description = "every gap and mismatch computed from the package is recorded"
+command = "bash scripts/ci/tests/openplanner_package_reissue.sh OPDP2.3"
+
+[[scope]]
+kind = "output"
+id = "01a2c531-6da8-75c6-a38f-4930729da2a5"
+scenarios = ["OPDP2.1", "OPDP2.2", "OPDP2.3"]
+
+[[scope]]
+kind = "output"
+id = "01a2c531-828f-7fbe-98bb-5cb00ae389ff"
+scenarios = ["OPDP2.1", "OPDP2.2"]
+
+[[scope]]
+kind = "output"
+id = "01a2c531-9941-77b8-8c0b-4d982a89acda"
+scenarios = ["OPDP2.3"]
+
+[[scope]]
+kind = "output"
+id = "01a2c531-ada8-7568-aa89-c813a9856034"
+scenarios = ["OPDP2.1", "OPDP2.2", "OPDP2.3"]
+
+[[scope]]
+kind = "benefit"
+id = "01a2c535-430b-7565-849c-77aafc952b4c"
+scenarios = ["OPDP2.2"]

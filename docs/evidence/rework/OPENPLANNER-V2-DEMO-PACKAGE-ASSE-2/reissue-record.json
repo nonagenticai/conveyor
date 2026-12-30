@@ -1,0 +1,51 @@
+{
+  "schema": "package-reissue-record/1",
+  "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2",
+  "project_id": "01a2b300-ce15-7699-9009-e1499e94c9e7",
+  "read_on": "2026-12-30",
+  "retrospective": true,
+  "run": {
+    "id": "01a2b301-003d-75a2-bc42-4bf607377276",
+    "process": "merqi.demo_package.assemble.process",
+    "process_version": 1,
+    "status": "succeeded",
+    "finished_at": "2026-12-26T15:38:59Z",
+    "manifest_document_id": "01a2b301-52fc-7391-b41c-ec3c031b8b5c",
+    "manifest_content_hash": "74f29f23c377a422168fe8a607181b616cddc3844d7ff6c195df8accd584609b",
+    "index_document_id": "01a2b301-5393-73a9-b05a-9e63b5b88a34",
+    "index_content_hash": "741dfb4d6175be108502f957816d13629e500f8830f0f0790a4cc5ea15ee0151",
+    "delivery_manifest_document_id": "01a2b301-5546-76b1-b8ea-05a7fbea92eb",
+    "delivery_manifest_content_hash": "8f6103f4da2af85cfbcc501e69d3360fc4d4b4f8c50936a410e68a93dcd21883",
+    "archive_document_id": "01a2b301-53fe-7637-bacd-d6bbaa92bc8d",
+    "archive_content_hash": "4b1e80e2e3b45f836adecea1e4166b5bc167008ede4fe25ff209a3b69f82a2ec",
+    "archive_size_bytes": 52944614
+  },
+  "previous": {
+    "project_key": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE",
+    "run_id": "01a2aca0-9f14-7f69-a26b-f38fd577a922",
+    "manifest_document_id": "01a2aca0-f705-7328-8491-5da4d81d7f7e",
+    "manifest_content_hash": "0c31cc6272b29407e44ed1e3b1d2b2dac37c441bc62eda7f3b958cb9e768f053"
+  },
+  "not_verified": [
+    "The archive bytes were not re-hashed; its hash and size are the values the run recorded.",
+    "The owner voice approval (OA-1) is stated only inside the package; no separate approval record was found."
+  ],
+  "findings": [
+    {
+      "id": "G-1",
+      "text": "4 of 121 selectors are pending."
+    },
+    {
+      "id": "G-2",
+      "text": "Scene SU16 uses an archived still because the live page returned 404."
+    },
+    {
+      "id": "MARKS-EMPTY",
+      "text": "film/marks.json is an empty list, although the package checks say marks were frame-aligned."
+    },
+    {
+      "id": "SCENE-DURATIONS",
+      "text": "The 77 scene durations in the manifest total 175 s; the verified film is 892.088 s."
+    }
+  ]
+}
