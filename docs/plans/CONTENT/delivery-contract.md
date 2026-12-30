@@ -42,8 +42,10 @@ Deliverable `724327ce-b3e2-56ed-83fc-be2c8f937d8f` carries the 18 declared outpu
 
 - `acceptance/programme/CONTENT.toml`: evidence_class `behavioural`; 29 gate checks
   including `CONTENT-scope-coverage`; 13 scenarios bound to
-  `scripts/ci/tests/blog_content_projects_acceptance_proof.sh`; 21 `[[scope]]` rows
-  (requirements CON-01, RQ-08, deliverable `724327ce-b3e2-56ed-83fc-be2c8f937d8f`, 18 declared outputs).
+  `scripts/ci/tests/blog_content_projects_acceptance_proof.sh`; no `[[scope]]` row,
+  because no scenario tests the whole subject of a scope item. Requirements CON-01, RQ-08, deliverable
+  `724327ce-b3e2-56ed-83fc-be2c8f937d8f` and the 18 declared outputs are open gaps, named with
+  their reasons in the manifest.
 - CONTENT.4–13 check commands bind the committed offline harnesses `content_wp2.sh`,
   `content_wp3.sh`, `content_wp4.sh`, `content_wp5.sh` and `check-content-plan.py --continuity`;
   the file-existence paperwork checks are gone.

@@ -36,12 +36,14 @@ performed, and none is claimed here. The A3 plan's compliance gate is:
 3. The four mandatory artefacts are evidenced and bound to the model-backed register
    `docs/architecture/content/manifest.json` (8 models, 11 artefacts, 4 processes).
 4. The T0 work packages #3896, #3897, #3898 are accepted with their scenario receipt.
+   Not met today: `docs/plans/architecture/a3-remediation-plan.json` accepts 15 of the 69
+   tranche-0 work packages, all 15 in the ARCH projects and none in this project.
 
 ## Gates met and not met
 
 | Gate | State | Evidence |
 |---|---|---|
-| Acceptance manifest, scenarios and scope map | **met** | `acceptance/programme/CONTENT.toml`; 13 scenarios pass at HEAD |
+| Acceptance manifest, scenarios and scope map | **NOT met** | `acceptance/programme/CONTENT.toml`: the 13 scenarios are declared, but the scope map is empty because no scenario tests the whole subject of a scope item; the manifest lists the open gaps |
 | Scenario-run receipt | **met (receipt)** | `docs/evidence/rework/CONTENT/scenario-runs.json` |
 | Closure package (18 declared outputs) | **met (draft)** | `docs/plans/CONTENT/` 16 documents |
 | Compliance review | **NOT met** | 0 compliance reviews on the live record |

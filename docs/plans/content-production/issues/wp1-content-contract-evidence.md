@@ -12,7 +12,7 @@ Register the CONTENT project row and land the channel-neutral content contract �
 ## Programme
 | Field | Value |
 |---|---|
-| Tranche | 15 |
+| Tranche | 0 (registered in tranche 0; design #2914 / PR #2927) |
 | Brief | `docs/plans/inception/CONTENT/00-project-brief.md` and `docs/plans/content-production.md` |
 | ADM phase/plateau | A · PSA/HLD — registers the CONTENT row and defines the spec, evidence and benchmark contracts (AD1, AD2, AD10) |
 | Benefits | enabling — closes the gap that no channel-neutral content spec, evidence ledger or benchmark contract exists; enables CONTENT.1–CONTENT.3 and CONTENT.12 |

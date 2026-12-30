@@ -18,7 +18,7 @@ plateau: psa
 
 | Artefact | Path | What it records |
 |---|---|---|
-| Acceptance manifest | `acceptance/programme/CONTENT.toml` | evidence_class behavioural; 29 checks; 13 scenarios; 21 scope rows |
+| Acceptance manifest | `acceptance/programme/CONTENT.toml` | evidence_class behavioural; 29 checks; 13 scenarios; no scope row, the open gaps are listed |
 | Proof harness | `scripts/ci/tests/blog_content_projects_acceptance_proof.sh` | the 13 scenario proofs (Rust test definitions, `content_wp2/3/4/5.sh` filters, `check-content-plan.py --continuity`) |
 | Scenario-run receipt | `docs/evidence/rework/CONTENT/scenario-runs.json` | scenario-runs/v1 at design-pack snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8`; every scenario passed |
 | Manifest-coverage fixture | `scripts/ci/tests/blog_content_manifest_coverage.sh` | BCMC.1–3 |
@@ -45,4 +45,5 @@ CONTENT.1–3 keep the CI-evidence-pin check path and stay honestly red: a pin r
 run at the design-pack snapshot SHA with run_id, test/source digests and output digest, and no
 such run exists for these targets. The receipt snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8` is the design-pack
 data pin the receipt was generated against; the live record has no approved scope baseline, so
-`scope_coverage` stays red until the baseline is approved and the receipt is refreshed.
+`scope_coverage` stays red until the baseline is approved, the receipt is refreshed and scenarios
+test the open gaps that the manifest lists.

@@ -34,8 +34,10 @@ Deliverable `a84b6841-10c7-5f67-81c2-cefe3840fe26` carries the 18 declared outpu
 
 - `acceptance/programme/BLOG-PROGRAMME.toml`: evidence_class `behavioural`; 13 gate checks
   including `BLOG-PROGRAMME-capability-gate` and `BLOG-PROGRAMME-scope-coverage`; 7 scenarios bound
-  to `scripts/ci/tests/blog_content_projects_acceptance_proof.sh`; 22 `[[scope]]` rows
-  (requirements CON-01, RQ-08, RQ-13, deliverable `a84b6841-10c7-5f67-81c2-cefe3840fe26`, 18 declared outputs).
+  to `scripts/ci/tests/blog_content_projects_acceptance_proof.sh`; no `[[scope]]` row,
+  because no scenario tests the whole subject of a scope item. Requirements CON-01, RQ-08, RQ-13, deliverable
+  `a84b6841-10c7-5f67-81c2-cefe3840fe26` and the 18 declared outputs are open gaps, named with
+  their reasons in the manifest.
 - `docs/evidence/rework/BLOG-PROGRAMME/scenario-runs.json`: scenario-runs/v1 receipt at the design-pack
   snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8` with every scenario passing.
 - `docs/plans/BLOG-PROGRAMME/`: 16 documents covering the 18 declared outputs.

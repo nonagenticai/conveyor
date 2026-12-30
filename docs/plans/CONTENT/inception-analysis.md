@@ -26,7 +26,7 @@ snapshot: `docs/design/data/manifest.json` git_sha `0233ef455da561b144e34d4ec137
 | CONTENT project row | DONE | live `development_projects` `01a289d0-b16c-77b5-adc0-faad7e8b5ead`, status `CONTENT` active, version 2, created 2026-12-18; `seed/programme.json` carries the row |
 | Tranche-15 exit text | DONE | `seed/programme-definition.json` names CONTENT (absorbed #3896 slice) |
 | Implementation and tests | DONE | `crates/actions/tests/content_spec.rs`, `content_evidence.rs`, `content_benchmarks.rs`, `content_figures.rs`, `content_checks.rs`, `content_qa.rs`, `content_delivery.rs`, `content_website_adapter.rs`, `content_newsletter.rs`, `content_video_inputs.rs`, `content_e2e.rs`, `content_multimedia_assets.rs`; offline harnesses `content_wp2.sh`, `content_wp3.sh`, `content_wp4.sh`, `content_wp5.sh` |
-| Acceptance manifest | DONE (this delivery) | `acceptance/programme/CONTENT.toml`: 28 checks, 13 scenarios, 21 scope rows; evidence_class behavioural |
+| Acceptance manifest | DONE (this delivery) | `acceptance/programme/CONTENT.toml`: 28 checks, 13 scenarios, no scope row (open gaps listed); evidence_class behavioural |
 | Scenario-run receipt | DONE (this delivery) | `docs/evidence/rework/CONTENT/scenario-runs.json` |
 | Closure package | DONE (this delivery) | `docs/plans/CONTENT/` (16 documents covering the 18 declared outputs) |
 | Live contract, artefacts, baseline, review | ABSENT | 0 contracts, 0 typed artefacts, 0 baselines, 0 compliance reviews; 9 live phase nodes all open |

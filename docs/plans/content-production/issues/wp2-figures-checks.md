@@ -11,7 +11,7 @@ Land the figure and asset renderers, the figure plan and figure check, and the d
 ## Programme
 | Field | Value |
 |---|---|
-| Tranche | 15 (design #2914 / PR #2927; WP1 registers the CONTENT row) |
+| Tranche | 0 (registered in tranche 0; design #2914 / PR #2927) |
 | Brief | `docs/plans/inception/CONTENT/00-project-brief.md` and `docs/plans/content-production.md` |
 | ADM phase/plateau | A · PSA/HLD — adds Mermaid and HTML renders, chart-from-ledger, figure plan and deterministic checks (AD6, AD11) |
 | Benefits | enabling — closes the gap that no figure provenance, chart-from-ledger renderer or deterministic content checks exist; enables CONTENT.4, CONTENT.5 and CONTENT.11 |

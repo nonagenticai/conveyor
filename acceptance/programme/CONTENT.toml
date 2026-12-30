@@ -15,11 +15,11 @@
 # scripts/ci/tests/blog_content_projects_acceptance_proof.sh <id>, which runs the committed
 # offline harness filters or asserts the named Rust test is defined and not #[ignore]d.
 #
-# CONTENT.1–3 keep their CI-evidence-pin check commands: a CI evidence pin records a real CI
-# run at the snapshot SHA (run_id, test/source digests, output digest) and no such run exists at
-# the current design-pack snapshot for these targets, so the checks stay honestly red until a
-# pin is recorded; the scenarios CONTENT.1–3 are proved offline by the proof harness (the named
-# Rust tests are defined and not #[ignore]d) and the scenario-run receipt.
+# CONTENT.1–11 and CONTENT.13 also require the CI evidence pin (docs/evidence/rework/CONTENT/
+# ci-evidence.json): the named Rust tests passed in merge_group run 52672690626 at ccadabac0b,
+# and the pinned test and source files still have the digests of that commit. For CONTENT.11 the
+# pin covers the shared asset plan only; "the blog programme is reused unchanged" is checked
+# against source text. CONTENT.12 runs a checker script and has no pin.
 #
 # Prior ids: none dropped — the A3 plan scenario_inventory names exactly these thirteen ids for
 # CONTENT and no prior id exists for the project in the plan.
@@ -49,14 +49,14 @@ command = '''python3 -I scripts/ci/check-content-plan.py --definition'''
 id = "CONTENT.1"
 kind = "command"
 severity = "P0"
-description = "a content spec is valid at /2 and legacy /1 stays accepted: crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1"
+description = "a content spec is valid at /2 and legacy /1 stays accepted: the CI run pinned in docs/evidence/rework/CONTENT/ci-evidence.json passed content_spec::spec_v2_and_legacy_v1"
 command = '''set -e
 if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
-  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test content_spec spec_v2_and_legacy_v1
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test integration -E 'test(=content_spec::spec_v2_and_legacy_v1)'
 else
-  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.1 --filter 'crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1' || {
+  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.1 --filter 'crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a || {
     rc=$?
-    if [ "$rc" -eq 3 ]; then echo "CONTENT.1 crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
+    if [ "$rc" -eq 3 ]; then echo "CONTENT.1: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
     exit 1
   }
 fi'''
@@ -65,14 +65,14 @@ fi'''
 id = "CONTENT.2"
 kind = "command"
 severity = "P0"
-description = "claims trace to pinned evidence and corrections supersede: crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes"
+description = "claims trace to pinned evidence and corrections supersede: the CI run pinned in docs/evidence/rework/CONTENT/ci-evidence.json passed content_evidence::ledger_trace_and_supersedes"
 command = '''set -e
 if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
-  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test content_evidence ledger_trace_and_supersedes
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test integration -E 'test(=content_evidence::ledger_trace_and_supersedes)'
 else
-  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.2 --filter 'crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes' || {
+  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.2 --filter 'crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a || {
     rc=$?
-    if [ "$rc" -eq 3 ]; then echo "CONTENT.2 crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
+    if [ "$rc" -eq 3 ]; then echo "CONTENT.2: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
     exit 1
   }
 fi'''
@@ -81,14 +81,14 @@ fi'''
 id = "CONTENT.3"
 kind = "command"
 severity = "P0"
-description = "benchmarks and leaderboards carry caveats and never an official rank: crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability"
+description = "benchmarks and leaderboards carry caveats and never an official rank: the CI run pinned in docs/evidence/rework/CONTENT/ci-evidence.json passed content_benchmarks::benchmark_record_paired_and_comparability, content_benchmarks::leaderboard_snapshot_official_rank_false"
 command = '''set -e
 if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
-  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test content_benchmarks benchmark_record_paired_and_comparability
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test integration -E 'test(=content_benchmarks::benchmark_record_paired_and_comparability) + test(=content_benchmarks::leaderboard_snapshot_official_rank_false)'
 else
-  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.3 --filter 'crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability' || {
+  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.3 --filter 'crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability' --filter 'crates/actions/tests/content_benchmarks.rs::leaderboard_snapshot_official_rank_false' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a || {
     rc=$?
-    if [ "$rc" -eq 3 ]; then echo "CONTENT.3 crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
+    if [ "$rc" -eq 3 ]; then echo "CONTENT.3: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
     exit 1
   }
 fi'''
@@ -97,57 +97,151 @@ fi'''
 id = "CONTENT.4"
 kind = "command"
 severity = "P0"
-description = "figures carry source-to-render provenance and freshness: bash scripts/ci/tests/content_wp2.sh contentwp2.1 && bash scripts/ci/tests/content_wp2.sh contentwp2.2 && bash scripts/ci/tests/content_wp2.sh contentwp2.3"
-command = '''bash scripts/ci/tests/content_wp2.sh contentwp2.1 && bash scripts/ci/tests/content_wp2.sh contentwp2.2 && bash scripts/ci/tests/content_wp2.sh contentwp2.3'''
+description = "figures carry source-to-render provenance and freshness: the CI run pinned in docs/evidence/rework/CONTENT/ci-evidence.json passed media_content_render::mermaid_and_html_render_extensions, content_figures::chart_from_ledger_records_plan, content_figures::provenance_freshness_svg_safety"
+command = '''set -e
+bash scripts/ci/tests/content_wp2.sh contentwp2.1
+bash scripts/ci/tests/content_wp2.sh contentwp2.2
+bash scripts/ci/tests/content_wp2.sh contentwp2.3
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test integration -E 'test(=media_content_render::mermaid_and_html_render_extensions) + test(=content_figures::chart_from_ledger_records_plan) + test(=content_figures::provenance_freshness_svg_safety)'
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.4 --filter 'crates/actions/tests/media_content_render.rs::mermaid_and_html_render_extensions' --filter 'crates/actions/tests/content_figures.rs::chart_from_ledger_records_plan' --filter 'crates/actions/tests/content_figures.rs::provenance_freshness_svg_safety' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "CONTENT.4: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
+    exit 1
+  }
+fi'''
 
 [[check]]
 id = "CONTENT.5"
 kind = "command"
 severity = "P0"
-description = "deterministic checks gate copy, evidence, SEO/a11y and links: bash scripts/ci/tests/content_wp2.sh contentwp2.4 && bash scripts/ci/tests/content_wp2.sh contentwp2.5"
-command = '''bash scripts/ci/tests/content_wp2.sh contentwp2.4 && bash scripts/ci/tests/content_wp2.sh contentwp2.5'''
+description = "deterministic checks gate copy, evidence, SEO/a11y and links: the CI run pinned in docs/evidence/rework/CONTENT/ci-evidence.json passed content_checks::copy_evidence_seo_link, content_checks::clean_content_passes_with_checklist_version"
+command = '''set -e
+bash scripts/ci/tests/content_wp2.sh contentwp2.4
+bash scripts/ci/tests/content_wp2.sh contentwp2.5
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test integration -E 'test(=content_checks::copy_evidence_seo_link) + test(=content_checks::clean_content_passes_with_checklist_version)'
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.5 --filter 'crates/actions/tests/content_checks.rs::copy_evidence_seo_link' --filter 'crates/actions/tests/content_checks.rs::clean_content_passes_with_checklist_version' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "CONTENT.5: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
+    exit 1
+  }
+fi'''
 
 [[check]]
 id = "CONTENT.6"
 kind = "command"
 severity = "P0"
-description = "browser QA produces a report that gates delivery: bash scripts/ci/tests/content_wp3.sh contentwp3.1 && bash scripts/ci/tests/content_wp3.sh contentwp3.2 && bash scripts/ci/tests/content_wp3.sh contentwp3.3"
-command = '''bash scripts/ci/tests/content_wp3.sh contentwp3.1 && bash scripts/ci/tests/content_wp3.sh contentwp3.2 && bash scripts/ci/tests/content_wp3.sh contentwp3.3'''
+description = "browser QA produces a report that gates delivery: the CI run pinned in docs/evidence/rework/CONTENT/ci-evidence.json passed content_qa::qa_page_runner_viewport_matrix, content_qa::qa_report_and_gate, content_qa::qa_plan_sha_gate"
+command = '''set -e
+bash scripts/ci/tests/content_wp3.sh contentwp3.1
+bash scripts/ci/tests/content_wp3.sh contentwp3.2
+bash scripts/ci/tests/content_wp3.sh contentwp3.3
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test integration -E 'test(=content_qa::qa_page_runner_viewport_matrix) + test(=content_qa::qa_report_and_gate) + test(=content_qa::qa_plan_sha_gate)'
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.6 --filter 'crates/actions/tests/content_qa.rs::qa_page_runner_viewport_matrix' --filter 'crates/actions/tests/content_qa.rs::qa_report_and_gate' --filter 'crates/actions/tests/content_qa.rs::qa_plan_sha_gate' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "CONTENT.6: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
+    exit 1
+  }
+fi'''
 
 [[check]]
 id = "CONTENT.7"
 kind = "command"
 severity = "P0"
-description = "build/verify runs in a sandbox and delivery opens exactly one PR and never merges: bash scripts/ci/tests/content_wp3.sh contentwp3.4 && bash scripts/ci/tests/content_wp3.sh contentwp3.5 && bash scripts/ci/tests/content_wp4.sh contentwp4.4 && bash scripts/ci/tests/content_wp4.sh contentwp4.5 && bash scripts/ci/tests/content_wp4.sh contentwp4.6"
-command = '''bash scripts/ci/tests/content_wp3.sh contentwp3.4 && bash scripts/ci/tests/content_wp3.sh contentwp3.5 && bash scripts/ci/tests/content_wp4.sh contentwp4.4 && bash scripts/ci/tests/content_wp4.sh contentwp4.5 && bash scripts/ci/tests/content_wp4.sh contentwp4.6'''
+description = "build/verify runs in a sandbox and delivery opens exactly one PR and never merges: the CI run pinned in docs/evidence/rework/CONTENT/ci-evidence.json passed content_build_verify::sandbox_profile_only, content_build_verify::report_and_changed_outputs, content_delivery::commit_adopts_plan_bounded_retry, content_delivery::build_verify_one_pr_no_merge, content_delivery::status_approval_merge_cleanup"
+command = '''set -e
+bash scripts/ci/tests/content_wp3.sh contentwp3.4
+bash scripts/ci/tests/content_wp3.sh contentwp3.5
+bash scripts/ci/tests/content_wp4.sh contentwp4.4
+bash scripts/ci/tests/content_wp4.sh contentwp4.5
+bash scripts/ci/tests/content_wp4.sh contentwp4.6
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test integration -E 'test(=content_build_verify::sandbox_profile_only) + test(=content_build_verify::report_and_changed_outputs) + test(=content_delivery::commit_adopts_plan_bounded_retry) + test(=content_delivery::build_verify_one_pr_no_merge) + test(=content_delivery::status_approval_merge_cleanup)'
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.7 --filter 'crates/actions/tests/content_build_verify.rs::sandbox_profile_only' --filter 'crates/actions/tests/content_build_verify.rs::report_and_changed_outputs' --filter 'crates/actions/tests/content_delivery.rs::commit_adopts_plan_bounded_retry' --filter 'crates/actions/tests/content_delivery.rs::build_verify_one_pr_no_merge' --filter 'crates/actions/tests/content_delivery.rs::status_approval_merge_cleanup' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "CONTENT.7: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
+    exit 1
+  }
+fi'''
 
 [[check]]
 id = "CONTENT.8"
 kind = "command"
 severity = "P0"
-description = "the website adapter emits the renderer contract and keeps the W1 seam: bash scripts/ci/tests/content_wp4.sh contentwp4.1 && bash scripts/ci/tests/content_wp4.sh contentwp4.2 && bash scripts/ci/tests/content_wp4.sh contentwp4.3"
-command = '''bash scripts/ci/tests/content_wp4.sh contentwp4.1 && bash scripts/ci/tests/content_wp4.sh contentwp4.2 && bash scripts/ci/tests/content_wp4.sh contentwp4.3'''
+description = "the website adapter emits the renderer contract and keeps the W1 seam: the CI run pinned in docs/evidence/rework/CONTENT/ci-evidence.json passed content_website_adapter::manifest_body_assets_handoff, content_website_adapter::w1_publish_seam_stays_unchanged, content_website_adapter::contract_fixture_pinned_commit"
+command = '''set -e
+bash scripts/ci/tests/content_wp4.sh contentwp4.1
+bash scripts/ci/tests/content_wp4.sh contentwp4.2
+bash scripts/ci/tests/content_wp4.sh contentwp4.3
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test integration -E 'test(=content_website_adapter::manifest_body_assets_handoff) + test(=content_website_adapter::w1_publish_seam_stays_unchanged) + test(=content_website_adapter::contract_fixture_pinned_commit)'
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.8 --filter 'crates/actions/tests/content_website_adapter.rs::manifest_body_assets_handoff' --filter 'crates/actions/tests/content_website_adapter.rs::w1_publish_seam_stays_unchanged' --filter 'crates/actions/tests/content_website_adapter.rs::contract_fixture_pinned_commit' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "CONTENT.8: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
+    exit 1
+  }
+fi'''
 
 [[check]]
 id = "CONTENT.9"
 kind = "command"
 severity = "P0"
-description = "a newsletter issue sends only behind a distinct approval and suppression: bash scripts/ci/tests/content_wp4.sh contentwp4.8 && bash scripts/ci/tests/content_wp4.sh contentwp4.9"
-command = '''bash scripts/ci/tests/content_wp4.sh contentwp4.8 && bash scripts/ci/tests/content_wp4.sh contentwp4.9'''
+description = "a newsletter issue sends only behind a distinct approval and suppression: the CI run pinned in docs/evidence/rework/CONTENT/ci-evidence.json passed content_newsletter::issue_preview_and_qa, content_newsletter::approval_gated_send_no_transport"
+command = '''set -e
+bash scripts/ci/tests/content_wp4.sh contentwp4.8
+bash scripts/ci/tests/content_wp4.sh contentwp4.9
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test integration -E 'test(=content_newsletter::issue_preview_and_qa) + test(=content_newsletter::approval_gated_send_no_transport)'
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.9 --filter 'crates/actions/tests/content_newsletter.rs::issue_preview_and_qa' --filter 'crates/actions/tests/content_newsletter.rs::approval_gated_send_no_transport' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "CONTENT.9: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
+    exit 1
+  }
+fi'''
 
 [[check]]
 id = "CONTENT.10"
 kind = "command"
 severity = "P0"
-description = "a video-input pack hands off to the video studio without rendering: bash scripts/ci/tests/content_wp4.sh contentwp4.10"
-command = '''bash scripts/ci/tests/content_wp4.sh contentwp4.10'''
+description = "a video-input pack hands off to the video studio without rendering: the CI run pinned in docs/evidence/rework/CONTENT/ci-evidence.json passed content_video_inputs::pack_handoff_without_render"
+command = '''set -e
+bash scripts/ci/tests/content_wp4.sh contentwp4.10
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test integration -E 'test(=content_video_inputs::pack_handoff_without_render)'
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.10 --filter 'crates/actions/tests/content_video_inputs.rs::pack_handoff_without_render' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "CONTENT.10: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
+    exit 1
+  }
+fi'''
 
 [[check]]
 id = "CONTENT.11"
 kind = "command"
 severity = "P0"
-description = "the blog programme is reused unchanged and other multimedia shares the asset plan: bash scripts/ci/tests/content_wp2.sh contentwp2.6 && bash scripts/ci/tests/content_wp2.sh contentwp2.7 && bash scripts/ci/tests/content_wp2.sh contentwp2.8"
-command = '''bash scripts/ci/tests/content_wp2.sh contentwp2.6 && bash scripts/ci/tests/content_wp2.sh contentwp2.7 && bash scripts/ci/tests/content_wp2.sh contentwp2.8'''
+description = "the blog programme is reused unchanged and other multimedia shares the asset plan: the CI run pinned in docs/evidence/rework/CONTENT/ci-evidence.json passed content_multimedia_assets::shared_asset_plan_and_checks"
+command = '''set -e
+bash scripts/ci/tests/content_wp2.sh contentwp2.6
+bash scripts/ci/tests/content_wp2.sh contentwp2.7
+bash scripts/ci/tests/content_wp2.sh contentwp2.8
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test integration -E 'test(=content_multimedia_assets::shared_asset_plan_and_checks)'
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.11 --filter 'crates/actions/tests/content_multimedia_assets.rs::shared_asset_plan_and_checks' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "CONTENT.11: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
+    exit 1
+  }
+fi'''
 
 [[check]]
 id = "CONTENT.12"
@@ -160,8 +254,19 @@ command = '''python3 -I scripts/ci/check-content-plan.py --continuity'''
 id = "CONTENT.13"
 kind = "command"
 severity = "P0"
-description = "a deterministic vertical slice proves the pipeline end to end: bash scripts/ci/tests/content_wp5.sh contentwp5.6 && bash scripts/ci/tests/content_wp5.sh contentwp5.7"
-command = '''bash scripts/ci/tests/content_wp5.sh contentwp5.6 && bash scripts/ci/tests/content_wp5.sh contentwp5.7'''
+description = "a deterministic vertical slice proves the pipeline end to end: the CI run pinned in docs/evidence/rework/CONTENT/ci-evidence.json passed content_e2e::deterministic_vertical_slice, content_e2e::orchestration_slice_proof"
+command = '''set -e
+bash scripts/ci/tests/content_wp5.sh contentwp5.6
+bash scripts/ci/tests/content_wp5.sh contentwp5.7
+if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then
+  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions --test integration -E 'test(=content_e2e::deterministic_vertical_slice) + test(=content_e2e::orchestration_slice_proof)'
+else
+  python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id CONTENT.13 --filter 'crates/actions/tests/content_e2e.rs::deterministic_vertical_slice' --filter 'crates/actions/tests/content_e2e.rs::orchestration_slice_proof' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a || {
+    rc=$?
+    if [ "$rc" -eq 3 ]; then echo "CONTENT.13: not executed — local Rust compilation is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for CONTENT"; fi
+    exit 1
+  }
+fi'''
 
 [[check]]
 id = "PIN.1"
@@ -322,112 +427,62 @@ surface = "code"
 description = "a deterministic vertical slice proves the pipeline end to end"
 command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.13"
 
-# ── the scope map: the project's requirements, declared outputs and deliverable ──
-
-[[scope]]
-kind = "requirement"
-id = "CON-01"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "requirement"
-id = "RQ-08"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "724327ce-b3e2-56ed-83fc-be2c8f937d8f"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:project-brief"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:inception-analysis"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:architecture-design"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:architecture-analysis"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:architecture-artifact"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:statement-of-architecture-work"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:delivery-contract"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:compliance-review"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:project-wbs"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:project-baseline"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:project-registers"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:change-control"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:user-stories"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:acceptance-criteria"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:definition-of-ready"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:definition-of-done"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:evidence"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
-
-[[scope]]
-kind = "output"
-id = "CONTENT:closure-review"
-scenarios = ["CONTENT.1", "CONTENT.2", "CONTENT.3", "CONTENT.4", "CONTENT.5", "CONTENT.6", "CONTENT.7", "CONTENT.8", "CONTENT.9", "CONTENT.10", "CONTENT.11", "CONTENT.12", "CONTENT.13"]
+# ── the scope map: empty, because no scenario tests the whole subject of a scope item ──
+#
+# scope_coverage counts any row as covered, so a row is allowed only when its scenario tests the
+# item's whole subject. No CONTENT scenario does, and CONTENT-scope-coverage stays red.
+# scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.1 refuses a row for a named gap.
+#
+# OPEN GAP: these requirements are not mapped:
+#   CON-01 video/render deferred. Tested by CONTENT.10: one video-input pack creates no render
+#     output, and no other content.* action has "video" in its name. Not tested: the media scope,
+#     the rule that a video capability needs a new owner decision, and rendering elsewhere
+#     (studio.render_start exists). George decided on 2026-12-30 that M5V makes videos and
+#     other projects do not, so CONTENT only prepares input packs; the decision record follows in
+#     this PR. Open owner question: who generates new footage
+#   RQ-08 every model call ledgered and budgeted: no blog or content test reads a ledger row or a
+#     budget refusal for a model call. content_evidence.rs tests the claims ledger and
+#     content_newsletter.rs counts one usage row per email sent, not per model call
+# OPEN GAP: the deliverable is not mapped. The project's gate is a tenant brief that becomes a
+# reviewed content package delivered to its channel, and all 13 scenarios pass in tests when no
+# package is delivered. It needs a scenario that fails until one is:
+#   724327ce-b3e2-56ed-83fc-be2c8f937d8f deliverable, plan node
+#   01a2c1aa-b191-71b6-b68b-54a6a8a0d6f1 deliverable, live node
+# OPEN GAP: these live nodes (scope baseline 01a2c1c9-3930-746d-9149-c6aa50ff0577) have no
+# scenario on their whole subject:
+#   01a2c1aa-c6a5-7058-acdd-09ce46c0fc08 video/render deferred (CON-01), partly tested as above
+#   01a2c1aa-f792-7039-b0e0-2c2b77882533 every model call ledgered and budgeted (RQ-08)
+#   01a2c1aa-dc87-74e7-8b2e-4390a6279365 architecture contract and scope baseline
+#   01a2b632-100f-732b-be7a-288ee3be42d3 phase preliminary
+#   01a2b632-1028-7adb-8071-decc9f312ff0 phase a
+#   01a2b632-1042-7110-a134-abf4a555c914 phase b
+#   01a2b632-105b-7947-a399-aa136b6c6c59 phase c
+#   01a2b632-1074-7daa-adad-78c60653d104 phase d
+#   01a2b632-108f-7426-bfcf-1f3b5ecfff7e phase e
+#   01a2b632-10a7-7790-b4d1-28d89594b6ed phase f
+#   01a2b632-10c0-77a2-bd56-36f0d6ca2d67 phase g
+#   01a2b632-10d9-7ab7-9a64-4fc6dda8ef94 phase h
+#   01a2c1aa-9f01-719d-be3d-dfb492a357ab phase, architecture and contract
+#   01a2c1aa-a874-71ae-84ec-aba5798f56e9 phase, delivery and closure
+# OPEN GAP: the declared output documents are not mapped. No scenario reads their content:
+#   CONTENT:project-brief
+#   CONTENT:evidence
+#   CONTENT:inception-analysis
+#   CONTENT:architecture-analysis
+#   CONTENT:architecture-design
+#   CONTENT:architecture-artifact
+#   CONTENT:statement-of-architecture-work
+#   CONTENT:delivery-contract
+#   CONTENT:compliance-review
+#   CONTENT:project-wbs
+#   CONTENT:project-baseline
+#   CONTENT:project-registers
+#   CONTENT:change-control
+#   CONTENT:user-stories
+#   CONTENT:acceptance-criteria
+#   CONTENT:definition-of-ready
+#   CONTENT:definition-of-done
+#   CONTENT:closure-review
 
 [[check]]
 id = "CONTENT-benefit-measurement"

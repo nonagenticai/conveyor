@@ -9,7 +9,8 @@
 # The manifest now declares evidence_class = behavioural, the full gate-check set (including
 # BLOG-PROGRAMME-scope-coverage) and the seven scenarios the A3 plan scenario_inventory records
 # for this project (BLOG-PROGRAMME.1–3 from scripts/ci/tests/test_audit_blog_programme.py;
-# svc-32.1–4 from docs/plans/architecture/services/AS-32-blog.md). Each scenario command runs
+# svc-32.1–4 from docs/plans/architecture/services/AS-32-blog.md). The scope map was emptied on
+# 2026-12-30: its rows named scenarios that do not test the mapped item. Each scenario command runs
 # scripts/ci/tests/blog_content_projects_acceptance_proof.sh <id>, which runs the committed
 # offline test/harness or asserts the named Rust test is defined and not #[ignore]d.
 #
@@ -160,117 +161,63 @@ surface = "code"
 description = "retrieval verification refuses an unmerged pull request"
 command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-32.4"
 
-# ── the scope map: the project's requirements, declared outputs and deliverable ──
-
-[[scope]]
-kind = "requirement"
-id = "CON-01"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "requirement"
-id = "RQ-08"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "requirement"
-id = "RQ-13"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "a84b6841-10c7-5f67-81c2-cefe3840fe26"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:project-brief"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:evidence"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:inception-analysis"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:architecture-analysis"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:architecture-design"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:architecture-artifact"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:statement-of-architecture-work"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:delivery-contract"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:compliance-review"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:project-wbs"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:project-baseline"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:project-registers"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:change-control"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:user-stories"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:acceptance-criteria"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:definition-of-ready"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:definition-of-done"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
-
-[[scope]]
-kind = "output"
-id = "BLOG-PROGRAMME:closure-review"
-scenarios = ["BLOG-PROGRAMME.1", "BLOG-PROGRAMME.2", "BLOG-PROGRAMME.3", "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4"]
+# ── the scope map: empty, because no scenario tests the subject of a scope item ──
+#
+# A scope row is allowed only for an item whose own subject one of the seven scenarios tests, so
+# there is no [[scope]] row and BLOG-PROGRAMME-scope-coverage stays red.
+# scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.1 refuses a row for a named gap.
+#
+# OPEN GAP: these requirements are not mapped:
+#   CON-01 video/render deferred: no scenario asserts that nothing is rendered
+#   RQ-08 every model call ledgered and budgeted: no blog or content test reads a ledger row or a
+#     budget refusal for a model call. blog_start.rs::brief_document_attached (svc-32.1) asserts
+#     only that the default spend ceiling is written to the run inputs; the ledger and budget
+#     tests (usage_ledger.rs, tool_budget.rs, campaign_budget.rs) do not run the blog path
+#   RQ-13 campaign is a regular MSP programme with SAFe projects: tested for M4 only
+#     (m4.rs::m4_campaign_as_programme), by no scenario here
+# OPEN GAP: the deliverable is not mapped. The project's gate is a commissioned article published
+# end to end, and all seven scenarios pass when no article is published. It needs a scenario that
+# fails until one is:
+#   a84b6841-10c7-5f67-81c2-cefe3840fe26 deliverable, plan node
+# OPEN GAP: none of the 18 live WBS nodes has a scenario on its own subject:
+#   01a2c1aa-24a6-7f44-bd3a-6405fa566899 deliverable, live node
+#   01a2c1aa-3a3e-7f2e-8016-1328f67b2448 video/render deferred (CON-01)
+#   01a2c1aa-5038-7adf-ab9a-1258d6376542 architecture contract and scope baseline
+#   01a2c1aa-66ea-7af2-9ce5-99f09b4ff966 every model call ledgered and budgeted (RQ-08)
+#   01a2c1aa-7c39-7a8c-b136-03421e345ca4 campaign is a regular MSP programme (RQ-13)
+#   01a27f48-3792-70b7-8c98-6ec35955ff0b milestone, wave B
+#   01a27f48-7cf9-7cf5-8532-f964b35ee831 milestone, wave D
+#   01a24d28-ff82-7395-84dc-77a7c3ecb91b phase preliminary
+#   01a24d28-ffb5-7f41-b558-931cb3615267 phase a
+#   01a24d28-ffe9-7284-9e8f-a36dd2a11782 phase b
+#   01a24d29-001f-798b-a559-237b13ff5a88 phase c
+#   01a24d29-0059-73a5-88a8-4018f5fdedb5 phase d
+#   01a24d29-008d-7050-a138-95a7bc744e7b phase e
+#   01a24d29-00c1-7c8b-a7bb-e585e587ff13 phase f
+#   01a24d29-00f5-789f-b662-9457d40948c2 phase g
+#   01a24d29-0128-77fc-b07f-8c2b170a1e64 phase h
+#   01a2c1aa-11fc-7728-8823-9345f5cb9ff4 phase, architecture and contract
+#   01a2c1aa-1b5e-785f-9307-d649cce19961 phase, delivery and closure
+# OPEN GAP: the declared output documents are not mapped. No scenario reads their content;
+# BLOG-PROGRAMME.2 only records that their provenance gap is open:
+#   BLOG-PROGRAMME:project-brief
+#   BLOG-PROGRAMME:evidence
+#   BLOG-PROGRAMME:inception-analysis
+#   BLOG-PROGRAMME:architecture-analysis
+#   BLOG-PROGRAMME:architecture-design
+#   BLOG-PROGRAMME:architecture-artifact
+#   BLOG-PROGRAMME:statement-of-architecture-work
+#   BLOG-PROGRAMME:delivery-contract
+#   BLOG-PROGRAMME:compliance-review
+#   BLOG-PROGRAMME:project-wbs
+#   BLOG-PROGRAMME:project-baseline
+#   BLOG-PROGRAMME:project-registers
+#   BLOG-PROGRAMME:change-control
+#   BLOG-PROGRAMME:user-stories
+#   BLOG-PROGRAMME:acceptance-criteria
+#   BLOG-PROGRAMME:definition-of-ready
+#   BLOG-PROGRAMME:definition-of-done
+#   BLOG-PROGRAMME:closure-review
 
 [[check]]
 id = "BLOG-PROGRAMME-benefit-measurement"

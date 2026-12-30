@@ -11,7 +11,7 @@ Land the versioned prompt and checklist pack with fresh-agent roles, the seeded 
 ## Programme
 | Field | Value |
 |---|---|
-| Tranche | 15 (design #2914 / PR #2927; WP1 registers the CONTENT row) |
+| Tranche | 0 (registered in tranche 0; design #2914 / PR #2927) |
 | Brief | `docs/plans/inception/CONTENT/00-project-brief.md` and `docs/plans/content-production.md` |
 | ADM phase/plateau | A · PSA/HLD — adds the content_publication card type, content.publication workflow, workbench reads and prompt/checklist seed assets (AD11, AD12) |
 | Benefits | enabling — closes the gap that no content card type, workflow, fresh-agent roles or workbench screen exists; enables CONTENT.13 |
