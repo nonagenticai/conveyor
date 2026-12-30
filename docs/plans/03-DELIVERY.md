@@ -673,7 +673,8 @@ gate.
 - **Gate-affected order and fail-fast (measured 2026-12-20).** `gate-affected.sh` runs its checks
   cheapest-first and **fails fast**: once a check fails, no later check runs (previously a stale
   `served-spec.lock.json` on #3149 failed check 1c after 15235 s because the script recorded
-  `failed=1` and still ran check 2b's 3h45m test suite; #3148 passed at 15044 s). Order: 1a base
+  `failed=1` and still ran check 2b's 3h45m test suite; #3148 passed at 15044 s). Order: 0 tracked
+  files equal HEAD (an empty diff passes but gets no stamp) → 1a base
   is current or its merge with the base tip is clean (`git merge-tree --write-tree`, #3464) →
   3/3b migration collision/edited migration → 1b design-pack data list (only when
   `classify_paths.py`'s `design` predicate says the diff touches a design input, run with
