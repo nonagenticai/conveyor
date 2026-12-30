@@ -1,0 +1,733 @@
+#![forbid(unsafe_code)]
+//! OpenAPI path and query parameters of an authored tool (#4605).
+//!
+//! [`Placement::import`] turns an operation's parameters into properties of the tool's closed
+//! input schema and records where each one goes. [`Placement::request`] puts a validated input
+//! back in those places.
+//!
+//! A value is untrusted: it comes from an agent or a caller. It may fill its own place and
+//! nothing else, so the URL starts from the registered base, only its path and query are set,
+//! and every byte outside `A-Za-z0-9-._~` is percent-encoded. Parameters never reach a header.
+//!
+//! How a value is written:
+//!
+//! * a string as it is, `true`/`false`, an integer in decimal digits, a decimal in its shortest
+//!   plain notation without an exponent; a decimal of 2^53 or more is refused, because it may
+//!   already have lost digits;
+//! * an absent or null optional parameter is left out, and so is an empty optional array; an
+//!   empty string in a query is sent as `name=`, and in a path it is refused;
+//! * a `default` in the document stays visible in the input schema and is never sent for the
+//!   caller: the destination applies it.
+//!
+//! What the import does not carry it refuses by name; nothing is dropped.
+
+use std::collections::BTreeSet;
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value, json};
+
+use super::{closed_object, invalid};
+use crate::invoke::ActionError;
+
+/// The longest URL a call with parameters may send, in bytes. RFC 9110 §4.1 asks every HTTP
+/// implementation to support at least this much.
+pub(super) const MAX_URL_BYTES: usize = 8000;
+
+/// The input property that carries the JSON body when the operation also has parameters.
+const BODY: &str = "body";
+
+/// The refusal code of a parameter, or a path template, the import cannot carry.
+const PARAMETER: &str = "openapi_parameter_unsupported";
+
+/// Every integer below this magnitude has an exact `f64`.
+const EXACT_F64: f64 = 9_007_199_254_740_992.0;
+
+/// A refusal code and what it is about.
+type Refusal = (&'static str, String);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Location {
+    Path,
+    Query,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Parameter {
+    name: String,
+    #[serde(rename = "in")]
+    location: Location,
+    required: bool,
+    /// An array is `a=1&a=2` when set and `a=1,2` when not.
+    explode: bool,
+}
+
+/// Where each property of an operation's input goes on the request.
+///
+/// Present only on an operation that declares path or query parameters. Every other operation
+/// keeps the document, the hash and the dispatch it had before parameters were supported.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct Placement {
+    parameters: Vec<Parameter>,
+    /// The operation has a JSON body, carried as the `body` property.
+    body: bool,
+}
+
+impl Placement {
+    /// The placement and input schema of an operation with path or query parameters, or `None`
+    /// when it declares neither. `item` and `operation` are already resolved.
+    pub(super) fn import(
+        item: &Value,
+        operation: &Value,
+        method: &str,
+        path: &str,
+        body: Option<&Value>,
+    ) -> Result<Option<(Self, Value)>, Refusal> {
+        let mut parameters: Vec<Parameter> = Vec::new();
+        let mut properties = Map::new();
+        for declared in declared(item, operation)? {
+            let Some((parameter, schema)) = carried(declared)? else {
+                continue;
+            };
+            let name = parameter.name.clone();
+            if body.is_some() && name == BODY {
+                return Err((
+                    PARAMETER,
+                    "a parameter named \"body\" beside a JSON body".to_owned(),
+                ));
+            }
+            if properties.insert(name.clone(), schema).is_some() {
+                return Err((PARAMETER, format!("two parameters named {name:?}")));
+            }
+            parameters.push(parameter);
+        }
+        check_template(path, &parameters)?;
+        if parameters.is_empty() {
+            return Ok(None);
+        }
+
+        let mut required: Vec<String> = parameters
+            .iter()
+            .filter(|parameter| parameter.required)
+            .map(|parameter| parameter.name.clone())
+            .collect();
+        if let Some(body) = body {
+            if matches!(method, "get" | "delete") {
+                return Err((
+                    "openapi_request_body_unsupported",
+                    "a request body beside parameters on this method".to_owned(),
+                ));
+            }
+            properties.insert(BODY.to_owned(), body.clone());
+            if operation.pointer("/requestBody/required") == Some(&Value::Bool(true)) {
+                required.push(BODY.to_owned());
+            }
+        }
+        let schema = json!({
+            "type": "object",
+            "properties": properties,
+            "required": required,
+            "additionalProperties": false,
+        });
+        let placement = Self {
+            parameters,
+            body: body.is_some(),
+        };
+        Ok(Some((placement, schema)))
+    }
+
+    /// Whether the nested JSON body is a closed object, as a body on its own must be.
+    pub(super) fn body_is_closed(&self, input_schema: &Value) -> bool {
+        !self.body || closed_object(&input_schema["properties"][BODY])
+    }
+
+    /// The URL and JSON body of one call. `base` is the registered destination.
+    ///
+    /// The broker has already checked `arguments` against the input schema; the rules a wrong
+    /// request could break are checked again here. No refusal repeats a value.
+    pub(super) fn request(
+        &self,
+        base: &reqwest::Url,
+        template: &str,
+        arguments: &Value,
+    ) -> Result<(reqwest::Url, Option<Value>), ActionError> {
+        if !plain_base(base) {
+            return Err(ActionError::new(
+                500,
+                "tool_misconfigured",
+                "the registered URL carries a query or a fragment",
+            ));
+        }
+        let mut path = format!("{}{template}", base.path().trim_end_matches('/'));
+        let mut query: Vec<String> = Vec::new();
+        for parameter in &self.parameters {
+            let name = parameter.name.as_str();
+            let value = arguments.get(name).filter(|value| !value.is_null());
+            let empty = value.and_then(Value::as_array).is_some_and(Vec::is_empty);
+            let Some(value) = value.filter(|_| !empty) else {
+                if parameter.required {
+                    return Err(invalid(name, "required", "this parameter needs a value"));
+                }
+                continue;
+            };
+            match (parameter.location, value) {
+                (Location::Path, value) => {
+                    let text = scalar(name, value)?;
+                    if text.is_empty() || text.len() > MAX_URL_BYTES || hides_dot_segment(&text) {
+                        return Err(invalid(
+                            name,
+                            "invalid_value",
+                            format!(
+                                "a path value is 1 to {MAX_URL_BYTES} bytes and holds no `.` or \
+                                 `..` segment"
+                            ),
+                        ));
+                    }
+                    path = path.replace(&format!("{{{name}}}"), &encode(&text));
+                }
+                (Location::Query, Value::Array(items)) => {
+                    let items = items
+                        .iter()
+                        .map(|item| scalar(name, item).map(|text| encode(&text)))
+                        .collect::<Result<Vec<_>, _>>()?;
+                    let name = encode(name);
+                    if parameter.explode {
+                        query.extend(items.iter().map(|item| format!("{name}={item}")));
+                    } else {
+                        query.push(format!("{name}={}", items.join(",")));
+                    }
+                }
+                (Location::Query, value) => {
+                    query.push(format!(
+                        "{}={}",
+                        encode(name),
+                        encode(&scalar(name, value)?)
+                    ));
+                }
+            }
+        }
+
+        let query = (!query.is_empty()).then(|| query.join("&"));
+        let mut url = base.clone();
+        url.set_path(&path);
+        url.set_query(query.as_deref());
+        // `set_path` normalises: a dot segment the template and a value form together, or a brace
+        // left unfilled, would show up as a different path.
+        if url.path() != path || url.query() != query.as_deref() {
+            return Err(invalid(
+                "input",
+                "invalid_value",
+                "the parameters do not form the path the document declares",
+            ));
+        }
+        if url.as_str().len() > MAX_URL_BYTES {
+            return Err(invalid(
+                "input",
+                "too_long",
+                format!("the parameters make a URL longer than {MAX_URL_BYTES} bytes"),
+            ));
+        }
+        let body = self.body.then(|| arguments.get(BODY).cloned()).flatten();
+        Ok((url, body))
+    }
+}
+
+/// A base URL that parameters can extend: nothing after its path.
+pub(super) fn plain_base(base: &reqwest::Url) -> bool {
+    base.query().is_none() && base.fragment().is_none()
+}
+
+/// The operation's parameters, then the path item's that it does not override by name and place.
+fn declared<'a>(item: &'a Value, operation: &'a Value) -> Result<Vec<&'a Value>, Refusal> {
+    let list = |owner: &'a Value| -> Result<&'a [Value], Refusal> {
+        match owner.get("parameters") {
+            None => Ok(&[]),
+            Some(Value::Array(parameters)) => Ok(parameters),
+            Some(_) => Err((
+                PARAMETER,
+                "a parameter list that is not an array".to_owned(),
+            )),
+        }
+    };
+    let own = list(operation)?;
+    let same = |a: &Value, b: &Value| a.get("name") == b.get("name") && a.get("in") == b.get("in");
+    let inherited = list(item)?
+        .iter()
+        .filter(|inherited| !own.iter().any(|parameter| same(parameter, inherited)));
+    Ok(own.iter().chain(inherited).collect())
+}
+
+/// The parameter and its property schema, or `None` for one the document lets a client leave out.
+fn carried(declared: &Value) -> Result<Option<(Parameter, Value)>, Refusal> {
+    let text = |field: &str| declared.get(field).and_then(Value::as_str);
+    let flag = |field: &str| declared.get(field).and_then(Value::as_bool);
+    let name = text("name").unwrap_or_default();
+    let place = text("in").unwrap_or_default();
+    let refuse = |why: &str| Err((PARAMETER, format!("the {place} parameter {name:?}: {why}")));
+
+    let location = match place {
+        "path" => Location::Path,
+        "query" => Location::Query,
+        // OpenAPI ignores the three reserved header names, and the dispatcher sends the tenant.
+        "header"
+            if [
+                crate::invoke::TENANT_HEADER,
+                "Accept",
+                "Authorization",
+                "Content-Type",
+            ]
+            .iter()
+            .any(|known| name.eq_ignore_ascii_case(known)) =>
+        {
+            return Ok(None);
+        }
+        "header" | "cookie" if flag("required") != Some(true) => return Ok(None),
+        "header" | "cookie" => return refuse("it is required, and the import cannot send it"),
+        _ => return refuse("its location is not supported"),
+    };
+    if name.is_empty() {
+        return refuse("it has no name");
+    }
+    if flag("allowReserved") == Some(true) {
+        return refuse("`allowReserved` is not supported");
+    }
+    let (style, explode) = match location {
+        Location::Path => ("simple", false),
+        Location::Query => ("form", true),
+    };
+    if declared.get("style").is_some_and(|given| given != style) {
+        return refuse("its serialisation style is not supported");
+    }
+    let Some(schema) = declared.get("schema") else {
+        return refuse("it declares no schema");
+    };
+    let mut kinds = BTreeSet::new();
+    let known = kinds_of(schema, &mut kinds);
+    let nullable = kinds.remove("null");
+    let list = kinds.contains("list");
+    if !known || kinds.len() != 1 || (list && location == Location::Path) {
+        return refuse("only a scalar, or an array of scalars in a query, is supported");
+    }
+    let required = location == Location::Path || flag("required") == Some(true);
+    if required && nullable {
+        return refuse("it is required and may be null, which has no written form");
+    }
+
+    let mut schema = schema.clone();
+    if let (Some(schema), Some(description)) = (schema.as_object_mut(), text("description")) {
+        schema
+            .entry("description")
+            .or_insert_with(|| Value::String(description.to_owned()));
+    }
+    let parameter = Parameter {
+        name: name.to_owned(),
+        location,
+        required,
+        explode: flag("explode").unwrap_or(explode),
+    };
+    Ok(Some((parameter, schema)))
+}
+
+/// Collects what a schema admits: `null`, `scalar` or `list`. False when it admits anything else
+/// or does not say.
+fn kinds_of(schema: &Value, kinds: &mut BTreeSet<&'static str>) -> bool {
+    // The input validator reads `anyOf`, then `oneOf`, then `type`; so does this.
+    for keyword in ["anyOf", "oneOf"] {
+        if let Some(branches) = schema.get(keyword).and_then(Value::as_array) {
+            return branches.iter().all(|branch| kinds_of(branch, kinds));
+        }
+    }
+    let types = match schema.get("type") {
+        Some(Value::Array(types)) => types.as_slice(),
+        Some(single) => std::slice::from_ref(single),
+        None => return false,
+    };
+    types.iter().all(|kind| {
+        let kind = match kind.as_str() {
+            Some("null") => "null",
+            Some("string" | "integer" | "number" | "boolean") => "scalar",
+            Some("array") => {
+                let mut items = BTreeSet::new();
+                let known = schema
+                    .get("items")
+                    .is_some_and(|schema| kinds_of(schema, &mut items));
+                if !known || items != BTreeSet::from(["scalar"]) {
+                    return false;
+                }
+                "list"
+            }
+            _ => return false,
+        };
+        kinds.insert(kind);
+        true
+    })
+}
+
+/// The path template names each path parameter exactly once and holds nothing a URL would rewrite.
+fn check_template(path: &str, parameters: &[Parameter]) -> Result<(), Refusal> {
+    let refuse = |why: &str| Err((PARAMETER, format!("the path template {why}")));
+    let mut literals = path.to_owned();
+    for parameter in parameters {
+        if parameter.location == Location::Path {
+            let field = format!("{{{}}}", parameter.name);
+            if parameter.name.contains(['{', '}', '/']) || path.matches(&field).count() != 1 {
+                return refuse(&format!("does not name {:?} exactly once", parameter.name));
+            }
+            literals = literals.replace(&field, "x");
+        }
+    }
+    if literals.contains(['{', '}']) {
+        return refuse("names a parameter the operation does not declare");
+    }
+    let plain = |ch: char| ch.is_ascii_alphanumeric() || "-._~:@!$&'()*+,;=/".contains(ch);
+    if !parameters.is_empty()
+        && (!literals.starts_with('/') || !literals.chars().all(plain) || dot_segment(&literals))
+    {
+        return refuse("holds a character or a dot segment a URL would rewrite");
+    }
+    Ok(())
+}
+
+/// The text of a scalar, before it is percent-encoded.
+fn scalar(name: &str, value: &Value) -> Result<String, ActionError> {
+    match value {
+        Value::String(text) => Ok(text.clone()),
+        Value::Bool(flag) => Ok(flag.to_string()),
+        Value::Number(number) if number.is_i64() || number.is_u64() => Ok(number.to_string()),
+        Value::Number(number) => match number.as_f64() {
+            Some(decimal) if decimal.abs() < EXACT_F64 => Ok(decimal.to_string()),
+            _ => Err(invalid(
+                name,
+                "invalid_value",
+                "the number is too large to be written exactly",
+            )),
+        },
+        _ => Err(invalid(name, "invalid_type", "expected a scalar value")),
+    }
+}
+
+/// Percent-encodes every byte outside RFC 3986's unreserved set.
+fn encode(text: &str) -> String {
+    use std::fmt::Write as _;
+    let mut out = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-._~".contains(&byte) {
+            out.push(char::from(byte));
+        } else {
+            let _ = write!(out, "%{byte:02X}");
+        }
+    }
+    out
+}
+
+/// Whether a segment is `.` or `..`. `\` separates like `/`, and `;` ends a segment's name,
+/// because some servers read them so.
+fn dot_segment(path: &str) -> bool {
+    path.split(['/', '\\'])
+        .any(|segment| matches!(segment.split(';').next(), Some("." | "..")))
+}
+
+/// Whether a value holds a dot segment, in plain text or under any number of percent-encodings.
+fn hides_dot_segment(value: &str) -> bool {
+    let mut text = value.to_ascii_lowercase();
+    loop {
+        if dot_segment(&text) {
+            return true;
+        }
+        let mut decoded = text.clone();
+        for (code, plain) in [
+            ("%2e", "."),
+            ("%2f", "/"),
+            ("%5c", "\\"),
+            ("%3b", ";"),
+            ("%25", "%"),
+        ] {
+            decoded = decoded.replace(code, plain);
+        }
+        if decoded == text {
+            return false;
+        }
+        text = decoded;
+    }
+}
+
+/// The security requirement a call could not meet, if the document names one.
+///
+/// Conveyor sends one bearer token. A requirement list offers alternatives, so one that needs
+/// nothing more than a bearer is enough.
+pub(super) fn unmet_security(document: &Value, operation: &Value) -> Option<String> {
+    let declared = operation
+        .get("security")
+        .or_else(|| document.get("security"))?;
+    let unreadable = || Some("an unreadable security requirement".to_owned());
+    let Some(alternatives) = declared.as_array() else {
+        return unreadable();
+    };
+    let mut unmet = None;
+    for alternative in alternatives {
+        let refused = match alternative.as_object() {
+            Some(schemes) => schemes.keys().find_map(|name| unmet_scheme(document, name)),
+            None => unreadable(),
+        };
+        // The `?` answers "nothing unmet" for the first alternative a bearer satisfies.
+        let refused = refused?;
+        unmet.get_or_insert(refused);
+    }
+    unmet
+}
+
+fn unmet_scheme(document: &Value, name: &str) -> Option<String> {
+    let scheme = document
+        .pointer("/components/securitySchemes")
+        .and_then(|schemes| schemes.get(name))
+        .map(|scheme| crate::ingest::resolve(scheme, document, 0))
+        .unwrap_or_default();
+    let text = |field: &str| {
+        scheme
+            .get(field)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+    };
+    let kind = match text("type") {
+        "oauth2" | "openIdConnect" => return None,
+        "http" if text("scheme").eq_ignore_ascii_case("bearer") => return None,
+        "http" => format!("HTTP {}", text("scheme")),
+        "apiKey" => format!("apiKey in {}", text("in")),
+        "" => "undeclared".to_owned(),
+        other => other.to_owned(),
+    };
+    Some(format!("the {kind} security scheme {name:?}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `GET /items` declaring exactly `parameters`.
+    fn import(path: &str, parameters: Value) -> Result<Option<(Placement, Value)>, Refusal> {
+        let operation = json!({"parameters": parameters});
+        Placement::import(&json!({}), &operation, "get", path, None)
+    }
+
+    fn query(schema: Value) -> Value {
+        json!({"name": "q", "in": "query", "schema": schema})
+    }
+
+    #[test]
+    fn a_parameter_the_import_cannot_carry_is_refused() {
+        let text = json!({"type": "string"});
+        let with = |field: &str, value: Value| {
+            let mut parameter = query(text.clone());
+            parameter[field] = value;
+            json!([parameter])
+        };
+        let id = json!({"name": "id", "in": "path", "required": true, "schema": text});
+        for (path, parameters) in [
+            ("/items", with("style", json!("deepObject"))),
+            ("/items", with("style", json!("pipeDelimited"))),
+            ("/items", with("style", json!("spaceDelimited"))),
+            ("/items", with("allowReserved", json!(true))),
+            ("/items", with("in", json!("querystring"))),
+            ("/items", with("name", json!(""))),
+            ("/items", json!([query(json!({"type": "object"}))])),
+            ("/items", json!([query(json!({}))])),
+            ("/items", json!([query(json!({"type": "array"}))])),
+            (
+                "/items",
+                json!([query(json!({"type": "array", "items": {"type": "object"}}))]),
+            ),
+            (
+                "/items",
+                json!([{"name": "q", "in": "query", "content": {"application/json": {}}}]),
+            ),
+            (
+                "/items",
+                json!([{"name": "q", "in": "query", "required": true,
+                        "schema": {"type": ["string", "null"]}}]),
+            ),
+            ("/items", json!({"q": "not a list"})),
+            (
+                "/items/{id}",
+                json!([{"name": "id", "in": "path", "required": true,
+                        "schema": {"type": "array", "items": {"type": "string"}}}]),
+            ),
+            (
+                "/items/{id}",
+                json!([{"name": "id", "in": "path", "required": true, "style": "label",
+                        "schema": {"type": "string"}}]),
+            ),
+            // One name in two places would be one input property.
+            (
+                "/items/{id}",
+                json!([id, {"name": "id", "in": "query", "schema": {"type": "string"}}]),
+            ),
+            // The template and its parameters disagree.
+            ("/items/{id}", json!([])),
+            ("/items", json!([id])),
+            ("/items/{id}/{id}", json!([id])),
+            // The template itself would steer the URL.
+            ("/items/{id}?admin=true", json!([id])),
+            ("/items/{id}#x", json!([id])),
+            ("/a/../{id}", json!([id])),
+            ("/a%2e/{id}", json!([id])),
+            ("items/{id}", json!([id])),
+        ] {
+            let refused = import(path, parameters.clone());
+            assert!(
+                matches!(&refused, Err((PARAMETER, _))),
+                "{path} {parameters}: {refused:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_body_that_would_be_shadowed_or_never_sent_is_refused() {
+        let body = json!({"type": "object", "properties": {}, "additionalProperties": false});
+        let named = |name: &str| json!({"parameters": [{"name": name, "in": "query", "schema": {"type": "string"}}]});
+        let import = |name: &str, method: &str, body: Option<&Value>| {
+            Placement::import(&json!({}), &named(name), method, "/items", body)
+        };
+        let code = |result: Result<_, Refusal>| result.err().map(|(code, _)| code);
+
+        assert_eq!(code(import("body", "post", Some(&body))), Some(PARAMETER));
+        for method in ["get", "delete"] {
+            assert_eq!(
+                code(import("q", method, Some(&body))),
+                Some("openapi_request_body_unsupported")
+            );
+        }
+        // Without a JSON body the name is free.
+        assert_eq!(code(import("body", "post", None)), None);
+
+        // A nested body is held to the same rule as a body on its own.
+        for (schema, closed) in [(body.clone(), true), (json!({"type": "object"}), false)] {
+            let (placement, input) = import("q", "post", Some(&schema))
+                .expect("imports")
+                .expect("has a placement");
+            assert_eq!(placement.body_is_closed(&input), closed, "{input}");
+        }
+    }
+
+    #[test]
+    fn a_scalar_is_written_exactly_or_refused() {
+        for (value, text) in [
+            (json!("a b"), "a b"),
+            (json!(""), ""),
+            (json!(true), "true"),
+            (json!(false), "false"),
+            (json!(-7), "-7"),
+            (json!(i64::MIN), "-9223372036854775808"),
+            (json!(u64::MAX), "18446744073709551615"),
+            (json!(0.1), "0.1"),
+            (json!(5.0), "5"),
+            (json!(1e-7), "0.0000001"),
+            (json!(-1234.5), "-1234.5"),
+        ] {
+            assert_eq!(scalar("q", &value).expect("written"), text, "{value}");
+        }
+        for value in [
+            // One more than u64::MAX already lost digits when it was parsed.
+            serde_json::from_str("18446744073709551616").expect("a number"),
+            json!(1e300),
+            Value::Null,
+            json!([1]),
+            json!({"a": 1}),
+        ] {
+            assert!(scalar("q", &value).is_err(), "{value}");
+        }
+    }
+
+    #[test]
+    fn a_dot_segment_is_found_under_any_encoding() {
+        for value in [
+            ".",
+            "..",
+            "../x",
+            "x/..",
+            "x/./y",
+            "..\\x",
+            "x\\..",
+            "%2e%2e",
+            "%2E.",
+            "..%2Fx",
+            "x%5C..",
+            "%252e%252e",
+            "%25252e",
+            "..;x",
+            "..%3Bx",
+        ] {
+            assert!(hides_dot_segment(value), "{value}");
+        }
+        for value in [
+            "a.b", "...", "..a", "1.2.3", "a/b", "%", "%2", "%zz", "a..b", "",
+        ] {
+            assert!(!hides_dot_segment(value), "{value}");
+        }
+    }
+
+    #[test]
+    fn a_dot_segment_the_template_completes_is_refused() {
+        let base = reqwest::Url::parse("https://api.example.com/v2").expect("a base");
+        let parameters = json!([
+            {"name": "a", "in": "path", "required": true, "schema": {"type": "string"}}
+        ]);
+        let (placement, _) = import("/x/.{a}/y", parameters)
+            .expect("imports")
+            .expect("has a placement");
+        let place = |value: &str| placement.request(&base, "/x/.{a}/y", &json!({"a": value}));
+        let (url, body) = place("b").expect("an ordinary value");
+        assert_eq!(url.as_str(), "https://api.example.com/v2/x/.b/y");
+        assert!(body.is_none());
+        assert!(place(".").is_err());
+
+        // A registered base with a query is refused at the call as it is at the import.
+        let base = reqwest::Url::parse("https://api.example.com/v2?key=1").expect("a base");
+        let refused = placement.request(&base, "/x/.{a}/y", &json!({"a": "b"}));
+        assert_eq!(refused.expect_err("a base with a query").status, 500);
+    }
+
+    #[test]
+    fn a_security_scheme_conveyor_cannot_apply_is_named() {
+        let document = json!({"components": {"securitySchemes": {
+            "bearer": {"type": "http", "scheme": "Bearer"},
+            "oauth": {"type": "oauth2"},
+            "basic": {"type": "http", "scheme": "basic"},
+            "query_key": {"type": "apiKey", "in": "query", "name": "key"},
+            "header_key": {"type": "apiKey", "in": "header", "name": "X-Key"},
+            "cookie_key": {"type": "apiKey", "in": "cookie", "name": "key"},
+            "tls": {"type": "mutualTLS"},
+            "linked": {"$ref": "#/components/securitySchemes/query_key"}
+        }}});
+        let unmet = |security: Value| unmet_security(&document, &json!({"security": security}));
+
+        for (scheme, named) in [
+            ("query_key", "apiKey in query"),
+            ("header_key", "apiKey in header"),
+            ("cookie_key", "apiKey in cookie"),
+            ("linked", "apiKey in query"),
+            ("basic", "HTTP basic"),
+            ("tls", "mutualTLS"),
+            ("absent", "undeclared"),
+        ] {
+            let refused = unmet(json!([{scheme: []}])).expect("unmet");
+            assert!(refused.contains(named), "{scheme}: {refused}");
+            // Needed together with a bearer, it is still unmet.
+            assert!(unmet(json!([{scheme: [], "bearer": []}])).is_some());
+            // As an alternative to a bearer, or to nothing, it is not needed.
+            assert!(unmet(json!([{scheme: []}, {"bearer": []}])).is_none());
+            assert!(unmet(json!([{scheme: []}, {}])).is_none());
+        }
+        assert!(unmet(json!([{"bearer": []}])).is_none());
+        assert!(unmet(json!([{"oauth": ["read"]}])).is_none());
+        assert!(unmet(json!([])).is_none());
+        assert!(unmet(json!({"bearer": []})).is_some());
+
+        // The document's requirement holds until the operation replaces it.
+        let mut document = document;
+        document["security"] = json!([{"query_key": []}]);
+        assert!(unmet_security(&document, &json!({})).is_some());
+        assert!(unmet_security(&document, &json!({"security": []})).is_none());
+    }
+}

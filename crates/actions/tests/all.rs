@@ -653,6 +653,8 @@ mod named_verbs_u2;
 mod narration;
 #[path = "openapi31.rs"]
 mod openapi31;
+#[path = "openapi_parameters.rs"]
+mod openapi_parameters;
 #[path = "ops.rs"]
 mod ops;
 #[path = "ops_dependencies.rs"]
