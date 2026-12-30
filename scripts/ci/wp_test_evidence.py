@@ -10,10 +10,15 @@ or ignored test, and a test that says it skipped itself are all red.
 A green workflow run is not evidence by itself: gate-evidence.yml has other jobs, and a dispatch
 without `wp_tests` runs none of this. Cite the `work-package-tests` job and its receipt.
 
-libtest reports `ok` for a test that returns early, so the output of every test is read for a skip
-notice (SKIP_RE). A test that cannot run here announces it with a line starting `skipped:`; the
-older wordings in the tree are recognised too. NOT detected: a test that returns early, or drops an
-assertion, without printing a notice. Read the body of a test before citing it.
+libtest reports `ok` for a test that returns early, so what libtest captured from each test and
+shows under `--show-output` is read for a skip notice (SKIP_RE). Output that bypasses the capture,
+such as a child process writing to the inherited stderr, is not read. A test that cannot run here
+announces it with a line starting `skipped:`; the other wordings in SKIP_RE are recognised too.
+
+NOT detected: a test that returns early, or drops an assertion, without printing a notice. Two are
+known: crates/auth/tests/job_token.rs:151 (when its variable is set) and
+crates/walk-game/src/destinations/screen.rs:2502 (when the census is empty). Read the body of a test
+before citing it.
 
     wp_test_evidence.py --tests "<package>/<target>/<test path> ..." --out receipt.json
     wp_test_evidence.py --self-test
@@ -45,7 +50,10 @@ SUMMARY_RE = re.compile(
 )
 #: The heading `--show-output` puts above what one test printed.
 SECTION_RE = re.compile(r"---- (?P<name>\S+)(?: - should panic)? stdout ----")
-SKIP_RE = re.compile(r"^\s*skipp(?:ed|ing)\b|; skipping\b|\bNOT[- ]RUN\b", re.I)
+SKIP_RE = re.compile(
+    r"^\s*skipp(?:ed|ing)\b|[;,-] skipping\b|\bskip:|\[skipped\]|\btest was skipped\b|\breturning early\b|\bNOT[- ]RUN\b",
+    re.I,
+)
 
 
 def parse_specs(raw: str) -> dict[tuple[str, str], list[str]]:
@@ -126,13 +134,19 @@ def self_test() -> int:
         )
 
     pair = ["a::real", "skipped::b"]
-    # Every wording the tree uses today; libtest calls each of these tests `ok`.
+    # The wordings the tree uses today, then likely ones; libtest calls each of these tests `ok`.
     for notice in [
         "skipped: CONVEYOR_LIVE_LEAN4_URL / CONVEYOR_LIVE_LEAN4_TOKEN are unset",
         "ffmpeg/ffprobe not installed; skipping the end-to-end case",
         "no Chrome/Chromium binary; skipping the real-browser crawl (INSP.3)",
         "skipping blinding: TEST_DATABASE_URL is not set",
         "CONN.P2.2/CONN.P3.2 NOT-RUN: CONVEYOR_LIVE_GPU is not 1. Run: ...",
+        "no database, skipping",
+        "no database - skipping",
+        "db SKIP: no database",
+        "db [skipped] no database",
+        "the test was skipped",
+        "no database: returning early",
     ]:
         assert verdicts(pair, run(notice)) == {"a::real": "ok", "skipped::b": "self-skipped"}, notice
     assert verdicts(pair, run("42 rows")) == {"a::real": "ok", "skipped::b": "ok"}

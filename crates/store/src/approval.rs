@@ -1597,6 +1597,100 @@ pub struct AppUserPrincipal {
     pub active: bool,
 }
 
+/// The gates that close a project or a tranche. A person decides them (owner decision 2026-12-30):
+/// no agent, service or rule may, with a delegation or without, whatever a policy row says.
+pub const CLOSURE_GATES: [&str; 4] = ["closure", "projects.close", "pm.close", "tranches.review"];
+
+/// Whether `gate` closes a project or a tranche.
+pub fn is_closure_gate(gate: &str) -> bool {
+    CLOSURE_GATES.contains(&gate)
+}
+
+/// Whether the account is registered as a person: `app_user.kind = 'human'`.
+///
+/// The registered kind decides, not the way the account signed in. An account that does not
+/// exist is not a person.
+pub async fn account_is_person_tx(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    Ok(app_user_principal_tx(conn, user_id)
+        .await?
+        .is_some_and(|account| account.kind == "human"))
+}
+
+/// Whether persons approved this gate: at least `required_decisions` approving decisions that are
+/// stored as `human` and were made by an account registered as a person.
+///
+/// Read when a closure is used, so a decision stored before its account was registered as an agent
+/// does not count. The stored rows are not changed.
+pub async fn approved_by_persons_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let approved: Option<bool> = sqlx::query_scalar(
+        "SELECT (SELECT count(*)
+                   FROM approval_decision d
+                   JOIN app_user u ON u.id = d.approver_id
+                  WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
+                    AND d.decision = 'approve' AND d.decided_by_kind = 'human'
+                    AND u.kind = 'human') >= GREATEST(a.required_decisions, 1)
+           FROM approval a
+          WHERE a.tenant_id = $1 AND a.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(approved.unwrap_or(false))
+}
+
+/// A record that is approved in place, without an approval gate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ApprovedRecord {
+    /// `governed_asset`.
+    GovernedAsset,
+    /// `architecture_artifact`.
+    ArchitectureArtifact,
+}
+
+/// Record on the row itself who approves it, when, and as which kind: `meta.approval`.
+///
+/// Called in the approving transaction, before the status changes, so that the revision of the
+/// approval carries it.
+pub async fn record_approver_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    record: ApprovedRecord,
+    id: Uuid,
+    approver_id: Uuid,
+    kind: DeciderKind,
+) -> Result<(), sqlx::Error> {
+    let sql = match record {
+        ApprovedRecord::GovernedAsset => {
+            "UPDATE governed_asset
+                SET meta = meta || jsonb_build_object('approval', jsonb_build_object(
+                        'approver_id', $3::uuid, 'decided_by_kind', $4::text, 'approved_at', now()))
+              WHERE tenant_id = $1 AND id = $2"
+        }
+        ApprovedRecord::ArchitectureArtifact => {
+            "UPDATE architecture_artifact
+                SET meta = meta || jsonb_build_object('approval', jsonb_build_object(
+                        'approver_id', $3::uuid, 'decided_by_kind', $4::text, 'approved_at', now()))
+              WHERE tenant_id = $1 AND id = $2"
+        }
+    };
+    sqlx::query(sql)
+        .bind(tenant.as_uuid())
+        .bind(id)
+        .bind(approver_id)
+        .bind(decider_kind(kind))
+        .execute(&mut *conn)
+        .await?;
+    Ok(())
+}
+
 /// Read one principal's kind/subject for the `card_done` decision checks.
 pub async fn app_user_principal_tx(
     conn: &mut PgConnection,
@@ -1976,6 +2070,15 @@ pub async fn record_decision_tx(
             }
         }
     }
+    // A decision counts as a person's only when the account is registered as a person, however it
+    // signed in. An agent's decision needs its delegation; it is refused here, not relabelled.
+    if decision.decided_by_kind == DeciderKind::Human
+        && !account_is_person_tx(&mut *conn, decision.approver_id).await?
+    {
+        return Err(ApprovalStoreError::HumanOnlyGate {
+            gate: row.gate.clone(),
+        });
+    }
     // The gate's state was checked above; a decision on a non-pending gate was refused as
     // `NotPending` before the chain so an already-decided gate has nothing to fix.
     let prior: i64 = if is_card_done_chain {
@@ -2009,23 +2112,26 @@ pub async fn record_decision_tx(
     // R2/R3 of the research capability (conveyor#3423): protocol lock, observation/claim
     // acceptance and supersession, screening completion, output publish and sign-off are
     // person-only acts too — a machine proposes, a person accepts.
-    if matches!(
-        gate.as_str(),
-        "strategy.claim.approve"
-            | "strategy.brand_identity.approve"
-            | "dev.gate_set_set"
-            | "dev.protected_paths"
-            | "research.protocol.lock"
-            | "research.observation.accept"
-            | "research.observation.supersede"
-            | "research.claim.accept"
-            | "research.claim.supersede"
-            | "research.screening.complete"
-            | "research.output.publish"
-            | "research.output.signoff"
-            | "research.extraction.accept"
-            | "research.appraisal.judge"
-    ) && decision.decided_by_kind != DeciderKind::Human
+    // A project or tranche closure is a person's decision too (owner decision 2026-12-30).
+    if (is_closure_gate(&gate)
+        || matches!(
+            gate.as_str(),
+            "strategy.claim.approve"
+                | "strategy.brand_identity.approve"
+                | "dev.gate_set_set"
+                | "dev.protected_paths"
+                | "research.protocol.lock"
+                | "research.observation.accept"
+                | "research.observation.supersede"
+                | "research.claim.accept"
+                | "research.claim.supersede"
+                | "research.screening.complete"
+                | "research.output.publish"
+                | "research.output.signoff"
+                | "research.extraction.accept"
+                | "research.appraisal.judge"
+        ))
+        && decision.decided_by_kind != DeciderKind::Human
     {
         return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });
     }
@@ -2217,6 +2323,16 @@ pub async fn record_meeting_decisions_tx(
     // `approvals.decide` is the only one.
     if row.kind == "development" {
         return Err(ApprovalStoreError::DevelopmentGateMeetingUnsupported);
+    }
+    // The meeting's tally leaves these seats out; the writer refuses them as well.
+    for seat in rows {
+        let person = match seat.approver_id {
+            Some(approver_id) => account_is_person_tx(&mut *conn, approver_id).await?,
+            None => false,
+        };
+        if !person && (seat.decided_by_kind == "human" || is_closure_gate(&row.gate)) {
+            return Err(ApprovalStoreError::HumanOnlyGate { gate: row.gate });
+        }
     }
     for seat in rows {
         sqlx::query(

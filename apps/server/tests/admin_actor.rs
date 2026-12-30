@@ -126,4 +126,27 @@ async fn a_named_actor_creates_as_itself_and_a_stranger_is_refused() {
         "a user outside the tenant must be refused: {:?}",
         refused.err().map(|error| error.to_string()),
     );
+
+    // conveyor#4616: a command that needs a person takes a member registered as a person.
+    // @verify=PERSON.1
+    assert!(
+        ActionCaller::human_as(pool, tenant, "conveyor", Some(second))
+            .await
+            .is_ok(),
+        "a person may decide"
+    );
+    for kind in ["agent", "service"] {
+        sqlx::query("UPDATE app_user SET kind = $2 WHERE id = $1")
+            .bind(second)
+            .bind(kind)
+            .execute(pool)
+            .await
+            .expect("register the account's kind");
+        let refused = ActionCaller::human_as(pool, tenant, "conveyor", Some(second)).await;
+        assert!(
+            matches!(&refused, Err(CallError::NotPerson(id)) if *id == second),
+            "an account registered as {kind} decides nothing as a person: {:?}",
+            refused.err().map(|error| error.to_string()),
+        );
+    }
 }
