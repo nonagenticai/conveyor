@@ -105,30 +105,35 @@ id = "TOOLSCHEMA.1"
 surface = "code"
 description = "every researcher tool carries its registered action's input schema"
 command = "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh TOOLSCHEMA.1"
+test = "crates/actions/tests/blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas"
 
 [[scenario]]
 id = "TOOLSCHEMA.2"
 surface = "code"
 description = "the seven tool schemas are closed objects"
 command = "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh TOOLSCHEMA.2"
+test = "crates/actions/tests/blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas"
 
 [[scenario]]
 id = "TOOLSCHEMA.3"
 surface = "code"
 description = "the executor refuses a tool outside the seven and dispatches nothing"
 command = "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh TOOLSCHEMA.3"
+test = "crates/actions/tests/agent_run.rs::the_executor_refuses_a_tool_outside_the_research_surface"
 
 [[scenario]]
 id = "TOOLSCHEMA.4"
 surface = "code"
 description = "every research action accepts a valid input and refuses an unknown field, a missing member and a wrongly typed member"
 command = "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh TOOLSCHEMA.4"
+test = "crates/actions/tests/research_evidence.rs::every_researcher_action_accepts_a_valid_input_and_refuses_a_malformed_one"
 
 [[scenario]]
 id = "BOARDREPAIR.1"
 surface = "code"
 description = "a charter replay on a derived uppercase key heals the missing board"
 command = "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh BOARDREPAIR.1"
+test = "crates/actions/tests/development_project.rs::charter_replay_repairs_a_missing_board_for_a_derived_uppercase_key"
 
 # each tool's parameters equal its action's closed input schema
 [[scope]]
