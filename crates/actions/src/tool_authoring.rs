@@ -421,6 +421,30 @@ fn egress_admits(egress: &[String], host: &str) -> bool {
     egress.iter().any(|entry| entry == host)
 }
 
+/// What the first entry of an allowlist is refused for, as a finding's code and detail. An empty
+/// list stands for the registered host.
+fn egress_fault(egress: &[String], host: Option<&str>) -> Option<(&'static str, String)> {
+    // A finding repeats what it names for every operation, and a host has at most 253 characters.
+    let shown = |text: &str| text.chars().take(253).collect::<String>();
+    if egress.is_empty() {
+        let detail = "the operation names no allowed host".to_owned();
+        return host.is_none().then_some(("egress_wildcard", detail));
+    }
+    let admitted = host.is_none_or(|host| egress_admits(egress, host));
+    egress.iter().find_map(|entry| {
+        if entry.trim().is_empty() || entry.contains('*') {
+            let detail = format!("{:?} is not a concrete host", shown(entry));
+            Some(("egress_wildcard", detail))
+        } else if !admitted {
+            let host = shown(host.unwrap_or_default());
+            let detail = format!("the destination host {host:?} is not in the allowlist");
+            Some(("egress_destination_not_allowed", detail))
+        } else {
+            None
+        }
+    })
+}
+
 /// Validate every operation and the source. Publication refuses on any finding; the
 /// `tool_authoring.validate` action reports the same list.
 fn validate_draft(toolkit: &DraftToolkit) -> (Vec<(String, Effect, String)>, Vec<Finding>) {
@@ -457,6 +481,8 @@ fn validate_draft(toolkit: &DraftToolkit) -> (Vec<(String, Effect, String)>, Vec
         });
     }
 
+    // Read once: every operation without an allowlist of its own shares this answer.
+    let shared_egress = egress_fault(&toolkit.egress, host.as_deref());
     let mut seen = std::collections::BTreeSet::new();
     for operation in &toolkit.operations {
         if !valid_key(&operation.key, "abcdefghijklmnopqrstuvwxyz") {
@@ -541,43 +567,18 @@ fn validate_draft(toolkit: &DraftToolkit) -> (Vec<(String, Effect, String)>, Vec
 
         // The operation's effective egress: its own declaration, else the source's, else the
         // registered host. A wildcard is never an allowlist.
-        let mut egress = if operation.egress.is_empty() {
-            toolkit.egress.clone()
+        let fault = if operation.egress.is_empty() {
+            shared_egress.clone()
         } else {
-            operation.egress.clone()
+            egress_fault(&operation.egress, host.as_deref())
         };
-        if egress.is_empty()
-            && let Some(host) = &host
-        {
-            egress.push(host.clone());
-        }
-        if egress.is_empty() {
+        if let Some((code, detail)) = fault {
             findings.push(Finding {
                 operation: Some(operation.key.clone()),
                 field: "egress".to_owned(),
-                code: "egress_wildcard".to_owned(),
-                detail: "the operation names no allowed host".to_owned(),
+                code: code.to_owned(),
+                detail,
             });
-        }
-        for entry in &egress {
-            if entry.trim().is_empty() || entry.contains('*') {
-                findings.push(Finding {
-                    operation: Some(operation.key.clone()),
-                    field: "egress".to_owned(),
-                    code: "egress_wildcard".to_owned(),
-                    detail: format!("{entry:?} is not a concrete host"),
-                });
-            } else if let Some(host) = &host
-                && !egress_admits(&egress, host)
-            {
-                findings.push(Finding {
-                    operation: Some(operation.key.clone()),
-                    field: "egress".to_owned(),
-                    code: "egress_destination_not_allowed".to_owned(),
-                    detail: format!("the destination host {host:?} is not in the allowlist"),
-                });
-                break;
-            }
         }
 
         resolved.push((operation.key.clone(), effect, idempotency));
@@ -731,8 +732,10 @@ fn empty_input_schema() -> Value {
     json!({"type": "object", "properties": {}, "additionalProperties": false})
 }
 
+/// `inherited` is what a call could not meet of the document's own security requirement.
 fn parse_operation(
     document: &Value,
+    inherited: Option<&str>,
     item: &Value,
     path: &str,
     method: &str,
@@ -742,7 +745,13 @@ fn parse_operation(
     let operation = crate::ingest::resolve(operation, document, 0, expansion).map_err(too_large)?;
     let operation_id = operation.get("operationId").and_then(Value::as_str);
     let key = operation_key(operation_id, method, path);
-    if let Some(scheme) = parameters::unmet_security(document, &operation) {
+    let unmet = match operation.get("security") {
+        Some(declared) => {
+            parameters::unmet_security(declared, document, expansion).map_err(too_large)?
+        }
+        None => inherited.map(str::to_owned),
+    };
+    if let Some(scheme) = unmet {
         return Err(unsupported(
             "openapi_security_unsupported",
             format!("{method} {path}: the import cannot apply {scheme}"),
@@ -761,8 +770,14 @@ fn parse_operation(
         }
         None => None,
     };
+    // Every operation of the path item gets a copy of what they share.
+    let shared = item
+        .get("parameters")
+        .map(|parameters| crate::ingest::copy(parameters, expansion))
+        .transpose()
+        .map_err(too_large)?;
     let (placement, input_schema) =
-        match Placement::import(item, &operation, method, path, body.as_ref()) {
+        match Placement::import(shared.as_ref(), &operation, method, path, body.as_ref()) {
             Ok(Some((placement, schema))) => (Some(placement), schema),
             Ok(None) => (None, body.unwrap_or_else(empty_input_schema)),
             Err((code, detail)) => {
@@ -951,7 +966,7 @@ impl<'a> RefCheck<'a> {
                 continue;
             };
             expansion
-                .take(VALUE_BYTES + reference.len())
+                .take(VALUE_BYTES * map.len() + reference.len())
                 .map_err(too_large)?;
             if map.contains_key("type") {
                 return Err(unsupported(
@@ -1017,6 +1032,15 @@ fn remaining_ref(value: &Value) -> Option<&str> {
 
 /// Parse an OpenAPI 3.x document into draft operations.
 fn parse_openapi(document: &Value) -> Result<Vec<DraftOperation>, ActionError> {
+    parse_within(document, &mut Expansion::new())
+}
+
+/// Every step whose size the document decides counts against `expansion`. What the document says
+/// once for all operations is read once.
+fn parse_within(
+    document: &Value,
+    expansion: &mut Expansion,
+) -> Result<Vec<DraftOperation>, ActionError> {
     let version = document
         .get("openapi")
         .and_then(Value::as_str)
@@ -1042,13 +1066,17 @@ fn parse_openapi(document: &Value) -> Result<Vec<DraftOperation>, ActionError> {
         siblings_apply: !version.starts_with("3.0"),
         checked: std::collections::BTreeSet::new(),
     };
-    let mut expansion = Expansion::new();
+    let inherited = document
+        .get("security")
+        .map(|declared| parameters::unmet_security(declared, document, expansion))
+        .transpose()
+        .map_err(too_large)?
+        .flatten();
     for (path, raw_item) in paths {
         // The reference check reads the RAW path item: `resolve` replaces a `$ref` object with its
         // target, so checking the resolved tree could never see the defects this refuses.
-        refs.path_item(path, raw_item, &mut expansion)?;
-        let item =
-            crate::ingest::resolve(raw_item, document, 0, &mut expansion).map_err(too_large)?;
+        refs.path_item(path, raw_item, expansion)?;
+        let item = crate::ingest::resolve(raw_item, document, 0, expansion).map_err(too_large)?;
         if let Some(method) = ["head", "options", "trace", "query", "additionalOperations"]
             .into_iter()
             .find(|method| item.get(method).is_some_and(Value::is_object))
@@ -1062,7 +1090,15 @@ fn parse_openapi(document: &Value) -> Result<Vec<DraftOperation>, ActionError> {
             let Some(operation) = item.get(method).filter(|value| value.is_object()) else {
                 continue;
             };
-            let parsed = parse_operation(document, &item, path, method, operation, &mut expansion)?;
+            let parsed = parse_operation(
+                document,
+                inherited.as_deref(),
+                &item,
+                path,
+                method,
+                operation,
+                expansion,
+            )?;
             if !keys.insert(parsed.key.clone()) {
                 return Err(invalid(
                     "document.paths",
@@ -2762,9 +2798,11 @@ async fn tool_authoring_publish(
 /// operation's list, so the union is concrete and covers every call the version can make.
 fn source_egress(toolkit: &DraftToolkit) -> Vec<String> {
     let mut hosts: Vec<String> = toolkit.egress.clone();
+    let mut listed: std::collections::BTreeSet<&str> =
+        toolkit.egress.iter().map(String::as_str).collect();
     for operation in &toolkit.operations {
         for entry in &operation.egress {
-            if !hosts.contains(entry) {
+            if listed.insert(entry) {
                 hosts.push(entry.clone());
             }
         }
@@ -3414,7 +3452,14 @@ pub(crate) async fn invoke_destination(
                     (url, None)
                 }
             };
-            on_registered_origin(&base, &url)?;
+            on_registered_destination(&base, &url)?;
+            // An earlier version could publish a path whose parameters nothing fills.
+            if placed.is_none() && path.contains(['{', '}']) {
+                return Err(misconfigured(
+                    "the published path names a parameter the tool does not place; import and \
+                     publish its document again",
+                ));
+            }
             let client = destination_client()?;
             let mut request = if let Some((_, method)) = placed {
                 let request = client.request(method, url);
@@ -3486,19 +3531,23 @@ pub(crate) async fn invoke_destination(
     }
 }
 
-/// The URL that is sent keeps the scheme, host, port and user of the registered one.
+/// The URL that is sent keeps the scheme, host, port and user of the registered one and stays
+/// below its path.
 ///
 /// The allowlist reads the registered URL. This reads the URL of the request, whatever version
 /// stored its path.
-fn on_registered_origin(base: &reqwest::Url, url: &reqwest::Url) -> Result<(), ActionError> {
+fn on_registered_destination(base: &reqwest::Url, url: &reqwest::Url) -> Result<(), ActionError> {
     let user = |url: &reqwest::Url| (url.username().to_owned(), url.password().map(str::to_owned));
-    if url.origin() == base.origin() && user(url) == user(base) {
+    if url.origin() == base.origin()
+        && user(url) == user(base)
+        && parameters::stays_below(base, url)
+    {
         return Ok(());
     }
     Err(ActionError::new(
         403,
         "tool_egress_forbidden",
-        "the published path does not stay on the registered origin",
+        "the published path does not stay below the registered URL",
     ))
 }
 
@@ -3838,6 +3887,131 @@ mod tests {
                 "{name}"
             );
         }
+    }
+
+    /// A document whose `count` operations share its own security list.
+    fn secured(count: usize, security: Value, schemes: Value) -> Value {
+        let paths: serde_json::Map<String, Value> = (0..count)
+            .map(|index| {
+                let operation = json!({
+                    "operationId": format!("call_{index}"),
+                    "responses": {"200": {"description": "ok"}}
+                });
+                (format!("/x{index}"), json!({"get": operation}))
+            })
+            .collect();
+        json!({
+            "openapi": "3.1.0",
+            "paths": paths,
+            "security": security,
+            "components": {"securitySchemes": schemes}
+        })
+    }
+
+    /// @verify=OAPAR.15
+    #[test]
+    fn security_requirements_are_read_within_the_bound() {
+        let schemes = json!({
+            "basic": {"type": "http", "scheme": "basic"},
+            "bearer": {"type": "http", "scheme": "bearer"}
+        });
+        let list = |length: usize| {
+            let mut alternatives = vec![json!({"basic": []}); length];
+            alternatives.push(json!({"bearer": []}));
+            Value::Array(alternatives)
+        };
+        let spent = |count: usize, length: usize| {
+            let mut expansion = Expansion::new();
+            let document = secured(count, list(length), schemes.clone());
+            let operations = parse_within(&document, &mut expansion).expect("the document parses");
+            assert_eq!(operations.len(), count);
+            expansion.spent()
+        };
+        // The document's own list is counted, and once however many operations share it.
+        let one = spent(1, 1_000) - spent(1, 0);
+        assert!(one >= 1_000 * VALUE_BYTES, "{one}");
+        assert_eq!(spent(50, 1_000) - spent(50, 0), one);
+
+        // It holds until an operation replaces it.
+        let mut replaced = secured(1, json!([{"basic": []}]), schemes.clone());
+        assert_eq!(refusal(&replaced), "openapi_security_unsupported");
+        replaced["paths"]["/x0"]["get"]["security"] = json!([]);
+        assert_eq!(parse_openapi(&replaced).expect("imports").len(), 1);
+
+        // An operation's own list counts too, with the references its schemes follow.
+        let name = "s".repeat(200 * 1024);
+        let mut schemes = serde_json::Map::new();
+        schemes.insert(name.clone(), json!({"type": "http", "scheme": "basic"}));
+        let target = format!("#/components/securitySchemes/{name}");
+        schemes.insert("linked".to_owned(), json!({"$ref": target}));
+        let own = |length: usize| {
+            let mut document = secured(1, json!([]), json!(schemes));
+            document["paths"]["/x0"]["get"]["security"] =
+                Value::Array(vec![json!({"linked": []}); length]);
+            refusal(&document)
+        };
+        assert_eq!(own(1), "openapi_security_unsupported");
+        assert_eq!(own(1_000), "openapi_too_large");
+    }
+
+    /// @verify=OAPAR.16
+    #[test]
+    fn what_operations_share_counts_for_each_of_them() {
+        let document = |methods: &[&str]| {
+            let mut item = json!({"parameters": [{
+                "name": "q",
+                "in": "query",
+                "description": "d".repeat(24 * 1024 * 1024),
+                "schema": {"type": "string"}
+            }]});
+            for method in methods {
+                item[*method] = json!({
+                    "operationId": method,
+                    "responses": {"200": {"description": "ok"}}
+                });
+            }
+            json!({"openapi": "3.1.0", "paths": {"/x": item}})
+        };
+        assert_eq!(
+            parse_openapi(&document(&["get"])).expect("imports").len(),
+            1
+        );
+        let every = document(&["get", "post", "put", "patch", "delete"]);
+        assert_eq!(refusal(&every), "openapi_too_large");
+    }
+
+    #[test]
+    fn a_shared_allowlist_gives_each_operation_one_finding() {
+        let mut shared = toolkit(vec![
+            operation("one", None, None),
+            operation("two", None, None),
+        ]);
+        let faults = |shared: &DraftToolkit| -> Vec<(Option<String>, String)> {
+            validate_draft(shared)
+                .1
+                .into_iter()
+                .filter(|finding| finding.field == "egress")
+                .map(|finding| (finding.operation, finding.code))
+                .collect()
+        };
+        for (egress, code) in [
+            (vec!["*.example.com", "*"], "egress_wildcard"),
+            (vec!["other.example.com"], "egress_destination_not_allowed"),
+        ] {
+            shared.egress = egress.into_iter().map(str::to_owned).collect();
+            for operation in &mut shared.operations {
+                operation.egress.clear();
+            }
+            assert_eq!(
+                faults(&shared),
+                [
+                    (Some("one".to_owned()), code.to_owned()),
+                    (Some("two".to_owned()), code.to_owned())
+                ]
+            );
+        }
+        shared.egress.clear();
+        assert!(faults(&shared).is_empty(), "the registered host stands in");
     }
 
     /// Runs in a process of its own, so a stack that runs out ends that process and not this one.

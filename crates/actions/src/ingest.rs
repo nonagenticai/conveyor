@@ -190,6 +190,12 @@ impl Expansion {
         }
     }
 
+    /// The bytes counted so far.
+    #[cfg(test)]
+    pub(crate) fn spent(&self) -> usize {
+        MAX_EXPANSION_BYTES - self.left
+    }
+
     /// Counts `bytes` before they are read or copied.
     pub(crate) fn take(&mut self, bytes: usize) -> Result<(), TooLarge> {
         self.left = self.left.checked_sub(bytes).ok_or(TooLarge)?;
@@ -242,30 +248,54 @@ pub(crate) fn resolve(
     })
 }
 
+/// A copy of a value whose references are already resolved, counted like any other.
+pub(crate) fn copy(value: &Value, expansion: &mut Expansion) -> Result<Value, TooLarge> {
+    resolve(value, &Value::Null, MAX_DEPTH + 1, expansion)
+}
+
 /// The value a chain of references ends in, read in place: nothing is copied or expanded.
 /// A chain longer than [`MAX_DEPTH`] answers the reference it stopped at.
-pub(crate) fn follow<'a>(mut value: &'a Value, root: &'a Value) -> &'a Value {
+pub(crate) fn follow<'a>(
+    mut value: &'a Value,
+    root: &'a Value,
+    expansion: &mut Expansion,
+) -> Result<&'a Value, TooLarge> {
     for _ in 0..=MAX_DEPTH {
-        let target = value
-            .get("$ref")
-            .and_then(Value::as_str)
-            .and_then(|reference| pointer(root, reference));
-        match target {
+        let Some(reference) = value.get("$ref").and_then(Value::as_str) else {
+            break;
+        };
+        expansion.take(VALUE_BYTES + reference.len())?;
+        match pointer(root, reference) {
             Some(target) => value = target,
             None => break,
         }
     }
-    value
+    Ok(value)
 }
 
+/// The value a same-document reference names. An escape RFC 6901 does not define names nothing.
 pub(crate) fn pointer<'a>(root: &'a Value, reference: &str) -> Option<&'a Value> {
     let path = reference.strip_prefix("#/")?;
     let mut current = root;
     for segment in path.split('/') {
-        let segment = segment.replace("~1", "/").replace("~0", "~");
-        current = current.get(&segment)?;
+        current = current.get(&unescape(segment)?)?;
     }
     Some(current)
+}
+
+/// A reference token as the key it names: `~0` is `~`, `~1` is `/` and any other `~` is invalid.
+fn unescape(token: &str) -> Option<String> {
+    let mut parts = token.split('~');
+    let mut key = parts.next()?.to_owned();
+    for part in parts {
+        let (escaped, rest) = match part.strip_prefix('0') {
+            Some(rest) => ('~', rest),
+            None => ('/', part.strip_prefix('1')?),
+        };
+        key.push(escaped);
+        key.push_str(rest);
+    }
+    Some(key)
 }
 
 /// Parse a service document into external actions.
@@ -425,7 +455,7 @@ pub fn breaking_changes(approved: &Value, next: &DiscoveredAction) -> Vec<String
             }
         }
     }
-    let previous_required: Vec<&str> = approved
+    let previous_required: std::collections::BTreeSet<&str> = approved
         .get("required")
         .and_then(Value::as_array)
         .map(|items| items.iter().filter_map(Value::as_str).collect())
@@ -433,7 +463,7 @@ pub fn breaking_changes(approved: &Value, next: &DiscoveredAction) -> Vec<String
     // A field that is now required and was not before is breaking whether it was optional
     // or absent: a client that does not send it fails either way.
     for field in &next.required {
-        if !previous_required.contains(&field.as_str()) {
+        if !previous_required.contains(field.as_str()) {
             changes.push(format!("input field {field:?} is newly required"));
         }
     }
@@ -617,6 +647,22 @@ mod tests {
             changes.iter().any(|line| line.contains("output field")),
             "{changes:?}"
         );
+    }
+
+    #[test]
+    fn a_reference_with_an_undefined_escape_names_nothing() {
+        let root = json!({"a~b": 1, "a/b": 2, "~1": 3});
+        for (reference, value) in [
+            ("#/a~0b", Some(1)),
+            ("#/a~1b", Some(2)),
+            ("#/~01", Some(3)),
+            ("#/a~b", None),
+            ("#/a~2b", None),
+            ("#/a~", None),
+        ] {
+            let named = pointer(&root, reference).and_then(Value::as_i64);
+            assert_eq!(named, value, "{reference}");
+        }
     }
 
     #[test]

@@ -730,6 +730,94 @@ async fn the_called_address_stays_on_the_registered_origin() {
     assert_eq!(home.one().line, "GET /v2/things HTTP/1.1");
 }
 
+/// Gives a published tool the path an earlier version could have published.
+async fn store_tool_path(tool: &Tool<'_>, path: &str) {
+    let changed = sqlx::query(
+        "UPDATE tool SET destination = jsonb_set(destination, '{path}', $2) WHERE toolkit_id = $1",
+    )
+    .bind(tool.toolkit_id)
+    .bind(json!(path))
+    .execute(&tool.fixture.pg.super_pool)
+    .await
+    .expect("store the path");
+    assert_eq!(changed.rows_affected(), 1);
+}
+
+#[tokio::test]
+async fn a_path_stays_below_the_registered_path() {
+    let fixture = Fixture::new().await;
+    let (status, answer) = fixture
+        .invoke(
+            "toolkits.import_openapi",
+            "dev:alice",
+            json!({
+                "key": "imported",
+                "title": "imported",
+                "document": document("/../things", plain_get()),
+                "base_url": "https://api.example.com/v2",
+            }),
+        )
+        .await;
+    let imported = (status, answer["errors"][0]["code"].clone());
+
+    let (status, earlier) = draft(&fixture, "earlier", "/things").await;
+    assert_eq!(status, 201, "{earlier}");
+    let earlier = earlier["draft_id"].as_str().expect("the draft id");
+    store_draft_path(&fixture, earlier, "/%2e%2E/things").await;
+
+    let wire = Wire::start(None).await;
+    let base = format!("{}/v2", wire.base);
+    let tool = Tool::publish(&fixture, "below", document("/things", plain_get()), &base).await;
+    let mut called = Vec::new();
+    for path in ["/../things", "/..%2fthings", "/a/../things"] {
+        store_tool_path(&tool, path).await;
+        let (status, answer) = tool.call(json!({})).await;
+        let lines: Vec<String> = wire.take().into_iter().map(|sent| sent.line).collect();
+        called.push((status, answer["code"].clone(), lines));
+    }
+
+    let refused = (403, json!("tool_egress_forbidden"), Vec::new());
+    assert_eq!(imported, (422, json!("openapi_parameter_unsupported")));
+    assert_eq!(
+        verdict(&fixture, earlier).await,
+        (
+            false,
+            vec!["path".to_owned()],
+            422,
+            "path_invalid".to_owned()
+        )
+    );
+    assert_eq!(
+        called,
+        [
+            refused.clone(),
+            refused,
+            // This one ends below the registered path.
+            (200, Value::Null, vec!["GET /v2/things HTTP/1.1".to_owned()])
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_published_path_with_an_unfilled_parameter_is_not_called() {
+    let fixture = Fixture::new().await;
+    let wire = Wire::start(None).await;
+    let tool = Tool::publish(
+        &fixture,
+        "unfilled",
+        document("/items", plain_get()),
+        &wire.base,
+    )
+    .await;
+    store_tool_path(&tool, "/items/{id}").await;
+    let (status, answer) = tool.call(json!({})).await;
+    assert_eq!(
+        (status, answer["code"].clone(), wire.take().len()),
+        (500, json!("tool_misconfigured"), 0),
+        "{answer}"
+    );
+}
+
 #[tokio::test]
 async fn a_path_parameter_without_a_placement_is_not_published() {
     let fixture = Fixture::new().await;

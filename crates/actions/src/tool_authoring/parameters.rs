@@ -31,6 +31,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use super::{closed_object, invalid};
+use crate::ingest::{Expansion, TooLarge, VALUE_BYTES};
 use crate::invoke::ActionError;
 
 /// The longest URL a call with parameters may send, in bytes. RFC 9110 §4.1 asks every HTTP
@@ -81,9 +82,10 @@ pub(super) struct Placement {
 
 impl Placement {
     /// The placement and input schema of an operation with path or query parameters, or `None`
-    /// when it declares neither. `item` and `operation` are already resolved.
+    /// when it declares neither. `shared` is the parameter list of the path item; it and
+    /// `operation` are already resolved.
     pub(super) fn import(
-        item: &Value,
+        shared: Option<&Value>,
         operation: &Value,
         method: &str,
         path: &str,
@@ -91,7 +93,7 @@ impl Placement {
     ) -> Result<Option<(Self, Value)>, Refusal> {
         let mut parameters: Vec<Parameter> = Vec::new();
         let mut properties = Map::new();
-        for declared in declared(item, operation)? {
+        for declared in declared(shared, operation)? {
             let Some((parameter, schema)) = carried(declared)? else {
                 continue;
             };
@@ -166,6 +168,12 @@ impl Placement {
         }
         let mut path = format!("{}{template}", base.path().trim_end_matches('/'));
         let mut query: Vec<String> = Vec::new();
+        // The URL holds every value, so it is too long as soon as the values are.
+        let mut left = MAX_URL_BYTES;
+        let mut fits = |bytes: usize| {
+            left = left.checked_sub(bytes).ok_or_else(too_long)?;
+            Ok::<(), ActionError>(())
+        };
         for parameter in &self.parameters {
             let name = parameter.name.as_str();
             let value = arguments.get(name).filter(|value| !value.is_null());
@@ -189,13 +197,19 @@ impl Placement {
                             ),
                         ));
                     }
-                    path = path.replace(&format!("{{{name}}}"), &encode(&text));
+                    let text = encode(&text);
+                    fits(text.len())?;
+                    path = path.replace(&format!("{{{name}}}"), &text);
                 }
                 (Location::Query, Value::Array(items)) => {
                     let items = items
                         .iter()
-                        .map(|item| scalar(name, item).map(|text| encode(&text)))
-                        .collect::<Result<Vec<_>, _>>()?;
+                        .map(|item| {
+                            let text = encode(&scalar(name, item)?);
+                            fits(text.len() + if parameter.explode { name.len() } else { 1 })?;
+                            Ok(text)
+                        })
+                        .collect::<Result<Vec<_>, ActionError>>()?;
                     let name = encode(name);
                     if parameter.explode {
                         query.extend(items.iter().map(|item| format!("{name}={item}")));
@@ -204,11 +218,9 @@ impl Placement {
                     }
                 }
                 (Location::Query, value) => {
-                    query.push(format!(
-                        "{}={}",
-                        encode(name),
-                        encode(&scalar(name, value)?)
-                    ));
+                    let text = encode(&scalar(name, value)?);
+                    fits(text.len())?;
+                    query.push(format!("{}={text}", encode(name)));
                 }
             }
         }
@@ -227,15 +239,19 @@ impl Placement {
             ));
         }
         if url.as_str().len() > MAX_URL_BYTES {
-            return Err(invalid(
-                "input",
-                "too_long",
-                format!("the parameters make a URL longer than {MAX_URL_BYTES} bytes"),
-            ));
+            return Err(too_long());
         }
         let body = self.body.then(|| arguments.get(BODY).cloned()).flatten();
         Ok((url, body))
     }
+}
+
+fn too_long() -> ActionError {
+    invalid(
+        "input",
+        "too_long",
+        format!("the parameters make a URL longer than {MAX_URL_BYTES} bytes"),
+    )
 }
 
 /// A base URL that parameters can extend: nothing after its path.
@@ -244,9 +260,12 @@ pub(super) fn plain_base(base: &url::Url) -> bool {
 }
 
 /// The operation's parameters, then the path item's that it does not override by name and place.
-fn declared<'a>(item: &'a Value, operation: &'a Value) -> Result<Vec<&'a Value>, Refusal> {
-    let list = |owner: &'a Value| -> Result<&'a [Value], Refusal> {
-        match owner.get("parameters") {
+fn declared<'a>(
+    shared: Option<&'a Value>,
+    operation: &'a Value,
+) -> Result<Vec<&'a Value>, Refusal> {
+    let list = |parameters: Option<&'a Value>| -> Result<&'a [Value], Refusal> {
+        match parameters {
             None => Ok(&[]),
             Some(Value::Array(parameters)) => Ok(parameters),
             Some(_) => Err((
@@ -255,11 +274,15 @@ fn declared<'a>(item: &'a Value, operation: &'a Value) -> Result<Vec<&'a Value>,
             )),
         }
     };
-    let own = list(operation)?;
-    let same = |a: &Value, b: &Value| a.get("name") == b.get("name") && a.get("in") == b.get("in");
-    let inherited = list(item)?
+    let place = |parameter: &'a Value| {
+        let text = |field: &str| parameter.get(field).and_then(Value::as_str);
+        (text("name"), text("in"))
+    };
+    let own = list(operation.get("parameters"))?;
+    let named: BTreeSet<_> = own.iter().map(place).collect();
+    let inherited = list(shared)?
         .iter()
-        .filter(|inherited| !own.iter().any(|parameter| same(parameter, inherited)));
+        .filter(|parameter| !named.contains(&place(parameter)));
     Ok(own.iter().chain(inherited).collect())
 }
 
@@ -348,8 +371,11 @@ fn kinds_of(schema: &Value, kinds: &mut BTreeSet<&'static str>) -> bool {
         Some(single) => std::slice::from_ref(single),
         None => return false,
     };
+    let mut items_known = false;
     types.iter().all(|kind| {
         let kind = match kind.as_str() {
+            // A type list may repeat itself; the items are read once.
+            Some("array") if items_known => "list",
             Some("null") => "null",
             Some("string" | "integer" | "number" | "boolean") => "scalar",
             Some("array") => {
@@ -360,6 +386,7 @@ fn kinds_of(schema: &Value, kinds: &mut BTreeSet<&'static str>) -> bool {
                 if !known || items != BTreeSet::from(["scalar"]) {
                     return false;
                 }
+                items_known = true;
                 "list"
             }
             _ => return false,
@@ -377,12 +404,16 @@ pub(super) fn path_fault(path: &str, placement: Option<&Placement>) -> Option<St
     Some(fault)
 }
 
-/// The path template begins with a slash, so it extends the path of the base URL and nothing in
-/// front of it, names each path parameter exactly once and holds nothing a URL would rewrite.
+/// The path template begins with a slash and holds no dot segment, so it extends the path of the
+/// base URL and nothing in front of it. It fits in a URL, names each path parameter exactly once
+/// and holds nothing a URL would rewrite beside one.
 fn check_template(path: &str, parameters: &[Parameter]) -> Result<(), Refusal> {
     let refuse = |why: &str| Err((PARAMETER, format!("the path template {why}")));
     if !path.starts_with('/') {
         return refuse("does not begin with a slash");
+    }
+    if path.len() > MAX_URL_BYTES {
+        return refuse(&format!("is longer than {MAX_URL_BYTES} bytes"));
     }
     let mut literals = path.to_owned();
     for parameter in parameters {
@@ -398,8 +429,13 @@ fn check_template(path: &str, parameters: &[Parameter]) -> Result<(), Refusal> {
         return refuse("names a parameter the operation does not declare");
     }
     let plain = |ch: char| ch.is_ascii_alphanumeric() || "-._~:@!$&'()*+,;=/".contains(ch);
-    if !parameters.is_empty() && (!literals.chars().all(plain) || dot_segment(&literals)) {
-        return refuse("holds a character or a dot segment a URL would rewrite");
+    if !parameters.is_empty() && !literals.chars().all(plain) {
+        return refuse("holds a character a URL would rewrite");
+    }
+    // A URL parser drops tabs and line ends, and a query or a fragment has no segments.
+    let segments = literals.split(['?', '#']).next().unwrap_or_default();
+    if hides_dot_segment(&segments.replace(['\t', '\r', '\n'], "")) {
+        return refuse("holds a dot segment a URL would rewrite");
     }
     Ok(())
 }
@@ -445,75 +481,103 @@ fn dot_segment(path: &str) -> bool {
 
 /// Whether a value holds a dot segment, in plain text or under any number of percent-encodings.
 fn hides_dot_segment(value: &str) -> bool {
-    let mut text = value.to_ascii_lowercase();
-    loop {
-        if dot_segment(&text) {
-            return true;
+    let value = value.to_ascii_lowercase();
+    let mut decoded = String::with_capacity(value.len());
+    let mut rest = value.as_str();
+    while let Some((before, after)) = rest.split_once('%') {
+        decoded.push_str(before);
+        // `%25` is a percent sign, so any number of `25` after one is one more encoding.
+        let mut code = after;
+        while let Some(inner) = code.strip_prefix("25") {
+            code = inner;
         }
-        let mut decoded = text.clone();
-        for (code, plain) in [
-            ("%2e", "."),
-            ("%2f", "/"),
-            ("%5c", "\\"),
-            ("%3b", ";"),
-            ("%25", "%"),
-        ] {
-            decoded = decoded.replace(code, plain);
-        }
-        if decoded == text {
-            return false;
-        }
-        text = decoded;
+        let known = [("2e", '.'), ("2f", '/'), ("5c", '\\'), ("3b", ';')]
+            .into_iter()
+            .find_map(|(hex, plain)| Some((plain, code.strip_prefix(hex)?)));
+        let (plain, following) = known.unwrap_or(('%', code));
+        decoded.push(plain);
+        rest = following;
     }
+    decoded.push_str(rest);
+    dot_segment(&decoded)
 }
 
-/// The security requirement a call could not meet, if the document names one.
+/// Whether the URL of a call stays below the path of the registered URL.
+pub(super) fn stays_below(base: &url::Url, url: &url::Url) -> bool {
+    let inside = url
+        .path()
+        .strip_prefix(base.path().trim_end_matches('/'))
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'));
+    inside && !hides_dot_segment(url.path())
+}
+
+/// What a call could not meet of a `security` list, if anything.
 ///
 /// Conveyor sends one bearer token. A requirement list offers alternatives, so one that needs
 /// nothing more than a bearer is enough.
-pub(super) fn unmet_security(document: &Value, operation: &Value) -> Option<String> {
-    let declared = operation
-        .get("security")
-        .or_else(|| document.get("security"))?;
+/// Every alternative and every scheme it names counts against the document's bound.
+pub(super) fn unmet_security(
+    declared: &Value,
+    document: &Value,
+    expansion: &mut Expansion,
+) -> Result<Option<String>, TooLarge> {
     let unreadable = || Some("an unreadable security requirement".to_owned());
     let Some(alternatives) = declared.as_array() else {
-        return unreadable();
+        return Ok(unreadable());
     };
     let mut unmet = None;
     for alternative in alternatives {
-        let refused = match alternative.as_object() {
-            Some(schemes) => schemes.keys().find_map(|name| unmet_scheme(document, name)),
-            None => unreadable(),
+        expansion.take(VALUE_BYTES)?;
+        let mut refused = None;
+        if let Some(schemes) = alternative.as_object() {
+            for name in schemes.keys() {
+                refused = unmet_scheme(document, name, expansion)?;
+                if refused.is_some() {
+                    break;
+                }
+            }
+        } else {
+            refused = unreadable();
+        }
+        // A bearer satisfies this alternative, and one is enough.
+        let Some(refused) = refused else {
+            return Ok(None);
         };
-        // The `?` answers "nothing unmet" for the first alternative a bearer satisfies.
-        let refused = refused?;
         unmet.get_or_insert(refused);
     }
-    unmet
+    Ok(unmet)
 }
 
-fn unmet_scheme(document: &Value, name: &str) -> Option<String> {
+fn unmet_scheme(
+    document: &Value,
+    name: &str,
+    expansion: &mut Expansion,
+) -> Result<Option<String>, TooLarge> {
+    expansion.take(VALUE_BYTES + name.len())?;
     let scheme = document
         .pointer("/components/securitySchemes")
-        .and_then(|schemes| schemes.get(name))
-        .map_or(&Value::Null, |scheme| {
-            crate::ingest::follow(scheme, document)
-        });
+        .and_then(|schemes| schemes.get(name));
+    let scheme = match scheme {
+        Some(scheme) => crate::ingest::follow(scheme, document, expansion)?,
+        None => &Value::Null,
+    };
     let text = |field: &str| {
         scheme
             .get(field)
             .and_then(Value::as_str)
             .unwrap_or_default()
     };
+    // The answer repeats these.
+    expansion.take(text("type").len() + text("scheme").len() + text("in").len())?;
     let kind = match text("type") {
-        "oauth2" | "openIdConnect" => return None,
-        "http" if text("scheme").eq_ignore_ascii_case("bearer") => return None,
+        "oauth2" | "openIdConnect" => return Ok(None),
+        "http" if text("scheme").eq_ignore_ascii_case("bearer") => return Ok(None),
         "http" => format!("HTTP {}", text("scheme")),
         "apiKey" => format!("apiKey in {}", text("in")),
         "" => "undeclared".to_owned(),
         other => other.to_owned(),
     };
-    Some(format!("the {kind} security scheme {name:?}"))
+    Ok(Some(format!("the {kind} security scheme {name:?}")))
 }
 
 #[cfg(test)]
@@ -523,7 +587,7 @@ mod tests {
     /// `GET /items` declaring exactly `parameters`.
     fn import(path: &str, parameters: Value) -> Result<Option<(Placement, Value)>, Refusal> {
         let operation = json!({"parameters": parameters});
-        Placement::import(&json!({}), &operation, "get", path, None)
+        Placement::import(None, &operation, "get", path, None)
     }
 
     fn query(schema: Value) -> Value {
@@ -590,6 +654,10 @@ mod tests {
             ("items/{id}", json!([id])),
             ("items", json!([])),
             ("", json!([])),
+            ("/../items", json!([])),
+            ("/items/%2E%252e/x", json!([])),
+            ("/items/.\t./x", json!([])),
+            ("/items\\..\\x?q=1", json!([])),
         ] {
             let refused = import(path, parameters.clone());
             assert!(
@@ -604,7 +672,7 @@ mod tests {
         let body = json!({"type": "object", "properties": {}, "additionalProperties": false});
         let named = |name: &str| json!({"parameters": [{"name": name, "in": "query", "schema": {"type": "string"}}]});
         let import = |name: &str, method: &str, body: Option<&Value>| {
-            Placement::import(&json!({}), &named(name), method, "/items", body)
+            Placement::import(None, &named(name), method, "/items", body)
         };
         let code = |result: Result<_, Refusal>| result.err().map(|(code, _)| code);
 
@@ -717,7 +785,9 @@ mod tests {
             "tls": {"type": "mutualTLS"},
             "linked": {"$ref": "#/components/securitySchemes/query_key"}
         }}});
-        let unmet = |security: Value| unmet_security(&document, &json!({"security": security}));
+        let unmet = |security: Value| {
+            unmet_security(&security, &document, &mut Expansion::new()).expect("within the bound")
+        };
 
         for (scheme, named) in [
             ("query_key", "apiKey in query"),
@@ -740,11 +810,5 @@ mod tests {
         assert!(unmet(json!([{"oauth": ["read"]}])).is_none());
         assert!(unmet(json!([])).is_none());
         assert!(unmet(json!({"bearer": []})).is_some());
-
-        // The document's requirement holds until the operation replaces it.
-        let mut document = document;
-        document["security"] = json!([{"query_key": []}]);
-        assert!(unmet_security(&document, &json!({})).is_some());
-        assert!(unmet_security(&document, &json!({"security": []})).is_none());
     }
 }
