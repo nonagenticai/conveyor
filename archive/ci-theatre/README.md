@@ -26,10 +26,10 @@ or an archived path from this directory. The live tree is free of the originals.
 Restored live after the fold because an acceptance manifest calls them (directly or through its
 `*proof*.sh` harness): `scripts/ci/tests/test_audit_design_publish.py`,
 `test_audit_spec_v2.py`, `test_audit_m0.py`, `test_audit_s00.py`, `test_audit_s01.py`,
-`test_audit_website_prospects.py` and `test_queue_sweep.py`. Two unreferenced superseded proof
-harnesses were archived instead: `design_publish_acceptance_proof.sh` and
-`spec_v2_acceptance_proof.sh`. `scripts/ci/check_acceptance_targets.py` checks that every script
-a manifest calls exists.
+`test_audit_website_prospects.py`, `test_queue_sweep.py` and `spec_v2_acceptance_proof.sh`
+(called by SPEC-V2.4-SPEC-V2.15 and the `SPEC-V2-scenario-proof` check, #4451). One unreferenced
+superseded proof harness stays archived: `design_publish_acceptance_proof.sh`.
+`scripts/ci/check_acceptance_targets.py` checks that every script a manifest calls exists.
 
 ## Phase 2 — studio mock UI and surface checkers (#4366)
 

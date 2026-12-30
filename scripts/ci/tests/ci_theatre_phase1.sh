@@ -225,7 +225,6 @@ scripts/ci/tests/sequencing_conformance.sh
 scripts/ci/tests/service_images.sh
 scripts/ci/tests/shard_disk_reaudit_1907.sh
 scripts/ci/tests/spec-analyse-verbs_reaudit_1994.sh
-scripts/ci/tests/spec_v2_acceptance_proof.sh
 scripts/ci/tests/studio_programme_plan.py
 scripts/ci/tests/studio_programme_plan.sh
 scripts/ci/tests/studio_verification.sh
