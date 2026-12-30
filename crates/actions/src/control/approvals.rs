@@ -1859,7 +1859,8 @@ async fn resolve_scenario_evidence(
 /// whose step was edited after the request, is not approved on evidence a new request could not
 /// cite. An item is read as [`store::work_package_spec::verified_dod_tx`] reads it: a step wins
 /// over a run, and an item that projection never counts is skipped. A scenario that no item names
-/// is left to the `done` move, which refuses it. A waived gate has nothing to judge. Only a decision comes here, so a gate that is already approved stands.
+/// is left to the `done` move, which refuses it. A waived gate has nothing to judge. Only a
+/// decision comes here, so a gate that is already approved stands.
 async fn ensure_card_done_evidence_proves(
     conn: &mut PgConnection,
     tenant: TenantId,
