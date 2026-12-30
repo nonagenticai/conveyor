@@ -56,9 +56,10 @@ the extra fields the website sent in `meta`, as plain text, so an enquiry with o
 not empty.
 
 **People are told that enquiries wait.** Within about five minutes of the first held enquiry,
-everybody whose role may decide gets a notice in the console inbox with the number waiting and no
-personal data. There is at most one a day per tenant, and only when an enquiry was held since the
-last one. The inbox button shows no unread mark, so a person sees the notice on opening the inbox.
+everybody whose role may decide gets a notice in the console inbox with the number waiting and the
+first deletion date, and no personal data. There is at most one a day per tenant, and only when an
+enquiry was held since the last one. A second kind of notice announces deletion; see Retention. The
+inbox button shows no unread mark, so a person sees a notice on opening the inbox.
 
 - **Release** makes the enquiry a normal lead, with the time it was received in `received_at`. It
   does not count towards the day's limits.
@@ -88,17 +89,53 @@ carry the text, so it always answers directly (never through a stored asynchrono
 decision deletes the tenant's stored replies of that list.
 
 **Retention.** Owner decision, 2026-12-30: an undecided enquiry is deleted automatically after 90
-days of 24 hours from the time of receipt, and the Sales screen announces it from day 60, with the
-number of enquiries and the first deletion date (#4618). The job `lead.held.sweep` does it every five
-minutes, so an enquiry outlives its term by minutes, or longer while the worker is stopped.
+days of 24 hours from the time of receipt, announced from day 60 (#4618). The job `lead.held.sweep`
+runs every five minutes and does both.
 
+- **The notice.** From day 60 the Sales screen shows how many enquiries will be deleted and the
+  first date, and everybody whose role may decide gets the same in the inbox: at most once a day per
+  tenant, and once for each enquiry.
+- **Never without a notice.** An enquiry is deleted only 7 days or more after its inbox notice. One
+  that is already older than 90 days when the job first runs, or after the worker stood still, is
+  announced first and then kept for those 7 days. The dates shown take this into account.
+- **When nobody can be told,** because no person who may decide has the web inbox open to them,
+  nothing is deleted, however old, and the server log warns at every run. The enquiry then stays
+  longer than 90 days until somebody can be told.
 - **Deleted:** the address, name, message, details and content fingerprint, and the stored replies
   of `lead.held_list`.
-- **Kept:** the row with its source, reason, time of receipt and time of deletion, with the status
-  `expired`, which tells it apart from a person's dismissal.
-- **Not reached:** a database backup made earlier, until that backup is itself deleted (how long backups
-  are kept is not measured here), and text the copilot already quoted, as with a dismissal.
+- **Kept:** the row with its source, reason, time of receipt, time of the notice and time of
+  deletion, with the status `expired`, which tells it apart from a person's dismissal.
+- **Not reached:** a database backup made earlier (see below), and text the copilot already quoted,
+  as with a dismissal.
 - **Not affected:** released enquiries, which are lead cards, and dismissed ones, already erased.
+
+**Backups.** What is configured and what is measured are two things:
+
+- *Configured*, read in the `gitops-production` repository at `acf8eaf382` on 2026-12-30:
+  `scripts/host-configs/master/pg-dumpall-backup.sh` dumps the whole database cluster every night at
+  02:40 UTC (`systemd/pg-dumpall-backup.timer` beside it) to three places and keeps the newest 3
+  dumps in each (`RETENTION` defaults to 3). WAL archiving is off
+  (`postgres/conf.d/main/90-wal-archiving.conf`), so there is no older point to restore to. When
+  every run succeeds, erased text is therefore gone from the dumps after about 3 days.
+- *The count is dumps, not days.* A place is pruned only after a new dump has arrived there, so
+  while runs fail the old dumps stay.
+- *Not measured:* which dumps exist on the three places today, whether the installed script and its
+  settings equal the repository, and whether anyone made another copy by hand.
+
+A restored dump brings back enquiries that were erased after it was made. The job erases them again
+at its next run, or after a new notice if the dump is from before their notice. A dismissal made
+after the dump is lost: that enquiry waits for a decision again.
+
+**Rollback of #4618.** Its migration widens one constraint and adds one nullable column, so the
+previous release can serve the same database (`backward_compatible: true`).
+
+- The previous release does not know the job. Its worker marks each `lead.held.sweep` job as failed
+  (`unknown job kind`), so switch that schedule off (`schedule.enabled`) in every tenant while the
+  rollback lasts, and on again afterwards.
+- Meanwhile nothing is deleted or announced, so enquiries can pass 90 days. After the new release
+  returns they follow the rule above: first the notice, then 7 days.
+- Erased text does not come back. Rows that are `expired` stay readable for the previous release,
+  which treats them as already decided.
 
 ## What the sender's website learns
 

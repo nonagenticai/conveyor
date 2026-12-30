@@ -904,26 +904,54 @@ fn the_default_schedule_set_is_the_maintenance_kinds() {
     );
 }
 
-/// #4618: the job reaches the erasure through the worker's own dispatch, for one tenant only.
+/// A log the test can read back.
+#[derive(Clone, Default)]
+struct LogBuffer(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for LogBuffer {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().expect("log buffer").extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+/// #4618: the job reaches the erasure through the worker's own dispatch, for one tenant only. An
+/// enquiry nobody was told about stays, and the log warns because this tenant has no people.
+///
+/// @verify=LEADRET.16
 #[tokio::test]
-async fn lead_held_sweep_erases_only_the_callers_old_undecided_enquiries() {
+async fn lead_held_sweep_erases_only_announced_enquiries_of_its_tenant_and_warns() {
     let db = common::TestDb::fresh().await;
     let (a, b) = tenants(&db).await;
-    for (tenant, days) in [(a, 91), (a, 89), (b, 91)] {
+    for (tenant, days, announced) in [(a, 92, true), (a, 91, false), (a, 89, true), (b, 91, true)] {
         sqlx::query(
             "INSERT INTO lead_held_enquiry
-                 (tenant_id, source, reason, address, content, content_sha256, created_at)
+                 (tenant_id, source, reason, address, content, content_sha256, created_at,
+                  expiry_notice_at)
              VALUES ($1, 'site', 'source_limit', 'ada@example.com',
                      '{\"name\": \"n\", \"message\": \"m\", \"meta\": {}}'::jsonb, 'hash',
-                     now() - make_interval(days => $2))",
+                     now() - make_interval(days => $2),
+                     CASE WHEN $3 THEN now() - interval '8 days' END)",
         )
         .bind(tenant.as_uuid())
         .bind(days)
+        .bind(announced)
         .execute(&db.super_pool)
         .await
         .expect("seed a held enquiry");
     }
 
+    let log = LogBuffer::default();
+    let writer = log.clone();
+    let subscriber = tracing_subscriber::fmt()
+        .with_writer(move || writer.clone())
+        .with_ansi(false)
+        .finish();
+    let guard = tracing::subscriber::set_default(subscriber);
     worker::run_kind(
         &db.runtime,
         &config(),
@@ -934,6 +962,7 @@ async fn lead_held_sweep_erases_only_the_callers_old_undecided_enquiries() {
     )
     .await
     .expect("lead.held.sweep for A");
+    drop(guard);
 
     let rows: Vec<(Uuid, String, Option<String>)> = sqlx::query_as(
         "SELECT tenant_id, status, address FROM lead_held_enquiry ORDER BY tenant_id, created_at",
@@ -947,8 +976,15 @@ async fn lead_held_sweep_erases_only_the_callers_old_undecided_enquiries() {
             .map(|row| (row.1.as_str(), row.2.is_some()))
             .collect()
     };
-    assert_eq!(of(a), [("expired", false), ("held", true)]);
+    assert_eq!(of(a), [("expired", false), ("held", true), ("held", true)]);
     assert_eq!(of(b), [("held", true)], "the other tenant is untouched");
+
+    let log = String::from_utf8(log.0.lock().expect("log buffer").clone()).expect("utf-8");
+    assert!(
+        log.contains("WARN") && log.contains("nobody who may decide has an open web inbox"),
+        "{log}"
+    );
+    assert!(!log.contains("ada@example.com"), "{log}");
 }
 
 /// `JobFailure` must be displayable: the worker logs it into `last_error`.

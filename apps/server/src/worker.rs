@@ -3390,17 +3390,16 @@ async fn copilot_turn_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFai
     Ok(())
 }
 
-/// `lead.held.sweep` — erase the held website enquiries nobody decided within 90 days, then tell
-/// people about new ones (#4618). Two transactions, so a notice that fails never undoes the
-/// erasure. The log carries counts only: the rows held a stranger's personal data.
+/// `lead.held.sweep` — erase the undecided held enquiries that are due, announce the ones that will
+/// be, and tell people about new ones (#4618). Three transactions, so a notice that fails never
+/// undoes the erasure. The log carries counts only: the rows held a stranger's personal data.
 async fn lead_held_sweep(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
-    let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
+    use conveyor_actions::lead_held::{expire_held_tx, notify_expiring_tx, notify_held_tx};
     let failed = |error: conveyor_actions::ActionError| {
         JobFailure::retryable(format!("lead.held.sweep: {}: {}", error.code, error.detail))
     };
-    let expired = conveyor_actions::lead_held::expire_held_tx(&mut tx, tenant)
-        .await
-        .map_err(failed)?;
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
+    let expired = expire_held_tx(&mut tx, tenant).await.map_err(failed)?;
     tx.commit().await.map_err(retryable)?;
     if expired > 0 {
         tracing::info!(
@@ -3409,12 +3408,13 @@ async fn lead_held_sweep(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailu
         );
     }
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
-    let told = conveyor_actions::lead_held::notify_held_tx(&mut tx, tenant)
-        .await
-        .map_err(failed)?;
+    let warned = notify_expiring_tx(&mut tx, tenant).await.map_err(failed)?;
     tx.commit().await.map_err(retryable)?;
-    if told > 0 {
-        tracing::info!(told, "lead: people told that held enquiries wait");
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
+    let told = notify_held_tx(&mut tx, tenant).await.map_err(failed)?;
+    tx.commit().await.map_err(retryable)?;
+    if warned + told > 0 {
+        tracing::info!(warned, told, "lead: people told about held enquiries");
     }
     Ok(())
 }

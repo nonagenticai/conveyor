@@ -200,7 +200,7 @@ fn limits_note(output: &Value) -> String {
             .map_or_else(|| "—".to_owned(), |number| number.to_string())
     };
     format!(
-        "Limits in 24 hours: {} per address, {} per source, {} in total. The default numbers are estimates, not measurements; an administrator can change them under lead_intake in the tenant settings. An enquiry nobody decides is deleted after 90 days, with a notice here from day 60.",
+        "Limits in 24 hours: {} per address, {} per source, {} in total. The default numbers are estimates, not measurements; an administrator can change them under lead_intake in the tenant settings. An enquiry nobody decides is deleted after 90 days. From day 60 this screen and the inbox announce it, at least 7 days before.",
         limit("per_address_daily"),
         limit("per_source_daily"),
         limit("per_tenant_daily"),
@@ -265,7 +265,7 @@ fn HeldEnquiriesPanel() -> impl IntoView {
         }
         if decision == "dismiss" {
             let question = format!(
-                "Erase {} selected? They cannot be brought back. Text the copilot already quoted stays in its conversation and proposals.",
+                "Erase {} selected? They cannot be brought back. Two kinds of copy stay: database backups made earlier, until they are replaced, and text the copilot already quoted, in its conversation, its proposals and the notices that ask for approval.",
                 ids.len()
             );
             let confirmed = web_sys::window()

@@ -418,7 +418,7 @@ test("@verify=LEADLIM.11 held enquiries are paged, ordered and decided in bulk",
   });
 });
 
-test("@verify=LEADRET.7 the Sales screen warns before held enquiries are deleted", async ({ page }) => {
+test("@verify=LEADRET.7 @verify=LEADRET.11 the Sales screen warns before held enquiries are deleted and shows their extra fields as text", async ({ page }) => {
   let expiring = 2;
   await stubAction(page, "sdr.policy_get", 200, { output: POLICY_OUTPUT });
   await stubAction(page, "lead.handover_list", 200, { output: { items: [] } });
@@ -456,7 +456,7 @@ test("@verify=LEADRET.7 the Sales screen warns before held enquiries are deleted
   await expect(notice).toContainText("2 of these have waited 60 days or longer");
   await expect(notice).toContainText("the first on 2026-12-30");
 
-  // @verify=LEADRET.11 the website's extra fields are readable, as text and never as markup.
+  // LEADRET.11: the website's extra fields are readable, as text and never as markup.
   const details = page.getByTestId("sales-held-detail");
   await expect(details).toHaveText(["company: Reader Ltd", "phone: <b>+31 20 000 0000</b>"]);
 

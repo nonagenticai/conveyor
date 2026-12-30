@@ -5,9 +5,9 @@
 //! `lead_held_enquiry` row, never a card: everything downstream starts from a card or its event,
 //! so nothing can run for it. `lead.held_list` shows the undecided ones and `lead.held_decide`
 //! releases them (they become leads) or dismisses them (address and content are erased).
-//! The `lead.held.sweep` job (#4618) tells the people who may decide that enquiries wait, at most
-//! once a day, and erases an undecided enquiry after 90 days; `lead.held_list` announces that
-//! from day 60.
+//! The `lead.held.sweep` job (#4618) tells the people who may decide that enquiries wait and, from
+//! day 60, that they will be deleted. It erases an undecided enquiry after 90 days, and never
+//! sooner than 7 days after that second notice.
 //!
 //! A held message is a stranger's text. Machine channels and unattended runs can neither read nor
 //! decide held enquiries, and a copilot can only propose a decision for a person to approve, so
@@ -52,8 +52,12 @@ pub const HELD_CEILING_PER_TENANT: i64 = 2_500;
 pub const HELD_EXPIRY_HOURS: i32 = 90 * 24;
 /// Hours after which the review list announces that: 60 days of 24 hours (owner, 2026-12-30).
 pub const HELD_NOTICE_HOURS: i32 = 60 * 24;
+/// Hours an enquiry is kept after people were told that it will be deleted: 7 days of 24 hours.
+pub const HELD_NOTICE_LEAD_HOURS: i32 = 7 * 24;
 /// The `message.kind` of the notice that enquiries wait.
 pub const HELD_NOTICE_KIND: &str = "lead-held";
+/// The `message.kind` of the notice that enquiries will be deleted.
+pub const HELD_EXPIRY_NOTICE_KIND: &str = "lead-held-expiring";
 /// The most enquiries one decision may name.
 pub const MAX_DECISION_IDS: usize = 50;
 
@@ -434,8 +438,7 @@ fn details(meta: serde_json::Map<String, Value>) -> BTreeMap<String, String> {
 /// Tell the people who may decide that enquiries wait, and return how many were told.
 ///
 /// At most one notice per tenant in 24 hours, and only when an enquiry was held after the last
-/// one, so a list nobody clears does not repeat it. It goes to the web inbox and carries a count,
-/// never an enquiry's text.
+/// one, so a list nobody clears does not repeat it.
 pub async fn notify_held_tx(tx: &mut PgConnection, tenant: TenantId) -> Result<usize, ActionError> {
     let job = "lead.held.sweep";
     lock_intake(&mut *tx, tenant).await?;
@@ -453,48 +456,143 @@ pub async fn notify_held_tx(tx: &mut PgConnection, tenant: TenantId) -> Result<u
     let Some(newest) = newest else {
         return Ok(0);
     };
-    let last: Option<(bool, Option<String>)> = sqlx::query_as(
-        "SELECT created_at > now() - interval '24 hours', meta->>'newest_held_id'
+    if let Some((recent, meta)) = last_notice_tx(&mut *tx, tenant, HELD_NOTICE_KIND, job).await? {
+        let told = meta["newest_held_id"]
+            .as_str()
+            .and_then(|id| Uuid::parse_str(id).ok());
+        if recent || told.is_some_and(|told| newest <= told) {
+            return Ok(0);
+        }
+    }
+    let (waiting, first) = waiting_tx(&mut *tx, tenant, 0, job).await?;
+    let body = format!(
+        "Website enquiries waiting for your review: {waiting}. The senders were told \"received\", \
+         but an enquiry becomes a lead only when somebody releases it on the Sales screen. Without \
+         a decision it is deleted after 90 days, the first from {} (UTC).",
+        day(first)
+    );
+    let meta = serde_json::json!({ "newest_held_id": newest });
+    send_notice_tx(&mut *tx, tenant, HELD_NOTICE_KIND, body, meta, waiting, job).await
+}
+
+/// Tell the people who may decide that enquiries of 60 days and older will be deleted, and return
+/// how many were told.
+///
+/// At most one notice per tenant in 24 hours. It marks the enquiries it covers, and
+/// [`expire_held_tx`] erases only marked ones. When nobody can be told, nothing is marked, so
+/// nothing is erased, and the log warns.
+pub async fn notify_expiring_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<usize, ActionError> {
+    let job = "lead.held.sweep";
+    lock_intake(&mut *tx, tenant).await?;
+    let unannounced: bool = sqlx::query_scalar(
+        "SELECT EXISTS (
+             SELECT 1 FROM lead_held_enquiry
+              WHERE tenant_id = $1 AND status = 'held' AND expiry_notice_at IS NULL
+                AND created_at <= now() - make_interval(hours => $2))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(HELD_NOTICE_HOURS)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(|error| store_error(error, job))?;
+    let last = last_notice_tx(&mut *tx, tenant, HELD_EXPIRY_NOTICE_KIND, job).await?;
+    if !unannounced || last.is_some_and(|(recent, _)| recent) {
+        return Ok(0);
+    }
+    let (expiring, first) = waiting_tx(&mut *tx, tenant, HELD_NOTICE_HOURS, job).await?;
+    let body = format!(
+        "Website enquiries that will be deleted: {expiring}. They have waited 60 days or longer. \
+         Release the ones you want to keep on the Sales screen; the others are deleted \
+         automatically, the first from {} (UTC).",
+        day(first)
+    );
+    let told = send_notice_tx(
+        &mut *tx,
+        tenant,
+        HELD_EXPIRY_NOTICE_KIND,
+        body,
+        serde_json::json!({}),
+        expiring,
+        job,
+    )
+    .await?;
+    if told > 0 {
+        sqlx::query(
+            "UPDATE lead_held_enquiry
+                SET expiry_notice_at = now()
+              WHERE tenant_id = $1 AND status = 'held' AND expiry_notice_at IS NULL
+                AND created_at <= now() - make_interval(hours => $2)",
+        )
+        .bind(tenant.as_uuid())
+        .bind(HELD_NOTICE_HOURS)
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| store_error(error, job))?;
+    }
+    Ok(told)
+}
+
+fn day(time: Option<DateTime<Utc>>) -> String {
+    time.map_or_else(
+        || "—".to_owned(),
+        |time| time.format("%Y-%m-%d").to_string(),
+    )
+}
+
+/// The newest notice of one kind: whether it is under 24 hours old, and its `meta`.
+async fn last_notice_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    kind: &str,
+    job: &str,
+) -> Result<Option<(bool, Value)>, ActionError> {
+    sqlx::query_as(
+        "SELECT created_at > now() - interval '24 hours', meta
            FROM message
           WHERE tenant_id = $1 AND kind = $2
           ORDER BY created_at DESC, id DESC
           LIMIT 1",
     )
     .bind(tenant.as_uuid())
-    .bind(HELD_NOTICE_KIND)
+    .bind(kind)
     .fetch_optional(&mut *tx)
     .await
-    .map_err(|error| store_error(error, job))?;
-    if let Some((recent, told)) = last {
-        let told = told.and_then(|id| Uuid::parse_str(&id).ok());
-        if recent || told.is_some_and(|told| newest <= told) {
-            return Ok(0);
-        }
-    }
+    .map_err(|error| store_error(error, job))
+}
 
+/// Put one notice in the web inbox of everybody who may decide, and return how many people that
+/// is. `body` carries a count and a date, never an enquiry's text or address.
+async fn send_notice_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    kind: &str,
+    body: String,
+    meta: Value,
+    enquiries: i64,
+    job: &str,
+) -> Result<usize, ActionError> {
     let recipients = deciders_tx(&mut *tx, tenant, job).await?;
     if recipients.is_empty() {
+        tracing::warn!(
+            tenant = %tenant.as_uuid(),
+            kind,
+            enquiries,
+            "lead.held.sweep: held enquiries wait, but nobody who may decide has an open web inbox"
+        );
         return Ok(0);
     }
-    let waiting: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM lead_held_enquiry WHERE tenant_id = $1 AND status = 'held'",
-    )
-    .bind(tenant.as_uuid())
-    .fetch_one(&mut *tx)
-    .await
-    .map_err(|error| store_error(error, job))?;
     let message = store::delivery::insert_message_tx(
         &mut *tx,
         tenant,
         &store::delivery::NewMessage {
             channel_kind: "web".to_owned(),
             sender_id: None,
-            kind: HELD_NOTICE_KIND.to_owned(),
-            body: format!(
-                "Website enquiries waiting for your review: {waiting}. The senders were told \
-                 \"received\", but nothing happens until somebody releases them on the Sales screen."
-            ),
-            meta: serde_json::json!({ "newest_held_id": newest }),
+            kind: kind.to_owned(),
+            body,
+            meta,
             correlation_id: None,
         },
     )
@@ -559,21 +657,37 @@ pub async fn expiring_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<(i64, Option<DateTime<Utc>>), ActionError> {
+    waiting_tx(&mut *tx, tenant, HELD_NOTICE_HOURS, "lead.held_list").await
+}
+
+/// How many undecided enquiries are at least `min_age_hours` old, and the earliest time one of them
+/// can be erased: 90 days after receipt, and 7 days after its notice, which is yet to come (now at
+/// the earliest) when there was none.
+async fn waiting_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    min_age_hours: i32,
+    action: &str,
+) -> Result<(i64, Option<DateTime<Utc>>), ActionError> {
     sqlx::query_as(
-        "SELECT count(*), min(created_at) + make_interval(hours => $3)
+        "SELECT count(*),
+                min(greatest(created_at + make_interval(hours => $3),
+                             coalesce(expiry_notice_at, now()) + make_interval(hours => $4)))
            FROM lead_held_enquiry
           WHERE tenant_id = $1 AND status = 'held'
             AND created_at <= now() - make_interval(hours => $2)",
     )
     .bind(tenant.as_uuid())
-    .bind(HELD_NOTICE_HOURS)
+    .bind(min_age_hours)
     .bind(HELD_EXPIRY_HOURS)
+    .bind(HELD_NOTICE_LEAD_HOURS)
     .fetch_one(&mut *tx)
     .await
-    .map_err(|error| store_error(error, "lead.held_list"))
+    .map_err(|error| store_error(error, action))
 }
 
-/// Erase the undecided enquiries that have waited 90 days, and return how many.
+/// Erase the undecided enquiries that have waited 90 days and were announced at least 7 days ago,
+/// and return how many.
 ///
 /// The row keeps its source, reason and times with the status `expired`. The intake lock makes
 /// this and a person's decision take turns, so an enquiry gets one outcome.
@@ -585,10 +699,12 @@ pub async fn expire_held_tx(tx: &mut PgConnection, tenant: TenantId) -> Result<u
             SET status = 'expired', decided_at = now(),
                 address = NULL, content = NULL, content_sha256 = NULL
           WHERE tenant_id = $1 AND status = 'held'
-            AND created_at <= now() - make_interval(hours => $2)",
+            AND created_at <= now() - make_interval(hours => $2)
+            AND expiry_notice_at <= now() - make_interval(hours => $3)",
     )
     .bind(tenant.as_uuid())
     .bind(HELD_EXPIRY_HOURS)
+    .bind(HELD_NOTICE_LEAD_HOURS)
     .execute(&mut *tx)
     .await
     .map_err(|error| store_error(error, job))?

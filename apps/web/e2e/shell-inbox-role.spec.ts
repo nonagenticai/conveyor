@@ -25,7 +25,7 @@ function unique(prefix: string): string {
 }
 
 // @verify=SHELL1.1
-test("the inbox renders notifications and the role preset never grants authority", async ({
+test("@verify=LEADRET.12 the inbox renders notifications with their text and the role preset never grants authority", async ({
   page,
   context,
   request,
@@ -91,7 +91,7 @@ test("the inbox renders notifications and the role preset never grants authority
   const row = panel.locator(`[data-testid="inbox-row"][data-id="${deliveryId}"]`);
   await expect(row).toBeVisible();
   await expect(row).toHaveAttribute("data-channel", "web");
-  // @verify=LEADRET.12 the inbox shows what a notice says, not only that one arrived.
+  // LEADRET.12: the inbox shows what a notice says, not only that one arrived.
   await expect(row.getByTestId("inbox-body")).toHaveText(notification);
   await expect(row).toHaveAttribute("data-state", /pending|sent|delivered/);
   await expect(page.getByTestId("assumed-role")).toContainText(roleTitle);

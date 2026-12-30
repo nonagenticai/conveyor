@@ -1,5 +1,5 @@
 //! #4618 — an undecided held enquiry is announced when it is held and from day 60, and is erased
-//! after 90 days.
+//! after 90 days, at least 7 days after that second notice.
 //!
 //! The boundary tests write a row and run the job in one transaction: `now()` is the
 //! transaction's own time there, so a row can sit exactly on the boundary.
@@ -7,14 +7,18 @@
 use crate::lead_capture::{call_as, decide, held_list, one_held, output, request, total};
 use crate::support;
 
-use conveyor_actions::lead_held::{HELD_NOTICE_KIND, expire_held_tx, expiring_tx, notify_held_tx};
+use std::time::Duration;
+
+use conveyor_actions::lead_held::{
+    expire_held_tx, expiring_tx, notify_expiring_tx, notify_held_tx,
+};
 use conveyor_actions::{invoke, registry};
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
 use uuid::Uuid;
 
-/// Insert an undecided enquiry received `days` days and `seconds` seconds before `now()`.
+/// Insert an undecided, unannounced enquiry received `days` days and `seconds` seconds before `now()`.
 async fn held(tx: &mut PgConnection, seeded: &support::Seeded, days: i32, seconds: f64) -> Uuid {
     sqlx::query_scalar(
         "INSERT INTO lead_held_enquiry
@@ -32,9 +36,13 @@ async fn held(tx: &mut PgConnection, seeded: &support::Seeded, days: i32, second
     .expect("insert a held enquiry")
 }
 
+/// Make an enquiry `days` days old, with its deletion announced a week ago.
 async fn age(pg: &support::Pg, id: &str, days: i32) {
     sqlx::query(
-        "UPDATE lead_held_enquiry SET created_at = now() - make_interval(days => $2) WHERE id = $1",
+        "UPDATE lead_held_enquiry
+            SET created_at = now() - make_interval(hours => $2 * 24),
+                expiry_notice_at = now() - make_interval(hours => 7 * 24)
+          WHERE id = $1",
     )
     .bind(Uuid::parse_str(id).expect("uuid"))
     .bind(days)
@@ -73,6 +81,12 @@ async fn an_undecided_enquiry_expires_at_exactly_ninety_days() {
         .expect("begin");
     let due = held(&mut tx, &seeded, 90, 0.0).await;
     let not_yet = held(&mut tx, &seeded, 90, -1.0).await;
+    sqlx::query(
+        "UPDATE lead_held_enquiry SET expiry_notice_at = now() - make_interval(days => 20)",
+    )
+    .execute(&mut *tx)
+    .await
+    .expect("announce both long ago");
     let expired = expire_held_tx(&mut tx, seeded.tenant)
         .await
         .expect("expire");
@@ -196,36 +210,80 @@ async fn no_stored_copy_keeps_the_personal_data() {
     assert!(kept["created_at"].is_string() && kept["decided_at"].is_string());
 }
 
+/// Wait until `count` sessions queue for an advisory lock in this test's own database.
+async fn queued(pg: &support::Pg, count: i64) {
+    for _ in 0..200 {
+        let waiting: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM pg_locks
+              WHERE locktype = 'advisory' AND NOT granted
+                AND database = (SELECT oid FROM pg_database WHERE datname = current_database())",
+        )
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the lock queue");
+        if waiting == count {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("{count} sessions never queued for the intake lock");
+}
+
 /// @verify=LEADRET.4
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_decision_and_the_deletion_cannot_both_apply() {
-    let pg = support::Pg::fresh().await;
-    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
-    let id = one_held(&pg, &seeded, "a real question").await;
-    age(&pg, &id, 90).await;
+    for deletion_first in [true, false] {
+        let pg = support::Pg::fresh().await;
+        let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+        let id = one_held(&pg, &seeded, "a real question").await;
+        // A run that finds nothing still holds the intake lock until it commits, so the two calls
+        // queue behind it in the order they arrive, and the lock is granted in that order.
+        let mut gate = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("begin");
+        assert_eq!(
+            expire_held_tx(&mut gate, seeded.tenant)
+                .await
+                .expect("hold the lock"),
+            0
+        );
+        age(&pg, &id, 90).await;
 
-    let (decided, expired) =
-        tokio::join!(decide(&pg, &seeded, &id, "release"), expire(&pg, &seeded));
-    let decided = decided.expect("the person gets an answer either way");
-    let after = row(&pg, &id).await;
-    // `one_held` made one lead before this enquiry was held.
-    let leads = total(&pg, &seeded, "card").await - 1;
-    if expired == 1 {
-        assert_eq!(after["status"], json!("expired"));
-        assert_eq!(decided["status"], json!("expired"));
-        assert_eq!(decided["already_decided"], json!(true));
-        assert_eq!(leads, 0, "an erased enquiry is not a lead");
-    } else {
-        assert_eq!(after["status"], json!("released"));
-        assert_eq!(decided["status"], json!("released"));
-        assert_eq!(leads, 1);
+        let deletion = async {
+            queued(&pg, i64::from(!deletion_first)).await;
+            expire(&pg, &seeded).await
+        };
+        let decision = async {
+            queued(&pg, i64::from(deletion_first)).await;
+            decide(&pg, &seeded, &id, "release").await
+        };
+        let release_gate = async {
+            queued(&pg, 2).await;
+            gate.commit().await.expect("open the gate");
+        };
+        let (expired, decided, ()) = tokio::join!(deletion, decision, release_gate);
+
+        let decided = decided.expect("the person gets an answer either way");
+        let after = row(&pg, &id).await;
+        let outcome = if deletion_first {
+            "expired"
+        } else {
+            "released"
+        };
+        assert_eq!(expired, u64::from(deletion_first), "{outcome}");
+        assert_eq!(after["status"], json!(outcome));
+        assert_eq!(decided["status"], json!(outcome));
+        assert_eq!(decided["already_decided"], json!(deletion_first));
+        // `one_held` made one lead before this enquiry was held.
+        let leads = total(&pg, &seeded, "card").await - 1;
+        assert_eq!(leads, i64::from(!deletion_first), "{outcome}");
+
+        assert_eq!(expire(&pg, &seeded).await, 0, "nothing is left to erase");
+        assert_eq!(row(&pg, &id).await, after, "a second run changes nothing");
+        let late = decide(&pg, &seeded, &id, "release").await.expect("late");
+        assert_eq!(late["already_decided"], json!(true));
+        assert_eq!(total(&pg, &seeded, "card").await - 1, leads);
     }
-
-    assert_eq!(expire(&pg, &seeded).await, 0, "nothing is left to erase");
-    assert_eq!(row(&pg, &id).await, after, "a second run changes nothing");
-    let late = decide(&pg, &seeded, &id, "release").await.expect("late");
-    assert_eq!(late["already_decided"], json!(true));
-    assert_eq!(total(&pg, &seeded, "card").await - 1, leads);
 }
 
 /// @verify=LEADRET.5
@@ -307,15 +365,48 @@ async fn notify(pg: &support::Pg, seeded: &support::Seeded) -> usize {
     told
 }
 
-async fn age_notices(pg: &support::Pg, hours: i32) {
-    sqlx::query(
-        "UPDATE message SET created_at = now() - make_interval(hours => $1) WHERE kind = $2",
+/// Send the notice before deletion in its own transaction, as the worker does.
+async fn announce(pg: &support::Pg, seeded: &support::Seeded) -> usize {
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("begin");
+    let told = notify_expiring_tx(&mut tx, seeded.tenant)
+        .await
+        .unwrap_or_else(|error| panic!("announce: {} — {}", error.code, error.detail));
+    tx.commit().await.expect("commit");
+    told
+}
+
+/// The notices in Alice's inbox, newest first.
+async fn inbox(pg: &support::Pg, seeded: &support::Seeded) -> Vec<String> {
+    let inbox = call_as(pg, seeded, "notifications.list", "user", json!({}))
+        .await
+        .expect("read the inbox");
+    output(&inbox)["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .map(|item| item["body"].as_str().expect("the notice's text").to_owned())
+        .collect()
+}
+
+/// The day `days` from now, as the database counts it.
+async fn day_in(pg: &support::Pg, days: i32) -> String {
+    sqlx::query_scalar(
+        "SELECT to_char((now() + make_interval(hours => $1 * 24)) AT TIME ZONE 'UTC', 'YYYY-MM-DD')",
     )
-    .bind(hours)
-    .bind(HELD_NOTICE_KIND)
-    .execute(&pg.super_pool)
+    .bind(days)
+    .fetch_one(&pg.super_pool)
     .await
-    .expect("age the notices");
+    .expect("a day")
+}
+
+async fn age_notices(pg: &support::Pg, hours: i32) {
+    sqlx::query("UPDATE message SET created_at = now() - make_interval(hours => $1)")
+        .bind(hours)
+        .execute(&pg.super_pool)
+        .await
+        .expect("age the notices");
 }
 
 /// @verify=LEADRET.8
@@ -363,17 +454,128 @@ async fn the_notice_reaches_only_people_who_can_decide_and_names_nobody() {
     hold(&pg, &seeded).await;
     assert_eq!(notify(&pg, &seeded).await, 1, "a viewer cannot decide");
 
-    let inbox = call_as(&pg, &seeded, "notifications.list", "user", json!({}))
-        .await
-        .expect("read the inbox");
-    let items = output(&inbox)["items"].as_array().expect("items").clone();
-    assert_eq!(items.len(), 1, "{}", output(&inbox));
-    let body = items[0]["body"].as_str().expect("the notice's text");
+    let notices = inbox(&pg, &seeded).await;
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    let body = &notices[0];
     assert!(body.contains("waiting for your review: 2"), "{body}");
+    let first = format!(
+        "deleted after 90 days, the first from {}",
+        day_in(&pg, 90).await
+    );
+    assert!(body.contains(&first), "{body}");
     assert!(
         !body.contains("ada@example.com") && !body.contains("secret words"),
         "{body}"
     );
+}
+
+/// @verify=LEADRET.13
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn from_day_sixty_the_inbox_says_what_will_be_deleted() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("begin");
+    held(&mut tx, &seeded, 60, -1.0).await;
+    let told = notify_expiring_tx(&mut tx, seeded.tenant).await;
+    assert_eq!(told.expect("notice"), 0, "a second before day 60");
+    held(&mut tx, &seeded, 60, 0.0).await;
+    let told = notify_expiring_tx(&mut tx, seeded.tenant).await;
+    assert_eq!(told.expect("notice"), 3, "every admin is told at day 60");
+    tx.commit().await.expect("commit");
+
+    let notices = inbox(&pg, &seeded).await;
+    assert_eq!(notices.len(), 1, "{notices:?}");
+    let body = &notices[0];
+    assert!(body.contains("will be deleted: 1."), "{body}");
+    let first = format!("the first from {}", day_in(&pg, 30).await);
+    assert!(body.contains(&first), "{body}");
+    assert!(
+        !body.contains("ada@example.com") && !body.contains("secret words"),
+        "{body}"
+    );
+
+    // The other enquiry is past day 60 by now: it is announced a day later, not at once.
+    age_notices(&pg, 23).await;
+    assert_eq!(announce(&pg, &seeded).await, 0, "at most one a day");
+    age_notices(&pg, 25).await;
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    assert_eq!(announce(&pg, &seeded).await, 3, "the second enquiry");
+    age_notices(&pg, 25).await;
+    assert_eq!(
+        announce(&pg, &seeded).await,
+        0,
+        "each one is announced once"
+    );
+}
+
+/// @verify=LEADRET.14
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn nothing_is_deleted_without_a_notice_a_week_earlier() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    // Already past 90 days at the first run: a new release, or a worker that stood still.
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("begin");
+    let id = held(&mut tx, &seeded, 200, 0.0).await.to_string();
+    tx.commit().await.expect("commit");
+    assert_eq!(expire(&pg, &seeded).await, 0, "nobody was told yet");
+
+    assert_eq!(announce(&pg, &seeded).await, 3);
+    let body = inbox(&pg, &seeded).await.remove(0);
+    let first = format!("the first from {}", day_in(&pg, 7).await);
+    assert!(body.contains(&first), "{body}");
+    assert_eq!(expire(&pg, &seeded).await, 0, "told a moment ago");
+
+    for (seconds, erased) in [(-1.0, 0), (0.0, 1)] {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("begin");
+        sqlx::query(
+            "UPDATE lead_held_enquiry
+                SET expiry_notice_at = now() - make_interval(hours => 7 * 24, secs => $1)",
+        )
+        .bind(seconds)
+        .execute(&mut *tx)
+        .await
+        .expect("age the notice");
+        let expired = expire_held_tx(&mut tx, seeded.tenant).await;
+        assert_eq!(expired.expect("expire"), erased, "7 days, {seconds} s");
+        tx.commit().await.expect("commit");
+    }
+    assert_eq!(row(&pg, &id).await["status"], json!("expired"));
+}
+
+/// @verify=LEADRET.15
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn when_nobody_can_be_told_nothing_is_deleted() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let set_role = async |role: &str| {
+        sqlx::query("UPDATE membership SET role = $2 WHERE tenant_id = $1")
+            .bind(seeded.tenant_id)
+            .bind(role)
+            .execute(&pg.super_pool)
+            .await
+            .expect("set everybody's role");
+    };
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("begin");
+    let id = held(&mut tx, &seeded, 200, 0.0).await.to_string();
+    tx.commit().await.expect("commit");
+
+    set_role("viewer").await;
+    assert_eq!(announce(&pg, &seeded).await, 0);
+    assert_eq!(expire(&pg, &seeded).await, 0);
+    let kept = row(&pg, &id).await;
+    assert_eq!(kept["status"], json!("held"));
+    assert_eq!(kept["expiry_notice_at"], Value::Null, "nobody was told");
+
+    set_role("admin").await;
+    assert_eq!(announce(&pg, &seeded).await, 3, "told once somebody can be");
 }
 
 /// @verify=LEADRET.10
