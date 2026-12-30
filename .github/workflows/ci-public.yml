@@ -179,7 +179,8 @@ jobs:
           if [ -z "${diff_range}" ] || [[ "${diff_range}" == ".."* ]]; then
             exit 0
           fi
-          if ! changed="$(git diff --name-only "$diff_range")"; then
+          # A moved file counts under both its old and its new path.
+          if ! changed="$(git diff --name-only --no-renames "$diff_range")"; then
             exit 0
           fi
           if [ -z "$changed" ]; then
@@ -228,6 +229,11 @@ jobs:
           done <<< "$changed"
           if [ "$generated_only" = "true" ]; then
             while IFS= read -r path; do
+              # A removed or moved file has nothing to parse, so it is not taken as generated.
+              if [ ! -e "$path" ]; then
+                generated_only=false
+                continue
+              fi
               case "$path" in
                 *.json)
                   if ! jq empty "$path"; then

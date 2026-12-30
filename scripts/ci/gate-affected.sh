@@ -793,7 +793,7 @@ fi
 # two offline checks read. It mirrors `.github/workflows/walk.yml`'s source list without the
 # build inputs (Cargo.toml, Dockerfile) the census itself does not parse.
 walk_surface_of() {
-  git diff --name-only "$BASE...$HEAD" | \
+  git diff --name-only --no-renames "$BASE...$HEAD" | \
     grep -E '^(apps/web/src/app\.rs$|apps/walk/|crates/walk-world/|crates/actions/|docs/design/data/actions\.json$|docs/evidence/walk-|served-spec\.lock\.json$|scripts/build-v2-coverage\.py$|scripts/build-walk-coverage\.py$|scripts/ci/walk-grounding-check\.py$|scripts/ci/tests/walk_|\.github/workflows/walk\.yml$)' || true
 }
 
@@ -944,9 +944,9 @@ fi
 
 # ── 3. migration version added on both this branch and origin/main (cheap git check) ─────────
 MB="$(git merge-base "$HEAD" "$BASE")"
-BRANCH_MIGS="$(git diff --name-only --diff-filter=A "$MB".."$HEAD" -- migrations \
+BRANCH_MIGS="$(git diff --name-only --no-renames --diff-filter=A "$MB".."$HEAD" -- migrations \
   | sed -nE 's#^migrations/([0-9]{4})_.*#\1#p' | sort -u)"
-MAIN_MIGS="$(git diff --name-only --diff-filter=A "$MB".."$BASE" -- migrations \
+MAIN_MIGS="$(git diff --name-only --no-renames --diff-filter=A "$MB".."$BASE" -- migrations \
   | sed -nE 's#^migrations/([0-9]{4})_.*#\1#p' | sort -u)"
 COLL="$(migration_collisions "$BRANCH_MIGS" "$MAIN_MIGS")"
 if [ -n "$COLL" ]; then
@@ -997,7 +997,8 @@ if ! check_design_data; then
   exit 1
 fi
 
-CHANGED="$(git diff --name-only "$BASE...$HEAD")"
+# A moved file counts under both its old and its new path, whatever the host's git config says.
+CHANGED="$(git diff --name-only --no-renames "$BASE...$HEAD")"
 # The diff's Rust surface (#1762): skip check 2b only when EVERY changed path is CI config, a
 # script, documentation or an acceptance manifest. Acceptance manifests are declarative Python/
 # verifier data (affected.py maps them to no package; no crate reads acceptance/), so counting
@@ -1006,7 +1007,7 @@ CHANGED="$(git diff --name-only "$BASE...$HEAD")"
 # inputs — can change a Rust test's behaviour and keeps today's refusal. The local gate must not
 # demand the workspace suite the owner's 2026-11-20 direction keeps off this host; CI's
 # checks-shard still runs it.
-RUST_SURFACE="$(git diff --name-only "$BASE...$HEAD" | \
+RUST_SURFACE="$(git diff --name-only --no-renames "$BASE...$HEAD" | \
   grep -Ev '^(\.github/|\.claude/|\.githooks/|scripts/|docs/|acceptance/)|\.md$' || true)"
 # A prompt or a catalogue under docs/ that Rust compiles in is Rust surface too; CI's `classify`
 # asks the same script (#4588). No answer counts as yes.
@@ -1226,7 +1227,7 @@ refuse_now
 # ── 1c. the served-spec lock: named here, proved by CI ───────────────────────────────────────
 # The lock is regenerated from the built server binary, so it cannot be proved without a compile.
 # preflight.yml does not build it either; the PR's required `checks` context decides it.
-SPEC_SURFACE="$(git diff --name-only "$BASE...$HEAD" | spec_surface_of)"
+SPEC_SURFACE="$(git diff --name-only --no-renames "$BASE...$HEAD" | spec_surface_of)"
 if [ -n "$SPEC_SURFACE" ]; then
   echo "check 1c: NOT PROVED HERE — served-spec.lock.json for $(printf '%s' "$SPEC_SURFACE" | tr '\n' ' '); preflight does not build it. The PR's required \`checks\` context decides it"
 else

@@ -161,6 +161,7 @@ echo green > "$SB/preflight-state"
 git -C "$REPO" init -q -b main
 git -C "$REPO" config user.email fixture@example.invalid
 git -C "$REPO" config user.name fixture
+git -C "$REPO" config diff.renames true # git's default, whatever the host's config says
 printf 'pub const MAX_CALLS: usize = 12;\npub fn count() -> usize { 8 }\n' > "$REPO/crates/demo/src/lib.rs"
 printf 'assert_eq!(MAX_CALLS, 12);\nassert_eq!(count(), 8);\n' > "$REPO/crates/demo/tests/value.rs"
 printf 'const RESERVED_GAPS: [i64; 3] = [6, 84, 87];\n' > "$REPO/crates/demo/tests/s07_schema.rs"
@@ -354,6 +355,19 @@ if run_gate "demo-pkg"; then bad "a Rust diff that changes preflight.yml must re
   ok "a Rust diff that changes preflight.yml is refused"; fi
 grep -q 'REFUSED check 1: this branch changes .github/workflows/preflight.yml' "$SB/out.log" \
   && ok "the refusal names the file and the route" || bad "the refusal must name preflight.yml"
+
+# A Rust file moved under docs/ is a Rust change: both paths of the move count.
+git -C "$REPO" checkout -q -b moved-source main
+git -C "$REPO" mv crates/demo/tests/s07_schema.rs docs/s07_schema.rs
+git -C "$REPO" commit -q -m "move a Rust file"
+[ "$(git -C "$REPO" diff --name-status main...HEAD | cut -c1-4)" = R100 ] || bad "the case must be a pure rename"
+echo missing > "$SB/preflight-state"
+rm -f "$stamp"
+if ! run_gate "demo-pkg" && [ ! -e "$stamp" ] \
+  && grep -q 'failing: check 1: clippy verdict' "$SB/out.log"; then
+  ok "a Rust file moved under docs/ needs the hosted verdict"; else
+  bad "a Rust file moved under docs/ must need the hosted verdict"; tail -5 "$SB/out.log"; fi
+echo green > "$SB/preflight-state"
 
 # A document that Rust compiles in needs the verdict; the docs-only case below needs none.
 base_main="$(git -C "$REPO" rev-parse main)"

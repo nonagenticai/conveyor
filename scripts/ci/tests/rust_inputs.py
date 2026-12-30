@@ -38,6 +38,7 @@ SOURCE = {
     "docs/table.json": "{}\n",
     "docs/commented.md": "x\n",
     "docs/plain.md": "x\n",
+    "crates/a/src/plain.rs": "pub fn plain() -> u8 {\n    7\n}\n",
     "docs/evidence/claims.json": "{}\n",
 }
 GATE_SCRIPTS = ("gate-affected.sh", "preflight_verdict.py", "gate-stamp.sh", "pr_admission.py")
@@ -90,6 +91,7 @@ def make_repo(base: Path) -> Path:
     shutil.copytree(ROOT / "scripts/ci", repo / "scripts/ci",
                     ignore=shutil.ignore_patterns("tests", "__pycache__"))
     git(repo, "init", "-q", "-b", "main")
+    git(repo, "config", "diff.renames", "true")  # git's default, whatever the host's config says
     git(repo, "add", "-A")
     git(repo, "commit", "-qm", "base")
     git(repo, "update-ref", "refs/remotes/origin/main", "HEAD")
@@ -125,6 +127,14 @@ def move_prompt(repo: Path) -> None:
     git(repo, "mv", "crates/a/src/prompts/agent.md", "docs/moved.md")
 
 
+def move_source(repo: Path) -> None:
+    git(repo, "mv", "crates/a/src/plain.rs", "docs/plain.rs")
+
+
+def move_evidence(repo: Path) -> None:
+    git(repo, "mv", "docs/evidence/claims.json", "docs/evidence/moved.json")
+
+
 def flags(got: dict[str, str]) -> tuple[str | None, str | None]:
     return got.get("docs_only"), got.get("generated_only")
 
@@ -136,6 +146,8 @@ def classification(repo: Path) -> None:
     cases = [
         ("a prompt compiled into src", write(prompt), ("false", "false")),
         ("a compiled prompt moved into docs/", move_prompt, ("false", "false")),
+        ("a Rust file moved into docs/", move_source, ("false", "false")),
+        ("a generated file moved", move_evidence, ("true", "false")),
         ("seed/programme.json", write("seed/programme.json"), ("false", "false")),
         ("a manifest-relative docs input", write("docs/data.json"), ("false", "false")),
         ("a build script's docs input", write("docs/table.json"), ("false", "false")),
@@ -167,6 +179,10 @@ def classification(repo: Path) -> None:
     mutant = script.replace('if [ "$rust_input" != "false" ]; then', "if false; then")
     got = classify(repo, mutant, "pull_request", write(prompt))
     check("mutation control: without the block the prompt is docs-only",
+          mutant != script and got.get("docs_only") == "true", got)
+    mutant = script.replace("git diff --name-only --no-renames", "git diff --name-only")
+    got = classify(repo, mutant, "pull_request", move_source)
+    check("mutation control: with only the new path of a move, the Rust file is docs-only",
           mutant != script and got.get("docs_only") == "true", got)
     # A short-circuited call gives no answer, so the pure docs case above would lose the fast path.
     call = "$(python3 scripts/ci/rust_inputs.py"
