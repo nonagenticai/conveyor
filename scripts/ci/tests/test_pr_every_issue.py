@@ -196,6 +196,10 @@ def scenario_2():
     check("GitHub's list, every closing keyword in the body and the commit messages are joined",
           code == 0 and sorted(numbers) == [1, 2, 3, 4, 5], (numbers, out))
     check("the body's order comes first", numbers[:3] == [1, 2, 3], numbers)
+    code, out, numbers, _ = collected("Closes #1", title="login page, fixes #7")
+    check("a keyword in the title counts: a squash merge can use it as the commit's subject", numbers == [1, 7], (numbers, out))
+    code, out, numbers, _ = collected("Closes #1", title="#7 add: a login page")
+    check("an issue number alone in the title closes nothing", numbers == [1], (numbers, out))
     code, out, numbers, _ = collected("Closes #1\n<!-- Closes #2 -->\n`Closes #3`\n```\nCloses #4\n```\nsee #5, encloses #6")
     check("a comment, code and a plain mention close nothing", numbers == [1], (numbers, out))
     code, out, numbers, _ = collected(f"Closes {REPO}#1 and closes https://github.com/{REPO}/issues/2")

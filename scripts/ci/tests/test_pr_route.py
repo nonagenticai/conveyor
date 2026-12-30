@@ -12,9 +12,11 @@
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
+import types
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -187,7 +189,44 @@ def scenario_2():
           "if: ${{ github.event_name == 'merge_group' }}" in step and "pr_route.py --queue" in step
           and "set -euo pipefail" in step and "continue-on-error" not in step and "|| true" not in step, step)
     check("the job may read issues and pull requests", "issues: read" in job and "pull-requests: read" in job, "")
-    check("the pr-contract job asks the same question", "pr_route.py --facts" in flow, "")
+    # The same question in the pr-contract job, run as it stands there. `fix/` in this repository is
+    # refused on any date.
+    step = flow[flow.index("      - name: the PR's branch may target main\n"):]
+    header, _, rest = step.partition("        run: |\n")
+    text = "".join(line[10:] + "\n" for line in rest.split("\n\n")[0].splitlines())
+    facts = {"schema": pr_facts.SCHEMA, "repo": REPO, "changed_files": [], "closing_elsewhere": [], "commits": [],
+             "closing_issues": [issue()], "author_permission": None, "pull_request": pull(head="fix/x")}
+    (SB / "pr-facts.json").write_text(json.dumps(facts))
+
+    def runs(script):
+        return subprocess.run(["bash", "-c", script], capture_output=True, text=True, env={
+            **os.environ, "RUNNER_TEMP": str(SB), "GITHUB_STEP_SUMMARY": str(SB / "summary")})
+    done = runs(text)
+    check("a refusal fails the step of the pr-contract job",
+          done.returncode == 1 and "fix_branch_reserved" in done.stdout and "continue-on-error" not in header,
+          f"exit {done.returncode}: {done.stdout}{done.stderr}{header}")
+    done = runs(text.rstrip() + " || true\n")
+    check("mutation control: with `|| true` that step would pass", done.returncode == 0, done.stderr)
+    now, slept = [pr_facts.STARTED], []
+
+    def slow(*_args, timeout, **_kwargs):
+        now[0] += timeout
+        raise subprocess.TimeoutExpired("gh", timeout)
+    real = pr_facts.subprocess.run, pr_facts.time
+    pr_facts.subprocess.run = slow
+    pr_facts.time = types.SimpleNamespace(monotonic=lambda: now[0], sleep=lambda s: (slept.append(s), now.__setitem__(0, now[0] + s)))
+    try:
+        for _ in range(20):
+            try:
+                pr_facts.gh("x", "y")
+            except pr_facts.Unreadable:
+                pass
+    finally:
+        pr_facts.subprocess.run, pr_facts.time = real
+    spent = now[0] - pr_facts.STARTED
+    minutes = int(re.search(r"timeout-minutes: (\d+)", job)[1])
+    check("when GitHub does not answer, all reads together end within half the time of the job",
+          slept and spent <= minutes * 60 / 2, f"{spent} s of {minutes * 60} s")
 
 
 def scenario_3():

@@ -78,6 +78,8 @@ printf '%s\n' 'abc1234' > "$fix/commits.txt"
 printf '%s\n' 'scripts/ci/tests/wrap_fixture.sh' > "$fix/changed.txt"
 
 cat > "$fix/issue_body.md" <<'EOF'
+Urgent-fix: this fixture must pass on any date
+
 ## User story
 As a wrapper tester, I want the local wrapper, so that the gaps are visible.
 
@@ -99,6 +101,8 @@ EOF
 
 cat > "$fix/pr_body.md" <<'EOF'
 Closes #4185
+
+Urgent-fix: this fixture must pass on any date
 
 ## User story
 As a wrapper tester, I want a different story, so that the gap is visible.
