@@ -79,6 +79,8 @@ struct Ci {
     digest: Option<String>,
     /// Every GitHub answer, when GitHub does not work.
     down: Option<(u16, &'static str)>,
+    /// The part of an address whose reads GitHub refuses, with its answer.
+    denied: Option<(&'static str, u16, &'static str)>,
 }
 
 /// The time so many hours from now. The specs these tests write are from now.
@@ -145,6 +147,7 @@ impl Ci {
             archive: None,
             digest: None,
             down: None,
+            denied: None,
         }
     }
 
@@ -249,6 +252,12 @@ async fn answer(State(hub): State<Shared>, uri: Uri, headers: HeaderMap) -> Resp
         return ci.bytes().into_response();
     }
     if let Some((status, body)) = ci.down {
+        let status = StatusCode::from_u16(status).expect("a status");
+        return (status, body).into_response();
+    }
+    if let Some((part, status, body)) = ci.denied
+        && path.contains(part)
+    {
         let status = StatusCode::from_u16(status).expect("a status");
         return (status, body).into_response();
     }
@@ -1957,6 +1966,78 @@ async fn an_outage_or_rate_limit_never_passes() {
         ended.status, 422,
         "the step fails instead of waiting forever"
     );
+}
+
+/// A credential that lacks a permission proves nothing. The refusal names the permission, so its
+/// owner knows what to grant.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_missing_github_permission_is_named() {
+    const LACKS: &str = r#"{"message":"Resource not accessible by integration"}"#;
+    let world = World::new().await;
+    let (step, _) = world.start(&world.run, SCENARIO_ATTESTATION, &[KEY]).await;
+    for (part, code, permission) in [
+        (
+            "/repos/",
+            "ci_evidence_contents_read_missing",
+            "Contents: read",
+        ),
+        (
+            "/commits/",
+            "ci_evidence_contents_read_missing",
+            "Contents: read",
+        ),
+        (
+            "/compare/",
+            "ci_evidence_contents_read_missing",
+            "Contents: read",
+        ),
+        (
+            "/actions/workflows/",
+            "ci_evidence_actions_read_missing",
+            "Actions: read",
+        ),
+        (
+            "/actions/runs/",
+            "ci_evidence_actions_read_missing",
+            "Actions: read",
+        ),
+        (
+            "/attempts/",
+            "ci_evidence_actions_read_missing",
+            "Actions: read",
+        ),
+        (
+            "/artifacts",
+            "ci_evidence_actions_read_missing",
+            "Actions: read",
+        ),
+        ("/zip", "ci_evidence_actions_read_missing", "Actions: read"),
+    ] {
+        for (status, body, code) in [
+            (403, LACKS, code),
+            (404, "not found", "ci_evidence_github_not_found"),
+        ] {
+            world.change(|ci| ci.denied = Some((part, status, body)));
+            let refused = world
+                .invoke(
+                    world.seeded.tenant,
+                    &world.run,
+                    step,
+                    json!({"commit": COMMIT}),
+                )
+                .await
+                .expect_err("a read that GitHub refuses proves nothing");
+            assert_eq!(refused.status, 422, "{part} {status}");
+            assert_eq!(refused.code, code, "{part} {status}");
+            assert!(refused.detail.contains(permission), "{}", refused.detail);
+        }
+    }
+    let output: Option<Value> = sqlx::query_scalar("SELECT output FROM run_step WHERE id = $1")
+        .bind(step)
+        .fetch_one(&world.pg.super_pool)
+        .await
+        .expect("the step");
+    assert_eq!(output, None, "nothing is recorded");
 }
 
 // ── the stored output ───────────────────────────────────────────────────────────────────
