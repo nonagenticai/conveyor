@@ -8,7 +8,7 @@
     },
     "bevy.yml": {
       "class": "pr-path-non-required",
-      "reason": "Runs on pushes to issue/** and bevy/** PR branches plus workflow_dispatch; no pull_request/merge_group trigger and no required context.",
+      "reason": "Runs on a game-input path-filtered pull_request and workflow_dispatch only; no merge_group trigger and no required context.",
       "required_contexts": []
     },
     "ci-public.yml": {
@@ -70,7 +70,7 @@
     },
     "proof.yml": {
       "class": "pr-path-non-required",
-      "reason": "Path-filtered pull_request, issue/lane/slice branch push and workflow_dispatch proof checks; produces no required status context.",
+      "reason": "Path-filtered pull_request and workflow_dispatch proof checks only; produces no required status context.",
       "required_contexts": []
     },
     "publish-record.yml": {

@@ -1268,6 +1268,13 @@ jobs:
         id: lint_ci_theatre_phase4
         run: bash scripts/ci/tests/ci_theatre_phase4.sh all
 
+      # #4580: proof and bevy stop running on every issue-branch push. This asserts proof is
+      # pull_request (path-filtered)+workflow_dispatch only and bevy is game-input pull_request
+      # +workflow_dispatch only, with their job steps and inventory reasons intact.
+      - name: "lint: branch push workflow scope"
+        id: lint_branch_push_scope
+        run: bash scripts/ci/tests/ci_branch_push_scope.sh all
+
       # This turns the policy job's gate step outcomes into one
       # `conveyor.ci-report/1` record so the `checks` aggregate can name every failing gate from
       # one artifact instead of one job log at a time. `always()` so an earlier failed step
@@ -1291,6 +1298,7 @@ jobs:
           --step dco=${{ steps.dco.outcome }}
           --step gov_dataarch=${{ steps.gov_dataarch.outcome }}
           --step lint_ci_theatre_phase4=${{ steps.lint_ci_theatre_phase4.outcome }}
+          --step lint_branch_push_scope=${{ steps.lint_branch_push_scope.outcome }}
 
       - name: "policy: upload ci-report.json"
         if: ${{ always() }}
