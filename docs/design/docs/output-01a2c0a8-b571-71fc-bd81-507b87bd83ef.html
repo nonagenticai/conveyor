@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>ARCH-BIZ — Project Brief · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-brief" data-provenance-version="1" data-provenance-hash="5f9fa322931f062151d577cde91f3f1f66b1e61e0b907a76c5d4b8f0409ed7e9" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c0ab-9f33-74c1-888f-a977a28f3495" data-provenance-commit="8098254717528539a201b79e0de1bae95d448602"><div><dt>Kind</dt><dd>project-brief</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>5f9fa322931f062151d577cde91f3f1f66b1e61e0b907a76c5d4b8f0409ed7e9</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c0ab-9f33-74c1-888f-a977a28f3495</dd></div><div><dt>Rendered from</dt><dd>8098254717528539a201b79e0de1bae95d448602</dd></div></dl><h1>ARCH-BIZ — Project brief</h1>
+<p>Phase B business layer, strategy artefacts and the live ADM gate — the project brief for the live
+<code>development_projects</code> row <code>01a29282-a9f9-7212-8798-0311e8be4fc7</code> (key <code>ARCH-BIZ</code>).</p>
+<h2>Outcome</h2>
+<p>ARCH-BIZ delivers capability <strong>C-02 Enterprise architecture design (ADM)</strong> at ADM phase <strong>b</strong>,
+plateau <strong>hld</strong>: the Phase B business layer and the adopted strategy artefacts are authored, the
+live ADM phase gate and Preliminary approval govern the programme's architecture-governed
+projects, and the four T9 board-and-contracts P1 findings are delivered by work package P5.M2.2
+(#3067) (<code>docs/plans/architecture/a3-remediation-plan.json</code>, project key <code>ARCH-BIZ</code>;
+<code>docs/plans/architecture/capability-model.md:81</code>). Requirement RQ-02 ("Typed ADM artefacts and
+phase gates (D63)", <code>docs/design/data/architecture.json</code>); mandatory artefact
+<code>business_capability_map</code>.</p>
+<h2>Boundary</h2>
+<p>Capability-level delivery of C-02: the project owns no application-service, component, interface
+or data subject, and no work outside RQ-02. Programme <code>01a1d039-0d24-7d16-ae52-4841e96ccfac</code>,
+portfolio <code>01a2377d-6a8b-7035-a6e1-2ffd1524c337</code>, owner <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code>,
+board <code>01a29282-aab7-7f01-a613-44711e60bc69</code>. Live project row: status active, version 4,
+tranche 0 (authorised 2026-12-29T06:45:07Z), track architecture, ADM phase b, <code>measured_status</code>
+proposed.</p>
+<h2>Reuse sources</h2>
+<ul>
+<li>The five approved typed artefacts on the live record (all version 2, <code>model_binding: unbacked</code>,
+<code>contract_id: null</code>): <code>business_capability_map</code> <code>01a2ac6a-f663-793b-9315-e2577f130dbf</code>,
+<code>business_footprint</code> <code>01a2ac6b-3c66-7bcf-b920-7f5e6453b8a9</code>, <code>functional_decomposition</code>
+<code>01a2ac6b-822e-7e03-bdd1-5b394368086c</code>, <code>value_stream_stages</code>
+<code>01a2ac6b-cb23-70cb-af8d-105dd2f4e7d1</code>, <code>implementation_migration_plan</code>
+<code>01a2ab4e-2e80-7f56-b458-6ebe592b8ca8</code>.</li>
+<li>The owner-decided 2026-12-19 Phase B business layer baseline
+(<code>docs/conveyor-strategy-architecture-2026-12-19/BUSINESS-ARCHITECTURE.md</code>) and the RACI
+baseline <code>docs/architecture/programme/models/business_layer_raci.json</code>.</li>
+<li>The model-artefact package <code>docs/architecture/arch-biz/manifest.json</code> (<code>model-artefacts/v1</code>)
+binding <code>models/business_hld.archimate.json</code> to five artefact files.</li>
+<li>The closure package <code>docs/plans/ARCH-BIZ/</code> (18 declared outputs) and the acceptance manifest
+<code>acceptance/programme/ARCH-BIZ.toml</code>.</li>
+</ul>
+<h2>Inception units</h2>
+<p>Recorded by the project's architecture inception and the A3 re-baseline:</p>
+<ul>
+<li>#3861 — WP0 architecture contract and scope baseline (<code>wp:b9e20b7d-9223-5649-b4a8-8c8900d7ae4c</code>),
+phase <code>59f549e5-7606-5c3d-9bcf-d884dc2eec9f</code>, output <code>ARCH-BIZ:architecture-design</code>.</li>
+<li>#3862 — WP1 Typed ADM artefacts and phase gates (D63)
+(<code>wp:e2e77d57-d61a-5f8a-be49-a5b4089644d4</code>), phase <code>bd0604d3-d42c-5fb9-8893-121f7238413d</code>,
+deliverable <code>8bb5c342-a2f2-5377-94b0-af1670f53d2f</code> carrying the 18 declared outputs.</li>
+<li>The live architecture contract rows: the draft <code>statement_of_architecture_work</code>
+<code>01a2b65a-76f8-77e2-9f3b-baf83ce988de</code> (phase b, v1, unapproved) and the board-approved
+<code>delivery_contract</code> <code>01a2bdd2-ff8d-7d06-859c-d35fb3459b3f</code> (phase f, v2; board decision
+<code>01a2bdd3-0d2a-7f88-97b3-78c534df8801</code>; Phase-G review <code>01a2bdd3-3057-701f-9b0c-ff44dcc4bc72</code>,
+level consistent).</li>
+<li>The seven live WBS work packages under milestones M1 and M2: P5.M1.1 (#3111), P5.M1.2 (#3115),
+P5.M1.3 (#3116), P5.M1.4 (#3119), P5.M1.5 (#3121), P5.M2.1 (#3137), P5.M2.2 (#3067) — all
+accepted on 2026-12-29 at the PR #4338 merge commit
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>.</li>
+</ul>
+<h2>Dependencies</h2>
+<ul>
+<li>RQ-02 — Typed ADM artefacts and phase gates (D63): the typed artefact and phase-gate rule.</li>
+<li>T9 architecture repository: <code>architecture_artifact</code> rows, contract and reviews.</li>
+<li>T17 architecture buildout (#3151): the live artefacts and <code>change_initiative</code>.</li>
+<li>A3 remediation plan / A4 acceptance: the re-baseline record.</li>
+<li>Programme tranche 0 authorisation: the project is tranche 0; tranche 0
+<code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> was authorised on 2026-12-29T06:45:07Z (state
+<code>authorised</code>, version 6) under the approved <code>tranche.reopen</code> gate
+<code>01a2be9d-0570-7037-8742-6b108f65d81e</code>. The A3 plan declares the project's <code>needs: []</code>. The
+live dependency row is <code>ARCH-BIZ-D1</code> (<code>01a2c08d-4aa7-77d9-9a03-68cdfc88b275</code>).</li>
+</ul>
+<h2>Acceptance</h2>
+<p><code>acceptance/programme/ARCH-BIZ.toml</code> binds four behavioural scenarios, each run as
+<code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh &lt;id&gt;</code>:</p>
+<table><thead><tr><th>Scenario</th><th>Behaviour</th></tr></thead><tbody>
+<tr><td>ARCHBIZ.1</td><td>the Phase B business layer catalogue and matrix agree with the Phase B model</td></tr>
+<tr><td>ARCHBIZ.2</td><td>a draft or stale model binding on a typed ADM artefact is refused and writes no row</td></tr>
+<tr><td>ARCHBIZ.3</td><td>the capability catalogue and domain vocabulary are served from the database</td></tr>
+<tr><td>ARCHBIZ.4</td><td>ADM phase coverage: Phase D technology baseline/target and the technology_standards catalogue</td></tr>
+</tbody></table>
+<p>The receipt <code>docs/evidence/rework/ARCH-BIZ/scenario-runs.json</code> records ARCHBIZ.1–4 passed,
+exit 0 (recorded 2026-12-28T21:03:19Z, source sha <code>a0abe2bb5ae518e5949d1616b1f5c7465346f720</code>,
+snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>). The 2026-12-29 closure acts record the
+completed live state at the PR #4338 merge commit <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>:
+the four register rows (<code>ARCH-BIZ-R1</code>, <code>-I1</code>, <code>-A1</code>, <code>-D1</code>), the approved change
+<code>01a2c08d-f27c-7871-ac5f-66c5811291cf</code> (approval <code>01a2c08d-f374-7ce8-8e0a-8dd9298079b8</code>) citing
+the scope baseline <code>01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a</code>, WSJF inputs on all 18 WBS nodes, the
+seven work packages accepted with <code>work_package_acceptance/v1</code> evidence, the deliverable
+<code>01a2c09b-2c72-7256-8787-7b512dfe6311</code> created and accepted with <code>deliverable_acceptance/v1</code>
+evidence, the demo credit on cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code>, and the mandatory
+profile artefacts (<code>requirements_catalog</code>, <code>driver_goal_objective</code>, <code>stakeholder_map</code>,
+<code>solution_concept</code>).</p>
+<h2>Capabilities</h2>
+<p>Capability C-02 Enterprise architecture design (ADM) (<code>docs/plans/architecture/capability-model.md:81</code>).
+The 18 declared outputs of the A3 plan, mapped to the closure package by
+<code>docs/plans/ARCH-BIZ/artifact-register.md</code>: project-brief, inception-analysis,
+architecture-analysis, architecture-design, architecture-artifact, statement-of-architecture-work,
+delivery-contract, compliance-review, project-wbs, project-baseline, project-registers,
+change-control, user-stories, acceptance-criteria, definition-of-ready, definition-of-done,
+evidence, closure-review.</p>
+<h2>Plan</h2>
+<p>Plan <code>docs/conveyor-strategy-architecture-2026-12-19/UNITS.md</code> (<code>plan_status</code> active); re-baseline
+<code>docs/plans/architecture/a3-remediation-plan.json</code> (<code>disposition: re-baselined</code>, tranche 17 → 0,
+ADM phase b / plateau hld, requirement RQ-02). Owner decision OD-27 (2026-12-27) confirms the
+five ARCH-* projects in tranche 0 (<code>docs/plans/architecture/owner-decisions-2026-12-27.md</code>).
+Live state measured 2026-12-28: status active, <code>measured_status</code> proposed; the charter (asset
+<code>01a2bbb2-a707-7947-bf35-5502973ef2c1</code>, gate <code>01a2bbb2-a811-7ca0-8ae4-04b502daa8ba</code>), the scope,
+schedule and cost baselines (<code>01a2bbb2-f30c-7f18-8cc7-ec43f4377f5a</code>,
+<code>01a2bbb3-2216-7086-b11d-a9407d33d2a3</code>, <code>01a2bbb3-4567-7de8-aecd-10f9d61191f4</code>), the delivery
+contract and the Phase-G review are approved/recorded. The 2026-12-29 closure acts set the WSJF
+inputs on all 18 WBS nodes, accept the seven work packages and the deliverable
+<code>01a2c09b-2c72-7256-8787-7b512dfe6311</code> at the PR #4338 merge commit
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>, record the demo credit, the four registers, the
+approved change <code>01a2c08d-f27c-7871-ac5f-66c5811291cf</code> and the mandatory profile artefacts, and
+tranche 0 is authorised (state <code>authorised</code>, version 6, 2026-12-29T06:45:07Z, approval
+<code>01a2be9d-0570-7037-8742-6b108f65d81e</code>). The closure gate approval and <code>projects.close</code> follow
+this publication.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-BIZ — Phase B business layer, strategy artefacts &amp; live ADM gate · conveyor output · published 2026-12-29T11:45:22.347708+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

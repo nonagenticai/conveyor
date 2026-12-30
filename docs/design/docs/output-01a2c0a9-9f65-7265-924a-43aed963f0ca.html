@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>ARCH-MODEL — Closure Review · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="5877177c5a9804872e01227c2156394b360816b1a7e245a03b576148d1fa8ee5" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c0ad-d9b8-75a6-96f3-564fbb24e7df" data-provenance-commit="8098254717528539a201b79e0de1bae95d448602"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>5877177c5a9804872e01227c2156394b360816b1a7e245a03b576148d1fa8ee5</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c0ad-d9b8-75a6-96f3-564fbb24e7df</dd></div><div><dt>Rendered from</dt><dd>8098254717528539a201b79e0de1bae95d448602</dd></div></dl><h1>ARCH-MODEL — Closure review</h1>
+<p>Prepared from the live record read with <code>conveyor-ctl</code>, the committed acceptance manifest
+<code>acceptance/programme/ARCH-MODEL.toml</code>, the proof harness
+<code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code> and the scenario receipt
+<code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code>. Every id below is read back from the live
+record or from a committed file; nothing is inferred. This review is published after the live
+closure acts complete: the work packages and deliverable accepted at the PR #4338 merge commit
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>, the demo credit recorded, the registers present and the
+mandatory artefacts approved.</p>
+<h2>Outcome vs acceptance</h2>
+<p>The declared gate: "the programme Motivation/Strategy model core validates structurally, its
+published mirror binds by content hash, strategy sets and campaigns join the programme by
+tenant-composite keys, and benefits.trace reads the motivation-to-benefit path"
+(<code>acceptance/programme/ARCH-MODEL.toml</code>, evidence_class <code>behavioural</code>).</p>
+<table><thead><tr><th>Scenario</th><th>Command</th><th>Result</th></tr></thead><tbody>
+<tr><td>ARCHMODEL.1</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.1</code></td><td>passed, exit 0</td></tr>
+<tr><td>ARCHMODEL.2</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.2</code></td><td>passed, exit 0</td></tr>
+<tr><td>ARCHMODEL.3</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.3</code></td><td>passed, exit 0</td></tr>
+<tr><td>ARCHMODEL.4</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.4</code></td><td>passed, exit 0</td></tr>
+<tr><td>ARCHMODEL.5</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.5</code></td><td>passed, exit 0</td></tr>
+<tr><td>ARCHMODEL.6</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.6</code></td><td>passed, exit 0</td></tr>
+</tbody></table>
+<p>Scope map discharged: RQ-04 (Requirements Catalog types and trace links) → ARCHMODEL.1,
+ARCHMODEL.2, ARCHMODEL.6; RQ-12 (Strategy claim evidence and person approval (M8)) → ARCHMODEL.3,
+ARCHMODEL.4, ARCHMODEL.5; deliverable <code>79198578-f2af-5831-a039-df8ef37feeb4</code> and the 18 declared
+outputs → ARCHMODEL.1–6. Each scenario runs its canonical harness (CU9.1, CU6.1, CU4.1, CU5.1,
+CU7.1, CU2.1 respectively) on committed files only.</p>
+<p>The 2026-12-29 closure acts record the completed live state at the merge commit
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>: the seven live WBS work packages P4.M1.1, P4.M1.2,
+P4.M2.1, P4.M2.2, P4.M3.1, P4.M3.2 and P4.M3.3 accepted with <code>work_package_acceptance/v1</code>
+evidence; the deliverable <code>01a2c09d-82b3-74f6-8797-ed1927d6a7a9</code> created and accepted with
+<code>deliverable_acceptance/v1</code> evidence; WSJF inputs set on all 19 WBS nodes under the approved change
+<code>01a2c08e-31a9-7075-a799-256d3264855f</code>; the demo credit recorded; the four register rows
+(<code>ARCH-MODEL-R1</code>, <code>-I1</code>, <code>-A1</code>, <code>-D1</code>) present; the mandatory profile artefacts
+(<code>requirements_catalog</code>, <code>driver_goal_objective</code>, <code>stakeholder_map</code>, <code>solution_concept</code>) approved;
+tranche 0 authorised. The re-probed receipts and claims are recorded after this publication.</p>
+<h2>Evidence</h2>
+<table><thead><tr><th>Fact</th><th>Value</th><th>Source</th></tr></thead><tbody>
+<tr><td>Live project</td><td><code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code> — ARCH-MODEL, active, version 4, tranche 0, ADM phase <code>a</code>, plateau <code>psa</code>, <code>measured_status: proposed</code></td><td><code>projects.get</code></td></tr>
+<tr><td>Charter</td><td>asset <code>01a2bbb5-b11d-7c4f-b062-f7bb9ec28667</code>, gate <code>01a2bbb5-b233-71f4-9c2a-7edf9caa4ac6</code> approved</td><td><code>pm.get</code>, <code>99-readback-charter-asset.json</code></td></tr>
+<tr><td>Scope baseline</td><td><code>01a2bbb5-e770-776e-acc0-33ba7eff8c23</code> approved 2026-12-28T08:13:09Z</td><td><code>pm.get</code>, <code>baselines.list</code></td></tr>
+<tr><td>Schedule baseline</td><td><code>01a2bbb5-fc48-796c-8353-45a651b88e70</code> approved 2026-12-28T08:13:15Z</td><td>same</td></tr>
+<tr><td>Cost baseline</td><td><code>01a2bbb6-1051-7ef1-84ae-46d1d2779f4e</code> approved 2026-12-28T08:13:20Z</td><td>same</td></tr>
+<tr><td>Delivery contract</td><td><code>01a2bdce-d5a1-78f8-9833-0d2bd545c344</code> — delivery_contract, phase f, version 2, live, Board approval <code>01a2bdce-e4ac-77cd-b6d3-e533754150fb</code></td><td><code>architecture.contracts_list</code>, SUMMARY-followup</td></tr>
+<tr><td>Phase-G review</td><td><code>01a2bdcf-0dff-7726-a3ec-945f831d1cb5</code>, level <code>consistent</code>, delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></td><td><code>architecture.reviews_list</code>, SUMMARY-followup</td></tr>
+<tr><td>Scenario receipt</td><td><code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code> — schema <code>scenario-runs/v1</code>, 6/6 passed, exit 0, recorded_at 2026-12-28T07:19:18Z, source_sha <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>, snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code></td><td>committed receipt</td></tr>
+<tr><td>Manifest / harness</td><td><code>acceptance/programme/ARCH-MODEL.toml</code> (sha256 <code>626c3c66…8c46</code>); <code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code> (sha256 <code>e3b82b06…84b0</code>); <code>arch_projects_closure_package.sh ARCP.2</code> exits 0 at HEAD</td><td><code>evidence.md</code>, <code>definition-of-done.md</code></td></tr>
+<tr><td>Programme model mirror</td><td><code>docs/architecture/programme/manifest.json</code> — <code>programme-model-mirror/v1</code>, status <code>published</code>, <code>content_hash: 2bceed08…f4308</code></td><td>committed mirror</td></tr>
+<tr><td>Re-probe</td><td><code>docs/evidence/rework/ARCH-MODEL.json</code> — snapshot <code>01b1dd7993fc49a4d125b12f2fc19f737469fded</code>, generated 2026-12-28T11:13:06Z</td><td>committed file</td></tr>
+<tr><td>Closure evidence</td><td><code>docs/evidence/architecture-buildout/arch-closure-2026-12-28/</code></td><td>committed directory</td></tr>
+</tbody></table>
+<p>2026-12-29 closure acts evidence (<code>/tmp/arch-live/acts-close-2026-12-29/ARCH-MODEL/</code>):</p>
+<ul>
+<li>Registers: risk <code>ARCH-MODEL-R1</code> (<code>01a2c08d-7cea-74a6-97fd-41cfd3ad2fd4</code>), issue <code>ARCH-MODEL-I1</code>
+(<code>01a2c08d-8491-729c-b4ee-738ea1fabb26</code>), assumption <code>ARCH-MODEL-A1</code>
+(<code>01a2c08d-8c58-7e3f-a75f-fd9c7439680d</code>), dependency <code>ARCH-MODEL-D1</code>
+(<code>01a2c08d-9421-7482-96ef-064aa5f9609e</code>).</li>
+<li>Change: <code>01a2c08e-31a9-7075-a799-256d3264855f</code> ("Accept the ARCH-MODEL T0 work packages and
+record the deliverable (PR #4338)"), citing scope baseline
+<code>01a2bbb5-e770-776e-acc0-33ba7eff8c23</code>, approved under the <code>change</code> gate (approval
+<code>01a2c08e-3293-7ee4-9f2c-d216a4c44f27</code>, version 2).</li>
+<li>WSJF: the four typed inputs set on all 19 WBS nodes under that change.</li>
+<li>Work packages: the seven nodes P4.M1.1 <code>01a29285-f697-74db-8ee7-ab502082c3df</code>, P4.M1.2
+<code>01a29285-ffca-78c9-b9b5-2f20145c8c58</code>, P4.M2.1 <code>01a29286-0896-7bee-9824-e7213c6365d2</code>, P4.M2.2
+<code>01a29286-111d-79d1-ac9c-b85a11a7746c</code>, P4.M3.1 <code>01a29286-19b2-78a6-a668-8caa5d7ac047</code>, P4.M3.2
+<code>01a29286-225f-7b5a-8844-acd37b120b75</code>, P4.M3.3 <code>01a29286-2ad6-7b9b-9a90-900a405105ac</code> accepted
+with <code>work_package_acceptance/v1</code> evidence (<code>pr_number</code> 4338, <code>merge_sha</code>
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>, scenarios ARCHMODEL.1–6).</li>
+<li>Deliverable: <code>01a2c09d-82b3-74f6-8797-ed1927d6a7a9</code> created and accepted with
+<code>deliverable_acceptance/v1</code> evidence (<code>manifest</code> <code>acceptance/programme/ARCH-MODEL.toml</code>,
+<code>scenario_receipt</code> <code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code>, <code>merge_sha</code>
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>).</li>
+<li>Demo credit: recorded on cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code> at 2026-12-29T07:05:48Z
+for the accepted deliverable.</li>
+<li>Artefacts: the mandatory profile artefacts <code>requirements_catalog</code>, <code>driver_goal_objective</code>,
+<code>stakeholder_map</code> and <code>solution_concept</code> created and approved for the project.</li>
+<li>Documents: <code>project-brief</code>, <code>project-wbs</code>, <code>project-registers</code> and <code>closure-review</code> published for
+the project.</li>
+<li>Open cards archived under the <code>cards.archive</code> gate (B14): 8 cards.</li>
+<li>Tranche: tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> authorised 2026-12-29T06:45:07Z (state
+<code>authorised</code>, version 6) under the approved <code>tranche.reopen</code> gate
+<code>01a2be9d-0570-7037-8742-6b108f65d81e</code>; PR facts synced on the programme record (100 pull
+requests, 23 merges).</li>
+</ul>
+<p>The closure package is the 18 declared outputs under <code>docs/plans/ARCH-MODEL/</code> (mapping in
+<code>artifact-register.md</code>); the live documents for <code>project-brief</code>, <code>project-wbs</code>, <code>project-registers</code>
+and this <code>closure-review</code> are published at the closure gate.</p>
+<h2>Open items</h2>
+<p>None.</p>
+<h2>Decision</h2>
+<p><strong>Close.</strong> The behavioural acceptance for ARCH-MODEL is green: scenarios ARCHMODEL.1–6 pass through
+<code>acceptance/programme/ARCH-MODEL.toml</code> at the PR #4338 merge commit
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code> (<code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.1</code> … <code>ARCHMODEL.6</code>, receipt <code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code>), and
+the scope map covers RQ-04, RQ-12, the deliverable <code>79198578-f2af-5831-a039-df8ef37feeb4</code> and the
+18 declared outputs. The live record carries the approved charter, the approved scope, schedule and
+cost baselines, the Board-approved delivery contract <code>01a2bdce-d5a1-78f8-9833-0d2bd545c344</code> and the
+Phase-G review <code>01a2bdcf-0dff-7726-a3ec-945f831d1cb5</code> at level <code>consistent</code>. The live closure acts
+record the seven work packages and the deliverable <code>01a2c09d-82b3-74f6-8797-ed1927d6a7a9</code> accepted
+at <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>, the approved change
+<code>01a2c08e-31a9-7075-a799-256d3264855f</code> with WSJF inputs on all 19 WBS nodes, the demo credit, the
+four registers, the approved mandatory profile artefacts and the four published documents; tranche
+0 is authorised. The closure gate then records the close through <code>projects.close_request</code> and
+<code>projects.close</code>, decided by a human approver distinct from the requester.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-MODEL — Motivation &amp; Strategy model core and trace · conveyor output · published 2026-12-29T11:45:22.347708+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
