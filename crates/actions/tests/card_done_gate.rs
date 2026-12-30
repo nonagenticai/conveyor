@@ -639,7 +639,7 @@ async fn a_run_on_a_work_package_with_no_spec_is_refused() {
         .expect_err("a work package with no spec is not ready to start");
     assert_eq!(refused.status, 422, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_dor_unmet");
-    // An unmet criterion shares the code, so the cause is read from the detail.
+    // An unmet definition of ready shares the code, so the cause is read from the detail.
     assert!(
         refused.detail.contains("has no spec"),
         "the refusal names the missing spec: {}",
@@ -669,7 +669,7 @@ async fn a_run_on_a_work_package_with_an_unmet_invest_criterion_is_refused() {
     assert_eq!(refused.code, "work_package_dor_unmet");
     assert!(
         refused.detail.contains("definition of ready is unmet"),
-        "the refusal names the unmet criterion, not a missing spec: {}",
+        "the refusal names the unmet definition of ready, not a missing spec: {}",
         refused.detail
     );
     assert_eq!(run_count(&pg, &seeded, &card).await, 0, "no run is written");
