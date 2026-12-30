@@ -1004,6 +1004,266 @@ async fn an_ontology_reaches_strata_by_its_api_and_never_a_conveyor_table() {
     running.shutdown().await;
 }
 
+/// The rows an ingestion writes for one tenant: source assets, documents, runs and queued steps.
+async fn ingestion_rows(pg: &support::Pg, tenant: conveyor_store::TenantId) -> i64 {
+    sqlx::query_scalar(
+        "SELECT (SELECT count(*) FROM governed_asset WHERE tenant_id = $1 AND kind = 'sop_source')
+              + (SELECT count(*) FROM document WHERE tenant_id = $1)
+              + (SELECT count(*) FROM run WHERE tenant_id = $1)
+              + (SELECT count(*) FROM job WHERE tenant_id = $1 AND kind = 'process.step')",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the ingestion's rows")
+}
+
+/// An inference endpoint that counts its calls: a refusal must happen before the first one.
+async fn stub_inference_counting() -> (String, Arc<std::sync::atomic::AtomicUsize>) {
+    let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let state = calls.clone();
+    let app = axum::Router::new().fallback(move || {
+        state.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        async { axum::http::StatusCode::INTERNAL_SERVER_ERROR }
+    });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the counting stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (base, calls)
+}
+
+/// `@verify=T16RQ07.1` — a tenant with no registered converter is refused at the intake (RQ-07).
+///
+/// Before this rule the intake answered `queued` and opened a card and a run that could only
+/// fail. The refusal names the missing service, writes nothing, and the same request succeeds
+/// once the service is registered.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unregistered_converter_refuses_the_sop_before_anything_is_recorded() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let before = ingestion_rows(&pg, seeded.tenant).await;
+
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input("receiving-unready", "receiving-sop-unready"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(body["type"], "unconfigured", "{body}");
+    assert!(body.to_string().contains("llm_medium"), "{body}");
+
+    // The batch intake shares the rule: each item is refused with the same reason.
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_batch",
+            TOKEN,
+            json!({"items": [sop_input("batch-unready", "batch-sop-unready")]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(output(&body)["drafted"], 0, "{body}");
+    assert!(
+        output(&body)["items"][0]["refusal"]
+            .as_str()
+            .unwrap_or_default()
+            .starts_with("unconfigured"),
+        "{body}"
+    );
+    assert_eq!(ingestion_rows(&pg, seeded.tenant).await, before);
+
+    let (base, _draft) = stub_inference().await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input("receiving-unready", "receiving-sop-unready"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert!(ingestion_rows(&pg, seeded.tenant).await > before);
+
+    running.shutdown().await;
+}
+
+/// `@verify=T16RQ07.2` — a sealed converter credential that cannot be used refuses (RQ-07).
+///
+/// The tenant asked for an authenticated call. Dropping the credential and calling without it
+/// would send the document to the endpoint anyway, so the intake and a run already queued both
+/// refuse, and the endpoint is never called.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unusable_converter_credential_is_never_dropped() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (base, calls) = stub_inference_counting().await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
+    support::seal_tenant_secret(
+        &pg,
+        seeded.tenant,
+        "llm_medium.token",
+        "test-token-not-a-credential",
+    )
+    .await;
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input("receiving-sealed", "receiving-sop-sealed"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "a usable credential is accepted: {body}");
+    let queued = run_id_of(&body);
+    let before = ingestion_rows(&pg, seeded.tenant).await;
+
+    let damaged = sqlx::query(
+        "UPDATE secret SET ciphertext = decode(repeat('00', 64), 'hex')
+          WHERE tenant_id = $1 AND name = 'llm_medium.token'",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .execute(&pg.super_pool)
+    .await
+    .expect("damage the sealed credential");
+    assert_eq!(damaged.rows_affected(), 1);
+
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input("receiving-damaged", "receiving-sop-damaged"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(body["type"], "unconfigured", "{body}");
+    assert_eq!(ingestion_rows(&pg, seeded.tenant).await, before);
+
+    let failure = run_conversion(&pg, seeded.tenant, queued)
+        .await
+        .expect_err("the queued conversion refuses too");
+    assert_eq!(failure.error.code, "unconfigured", "{failure:?}");
+    assert_eq!(
+        calls.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "the endpoint was called without the tenant's credential"
+    );
+
+    running.shutdown().await;
+}
+
+/// `@verify=T16RQ07.3` — an ontology import refuses on each missing dependency (RQ-07).
+///
+/// No strata endpoint, no tenant credential and no object store each answer their own typed
+/// refusal, and in every case strata receives nothing and no row is written.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[allow(clippy::await_holding_lock)] // the guard spans the calls to serialise the process env
+async fn an_ontology_import_refuses_on_each_missing_dependency() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (base, pushes) = stub_strata().await;
+    let before = ingestion_rows(&pg, seeded.tenant).await;
+    let input = json!({
+        "title": "Synthetic receiving ontology",
+        "source_key": "receiving-ontology-rq07",
+        "source": {"kind": "rdf", "text": "@prefix ex: <http://example.invalid/t16#> ."},
+        "strata_store_id": "0199c3c6-0000-7000-8000-000000000001",
+    });
+
+    // No endpoint: neither a tenant row nor any deployment variable.
+    {
+        let mut env = support::EnvGuard::new();
+        for name in
+            conveyor_actions::integrations::strata_dependency::StrataService::Ingest.env_vars()
+        {
+            env.unset(name);
+        }
+        let (status, body) = running
+            .invoke(
+                "procedures.ingest_rdf",
+                TOKEN,
+                input.clone(),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 503, "{body}");
+        assert_eq!(body["type"], "source.strata_unavailable", "{body}");
+    }
+
+    // An endpoint the tenant chose, and no credential for it.
+    support::register_service_endpoint(&pg, seeded.tenant, "strata_ingest", &base, None).await;
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_rdf",
+            TOKEN,
+            input.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "source.strata_not_configured", "{body}");
+
+    // Endpoint and credential, and nowhere to keep the source document.
+    support::seal_tenant_secret(
+        &pg,
+        seeded.tenant,
+        "strata_ingest.token",
+        "test-token-not-a-credential",
+    )
+    .await;
+    {
+        let mut env = support::EnvGuard::new();
+        env.unset("CONVEYOR_S3_BACKEND")
+            .unset("CONVEYOR_S3_ENDPOINT");
+        let (status, body) = running
+            .invoke(
+                "procedures.ingest_rdf",
+                TOKEN,
+                input.clone(),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 503, "{body}");
+        assert_eq!(body["type"], "source.storage_unavailable", "{body}");
+    }
+
+    assert!(pushes.lock().await.is_empty(), "strata received nothing");
+    assert_eq!(ingestion_rows(&pg, seeded.tenant).await, before);
+
+    // Fully configured, the same request is accepted.
+    let (status, body) = running
+        .invoke("procedures.ingest_rdf", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(pushes.lock().await.len(), 1);
+
+    running.shutdown().await;
+}
+
 /// `@verify=BPMND.1` — a converted lifecycle is publishable or not a process.
 ///
 /// The fixture's activities are human tasks: no activity names an executable action, so the

@@ -161,6 +161,20 @@ REQUIREMENTS: dict[str, tuple[tuple[str, str], ...]] = {
             "an_ontology_reaches_strata_by_its_api_and_never_a_conveyor_table",
         ),
     ),
+    "RQ-07": (
+        (
+            "crates/actions/tests/sop_ingestion.rs",
+            "an_unregistered_converter_refuses_the_sop_before_anything_is_recorded",
+        ),
+        (
+            "crates/actions/tests/sop_ingestion.rs",
+            "an_unusable_converter_credential_is_never_dropped",
+        ),
+        (
+            "crates/actions/tests/sop_ingestion.rs",
+            "an_ontology_import_refuses_on_each_missing_dependency",
+        ),
+    ),
 }
 
 #: every (test file, test name) the gate runs: the clauses first, then the requirements.
@@ -181,6 +195,8 @@ TEST_FILES: tuple[str, ...] = tuple(
 
 #: the tested source files (the procedure/process implementation the named tests cover).
 SOURCE_FILES: tuple[str, ...] = (
+    "crates/actions/src/integrations/convert.rs",
+    "crates/actions/src/integrations/strata_dependency.rs",
     "crates/actions/src/procedure/ingest.rs",
     "crates/actions/src/procedure/convert/bpmn.rs",
     "crates/actions/src/procedure/convert/drawio.rs",
