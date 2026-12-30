@@ -1,0 +1,42 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "OPDP2.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/openplanner_package_reissue.sh OPDP2.1",
+      "scenario_keys": [
+        "OPDP2.1"
+      ]
+    },
+    {
+      "id": "OPDP2.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/openplanner_package_reissue.sh OPDP2.2",
+      "scenario_keys": [
+        "OPDP2.2"
+      ]
+    },
+    {
+      "id": "OPDP2.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/openplanner_package_reissue.sh OPDP2.3",
+      "scenario_keys": [
+        "OPDP2.3"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-30T04:49:08Z",
+  "source_sha": "ad3773407c295a6ac3952c27a21eb22f0c6d8261",
+  "scenario_files": {
+    "acceptance/programme/OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2.toml": "sha256:863b8ae76876117011409f59c2bac05bca5de740c74a0477eac96c4224ac9365",
+    "scripts/ci/tests/openplanner_package_reissue.sh": "sha256:ed23f07599fe218d401aa5a61522a3949ea07f19fae1b87e20cd514382d602fe"
+  }
+}
