@@ -484,7 +484,23 @@ PEER_MATCHED_MAXIMUM = {
 }
 
 
+def not_proven_line(passed: dict[str, bool]) -> str:
+    """The line a green test prints when scenarios did not pass; empty when all did."""
+    unproven = [sid for sid in T0_SCENARIOS if not passed.get(sid)]
+    return f"T0 IS NOT PROVEN, these did not pass: {', '.join(unproven)}" if unproven else ""
+
+
 class PlanAcceptanceTests(unittest.TestCase):
+    def test_a_green_audit_names_what_is_not_proven(self):
+        everything = dict.fromkeys(T0_SCENARIOS, True)
+        self.assertEqual(not_proven_line(everything), "")
+        for sid in T0_SCENARIOS:
+            line = f"T0 IS NOT PROVEN, these did not pass: {sid}"
+            self.assertEqual(not_proven_line({**everything, sid: False}), line)
+            self.assertEqual(
+                not_proven_line({key: True for key in T0_SCENARIOS if key != sid}), line
+            )
+
     def test_the_peer_list_can_only_shrink(self):
         rule = load_by_path("plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py")
         added = set(rule.PEER_MATCHED.items()) - set(PEER_MATCHED_MAXIMUM.items())
@@ -614,6 +630,7 @@ class PlanAcceptanceTests(unittest.TestCase):
         manifest = tomllib.loads(MANIFEST.read_text(encoding="utf-8"))
         declared = tuple(str(row["id"]) for row in manifest.get("scenario") or [])
         self.assertEqual(declared, T0_SCENARIOS)
+        passed = {}
         self.assertFalse(set(declared) & set(T0_DROPPED_META), "a dropped id is declared again")
         for wp_id, wp in T0_WORK_PACKAGES.items():
             node = nodes[wp_id]
@@ -647,6 +664,14 @@ class PlanAcceptanceTests(unittest.TestCase):
             self.assertEqual(result, "fail" if run.returncode else "pass", (wp_id, run.stdout))
             if node.get("status") == "accepted":
                 self.assertEqual(result, "pass", wp_id)
+            verdicts = dict(
+                (sid, word == "ok")
+                for word, sid in re.findall(r"^(ok|FAIL): (\S+) ", run.stdout, re.M)
+            )
+            self.assertEqual(set(verdicts), set(scenarios), (wp_id, run.stdout))
+            self.assertEqual(all(verdicts.values()), result == "pass", (wp_id, run.stdout))
+            passed.update(verdicts)
+        print(not_proven_line(passed), file=sys.stderr)
 
     def test_the_receipt_records_every_declared_scenario(self):
         """The receipt is for exactly the declared ids; the scope gate decides if they passed."""
@@ -662,10 +687,14 @@ class PlanAcceptanceTests(unittest.TestCase):
             str((receipt.get("snapshot") or {}).get("git_sha") or ""), r"^[0-9a-f]{40}$"
         )
         recorded = []
+        passed = {}
         for run in receipt.get("runs") or []:
             self.assertEqual(run.get("status") == "passed", run.get("exit") == 0, run.get("id"))
-            recorded.extend(str(item) for item in run.get("scenario_keys") or [])
+            for sid in run.get("scenario_keys") or []:
+                recorded.append(str(sid))
+                passed[str(sid)] = run.get("status") == "passed"
         self.assertEqual(sorted(recorded), sorted(T0_SCENARIOS))
+        print(not_proven_line(passed), file=sys.stderr)
 
     def test_work_package_acceptance_verdict_admits_and_refuses(self):
         """ADR 0043: a passing receipt at the merge SHA is admitted; failures are refused."""

@@ -17,8 +17,7 @@
 //! - a path answered in the fallback or a layer (`/config.json`, `/walk/*`, `/design/*`), or a
 //!   route mounted only under another configuration;
 //! - a channel route outside the connector registry, when its family is listed;
-//! - what a listed channel is used for: `telegram` is approved for approvals only, and nothing here
-//!   checks that limit;
+//! - what a listed channel may do: only the names of the kinds are compared, not their actions;
 //! - a file inside a directory the image copies;
 //! - another `apps/*` server, or the hostnames a deployment routes here;
 //! - a host setting read outside `Config`, or one named without `HOST` or `ORIGIN`;
@@ -81,11 +80,16 @@ const SURFACE_CONNECTORS: [&str; 2] = ["web", "mcp"];
 
 /// The channels approved beside the three surfaces.
 ///
-/// - `telegram`: for approvals only, by the owner decision `TELEGRAM-APPROVALS` of 2026-12-30
+/// - `telegram`: decided as a channel for approving work, by the owner decision
+///   `TELEGRAM-APPROVALS` of 2026-12-30
 ///   (`docs/plans/architecture/owner-decisions-2026-12-30-telegram.md`), the exception in SPEC_V2
-///   D83. This test compares the kind's name; it does not check the "approvals only" limit.
-/// - `webhook`: that decision did not cover it. It rests only on D31 in `docs/SPEC.md`, "Adding a
-///   JSON gateway is a `webhook` binding and no code".
+///   D83. Its wider use is not decided: by default it may run the 22 actions of
+///   `CONNECTOR_DEFAULT_ACTIONS` (`crates/actions/src/channel/mod.rs`), among them
+///   `projects.create` and `projects.close`.
+/// - `webhook`: not part of that decision, which lists it as not decided. Only D31 in
+///   `docs/SPEC.md` names it: "Adding a JSON gateway is a `webhook` binding and no code".
+///
+/// This test does not check what a channel may do.
 const APPROVED_CHANNELS: [&str; 2] = ["telegram", "webhook"];
 
 /// Every difference between a list and what was found, in either direction. Copies count: a name

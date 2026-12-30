@@ -258,7 +258,7 @@ id = "SF-3"
 surface = "code"
 wp = "01a2c138-48bd-71cf-b0bb-ded06f9962f7"
 test = "crates/api/tests/surface_inventory.rs::the_built_surfaces_match_the_approved_lists"
-description = "The router built for the test configuration has only the listed route families, the connector registry has only the listed kinds, and the API configuration under development auth asks for only the listed HOST or ORIGIN settings. No request is sent. It does not check that Telegram is used for approvals only."
+description = "The router built for the test configuration has only the listed route families, the connector registry has only the listed kinds, and the API configuration under development auth asks for only the listed HOST or ORIGIN settings. No request is sent. It does not check what a channel may do."
 command = "bash scripts/ci/tests/t0_model_contracts_proof.sh SF-3"
 
 [[scenario]]
@@ -288,7 +288,9 @@ command = "bash scripts/ci/tests/t0_model_contracts_proof.sh SF-4"
 #   RQ-11 three interaction surfaces only. Tested by SF-1 to SF-4: the API process. SF-3 compares
 #     its route families, connectors and host settings with the approved lists. Not tested: a new
 #     page under a listed family, a path answered outside the router, another server, the deployed
-#     hosts, and that Telegram is used for approvals only (D83)
+#     hosts, and what a channel may do. Telegram is decided as a channel for approvals (D83); its
+#     wider use is not decided (by default it may run 22 actions, among them projects.create and
+#     projects.close), and neither is the webhook connector
 # OPEN GAP: this benefit is not mapped:
 #   B5 one model. Its target is that a second store is refused and the registry has one home; no
 #     scenario tests that

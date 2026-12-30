@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # T0 project completion — the consolidated delivery harness for project 19 (T0).
 #
-# @verify=T0C.1 the T0 scenario-runs receipt records a run of exactly the 15 declared scenarios at the snapshot pin; the scope gate decides whether they passed
-# @verify=T0C.2 the four T0 work packages in the A3 plan divide the declared scenarios, and each records the result its runs have in the receipt; an accepted one needs a pass
+# @verify=T0C.1 the T0 scenario-runs receipt records a run of exactly the 15 declared scenarios at the snapshot pin, and names every one that did not pass; the scope gate decides about passes
+# @verify=T0C.2 the four T0 work packages in the A3 plan divide the declared scenarios, and each records the result its runs have in the receipt; it names every scenario that did not pass, and an accepted package needs a pass
 # @verify=T0C.3 the work-package lineage drift rules are declared in the conformance standard and standards-coverage register
 # @verify=T0C.4 the board projection harness PB.1-PB.14 passes on the consolidated tree
 set -uo pipefail
@@ -22,73 +22,122 @@ fail=0
 ok() { echo "ok: $*"; }
 bad() { echo "FAIL: $*" >&2; fail=1; }
 
-if wants T0C.1; then
-  if python3 - <<'PY'
+# T0C.1 and T0C.2 accept a complete receipt whose runs failed, because the scope gate decides about
+# passes. Their ok line therefore names every scenario that did not pass. The control runs first, on
+# receipts made in memory, and fails if the line hides one.
+receipt_check() {
+  python3 -I - "$1" <<'PY'
+import copy
 import json
-from pathlib import Path
+import sys
 import tomllib
+from pathlib import Path
 
-receipt = json.loads(Path("docs/evidence/rework/T0/scenario-runs.json").read_text(encoding="utf-8"))
-assert receipt.get("schema") == "scenario-runs/v1", receipt.get("schema")
-assert receipt.get("project") == "T0"
-baseline = json.loads(Path("docs/evidence/conformance-baseline.json").read_text(encoding="utf-8"))
-pin = (baseline.get("snapshot") or {}).get("git_sha")
-assert pin, "the conformance baseline carries no snapshot git_sha"
-assert (receipt.get("snapshot") or {}).get("git_sha") == pin, (receipt.get("snapshot"), pin)
-assert len(str(receipt.get("source_sha") or "")) == 40, receipt.get("source_sha")
-runs = receipt.get("runs") or []
-keys = []
-for run in runs:
-    assert (run.get("status") == "passed") == (run.get("exit") == 0), run
-    keys.extend(run.get("scenario_keys") or [])
+ONLY = sys.argv[1]
+
+
+def read(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+plan = read("docs/plans/architecture/a3-remediation-plan.json")
 manifest = tomllib.loads(Path("acceptance/programme/T0.toml").read_text(encoding="utf-8"))
-expected = [row["id"] for row in manifest.get("scenario") or []]
-assert len(expected) == 15, expected
-assert sorted(keys) == sorted(expected), sorted(set(keys) ^ set(expected))
-PY
-  then
-    ok "T0C.1 the T0 scenario-runs receipt records a run of each of the 15 declared scenarios at the snapshot pin"
-  else
-    bad "T0C.1 the T0 scenario-runs receipt is missing or does not record exactly the 15 declared scenarios at the snapshot pin; re-record it with scripts/ci/scenario_runs.py"
-  fi
-fi
-
-if wants T0C.2; then
-  if python3 - <<'PY'
-import json
-from pathlib import Path
-import tomllib
-
-plan = json.loads(Path("docs/plans/architecture/a3-remediation-plan.json").read_text(encoding="utf-8"))
+declared = [row["id"] for row in manifest.get("scenario") or []]
+pin = (read("docs/evidence/conformance-baseline.json").get("snapshot") or {}).get("git_sha")
 project = next(p for p in plan["projects"] if p.get("key") == "T0")
-work_packages = [
+packages = [
     n for n in plan["wbs_nodes"]
     if n.get("kind") == "work_package" and n.get("project_id") == project["id"]
 ]
-assert len(work_packages) == 4, [n.get("id") for n in work_packages]
-manifest = tomllib.loads(Path("acceptance/programme/T0.toml").read_text(encoding="utf-8"))
-declared = [row["id"] for row in manifest.get("scenario") or []]
-assert len(declared) == 15, declared
-receipt = json.loads(Path("docs/evidence/rework/T0/scenario-runs.json").read_text(encoding="utf-8"))
-passed = {}
-for run in receipt.get("runs") or []:
-    for sid in run.get("scenario_keys") or []:
-        passed[sid] = run.get("status") == "passed" and run.get("exit") == 0
-planned = [sid for node in work_packages for sid in node.get("scenarios") or []]
-assert sorted(planned) == sorted(declared), sorted(set(planned) ^ set(declared))
-for node in work_packages:
-    missing = [sid for sid in node["scenarios"] if sid not in passed]
-    assert not missing, (node["id"], "no recorded run", missing)
-    measured = "pass" if all(passed[sid] for sid in node["scenarios"]) else "fail"
-    assert node["evidence"]["result"] == measured, (node["id"], measured)
-    assert node["status"] != "accepted" or measured == "pass", (node["id"], measured)
+
+
+def verdicts(receipt):
+    """{scenario id: whether its run passed}; refuses a run that contradicts itself or repeats an id."""
+    passed = {}
+    for run in receipt.get("runs") or []:
+        assert (run.get("status") == "passed") == (run.get("exit") == 0), run
+        for sid in run.get("scenario_keys") or []:
+            assert sid not in passed, f"{sid} is recorded twice"
+            passed[sid] = run.get("status") == "passed"
+    return passed
+
+
+def summary(passed):
+    unproven = [sid for sid in declared if not passed[sid]]
+    if not unproven:
+        return f"all {len(declared)} passed"
+    return (
+        f"{len(declared) - len(unproven)} of {len(declared)} passed; T0 IS NOT PROVEN, these did "
+        f"not pass: {', '.join(unproven)}"
+    )
+
+
+def t0c1(receipt, _packages):
+    assert receipt.get("schema") == "scenario-runs/v1", receipt.get("schema")
+    assert receipt.get("project") == "T0", receipt.get("project")
+    assert pin, "the conformance baseline carries no snapshot git_sha"
+    snapshot = (receipt.get("snapshot") or {}).get("git_sha")
+    assert snapshot == pin, f"the receipt is for snapshot {snapshot}, not {pin}"
+    assert len(str(receipt.get("source_sha") or "")) == 40, receipt.get("source_sha")
+    assert len(declared) == 15, declared
+    passed = verdicts(receipt)
+    differ = sorted(set(passed) ^ set(declared))
+    assert not differ, f"recorded and declared scenarios differ: {', '.join(differ)}"
+    return f"the T0 receipt records a run of each declared scenario at the snapshot pin; {summary(passed)}"
+
+
+def t0c2(receipt, nodes):
+    assert len(nodes) == 4, [node.get("id") for node in nodes]
+    passed = verdicts(receipt)
+    planned = [sid for node in nodes for sid in node.get("scenarios") or []]
+    assert sorted(planned) == sorted(declared), sorted(set(planned) ^ set(declared))
+    for node in nodes:
+        missing = [sid for sid in node["scenarios"] if sid not in passed]
+        assert not missing, f"{node['id']}: no recorded run of {', '.join(missing)}"
+        measured = "pass" if all(passed[sid] for sid in node["scenarios"]) else "fail"
+        assert node["evidence"]["result"] == measured, f"{node['id']}: the runs say {measured}"
+        assert node["status"] != "accepted" or measured == "pass", f"{node['id']}: accepted, not passed"
+    return f"the four T0 work packages divide the declared scenarios and record their runs' result; {summary(passed)}"
+
+
+def control(check):
+    """The ok line names exactly the scenarios that did not pass; a missing run is refused."""
+    for failing in ([], declared[-1:], declared[1:], declared):
+        receipt = {
+            "schema": "scenario-runs/v1", "project": "T0", "source_sha": "c" * 40,
+            "snapshot": {"git_sha": pin},
+            "runs": [
+                {"status": "failed" if sid in failing else "passed", "exit": int(sid in failing),
+                 "scenario_keys": [sid]} for sid in declared
+            ],
+        }
+        nodes = copy.deepcopy(packages)
+        for node in nodes:
+            node["status"] = "open"
+            node["evidence"]["result"] = "fail" if set(node["scenarios"]) & set(failing) else "pass"
+        line = check(receipt, nodes)
+        _, _, named = line.partition("T0 IS NOT PROVEN, these did not pass: ")
+        assert named == ", ".join(failing), f"control: {failing} failed, the line says {line!r}"
+        receipt["runs"].pop()
+        try:
+            check(receipt, nodes)
+        except AssertionError:
+            continue
+        raise AssertionError("control: a receipt without one run was accepted")
+
+
+try:
+    check = {"T0C.1": t0c1, "T0C.2": t0c2}[ONLY]
+    control(check)
+    print(f"ok: {ONLY} {check(read('docs/evidence/rework/T0/scenario-runs.json'), packages)}")
+except (AssertionError, OSError, KeyError, TypeError, ValueError) as error:
+    print(f"FAIL: {ONLY} {type(error).__name__}: {error}", file=sys.stderr)
+    raise SystemExit(1)
 PY
-  then
-    ok "T0C.2 the four T0 work packages (WP0-WP3) divide the 15 declared scenarios and record the result of their runs"
-  else
-    bad "T0C.2 a T0 work package is missing from the A3 plan or its scenarios or result differ from the manifest and the receipt"
-  fi
-fi
+}
+for id in T0C.1 T0C.2; do
+  if wants "$id"; then receipt_check "$id" || fail=1; fi
+done
 
 if wants T0C.3; then
   t0c3=1
