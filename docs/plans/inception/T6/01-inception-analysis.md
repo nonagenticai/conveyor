@@ -95,7 +95,7 @@ The sources disagree on benefit B3. `seed/programme-definition.json` records tha
 | Source | Analysis question | Answer today |
 |---|---|---|
 | `crates/actions/src/integrations/github.rs` and the `github.*` gateway actions | Can pull requests be read and merged without a second credential path? | T6 opens and merges through the gateway, which holds the credential. `work_package.pr_merge` uses the direct client, so two merge routes exist. |
-| `crates/store/src/approval.rs` | Where does the independent-approver rule live? | In the one decision writer. T6 adds no writer of its own. |
+| `crates/store/src/approval.rs` | Where does the independent-approver rule live? | In `record_decision_tx`, which records a decision made through `approvals.decide` and refuses the implementer and the requester. It is not the only writer: review outcomes, meetings and board decisions have their own, and the merge and tool-publication policies each record a `rule` decision through theirs. The merge one is T6's (#658, `crates/store/src/development.rs:auto_approve_tx`). A meeting cannot decide a development gate. |
 | `crates/actions/src/pm/mod.rs` | Which gates does the project manager route? | Project gates. The three development gates are opened by `development_projects.*`. |
 | `crates/actions/src/ops/` | Can deploy and rollback use the operations client? | Yes: deploy uses its cluster client, rollback calls `ops.k8s_rollback`. |
 | `.github/workflows/ci-public.yml` | Which verdict judges a change? | GitHub's checks at the pull-request head. |
