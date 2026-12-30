@@ -19,10 +19,13 @@
 #               passes with --merge-sha and refuses the pin against another SHA. Its live-log
 #               matcher maps a `.rs` file filter and a directory filter to nextest module paths
 #               (`studio_media.rs` → `studio_media::…`), keeps a `::` node filter exact, and
-#               never accepts an unrelated `ok:` line or a nested module.
+#               never accepts an unrelated `ok:` line, a nested module, or the same test name in
+#               another module, crate or test binary. The digests are those of the files at the
+#               merge SHA, whatever the working tree holds.
 # @verify=B4.2 a run at another commit, a failed conclusion, a missing passed filter, a
-#               non-zero exit, a missing tree target or missing source file is refused
-#               (exit 1) and writes no pin.
+#               non-zero exit, output without the test's own PASS line, a merge SHA that git
+#               does not hold, and a target or source file that is absent at that SHA are
+#               refused (exit 1) and write no pin.
 # @verify=B4.3 a manifest whose check command passes --merge-sha compares the CI pin to the
 #               merge SHA in verify-project.run_project and in claim_truth's CI check (a
 #               pin at the snapshot sha is refused naming the merge SHA); a manifest with no
@@ -52,6 +55,7 @@ import hashlib
 import http.server
 import importlib.util
 import json
+import os
 import pathlib
 import socket
 import subprocess
@@ -63,14 +67,33 @@ import tomllib
 ROOT = pathlib.Path.cwd()
 ONLY = sys.argv[1] if len(sys.argv) > 1 else ""
 KEY = "FIXTURE"
-SNAP_SHA = "a" * 40
-MERGE_SHA = "b" * 40
 OTHER_SHA = "c" * 40
 TEST_REL = "crates/actions/tests/b4_fixture.rs"
 SOURCE_REL = "crates/actions/src/b4_fixture.rs"
 FILTER = TEST_REL + "::fixture_test_passes"
 TEST_SOURCE = "#[test]\nfn fixture_test_passes() {\n    assert_eq!(2 + 2, 4);\n}\n"
 SOURCE_SOURCE = "pub fn fixture_value() -> i32 {\n    42\n}\n"
+PASS_LINE = "PASS [   0.010s] (1/1) conveyor-actions::integration b4_fixture::fixture_test_passes\n"
+MANIFEST_SOURCE = """[package]
+name = "conveyor-{crate}"
+autotests = false
+
+[[test]]
+name = "integration"
+path = "tests/all.rs"
+"""
+ACTIONS_MODULES = ("b4_fixture", "registry", "strategy_capability", "studio_media")
+# The fixture repository: two crates whose test files are modules of one binary, as in this one.
+TREE = {
+    TEST_REL: TEST_SOURCE,
+    SOURCE_REL: SOURCE_SOURCE,
+    "crates/actions/Cargo.toml": MANIFEST_SOURCE.format(crate="actions"),
+    "crates/actions/tests/all.rs": "".join(f'#[path = "{m}.rs"]\nmod {m};\n' for m in ACTIONS_MODULES),
+    **{f"crates/actions/tests/{m}.rs": "// fixture\n" for m in ACTIONS_MODULES[1:]},
+    "crates/produce/Cargo.toml": MANIFEST_SOURCE.format(crate="produce"),
+    "crates/produce/tests/all.rs": '#[path = "manifest.rs"]\nmod manifest;\n',
+    "crates/produce/tests/manifest.rs": "// fixture\n",
+}
 LIVE_PROBE = ROOT / "scripts" / "ci" / "live_probe.py"
 CI_PIN = ROOT / "scripts" / "ci" / "ci_evidence_pin.py"
 VERIFY = ROOT / "scripts" / "verify-project.py"
@@ -272,11 +295,37 @@ def digest(text: str) -> str:
     return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def write_tree(base: pathlib.Path) -> None:
-    for relative, body in ((TEST_REL, TEST_SOURCE), (SOURCE_REL, SOURCE_SOURCE)):
+def write_tree(base: pathlib.Path) -> list[str]:
+    """Write the fixture repository and return its two commits, which hold the same files."""
+    for relative, body in TREE.items():
         target = base / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(body, encoding="utf-8")
+    # Fixed names and dates, and no user configuration: every copy has the same commit ids.
+    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")} | {
+        "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_AUTHOR_NAME": "fixture", "GIT_AUTHOR_EMAIL": "fixture@example.invalid",
+        "GIT_COMMITTER_NAME": "fixture", "GIT_COMMITTER_EMAIL": "fixture@example.invalid",
+        "GIT_AUTHOR_DATE": "2026-12-27T00:00:00Z", "GIT_COMMITTER_DATE": "2026-12-27T00:00:00Z",
+    }
+
+    def git(*argv: str) -> str:
+        done = subprocess.run(["git", *argv], cwd=base, env=env, capture_output=True, text=True)
+        if done.returncode != 0:
+            fail(f"the fixture repository: git {argv[0]} exited {done.returncode}: {done.stderr}")
+        return done.stdout.strip()
+
+    git("init", "-q", "-b", "main")
+    commits = []
+    for message in ("the merge", "the snapshot"):
+        git("add", "crates")
+        git("commit", "-q", "--allow-empty", "-m", message)
+        commits.append(git("rev-parse", "HEAD"))
+    return commits
+
+
+with tempfile.TemporaryDirectory(prefix="ep-") as fixture_dir:
+    MERGE_SHA, SNAP_SHA = write_tree(pathlib.Path(fixture_dir))
 
 
 def run_document(**overrides) -> dict:
@@ -288,7 +337,7 @@ def run_document(**overrides) -> dict:
         "exit": 0,
         "filters": [FILTER],
         "tests_passed": [FILTER],
-        "stdout": "fixture_test_passes ... ok\n",
+        "stdout": PASS_LINE,
         "stderr": "",
         "ran_at": "2026-12-27T00:00:00Z",
     }
@@ -331,6 +380,7 @@ def scenario_b41() -> None:
             ("commit", MERGE_SHA),
             ("head_sha", MERGE_SHA),
             ("exit", 0),
+            ("conclusion", "success"),
             ("filters", [FILTER]),
             ("tests_passed", [FILTER]),
         ):
@@ -348,6 +398,25 @@ def scenario_b41() -> None:
         )
         if problems:
             fail(f"B4.1 verify-project refused the produced pin: {problems}")
+        # The digests are those of the merge SHA: a later edit of the working tree does not enter
+        # the pin, and the reader then calls the pin stale.
+        (base / TEST_REL).write_text(TEST_SOURCE + "// edited later\n", encoding="utf-8")
+        proc, edited = produce_pin(base, run_document(), out=base / "edited" / "ci-evidence.json")
+        if proc.returncode != 0 or json.loads(edited.read_text())["test_files"] != pin["test_files"]:
+            fail(f"B4.1 the pin does not hold the digest at the merge SHA: {proc.stderr.strip()}")
+        stale = VP.ci_evidence_pin_problems(
+            pin, out, root=base, required_filters=[FILTER], project_key=KEY,
+            check_id="FIXTURE-ci", merge_sha=MERGE_SHA,
+        )
+        if not any("a test file has changed" in problem for problem in stale):
+            fail(f"B4.1 an edited test file did not make the pin stale: {stale}")
+        (base / TEST_REL).write_text(TEST_SOURCE, encoding="utf-8")
+        # A long log is cut to its end, but the PASS line that proves the filter is kept.
+        proc, long = produce_pin(
+            base, run_document(stdout=PASS_LINE + "x\n" * 150_000), out=base / "long" / "ci-evidence.json"
+        )
+        if proc.returncode != 0 or PASS_LINE not in json.loads(long.read_text())["stdout"]:
+            fail(f"B4.1 a long log lost its PASS line: {proc.stderr.strip()}")
         wrong = VP.ci_evidence_pin_problems(
             pin, out, root=base, required_filters=[FILTER], project_key=KEY,
             check_id="FIXTURE-ci", merge_sha=OTHER_SHA,
@@ -381,9 +450,7 @@ def scenario_b41() -> None:
         # module paths (`studio_media::…`, `manifest::…`), a `::` node filter stays exact, and
         # an unrelated `ok:` line or a nested module never proves a filter.
         pin_mod = load_module("ci_evidence_pin_ep", CI_PIN)
-        produce_tree = base / "crates" / "produce" / "tests"
-        produce_tree.mkdir(parents=True, exist_ok=True)
-        (produce_tree / "manifest.rs").write_text("// fixture\n", encoding="utf-8")
+        tree = pin_mod.Tree(base, MERGE_SHA)
         log = "\n".join([
             "checks-shard (4)\tUNKNOWN STEP\t2026-12-28T03:26:29Z         PASS [   4.167s] ( 462/1228) conveyor-actions::integration studio_media::a_second_timeline_on_the_same_project_is_refused",
             "checks-shard (4)\tUNKNOWN STEP\t2026-12-28T03:27:32Z         PASS [   0.062s] ( 400/1228) conveyor-actions::integration registry::analyse_content_schema_requires_at_least_one_page",
@@ -401,7 +468,7 @@ def scenario_b41() -> None:
                 "crates/produce/tests/",
                 "crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements",
             ],
-            base,
+            tree,
         )
         expected = [
             "crates/actions/tests/studio_media.rs",
@@ -426,18 +493,35 @@ def scenario_b41() -> None:
                 "crates/produce/tests/",
                 "crates/actions/tests/strategy_capability.rs::strategy_set_carries_elements",
             ],
-            base,
+            tree,
         )
         if refused:
             fail(f"B4.1 the nextest matcher accepted unproven filters: {refused!r}")
-        # A directory filter with no tree root cannot enumerate its test files: no match.
-        if pin_mod.passed_filters(log, ["crates/produce/tests/"], None):
-            fail("B4.1 a directory filter matched without a tree root")
+        # The same test name elsewhere: another module, a nested one, another crate, another test
+        # binary, the crate's own unit tests, a longer name, and a FAIL line.
+        for elsewhere in (
+            "PASS [ 0.1s] (1/9) conveyor-actions::integration some_other_module::fixture_test_passes",
+            "PASS [ 0.1s] (1/9) conveyor-actions::integration outer::b4_fixture::fixture_test_passes",
+            "PASS [ 0.1s] (1/9) conveyor-produce::integration b4_fixture::fixture_test_passes",
+            "PASS [ 0.1s] (1/9) conveyor-actions::other b4_fixture::fixture_test_passes",
+            "PASS [ 0.1s] (1/9) conveyor-actions b4_fixture::fixture_test_passes",
+            "PASS [ 0.1s] (1/9) conveyor-actions::integration fixture_test_passes",
+            "PASS [ 0.1s] (1/9) conveyor-actions::integration b4_fixture::fixture_test_passes_too",
+            "FAIL [ 0.1s] (1/9) conveyor-actions::integration b4_fixture::fixture_test_passes",
+        ):
+            if pin_mod.passed_filters(elsewhere, [FILTER], tree):
+                fail(f"B4.1 the matcher took this line for {FILTER}: {elsewhere}")
+        if pin_mod.passed_filters(PASS_LINE, [FILTER], tree) != [FILTER]:
+            fail("B4.1 the matcher refused the test's own PASS line")
+        # Without a tree a Rust filter cannot be named exactly: no match.
+        if pin_mod.passed_filters(log + "\n" + PASS_LINE, ["crates/produce/tests/", FILTER], None):
+            fail("B4.1 a Rust filter matched without a tree")
     ok(
         "B4.1",
         "ci_evidence_pin.py wrote a gate-evidence/v1 pin at the merge SHA accepted by "
         "ci_evidence_pin_problems and by --ci-evidence-pin --merge-sha; another SHA is refused; "
-        "the live-log matcher maps .rs/directory filters to nextest module paths and keeps :: exact",
+        "the live-log matcher maps .rs/directory filters to nextest module paths, keeps :: exact "
+        "and refuses the same name in another module, crate or binary; digests are those of the merge SHA",
     )
 
 
@@ -454,7 +538,12 @@ def scenario_b42() -> None:
             ("status in progress", run_document(status="in_progress"), ()),
             ("no source file", run_document(), ("--source-file", "missing.rs")),
             ("no test target", run_document(), ("--filter", "crates/actions/tests/absent.rs::x")),
+            ("uncommitted source file", run_document(), ("--source-file", "uncommitted.rs")),
+            ("output without the test", run_document(stdout="fixture_test_passes ... ok\n"), ()),
+            ("the name in another module", run_document(
+                stdout=PASS_LINE.replace("b4_fixture::", "some_other_module::")), ()),
         ]
+        (base / "uncommitted.rs").write_text("// only in the working tree\n", encoding="utf-8")
         stderr_by_label: dict[str, str] = {}
         for index, (label, doc, extra) in enumerate(cases):
             out = base / f"refused-{index}" / "ci-evidence.json"
@@ -470,6 +559,19 @@ def scenario_b42() -> None:
                 "B4.2 the another-commit refusal does not name the merge SHA: "
                 f"{stderr_by_label['another commit'].strip()}"
             )
+        for label, reason in (
+            ("uncommitted source file", "does not exist at"),
+            ("output without the test", "has no PASS line"),
+            ("the name in another module", "has no PASS line"),
+        ):
+            if reason not in stderr_by_label[label]:
+                fail(f"B4.2 {label} was not refused with `{reason}`: {stderr_by_label[label].strip()}")
+        out = base / "refused-unknown" / "ci-evidence.json"
+        proc, target = produce_pin(
+            base, run_document(head_sha=OTHER_SHA), "--merge-sha", OTHER_SHA, out=out
+        )
+        if proc.returncode != 1 or target.exists() or "is not in this repository" not in proc.stderr:
+            fail(f"B4.2 a merge sha git does not hold was not refused: {proc.returncode} {proc.stderr}")
         out = base / "refused-merge" / "ci-evidence.json"
         proc, target = produce_pin(base, run_document(), "--merge-sha", "nothex", out=out)
         if proc.returncode != 1 or target.exists():
@@ -487,7 +589,8 @@ def scenario_b42() -> None:
     ok(
         "B4.2",
         "a run at another commit, a failed conclusion, a missing passed filter, a non-zero "
-        "exit, a missing target or source file and a non-hex merge sha are refused without a pin",
+        "exit, output without the test's own PASS line, a target or source file absent at the merge "
+        "sha, and an unknown or non-hex merge sha are refused without a pin",
     )
 
 

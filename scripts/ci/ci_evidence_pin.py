@@ -11,8 +11,15 @@ producer existed, so the eight manifests that call `--ci-evidence-pin` all got e
 This script is that producer. It reads a CI run (an offline run document with `--run-file`,
 or a live GitHub Actions run with `--repo owner/name --run-id N`), refuses unless the run
 succeeded at the merge SHA and passed every named filter, digests the filter targets and the
-named source files from the tree, and writes the pin. On any refusal it prints the reasons
-and exits 1 without writing a pin.
+named source files as git holds them at the merge SHA (never the working tree), and writes the
+pin. On any refusal it prints the reasons and exits 1 without writing a pin.
+
+A Rust filter is proven only by a nextest PASS line in the recorded output that carries the exact
+binary and test path the crate at the merge SHA gives it; a test of the same name in another
+module or crate proves nothing. A run document's own `tests_passed` is not enough for it.
+
+`test_proof_problems` and `receipt_problems` are the strict readers of a pin and of a
+`wp-test-evidence/v1` receipt, for a check that rests on one named test.
 
 The offline run document is a JSON object:
 
@@ -39,9 +46,11 @@ import datetime
 import hashlib
 import importlib.util
 import json
+import posixpath
 import re
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 SCHEMA = "gate-evidence/v1"
@@ -49,6 +58,8 @@ HEX40 = re.compile(r"^[0-9a-f]{40}$")
 KEY_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 PASS_CONCLUSIONS = ("success", "passed", "pass")
 MAX_STDOUT_CHARS = 200_000
+RECEIPT_SCHEMA = "wp-test-evidence/v1"
+REPOSITORY = "nonagenticai/conveyor"
 
 _HERE = Path(__file__).resolve().parent
 
@@ -69,96 +80,69 @@ def output_digest(text: str) -> str:
     return "sha256:" + hashlib.sha256(str(text).encode("utf-8", "replace")).hexdigest()
 
 
-def _contained(root: Path, relative: str) -> tuple[Path | None, str | None]:
-    if not isinstance(relative, str) or not relative.strip():
-        return None, "path is empty"
-    raw = Path(relative)
-    if raw.is_absolute():
-        return None, f"{relative!r} is absolute; pin paths must be relative to the tree root"
-    resolved_root = root.resolve()
-    candidate = (resolved_root / raw).resolve()
-    try:
-        candidate.relative_to(resolved_root)
-    except ValueError:
-        return None, f"{relative!r} escapes the tree root {resolved_root}"
-    return candidate, None
+def _relative(path: str) -> str | None:
+    """`path` as a normal path inside the tree, or None when it is empty, absolute or escapes."""
+    if not isinstance(path, str) or not path.strip():
+        return None
+    clean = posixpath.normpath(path.strip())
+    return None if clean.startswith(("/", "..")) else clean
 
 
-def resolve_test_targets(filters: list[str], root: Path) -> tuple[dict[str, str], list[str]]:
-    """sha256 digests for every file a `--filter` target names, plus any problems."""
+class Tree:
+    """The files of one commit, read from git."""
+
+    def __init__(self, root: Path, sha: str) -> None:
+        self.root, self.sha = Path(root), str(sha)
+        known = HEX40.fullmatch(self.sha) and self._git("cat-file", "-t", self.sha) == b"commit\n"
+        self.problem = "" if known else (
+            f"commit {self.sha or '(none)'} is not in this repository, so its files cannot be read"
+        )
+
+    def _git(self, *argv: str) -> bytes | None:
+        done = subprocess.run(["git", "-C", str(self.root), *argv], capture_output=True, check=False)
+        return done.stdout if done.returncode == 0 else None
+
+    def read(self, path: str) -> str | None:
+        blob = self._git("cat-file", "blob", f"{self.sha}:{path}")
+        return None if blob is None else blob.decode("utf-8", "replace")
+
+    def digest(self, path: str) -> str | None:
+        blob = self._git("cat-file", "blob", f"{self.sha}:{path}")
+        return None if blob is None else gate_evidence.sha256_bytes(blob)
+
+    def files(self, directory: str) -> list[str]:
+        listed = self._git("ls-tree", "-r", "-z", "--name-only", self.sha, "--", f"{directory}/")
+        return sorted(name for name in (listed or b"").decode("utf-8", "replace").split("\0") if name)
+
+
+def _digests(names: list[str], tree: Tree, what: str) -> tuple[dict[str, str], list[str]]:
+    """sha256 digests, at the tree's commit, of the named files and of every file under a directory."""
+    if tree.problem:
+        return {}, [tree.problem]
     files: dict[str, str] = {}
     problems: list[str] = []
-    resolved_root = root.resolve()
-    for required in filters:
-        if not isinstance(required, str) or not required.strip():
-            problems.append(f"a filter is empty: {required!r}")
+    for name in names:
+        path = _relative(name)
+        if path is None:
+            problems.append(f"{what} {name!r} is empty, absolute or outside the tree")
             continue
-        if "::" in required:
-            relative = required.split("::", 1)[0].strip()
-            path, problem = _contained(root, relative)
-            if problem or path is None:
-                problems.append(f"filter target {relative!r}: {problem}")
-                continue
-            if not path.is_file():
-                problems.append(f"filter target {relative!r} does not exist in the tree")
-                continue
-            files[path.relative_to(resolved_root).as_posix()] = gate_evidence.sha256_file(path)
-            continue
-        if required.endswith("/"):
-            directory, problem = _contained(root, required)
-            if problem or directory is None:
-                problems.append(f"filter target {required!r}: {problem}")
-                continue
-            if not directory.is_dir():
-                problems.append(f"filter target directory {required!r} does not exist in the tree")
-                continue
-            members = sorted(
-                path.relative_to(resolved_root).as_posix()
-                for path in directory.rglob("*")
-                if path.is_file()
-            )
-            if not members:
-                problems.append(f"filter target directory {required!r} has no files to bind")
-            for relative in members:
-                files[relative] = gate_evidence.sha256_file(resolved_root / relative)
-            continue
-        path, problem = _contained(root, required)
-        if problem or path is None:
-            problems.append(f"filter target {required!r}: {problem}")
-            continue
-        if not path.is_file():
-            problems.append(f"filter target {required!r} does not exist in the tree")
-            continue
-        files[path.relative_to(resolved_root).as_posix()] = gate_evidence.sha256_file(path)
+        digest = tree.digest(path)
+        members = [path] if digest else tree.files(path)
+        if not members:
+            problems.append(f"{what} {name!r} does not exist at {tree.sha}")
+        for member in members:
+            files[member] = digest or tree.digest(member)
     return files, problems
 
 
-def resolve_source_files(source_paths: list[str], root: Path) -> tuple[dict[str, str], list[str]]:
-    """sha256 digests for the tested source files (files or directories), plus problems."""
-    files: dict[str, str] = {}
-    problems: list[str] = []
-    resolved_root = root.resolve()
-    for relative in source_paths:
-        path, problem = _contained(root, relative)
-        if problem or path is None:
-            problems.append(f"source file {relative!r}: {problem}")
-            continue
-        if path.is_dir():
-            members = sorted(
-                item.relative_to(resolved_root).as_posix()
-                for item in path.rglob("*")
-                if item.is_file()
-            )
-            if not members:
-                problems.append(f"source directory {relative!r} has no files to bind")
-            for member in members:
-                files[member] = gate_evidence.sha256_file(resolved_root / member)
-            continue
-        if not path.is_file():
-            problems.append(f"source file {relative!r} does not exist in the tree")
-            continue
-        files[path.relative_to(resolved_root).as_posix()] = gate_evidence.sha256_file(path)
-    return files, problems
+def resolve_test_targets(filters: list[str], tree: Tree) -> tuple[dict[str, str], list[str]]:
+    """Digests for every file a `--filter` target names, plus any problems."""
+    return _digests([str(item).split("::", 1)[0] for item in filters], tree, "filter target")
+
+
+def resolve_source_files(source_paths: list[str], tree: Tree) -> tuple[dict[str, str], list[str]]:
+    """Digests for the tested source files (files or directories), plus any problems."""
+    return _digests(source_paths, tree, "source file")
 
 
 def validate_run(run: dict, *, merge_sha: str, filters: list[str]) -> list[str]:
@@ -234,13 +218,28 @@ def build_pin(
     if problems:
         return None, problems
     problems.extend(validate_run(run, merge_sha=merge_sha, filters=filters))
-    test_files, test_problems = resolve_test_targets(filters, tree_root)
+    tree = Tree(tree_root, merge_sha)
+    test_files, test_problems = resolve_test_targets(filters, tree)
     problems.extend(test_problems)
-    source_digests, source_problems = resolve_source_files(source_files, tree_root)
+    source_digests, source_problems = resolve_source_files(source_files, tree)
     problems.extend(source_problems)
     if problems:
         return None, problems
     stdout = str(run.get("stdout") or "")
+    proof: list[str] = []
+    for required in filters:
+        if not is_rust_filter(required):
+            continue
+        lines = pass_lines(stdout, required, tree)
+        if not lines:
+            problems.append(f"the run output has no PASS line of the filter {required!r}")
+        proof.extend(line for line in lines if line not in proof)
+    if problems:
+        return None, problems
+    tail = stdout[-MAX_STDOUT_CHARS:]
+    # A long log is cut to its end; the PASS lines that prove the filters are kept in front of it.
+    lost = [line for line in proof if line not in tail]
+    stdout = "".join(f"{line}\n" for line in lost) + tail
     stderr = str(run.get("stderr") or "")
     pin = {
         "schema": SCHEMA,
@@ -252,10 +251,11 @@ def build_pin(
         "ran_at": ran_at,
         "filters": list(filters),
         "exit": 0,
+        "conclusion": str(run.get("conclusion")).strip().lower(),
         "tests_passed": list(filters),
         "test_files": test_files,
         "source_files": source_digests,
-        "stdout": stdout[-MAX_STDOUT_CHARS:],
+        "stdout": stdout,
         "stderr": stderr[-MAX_STDOUT_CHARS:],
     }
     pin["output_digest"] = output_digest(pin["stdout"] + pin["stderr"])
@@ -269,80 +269,194 @@ NEXTEST_PASS_RE = re.compile(
 )
 
 
-def nextest_passed_paths(stdout: str) -> list[str]:
-    """The test path of every nextest PASS line in a CI log (`module::test`)."""
-    paths: list[str] = []
+def is_rust_filter(required: str) -> bool:
+    return required.endswith("/") or required.split("::", 1)[0].endswith(".rs")
+
+
+def rust_target(path: str, tree: Tree) -> tuple[str, str, str] | None:
+    """(package, `lib` or the test target, module) that holds a Rust test file, from its crate.
+
+    The module is empty for the root file of a target. None when the crate does not build the file
+    into one of its test targets or its library.
+    """
+    for parent in Path(path).parents:
+        text = tree.read((parent / "Cargo.toml").as_posix())
+        document = tomllib.loads(text) if text else {}
+        package = document.get("package") or {}
+        if package.get("name"):
+            break
+    else:
+        return None
+    name, relative = str(package["name"]), Path(path).relative_to(parent).as_posix()
+    if relative.startswith("src/"):
+        parts = relative.removeprefix("src/").removesuffix(".rs").split("/")
+        if parts[0] in ("main", "bin"):
+            return None
+        return name, "lib", "::".join(part for part in parts if part not in ("lib", "mod"))
+    targets = {
+        str(row.get("path") or f"tests/{row.get('name')}.rs"): str(row.get("name"))
+        for row in document.get("test") or []
+    }
+    if package.get("autotests", True):
+        for item in tree.files((parent / "tests").as_posix()):
+            own = Path(item).relative_to(parent)
+            if own.suffix == ".rs" and len(own.parts) == 2:
+                targets.setdefault(own.as_posix(), own.stem)
+    if relative in targets:
+        return name, targets[relative], ""
+    for root_file, target in targets.items():
+        source = tree.read((parent / root_file).as_posix()) or ""
+        folder = posixpath.dirname(root_file)
+        for match in re.finditer(
+            r'^(?:#\[path = "([^"]+)"\]\s*)?(?:#\[[^\]]*\]\s*)*(?:pub )?mod (\w+);', source, re.M
+        ):
+            named = posixpath.normpath(posixpath.join(folder, match[1] or f"{match[2]}.rs"))
+            if named == relative:
+                return name, target, match[2]
+    return None
+
+
+def rust_test(test: str, tree: Tree) -> tuple[str, str, str] | None:
+    """(package, target, full test path) of a `path::test` filter."""
+    path, _, name = test.partition("::")
+    target = rust_target(path, tree)
+    if target is None or not name:
+        return None
+    return target[0], target[1], "::".join(part for part in (target[2], name) if part)
+
+
+def pass_lines(stdout: str, required: str, tree: Tree) -> list[str]:
+    """The nextest PASS lines of exactly the tests a Rust filter names.
+
+    * `path::test` names one test, by binary and full test path;
+    * a `.rs` file names every test of its module;
+    * a directory names every test of the `.rs` files directly in it.
+    """
+    wanted: list[tuple[str, str, bool]] = []
+    if required.endswith("/"):
+        folder = required.rstrip("/")
+        paths = [item for item in tree.files(folder) if posixpath.dirname(item) == folder]
+    else:
+        paths = [required.split("::", 1)[0]]
+    for path in paths:
+        target = rust_target(path, tree) if path.endswith(".rs") else None
+        if target is None:
+            continue
+        binary = target[0] if target[1] == "lib" else f"{target[0]}::{target[1]}"
+        if "::" in required:
+            wanted.append((binary, (rust_test(required, tree) or ("", "", ""))[2], True))
+        else:
+            wanted.append((binary, f"{target[2]}::" if target[2] else "", False))
+    lines: list[str] = []
     for line in str(stdout or "").splitlines():
         match = NEXTEST_PASS_RE.search(line)
-        if match:
-            paths.append(match.group(2))
-    return paths
+        if match and any(
+            match[1] == binary and (match[2] == name if exact else match[2].startswith(name))
+            for binary, name, exact in wanted
+        ):
+            lines.append(line)
+    return lines
 
 
-def filter_module_roots(required: str, tree_root: Path | None) -> list[str]:
-    """Module-path roots a filter names, or [] when the filter is not a Rust target.
-
-    A `.rs` file filter names its own module root (`crates/actions/tests/studio_media.rs` →
-    `studio_media`; nextest prints `studio_media::<test>`). A directory filter names the module
-    roots of the `.rs` test files it holds (`crates/produce/tests/` → every file stem there).
-    """
-    if required.endswith("/"):
-        if tree_root is None:
-            return []
-        root = Path(tree_root).resolve()
-        directory = (root / required).resolve()
-        try:
-            directory.relative_to(root)
-        except ValueError:
-            return []
-        if not directory.is_dir():
-            return []
-        return sorted({path.stem for path in directory.glob("*.rs")})
-    if required.endswith(".rs"):
-        return [Path(required).stem]
-    return []
-
-
-def passed_filters(
-    stdout: str, filters: list[str] | None, tree_root: Path | None = None
-) -> list[str]:
+def passed_filters(stdout: str, filters: list[str] | None, tree: Tree | None = None) -> list[str]:
     """The filters a CI log proves passed.
 
-    * a `path::test` node filter matches a nextest PASS test path equal to `test` or ending
-      `::test` (the node filter stays exact);
-    * a `.rs` file filter matches a nextest PASS test path under its module root
-      (`<stem>::…`), never a substring of another module (`integrations::registry::…`);
-    * a directory filter matches a nextest PASS test path under the module root of any `.rs`
-      test file the directory holds;
-    * any other filter (a non-Rust spec) keeps the substring rule: its basename on a line that
-      carries PASS, passed or ok.
+    A Rust filter needs a PASS line of the tests it names (`pass_lines`), so without a tree it
+    proves nothing. A `<script>::<id>` filter is never proven by a log. Any other filter keeps the
+    substring rule: its basename on a line that carries PASS, passed or ok.
     """
     lines = str(stdout or "").splitlines()
-    paths = nextest_passed_paths(stdout)
     passed: list[str] = []
     for required in filters or []:
-        if "::" in required:
-            name = required.split("::", 1)[1]
-            if any(path == name or path.endswith("::" + name) for path in paths):
-                passed.append(required)
-            continue
-        if required.endswith("/") or required.endswith(".rs"):
-            # A Rust target filter is matched only through its module roots; with no tree
-            # root (or no such directory) a directory filter proves nothing.
-            roots = filter_module_roots(required, tree_root)
-            if any(
-                path == root or path.startswith(root + "::")
-                for path in paths
-                for root in roots
-            ):
+        if is_rust_filter(required):
+            if tree is not None and pass_lines(stdout, required, tree):
                 passed.append(required)
             continue
         name = Path(required).name
-        if name and any(
+        if name and "::" not in required and any(
             name in line and re.search(r"\b(PASS|passed|ok)\b", line) for line in lines
         ):
             passed.append(required)
     return passed
+
+
+def _working_file_problems(path: str, tree: Tree) -> list[str]:
+    """The test file must be the same in git at the run's commit and in the working tree."""
+    at_run = tree.digest(path)
+    if at_run is None:
+        return [f"{path} does not exist at {tree.sha}"]
+    here = tree.root / path
+    if not here.is_file() or gate_evidence.sha256_file(here) != at_run:
+        return [f"{path} is not the file that ran at {tree.sha}"]
+    return []
+
+
+def test_proof_problems(pin: dict, test: str, root: Path) -> list[str]:
+    """Why a pin does not prove that exactly `test` passed; empty when it does.
+
+    Stricter than `verify-project.py:ci_evidence_pin_problems`, which every project's pin must
+    pass: this also reads git and the recorded output. It cannot tell a recorded output from a
+    forged one.
+    """
+    commit = str(pin.get("commit") or "")
+    problems: list[str] = []
+    if pin.get("head_sha") != commit:
+        problems.append("the pin's commit and head_sha differ")
+    if str(pin.get("conclusion") or "").lower() not in PASS_CONCLUSIONS:
+        problems.append(f"the pin records the run conclusion {pin.get('conclusion')!r}, not success")
+    if not str(pin.get("run_id") or "").strip():
+        problems.append("the pin records no run id")
+    tree = Tree(root, commit)
+    if tree.problem:
+        return [*problems, tree.problem]
+    path = test.split("::", 1)[0]
+    if path not in (pin.get("test_files") or {}):
+        problems.append(f"the pin records no digest of {path}")
+    for field in ("test_files", "source_files"):
+        for name, digest in (pin.get(field) or {}).items():
+            if _relative(name) != name or tree.digest(name) != digest:
+                problems.append(f"the pinned digest of {name} is not that of the file at {commit}")
+    problems.extend(_working_file_problems(path, tree))
+    if not pass_lines(str(pin.get("stdout") or ""), test, tree):
+        problems.append(f"the recorded output has no PASS line of {test}")
+    return problems
+
+
+def receipt_problems(receipt: dict, test: str, root: Path) -> list[str]:
+    """Why a `wp-test-evidence/v1` receipt does not prove that exactly `test` passed.
+
+    The receipt holds no test output, so a forged one is not detected here.
+    """
+    if receipt.get("schema") != RECEIPT_SCHEMA:
+        return [f"the receipt schema is {receipt.get('schema')!r}, not {RECEIPT_SCHEMA!r}"]
+    problems: list[str] = []
+    if receipt.get("repository") != REPOSITORY:
+        problems.append(f"the receipt is for repository {receipt.get('repository')!r}")
+    if not str(receipt.get("ref") or "").startswith("refs/"):
+        problems.append("the receipt names no ref")
+    for field in ("run_id", "run_attempt"):
+        if not re.fullmatch(r"[1-9][0-9]*", str(receipt.get(field) or "")):
+            problems.append(f"the receipt records no {field}")
+    tree = Tree(root, str(receipt.get("commit") or ""))
+    if tree.problem:
+        return [*problems, tree.problem]
+    problems.extend(_working_file_problems(test.split("::", 1)[0], tree))
+    named = rust_test(test, tree)
+    if named is None:
+        return [*problems, f"no test target of its crate holds {test} at {tree.sha}"]
+    rows = [
+        row for row in receipt.get("tests") or []
+        if (row.get("package"), row.get("target"), row.get("test")) == named
+    ]
+    full = "/".join(named)
+    if len(rows) != 1:
+        problems.append(f"the receipt records {full} {len(rows)} times, not once")
+    for row in rows:
+        if row.get("result") != "ok":
+            problems.append(f"the receipt records {full} as {row.get('result')!r}, not ok")
+        elif row.get("cargo_exit") != 0 or row.get("summary_agrees") is not True:
+            problems.append(f"the cargo run of {full} failed or its summary does not match")
+    return problems
 
 
 def fetch_run_document(
@@ -353,8 +467,9 @@ def fetch_run_document(
 ) -> dict:
     """Read one GitHub Actions run and its log through `gh` (live path).
 
-    `tests_passed` names only the filters the log proves passed (`passed_filters`); a filter
-    the log does not show as passed is left out, so validation refuses it.
+    `tests_passed` names only the filters the log proves passed (`passed_filters`, with the test
+    names of the run's own commit); a filter the log does not show as passed is left out, so
+    validation refuses it.
     """
     metadata = subprocess.run(
         ["gh", "api", f"repos/{repo}/actions/runs/{run_id}"],
@@ -384,7 +499,8 @@ def fetch_run_document(
             f"{(log.stderr or log.stdout).strip()[:300]}"
         )
     stdout = log.stdout or ""
-    passed = passed_filters(stdout, filters, tree_root)
+    tree = Tree(tree_root, str(doc.get("head_sha") or "")) if tree_root is not None else None
+    passed = passed_filters(stdout, filters, tree)
     return {
         "run_id": str(doc.get("id") or run_id),
         "head_sha": str(doc.get("head_sha") or ""),

@@ -135,13 +135,15 @@ command = "python3 -I scripts/check-t0-ad-gate.py --self-test"
 #
 # Each scenario names one test (`test`) and the live work package it belongs to (`wp`). The Rust
 # tests do not run on a developer machine. Their command,
-# scripts/ci/tests/t0_model_contracts_proof.sh, passes only when the CI evidence pin below
-# records a passing run of that test and the pinned files are unchanged; otherwise it exits 1 and
-# says so. That a test is defined is never a pass.
+# scripts/ci/tests/t0_model_contracts_proof.sh, passes only on a recorded run of exactly that test
+# in the CI evidence pin below or in a named-test receipt; otherwise it exits 1 and says so. Its
+# header states the rules and what they cannot detect. That a test is defined is never a pass.
 
 # G7 merge-SHA CI. The pin docs/evidence/rework/T0/ci-evidence.json was recorded for the dropped
-# svc ids; DI-2 is the only scenario below whose test it lists. After a new pin is recorded, change
-# the merge SHA, the filters and the description here.
+# svc ids; DI-2 is the only scenario below whose test it lists. This check accepts it, but the
+# command of DI-2 does not: the pin records no run conclusion, so DI-2 is not proven until a new pin
+# or a receipt is recorded. After a new pin is recorded, change the merge SHA, the filters and the
+# description here.
 [[check]]
 id = "T0-ci-evidence-pin"
 kind = "command"
@@ -178,7 +180,7 @@ id = "CTR-4"
 surface = "code"
 wp = "01a2c138-0f51-7c38-88b0-54434917efd8"
 test = "scripts/ci/tests/test_ctr4.py::Ctr4FixtureTests"
-description = "On fixture records, the scope check passes only when the latest approved scope baseline of the project lists every open or accepted work package; otherwise it names each missing one. The live record is measured by the T0-scope-packages check, not here."
+description = "On fixture records, the scope check passes only when the latest approved scope baseline of the project lists every open or accepted work package. When the baseline leaves packages out, the refusal names each of them. When the record lacks the data to compare (no usable approved scope baseline, no work package, or a missing list), the check fails with a reason that names no package. The live record is measured by the T0-scope-packages check, not here."
 command = "python3 -I scripts/ci/tests/test_ctr4.py"
 
 [[scenario]]
@@ -210,7 +212,7 @@ id = "DL-1"
 surface = "code"
 wp = "01a2c138-34c9-75e7-b2d2-f13b77736a88"
 test = "crates/actions/tests/decision_ladder.rs::a_generated_draft_cannot_transition_a_card"
-description = "A generated draft is not attached to a card without a decision for it: ladder.apply_draft with a decision that does not name the draft answers 422, and documents.update answers 409 draft_requires_gate. An accepted laya decision that names the draft attaches it. The test does not move a card between lists."
+description = "ladder.apply_draft answers 422 for a generated draft when the decision does not name that draft, and documents.update answers 409 draft_requires_gate when it is used to attach one to a card. That the draft stays unattached is inferred from these answers: the test does not read it back after them. An accepted laya decision that names the draft attaches it, and the draft then reads back with that card. The test does not move a card between lists."
 command = "bash scripts/ci/tests/t0_model_contracts_proof.sh DL-1"
 
 [[scenario]]
@@ -226,7 +228,7 @@ id = "DL-3"
 surface = "code"
 wp = "01a2c138-34c9-75e7-b2d2-f13b77736a88"
 test = "crates/actions/tests/ladder_human_gate.rs::a_human_decision_without_an_approved_human_gate_is_refused"
-description = "ladder.record refuses a human decision about a card when it cites no approval, a pending one, one approved only by a service, or an approved one that names no card."
+description = "ladder.record refuses a human decision about a card when it cites no approval, a pending one, one whose only approve decision is recorded with the decider kind service, or an approved one that names no card. It records the decision, 201, when it cites an approval on that card with an approve decision recorded with the decider kind human. The handler trusts that recorded kind and the test sets it itself, so this does not show that a person decided."
 command = "bash scripts/ci/tests/t0_model_contracts_proof.sh DL-3"
 
 [[scenario]]
@@ -242,7 +244,7 @@ id = "SF-1"
 surface = "code"
 wp = "01a2c138-48bd-71cf-b0bb-ded06f9962f7"
 test = "crates/actions/tests/parity_http_mcp.rs::every_registered_action_returns_the_same_body_over_http_and_mcp"
-description = "Every registered action is called over HTTP and over MCP and returns the same body, apart from the request id, the duration and the generation time of actions.list. A task-capable action returns over MCP a task id equal to the HTTP run id. An action without a sample fails the test."
+description = "All 1548 registered actions are called over HTTP and over MCP; an action without a sample fails the test. For 437 of them the test declares the HTTP status and checks it, and MCP must agree on success or refusal: 288 succeed and 149 are refused. For the other 1111 no status is declared: 1110 must return the same body on both, and two equal refusals pass, so the test does not show that these actions ran; for projects.execute, which is task-capable, only the MCP task id and the HTTP run id are compared. An action that the test marks as deterministic is executed once on each transport. Any other is executed on one transport and replayed from its idempotency key on the other, in both directions, so one execution is compared with its replay. The request id, the duration and the generation time of actions.list are left out of the comparison."
 command = "bash scripts/ci/tests/t0_model_contracts_proof.sh SF-1"
 
 [[scenario]]
@@ -266,7 +268,7 @@ id = "SF-4"
 surface = "code"
 wp = "01a2c138-48bd-71cf-b0bb-ded06f9962f7"
 test = "crates/api/tests/web_hosts.rs::the_game_host_refuses_operator_surfaces_and_answers_its_own_client"
-description = "On the game host, POST /mcp answers 404 and /config.json names the client conveyor-game. The operator host keeps the client conveyor-web and still routes /mcp. /walk/ paths redirect 308 to the configured game host, whatever the Host header says."
+description = "On the game host, POST /mcp answers 404 and /config.json names the client conveyor-game. The operator host keeps the client conveyor-web and still routes /mcp. A /walk/ path redirects 308 to the configured game host for the two Host values that the test tries, the operator host and attacker.example; no other value is tried."
 command = "bash scripts/ci/tests/t0_model_contracts_proof.sh SF-4"
 
 # ── the scope map: empty, because no scenario tests the whole subject of a scope item ───────
@@ -288,9 +290,10 @@ command = "bash scripts/ci/tests/t0_model_contracts_proof.sh SF-4"
 #   RQ-11 three interaction surfaces only. Tested by SF-1 to SF-4: the API process. SF-3 compares
 #     its route families, connectors and host settings with the approved lists. Not tested: a new
 #     page under a listed family, a path answered outside the router, another server, the deployed
-#     hosts, and what a channel may do. Telegram is decided as a channel for approvals (D83); its
-#     wider use is not decided (by default it may run 22 actions, among them projects.create and
-#     projects.close), and neither is the webhook connector
+#     hosts, what a channel may do, and whether the 1111 actions without a declared status ran.
+#     Telegram is decided as a channel for approvals (D83); its wider use is not decided (by default
+#     it may run 22 actions, among them projects.create and projects.close), and neither is the
+#     webhook connector
 # OPEN GAP: this benefit is not mapped:
 #   B5 one model. Its target is that a second store is refused and the registry has one home; no
 #     scenario tests that

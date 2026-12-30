@@ -2,13 +2,26 @@
 # T0 (#4299, #4451) — does each scenario of acceptance/programme/T0.toml have a passing test?
 #
 # The manifest's [[scenario]] rows name the tests (`test`); this script holds no list of its own.
-#   Rust test    passes only when the CI evidence pin docs/evidence/rework/T0/ci-evidence.json
-#                records that the test passed, at the merge SHA the manifest's T0-ci-evidence-pin
-#                check names, and the files the pin lists still have the recorded digests. A test
-#                that is only defined fails here with "not proven": nothing executed it.
+#   Rust test    never runs here. It passes only on a recorded run, from one of two files:
+#     docs/evidence/rework/T0/ci-evidence.json, the CI evidence pin. verify-project.py must accept
+#       it for this test at the merge SHA that the manifest's T0-ci-evidence-pin check names. The
+#       pin must also record a successful run conclusion and one commit, every digest in it must be
+#       that of the file in git at that commit, and its output must hold the PASS line of exactly
+#       this test (crate, test binary and full test path).
+#     docs/evidence/rework/T0/wp-test-evidence.json, the receipt of the work-package-tests job of
+#       gate-evidence.yml. It must name this repository, a ref, a run, an attempt and a commit, and
+#       record exactly this test once as `ok` in a cargo run that exited 0.
+#     Either way the test file must be the same in git at the run's commit and in the working tree.
+#     A test that is only defined fails with "not proven".
 #   Python test  runs here, offline.
-# It never compiles and never uses the network. Only the files a pin lists are bound; a change to
-# any other file a test depends on is not detected here.
+# It never compiles and never uses the network.
+#
+# What this cannot detect:
+#   - forged evidence. Nothing here asks GitHub. Someone who also forges the recorded output of a
+#     pin, or writes a receipt by hand (it holds no output), passes. Compare the run id with GitHub.
+#   - a change to the code under test. Only the files that a pin lists are bound, and for a receipt
+#     only the test file. The `ok` line therefore says how many files under crates/, apps/,
+#     migrations/ and seed/, and Cargo files, differ from the run's commit.
 #
 # Usage: bash scripts/ci/tests/t0_model_contracts_proof.sh [<scenario-id> ...]   (default: all)
 #   Prints `ok: <id> ...` or `FAIL: <id> ...` for each scenario. Exits 0 when all pass, 1 when one
@@ -18,6 +31,7 @@ cd "$(git rev-parse --show-toplevel)" || exit 1
 
 python3 -I - "$@" <<'PY'
 import importlib.util
+import json
 import re
 import shlex
 import subprocess
@@ -31,13 +45,14 @@ CHECK_ID = "T0-ci-evidence-pin"
 MANIFEST = tomllib.loads(Path("acceptance/programme/T0.toml").read_text(encoding="utf-8"))
 
 
-def rust_test_ignored(source: str, name: str) -> bool:
-    spec = importlib.util.spec_from_file_location(
-        "gate_evidence", Path("scripts/ci/gate_evidence.py").resolve()
-    )
+def load(name: str):
+    spec = importlib.util.spec_from_file_location(name, Path(f"scripts/ci/{name}.py").resolve())
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    return module.rust_test_ignored(source, name)
+    return module
+
+
+evidence = load("ci_evidence_pin")
 
 
 def pin_merge_sha() -> str:
@@ -49,31 +64,74 @@ def pin_merge_sha() -> str:
     return ""
 
 
-def rust_problem(test: str) -> str:
-    path, name = test.split("::", 1)
-    if not Path(path).is_file():
-        return f"missing {path}"
-    source = Path(path).read_text(encoding="utf-8")
-    if not re.search(rf"\bfn {re.escape(name)}\(", source):
-        return f"{path} does not define {name}"
-    if rust_test_ignored(source, name):
-        return f"{test} is #[ignore]d"
+def recorded(name: str) -> dict | None:
+    """The JSON object in T0's evidence directory; None when there is no such file."""
+    path = Path("docs/evidence/rework/T0") / name
+    if not path.is_file():
+        return None
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError:
+        document = None
+    return document if isinstance(document, dict) else {}
+
+
+def pin_problem(test: str) -> str:
+    pin = recorded("ci-evidence.json")
+    if pin is None:
+        return "no CI evidence pin is recorded"
     sha = pin_merge_sha()
     if not re.fullmatch(r"[0-9a-f]{40}", sha):
-        return f"not proven: {CHECK_ID} names no 40-hex merge SHA"
+        return f"{CHECK_ID} names no 40-hex merge SHA"
     run = subprocess.run(
         [sys.executable, "-I", "scripts/verify-project.py", "--ci-evidence-pin", "T0",
          "--check-id", CHECK_ID, "--filter", test, "--merge-sha", sha],
         capture_output=True, text=True,
     )
-    if run.returncode == 0:
-        return ""
-    if run.returncode == 3:
-        return f"not proven: no CI evidence pin is recorded, and nothing here executes {test}"
     if "does not cover the check's filter" in run.stderr:
-        return f"not proven: the CI evidence pin at {sha[:12]} does not list {test}, and nothing here executes it"
-    detail = (run.stderr.strip() or run.stdout.strip() or "no output").splitlines()[-1]
-    return f"not proven: the CI evidence pin check exited {run.returncode}: {detail}"
+        return f"the CI evidence pin at {sha[:12]} does not list this test"
+    if run.returncode != 0:
+        detail = (run.stderr.strip() or run.stdout.strip() or "no output").splitlines()[-1]
+        return f"the CI evidence pin check exited {run.returncode}: {detail}"
+    return "; ".join(evidence.test_proof_problems(pin, test, Path.cwd()))
+
+
+def receipt_problem(test: str) -> str:
+    receipt = recorded("wp-test-evidence.json")
+    if receipt is None:
+        return "no named-test receipt is recorded"
+    return "; ".join(evidence.receipt_problems(receipt, test, Path.cwd()))
+
+
+def code_since(name: str) -> str:
+    """How far the code under test has moved since the recorded run."""
+    commit = recorded(name)["commit"]
+    run = subprocess.run(
+        ["git", "diff", "--name-only", commit, "--", "crates", "apps", "migrations", "seed",
+         ":(glob)**/Cargo.toml", "Cargo.lock"],
+        capture_output=True, text=True,
+    )
+    changed = len(run.stdout.splitlines()) if run.returncode == 0 else "an unknown number of"
+    return f"at {commit[:12]}; {changed} code files differ from that commit"
+
+
+def rust_result(test: str) -> tuple[str, str]:
+    """(why the Rust test is not proven, or empty; where its pass is recorded)."""
+    path, name = test.split("::", 1)
+    if not Path(path).is_file():
+        return f"missing {path}", ""
+    source = Path(path).read_text(encoding="utf-8")
+    if not re.search(rf"\bfn {re.escape(name)}\(", source):
+        return f"{path} does not define {name}", ""
+    if evidence.gate_evidence.rust_test_ignored(source, name):
+        return f"{test} is #[ignore]d", ""
+    pin = pin_problem(test)
+    if not pin:
+        return "", f"passed in the pinned CI run {code_since('ci-evidence.json')}"
+    receipt = receipt_problem(test)
+    if not receipt:
+        return "", f"passed in the named-test run {code_since('wp-test-evidence.json')}"
+    return f"not proven: nothing here executes {test}; {pin}; {receipt}", ""
 
 
 def python_problem(test: str) -> str:
@@ -101,7 +159,7 @@ failed = 0
 for row in rows:
     test = str(row.get("test") or "")
     if re.fullmatch(r"crates/[\w./-]+\.rs::\w+", test):
-        problem, how = rust_problem(test), "passed in the pinned CI run"
+        problem, how = rust_result(test)
     elif re.fullmatch(r"scripts/ci/tests/\w+\.py::\w+", test):
         problem, how = python_problem(test), "passed here"
     else:

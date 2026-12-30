@@ -91,7 +91,8 @@ grep -q 'bash scripts/ci/tests/programme_rebaseline_record.sh all' .github/workf
 grep -q 'job_fixture programme_rebaseline_record scripts/ci/tests/programme_rebaseline_record.sh' scripts/ci/early-gate.sh \
   || { echo "FAIL: early-gate.sh does not run the programme_rebaseline_record fixture"; fail=1; }
 # conveyor#4299: the T0 acceptance-manifest fixture (15 @verify scenarios with their
-# tests, the open gaps, and scope_coverage failing on exactly those gaps); wired through this roll-up because the
+# tests, the open gaps, scope_coverage failing on exactly those gaps, and T0M.4: hand-edited evidence
+# files prove no scenario); wired through this roll-up because the
 # design-pack DATA list is a design input.
 bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
 # conveyor#3832: the work-package PR CI budget contract (one ci-public pull_request run per

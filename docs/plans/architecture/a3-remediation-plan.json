@@ -10789,7 +10789,7 @@
         "T0-REC.2",
         "T0-REC.3"
       ],
-      "status": "closed",
+      "status": "active",
       "supporting_components": [],
       "tranche": 0,
       "tranche_before": 0,
@@ -43334,7 +43334,7 @@
       "status": "open",
       "title": "T0 — Delivery-item standard (D69) (RQ-01)",
       "acceptance": [
-        "scenarios DI-1, DI-2 and DI-3 are declared in acceptance/programme/T0.toml, one test each; scripts/ci/tests/t0_model_contracts_proof.sh exits 1 for them: DI-2 passes, because the CI evidence pin records a passing run of its test, and DI-1 and DI-3 are not proven, because that pin records no run of their tests; DI-4, a run that executed nothing is not evidence, has no test; no scenario tests the declared output T0:project-brief; acceptance is pending on the live record"
+        "scenarios DI-1, DI-2 and DI-3 are declared in acceptance/programme/T0.toml, one test each; scripts/ci/tests/t0_model_contracts_proof.sh exits 1 for them: DI-1, DI-2 and DI-3 are not proven, because the CI evidence pin records no run of the tests of DI-1 and DI-3, and no run conclusion for the test of DI-2; DI-4, a run that executed nothing is not evidence, has no test; no scenario tests the declared output T0:project-brief; acceptance is pending on the live record"
       ],
       "evidence": {
         "source": "scripts/ci/tests/t0_model_contracts_proof.sh",
