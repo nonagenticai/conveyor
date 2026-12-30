@@ -52,6 +52,10 @@ CONCEPT_LEVELS = {
     "work_package",
     "large_solution",
 }
+# D79 / SPEC_V2 §8.2 and §8.6: the Large Solution level is deliberately excluded (CON-06). The
+# exclusion is a requirement, not a default, so claiming one of these concepts or dropping its
+# row is refused until the owner's decision changes.
+LARGE_SOLUTION_EXCLUSIONS = ("solution_train", "solution_intent", "supplier_coordination")
 SUBJECT_KINDS = {"programme", "project", "tranche", "benefit", "capability", "phase", "artifact", "card", "work_package"}
 SOURCE_KINDS = {"rows", "documents", "computed", "register", "absence"}
 # SPEC_V2 §8.1, §8.2 and §8.3 name the artefacts each standard requires. The prose is not a
@@ -426,6 +430,7 @@ def validate(std: dict) -> list[str]:
         errors.append("standards.concepts must be a non-empty list")
         concepts = []
     concept_keys: set[str] = set()
+    concept_status: dict[str, object] = {}
     for concept in concepts:
         if not isinstance(concept, dict):
             errors.append("every standard concept must be an object")
@@ -442,6 +447,7 @@ def validate(std: dict) -> list[str]:
         if concept.get("level") not in CONCEPT_LEVELS:
             errors.append(f"concept {key!r} has no valid level")
         status = concept.get("status")
+        concept_status[key] = status
         if status not in {"implemented", "excluded"}:
             errors.append(f"concept {key!r} has no valid status")
         elif status == "implemented":
@@ -462,6 +468,11 @@ def validate(std: dict) -> list[str]:
             reason = concept.get("reason")
             if not isinstance(reason, str) or not reason.strip():
                 errors.append(f"concept {key!r} is excluded without a reason")
+    for key in LARGE_SOLUTION_EXCLUSIONS:
+        if key not in concept_status:
+            errors.append(f"concept {key!r} is missing: the Large Solution exclusion (D79) must stay declared")
+        elif concept_status[key] != "excluded":
+            errors.append(f"concept {key!r} must stay excluded (Large Solution, D79), not {concept_status[key]!r}")
 
     return errors
 
@@ -531,6 +542,21 @@ def self_test(std: dict) -> int:
     )
     excluded.pop("reason", None)
     cases.append(("an excluded concept without a reason", bad))
+
+    for excluded_key in LARGE_SOLUTION_EXCLUSIONS:
+        bad = copy.deepcopy(std)
+        for concept in bad["standards"]["concepts"]:
+            if concept["key"] == excluded_key:
+                concept.pop("reason", None)
+                concept["status"] = "implemented"
+                concept["implementation"] = {"table": "project"}
+        cases.append((f"the excluded concept {excluded_key} claimed as implemented", bad))
+
+        bad = copy.deepcopy(std)
+        bad["standards"]["concepts"] = [
+            concept for concept in bad["standards"]["concepts"] if concept["key"] != excluded_key
+        ]
+        cases.append((f"the excluded concept {excluded_key} dropped from the map", bad))
 
     bad = copy.deepcopy(std)
     bad["templates"]["vision"]["sources"] = {"Not a required heading": [{"kind": "computed", "name": "x"}]}
