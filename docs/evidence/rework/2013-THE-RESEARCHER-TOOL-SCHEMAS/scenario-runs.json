@@ -1,0 +1,61 @@
+{
+  "schema": "scenario-runs/v1",
+  "project": "2013-THE-RESEARCHER-TOOL-SCHEMAS",
+  "snapshot": {
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8"
+  },
+  "runs": [
+    {
+      "id": "TOOLSCHEMA.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh TOOLSCHEMA.1",
+      "scenario_keys": [
+        "TOOLSCHEMA.1"
+      ]
+    },
+    {
+      "id": "TOOLSCHEMA.2",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh TOOLSCHEMA.2",
+      "scenario_keys": [
+        "TOOLSCHEMA.2"
+      ]
+    },
+    {
+      "id": "TOOLSCHEMA.3",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh TOOLSCHEMA.3",
+      "scenario_keys": [
+        "TOOLSCHEMA.3"
+      ]
+    },
+    {
+      "id": "TOOLSCHEMA.4",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh TOOLSCHEMA.4",
+      "scenario_keys": [
+        "TOOLSCHEMA.4"
+      ]
+    },
+    {
+      "id": "BOARDREPAIR.1",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh BOARDREPAIR.1",
+      "scenario_keys": [
+        "BOARDREPAIR.1"
+      ]
+    }
+  ],
+  "recorded_at": "2026-12-30T04:31:37Z",
+  "source_sha": "42e36f3b8768913625770a8f82f69afcf5e9e519",
+  "scenario_files": {
+    "acceptance/programme/2013-THE-RESEARCHER-TOOL-SCHEMAS.toml": "sha256:40ece19ae40d925824f85cc6fcaa4c8fab6e10b9a49a177b8370297d4e4abc66",
+    "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63",
+    "scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh": "sha256:3a2cc18d9a305854e9d32f1d9d1ca2d15b9fe81e91e387b3621d37f90a7e591d"
+  }
+}
