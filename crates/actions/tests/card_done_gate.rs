@@ -579,6 +579,32 @@ async fn record_run_step_at(
     step.to_string()
 }
 
+/// One executed step for `scenario`: a scenario executor's step whose runner attempt succeeded.
+async fn record_executed_step(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    card: &str,
+    run: &str,
+    scenario: &str,
+) -> String {
+    support::work_package::record_runner_step(pg, seeded, card, run, scenario)
+        .await
+        .to_string()
+}
+
+/// How many `card_done` gates the card has.
+async fn card_done_gates(pg: &support::Pg, seeded: &support::Seeded, card: &str) -> i64 {
+    sqlx::query_scalar(
+        "SELECT count(*) FROM approval
+          WHERE tenant_id = $1 AND card_id = $2 AND gate = 'card_done'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(card).expect("the card id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the card's gates")
+}
+
 /// Open a `card_done` gate with per-scenario evidence through the real product writer.
 async fn request_scenario_gate(
     pg: &support::Pg,
@@ -711,9 +737,10 @@ async fn a_work_package_with_every_scenario_evidenced_enters_done() {
         .expect("a ready work package starts");
     assert_eq!(run.status, 201, "{}", run.body);
     let run_id = text(output(&run.body), "id");
-    let step_id = record_run_step(&pg, &seeded, &run_id, "the-second-part").await;
+    record_executed_step(&pg, &seeded, &card, &run_id, "the-first-part").await;
+    let step_id = record_executed_step(&pg, &seeded, &card, &run_id, "the-second-part").await;
 
-    // The first scenario cites the run, the second a step of that same run, and the second key
+    // The first scenario cites the run that executed it, the second a step of it; the second key
     // arrives in `scenario_id`: both accepted spellings and both ownership paths.
     approve_gate(
         &pg,
@@ -1228,7 +1255,8 @@ async fn scenario_evidence_written_through_approvals_request_permits_done() {
         .expect("a ready work package starts");
     assert_eq!(run.status, 201, "{}", run.body);
     let run_id = text(output(&run.body), "id");
-    let step_id = record_run_step(&pg, &seeded, &run_id, "the-second-part").await;
+    record_executed_step(&pg, &seeded, &card, &run_id, "the-first-part").await;
+    let step_id = record_executed_step(&pg, &seeded, &card, &run_id, "the-second-part").await;
 
     let requested = request_scenario_gate(
         &pg,
@@ -1310,6 +1338,279 @@ async fn scenario_evidence_naming_another_cards_run_is_refused_at_request_time()
     assert_eq!(gates, 0, "a refused request writes no gate row");
 }
 
+/// A succeeded run that lists the scenarios but has no steps did nothing, so it proves nothing
+/// (owner ruling 2026-12-30; conveyor#4591).
+// @verify=DI-4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_run_that_executed_nothing_is_not_evidence() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, done) = board_and_lanes(&pg, &seeded).await;
+    let (card, version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("a ready spec is stored");
+    let run = create_run(&pg, &seeded, &card)
+        .await
+        .expect("a ready work package starts");
+    assert_eq!(run.status, 201, "{}", run.body);
+    let run_id = text(output(&run.body), "id");
+
+    let cited = json!([
+        {"scenario": "the-first-part", "run_id": run_id},
+        {"scenario": "the-second-part", "run_id": run_id},
+    ]);
+    let refused = request_scenario_gate(&pg, &seeded, &card, cited)
+        .await
+        .expect_err("a run with no steps is not evidence");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "gate_evidence_run_not_executed");
+    assert!(
+        refused.detail.contains("the-first-part") && refused.detail.contains("no executed step"),
+        "the refusal names the scenario and what is missing: {}",
+        refused.detail
+    );
+    assert_eq!(card_done_gates(&pg, &seeded, &card).await, 0);
+
+    let spec = get_spec(&pg, &seeded, &card).await.expect("read the spec");
+    assert!(
+        dod_verified(&spec.body).values().all(|verified| !verified),
+        "every scenario stays unproven: {}",
+        spec.body
+    );
+    let blocked = move_to_done(&pg, &seeded, &card, version, &done)
+        .await
+        .expect_err("done is refused without the gate");
+    assert_eq!(blocked.status, 409, "{}", blocked.detail);
+    assert_eq!(blocked.code, "card_done_criteria_unmet");
+}
+
+/// Steps that ran another scenario, failed, or only repeat the plan do not execute the cited one.
+// @verify=RUNEXEC.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_run_without_an_executed_step_for_the_scenario_is_refused() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("a ready spec is stored");
+    let run = create_run(&pg, &seeded, &card)
+        .await
+        .expect("a ready work package starts");
+    assert_eq!(run.status, 201, "{}", run.body);
+    let run_id = text(output(&run.body), "id");
+    let cited = json!([{"scenario": "the-first-part", "run_id": run_id}]);
+
+    // An executed step for the other scenario, then an agent step that declares this one.
+    record_executed_step(&pg, &seeded, &card, &run_id, "the-second-part").await;
+    support::work_package::record_step(
+        &pg,
+        &seeded,
+        &run_id,
+        "the-first-part",
+        "agent.run",
+        json!({"body": "done"}),
+    )
+    .await;
+    // A failed attempt at this scenario, which the other scenario's success must not hide.
+    sqlx::query(
+        "INSERT INTO run_step (tenant_id, run_id, position, attempt, action, status, scenario_keys,
+                               started_at, finished_at)
+         VALUES ($1, $2::uuid, 3, 1, 'media.run_gherkin', 'failed', ARRAY['the-first-part'],
+                 now(), now())",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&run_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the failed attempt");
+
+    let refused = request_scenario_gate(&pg, &seeded, &card, cited.clone())
+        .await
+        .expect_err("no step executed the cited scenario");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "gate_evidence_run_not_executed");
+    assert_eq!(card_done_gates(&pg, &seeded, &card).await, 0);
+
+    // One executed step for the scenario is the only thing that was missing.
+    record_executed_step(&pg, &seeded, &card, &run_id, "the-first-part").await;
+    let requested = request_scenario_gate(&pg, &seeded, &card, cited)
+        .await
+        .expect("the run now executed the scenario");
+    assert_eq!(requested.status, 200, "{}", requested.body);
+}
+
+// @verify=RUNEXEC.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_run_with_an_executed_step_for_the_scenario_closes_the_card() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, done) = board_and_lanes(&pg, &seeded).await;
+    let (card, version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("a ready spec is stored");
+    let run = create_run(&pg, &seeded, &card)
+        .await
+        .expect("a ready work package starts");
+    assert_eq!(run.status, 201, "{}", run.body);
+    let run_id = text(output(&run.body), "id");
+    record_executed_step(&pg, &seeded, &card, &run_id, "the-first-part").await;
+    record_executed_step(&pg, &seeded, &card, &run_id, "the-second-part").await;
+
+    let cited = json!([
+        {"scenario": "the-first-part", "run_id": run_id},
+        {"scenario": "the-second-part", "run_id": run_id},
+    ]);
+    let requested = request_scenario_gate(&pg, &seeded, &card, cited)
+        .await
+        .expect("the run executed both scenarios");
+    assert_eq!(requested.status, 200, "{}", requested.body);
+    approve(&pg, &seeded, &text(output(&requested.body), "id")).await;
+
+    let spec = get_spec(&pg, &seeded, &card).await.expect("read the spec");
+    assert!(
+        dod_verified(&spec.body).values().all(|verified| *verified),
+        "every scenario is verified: {}",
+        spec.body
+    );
+    let moved = move_to_done(&pg, &seeded, &card, version, &done)
+        .await
+        .expect("an executed run closes the card");
+    assert_eq!(moved.status, 200, "{}", moved.body);
+    assert_eq!(output(&moved.body)["list_id"], done);
+}
+
+/// The rule judges new requests. A gate approved before it keeps its meaning.
+// @verify=RUNEXEC.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_already_approved_gate_citing_a_stepless_run_still_closes() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, done) = board_and_lanes(&pg, &seeded).await;
+    let (card, version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("a ready spec is stored");
+    let run = create_run(&pg, &seeded, &card)
+        .await
+        .expect("a ready work package starts");
+    assert_eq!(run.status, 201, "{}", run.body);
+    let run_id = text(output(&run.body), "id");
+    approve_gate(
+        &pg,
+        &seeded,
+        &card,
+        json!({"evidence": [
+            {"scenario": "the-first-part", "run_id": run_id},
+            {"scenario": "the-second-part", "run_id": run_id},
+        ]}),
+    )
+    .await;
+
+    let spec = get_spec(&pg, &seeded, &card).await.expect("read the spec");
+    assert!(
+        dod_verified(&spec.body).values().all(|verified| *verified),
+        "a stored gate is not re-judged: {}",
+        spec.body
+    );
+    let moved = move_to_done(&pg, &seeded, &card, version, &done)
+        .await
+        .expect("the approved gate still opens the done lane");
+    assert_eq!(moved.status, 200, "{}", moved.body);
+}
+
+/// A run whose only step is an agent step that names no scenario, as recorded live with 0 ms, is
+/// not evidence although the run itself lists the scenario.
+// @verify=RUNEXEC.6
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_lone_agent_step_without_the_scenario_key_is_refused() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("a ready spec is stored");
+    let run = create_run(&pg, &seeded, &card)
+        .await
+        .expect("a ready work package starts");
+    assert_eq!(run.status, 201, "{}", run.body);
+    let run_id = text(output(&run.body), "id");
+    sqlx::query(
+        "INSERT INTO run_step (tenant_id, run_id, position, attempt, action, status, scenario_keys,
+                               started_at, finished_at, duration_ms)
+         VALUES ($1, $2::uuid, 1, 1, 'agent.run', 'succeeded', '{}', now(), now(), 0)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&run_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the lone agent step");
+
+    let cited = json!([{"scenario": "the-first-part", "run_id": run_id}]);
+    let refused = request_scenario_gate(&pg, &seeded, &card, cited)
+        .await
+        .expect_err("an agent step that names no scenario executed none");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "gate_evidence_run_not_executed");
+    assert_eq!(card_done_gates(&pg, &seeded, &card).await, 0);
+}
+
+/// A step that ran something else and only declares the scenario key is not evidence, whether the
+/// request cites the step or its run. A workflow's control-flow nodes are such steps too.
+// @verify=RUNEXEC.5
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unrelated_action_step_that_declares_the_scenario_is_refused() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("a ready spec is stored");
+    let run = create_run(&pg, &seeded, &card)
+        .await
+        .expect("a ready work package starts");
+    assert_eq!(run.status, 201, "{}", run.body);
+    let run_id = text(output(&run.body), "id");
+    for action in ["cards.get", "condition", "loop"] {
+        let unrelated = support::work_package::record_step(
+            &pg,
+            &seeded,
+            &run_id,
+            "the-first-part",
+            action,
+            json!({"ok": true}),
+        )
+        .await;
+        for (cited, code) in [
+            (
+                json!([{"scenario": "the-first-part", "step_id": unrelated}]),
+                "gate_evidence_step_not_executed",
+            ),
+            (
+                json!([{"scenario": "the-first-part", "run_id": run_id}]),
+                "gate_evidence_run_not_executed",
+            ),
+        ] {
+            let refused = request_scenario_gate(&pg, &seeded, &card, cited)
+                .await
+                .expect_err("declaring the key is not executing the scenario");
+            assert_eq!(refused.status, 422, "{action}: {}", refused.detail);
+            assert_eq!(refused.code, code, "{action}: {}", refused.detail);
+            assert!(
+                refused.detail.contains("media.run_gherkin"),
+                "the refusal says what would count: {}",
+                refused.detail
+            );
+        }
+    }
+    assert_eq!(card_done_gates(&pg, &seeded, &card).await, 0);
+}
+
 /// Per-scenario evidence is anchored to a card: a run-scoped request without `card_id` is a
 /// schema-level refusal, because a run alone does not name whose scenario it proves.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1363,7 +1664,8 @@ async fn cards_get_carries_the_spec_and_its_derived_dod() {
         .expect("a ready work package starts");
     assert_eq!(run.status, 201, "{}", run.body);
     let run_id = text(output(&run.body), "id");
-    let step_id = record_run_step(&pg, &seeded, &run_id, "the-second-part").await;
+    record_executed_step(&pg, &seeded, &card, &run_id, "the-first-part").await;
+    let step_id = record_executed_step(&pg, &seeded, &card, &run_id, "the-second-part").await;
 
     let requested = request_scenario_gate(
         &pg,

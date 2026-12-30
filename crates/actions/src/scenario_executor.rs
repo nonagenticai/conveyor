@@ -46,6 +46,15 @@ pub const SCENARIO_EXECUTORS: &[ScenarioExecutor] = &[
     },
 ];
 
+/// The registered actions as one readable list, for a refusal that says what would count.
+pub fn action_names() -> String {
+    let names: Vec<&str> = SCENARIO_EXECUTORS
+        .iter()
+        .map(|executor| executor.action)
+        .collect();
+    names.join(", ")
+}
+
 /// The registration for `action`, or `None` when it is not a scenario executor.
 pub fn for_action(action: &str) -> Option<&'static ScenarioExecutor> {
     SCENARIO_EXECUTORS
