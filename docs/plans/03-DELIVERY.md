@@ -646,12 +646,12 @@ gate.
 
 - Commit freely on the issue branch (commits are free). A push to `issue/**`, `lane/**` or
   `slice/**` automatically runs `preflight.yml` — the GitHub-hosted compile/lint loop (free, no
-  required status; it runs fmt + clippy only, runs no tests and needs no service images, and a
-  docs/scripts-only diff exits 0 without compiling). The PR suite (`ci-public.yml`) triggers only
+  required status; it runs fmt + clippy only, on every diff, runs no tests and needs no service
+  images). The PR suite (`ci-public.yml`) triggers only
   on `pull_request`, `merge_group` and `push: main`, so a branch push runs no PR CI; pushing to
   "see CI" (the PR suite) is banned. The compile verdict arrives from the preflight triggered by
-  the push you make anyway. The test verdict is the ci-public shards on the PR and the local
-  diff-scoped `gate-affected.sh` run before opening it.
+  the push you make anyway. The test verdict is the PR's required `checks` context; the local
+  `gate-affected.sh` run before opening it compiles and tests nothing.
 - A push carries a **completed** slice whose own check exited 0 at that HEAD; the claim marker is
   the only push before the work. A push is never a checkpoint. A pushed branch you will not resume
   is named, with the next step, in the handoff.
@@ -666,29 +666,34 @@ gate.
   PR (the landed #1009 shard for the diff). Run the affected nextest/design/walk/ratchet checks
   only when the diff touches their inputs; the full gate (`bash scripts/ci/gate.sh`) runs once at
   the final ready-lane head — the full gate once, not per push. The Rust compile/lint verdict is
-  the repo's `preflight.yml` (open question default: `gate-affected.sh` stays the diff-scoped
-  pre-PR gate; its internal local compile route is the recorded contradiction with the 2026-11-20
-  direction, raised in #2847's PR). Both gates run locally — the local Docker path stays the
+  the repo's `preflight.yml`: when the diff has a Rust surface, `gate-affected.sh` refuses unless
+  that workflow passed for exactly the HEAD it judges (`scripts/ci/preflight_verdict.py`), so
+  push the branch and let preflight finish first. This closes the contradiction with the
+  2026-11-20 direction raised in #2847's PR for this gate; `gate.sh` still compiles locally. Both gates run locally — the local Docker path stays the
   default and its secret scan requires `betterleaks 2.0.3`; the remote gate wrappers were removed
   in conveyor#4369.
 
 - **Gate-affected order and fail-fast (measured 2026-12-20).** `gate-affected.sh` runs its checks
   cheapest-first and **fails fast**: once a check fails, no later check runs (previously a stale
   `served-spec.lock.json` on #3149 failed check 1c after 15235 s because the script recorded
-  `failed=1` and still ran check 2b's 3h45m test suite; #3148 passed at 15044 s). Order: 1a base
+  `failed=1` and still ran check 2b's 3h45m test suite; #3148 passed at 15044 s). Order: 0 tracked
+  files equal HEAD (an empty diff passes but gets no stamp; a stamp covers the diff against the
+  `BASE` the run was given and does not record it) → 1a base
   is current or its merge with the base tip is clean (`git merge-tree --write-tree`, #3464) →
   3/3b migration collision/edited migration → 1b design-pack core invariants (`design-pack.sh
   --core`: coverage schema, standards generation, action registry consistency — offline, cheap)
   → check 5 statics (fmt, metadata, migration ledger, perf budgets, gate text, skills,
   guard/CI fixtures, signoff, diff check, docs, private refs, evidence ratchet, registry, claims)
-  → 1d walk coverage → 0b source-root invalidation → 1c served-spec lock (builds
-  conveyor-server and checks the lock **before** clippy; a stale lock is regenerated in place and
-  the gate refuses before the tests) → 1 clippy → 2 changed-constant tests → 2b affected-package
-  tests. A branch behind `origin/main` passes check 1a when its merge is clean and is refused
-  only on a real conflict, which names the conflicted paths (#3464). Check 2 ignores a const
+  → 1d walk coverage → 1c served-spec lock (named, not proved) → 1 the hosted clippy verdict at
+  this HEAD → 2 tests that still carry a changed constant's old value (named, not run) → 2b the
+  affected packages' tests (named, not run). Nothing in it compiles Rust. Preflight
+  proves neither the lock nor the tests: the PR's required `checks` context decides both, on the PR
+  and in the merge queue. A docs-only or generated-only diff keeps the Rust jobs when it changes a
+  file that Rust compiles in (`scripts/ci/rust_inputs.py`, #4588); a file that a test only reads at
+  run time is not covered by that rule. A branch behind `origin/main` passes check 1a when its merge
+  is clean and is refused only on a real conflict, which names the conflicted paths (#3464). Check 2 ignores a const
   defined inside a test file and an old number that is still present in the new const value
-  (e.g. an array literal gaining an element), and runs only the matched test targets
-  (`cargo test -p <pkg> --test <name>` / `--lib`), not the reverse-dependency closure.
+  (e.g. an array literal gaining an element).
 
 | stack | gate |
 |---|---|
@@ -884,8 +889,8 @@ gh pr create --base main --head issue/N-<slug> \
   service-image PR path gate is live (landed, U3). No local Rust compilation: `preflight.yml`
   (automatic on a push to `issue/**`, `lane/**`, `slice/**`, `wp/**`, or `gh workflow run preflight.yml
   --ref <branch>`) is the compile/lint verdict only (fmt + clippy, no test step, no service
-  images), writes no required status, and docs/scripts-only diffs skip. The diff-scoped tests
-  run locally through `scripts/ci/gate-affected.sh`; the PR test verdict is ci-public.
+  images) and writes no required status. `scripts/ci/gate-affected.sh` requires it at the exact
+  HEAD for a Rust diff and runs no test; the test verdict is the PR's required `checks` context.
   `scripts/ci/preflight-affected-tests.sh` is a standalone harness neither of them invokes.
 - **Landed CI units U1–U6 (live):** #2804 U1 `checks-early`; #2844/#2846 U2 designed
   merge-group skip accepted by `merge_proven.py` (#2844 closed); #2803 U3 service-image PR path

@@ -82,17 +82,17 @@ acceptance criteria and definition of done — and links the report rather than 
 ## The local gate
 
 **Do not compile Rust locally.** The compile/lint verdict is the repository's `preflight.yml`:
-it runs automatically when you push a branch named `issue/**`, `lane/**` or `slice/**`, or you
-dispatch it with `gh workflow run preflight.yml --ref <branch>`. Read its conclusion once with a
+it runs automatically when you push a branch named `issue/**`, `lane/**`, `slice/**` or `wp/**`, or
+you dispatch it with `gh workflow run preflight.yml --ref <branch>`. Read its conclusion once with a
 bounded check (≤10 min). It is a free GitHub-hosted compile/lint loop: no required status, no
 test suite.
 
-The diff-scoped pre-PR gate is `bash scripts/ci/gate-affected.sh` — it refuses a branch that does
-not include `origin/main`, runs the design pack's core invariants and the affected crate checks. The full
-local gate is `scripts/ci/gate.sh`. Both need PostgreSQL 19 and Redis; the wrapper starts
-ephemeral services on random local ports and removes them on exit. On a developer Mac the gate
-can run over tailnet with `GATE_AFFECTED_REMOTE=<ssh-host>` / `GATE_FULL_REMOTE=<ssh-host>`.
-The compile/lint verdict stays `preflight.yml`.
+The diff-scoped pre-PR gate is `bash scripts/ci/gate-affected.sh` — it refuses a branch whose
+merge with `origin/main` conflicts, runs the design pack's core invariants and the static checks, and
+compiles nothing: a diff with Rust in it needs a green `preflight.yml` run at the exact commit, so
+push first. It names the affected packages it did not test; the PR's `checks` context tests them.
+The full local gate is `scripts/ci/gate.sh`. That one compiles, and needs PostgreSQL 19 and Redis;
+it starts ephemeral services on random local ports and removes them on exit.
 
 The checked-in git hooks are optional for a contribution; install them once per clone with
 `bash scripts/install-hooks.sh` (`core.hooksPath=.githooks`): `.githooks/pre-commit` runs

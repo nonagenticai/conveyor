@@ -133,6 +133,7 @@ from pathlib import Path
 # The pure parser half of this instrument. A sibling module, so other readers (the proof
 # collector, the readiness derivation) parse a body exactly as the claim gate does.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import contract_bundle  # noqa: E402 — `--bundle`: the issue facts from one file (#4588)
 import issue_contract as contract  # noqa: E402 — after the path insert
 import branch_model  # noqa: E402 — ADR 0044 project/tranche order (order_verdict)
 import pr_contract as pr_contract_rules  # noqa: E402 — the PR contract's forward-only date
@@ -2121,6 +2122,7 @@ def readiness_verdict(
     sequencing: dict | None = None,
     claim: bool = False,
     branch_ref: str | None = None,
+    issue_state=None,
 ) -> tuple[int, list[str], str]:
     """The forward-only readiness verdict over one issue payload: (code, gaps, message).
 
@@ -2129,6 +2131,7 @@ def readiness_verdict(
     absent, the parser keeps its field-only Programme check. `claim=True` is the claim moment
     (a task issue may not own a branch/PR); `branch_ref` feeds a `wp/<key>-<wp8>-<slug>`
     branch's work-package identity into the same checks as the anchor issue's `wp:` labels.
+    `issue_state` answers blocker states offline (`--bundle`); absent, they are read with `gh`.
     """
     number = raw["number"]
     label_names = contract.normalize_labels(raw.get("labels"))
@@ -2183,7 +2186,7 @@ def readiness_verdict(
     def acceptance_state(blocker: int) -> str:
         nonlocal cached_states
         if cached_states is None:
-            cached_states = blocker_states(repo)
+            cached_states = issue_state or blocker_states(repo)
         return cached_states(blocker)
 
     tranche_kwargs = tranche or {}
@@ -2213,7 +2216,7 @@ def readiness_verdict(
     # The content contract is complete, but a ready issue that names an open blocked-by is not
     # claimable: rule A would move it to `status:blocked`, so the pickup gate must refuse it.
     if check_blockers and READY in labels:
-        open_now = open_blockers(body, blocker_states(repo))
+        open_now = open_blockers(body, issue_state or blocker_states(repo))
         if open_now:
             named = ", ".join(f"#{blocker} open" for blocker in open_now)
             gap = f"an open blocker: {named}"
@@ -2375,6 +2378,7 @@ def check_dor(
     as_json: bool = False,
     tranche: dict | None = None,
     sequencing: dict | None = None,
+    bundle_path: str | None = None,
 ) -> int:
     """`--dor N`: the Definition-of-ready half of the contract, for the pickup gate.
 
@@ -2382,8 +2386,27 @@ def check_dor(
     rule. Forward-only: an issue created before PROGRAMME_SINCE is exempt, the INVEST/DoD rows
     start at INVEST_SINCE, the per-scenario evidence at DOD_EVIDENCE_SINCE, and the
     story/Gherkin shape starts at STORY_SINCE (minus STORY_EXEMPT); a non-unit issue has no
-    requirement.
+    requirement. `bundle_path` answers every fact from one JSON file and calls no `gh` (#4588).
     """
+    if bundle_path is not None:
+        try:
+            bundle = contract_bundle.Bundle.load(bundle_path, repo)
+            raw = bundle.issue(number)
+            guarded = parse_ts(raw["createdAt"]).date() >= contract.QUEUE_GUARD_SINCE
+            code, gaps, message = readiness_verdict(
+                repo,
+                raw,
+                check_blockers=True,
+                tranche=tranche,
+                open_issues=bundle.open_units() if guarded else None,
+                sequencing=sequencing,
+                issue_state=bundle.issue_state,
+            )
+        except (contract_bundle.MissingFact, ValueError) as error:
+            print(f"board: bundle refused: {error}", file=sys.stderr)
+            return 2
+        print(json.dumps(contract_json(number, gaps if code == 1 else [])) if as_json else message)
+        return code
     try:
         raw = json.loads(
             gh(
@@ -5307,6 +5330,11 @@ def main() -> int:
         "--dor", type=int, metavar="N", help="check issue N's Programme Definition of ready"
     )
     parser.add_argument(
+        "--bundle",
+        metavar="FILE",
+        help="with --dor: read every issue fact from one contract-bundle/v1 JSON file, no `gh`",
+    )
+    parser.add_argument(
         "--contract",
         type=int,
         metavar="N",
@@ -5565,6 +5593,8 @@ def main() -> int:
         return 0
     if not args.repo:
         parser.error("--repo is required unless --self-test or --contract-body")
+    if args.bundle is not None and args.dor is None:
+        parser.error("--bundle requires --dor")
     if args.override_reason is not None and args.claim_check is None:
         parser.error("--override-reason requires --claim-check")
     if args.lane_count:
@@ -5602,7 +5632,12 @@ def main() -> int:
         )
     if args.dor is not None:
         return check_dor(
-            args.repo, args.dor, args.json, tranche=online_tranche, sequencing=online_sequencing
+            args.repo,
+            args.dor,
+            args.json,
+            tranche=online_tranche,
+            sequencing=online_sequencing,
+            bundle_path=args.bundle,
         )
 
     try:
