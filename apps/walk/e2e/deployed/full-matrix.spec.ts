@@ -62,6 +62,8 @@ for (const route of ROUTES) {
 
     await openRoute(page, route);
     await expect(page.locator("#screen h1").first()).toBeVisible({ timeout: 20_000 });
+    // #4582: a page that mounts before its data is judged only once its reads have settled.
+    await expect(page.locator('[data-reads="loading"]')).toHaveCount(0, { timeout: 20_000 });
     await expect(page.locator(".problem")).toHaveCount(0);
     expect(serverErrors, `5xx responses: ${serverErrors.join(", ")}`).toEqual([]);
   });

@@ -447,15 +447,38 @@ async fn a_meeting_cannot_resolve_a_work_package_card_done_gate() {
     let meeting = meetings::schedule(&f, "board", Some(meetings::policy()), None).await;
     let meeting_id = meetings::id_of(&meeting);
     meetings::open(&f, &meeting_id).await;
-    let item = meetings::agenda_add(
-        &f,
-        &meeting_id,
-        "approval",
-        approval,
-        json!([{"kind": "document", "ref": "readme.md"}]),
+    // The agenda refuses the gate too: the meeting can never decide it.
+    let (status, refused_add) = meetings::call(
+        &f.running,
+        "meetings.agenda_add",
+        json!({
+            "meeting_id": meeting_id,
+            "resolved_kind": "approval",
+            "resolved_id": approval,
+            "evidence_refs": [{"kind": "document", "ref": "readme.md"}],
+        }),
+        None,
     )
     .await;
-    let item_id = meetings::id_of(&item);
+    assert_eq!(status, 422, "{refused_add}");
+    assert_eq!(
+        refused_add["type"], "work_package_card_done_gate",
+        "{refused_add}"
+    );
+    // Put the gate on the agenda directly so the close itself is proven to refuse.
+    let item_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO meeting_agenda_item
+             (tenant_id, meeting_id, sequence, resolved_kind, resolved_id, evidence_refs)
+         VALUES ($1, $2, 1, 'approval', $3, '[]'::jsonb)
+         RETURNING id",
+    )
+    .bind(f.seeded.tenant_id)
+    .bind(meeting_id.parse::<Uuid>().expect("meeting uuid"))
+    .bind(approval)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("insert the agenda item directly");
+    let item_id = item_id.to_string();
     seat(
         &f,
         &meeting_id,

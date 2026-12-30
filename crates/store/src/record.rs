@@ -134,6 +134,38 @@ pub async fn latest_snapshot(
     Ok(row)
 }
 
+/// One snapshot's metadata, without the `json` payload (#4504).
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct RecordSnapshotMetaRow {
+    pub id: Uuid,
+    pub tenant_id: Uuid,
+    pub version: i64,
+    pub source_sha: Option<String>,
+    pub generated_at: DateTime<Utc>,
+}
+
+/// The newest snapshot's metadata for the tenant, without selecting the `json` column.
+///
+/// The record endpoint's cheap version check on TTL expiry (#4504): when this row still matches
+/// the cached snapshot, the handler serves the cached body and never transfers the ~21 MB
+/// `record_snapshot.json`. Ordered identically to [`latest_snapshot`] so the two agree.
+pub async fn latest_snapshot_meta(
+    pool: &PgPool,
+    tenant: TenantId,
+) -> Result<Option<RecordSnapshotMetaRow>, sqlx::Error> {
+    let mut tx = begin_scoped_read_only(pool, tenant).await?;
+    let row = sqlx::query_as::<_, RecordSnapshotMetaRow>(
+        "SELECT id, tenant_id, version, source_sha, generated_at \
+         FROM record_snapshot WHERE tenant_id = $1 \
+         ORDER BY version DESC, id DESC LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_optional(&mut *tx)
+    .await?;
+    tx.commit().await?;
+    Ok(row)
+}
+
 /// Write a snapshot at `version`, in the caller's transaction.
 ///
 /// The snapshot becomes *current* only through [`set_current_snapshot_tx`], and old versions are
@@ -227,10 +259,28 @@ pub async fn set_current_snapshot_tx(
 /// transaction, before [`set_current_snapshot_tx`]: if a lagged pointer names a pruned snapshot,
 /// the foreign key's `ON DELETE SET NULL` lands on `record_state` here — for the length of one
 /// short transaction, never across the page inserts (#1616).
+///
+/// The rendered pages of a pruned version are pruned with it (#4504): `record_page` carries no
+/// foreign key to `record_snapshot`, so the deletion is explicit in the same transaction. Only
+/// the versions whose snapshot rows are deleted in this call lose their pages — pages whose
+/// snapshots were pruned before this bound (the existing historical rows) are left alone, never
+/// bulk-deleted here. The retained newest two versions keep their pages.
 pub async fn prune_snapshots_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
 ) -> Result<u64, sqlx::Error> {
+    // Delete the pages of the snapshot versions this prune removes, while the snapshot rows the
+    // predicate reads are still present; both deletes commit together.
+    sqlx::query(
+        "DELETE FROM record_page WHERE tenant_id = $1 AND version IN ( \
+             SELECT version FROM record_snapshot \
+             WHERE tenant_id = $1 AND id NOT IN ( \
+                 SELECT id FROM record_snapshot WHERE tenant_id = $1 \
+                 ORDER BY version DESC, id DESC LIMIT 2))",
+    )
+    .bind(tenant.as_uuid())
+    .execute(&mut *tx)
+    .await?;
     let pruned = sqlx::query(
         "DELETE FROM record_snapshot WHERE tenant_id = $1 AND id NOT IN ( \
              SELECT id FROM record_snapshot WHERE tenant_id = $1 \
@@ -278,36 +328,44 @@ pub mod record_page {
         digest.iter().map(|byte| format!("{byte:02x}")).collect()
     }
 
-    /// Store the rendered pages of `version`, idempotently.
+    /// Store the rendered pages of `version` in ONE set-based statement, idempotently.
     ///
     /// A row that already exists at (tenant, version, path) is left untouched: re-running the
     /// worker's page write for a version that is already stored changes no row, and the stored
     /// hashes stay exactly what the first write recorded. Returns the number of rows INSERTED
     /// (0 for a re-run of an unchanged version).
+    ///
+    /// The write is one `INSERT ... SELECT FROM UNNEST(...)` (not a row-per-page loop): the
+    /// previous loop issued ~3,400 single-row INSERTs inside the snapshot transaction and held
+    /// the connection `idle in transaction` for 104.8 s under the 2026-12-29 publish load
+    /// (#4504).
     pub async fn insert_pages_tx(
         tx: &mut PgConnection,
         tenant: TenantId,
         version: i64,
         pages: &[NewPage],
     ) -> Result<u64, sqlx::Error> {
-        let mut inserted = 0u64;
-        for page in pages {
-            let hash = sha256_hex(&page.bytes);
-            let result = sqlx::query(
-                "INSERT INTO record_page (tenant_id, version, path, content, sha256) \
-                 VALUES ($1, $2, $3, $4, $5) \
-                 ON CONFLICT (tenant_id, version, path) DO NOTHING",
-            )
-            .bind(tenant.as_uuid())
-            .bind(version)
-            .bind(&page.path)
-            .bind(page.bytes.as_slice())
-            .bind(&hash)
-            .execute(&mut *tx)
-            .await?;
-            inserted += result.rows_affected();
+        if pages.is_empty() {
+            return Ok(0);
         }
-        Ok(inserted)
+        let paths: Vec<String> = pages.iter().map(|page| page.path.clone()).collect();
+        let contents: Vec<Vec<u8>> = pages.iter().map(|page| page.bytes.clone()).collect();
+        let hashes: Vec<String> = pages.iter().map(|page| sha256_hex(&page.bytes)).collect();
+        let result = sqlx::query(
+            "INSERT INTO record_page (tenant_id, version, path, content, sha256) \
+             SELECT $1, $2, page.path, page.content, page.sha256 \
+             FROM UNNEST($3::text[], $4::bytea[], $5::text[]) \
+                  AS page(path, content, sha256) \
+             ON CONFLICT (tenant_id, version, path) DO NOTHING",
+        )
+        .bind(tenant.as_uuid())
+        .bind(version)
+        .bind(&paths)
+        .bind(&contents)
+        .bind(&hashes)
+        .execute(&mut *tx)
+        .await?;
+        Ok(result.rows_affected())
     }
 
     /// The page at the tenant's newest `record_snapshot` version, when that version stored it.

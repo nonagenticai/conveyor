@@ -240,92 +240,6 @@ pub fn latest_jobs(
     Ok(jobs)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    #[test]
-    fn history_excludes_other_jobs_unbound_runs_and_invalid_routes() {
-        let row = |id: &str, job: Option<&str>| json!({"id":id,"job_binding_id":job,"status":"running","attempt":1,"created_at":"today"});
-        let page = json!({"items":[row("other",Some("y")),row("unbound",None),row("../bad",Some("x")),row("run-1",Some("x"))]});
-        let found = runs(page, "x").unwrap();
-        assert_eq!(found.len(), 1);
-        assert_eq!(found[0].id, "run-1");
-        assert!(runs(json!({}), "x").is_err());
-    }
-
-    #[test]
-    fn question_identifies_one_call_without_copying_its_payload() {
-        let mut run: Run = serde_json::from_value(
-            json!({"id":"r","status":"failed","attempt":1,"created_at":"today"}),
-        )
-        .unwrap();
-        let mut call: Call = serde_json::from_value(json!({"id":"c-2","run_id":"r","status":"check_failed","tool":"models.check","toolkit_version":3,"latency_ms":10,"input":"private","evidence":"confidential"})).unwrap();
-        assert_eq!(
-            call.question(&run).unwrap(),
-            "What went wrong and what should we check next?\nmodels.check v3 · run r · call c-2"
-        );
-        run.id = "different".into();
-        assert!(call.question(&run).is_none());
-        run.id = "r".into();
-        call.id = None;
-        assert!(call.question(&run).is_none());
-    }
-
-    #[test]
-    fn only_a_success_on_the_selected_running_job_can_seed_a_form() {
-        let mut run: Run = serde_json::from_value(
-            json!({"id":"a","status":"running","attempt":1,"created_at":"today"}),
-        )
-        .unwrap();
-        let row = |id: &str, status: &str| json!({"run_id":id,"status":status,"tool":"docs.find","toolkit_version":3,"latency_ms":10,"input":{"secret":"unused"}});
-        let found = calls(
-            json!({"items":[row("b","ok"),row("a","refused"),row("a","ok")]}),
-            "a",
-        )
-        .unwrap();
-        assert_eq!(found.len(), 2);
-        assert!(!found[0].can_prepare(&run));
-        assert!(found[1].can_prepare(&run));
-        run.status = "succeeded".into();
-        assert!(!found[1].can_prepare(&run));
-    }
-
-    #[test]
-    fn only_the_newest_run_per_bound_job_supplies_a_status() {
-        let row = |job: Option<&str>, status: &str| json!({"id":"run","job_binding_id":job,"status":status,"attempt":1,"created_at":"today"});
-        let jobs = latest_jobs(json!({"items":[row(None,"failed"),row(Some("x"),"running"),row(Some("x"),"failed"),row(Some("y"),"succeeded")]})).unwrap();
-        assert_eq!(jobs.len(), 2);
-        assert_eq!(jobs["x"].status, "running");
-        assert_eq!(jobs["y"].status, "succeeded");
-    }
-
-    #[test]
-    fn discovery_respects_version_ceiling_and_publication() {
-        let grant = |id: &str, ceiling: &str| json!({"job_binding_id":id,"toolkit_key":"docs","toolkit_version":2,"enabled":true,"effect_ceiling":ceiling});
-        let (grants, _) = job_grants(
-            json!({"items":[grant("x","write"),grant("y","destructive")]}),
-            "x",
-        )
-        .unwrap();
-        let op = |version: i64, effect: &str, status: &str| json!({"toolkit":"docs","toolkit_version":version,"tool":"pages.add","effect":effect,"status":status});
-        let (ops,cursor)=operations(json!({"items":[op(3,"read","published"),op(2,"read","retired"),op(2,"spend","published"),op(2,"unknown","published"),op(2,"write","published")],"next_cursor":"more"}),&grants).unwrap();
-        assert_eq!(ops.len(), 1);
-        assert_eq!(cursor.as_deref(), Some("more"));
-        assert_eq!(ops[0].name(), "docs.pages.add");
-        let mut detail = op(2, "write", "published");
-        detail["input_schema"] =
-            json!({"properties":{"title":{"type":"string"}},"required":["title"]});
-        assert_eq!(
-            ops[0].contract_hint(&detail).unwrap(),
-            "title (string, required)"
-        );
-        detail["toolkit_version"] = json!(4);
-        assert!(ops[0].contract_hint(&detail).is_none());
-    }
-}
-
 /// Only offer a guided editor for compact object contracts. Leave optional
 /// booleans as JSON so an untouched checkbox never changes omission to false.
 pub fn input_fields(schema: &Value) -> Option<Vec<crate::ui::schema::FieldSpec>> {
@@ -374,45 +288,6 @@ pub fn input_fields(schema: &Value) -> Option<Vec<crate::ui::schema::FieldSpec>>
         field.hint = field.hint.chars().take(100).collect();
     }
     Some(fields)
-}
-
-#[cfg(test)]
-mod editor_tests {
-    use super::*;
-    use crate::ui::form::{FieldValue, validate};
-    use serde_json::json;
-
-    #[test]
-    fn typed_input_keeps_nested_values_and_omits_unspecified_flags() {
-        let fields = input_fields(&json!({"type":"object","properties":{
-            "input":{"type":"object"},"limit":{"type":"integer","minimum":1},
-            "publish":{"type":"boolean"}},"required":["limit","input"]}))
-        .unwrap();
-        let mut values = std::collections::BTreeMap::from([
-            (
-                "input".into(),
-                FieldValue::Text(r#"{"filter":[1,2]}"#.into()),
-            ),
-            ("limit".into(), FieldValue::Text("0".into())),
-        ]);
-        assert!(validate(&fields, &values).is_err());
-        values.insert("limit".into(), FieldValue::Text("3".into()));
-        assert_eq!(
-            validate(&fields, &values).unwrap(),
-            json!({"input":{"filter":[1,2]},"limit":3})
-        );
-    }
-
-    #[test]
-    fn ambiguous_contracts_keep_the_whole_json_editor() {
-        for schema in [
-            json!({"type":"array"}),
-            json!({"type":"object","properties":{"submit":{}}}),
-            json!({"type":"object","properties":{"name":{}},"required":["id"]}),
-        ] {
-            assert!(input_fields(&schema).is_none());
-        }
-    }
 }
 
 /// Only expose the broker's returned document and diagnostics. In particular
@@ -651,6 +526,129 @@ impl ToolResult {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn history_excludes_other_jobs_unbound_runs_and_invalid_routes() {
+        let row = |id: &str, job: Option<&str>| json!({"id":id,"job_binding_id":job,"status":"running","attempt":1,"created_at":"today"});
+        let page = json!({"items":[row("other",Some("y")),row("unbound",None),row("../bad",Some("x")),row("run-1",Some("x"))]});
+        let found = runs(page, "x").unwrap();
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].id, "run-1");
+        assert!(runs(json!({}), "x").is_err());
+    }
+
+    #[test]
+    fn question_identifies_one_call_without_copying_its_payload() {
+        let mut run: Run = serde_json::from_value(
+            json!({"id":"r","status":"failed","attempt":1,"created_at":"today"}),
+        )
+        .unwrap();
+        let mut call: Call = serde_json::from_value(json!({"id":"c-2","run_id":"r","status":"check_failed","tool":"models.check","toolkit_version":3,"latency_ms":10,"input":"private","evidence":"confidential"})).unwrap();
+        assert_eq!(
+            call.question(&run).unwrap(),
+            "What went wrong and what should we check next?\nmodels.check v3 · run r · call c-2"
+        );
+        run.id = "different".into();
+        assert!(call.question(&run).is_none());
+        run.id = "r".into();
+        call.id = None;
+        assert!(call.question(&run).is_none());
+    }
+
+    #[test]
+    fn only_a_success_on_the_selected_running_job_can_seed_a_form() {
+        let mut run: Run = serde_json::from_value(
+            json!({"id":"a","status":"running","attempt":1,"created_at":"today"}),
+        )
+        .unwrap();
+        let row = |id: &str, status: &str| json!({"run_id":id,"status":status,"tool":"docs.find","toolkit_version":3,"latency_ms":10,"input":{"secret":"unused"}});
+        let found = calls(
+            json!({"items":[row("b","ok"),row("a","refused"),row("a","ok")]}),
+            "a",
+        )
+        .unwrap();
+        assert_eq!(found.len(), 2);
+        assert!(!found[0].can_prepare(&run));
+        assert!(found[1].can_prepare(&run));
+        run.status = "succeeded".into();
+        assert!(!found[1].can_prepare(&run));
+    }
+
+    #[test]
+    fn only_the_newest_run_per_bound_job_supplies_a_status() {
+        let row = |job: Option<&str>, status: &str| json!({"id":"run","job_binding_id":job,"status":status,"attempt":1,"created_at":"today"});
+        let jobs = latest_jobs(json!({"items":[row(None,"failed"),row(Some("x"),"running"),row(Some("x"),"failed"),row(Some("y"),"succeeded")]})).unwrap();
+        assert_eq!(jobs.len(), 2);
+        assert_eq!(jobs["x"].status, "running");
+        assert_eq!(jobs["y"].status, "succeeded");
+    }
+
+    #[test]
+    fn discovery_respects_version_ceiling_and_publication() {
+        let grant = |id: &str, ceiling: &str| json!({"job_binding_id":id,"toolkit_key":"docs","toolkit_version":2,"enabled":true,"effect_ceiling":ceiling});
+        let (grants, _) = job_grants(
+            json!({"items":[grant("x","write"),grant("y","destructive")]}),
+            "x",
+        )
+        .unwrap();
+        let op = |version: i64, effect: &str, status: &str| json!({"toolkit":"docs","toolkit_version":version,"tool":"pages.add","effect":effect,"status":status});
+        let (ops,cursor)=operations(json!({"items":[op(3,"read","published"),op(2,"read","retired"),op(2,"spend","published"),op(2,"unknown","published"),op(2,"write","published")],"next_cursor":"more"}),&grants).unwrap();
+        assert_eq!(ops.len(), 1);
+        assert_eq!(cursor.as_deref(), Some("more"));
+        assert_eq!(ops[0].name(), "docs.pages.add");
+        let mut detail = op(2, "write", "published");
+        detail["input_schema"] =
+            json!({"properties":{"title":{"type":"string"}},"required":["title"]});
+        assert_eq!(
+            ops[0].contract_hint(&detail).unwrap(),
+            "title (string, required)"
+        );
+        detail["toolkit_version"] = json!(4);
+        assert!(ops[0].contract_hint(&detail).is_none());
+    }
+}
+#[cfg(test)]
+mod editor_tests {
+    use super::*;
+    use crate::ui::form::{FieldValue, validate};
+    use serde_json::json;
+
+    #[test]
+    fn typed_input_keeps_nested_values_and_omits_unspecified_flags() {
+        let fields = input_fields(&json!({"type":"object","properties":{
+            "input":{"type":"object"},"limit":{"type":"integer","minimum":1},
+            "publish":{"type":"boolean"}},"required":["limit","input"]}))
+        .unwrap();
+        let mut values = std::collections::BTreeMap::from([
+            (
+                "input".into(),
+                FieldValue::Text(r#"{"filter":[1,2]}"#.into()),
+            ),
+            ("limit".into(), FieldValue::Text("0".into())),
+        ]);
+        assert!(validate(&fields, &values).is_err());
+        values.insert("limit".into(), FieldValue::Text("3".into()));
+        assert_eq!(
+            validate(&fields, &values).unwrap(),
+            json!({"input":{"filter":[1,2]},"limit":3})
+        );
+    }
+
+    #[test]
+    fn ambiguous_contracts_keep_the_whole_json_editor() {
+        for schema in [
+            json!({"type":"array"}),
+            json!({"type":"object","properties":{"submit":{}}}),
+            json!({"type":"object","properties":{"name":{}},"required":["id"]}),
+        ] {
+            assert!(input_fields(&schema).is_none());
+        }
+    }
+}
 #[cfg(test)]
 mod result_tests {
     use super::*;

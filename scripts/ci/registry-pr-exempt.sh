@@ -7,7 +7,7 @@
 # closure checks in `design-data (3)` resolve `issue:<n>` carriers against the registry, so a
 # unit issue closed since the last snapshot legitimately flips a carrier from OPEN to CLOSED and
 # reds those checks on the refresh PR itself (measured 2026-12-23 on automation/issue-registry-
-# 20261223T134907Z: closure_reviews.sh, closure_item_owner.sh, t17_gate.sh, standing_gates.sh).
+# 20261223T134907Z: closure_reviews.sh, closure_item_owner.sh, t17_gate.sh).
 # Those checks exempt exactly this automation prefix and run unchanged everywhere else.
 #
 # Head-ref resolution:
