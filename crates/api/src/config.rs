@@ -85,7 +85,7 @@ fn database_and_role(
         name: connection.variable(),
         reason: reason.to_owned(),
     };
-    let parsed = reqwest::Url::parse(url).map_err(|_| invalid("it is not a Postgres URL"))?;
+    let parsed = url::Url::parse(url).map_err(|_| invalid("it is not a Postgres URL"))?;
     if !matches!(parsed.scheme(), "postgres" | "postgresql") {
         return Err(invalid("it is not a Postgres URL"));
     }
