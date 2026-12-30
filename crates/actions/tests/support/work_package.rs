@@ -435,10 +435,14 @@ pub async fn seed_laya_decision(pg: &Pg, seeded: &Seeded, gate: &str, outcome: &
     tx.commit().await.expect("commit the laya fixture");
 }
 
-/// Record an independent reviewer agent's approve decision on a `card_done` gate.
-pub async fn approve_as_reviewer_agent(pg: &Pg, seeded: &Seeded, gate: &str) {
+/// The independent reviewer agent's approve decision on a `card_done` gate, as it answers.
+pub async fn decide_as_reviewer_agent(
+    pg: &Pg,
+    seeded: &Seeded,
+    gate: &str,
+) -> Result<InvokeOutcome, ActionError> {
     let agent = reviewer_agent_id(pg, seeded).await;
-    let decided = call(
+    call(
         pg,
         seeded,
         InvokeRequest {
@@ -469,7 +473,33 @@ pub async fn approve_as_reviewer_agent(pg: &Pg, seeded: &Seeded, gate: &str) {
         },
     )
     .await
-    .expect("the reviewer agent decision runs");
+}
+
+/// A pending `card_done` gate written straight to the table, with an accepted laya decision: one
+/// that was requested before a rule of today's writer existed.
+pub async fn insert_pending_gate(pg: &Pg, seeded: &Seeded, card: &str, meta: Value) -> String {
+    let gate: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, card_id, gate, kind, status, requested_by, meta)
+         VALUES ($1, $2::uuid, 'card_done', 'card_dod', 'pending', $3, $4)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(card)
+    .bind(seeded.user_id)
+    .bind(meta)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the pending card_done gate");
+    let gate = gate.to_string();
+    seed_laya_decision(pg, seeded, &gate, "accepted").await;
+    gate
+}
+
+/// Record an independent reviewer agent's approve decision on a `card_done` gate.
+pub async fn approve_as_reviewer_agent(pg: &Pg, seeded: &Seeded, gate: &str) {
+    let decided = decide_as_reviewer_agent(pg, seeded, gate)
+        .await
+        .expect("the reviewer agent decision runs");
     assert_eq!(decided.status, 200, "{}", decided.body);
     assert_eq!(
         output(&decided.body)["status"],

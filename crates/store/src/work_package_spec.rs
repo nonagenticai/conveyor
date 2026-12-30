@@ -327,6 +327,9 @@ pub struct SucceededStep {
     pub output: Option<Value>,
     /// The scenario keys the step declared it verifies.
     pub scenario_keys: Vec<String>,
+    /// The step row's version (`run_step.version`): 1 until `runs.checkpoints_edit` replaces the
+    /// recorded output, so any other value means the output is not what the step wrote.
+    pub version: i64,
 }
 
 /// The succeeded steps of the card's runs at the card's **current** spec version.
@@ -341,7 +344,7 @@ pub async fn succeeded_steps_for_card_tx(
     card_id: Uuid,
 ) -> Result<Vec<SucceededStep>, sqlx::Error> {
     sqlx::query_as(
-        "SELECT s.id AS step_id, s.run_id, s.action, s.output, s.scenario_keys
+        "SELECT s.id AS step_id, s.run_id, s.action, s.output, s.scenario_keys, s.version
            FROM run_step s
            JOIN run r ON r.tenant_id = s.tenant_id AND r.id = s.run_id
           WHERE s.tenant_id = $1 AND r.card_id = $2
@@ -446,7 +449,7 @@ pub async fn verified_dod_tx(
 
 /// The scenario key an evidence object names, in `scenario` or `scenario_id`; a non-string names
 /// nothing.
-fn evidence_scenario(item: &Value) -> Option<&str> {
+pub fn evidence_scenario(item: &Value) -> Option<&str> {
     let object = item.as_object()?;
     ["scenario", "scenario_id"]
         .iter()
@@ -455,7 +458,7 @@ fn evidence_scenario(item: &Value) -> Option<&str> {
 
 /// The `run_id`, `step_id` and `proof_id` an evidence object carries, parsed as row ids. A
 /// numeric or malformed id cannot own anything and so is never evidence.
-fn evidence_verification(item: &Value) -> (Option<Uuid>, Option<Uuid>, Option<Uuid>) {
+pub fn evidence_verification(item: &Value) -> (Option<Uuid>, Option<Uuid>, Option<Uuid>) {
     let object = item.as_object();
     let id = |field: &str| {
         object
