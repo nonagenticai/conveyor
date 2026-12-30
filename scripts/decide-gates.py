@@ -48,7 +48,9 @@ Usage:
 The one-shot mode (`--approval-id`) needs every option shown and writes a `decision/v1`
 receipt; it refuses the batch-only `--dry-run`, `--resume` and `--limit`. The receipt mode
 writes `decisions/v1`; its tenant defaults to `nonagentic`. The tenant is sent as
-`X-Active-Tenant`. `--resume` skips every approval id the prior receipt already recorded.
+`X-Active-Tenant`. `--resume` skips every approval id the prior receipt already recorded. It
+refuses the receipt of a batch that stopped or was interrupted during a post, until
+`--checked-gate` names the gate it stopped at (`posting` in the receipt).
 
 Receipt states: `approved` (or `decided` for a reject) only when the gate itself reads so;
 `pending` when the decision is recorded but the gate still waits for others; `unknown` when
@@ -219,12 +221,23 @@ def load_entries(receipt_paths: list[pathlib.Path], only_file: pathlib.Path | No
     return entries
 
 
-def load_resume(path: pathlib.Path | None) -> set[str]:
-    if path is None or not path.exists():
+def load_resume(path: pathlib.Path | None, checked_gate: str | None = None) -> set[str]:
+    """The ids a prior receipt decided. A receipt that stopped on a gate needs that gate named."""
+    if path is None:
         return set()
     receipt = load_json(path, "decisions receipt")
     if receipt.get("schema") != SCHEMA:
         raise Refusal(f"{path}: not a {SCHEMA} receipt")
+    if receipt.get("aborted") or receipt.get("posting"):
+        gate = str(receipt.get("posting") or "")
+        if not gate or checked_gate != gate:
+            raise Refusal(
+                f"{path}: the batch stopped at gate {gate or '(not recorded)'}: "
+                f"{receipt.get('aborted') or 'interrupted during the post'}. Read that gate in the "
+                "product first, then resume with --checked-gate and its id"
+            )
+    elif checked_gate:
+        raise Refusal(f"{path}: this batch did not stop on a gate; drop --checked-gate")
     return {
         str(item["approval_id"])
         for item in receipt.get("items", [])
@@ -640,6 +653,8 @@ def decide_batch(
         "skipped": [],
         "failed": [],
         "aborted": None,
+        # The gate being posted. It stays set when the outcome is wrong or unknown.
+        "posting": None,
     }
     gates: dict[str, dict] | None = None
     gates_lock = threading.Lock()
@@ -727,6 +742,10 @@ def decide_batch(
             with post_lock:
                 if stopped(approval_id):
                     return
+                with lock:
+                    # Written before the POST, so an interruption cannot hide a decision.
+                    receipt["posting"] = approval_id
+                    save_locked()
                 try:
                     status, body = client.decide(
                         approval_id, decision, note, delegation_ref=delegation_ref
@@ -737,12 +756,15 @@ def decide_batch(
                         settle(client, approval_id, status, body, decision=decision, note=note)
                     )
                 except Refusal:
+                    receipt["posting"] = None
                     raise
                 except BaseException as error:
                     receipt["aborted"] = f"{approval_id} crashed: {type(error).__name__}"
                     raise
                 if item["state"] in ("misrecorded", "unknown"):
                     receipt["aborted"] = f"the batch stopped, {approval_id} is {item['state']}"
+                else:
+                    receipt["posting"] = None
             if item["state"] in ("approved", "decided"):
                 item["decision"] = decision
                 item["approver"] = body.get("decided_by_label") or APPROVER_USERNAME
@@ -1112,6 +1134,11 @@ def main(argv=None) -> int:
         "--resume", type=pathlib.Path, help="a prior decisions/v1 receipt; skip its ids"
     )
     parser.add_argument(
+        "--checked-gate",
+        metavar="ID",
+        help="with --resume of a stopped batch: the gate it stopped at, after you have read it",
+    )
+    parser.add_argument(
         "--workers",
         type=int,
         default=1,
@@ -1167,8 +1194,10 @@ def main(argv=None) -> int:
             if not getattr(args, flag):
                 raise Refusal(f"--{flag} is required with --approval-id")
         # The one-shot mode always posts, so a batch-only flag must never be silently ignored.
-        if args.dry_run or args.resume or args.limit:
-            raise Refusal("--dry-run, --resume and --limit apply to the receipt batch mode only")
+        if args.dry_run or args.resume or args.limit or args.checked_gate:
+            raise Refusal(
+                "--dry-run, --resume, --checked-gate and --limit apply to the receipt batch mode only"
+            )
         entries = []
     else:
         if not args.receipt and not args.only_file:
@@ -1197,6 +1226,9 @@ def main(argv=None) -> int:
             raise Refusal("the receipts name no approval ids")
     if not args.dry_run and not str(args.delegation_ref or "").strip():
         raise Refusal(NO_DELEGATION)
+    if args.checked_gate and not args.resume:
+        raise Refusal("--checked-gate needs --resume")
+    resume = load_resume(args.resume, args.checked_gate)
     args.tenant = args.tenant or DEFAULT_TENANT
     reader = cluster_secret_reader(
         args.ssh_key, args.ssh_host, namespace=args.namespace, secret=args.secret
@@ -1237,7 +1269,6 @@ def main(argv=None) -> int:
         )
         return 0 if receipt["state"] in ("approved", "decided") else 1
 
-    resume = load_resume(args.resume)
     receipt = decide_batch(
         client,
         entries,

@@ -599,6 +599,88 @@ class DecideGatesTests(unittest.TestCase):
                     DG.decide_batch(client, self.MANY, delegation_ref=REF, workers=workers)
                 self.assertEqual(len(client.calls), 1)
 
+    def run_batch(self, client, out, *extra):
+        with tempfile.TemporaryDirectory() as tmp:
+            ids = pathlib.Path(tmp) / "ids.txt"
+            ids.write_text("\n".join(e["approval_id"] for e in self.MANY), encoding="utf-8")
+            args = ["--only-file", str(ids), "--delegation-ref", REF, "--out", str(out)]
+            with mock.patch.object(DG, "LiveClient", lambda **kwargs: client), \
+                    redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                return DG.main([*args, *extra])
+
+    def test_a_stopped_batch_resumes_only_after_its_gate_was_checked(self) -> None:
+        class Human(FakeClient):
+            def decide(self, *args, **kwargs):
+                super().decide(*args, **kwargs)
+                return 200, {"status": "approved", "decided_by_kind": "human"}
+
+        class Lost(FakeClient):
+            def decide(self, *args, **kwargs):
+                super().decide(*args, **kwargs)
+                return 0, {"detail": "transport: timed out"}
+
+        for server in (Human, Lost):
+            with self.subTest(server.__name__), tempfile.TemporaryDirectory() as tmp:
+                first, second = pathlib.Path(tmp) / "1.json", pathlib.Path(tmp) / "2.json"
+                self.assertEqual(self.run_batch(self.many(server()), first), 1)
+                client = self.many(FakeClient())
+                for extra in ([], ["--checked-gate", "m2"]):
+                    with self.assertRaisesRegex(DG.Refusal, "stopped at gate m1"):
+                        self.run_batch(client, second, "--resume", str(first), *extra)
+                self.assertEqual(client.calls, [])
+                self.assertEqual(json.loads(first.read_text())["posting"], "m1")
+                self.assertFalse(second.exists())
+                done = ["--resume", str(first), "--checked-gate", "m1"]
+                self.assertEqual(self.run_batch(client, second, *done), 0)
+                self.assertIsNone(json.loads(second.read_text())["posting"])
+                # A clean receipt still resumes without the flag.
+                again = self.many(FakeClient())
+                self.assertEqual(self.run_batch(again, first, "--resume", str(second)), 0)
+                self.assertEqual(again.calls, [])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            old = pathlib.Path(tmp) / "old.json"
+            old.write_text(json.dumps({"schema": DG.SCHEMA, "items": [], "aborted": "stopped"}))
+            for checked in (None, "m1", ""):
+                with self.assertRaisesRegex(DG.Refusal, "not recorded"):
+                    DG.load_resume(old, checked)
+
+    def test_a_missing_resume_receipt_is_refused(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            client = self.many(FakeClient())
+            with self.assertRaises(DG.Refusal):
+                self.run_batch(client, pathlib.Path(tmp) / "2.json",
+                               "--resume", str(pathlib.Path(tmp) / "missing.json"))
+            self.assertEqual(client.calls, [])
+
+    def test_a_batch_receipt_names_the_gate_before_each_post(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out = pathlib.Path(tmp) / "decisions.json"
+            seen = []
+
+            class Interrupted(FakeClient):
+                def decide(self, approval_id, *args, **kwargs):
+                    seen.append((approval_id, json.loads(out.read_text()).get("posting")
+                                 if out.exists() else "no receipt"))
+                    if len(seen) == 3:
+                        raise KeyboardInterrupt
+                    return super().decide(approval_id, *args, **kwargs)
+
+            with self.assertRaises(KeyboardInterrupt):
+                self.run_batch(self.many(Interrupted()), out)
+            self.assertEqual(seen, [("m1", "m1"), ("m2", "m2"), ("m3", "m3")])
+            receipt = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual([i["approval_id"] for i in receipt["items"]], ["m1", "m2"])
+            self.assertEqual(receipt["posting"], "m3")
+            client = self.many(FakeClient())
+            with self.assertRaisesRegex(DG.Refusal, "stopped at gate m3"):
+                self.run_batch(client, out, "--resume", str(out))
+            self.assertEqual(client.calls, [])
+            self.assertEqual(
+                self.run_batch(client, out, "--resume", str(out), "--checked-gate", "m3"), 0
+            )
+            self.assertEqual([c["approval_id"] for c in client.calls], ["m3", "m4", "m5"])
+
     def test_the_own_request_check_has_no_switch(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             out = pathlib.Path(tmp) / "decision.json"
