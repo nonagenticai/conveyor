@@ -1137,6 +1137,10 @@ class ATMAIN_19(InGit):
             api.runs["ci-public.yml"] = [api.pull_run(100, **change)]
             with self.subTest(change), self.assertRaises(main.Refused):
                 self.record_of(api)
+            # Before its results are read, not only after.
+            pull = main.merged_pull(api, self.root, self.sha, "project/DEMO", 7)
+            with self.subTest(change), self.assertRaises(main.Refused):
+                main.pull_run(api, main.CI_WORKFLOW, pull, 7)
 
     def test_the_review_list_and_the_manifests_only_grow(self) -> None:
         other = f"{main.MANIFEST_DIR}/OTHER.toml"
