@@ -66,6 +66,10 @@ outputs-index filters that treated `publishable` as publication.
 | T17 | inception-analysis | `01a1ee42-312b-770c-bdae-36a1b077d2e6` |
 | T17 | architecture-design | `01a1ee42-3aca-7179-867c-000d986a865e` |
 
+T6's `01-inception-analysis.md` in this folder is a 1.1 draft (#4123, 2026-12-30). The live document is
+still version 1.0, so the byte comparison under Verification does not hold for it until the draft is
+reviewed and published.
+
 ## Publication and what follows
 
 1. The bodies were reviewed independently under #347; the review defects are recorded on that issue.
