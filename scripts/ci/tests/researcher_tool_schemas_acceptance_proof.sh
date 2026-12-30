@@ -14,7 +14,8 @@
 # @verify=TOOLSCHEMA.2 the seven schemas are closed objects
 # @verify=TOOLSCHEMA.3 a tool name outside the seven is refused before dispatch
 # @verify=TOOLSCHEMA.4 the actions deserialize the same shared input structs
-# @verify=BOARDREPAIR.1 a charter replay on a derived uppercase key heals the missing board
+# BOARDREPAIR.1 a charter replay on a derived uppercase key heals the missing board (its @verify tag
+#   is on the Rust test, because a changed scenario binds exactly one tagged test)
 #
 # Usage: bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh [<scenario-id>]
 set -uo pipefail
