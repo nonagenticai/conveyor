@@ -111,16 +111,17 @@ question. **No choice for the final form is recorded.**
 Recorded: D3 and invariant I4 in `02-architecture-design.md`; an owner decision of 2026-12-30 that the
 refusal is enforced, in #4607. Until that lands, "the project cannot change its own gates" is true for
 the repository gate set. For the approval policy, only the project's own action refuses;
-`approval_policies.set` has no implementer check. There, waiving a gate or handing it to a rule through an
-`auto` policy needs a separate approval, but another change, such as the number of decisions, does not
-(`crates/actions/src/control/policies.rs:approval_policies_set`).
+`approval_policies.set` has no implementer check. There, waiving a gate or giving it an `auto` policy needs
+a separate approval. Changing the number of decisions, or naming `agent`, `service`, `rule` or
+`triage_agent` as the approver kind, does not (`crates/actions/src/control/policies.rs:approval_policies_set`).
+A gate that accepts a rule can also be settled by a delegated decision, which is recorded as `rule`.
 
 ### 6. Who approves (RQ-06)
 
 | Option | For | Against | Outcome |
 |---|---|---|---|
 | The reviewer job's verdict is the approval | fast; no waiting | a machine approves a machine's work | rejected in D7 |
-| **One human decision by someone other than implementer and requester** | clear accountability; one rule in one writer | waits for a person | **chosen; the default** |
+| **One human decision by someone other than implementer and requester** | clear accountability; one check covers every decision made through `approvals.decide` (the other writers are in the inception analysis) | waits for a person | **chosen; the default** |
 | Two decisions on every gate | strongest control | a small team cannot meet it | available per gate as `required_decisions`, not the default |
 | Sole-holder waiver | a tenant with one person can record the decision; `pr_merge` and closure still need another approver | it is self-approval; it must be visible | allowed as an exception, recorded on the decision |
 | Earned auto-merge | no wait for low-risk changes | its track record is not measured yet | built for the merge gate only, off by default |
