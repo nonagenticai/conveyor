@@ -1,0 +1,139 @@
+# PROCESS-FLOW-PROBE-2026-12-24 — acceptance manifest.
+#
+# This project was a probe: on 2026-12-24 three conveyor processes were started on it, one
+# succeeded and two failed. It delivered no product code and no feature. Its only deliverable is
+# the evidence record of those runs, so the evidence class is `document`. The owner placed it in
+# tranche 0 (decision D14).
+#
+# The three scenarios prove that the committed record is complete and consistent. They do not prove
+# that the probed processes work: two of them failed, and the record says so.
+
+[project]
+key = "PROCESS-FLOW-PROBE-2026-12-24"
+name = "Process flow probe 2026-12-24"
+evidence_class = "document"
+gate = "the evidence record of the 2026-12-24 probe is committed, complete and internally consistent, and it states both failed runs and their open findings"
+gate_checks = ["PROCESS-FLOW-PROBE-2026-12-24-project", "PROCESS-FLOW-PROBE-2026-12-24-baseline", "PROCESS-FLOW-PROBE-2026-12-24-contract", "PROCESS-FLOW-PROBE-2026-12-24-review", "PROCESS-FLOW-PROBE-2026-12-24-waivers", "PROCESS-FLOW-PROBE-2026-12-24-pi-cadence", "PROCESS-FLOW-PROBE-2026-12-24-wsjf", "PROCESS-FLOW-PROBE-2026-12-24-demo-credits", "PROCESS-FLOW-PROBE-2026-12-24-product", "PROCESS-FLOW-PROBE-2026-12-24-artefact-standard", "PROCESS-FLOW-PROBE-2026-12-24-rework", "PROCESS-FLOW-PROBE-2026-12-24-benefit-measurement", "PROCESS-FLOW-PROBE-2026-12-24-scope-coverage"]
+
+[[check]]
+id = "PROCESS-FLOW-PROBE-2026-12-24-project"
+check = "project"
+severity = "P0"
+description = "the project's live row is recorded; it is closed only when the measured acceptance is green"
+
+[[check]]
+id = "PROCESS-FLOW-PROBE-2026-12-24-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved; the close gate reads the approved row"
+
+[[check]]
+id = "PROCESS-FLOW-PROBE-2026-12-24-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "PROCESS-FLOW-PROBE-2026-12-24-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "PROCESS-FLOW-PROBE-2026-12-24-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "PROCESS-FLOW-PROBE-2026-12-24-pi-cadence"
+check = "pi_cadence"
+severity = "P0"
+description = "the project's PI has a cadence row and a backlog-refinement row"
+
+[[check]]
+id = "PROCESS-FLOW-PROBE-2026-12-24-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable of the project carries the four typed WSJF inputs"
+
+[[check]]
+id = "PROCESS-FLOW-PROBE-2026-12-24-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit carrying its evidence"
+
+[[check]]
+id = "PROCESS-FLOW-PROBE-2026-12-24-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains for the project"
+
+[[check]]
+id = "PROCESS-FLOW-PROBE-2026-12-24-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "PROCESS-FLOW-PROBE-2026-12-24-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains for the project"
+
+[[check]]
+id = "PROCESS-FLOW-PROBE-2026-12-24-benefit-measurement"
+check = "benefit_measurement"
+severity = "P0"
+description = "the project's own benefit profile carries a baseline, an enacted transition and a different measured post value"
+
+[[check]]
+id = "PROCESS-FLOW-PROBE-2026-12-24-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every node of the approved scope baseline maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
+
+[[scenario]]
+id = "PFPROBE.1"
+surface = "code"
+description = "the record carries the three runs with a result that follows from their steps"
+command = "bash scripts/ci/tests/process_flow_probe.sh PFPROBE.1"
+
+[[scenario]]
+id = "PFPROBE.2"
+surface = "code"
+description = "the recorded document hashes match the recorded bytes, the delivery manifest and the run output"
+command = "bash scripts/ci/tests/process_flow_probe.sh PFPROBE.2"
+
+[[scenario]]
+id = "PFPROBE.3"
+surface = "code"
+description = "the summary page states each run's recorded result, the open findings and the limits, and this manifest declares a document"
+command = "bash scripts/ci/tests/process_flow_probe.sh PFPROBE.3"
+
+# ── the scope map: the four nodes of the approved scope baseline ─────────────────────────────
+
+# P1 — Probe evidence and acceptance
+[[scope]]
+kind = "output"
+id = "01a2c51d-5597-7b7f-abe1-610ad318ced7"
+scenarios = ["PFPROBE.1", "PFPROBE.2", "PFPROBE.3"]
+
+# WP1 — Record the 2026-12-24 process-flow probe evidence
+[[scope]]
+kind = "output"
+id = "01a2c51d-56b7-715e-b35d-75adedb9a52e"
+scenarios = ["PFPROBE.1", "PFPROBE.2"]
+
+# WP2 — Publish the probe evidence record and behavioural acceptance
+[[scope]]
+kind = "output"
+id = "01a2c51d-576f-7a40-b239-cd07ef6768e4"
+scenarios = ["PFPROBE.3"]
+
+# Process-flow probe evidence record (2026-12-24)
+[[scope]]
+kind = "output"
+id = "01a2c51d-5809-7c6b-878c-1b36120c78b9"
+scenarios = ["PFPROBE.1", "PFPROBE.2", "PFPROBE.3"]
