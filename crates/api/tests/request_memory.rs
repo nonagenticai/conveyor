@@ -21,13 +21,18 @@ const INVOKE: &str = "/api/actions/departments.create/invocations";
 struct Fixture {
     pg: support::Pg,
     running: support::Running,
+    seeded: support::Seeded,
 }
 
 async fn fixture() -> Fixture {
     let pg = support::Pg::fresh().await;
-    support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let running = support::Running::start(&pg).await;
-    Fixture { pg, running }
+    Fixture {
+        pg,
+        running,
+        seeded,
+    }
 }
 
 impl Fixture {
@@ -341,4 +346,58 @@ async fn a_broken_connection_releases_its_claim() {
     fixture
         .wait_for("after the connection", |used| used == 0)
         .await;
+}
+
+/// The gateway sends the update again after a `503`, so nothing is lost.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_channel_update_without_room_is_refused_for_a_retry() {
+    let fixture = fixture().await;
+    let tenant = fixture.seeded.tenant;
+    let mut tx = conveyor_store::begin_scoped(&fixture.pg.owner, tenant)
+        .await
+        .expect("scope");
+    for (name, value) in [("bot", "123:token"), ("incoming", "gateway")] {
+        conveyor_store::secret::create_secret_tx(&mut tx, tenant, name, value.as_bytes(), "tenant")
+            .await
+            .expect("a secret");
+    }
+    let binding = conveyor_store::channel::upsert_binding_tx(
+        &mut tx,
+        tenant,
+        &conveyor_store::channel::NewChannelBinding {
+            channel_kind: "telegram".to_owned(),
+            route_key: "default".to_owned(),
+            config: json!({
+                "chat_id": "1",
+                "bot_token_secret": "bot",
+                "incoming_secret": "incoming",
+                "senders": {},
+            }),
+            active: true,
+        },
+    )
+    .await
+    .expect("bind the telegram route");
+    conveyor_store::channel::ensure_service_account_tx(&mut tx, tenant, "telegram")
+        .await
+        .expect("provision the connector identity");
+    tx.commit().await.expect("commit");
+
+    let send = |body: String| {
+        reqwest::Client::new()
+            .post(format!(
+                "{}/api/channels/{}/inbound",
+                fixture.running.base(),
+                binding.id
+            ))
+            .header("x-telegram-bot-api-secret-token", "gateway")
+            .body(body)
+            .send()
+    };
+    let update = format!("[{}]", small_objects(20_000));
+    let held = fixture.fill();
+    assert_overloaded(send(update.clone()).await.expect("the route answers")).await;
+    drop(held);
+    let response = send(update).await.expect("the route answers");
+    assert_eq!(response.status().as_u16(), 200);
 }
