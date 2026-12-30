@@ -73,7 +73,8 @@ Feature: the blog production seam publishes a commissioned article end to end
 ## Scope map
 
 No scope item is mapped: `acceptance/programme/BLOG-PROGRAMME.toml` has no `[[scope]]` row, because no
-scenario tests the whole subject of a scope item. `BLOG-PROGRAMME-scope-coverage` stays red. The open gaps:
+scenario tests the whole subject of a scope item. `BLOG-PROGRAMME-scope-coverage` was red
+on 2026-12-30 at `7a5d97c6b1`. The open gaps:
 
 - CON-01 (video/render deferred): no scenario asserts that nothing is rendered.
 - RQ-08 (every model call ledgered and budgeted): no scenario reads a ledger row or a budget refusal
@@ -93,8 +94,10 @@ scope row for any of them.
 `docs/plans/architecture/a3-remediation-plan.json` counts only svc-32.1 to svc-32.4 as behavioural:
 its `scenario_inventory` and the project's `scenario_ids` hold these four. It records BLOG-PROGRAMME.1
 to .3 under `dispositions` as administrative rows, because they run the audit test
-`test_audit_blog_programme.py`. All seven ids stand together only in the `evidence.scenarios` list of
-the four work packages, which records what the proof harness runs.
+`test_audit_blog_programme.py`. `dispositions.scenario_replacements` names both sets: .1 to
+.3 as removed and svc-32.1 to .4 as their replacement. Each of the four work packages names all seven
+ids in its `acceptance` text and in its `evidence.scenarios` list, because the proof harness runs all
+seven.
 
 For svc-32.1 to .4 the harness checks that the named Rust tests are defined and not ignored; it does
 not run them. The check `BLOG-PROGRAMME-ci-evidence-pin` records that they passed in CI.

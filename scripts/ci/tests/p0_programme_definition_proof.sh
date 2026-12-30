@@ -8,7 +8,8 @@
 #
 # Offline: asserts each named Rust test is defined and not #[ignore]d and that the design
 # declares the scenario; runs the named offline shell harness or audit unittest and requires
-# exit 0. The Rust proofs themselves run in preflight.yml / ci-public; this harness never
+# exit 0. P0.4 is a live read: it is refused, and fails, without CONVEYOR_LIVE_READ=1 (see
+# programme_design_live_read.sh). The Rust proofs themselves run in preflight.yml / ci-public; this harness never
 # compiles.
 #
 # Usage: bash scripts/ci/tests/p0_programme_definition_proof.sh [<scenario-id>|<file>::<ref>]
@@ -73,6 +74,11 @@ run_scenario() { # <id> <kind> <file> <ref> <doc> <description>
       out="$(bash "$file" "$ref" 2>&1)"
       if [ $? -ne 0 ]; then
         bad "$id — $file $ref exited non-zero: $(printf '%s' "$out" | tail -1)"
+        return
+      fi
+      # Exit 0 is not enough: only the reader's own ok line is a live read.
+      if ! grep -q "^ok: $id " <<<"$out"; then
+        bad "$id — $file $ref printed no 'ok: $id' line: $(printf '%s' "$out" | tail -1)"
         return
       fi
       ok "$id $desc — $file $ref passed"

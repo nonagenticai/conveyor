@@ -64,4 +64,4 @@ binds 8 models (`models/a_psa.archimate.json`, `b_hld.archimate.json`, `b_hld.um
 
 All 18 declared outputs map to a document in this folder. The companion package covers the
 model-backed architecture register. This register asserts no work-package acceptance: the four work
-packages (anchors #3879–#3882) are open in the A3 plan and on the live record.
+packages (anchors #3879–#3882) were open in the A3 plan and on the live record on 2026-12-30.

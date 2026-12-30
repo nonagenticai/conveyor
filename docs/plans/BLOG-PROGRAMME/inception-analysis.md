@@ -15,7 +15,8 @@ plateau: hld
 # BLOG-PROGRAMME — the conveyor-native blog programme — Inception analysis
 
 Baseline: `main@1512f64e3dd077421d29ab55d09da4e0a2f5b647`, measured 2026-12-28; the acceptance and
-live-record rows were measured again on 2026-12-30. Live record snapshot: `docs/design/data/manifest.json` git_sha `0233ef455da561b144e34d4ec137709d4d5d0cf8`.
+live-record rows were measured again on 2026-12-30. Live record snapshot on
+2026-12-30: `docs/design/data/manifest.json` git_sha `0233ef455da561b144e34d4ec137709d4d5d0cf8`, generated 2026-12-27.
 
 ## Current state (measured)
 
@@ -28,11 +29,11 @@ live-record rows were measured again on 2026-12-30. Live record snapshot: `docs/
 | Named workflows | DONE | `seed/processes/workflows/catalogue.yaml`: `blog.research`, `blog.divergent_authoring`, `blog.review` |
 | Production seam tests | DONE (pinned) | `crates/actions/tests/blog_seam.rs`, `blog_seam_variable.rs`, `blog_verify_retrieval.rs`; six named tests sha256-pinned in `docs/evidence/rework/BLOG-PROGRAMME/test-pins.json` |
 | Acceptance manifest | DONE (this delivery) | `acceptance/programme/BLOG-PROGRAMME.toml`: 15 checks, 7 scenarios, no scope row (open gaps listed) |
-| Scenario-run receipt | OUTDATED | `docs/evidence/rework/BLOG-PROGRAMME/scenario-runs.json`: 7 of 7 passed, recorded before the last change of the manifest and the proof harness; to be re-recorded with the final snapshot |
+| Scenario-run receipt | OUTDATED on 2026-12-30 | measured 2026-12-30 at `7a5d97c6b1`: `docs/evidence/rework/BLOG-PROGRAMME/scenario-runs.json`: 7 of 7 passed, recorded before the last change of the manifest and the proof harness; BCPC.2 exit 1 |
 | Closure package | DONE (this delivery) | `docs/plans/BLOG-PROGRAMME/` (16 documents covering the 18 declared outputs) |
 | Output commit provenance (P2) | OPEN | `docs/evidence/rework/BLOG-PROGRAMME/p2-provenance-gap.json`: 53 outputs, gate_recorded 53, commit_recorded 0, owner_recorded 53, placeholder 0, thin 0; it names #2918 as owner, and that GitHub issue is closed |
 | Live baseline, contract, review | RECORDED 2026-12-29 | scope, schedule and cost baselines approved; delivery contract live; one Phase-G review, level `compliant`; the `statement_of_intent` contract is still a draft |
-| Work packages | OPEN | 4 work packages and the deliverable open in the A3 plan and on the live record |
+| Work packages | OPEN on 2026-12-30 | 4 work packages and the deliverable open in the A3 plan and on the live record |
 
 ## Reuse sources
 

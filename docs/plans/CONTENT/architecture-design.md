@@ -52,4 +52,5 @@ The A3 plan's compliance gate names `compliance_review` at phase g, status `pend
 
 The decisions are D1–D21 in `docs/plans/content-production.md`: D1, D2 and D17 on the content
 contract, D8, D12 and D13 on benchmarks and evidence, D15, D16 and D18 on ownership and channels, and
-D19 on the open video question.
+D19 on video. The owner decided on 2026-12-30 that M5V makes videos; the D19 design, in which CONTENT
+does not render, stays in place (`docs/plans/architecture/owner-decisions-2026-12-30-m5v-video.md`).

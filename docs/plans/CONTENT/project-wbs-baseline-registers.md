@@ -73,9 +73,9 @@ declared outputs, tranche 0.
 | ID | Risk | Owner | Mitigation |
 |---|---|---|---|
 | R-CONTENT-1 | All 13 scenarios pass in tests when no content package is delivered to its channel | solution-architect | add a scenario that fails until one is |
-| R-CONTENT-2 | RQ-08 has no scenario and CON-01 only a partial one (`CONTENT-scope-coverage` FAIL) | solution-architect | add scenarios for the open gaps in the manifest |
-| R-CONTENT-3 | The snapshot of 2026-12-27 is older than the baselines, contract, review and WSJF inputs, so their checks FAIL | programme-manager | refresh the snapshot |
-| R-CONTENT-4 | Scenario receipt is older than the manifest and the harness (BCPC.2 exits 1) | programme-manager | re-record with `scripts/ci/scenario_runs.py --project CONTENT` and the final snapshot |
+| R-CONTENT-2 | RQ-08 has no scenario and CON-01 only a partial one (`CONTENT-scope-coverage` FAIL on 2026-12-30 at `7a5d97c6b1`) | solution-architect | add scenarios for the open gaps in the manifest |
+| R-CONTENT-3 | The snapshot `0233ef455d` of 2026-12-27 is older than the baselines, contract, review and WSJF inputs of 2026-12-29, so their checks gave FAIL on 2026-12-30 at `7a5d97c6b1` | programme-manager | refresh the snapshot |
+| R-CONTENT-4 | On 2026-12-30 at `7a5d97c6b1` the scenario receipt was older than the manifest and the harness (BCPC.2 exit 1) | programme-manager | re-record with `scripts/ci/scenario_runs.py --project CONTENT` after the last change of the manifest, the harness and the snapshot |
 | R-CONTENT-5 | The CI evidence pin binds only the files that it lists | programme-manager | record a new pin from a CI run when a listed file changes |
 
 | ID | Assumption | If false |

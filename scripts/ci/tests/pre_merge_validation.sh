@@ -4,7 +4,8 @@
 #   @verify=PRE.1  a body edit triggers a lightweight pr-contract pass without cancelling the
 #                  code suite (#3561 supersedes the old "a body edit is not a trigger" rule);
 #                  the live PR body is read and its digest printed
-#   @verify=PRE.2  the pack job proves the publish commit and the fetch pins one SHA
+#   @verify=PRE.2  the pack job proves the publish commit and the fetch pins one SHA; the dry run
+#                  does not read the live record and the publish does (#4451)
 #   @verify=PRE.3  DESIGN_PACK_REPORT_ALL=1 reports every failing gate; the default is fail-fast
 #   @verify=PRE.4  the walk trigger is main's: manifest/dependency changes still run the suite
 #   @verify=PRE.5  design-pack-publish triggers on every input its build reads
@@ -12,7 +13,7 @@
 #   @verify=PRE.7  the walk job's browser install runs on a Playwright-supported image (#2202)
 #
 # Cheap by design: it reads the workflows and scripts, and executes only run_list from
-# design-pack.sh. It runs in the design-pack --data list.
+# design-pack.sh and control_snapshot.py against a stub gh and curl. It runs in the design-pack --data list.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -43,6 +44,30 @@ chk_absent "PRE.1 the event payload is not the body source" 'github.event.pull_r
 chk_has "PRE.2 the pack job runs the ref builder" 'build-design-pack-ref.sh' "$ci"
 chk_has "PRE.2 the ref builder's SHA is printed" 'publish would commit' "$ci"
 chk_has "PRE.2 the dry run writes the control snapshot" 'control_snapshot.py --out docs/design/docs/control.json' "$ci"
+# #4451: a slow or absent live site must not reach a pull request's run, and the publish must keep
+# its measurement. Both workflows' own commands run here; the stub curl records and answers nothing.
+snapshot_commands() { sed -n 's/^ *\(python3 scripts\/ci\/control_snapshot\.py .*\)$/\1/p' "$1"; }
+stubs="$(mktemp -d "${TMPDIR:-/tmp}/snapshot-stubs.XXXXXX")"
+printf '#!/bin/sh\nexit 1\n' > "$stubs/gh"
+printf '#!/bin/sh\necho "$*" >> "%s/curl.log"\nexit 28\n' "$stubs" > "$stubs/curl"
+chmod +x "$stubs/gh" "$stubs/curl"
+for row in "dry-run|$ci|0|not measured" "publish|$publisher|1|did not answer"; do
+  IFS='|' read -r name workflow reads reason <<< "$row"
+  command="$(snapshot_commands "$workflow")"
+  chk_eq "PRE.2 the $name workflow has one snapshot command" "1" "$(grep -c . <<< "$command" || true)"
+  : > "$stubs/curl.log"
+  command="${command/docs\/design\/docs\/control.json/$stubs/$name.json}"
+  PATH="$stubs:$PATH" bash -c "$command" > /dev/null 2>&1 || bad "PRE.2 the $name snapshot command failed"
+  chk_eq "PRE.2 the $name snapshot reads the live record $reads time(s)" "$reads" \
+    "$(grep -c 'https://conveyor.nonagentic.ai/' "$stubs/curl.log" || true)"
+  chk_eq "PRE.2 the $name agreement is unknown and says why" "True" "$(python3 -I -c '
+import json, sys
+body = json.load(open(sys.argv[1], encoding="utf-8"))
+agreement = body["agreement"]
+print(agreement["ok"] is None and sys.argv[2] in agreement["reason"]
+      and "record agreement: " + agreement["reason"] in body["errors"])' "$stubs/$name.json" "$reason" 2>&1 | tail -1)"
+done
+rm -rf "$stubs"
 chk_has "PRE.2 the dry run says it pushed nothing" 'nothing pushed' "$ci"
 chk_has "PRE.2 the dry run carries a git identity" 'GIT_AUTHOR_NAME: design pack publisher' "$ci"
 chk_has "PRE.2 fetch resolves the ref to a commit" 'ref_sha="$(git rev-parse "$ref^{commit}")"' "$fetch_pack"

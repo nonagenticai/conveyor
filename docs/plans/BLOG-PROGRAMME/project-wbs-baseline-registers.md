@@ -77,9 +77,9 @@ declared outputs, tranche 0.
 | ID | Risk | Owner | Mitigation |
 |---|---|---|---|
 | R-BLOG-PROGRAMME-1 | P2 output commit provenance OPEN (53 outputs, 0 commit recorded) | programme-manager | GitHub issue #2918 is closed, so the gap needs an open owner |
-| R-BLOG-PROGRAMME-2 | The snapshot of 2026-12-27 is older than the baselines, contract, review and WSJF inputs, so their checks FAIL | programme-manager | refresh the snapshot |
-| R-BLOG-PROGRAMME-3 | CON-01, RQ-08, RQ-13 and the deliverable have no scenario (`BLOG-PROGRAMME-scope-coverage` FAIL) | programme-architect | add scenarios for the open gaps in the manifest |
-| R-BLOG-PROGRAMME-4 | Scenario receipt is older than the manifest and the harness (BCPC.2 exits 1) | programme-manager | re-record with `scripts/ci/scenario_runs.py --project BLOG-PROGRAMME` and the final snapshot |
+| R-BLOG-PROGRAMME-2 | The snapshot `0233ef455d` of 2026-12-27 is older than the baselines, contract, review and WSJF inputs of 2026-12-29, so their checks gave FAIL on 2026-12-30 at `7a5d97c6b1` | programme-manager | refresh the snapshot |
+| R-BLOG-PROGRAMME-3 | CON-01, RQ-08, RQ-13 and the deliverable have no scenario (`BLOG-PROGRAMME-scope-coverage` FAIL on 2026-12-30 at `7a5d97c6b1`) | programme-architect | add scenarios for the open gaps in the manifest |
+| R-BLOG-PROGRAMME-4 | On 2026-12-30 at `7a5d97c6b1` the scenario receipt was older than the manifest and the harness (BCPC.2 exit 1) | programme-manager | re-record with `scripts/ci/scenario_runs.py --project BLOG-PROGRAMME` after the last change of the manifest, the harness and the snapshot |
 
 | ID | Assumption | If false |
 |---|---|---|

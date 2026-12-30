@@ -6,8 +6,17 @@
 # The expected numbers come from the DECLARED set in the repository — the project's
 # `meta.expected_outputs` + `meta.closure_outputs` in seed/programme.json, plus (for P0) the
 # `p0` output class in seed/output-standard.json — never copied from the page being checked.
-# The live read fetches /design/, /design/docs/outputs.js and the closure-review page(s) from
-# https://conveyor.nonagentic.ai (CONVEYOR_LIVE_BASE overrides the base URL).
+# The live read fetches /design/, /design/docs/outputs.js and the closure-review page(s).
+#
+# A visit can make the live site rebuild a page for 40-80 s, and a client that gives up cancels the
+# rebuild. So a live read is deliberate: it is refused (exit 3, no request sent) unless
+# CONVEYOR_LIVE_READ=1 is set, which CI never sets (test_design_live_read.py checks that). It sends
+# one request per page, one after another, with no retry and no redirect followed.
+#
+# Only the base https://conveyor.nonagentic.ai, spelled exactly so, is the live site; proxy and CA
+# variables are ignored. CONVEYOR_LIVE_BASE may name another base to test the reader: that prints
+# "reader tested on ...", never an `ok: <scenario-id>` line, and exits 4, so no harness, receipt or
+# exit-code check can count it as the live proof. Only http://127.0.0.1:<port> needs no opt-in.
 #
 # It is a live read that can fail: a non-200 page, a missing declared category, fewer outputs
 # than the declared set, an output with incomplete provenance (gate, commit, owner), or a
@@ -17,7 +26,8 @@
 # Usage: bash scripts/ci/tests/programme_design_live_read.sh <scenario-id>
 #   The project key is the scenario id before its last dot: DESIGN-PUBLISH.4 -> DESIGN-PUBLISH,
 #   P0.4 -> P0. Prints `ok: <scenario-id>` and exits 0 when the live read proves the declared
-#   set; exits 1 (naming the clause) otherwise, 2 on usage.
+#   set; exits 1 (naming the clause) otherwise, 2 on usage, 3 when the read is refused,
+#   4 when the reader passed on another base, which proves nothing about the live site.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
@@ -39,35 +49,58 @@ import urllib.request
 
 SCENARIO_ID = sys.argv[1]
 PROJECT = SCENARIO_ID.rsplit(".", 1)[0]
-BASE = os.environ.get("CONVEYOR_LIVE_BASE", "https://conveyor.nonagentic.ai").rstrip("/")
+LIVE_BASE = "https://conveyor.nonagentic.ai"
+BASE = os.environ.get("CONVEYOR_LIVE_BASE", LIVE_BASE)
+IS_LIVE = BASE == LIVE_BASE
 UA = {"User-Agent": "conveyor-live-read/1"}
 TIMEOUT = 120
 FORBIDDEN_OWNERS = {"fr test", "conveyor-e2e"}
 UNRECORDED = {"", "unrecorded", "unknown"}
 
 if PROJECT not in ("DESIGN-PUBLISH", "P0"):
-    print(f"FAIL: {SCENARIO_ID} — project {PROJECT!r} is not DESIGN-PUBLISH or P0", file=sys.stderr)
+    print(f"FAIL: {SCENARIO_ID!r} — project {PROJECT!r} is not DESIGN-PUBLISH or P0", file=sys.stderr)
     sys.exit(2)
 
 
 def fail(message: str) -> None:
-    print(f"FAIL: {SCENARIO_ID} — {message}")
+    # One line: served text or an odd base must not be able to print an `ok:` line of its own.
+    print(f"FAIL: {SCENARIO_ID} — {' '.join(message.split())}")
     sys.exit(1)
 
 
+LOCAL = re.fullmatch(r"http://127\.0\.0\.1:[0-9]{1,5}", BASE) is not None
+if not LOCAL and os.environ.get("CONVEYOR_LIVE_READ") != "1":
+    print(
+        f"REFUSED: {SCENARIO_ID} — reading {BASE!r} needs an explicit CONVEYOR_LIVE_READ=1; "
+        "no request was sent and nothing is proved",
+        file=sys.stderr,
+    )
+    sys.exit(3)
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect is a second request, so it is reported as the page's status instead."""
+
+    def redirect_request(self, *_args):
+        return None
+
+
+# The answer must come from the site itself: no proxy, and no CA file named by the environment.
+for name in ("SSL_CERT_FILE", "SSL_CERT_DIR"):
+    os.environ.pop(name, None)
+OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect)
+
+
 def get(url: str) -> tuple[int, bytes]:
-    """GET one URL; a cold rendered page can take ~60s at the edge, so retry once."""
-    last = ""
-    for _attempt in range(2):
-        request = urllib.request.Request(url, headers=UA)
-        try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
-                return int(response.status), response.read()
-        except urllib.error.HTTPError as error:
-            return int(error.code), error.read() if hasattr(error, "read") else b""
-        except (urllib.error.URLError, OSError, ValueError) as error:
-            last = f"{type(error).__name__}: {error}"
-    fail(f"GET {url} failed after 2 attempts: {last}")
+    """GET one URL once. A retry would restart the rebuild that the first request triggered."""
+    request = urllib.request.Request(url, headers=UA)
+    try:
+        with OPENER.open(request, timeout=TIMEOUT) as response:
+            return int(response.status), response.read()
+    except urllib.error.HTTPError as error:
+        return int(error.code), error.read()
+    except (urllib.error.URLError, OSError, ValueError) as error:
+        fail(f"GET {url} failed: {type(error).__name__}: {error}")
     return 0, b""
 
 
@@ -184,10 +217,15 @@ for row in reviews:
                 f"{match.group(1)!r} != the index {expected!r}"
             )
 
-print(
-    f"ok: {SCENARIO_ID} {PROJECT} live: /design/ 200, {len(mine)} outputs cover the "
+summary = (
+    f"/design/ 200, {len(mine)} outputs cover the "
     f"{len(declared)} declared categories, provenance complete on {len(mine)}/{len(mine)}, "
     f"{len(reviews)} closure-review page(s) 200 with matching data-provenance"
 )
+if not IS_LIVE:
+    where = f"the bundle at {BASE}" if LOCAL else repr(BASE)
+    print(f"reader tested on {where}, not a live proof: {SCENARIO_ID} {PROJECT}: {summary}")
+    sys.exit(4)
+print(f"ok: {SCENARIO_ID} {PROJECT} live: {summary}")
 sys.exit(0)
 PY

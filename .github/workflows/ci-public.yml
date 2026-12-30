@@ -1498,12 +1498,14 @@ jobs:
           # #1675 re-audit: the publish writes control.json before it builds the commit; the dry
           # run produces the same file (and fails the same way on an unreadable snapshot), so the
           # commit it proves carries everything the publish would. Read-only; nothing is pushed.
+          # #4451: the snapshot is discarded, so the dry run does not read the live site for its
+          # agreement field; that field says "not measured". The publish still measures it.
           GH_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           SOURCE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          python3 scripts/ci/control_snapshot.py --out docs/design/docs/control.json
+          python3 scripts/ci/control_snapshot.py --out docs/design/docs/control.json --skip-live-record
           commit=$(bash scripts/ci/build-design-pack-ref.sh "design-pack dry-run: from ${GITHUB_SHA}")
           echo "design-pack: publish would commit ${commit} (tree $(git rev-parse "${commit}^{tree}")); nothing pushed"
 

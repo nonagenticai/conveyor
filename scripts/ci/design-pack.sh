@@ -496,6 +496,9 @@ DATA=(
   "bash scripts/ci/tests/verify_project_behavioural_checks.sh B6A.4"
   # #4451: the latest approved scope baseline lists every open or accepted work package.
   "bash scripts/ci/tests/verify_project_behavioural_checks.sh CTR-4"
+  # #4451: every tranche-0 manifest keeps the checks G1 and G2 read (project_baseline, a behavioural
+  # check, evidence_class). The other T0CL scenarios are run by scenario-attest on the unit's PR.
+  "bash scripts/ci/tests/t0_closeout_2026_12_29.sh T0CL.3"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.1"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.2"
   "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.3"

@@ -111,7 +111,8 @@ required), `CONTENT-contract`, `CONTENT-review`, `CONTENT-waivers`, `CONTENT-pi-
 ## Scope map
 
 No scope item is mapped: `acceptance/programme/CONTENT.toml` has no `[[scope]]` row, because no
-scenario tests the whole subject of a scope item. `CONTENT-scope-coverage` stays red. The open gaps:
+scenario tests the whole subject of a scope item. `CONTENT-scope-coverage` was
+red on 2026-12-30 at `7a5d97c6b1`. The open gaps:
 
 - CON-01 (video/render deferred): CONTENT.10 proves only that one video-input pack creates no render
   output and that no other `content.*` action has "video" in its name. The media scope, the

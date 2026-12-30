@@ -3,12 +3,13 @@
 # their proof harnesses, the executed scenario-run receipts and the rebuilt claims ledger.
 #
 # @verify=T9CL.1 — the five manifests declare evidence_class behavioural, their scope_coverage check, their scenario rows with executable commands and their scope maps; T9 and P0 gate on no closure check while active
-# @verify=T9CL.2 — every declared scenario command runs at HEAD and prints ok: <scenario-id>; the proof harness refuses an unknown filter and a named test that is missing or ignored
+# @verify=T9CL.2 — every declared scenario command but the live reading P0.4 runs at HEAD and prints ok: <scenario-id>; P0.4's reader is tested on the pinned bundle, which is no live proof, and its command refuses without CONVEYOR_LIVE_READ=1; no command contacts the live host; the proof harness refuses an unknown filter and a named test that is missing or ignored
 # @verify=T9CL.3 — check_scope_coverage passes for T9, P0, T1, T2 and T3 on a fixture snapshot and fails naming the uncovered item or the missing scenario when a scope row or a run is removed
 # @verify=T9CL.4 — the committed scenario-run receipts bind the snapshot sha and the HEAD scenario_files digests and pass evaluate_scenario_runs for the six projects
 # @verify=T9CL.5 — the rebuilt claims ledger records project:T1, T2 and T3 PROVEN and project:T9, P0 and T0 honestly UNPROVEN naming the snapshot's closure-review item or red receipt
 #
-# Offline: temp snapshots and receipts only; no network, no database, no compile.
+# Offline: temp snapshots and receipts only; no database, no compile, and never the live site (#4451).
+# T9CL.2 needs the pinned design-pack bundle commit and fetches it from git when the checkout lacks it.
 # Usage: bash scripts/ci/tests/t9_closure_batch.sh [T9CL.1|T9CL.2|T9CL.3|T9CL.4|T9CL.5]
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
@@ -198,7 +199,35 @@ def scenario_t9cl1() -> None:
 # ── T9CL.2 — every declared scenario runs at HEAD through its proof harness ───────────────
 
 
+# The scenarios that only a deliberate live run proves (#4451). A new one must be added here.
+LIVE_READ = {"P0.4"}
+
+
+def load_live_read():
+    path = ROOT / "scripts" / "ci" / "tests" / "test_design_live_read.py"
+    spec = importlib.util.spec_from_file_location("test_design_live_read", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def scenario_t9cl2() -> None:
+    live = load_live_read()
+    with live.HostRecorder() as recorder:
+        t9cl2_commands(live, recorder)
+        if recorder.live_contacts():
+            fail(f"T9CL.2 a scenario command contacted the live host: {recorder.live_contacts()}")
+    t9cl2_refusals()
+    ok(
+        "T9CL.2",
+        "every declared scenario command of the five manifests but P0.4 exits 0 and prints its ok "
+        "line at HEAD; P0.4: reader tested on the bundle, not a live proof, and its command refuses "
+        "without the opt-in; no command contacted the live host; the proof harness refuses an "
+        "unknown filter and an ignored or missing named test",
+    )
+
+
+def t9cl2_commands(live, recorder) -> None:
     for key in ("T9", "P0", "T3", "T1", "T2"):
         manifest = load_manifest(key)
         for row in manifest.get("scenario") or []:
@@ -206,12 +235,25 @@ def scenario_t9cl2() -> None:
             argv = str(row.get("command") or "").split(" ")
             if argv[:1] != ["bash"] or len(argv) != 3:
                 fail(f"T9CL.2 {key} {sid} command {row.get('command')!r} is not a bash harness command")
-            completed = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
+            if (row.get("surface") == "live") != (sid in LIVE_READ):
+                fail(f"T9CL.2 {key} {sid} surface {row.get('surface')!r} disagrees with {sorted(LIVE_READ)}")
+            if sid in LIVE_READ:
+                with live.BundleServer() as server:
+                    problems = live.live_read_problems(sid, argv, server, recorder)
+                if problems:
+                    fail(f"T9CL.2 {key} " + "; ".join(problems))
+                print(f"note: T9CL.2 {sid} reader tested on the bundle, not a live proof")
+                continue
+            completed = subprocess.run(
+                argv, cwd=ROOT, env=recorder.env(), capture_output=True, text=True
+            )
             if completed.returncode != 0:
                 fail(f"T9CL.2 {key} {sid} command exited {completed.returncode}: {completed.stdout}{completed.stderr}")
             if f"ok: {sid}" not in completed.stdout:
                 fail(f"T9CL.2 {key} {sid} command printed no `ok: {sid}` line: {completed.stdout!r}")
 
+
+def t9cl2_refusals() -> None:
     proof = "scripts/ci/tests/t9_adm_proof.sh"
     unknown = subprocess.run(["bash", proof, "NOPE.1"], cwd=ROOT, capture_output=True, text=True)
     if unknown.returncode != 2:
@@ -247,11 +289,6 @@ def scenario_t9cl2() -> None:
         )
         if missing.returncode == 0 or "does not define" not in missing.stdout:
             fail(f"T9CL.2 a missing named test was not refused: {missing.stdout}{missing.stderr}")
-    ok(
-        "T9CL.2",
-        "every declared scenario command of the five manifests exits 0 and prints its ok line at "
-        "HEAD; the proof harness refuses an unknown filter and an ignored or missing named test",
-    )
 
 
 # ── T9CL.3 — check_scope_coverage passes for the five mapped projects on a fixture ────────
