@@ -347,6 +347,18 @@ def runner_provenance(environ=None) -> dict[str, str]:
     }
 
 
+def failure_report(stdout: str, stderr: str) -> str:
+    """What failed and why: cargo's `failures:` section, or the tail when it did not get there.
+
+    The test output is on stdout and the compiler's on stderr, so a shared tail showed only the
+    compiler lines and hid every panic message.
+    """
+    _, marker, failures = stdout.partition("\nfailures:\n")
+    if marker:
+        return (marker + failures).strip()[:20000]
+    return "\n".join((stdout + stderr).strip().splitlines()[-40:])
+
+
 def run(evidence_path: Path = EVIDENCE) -> int:
     """Run the named tests via cargo and write the content-bound evidence JSON."""
     refusal = local_compile_refusal()
@@ -409,7 +421,7 @@ def run(evidence_path: Path = EVIDENCE) -> int:
         }
         passed_by_target[target] = passed
         if completed.returncode != 0:
-            print("\n".join((completed.stdout + completed.stderr).strip().splitlines()[-20:]), file=sys.stderr)
+            print(failure_report(completed.stdout, completed.stderr), file=sys.stderr)
     passed_refs = [
         f"{path}::{name}"
         for path, name in ENTRIES
