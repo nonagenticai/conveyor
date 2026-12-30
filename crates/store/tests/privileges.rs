@@ -96,3 +96,82 @@ async fn the_runtime_role_cannot_rewrite_or_delete_memory_record_exclusions() {
     );
     assert!(!can_truncate, "TRUNCATE was never granted");
 }
+
+/// Every table and sequence in the schema that somebody other than conveyor's own two logins
+/// owns or was granted, as `(name, reason)`. Read from the catalogue, so a new table is covered.
+async fn relations_open_to_another_login(pool: &sqlx::PgPool) -> Vec<(String, String)> {
+    sqlx::query_as(
+        "WITH relation AS (
+             SELECT oid, relname::text AS name, pg_get_userbyid(relowner)::text AS owner, relacl
+               FROM pg_class
+              WHERE relnamespace = 'public'::regnamespace
+                AND relkind IN ('r', 'p', 'S', 'v', 'm', 'f')
+         )
+         SELECT name, 'owned by ' || owner AS reason
+           FROM relation WHERE owner <> 'conveyor_migrate'
+         UNION
+         SELECT r.name,
+                'granted to ' || CASE WHEN g.grantee = 0 THEN 'PUBLIC'
+                                      ELSE pg_get_userbyid(g.grantee)::text END
+           FROM relation r CROSS JOIN LATERAL aclexplode(r.relacl) g
+          WHERE g.grantee <> ALL (ARRAY['conveyor_migrate'::regrole::oid,
+                                        'conveyor_runtime'::regrole::oid])
+          ORDER BY 1, 2",
+    )
+    .fetch_all(pool)
+    .await
+    .expect("read the owners and grants of every relation")
+}
+
+/// CON-07: conveyor's tables belong to conveyor's migration login, and no login but the two
+/// conveyor uses can reach one. Three planted tables prove that the query can see a breach.
+// @verify=S03-CON07.1
+#[tokio::test]
+async fn every_table_belongs_to_the_migration_login_and_no_other_login_is_granted_one() {
+    let db = support::TestDb::fresh().await;
+
+    let tables: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM pg_class
+          WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r', 'p')",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("count the tables");
+    assert!(
+        tables > 300,
+        "the migrated schema is there: {tables} tables"
+    );
+    let open = relations_open_to_another_login(&db.super_pool).await;
+    assert!(
+        open.is_empty(),
+        "owned by, or granted to, a login that is not conveyor's: {open:?}"
+    );
+
+    // `pg_monitor` stands in for another service's login: it exists on every server, so the test
+    // creates no role on the shared one.
+    sqlx::raw_sql(
+        "CREATE TABLE planted_a_foreign_owner (id int);
+         ALTER TABLE planted_a_foreign_owner OWNER TO pg_monitor;
+         CREATE TABLE planted_b_foreign_grant (id int);
+         ALTER TABLE planted_b_foreign_grant OWNER TO conveyor_migrate;
+         GRANT SELECT ON planted_b_foreign_grant TO pg_monitor;
+         CREATE TABLE planted_c_public (id int);
+         ALTER TABLE planted_c_public OWNER TO conveyor_migrate;
+         GRANT SELECT ON planted_c_public TO PUBLIC;",
+    )
+    .execute(&db.super_pool)
+    .await
+    .expect("plant three tables another login can reach");
+    let planted: Vec<(String, String)> = relations_open_to_another_login(&db.super_pool)
+        .await
+        .into_iter()
+        .filter(|(name, _)| name.starts_with("planted_"))
+        .collect();
+    let expected = [
+        ("planted_a_foreign_owner", "owned by pg_monitor"),
+        ("planted_b_foreign_grant", "granted to pg_monitor"),
+        ("planted_c_public", "granted to PUBLIC"),
+    ]
+    .map(|(name, reason)| (name.to_owned(), reason.to_owned()));
+    assert_eq!(planted, expected);
+}
