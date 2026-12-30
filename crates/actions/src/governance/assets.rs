@@ -1449,6 +1449,20 @@ async fn governed_assets_approve(
             ));
         }
     }
+    let decider = crate::control::approvals::decider_kind_tx(&mut *tx, &ctx).await?;
+    store::approval::record_approver_tx(
+        &mut *tx,
+        ctx.tenant,
+        store::approval::ApprovedRecord::GovernedAsset,
+        input.id,
+        ctx.actor_id,
+        decider,
+    )
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "record the asset's approver");
+        ActionError::internal()
+    })?;
     step_governed_asset(&mut *tx, &ctx, input.id, AssetStatus::Approved).await
 }
 

@@ -1351,6 +1351,7 @@ async fn projects_close(
         ));
     }
     crate::programme::assert_project_can_close(&mut *tx, ctx.tenant, input.id).await?;
+    crate::programme::assert_close_approval_current(&mut *tx, &ctx, &current).await?;
     let closed =
         store::project::close_project_tx(&mut *tx, ctx.tenant, input.id, input.reason.as_deref())
             .await
@@ -1480,18 +1481,19 @@ async fn projects_close_request(
         // guard reads, blocks a second request. An approved gate decided only by a delegated
         // rule/agent act is the pre-#1460 deadlock: `projects.close` refuses
         // `closure_human_decision_required`, and the decision writer refuses a non-pending
-        // gate, so a superseding request is the one recovery path (#1830).
-        let decisions =
-            store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[gate_id])
-                .await
-                .map_err(|error| {
-                    tracing::error!(%error, "projects.close_request: read the closure decisions");
-                    ActionError::internal()
-                })?;
-        let human = decisions
-            .iter()
-            .any(|decision| decision.decision == "approve" && decision.decided_by_kind == "human");
-        if status != "approved" || human {
+        // gate, so a superseding request is the one recovery path (#1830). An approved gate
+        // decided before the current scope baseline is the same dead end (#4608).
+        let human = store::approval::approved_by_persons_tx(&mut *tx, ctx.tenant, gate_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "projects.close_request: read the closure decisions");
+                ActionError::internal()
+            })?;
+        let stale = status == "approved"
+            && crate::programme::stale_close_approval(&mut *tx, ctx.tenant, &project, gate_id)
+                .await?
+                .is_some();
+        if status != "approved" || (human && !stale) {
             return Err(ActionError::new(
                 409,
                 "closure_already_requested",

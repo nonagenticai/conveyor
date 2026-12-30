@@ -294,3 +294,62 @@ async fn a_tenant_with_no_distinct_approver_is_refused() {
     assert_eq!(list_id, Some(f.intake), "the card stays in intake");
     assert!(!stamped, "the card is not archived");
 }
+
+/// conveyor#4616: the distinct approver is a person. A tenant whose only other member is
+/// registered as an agent is refused; once a person joins, that person decides, although the
+/// agent account is the older member.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_account_is_not_the_distinct_approver() {
+    let db = common::TestDb::fresh().await;
+    let f = fixture_with_members(&db, "retire-agent", false).await;
+    let tenant = TenantId::from_uuid(f.tenant).expect("tenant id");
+    let seeded = card(
+        &db,
+        &f,
+        "Seeded card",
+        json!({"seed_name": "Seeded card"}),
+        None,
+    )
+    .await;
+    member(&db, f.tenant, "An agent", "agent").await;
+    let error = run(&db.super_pool, tenant, "conveyor")
+        .await
+        .expect_err("an agent account is not a second person");
+    assert!(
+        matches!(error, RetireError::NoDistinctApprover(_)),
+        "{error}"
+    );
+
+    let person = member(&db, f.tenant, "A person", "human").await;
+    let report = run(&db.super_pool, tenant, "conveyor")
+        .await
+        .expect("a person decides");
+    assert_eq!(report.archived, 1);
+    assert!(archived(&db, seeded).await.1, "the card is archived");
+    let deciders: Vec<Uuid> =
+        sqlx::query_scalar("SELECT approver_id FROM approval_decision WHERE tenant_id = $1")
+            .bind(f.tenant)
+            .fetch_all(&db.super_pool)
+            .await
+            .expect("read the deciders");
+    assert_eq!(deciders, vec![person]);
+}
+
+/// An admin of `tenant` whose account is registered as `kind`.
+async fn member(db: &common::TestDb, tenant: Uuid, name: &str, kind: &str) -> Uuid {
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (display_name, kind) VALUES ($1, $2) RETURNING id",
+    )
+    .bind(name)
+    .bind(kind)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("insert the account");
+    sqlx::query("INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'admin')")
+        .bind(tenant)
+        .bind(id)
+        .execute(&db.super_pool)
+        .await
+        .expect("insert the membership");
+    id
+}

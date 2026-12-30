@@ -1242,6 +1242,8 @@ mod pr_arch_14;
 // merged binary's crate::support layout, so it joins this binary).
 #[path = "data_maturity.rs"]
 mod data_maturity;
+#[path = "person_decides.rs"]
+mod person_decides;
 #[path = "proposals_acceptance.rs"]
 mod proposals_acceptance;
 
