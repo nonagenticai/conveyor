@@ -195,12 +195,12 @@ end = rule.index("fi\n", rule.index("exit 1", rule.index("checks-lint finished")
 (out / "mutant.sh").write_text(script[:start] + rule[end:], encoding="utf-8")
 PY
   # A green run of each event; a case overrides what it tests.
-  GREEN=(EARLY_RESULT=success FAST_RESULT=success LINT_RESULT=success VERIFY_KEY_RESULT=success
+  GREEN=(EARLY_RESULT=success FAST_RESULT=success LINT_RESULT=success
     BUILD_RESULT=success BUILD_CACHE_RESULT=skipped SHARD_RESULT=success DOC_RESULT=success
     SHARD_PLAN_RESULT=success SHARD_PLAN=full SHARD_OF=8 SCENARIO_RESULT=success
     TOUCH_RESULT=skipped CHECKS_MERGE_RESULT=success POLICY_RESULT=success
     PR_CONTRACT_RESULT=success LEAN_RESULT=skipped NO_PRIVATE_REFS_RESULT=success
-    DESIGN_PRECHECK_RESULT=skipped DESIGN_PACK_RESULT=skipped SECRET_SCAN_RESULT=success
+    SECRET_SCAN_RESULT=success
     IMAGE_RESULT=skipped SERVICE_IMAGE_RESULT=skipped DOCS_ONLY=false GENERATED_ONLY=false
     MERGE_PROVEN=false EVENT_NAME=pull_request)
   aggregate() { # <script> <want rc> <label> [override…]; a red must name checks-lint

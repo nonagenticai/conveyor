@@ -51,7 +51,7 @@ ci_jobs = [
     {"name": n, "conclusion": "success"}
     for n in ("checks", "policy", "secret-scan", "no-private-refs", "checks-fast", "checks-lint",
               "checks-merge", "checks-build", "checks-doc",
-              "image", "service-image", "design-pack", "design-precheck")
+              "image", "service-image")
 ] + [{"name": "shard-plan (full)", "conclusion": "success"}] \
   + [{"name": f"checks-shard ({i})", "conclusion": "success"} for i in range(1, 9)]
 green = {"id": 1, "head_sha": sha, "status": "completed", "conclusion": "success", "jobs": ci_jobs}
@@ -138,11 +138,11 @@ def run(ci, web, walk, at=sha):
         rc = merge_proven.main(args)
     return rc, out.getvalue().strip(), err.getvalue().strip()
 
-# MERGEPROOF.2 — all nine required contexts green at the same SHA is proven.
+# MERGEPROOF.2 — all eight required contexts green at the same SHA is proven.
 rc, out, err = run(green_path, web_green_path, walk_green_path)
 assert rc == 0 and out == "true", (rc, out, err)
 print("ok: ci-flow.push-proof.1 a green queue run at the SHA returns true")
-print("ok: MERGEPROOF.2 all nine required contexts green at the same SHA returns true")
+print("ok: MERGEPROOF.2 all eight required contexts green at the same SHA returns true")
 
 # ci-flow.merge-proven-skip.1 — the merge queue skips image/service-image by design (#2674).
 rc, out, err = run(tmp / "designed-skip.json", web_green_path, walk_green_path)
@@ -256,8 +256,7 @@ base_jobs = [
     job("checks-merge"), job("shard-plan (docs-only)", "skipped"),
     *[job(f"checks-shard ({n})", "skipped") for n in range(1, 9)],
     job("checks-fast", "skipped"), job("checks-lint", "skipped"), job("checks-build", "skipped"),
-    job("checks-doc", "skipped"), job("design-pack", "skipped"),
-    job("design-precheck", "skipped"), job("image", "skipped"), job("service-image", "skipped"),
+    job("checks-doc", "skipped"), job("image", "skipped"), job("service-image", "skipped"),
 ]
 web = tmp / "docs-web.json"
 web.write_text(json.dumps({"id": 2, "head_sha": sha, "conclusion": "success",

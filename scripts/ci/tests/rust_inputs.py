@@ -228,6 +228,18 @@ def main() -> int:
             check(f"{event}: {name} runs with both flags off", runs(code[name], event, "false", "false"))
             check(f"{event}: {name} skips a pure docs diff", not runs(code[name], event, "true", "false"))
     verdict(found)
+    # The fixture that runs the gate end to end is called by a job, not through a script's list. The
+    # classification cases below show that a change to any one gate script keeps that job.
+    wired = [name for name, body in code.items()
+             if re.search(r"(?m)^\s+(?:run: )?bash scripts/ci/tests/gate_affected_scope\.sh$", body)]
+    check("one job runs gate_affected_scope.sh directly", len(wired) == 1, wired)
+    for name in wired:
+        step = next(part for part in re.split(r"(?m)^      - ", jobs()[name])
+                    if "bash scripts/ci/tests/gate_affected_scope.sh" in part)
+        check("its step has no condition of its own", not re.search(r"(?m)^        if:", step), step)
+        check("`checks` reads that job", re.search(rf"needs\.{name}\.result", jobs()["checks"]) is not None)
+        for event in ("pull_request", "merge_group"):
+            check(f"{event}: {name} runs for a gate script", runs(code[name], event, "false", "false"))
 
     def script(root: Path) -> subprocess.CompletedProcess:
         return subprocess.run([sys.executable, str(SCRIPT), "--check", "--root", str(root)],
