@@ -409,7 +409,7 @@ async fn closed_projects_and_stored_decisions_are_unchanged() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_migration_registers_the_listed_accounts() {
     let pg = support::Pg::fresh().await;
-    let sql = include_str!("../../../migrations/0339_register_agent_account.sql");
+    let sql = include_str!("../../../migrations/0340_register_agent_account.sql");
     // Every account the migration lists: one quoted id on a line of its own.
     let listed: Vec<Uuid> = sql
         .lines()

@@ -755,6 +755,8 @@
     "lead.handover",
     "lead.handover_get",
     "lead.handover_list",
+    "lead.held_decide",
+    "lead.held_list",
     "lead.intake",
     "lead.qualification_get",
     "lead.qualify",

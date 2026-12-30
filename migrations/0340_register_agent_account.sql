@@ -1,4 +1,4 @@
--- 0339_register_agent_account.sql — the approver account that agents use is registered as an agent.
+-- 0340_register_agent_account.sql — the approver account that agents use is registered as an agent.
 --
 -- Owner decision 2026-12-30 (conveyor#4616): an account used by an agent never counts as a person.
 -- The account was created with the default kind `human`. Only its registration changes: the
