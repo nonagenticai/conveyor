@@ -4,7 +4,9 @@
 //! The boundary tests write a row and run the job in one transaction: `now()` is the
 //! transaction's own time there, so a row can sit exactly on the boundary.
 
-use crate::lead_capture::{call_as, decide, held_list, one_held, output, request, total};
+use crate::lead_capture::{
+    call_as, capture, decide, enquiry, held_list, one_held, output, request, set_limits, total,
+};
 use crate::support;
 
 use std::time::Duration;
@@ -604,5 +606,56 @@ async fn the_list_shows_the_fields_a_website_sent() {
         list["items"][0]["details"],
         json!({"phone": "+31 20 000 0000", "conversation": "{\"id\":7}"}),
         "{list}"
+    );
+}
+
+/// The reference on an enquiry's lead card.
+async fn card_reference(pg: &support::Pg, reply: &Value) -> Value {
+    sqlx::query_scalar("SELECT meta->'lead_reference' FROM card WHERE id = $1")
+        .bind(crate::lead_capture::lead_card(pg, reply).await)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the lead card has a reference")
+}
+
+/// @verify=LEADRET.17
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn staff_can_look_up_the_reference_a_sender_quotes() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    set_limits(&pg, &seeded, json!({"per_source_daily": 1})).await;
+    // A sender cannot choose the reference that staff see.
+    let mut first = enquiry("ada@example.com", "site", "recorded");
+    first["meta"] = json!({"lead_reference": "chosen by the sender"});
+    let lead = capture(&pg, &seeded, first.clone()).await;
+    assert_eq!(
+        card_reference(&pg, &lead.body).await,
+        output(&lead)["capture_id"]
+    );
+
+    let second = enquiry("bob@example.com", "site", "held");
+    let held = capture(&pg, &seeded, second.clone()).await;
+    // It is an opaque id: nothing the sender submitted is in it.
+    for (sent, reply) in [(&first, &lead), (&second, &held)] {
+        let reference = output(reply)["capture_id"].as_str().expect("reference");
+        assert_eq!(
+            Uuid::parse_str(reference).expect("uuid").get_version_num(),
+            5
+        );
+        for (field, value) in sent.as_object().expect("the submitted fields") {
+            let text = value
+                .as_str()
+                .map_or_else(|| value.to_string(), str::to_owned);
+            assert!(!reference.contains(&text), "{field}");
+        }
+    }
+    let list = held_list(&pg, &seeded).await;
+    let row = &list["items"][0];
+    assert_eq!(row["reference"], output(&held)["capture_id"], "{list}");
+    let id = row["id"].as_str().expect("id");
+    decide(&pg, &seeded, id, "release").await.expect("release");
+    assert_eq!(
+        card_reference(&pg, &held.body).await,
+        output(&held)["capture_id"]
     );
 }

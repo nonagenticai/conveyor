@@ -30,7 +30,8 @@ use uuid::Uuid;
 use crate::board::{invalid, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::lead::{
-    Enquiry, EnquiryContent, RESERVED_META_KEYS, lock_intake, lock_intake_shared, record_enquiry,
+    Enquiry, EnquiryContent, RESERVED_META_KEYS, lock_intake, lock_intake_shared, public_reference,
+    record_enquiry,
 };
 use crate::spec::HandlerOutput;
 
@@ -301,6 +302,8 @@ pub struct HeldListIn {
 pub struct HeldEnquiryOut {
     /// The held enquiry id.
     pub id: Uuid,
+    /// The reference the sender's website received.
+    pub reference: Uuid,
     /// The sender's address. It is not verified.
     pub address: String,
     /// The source the enquiry came from.
@@ -403,6 +406,7 @@ async fn lead_held_list(
             serde_json::from_value(content).map_err(|_| ActionError::internal())?;
         items.push(HeldEnquiryOut {
             id,
+            reference: public_reference(id),
             address,
             source,
             name: content.name,

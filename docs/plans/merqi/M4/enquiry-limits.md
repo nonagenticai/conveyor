@@ -146,14 +146,18 @@ one-way hash that holds no time. Identical content within 24 hours gets the same
 The rest of the response is for the connector, not for the visitor: pass on only
 `output.capture_id`.
 
+**Staff can look the reference up.** The review list shows it, and a lead card has it in its
+`lead_reference` field; the lead's `card.created` event carries it as `capture_id`. A released
+enquiry keeps its reference. Two cases cannot be looked up: leads made before this change have no
+reference, and a dismissed enquiry is no longer in the list.
+
 ## What a website connector must do
 
 - Set `source` itself; never take it from the visitor.
 - Show the sender "received" for a `201`, and the `enquiry_not_recorded` text as it is.
 - Call `lead.capture` synchronously. A `202` means the call was accepted for later, not that the
   enquiry was received.
-- Pass on only `output.capture_id`, never the rest of the response. It is not the id in the review
-  list; for a lead, the `card.created` event carries the same value.
+- Pass on only `output.capture_id`, never the rest of the response.
 - Send everything, such as the conversation id and company, in the one call (`message`, `meta`).
   There is no card id to add notes, fields or links to.
 

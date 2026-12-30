@@ -436,6 +436,7 @@ test("@verify=LEADRET.7 @verify=LEADRET.11 the Sales screen warns before held en
               source: "merqi-site",
               name: "Reader",
               message: "Still waiting",
+              reference: "00000000-0000-5000-8000-0000000000aa",
               details: { company: "Reader Ltd", phone: "<b>+31 20 000 0000</b>" },
               reason: "source_limit",
               created_at: "2026-10-01T09:00:00Z",
@@ -459,6 +460,8 @@ test("@verify=LEADRET.7 @verify=LEADRET.11 the Sales screen warns before held en
   // LEADRET.11: the website's extra fields are readable, as text and never as markup.
   const details = page.getByTestId("sales-held-detail");
   await expect(details).toHaveText(["company: Reader Ltd", "phone: <b>+31 20 000 0000</b>"]);
+  // The reference a sender may quote.
+  await expect(page.getByTestId("sales-held-reference")).toHaveText("Reference: 00000000-0000-5000-8000-0000000000aa");
 
   expiring = 0;
   await page.reload();

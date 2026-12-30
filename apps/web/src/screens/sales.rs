@@ -479,6 +479,9 @@ fn HeldEnquiriesPanel() -> impl IntoView {
                                             <td>{field_text(row, "address")}</td>
                                             <td>
                                                 {field_text(row, "message")}
+                                                <div class="muted mono" data-testid="sales-held-reference">
+                                                    "Reference: "{field_text(row, "reference")}
+                                                </div>
                                                 {held_details(row)
                                                     .into_iter()
                                                     .map(|line| view! {

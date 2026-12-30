@@ -216,7 +216,7 @@ async fn triggered(pg: &support::Pg, seeded: &support::Seeded) -> Vec<i64> {
     counts
 }
 
-async fn set_limits(pg: &support::Pg, seeded: &support::Seeded, limits: Value) {
+pub async fn set_limits(pg: &support::Pg, seeded: &support::Seeded, limits: Value) {
     sqlx::query(
         "UPDATE tenant SET settings = jsonb_build_object('lead_intake', $2::jsonb) WHERE id = $1",
     )
@@ -227,11 +227,11 @@ async fn set_limits(pg: &support::Pg, seeded: &support::Seeded, limits: Value) {
     .expect("set the tenant's intake limits");
 }
 
-fn enquiry(address: &str, source: &str, message: &str) -> Value {
+pub fn enquiry(address: &str, source: &str, message: &str) -> Value {
     json!({"address": address, "source": source, "message": message})
 }
 
-async fn capture(pg: &support::Pg, seeded: &support::Seeded, input: Value) -> InvokeOutcome {
+pub async fn capture(pg: &support::Pg, seeded: &support::Seeded, input: Value) -> InvokeOutcome {
     call(pg, seeded, input)
         .await
         .unwrap_or_else(|error| panic!("lead.capture refused: {} — {}", error.code, error.detail))
