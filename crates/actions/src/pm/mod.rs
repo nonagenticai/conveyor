@@ -1296,6 +1296,9 @@ async fn pm_close(
     // the approved closure asset, the charter, the baseline and (for a delivery project) the
     // board-approved live contract and its Phase-G review.
     crate::programme::assert_project_can_close(&mut *tx, ctx.tenant, input.project_id).await?;
+    if !matches!(project.status.as_str(), "closed" | "archived") {
+        crate::programme::assert_close_approval_current(&mut *tx, &ctx, &project).await?;
+    }
     let closed = store::project::close_project_tx(
         &mut *tx,
         ctx.tenant,

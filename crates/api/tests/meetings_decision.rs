@@ -517,3 +517,150 @@ async fn a_meeting_cannot_resolve_a_work_package_card_done_gate() {
             .expect("approval status");
     assert_eq!(status, "pending", "the work-package gate stays pending");
 }
+
+/// A gate named `gate` on the agenda of a live meeting that needs `quorum` approving seats.
+async fn meeting_on_gate(f: &meetings::Fixture, gate: &str, quorum: i64) -> (String, Uuid) {
+    let policy = policy_with(json!([]), quorum, "majority");
+    let meeting = meetings::schedule(f, "board", Some(policy), None).await;
+    let meeting_id = meetings::id_of(&meeting);
+    meetings::open(f, &meeting_id).await;
+    let evidence = json!([{"kind": "document", "ref": "readme.md"}]);
+    let approval = meetings::approval(&f.pg, f.seeded.tenant_id, evidence.clone()).await;
+    sqlx::query("UPDATE approval SET gate = $2 WHERE id = $1")
+        .bind(approval)
+        .bind(gate)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("name the gate");
+    meetings::agenda_add(f, &meeting_id, "approval", approval, evidence).await;
+    (meeting_id, approval)
+}
+
+/// Close the first agenda item, whatever the answer, and read the gate and its decisions.
+async fn close_and_read(
+    f: &meetings::Fixture,
+    meeting_id: &str,
+    approval: Uuid,
+) -> (String, Vec<String>) {
+    let detail = meetings::ok(
+        &f.running,
+        "meetings.get",
+        json!({"meeting_id": meeting_id}),
+        None,
+    )
+    .await;
+    let (status, body) = meetings::call(
+        &f.running,
+        "meetings.close_item",
+        json!({"meeting_id": meeting_id, "agenda_item_id": detail["agenda"][0]["id"]}),
+        None,
+    )
+    .await;
+    assert!(status < 500, "{status}: {body}");
+    sqlx::query_as(
+        "SELECT a.status,
+                COALESCE(array_agg(d.decided_by_kind) FILTER (WHERE d.id IS NOT NULL), '{}')
+           FROM approval a LEFT JOIN approval_decision d ON d.approval_id = a.id
+          WHERE a.id = $1 GROUP BY a.status",
+    )
+    .bind(approval)
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("read the gate")
+}
+
+/// conveyor#4616: a seat counts as a person's only when its account is registered as a person.
+/// @verify=PERSON.1
+#[tokio::test(flavor = "multi_thread")]
+async fn an_agent_accounts_seat_is_not_a_persons_decision() {
+    let f = meetings::fixture().await;
+    let bob = meetings::member(&f.pg, f.seeded.tenant_id, "dev:bob").await;
+    for gate in ["meeting_test", "projects.close"] {
+        for (kind, expected) in [
+            ("agent", ("pending".to_owned(), Vec::new())),
+            (
+                "human",
+                (
+                    "approved".to_owned(),
+                    vec!["human".to_owned(), "human".to_owned()],
+                ),
+            ),
+        ] {
+            let (meeting_id, approval) = meeting_on_gate(&f, gate, 2).await;
+            seat(
+                &f,
+                &meeting_id,
+                "app_user",
+                f.seeded.user_id,
+                None,
+                "approve",
+            )
+            .await;
+            seat(&f, &meeting_id, "app_user", bob, None, "approve").await;
+            sqlx::query("UPDATE app_user SET kind = $2 WHERE id = $1")
+                .bind(bob)
+                .bind(kind)
+                .execute(&f.pg.super_pool)
+                .await
+                .expect("register bob's account");
+            let read = close_and_read(&f, &meeting_id, approval).await;
+            assert_eq!(read, expected, "{gate} with bob as {kind}");
+        }
+    }
+}
+
+/// conveyor#4616: an agent that holds a person's seat as a delegate does not vote on it.
+/// @verify=PERSON.1
+#[tokio::test(flavor = "multi_thread")]
+async fn an_agent_does_not_vote_on_a_persons_seat() {
+    let f = meetings::fixture().await;
+    let bob = meetings::member(&f.pg, f.seeded.tenant_id, "dev:bob").await;
+    let (meeting_id, _) = meeting_on_gate(&f, "meeting_test", 1).await;
+    let owner =
+        meetings::invite(&f, &meeting_id, "app_user", f.seeded.user_id, "chair", None).await;
+    meetings::created(
+        &f.running,
+        "meetings.invite",
+        json!({
+            "meeting_id": meeting_id,
+            "participant_kind": "app_user",
+            "participant_id": bob,
+            "seat": "delegate",
+            "delegated_from": meetings::id_of(&owner),
+        }),
+        None,
+    )
+    .await;
+    meetings::respond(&f, &meeting_id, "app_user", f.seeded.user_id, "accepted").await;
+    let detail = meetings::ok(
+        &f.running,
+        "meetings.get",
+        json!({"meeting_id": meeting_id}),
+        None,
+    )
+    .await;
+    for (kind, expected) in [("agent", 403), ("human", 201)] {
+        sqlx::query("UPDATE app_user SET kind = $2 WHERE id = $1")
+            .bind(bob)
+            .bind(kind)
+            .execute(&f.pg.super_pool)
+            .await
+            .expect("register bob's account");
+        let (status, body) = meetings::call_as(
+            &f.running,
+            "dev:bob",
+            "meetings.position",
+            json!({
+                "meeting_id": meeting_id,
+                "agenda_item_id": detail["agenda"][0]["id"],
+                "participant_kind": "app_user",
+                "participant_id": f.seeded.user_id,
+                "stance": "approve",
+                "surface": "web",
+            }),
+            None,
+        )
+        .await;
+        assert_eq!(status, expected, "bob as {kind}: {body}");
+    }
+}

@@ -541,6 +541,37 @@ pub async fn latest_approved_baseline_tx(
         .await?)
 }
 
+/// When a baseline was approved, or `None` while it is not.
+///
+/// The time is the decision that approved the baseline's own `baseline` gate: the gate names the
+/// row in `meta.baseline_id` and its last approving decision is the one that approved it. That
+/// record does not move when the baseline row is written again. A row with no such gate (written
+/// outside the actions) falls back to its `updated_at`, which `approve_baseline_tx` sets.
+pub async fn baseline_approved_at_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<DateTime<Utc>>, PlanStoreError> {
+    Ok(sqlx::query_scalar(
+        "SELECT COALESCE(
+                    (SELECT max(d.created_at)
+                       FROM approval a
+                       JOIN approval_decision d
+                         ON d.tenant_id = a.tenant_id AND d.approval_id = a.id
+                      WHERE a.tenant_id = b.tenant_id AND a.project_id = b.project_id
+                        AND a.gate = 'baseline' AND a.status = 'approved'
+                        AND a.meta->>'baseline_id' = b.id::text
+                        AND d.decision = 'approve'),
+                    b.updated_at)
+           FROM project_baseline b
+          WHERE b.tenant_id = $1 AND b.id = $2 AND b.approved_by IS NOT NULL",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?)
+}
+
 /// Mark a baseline approved by `approver`. Only an unapproved row moves; a second approval is a
 /// no-op that returns the row unchanged (the gate effect is idempotent under re-decision).
 pub async fn approve_baseline_tx(

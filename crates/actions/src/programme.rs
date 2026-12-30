@@ -477,6 +477,129 @@ pub(crate) async fn assert_delegation_ref(
     Ok(())
 }
 
+/// What happened to the project after an approval was decided.
+enum Superseding {
+    ScopeBaseline(Uuid),
+    Reopening,
+}
+
+/// An approval decided before the project's current scope baseline was approved, or before the
+/// project was last reopened.
+pub(crate) struct StaleApproval {
+    approval_id: Uuid,
+    decided_at: chrono::DateTime<chrono::Utc>,
+    superseded_by: Superseding,
+    superseded_at: chrono::DateTime<chrono::Utc>,
+}
+
+impl StaleApproval {
+    /// The refusal of a close that rests on this approval.
+    fn refusal(&self, gate: &str) -> ActionError {
+        let at = self.superseded_at.to_rfc3339();
+        let event = match self.superseded_by {
+            Superseding::ScopeBaseline(id) => {
+                format!("the project's scope baseline {id} was approved at {at}")
+            }
+            Superseding::Reopening => format!("the project was reopened at {at}"),
+        };
+        ActionError::new(
+            409,
+            "closure_approval_stale",
+            format!(
+                "the {gate} approval {} was decided at {}, before {event}; request a new {gate} \
+                 approval",
+                self.approval_id,
+                self.decided_at.to_rfc3339(),
+            ),
+        )
+    }
+}
+
+/// `Some` when `approval_id` was decided before the project's latest approved scope baseline was
+/// approved, or before the project was last reopened: the decision was taken about an older scope
+/// or an earlier lifecycle and does not authorise a close. The newer of the two events is named.
+///
+/// The approval's time is its earliest approving decision by a person, the ones a close counts, so
+/// a quorum that spans the event is stale too. A project never reopened and with no approved scope baseline has no stale approval.
+pub(crate) async fn stale_close_approval(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    project: &Project,
+    approval_id: Uuid,
+) -> Result<Option<StaleApproval>, ActionError> {
+    let failed = |error: spine_store::PlanStoreError| {
+        tracing::error!(%error, "close gate: read the scope baseline's approval");
+        ActionError::internal()
+    };
+    let mut newest = reopened_at(project).map(|at| (at, Superseding::Reopening));
+    if let Some(baseline) =
+        spine_store::latest_approved_baseline_tx(&mut *tx, tenant, project.id, "scope")
+            .await
+            .map_err(failed)?
+        && let Some(at) = spine_store::baseline_approved_at_tx(&mut *tx, tenant, baseline.id)
+            .await
+            .map_err(failed)?
+        && newest.as_ref().is_none_or(|(reopened, _)| at > *reopened)
+    {
+        newest = Some((at, Superseding::ScopeBaseline(baseline.id)));
+    }
+    let Some((superseded_at, superseded_by)) = newest else {
+        return Ok(None);
+    };
+    let decisions =
+        approval_store::list_decisions_for_approvals_tx(&mut *tx, tenant, &[approval_id])
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "close gate: read the approval's decisions");
+                ActionError::internal()
+            })?;
+    let mut decided_at: Option<chrono::DateTime<chrono::Utc>> = None;
+    for decision in &decisions {
+        if decision.decision != "approve" || decision.decided_by_kind != "human" {
+            continue;
+        }
+        let person = approval_store::account_is_person_tx(&mut *tx, decision.approver_id)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "close gate: read the approver's account");
+                ActionError::internal()
+            })?;
+        if person {
+            decided_at = Some(decided_at.map_or(decision.decided_at, |earliest| {
+                earliest.min(decision.decided_at)
+            }));
+        }
+    }
+    Ok(decided_at
+        .filter(|decided_at| *decided_at < superseded_at)
+        .map(|decided_at| StaleApproval {
+            approval_id,
+            decided_at,
+            superseded_by,
+            superseded_at,
+        }))
+}
+
+/// Refuse a close whose named destructive-action approval predates the current scope baseline or
+/// the project's last reopening.
+///
+/// The invoke boundary has already proved the approval authorises this action and target, but an
+/// approval is not used up by a close, so its age is read here. `None` means the tenant's policy
+/// waived the approval.
+pub(crate) async fn assert_close_approval_current(
+    tx: &mut PgConnection,
+    ctx: &crate::invoke::HandlerCtx,
+    project: &Project,
+) -> Result<(), ActionError> {
+    let Some(approval_id) = ctx.approval_id else {
+        return Ok(());
+    };
+    match stale_close_approval(&mut *tx, ctx.tenant, project, approval_id).await? {
+        Some(stale) => Err(stale.refusal(ctx.action)),
+        None => Ok(()),
+    }
+}
+
 /// The one close gate every writer that reaches `closed` calls.
 ///
 /// A bare standalone project keeps the #302 output gate only: the MSP and TOGAF obligations
@@ -487,7 +610,8 @@ pub(crate) async fn assert_delegation_ref(
 /// (G6 closure truth, conveyor#4295). A programme project additionally closes only when its
 /// tranche is authorised and — for a delivery project — the charter, the scope baseline, a live
 /// board-approved delivery contract and its Phase-G compliance review (or an active waiver) all
-/// exist. The refusal writes nothing; the caller checks before its update.
+/// exist. A closure decision older than the latest approved scope baseline is stale and does not
+/// count (conveyor#4608). The refusal writes nothing; the caller checks before its update.
 pub(crate) async fn assert_project_can_close(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -596,6 +720,13 @@ pub(crate) async fn assert_project_can_close(
             "the closure gate carries no human approval decision; the process records the owner \
              or SRO decision, not a rule, agent or self-approved waiver",
         ));
+    }
+    // conveyor#4608: the decision must be about the current scope. A terminal project is already
+    // decided, so its caller's own status refusal stands.
+    if !matches!(project.status.as_str(), "closed" | "archived")
+        && let Some(stale) = stale_close_approval(&mut *tx, tenant, &project, gate_id).await?
+    {
+        return Err(stale.refusal("closure"));
     }
     let asset_id = gate
         .meta
