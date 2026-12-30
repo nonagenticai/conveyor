@@ -152,7 +152,7 @@ def audit(catalogue: Any, approved: dict[str, set[str]]) -> tuple[list[str], lis
         findings.append(f"{kind}: {role} -> {', '.join(sorted(reach))}")
     unknown = set(owned) - seen
     if unknown:
-        raise Unjudgeable(f"database owners missing from the role list: {', '.join(sorted(unknown))}")
+        raise Unjudgeable(f"owners missing from the role list: {', '.join(sorted(unknown))}")
     return sorted(findings), sorted(superusers)
 
 

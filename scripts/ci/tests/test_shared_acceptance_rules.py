@@ -171,8 +171,15 @@ class LargeSolutionSpecification(unittest.TestCase):
                 self.assertEqual(exclusion_gaps(self.spec, standard), [key])
 
 
-def role(name: str, *connects: str, superuser: bool = False, can_login: bool = True) -> dict[str, Any]:
-    return {"name": name, "superuser": superuser, "can_login": can_login, "connects": list(connects)}
+def role(
+    name: str, *connects: str, superuser: bool = False, can_login: bool = True
+) -> dict[str, Any]:
+    return {
+        "name": name,
+        "superuser": superuser,
+        "can_login": can_login,
+        "connects": list(connects),
+    }
 
 
 class LoginAudit(unittest.TestCase):
