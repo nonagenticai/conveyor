@@ -110,6 +110,13 @@ async fn the_delivery_section_carries_the_unit_steps_gates_and_closure() {
     let db = support::TestDb::fresh().await;
     let seeded = support::seed_tenant(&db.super_pool, "delivery-snapshot").await;
     let tenant = seeded.tenant;
+    // The snapshot names a reviewer only when they are a member (#4599).
+    sqlx::query("INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'member')")
+        .bind(tenant)
+        .bind(seeded.other_user)
+        .execute(&db.super_pool)
+        .await
+        .expect("make the reviewer a member");
 
     let bound = project(&db.super_pool, tenant, seeded.programme, "unit-bound").await;
     let unit_id = development_unit(

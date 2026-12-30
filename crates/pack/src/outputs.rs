@@ -24,7 +24,6 @@ pub use conveyor_render::markdown::render_markdown;
 use conveyor_store as store;
 use conveyor_store::document::DocumentRecord;
 use serde::Serialize;
-use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -221,41 +220,6 @@ pub struct OutputsInputs {
     pub names: HashMap<Uuid, String>,
 }
 
-/// Drop the outputs, and their attachments, that hang from work the snapshot withholds (#4599):
-/// one of a card whose outputs it does not list, or of a project it marks `work_withheld`. A page
-/// carries the title and the body, so it follows the same decision as the row.
-pub(crate) fn drop_withheld(
-    data: &store::snapshot::SnapshotData,
-    records: &mut Vec<DocumentRecord>,
-    attachments: &mut Vec<DocumentRecord>,
-) {
-    let ids = |rows: &Value, wanted: fn(&Value) -> bool| -> HashSet<Uuid> {
-        rows.as_array()
-            .into_iter()
-            .flatten()
-            .filter(|row| wanted(row))
-            .filter_map(|row| row["id"].as_str()?.parse().ok())
-            .collect()
-    };
-    let listed = ids(&data.artefacts["documents"], |_| true);
-    let withheld = ids(&data.programme["projects"], |row| {
-        row["work_withheld"] == true
-    });
-    let mut dropped = HashSet::new();
-    records.retain(|record| {
-        let keep = (record.card_id.is_none() || listed.contains(&record.id))
-            && record.project_id.is_none_or(|id| !withheld.contains(&id));
-        if !keep {
-            dropped.insert(record.id);
-        }
-        keep
-    });
-    attachments.retain(|row| {
-        row.parent_document_id
-            .is_none_or(|parent| !dropped.contains(&parent))
-    });
-}
-
 /// Read the published-output rows and their lookups in one read-only transaction.
 pub async fn read_outputs_inputs(
     pool: &PgPool,
@@ -332,6 +296,43 @@ pub fn render_outputs(
     generated_at: &str,
     commit: Option<&str>,
 ) -> Result<(String, HashMap<Uuid, String>), PublishOutputsError> {
+    let mut pages = HashMap::with_capacity(records.len());
+    let entries = output_entries(
+        records,
+        projects,
+        attachments,
+        names,
+        commit,
+        |record, entry| {
+            let page = output_page(
+                &entry.title,
+                &render_markdown(&redact_text(record.body.as_deref().unwrap_or_default())),
+                generated_at,
+                entry
+                    .project_name
+                    .as_deref()
+                    .or(entry.project_key.as_deref()),
+                entry.author.as_deref(),
+                &entry.attachments,
+                &entry.provenance,
+            );
+            pages.insert(record.id, page);
+        },
+    );
+    Ok((outputs_js(&entries, generated_at)?, pages))
+}
+
+/// The index entry of every public record, in order; `each` sees the record beside its entry.
+///
+/// No body is read here, so a caller that only needs the index passes rows without bodies.
+pub(crate) fn output_entries(
+    records: &[DocumentRecord],
+    projects: &[Project],
+    attachments: &[DocumentRecord],
+    names: &HashMap<Uuid, String>,
+    commit: Option<&str>,
+    mut each: impl FnMut(&DocumentRecord, &OutputEntry),
+) -> Vec<OutputEntry> {
     // The programme boundary, by the same predicate `live::site_view` publishes: a record or
     // attachment whose project is outside the programme is a session fixture and is not public
     // (no page, no index row). A row with no project is a tenant-level note and stays.
@@ -361,18 +362,15 @@ pub fn render_outputs(
     }
 
     let mut entries = Vec::with_capacity(records.len());
-    let mut pages = HashMap::with_capacity(records.len());
     for record in records {
         // ⛔ A published row outside the programme is not public: no page, no index row.
         if record.project_id.is_some_and(|id| !bound.contains(&id)) {
             continue;
         }
-        let body = redact_text(record.body.as_deref().unwrap_or_default());
         let (project_key, project_name) = record
             .project_id
             .and_then(|id| projects.get(&id).cloned())
             .map_or((None, None), |(key, name)| (Some(key), Some(name)));
-        let project_label = project_name.as_deref().or(project_key.as_deref());
         // The author display name is free text (an email is a common choice) and leaves the tenant
         // with the page, so it is redacted exactly like the title and the body.
         let author = record
@@ -427,17 +425,7 @@ pub fn render_outputs(
         };
         let provenance = Provenance::of(record, author.as_deref(), commit);
         let title = redact_text(&record.title);
-        let page = output_page(
-            &title,
-            &render_markdown(&body),
-            generated_at,
-            project_label,
-            author.as_deref(),
-            &attachment_entries,
-            &provenance,
-        );
-        pages.insert(record.id, page);
-        entries.push(OutputEntry {
+        let entry = OutputEntry {
             id: record.id.to_string(),
             title,
             project_id: record.project_id.map(|id| id.to_string()),
@@ -451,9 +439,11 @@ pub fn render_outputs(
             published_at: record.published_at.map(|at| at.to_rfc3339()),
             updated_at: record.updated_at.to_rfc3339(),
             provenance,
-        });
+        };
+        each(record, &entry);
+        entries.push(entry);
     }
-    Ok((outputs_js(&entries, generated_at)?, pages))
+    entries
 }
 
 /// The member display names for the records' `created_by` ids, in one read. An author who is not

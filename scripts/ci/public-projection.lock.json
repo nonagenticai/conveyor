@@ -35,6 +35,7 @@
     "from_artifact_id",
     "industry_id",
     "interrupted_card_id",
+    "interrupted_id",
     "job_binding_id",
     "job_id",
     "list_id",
@@ -45,6 +46,7 @@
     "owner_user_id",
     "parent_card_id",
     "parent_id",
+    "parent_project_id",
     "parent_run_id",
     "portfolio_id",
     "postmortem_asset_id",
@@ -632,6 +634,12 @@
       "documents",
       "unrecorded",
       "with_source_commit"
+    ],
+    "public_rows::scope_tx": [
+      "in_programme",
+      "project_key",
+      "project_status",
+      "type_code"
     ],
     "register_items": [
       "baseline_ref",
