@@ -601,7 +601,12 @@ async fn the_authoring_route_reaches_only_the_database_it_is_given() {
             .await
             .expect("read the injected pool's identity");
     assert_eq!(user, "conveyor_runtime", "the route runs as the one user");
-    assert_eq!(database, fixture.pg.name, "in the one database");
+    // Asked of the server, which cuts a name longer than 63 bytes.
+    let own: String = sqlx::query_scalar("SELECT current_database()::text")
+        .fetch_one(&fixture.pg.super_pool)
+        .await
+        .expect("read this test's database");
+    assert_eq!(database, own, "in the one database");
 
     // Import, validate, replay, review gate, publish, bind and call.
     let stub = Stub::start().await;
