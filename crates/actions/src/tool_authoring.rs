@@ -700,10 +700,19 @@ fn parse_operation(
     let operation = crate::ingest::resolve(operation, document, 0);
     let operation_id = operation.get("operationId").and_then(Value::as_str);
     let key = operation_key(operation_id, method, path);
-    let input_schema = operation
-        .pointer("/requestBody/content/application~1json/schema")
-        .cloned()
-        .unwrap_or_else(empty_input_schema);
+    let input_schema = match operation.pointer("/requestBody/content/application~1json/schema") {
+        Some(schema) => schema.clone(),
+        None if operation.get("requestBody").is_some() => {
+            return Err(unsupported(
+                "openapi_request_body_unsupported",
+                format!(
+                    "{method} {path}: the request body declares no application/json schema, and \
+                     the import cannot carry another body"
+                ),
+            ));
+        }
+        None => empty_input_schema(),
+    };
     let output_schema = {
         let schema = crate::ingest::success_schema(&operation);
         if schema == json!({"type": "object"}) {
@@ -712,6 +721,17 @@ fn parse_operation(
             Some(schema)
         }
     };
+    // `resolve` stops at its depth guard and leaves the reference in place: a published schema
+    // that still points into the document is not a closed contract.
+    if let Some(reference) = std::iter::once(&input_schema)
+        .chain(output_schema.as_ref())
+        .find_map(remaining_ref)
+    {
+        return Err(unsupported(
+            "openapi_unresolved_ref",
+            format!("{method} {path}: the $ref {reference:?} is nested too deeply to resolve"),
+        ));
+    }
     let effect = operation
         .get("x-effect")
         .and_then(Value::as_str)
@@ -746,24 +766,144 @@ fn parse_operation(
     })
 }
 
-/// The first OpenAPI 3.1 `$ref` that is **typed** — a reference carrying a sibling `type`.
+/// The typed refusal for a construct the import cannot carry (T15 design D8, acceptance 8): a
+/// document imports whole or is refused by name, never partially.
+fn unsupported(code: &str, detail: String) -> ActionError {
+    invalid("document.paths", code, detail)
+}
+
+/// `$ref` siblings that annotate and never constrain; dropping one keeps the contract.
+const REF_ANNOTATIONS: [&str; 7] = [
+    "$ref",
+    "$comment",
+    "deprecated",
+    "description",
+    "example",
+    "summary",
+    "title",
+];
+
+/// Walks every `$ref` a path item reaches, before [`crate::ingest::resolve`] rewrites the tree.
 ///
-/// JSON Schema 2020-12 (OpenAPI 3.1) permits `{"$ref": …, "type": …}`, but [`crate::ingest::resolve`]
-/// replaces the whole object with its target, dropping the sibling. Importing such a schema would
-/// publish a contract that differs from the document, so the import refuses with a typed error.
-fn typed_ref(value: &Value) -> Option<String> {
-    match value {
-        Value::Object(map) => {
-            if let Some(reference) = map.get("$ref").and_then(Value::as_str)
-                && map.contains_key("type")
-            {
-                return Some(reference.to_owned());
+/// `resolve` replaces a `$ref` object with its target, keeps a reference it cannot follow and
+/// stops at a depth guard. Each of those would publish a contract that differs from the document,
+/// so the walk refuses them: a constraining sibling, an unresolved target and a cycle. It follows
+/// each target, because a defect inside a referenced component is dropped just the same.
+struct RefCheck<'a> {
+    document: &'a Value,
+    /// OpenAPI 3.0 ignores `$ref` siblings by definition; 3.1 applies them.
+    siblings_apply: bool,
+    /// The references being followed, outermost first.
+    active: Vec<String>,
+    /// The references already followed.
+    checked: std::collections::BTreeSet<String>,
+}
+
+impl RefCheck<'_> {
+    fn walk(&mut self, path: &str, value: &Value) -> Result<(), ActionError> {
+        match value {
+            Value::Object(map) => {
+                let Some(reference) = map.get("$ref").and_then(Value::as_str) else {
+                    return map.values().try_for_each(|nested| self.walk(path, nested));
+                };
+                if map.contains_key("type") {
+                    return Err(unsupported(
+                        "openapi_typed_ref",
+                        format!(
+                            "{path}: the OpenAPI 3.1 typed $ref {reference:?} carries a sibling \
+                             `type` and cannot be imported"
+                        ),
+                    ));
+                }
+                if self.siblings_apply
+                    && let Some(sibling) = map.keys().find(|key| {
+                        !REF_ANNOTATIONS.contains(&key.as_str()) && !key.starts_with("x-")
+                    })
+                {
+                    return Err(unsupported(
+                        "openapi_ref_sibling",
+                        format!(
+                            "{path}: the $ref {reference:?} carries a sibling {sibling:?} the \
+                             import would drop"
+                        ),
+                    ));
+                }
+                if self.active.iter().any(|open| open == reference) {
+                    return Err(unsupported(
+                        "openapi_recursive_ref",
+                        format!("{path}: the $ref {reference:?} refers to itself"),
+                    ));
+                }
+                if !self.checked.insert(reference.to_owned()) {
+                    return Ok(());
+                }
+                let document = self.document;
+                let Some(target) = crate::ingest::pointer(document, reference) else {
+                    return Err(unsupported(
+                        "openapi_unresolved_ref",
+                        format!("{path}: the $ref {reference:?} names nothing in this document"),
+                    ));
+                };
+                self.active.push(reference.to_owned());
+                let walked = self.walk(path, target);
+                self.active.pop();
+                walked
             }
-            map.values().find_map(typed_ref)
+            Value::Array(items) => items.iter().try_for_each(|item| self.walk(path, item)),
+            _ => Ok(()),
         }
-        Value::Array(items) => items.iter().find_map(typed_ref),
+    }
+}
+
+/// The first `$ref` still standing in a resolved schema.
+fn remaining_ref(value: &Value) -> Option<&str> {
+    match value {
+        Value::Object(map) => map
+            .get("$ref")
+            .and_then(Value::as_str)
+            .or_else(|| map.values().find_map(remaining_ref)),
+        Value::Array(items) => items.iter().find_map(remaining_ref),
         _ => None,
     }
+}
+
+/// The first declared parameter the draft operation cannot carry.
+///
+/// A draft's input is the JSON body: the dispatcher sends the path as written and never fills a
+/// template, so a path or query parameter would be lost. An optional header or cookie may be left
+/// out by the document's own contract, the tenant header is the dispatcher's, and OpenAPI ignores
+/// the three reserved header names.
+fn dropped_parameter(item: &Value, operation: &Value) -> Option<String> {
+    [item, operation]
+        .into_iter()
+        .filter_map(|owner| owner.get("parameters").and_then(Value::as_array))
+        .flatten()
+        .find_map(|parameter| {
+            let text = |field: &str| {
+                parameter
+                    .get(field)
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+            };
+            let (name, location) = (text("name"), text("in"));
+            let required = parameter.get("required").and_then(Value::as_bool) == Some(true);
+            let carried = match location {
+                "header" => {
+                    !required
+                        || [
+                            crate::invoke::TENANT_HEADER,
+                            "Accept",
+                            "Authorization",
+                            "Content-Type",
+                        ]
+                        .iter()
+                        .any(|known| name.eq_ignore_ascii_case(known))
+                }
+                "cookie" => !required,
+                _ => false,
+            };
+            (!carried).then(|| format!("{location} parameter {name:?}"))
+        })
 }
 
 /// Parse an OpenAPI 3.x document into draft operations.
@@ -788,25 +928,34 @@ fn parse_openapi(document: &Value) -> Result<Vec<DraftOperation>, ActionError> {
     };
     let mut operations = Vec::new();
     let mut keys = std::collections::BTreeSet::new();
+    let mut refs = RefCheck {
+        document,
+        siblings_apply: !version.starts_with("3.0"),
+        active: Vec::new(),
+        checked: std::collections::BTreeSet::new(),
+    };
     for (path, raw_item) in paths {
+        // The reference check reads the RAW path item: `resolve` replaces a `$ref` object with its
+        // target, so checking the resolved tree could never see the defects this refuses.
+        refs.walk(path, raw_item)?;
         let item = crate::ingest::resolve(raw_item, document, 0);
+        if let Some(method) = ["head", "options", "trace", "query", "additionalOperations"]
+            .into_iter()
+            .find(|method| item.get(method).is_some_and(Value::is_object))
+        {
+            return Err(unsupported(
+                "openapi_method_unsupported",
+                format!("{path}: the import cannot carry the {method:?} operation"),
+            ));
+        }
         for method in ["get", "post", "put", "patch", "delete"] {
             let Some(operation) = item.get(method).filter(|value| value.is_object()) else {
                 continue;
             };
-            // The typed-ref check reads the RAW operation: `resolve` replaces a `$ref` object
-            // with its target and drops the sibling `type`, so checking the resolved tree could
-            // never see the defect this refuses.
-            if let Some(raw_operation) = raw_item.get(method).filter(|value| value.is_object())
-                && let Some(reference) = typed_ref(raw_operation)
-            {
-                return Err(invalid(
-                    "document.paths",
-                    "openapi_typed_ref",
-                    format!(
-                        "{method} {path}: the OpenAPI 3.1 typed $ref {reference:?} carries a \
-                         sibling `type` and cannot be imported"
-                    ),
+            if let Some(parameter) = dropped_parameter(&item, operation) {
+                return Err(unsupported(
+                    "openapi_parameter_unsupported",
+                    format!("{method} {path}: the import cannot carry the {parameter}"),
                 ));
             }
             let parsed = parse_operation(document, path, method, operation)?;
@@ -3016,5 +3165,163 @@ mod tests {
         assert_eq!(operations[0].method.as_deref(), Some("POST"));
         assert!(operations[0].effect.is_none());
         assert!(operations[0].output_schema.is_some());
+    }
+
+    /// One `POST /x` whose JSON body is `schema`, over `components`.
+    fn one_operation(version: &str, schema: Value, components: Value) -> Value {
+        json!({
+            "openapi": version,
+            "paths": {"/x": {"post": {
+                "operationId": "x",
+                "requestBody": {"content": {"application/json": {"schema": schema}}},
+                "responses": {"200": {"description": "ok"}}
+            }}},
+            "components": components
+        })
+    }
+
+    fn refusal(document: &Value) -> String {
+        let error = parse_openapi(document).expect_err("the document is refused");
+        error.errors[0].code.clone()
+    }
+
+    #[test]
+    fn a_ref_the_import_would_rewrite_is_refused_wherever_it_sits() {
+        let nested = |property: Value| {
+            json!({"schemas": {
+                "Body": {
+                    "type": "object",
+                    "properties": {"m": property},
+                    "additionalProperties": false
+                },
+                "M": {"type": "string"}
+            }})
+        };
+        let body = json!({"$ref": "#/components/schemas/Body"});
+        for (property, code) in [
+            (
+                json!({"$ref": "#/components/schemas/M", "type": "string"}),
+                "openapi_typed_ref",
+            ),
+            (
+                json!({"$ref": "#/components/schemas/M", "maxLength": 3}),
+                "openapi_ref_sibling",
+            ),
+            (
+                json!({"$ref": "https://example.com/s.json#/M"}),
+                "openapi_unresolved_ref",
+            ),
+            (
+                json!({"$ref": "#/components/schemas/Absent"}),
+                "openapi_unresolved_ref",
+            ),
+            (
+                json!({"$ref": "#/components/schemas/Body"}),
+                "openapi_recursive_ref",
+            ),
+        ] {
+            let document = one_operation("3.1.0", body.clone(), nested(property.clone()));
+            assert_eq!(refusal(&document), code, "{property}");
+        }
+    }
+
+    #[test]
+    fn a_plain_ref_still_imports_resolved() {
+        let components = json!({"schemas": {
+            "Body": {
+                "type": "object",
+                "properties": {
+                    "a": {"$ref": "#/components/schemas/M", "description": "annotated"},
+                    "b": {"$ref": "#/components/schemas/M"}
+                },
+                "additionalProperties": false
+            },
+            "M": {"type": "string"}
+        }});
+        let body = json!({"$ref": "#/components/schemas/Body"});
+        let operations =
+            parse_openapi(&one_operation("3.1.0", body, components)).expect("the document parses");
+        let schema = &operations[0].input_schema;
+        assert_eq!(schema["properties"]["a"]["type"], "string", "{schema}");
+        assert_eq!(schema["properties"]["b"]["type"], "string", "{schema}");
+
+        // OpenAPI 3.0 ignores a constraining sibling by definition, so dropping it is faithful.
+        let sibling = json!({"schemas": {"M": {
+            "type": "object", "properties": {}, "additionalProperties": false
+        }}});
+        let body = json!({"$ref": "#/components/schemas/M", "maxProperties": 3});
+        assert_eq!(
+            parse_openapi(&one_operation("3.0.3", body, sibling))
+                .expect("a 3.0 sibling is ignored")
+                .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn an_operation_the_import_would_drop_is_refused() {
+        let good = json!({"get": {"operationId": "good", "responses": {}}});
+        let parameter = |location: &str, name: &str, required: bool| {
+            json!({"get": {
+                "operationId": "read",
+                "parameters": [{"name": name, "in": location, "required": required}],
+                "responses": {}
+            }})
+        };
+        for (path, item, code) in [
+            (
+                "/lost",
+                json!({"$ref": "https://example.com/paths.json#/lost"}),
+                "openapi_unresolved_ref",
+            ),
+            (
+                "/lost",
+                json!({"head": {"operationId": "lost", "responses": {}}}),
+                "openapi_method_unsupported",
+            ),
+            (
+                "/items/{id}",
+                parameter("path", "id", true),
+                "openapi_parameter_unsupported",
+            ),
+            (
+                "/items",
+                parameter("query", "limit", false),
+                "openapi_parameter_unsupported",
+            ),
+            (
+                "/items",
+                parameter("header", "X-Region", true),
+                "openapi_parameter_unsupported",
+            ),
+            (
+                "/upload",
+                json!({"post": {
+                    "operationId": "upload",
+                    "requestBody": {"content": {"multipart/form-data": {"schema": {}}}},
+                    "responses": {}
+                }}),
+                "openapi_request_body_unsupported",
+            ),
+        ] {
+            let mut paths = serde_json::Map::new();
+            paths.insert("/good".to_owned(), good.clone());
+            paths.insert(path.to_owned(), item);
+            let document = json!({"openapi": "3.1.0", "paths": paths});
+            assert_eq!(refusal(&document), code, "{document}");
+        }
+
+        // The dispatcher sends the tenant header itself, and an optional header may be left out.
+        for (name, required) in [("x-tenant-id", true), ("X-Region", false)] {
+            let document = json!({
+                "openapi": "3.1.0",
+                "paths": {"/items": parameter("header", name, required)}
+            });
+            assert_eq!(
+                parse_openapi(&document).expect("imports").len(),
+                1,
+                "{name}"
+            );
+        }
     }
 }
