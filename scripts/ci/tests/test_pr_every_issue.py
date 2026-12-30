@@ -132,6 +132,8 @@ def judge(body, issues, known=None, files=("scripts/ci/tests/x.sh",), **over):
 
 
 def scenario_1():
+    check("the date is the one this file tests", str(pr_facts.EVERY_ISSUE_SINCE) == "2027-01-04 00:00:00+00:00",
+          pr_facts.EVERY_ISSUE_SINCE)
     both = "Closes #1\nCloses #2\n\n" + part(1) + "\n" + part(2)
     code, out = judge(both, [issue(1), issue(2)])
     check("two issues, each with its own part, pass", code == 0 and "ok issue #1" in out and "ok issue #2" in out, out)

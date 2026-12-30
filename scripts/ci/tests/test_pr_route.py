@@ -29,7 +29,17 @@ OWNER = {"login": "georgiedekker", "type": "User"}
 SESSION = {"login": "nonagenticai-claude[bot]", "type": "Bot"}
 GUEST = {"login": "guest", "type": "User"}
 WHY = "Urgent-fix: the login page answers 500 for every tenant"
+# The live rule has no date yet, so the dated cases run the same script with one set. The date is not
+# a flag or a variable of the script: a job could then be told another one.
+DATED = """import sys; sys.path.insert(0, "scripts/ci")
+import datetime as dt, pr_facts
+pr_facts.ROUTE_SINCE = dt.datetime(2027, 1, 4, tzinfo=dt.timezone.utc)
+import {0}; sys.exit({0}.main())"""
 failed = False
+
+
+def script(name, dated):
+    return [sys.executable, "-c", DATED.format(name)] if dated else [sys.executable, f"scripts/ci/{name}.py"]
 
 
 def check(name, good, detail=""):
@@ -43,7 +53,7 @@ def issue(n=12, created=BEFORE, body=""):
 
 
 def admit(head="issue/12-x", branch=BEFORE, issues=None, body="Closes #12", user=OWNER, source=REPO,
-          permission=None, base="main", draft=False):
+          permission=None, base="main", draft=False, dated=True):
     facts = {"schema": pr_facts.SCHEMA, "repo": REPO, "changed_files": [], "closing_elsewhere": [],
              "commits": [{"sha": SHA, "commit": {"message": "#12 add: x"}}],
              "closing_issues": [issue()] if issues is None else issues,
@@ -52,7 +62,7 @@ def admit(head="issue/12-x", branch=BEFORE, issues=None, body="Closes #12", user
                               "head": {"ref": head, "sha": SHA, "repo": source and {"full_name": source}}}}
     path = SB / "facts.json"
     path.write_text(json.dumps(facts))
-    done = subprocess.run([sys.executable, "scripts/ci/pr_admission.py", "--facts", str(path)],
+    done = subprocess.run([*script("pr_admission", dated), "--facts", str(path)],
                           capture_output=True, text=True)
     return done.returncode, done.stdout + done.stderr
 
@@ -63,7 +73,12 @@ def expect(name, code, word="", **kwargs):
 
 
 def scenario_1():
-    check("the start is the one this file tests", pr_facts.when(START) == pr_facts.RULES_SINCE, pr_facts.RULES_SINCE)
+    check("the route rule has no date yet: set it here and in pr_facts.py once a batch route works",
+          pr_facts.ROUTE_SINCE is None, pr_facts.ROUTE_SINCE)
+    late = {"branch": None, "issues": [issue(12, AFTER)], "dated": False}
+    expect("without a date a new issue/ branch still reaches main", 0, **late)
+    expect("without a date a fix/ branch in this repository is refused, and sent to the route that is open", 1,
+           "use an `issue/<n>-<slug>` branch", head="fix/x", **late)
     expect("a branch GitHub recorded before the start may finish", 0)
     expect("a branch from the start itself is refused", 1, "new_issue_branch", branch=START)
     expect("a later branch is refused and told the route", 1, "tranche/<n>-<slug>", branch=AFTER)
@@ -77,7 +92,7 @@ def scenario_1():
     expect("another base is branch_model's business", 0, branch=AFTER, base="project/ALPHA")
 
 
-def collected(head, activity, source=REPO, user=OWNER, permission="read"):
+def collected(head, activity, source=REPO, user=OWNER, permission="read", dated=True):
     """pr_facts.py against a `gh` that records its calls."""
     calls = SB / "calls"
     calls.write_text("")
@@ -107,7 +122,7 @@ print(value if isinstance(value, str) else json.dumps(value))
     (stub / "gh").chmod(0o755)
     out_file = SB / "out.json"
     out_file.unlink(missing_ok=True)
-    done = subprocess.run([sys.executable, "scripts/ci/pr_facts.py", "--repo", REPO, "--pr", "50", "--out", str(out_file)],
+    done = subprocess.run([*script("pr_facts", dated), "--repo", REPO, "--pr", "50", "--out", str(out_file)],
                           capture_output=True, text=True, env={**os.environ, "PATH": f"{stub}:{os.environ['PATH']}"})
     facts = json.loads(out_file.read_text()) if out_file.exists() else None
     return done.returncode, done.stdout + done.stderr, facts, calls.read_text()
@@ -125,6 +140,8 @@ def scenario_2():
     for name, activity, source in (("an unreadable record", None, REPO), ("no record", [], REPO), ("a deleted fork", [BEFORE], None)):
         code, out, facts, _ = collected("issue/12-x", activity, source=source)
         check(f"{name} refuses, it never passes as old", code == 2 and "pr_fact_unreadable" in out and facts is None, out)
+    code, out, facts, calls = collected("issue/12-x", None, dated=False)
+    check("without a date the age is not read, so its record cannot stop a PR", code == 0 and "activity" not in calls, out)
     expect("a facts file without the age is unreadable input", 2, branch=None)
     expect("an age without a time zone is unreadable input", 2, branch="2027-01-01T00:00:00")
     check("no commit or author date is read", "committer" not in (ROOT / "scripts/ci/pr_facts.py").read_text(), "")

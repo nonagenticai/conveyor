@@ -36,10 +36,14 @@ from typing import Any
 
 SCHEMA = "pr-facts/v1"
 DEFAULT_BRANCH = "main"
-# One start for both rules, compared with GitHub's own timestamps: a pull request opened before it is
-# refused only for its first issue, and an `issue/` branch pushed before it may still finish. Set it
-# to a moment after the merge that brings the rules, or work in flight turns red.
-RULES_SINCE = dt.datetime(2027, 1, 4, tzinfo=dt.timezone.utc)
+# Two rules, two dates, both compared with GitHub's own timestamps. Neither implies the other.
+# Every closed issue is judged: a pull request opened before this date is refused only for its first
+# issue. Set it to a moment after the merge that brings the rule, or work in flight turns red.
+EVERY_ISSUE_SINCE = dt.datetime(2027, 1, 4, tzinfo=dt.timezone.utc)
+# A new `issue/` branch may not target main: a branch and issue from before this date may finish.
+# None: no date is set and `issue/` branches still reach main, because a batch has no other route
+# there yet (a tranche roll-up needs a complete tranche, ADR 0044).
+ROUTE_SINCE: dt.datetime | None = None
 CLOSING_RE = re.compile(
     r"(?<![\w-])(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?):?\s+"
     r"(?:(?P<repo>[\w.-]+/[\w.-]+)?#(?P<number>\d+)"
@@ -168,7 +172,7 @@ def collect(repo: str, number: int) -> dict:
         "commits": commits, "closing_issues": issues, "closing_elsewhere": elsewhere,
         "branch_created_at": None, "author_permission": None,
     }
-    if base == DEFAULT_BRANCH and head_ref.startswith("issue/"):
+    if ROUTE_SINCE and base == DEFAULT_BRANCH and head_ref.startswith("issue/"):
         if not head_repo:
             raise Unreadable("the head repository: it no longer exists")
         what = f"when GitHub recorded the creation of {head_ref}"

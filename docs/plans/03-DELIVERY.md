@@ -132,12 +132,15 @@ as one opened with `gh`.
 | Head | Admitted to `main` when | Refused as |
 |---|---|---|
 | `tranche/<n>-<slug>` | it carries `Rolls-up: tranche <n>` and the tranche is complete | `rollup_marker_missing`, `tranche_incomplete` |
-| `issue/<n>-<slug>` | GitHub recorded both the branch and issue `<n>` before the start, and the PR closes `<n>` | `new_issue_branch` |
+| `issue/<n>-<slug>` | always, while `ROUTE_SINCE` is not set; then only when GitHub recorded both the branch and issue `<n>` before it, and the PR closes `<n>` | `new_issue_branch` |
 | `fix/<slug>` | it comes from the fork of a person who cannot write to this repository | `fix_branch_reserved` |
 | `issue/` or `fix/`, urgent | see the urgent fix below | one of the two codes above |
 | `automation/`, `dependabot/` | the bot that owns the prefix opened it | `automation_head_forbidden` |
 
-- **The start** is `RULES_SINCE` in `scripts/ci/pr_facts.py`. The age of a branch is GitHub's own
+- **The `issue/` rule has no date yet.** `ROUTE_SINCE` in `scripts/ci/pr_facts.py` is `None`, because a
+  tranche roll-up is the only other route and it needs a complete tranche. New `issue/` branches reach
+  `main` until a batch route works and the date is set. Every other row of the table is in force.
+- **How the date works.** The age of a branch is GitHub's own
   `branch_creation` record, and the age of an issue is its `created_at`. The author sets neither. A
   commit date and a claim comment are the author's word and are not read. A recreated branch counts
   from its latest creation, and an old branch cannot carry new work because it must close its own old
@@ -148,7 +151,7 @@ as one opened with `gh`.
   beforehand, so read the issues that carry the line.
 - **A `fix/` branch in this repository is refused**, whoever opened it. Sessions also act under a
   maintainer's account, so an author name does not prove a person.
-- **A batch reaches `main` as a tranche roll-up**, not from a new `issue/` branch:
+- **Once `ROUTE_SINCE` is set, a batch reaches `main` as a tranche roll-up**:
   1. Merge current `main` into `tranche/<n>-<slug>`.
   2. Land each unit as commits on its `project/<KEY>` branch, after a green `preflight.yml` run at
      its exact head.
@@ -597,8 +600,8 @@ found a claim, not a stale label.
   checkout — another session's branch is checked out there.
 - If an in-flight branch predates its issue (`lane/*`, `slice/*`), record the branch in the
   issue body and adopt it. ⚠️ `block-duplicate-pr.py` refuses a PR from `slice/*`, so at ship
-  time land the adopted HEAD on its `project/<KEY>` branch. A new `issue/N-<slug>` ref cannot reach
-  `main` (§ Which branch may target main).
+  time push the adopted HEAD to a new `issue/N-<slug>` ref, or once `ROUTE_SINCE` is set land it on its
+  `project/<KEY>` branch (§ Which branch may target main).
 - If a PR already exists without an issue, create the issue for it (the full contract), record the
   branch and PR in the body, comment on the PR with the link, and add `Closes #N` to its body. The
   PR's owner keeps the work; never push to that branch. `conveyor#38` (PR #36) is the worked
@@ -859,7 +862,7 @@ gh pr create --base tranche/<n>-<slug> --head project/<KEY> \
   --title "<KEY> <project title>" \
   --body-file -   # Rolls-up: project <KEY>, Closes #<anchor> + Closes #<task>, the four artefacts, evidence
 
-# legacy lane from before RULES_SINCE; CI refuses a new issue/ branch:
+# issue lane (until ROUTE_SINCE is set, then only a lane from before it):
 gh pr create --base main --head issue/N-<slug> \
   --title "#N <issue title>" \
   --body-file -   # Closes #N, What, Why, evidence, Resume, risks
@@ -870,7 +873,7 @@ gh pr create --base main --head issue/N-<slug> \
   heading, with `### User story`, `### Acceptance criteria`, `### Definition of ready` and
   `### Definition of done` below it. A row in one issue's part does not count for another. A `task`
   issue closed beside its anchor (same `wp:<uuid>`) owes evidence only for scenarios of its own. A PR
-  opened before `RULES_SINCE` gets a notice, not a refusal, about its second and later issues.
+  opened before `EVERY_ISSUE_SINCE` (`scripts/ci/pr_facts.py`) gets a notice, not a refusal, about its second and later issues.
 - One CI run should follow. Red → fix locally and push the same branch (one fix run is legitimate;
   the budget is the PR's full run, the fix run and the merge). Red twice → `status:blocked`, an
   owned, dated register row or coach card, + handoff; stop pushing. preflight dispatches are the

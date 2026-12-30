@@ -1240,7 +1240,7 @@ def _judge(args: argparse.Namespace, work: Path) -> int:
 
     record, record_error = load_branch_record(args.record)
     since = pull.get("created_at")
-    every_issue = since is None or pr_facts.when(since) >= pr_facts.RULES_SINCE
+    every_issue = since is None or pr_facts.when(since) >= pr_facts.EVERY_ISSUE_SINCE
     # A batch is exempt from `docs_only_pr` because it lands several units, not because of its name.
     exempt = head_ref.startswith(("project/", "tranche/")) or (
         is_batch_branch(head_ref) and (len(issues) > 1 or not every_issue)
@@ -1309,7 +1309,7 @@ def _judge(args: argparse.Namespace, work: Path) -> int:
             if code and part is None and len(issues) > 1:
                 said += f"; a body that closes several issues carries each one's artefacts under `## #{number}`"
         if code and not every_issue and row is not issues[0]:
-            report.append(f"NOTICE issue #{number} would refuse a PR opened from {pr_facts.RULES_SINCE:%Y-%m-%d}: {said}")
+            report.append(f"NOTICE issue #{number} would refuse a PR opened from {pr_facts.EVERY_ISSUE_SINCE:%Y-%m-%d}: {said}")
             continue
         if code:
             refused.append(f"#{number}")

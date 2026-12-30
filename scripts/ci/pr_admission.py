@@ -19,8 +19,9 @@ read it. What the gate proves is proven again by the required `checks` context.
 
 WHICH BRANCH MAY TARGET MAIN
   tranche/<n>-<slug>   the roll-up of completed projects (branch_model.py judges it)
-  issue/<n>-<slug>     only a lane that existed before pr_facts.RULES_SINCE: GitHub recorded both
-                       the branch and issue <n> before it, and the pull request closes <n>
+  issue/<n>-<slug>     while pr_facts.ROUTE_SINCE is None, any; then only a lane from before
+                       it: GitHub recorded both the branch and issue <n> before it, and the pull
+                       request closes <n>
   fix/<slug>           a small fix from outside: a person's fork, whose author GitHub says cannot
                        write to this repository
   issue/ or fix/       an urgent fix: `Urgent-fix: <reason>` in the pull request body, and the same
@@ -57,11 +58,19 @@ ISSUE_HEAD_RE = re.compile(r"^issue/(\d+)(?:-|$)")
 URGENT_RE = re.compile(r"^[ \t]*Urgent-fix:[ \t]*(\S.*?)[ \t]*$", re.I | re.M)
 MIN_REASON = 20
 WRITERS = {"admin", "maintain", "write"}
-NEW_WORK = (
-    "new work is a commit on its `project/<KEY>` branch and reaches main through the "
-    "`tranche/<n>-<slug>` roll-up (docs/plans/03-DELIVERY.md); an urgent fix states "
-    "`Urgent-fix: <reason>` in the PR body and in the issue it closes"
-)
+URGENT_WAY = "an urgent fix states `Urgent-fix: <reason>` in the PR body and in the issue it closes"
+
+
+def new_work() -> str:
+    """The route a refusal points to: never one that is closed."""
+    if pr_facts.ROUTE_SINCE is None:
+        return f"use an `issue/<n>-<slug>` branch that closes its issue; {URGENT_WAY}"
+    return (
+        "new work is a commit on its `project/<KEY>` branch and reaches main through the "
+        f"`tranche/<n>-<slug>` roll-up (docs/plans/03-DELIVERY.md); {URGENT_WAY}"
+    )
+
+
 # The subjects scripts/ci/push-check.sh refuses.
 UNFINISHED_RE = re.compile(r"^(?:(?:wip|tmp|temp|partial|checkpoint)(?![A-Za-z0-9_])|fixup!|amend!)", re.I)
 
@@ -87,14 +96,16 @@ def urgent_fix(facts: dict) -> tuple[bool, str]:
 
 def legacy_gap(facts: dict, number: int) -> str | None:
     """Why this `issue/<number>-…` head is not a lane from before the cut-off."""
-    limit = pr_facts.RULES_SINCE.strftime("%Y-%m-%dT%H:%MZ")
+    if pr_facts.ROUTE_SINCE is None:
+        return None
+    limit = pr_facts.ROUTE_SINCE.strftime("%Y-%m-%dT%H:%MZ")
     created = facts["branch_created_at"]
-    if pr_facts.when(created) >= pr_facts.RULES_SINCE:
+    if pr_facts.when(created) >= pr_facts.ROUTE_SINCE:
         return f"GitHub recorded this branch on {created}, and `issue/` branches ended at {limit}"
     own = next((row for row in facts["closing_issues"] if row["number"] == number), None)
     if own is None:
         return f"the branch belongs to issue #{number}, which this PR does not close"
-    if pr_facts.when(own["created_at"]) >= pr_facts.RULES_SINCE:
+    if pr_facts.when(own["created_at"]) >= pr_facts.ROUTE_SINCE:
         return f"issue #{number} was opened on {own['created_at']}, after `issue/` branches ended at {limit}"
     return None
 
@@ -121,7 +132,7 @@ def route(facts: dict) -> tuple[list[str], list[str]]:
         if ref.startswith(prefix):
             if pull["user"]["login"] in owners:
                 return [], []
-            return [f"`automation_head_forbidden`: `{prefix}` belongs to {', '.join(sorted(owners))}; {NEW_WORK}"], []
+            return [f"`automation_head_forbidden`: `{prefix}` belongs to {', '.join(sorted(owners))}; {new_work()}"], []
     issue_head = ISSUE_HEAD_RE.match(ref)
     if not issue_head and not ref.startswith(SMALL_FIX_HEAD):
         return [], []  # branch_model.py judges every other shape
@@ -130,12 +141,12 @@ def route(facts: dict) -> tuple[list[str], list[str]]:
         return [], [record]
     if issue_head:
         gap = legacy_gap(facts, int(issue_head.group(1)))
-        return ([f"`new_issue_branch`: {gap}; {NEW_WORK}{record}"], []) if gap else ([], [])
+        return ([f"`new_issue_branch`: {gap}; {new_work()}{record}"], []) if gap else ([], [])
     if outside_author(facts):
         return [], []
     return [
         "`fix_branch_reserved`: `fix/<slug>` is for a contributor's fork, without write access to this "
-        f"repository; {NEW_WORK}{record}"
+        f"repository; {new_work()}{record}"
     ], []
 
 

@@ -59,7 +59,7 @@ acceptance criteria and definition of done — and links the report rather than 
   CI checks every one of them.
 - With write access, new work is a commit on its `project/<KEY>` branch
   ([`03-DELIVERY.md`](docs/plans/03-DELIVERY.md#which-branch-may-target-main)). `issue/<n>-<slug>`
-  branches are closed to new work; CI refuses a new one.
+  branches still reach `main` until that route works; the same section says when that ends.
 
 ## Workflow
 
