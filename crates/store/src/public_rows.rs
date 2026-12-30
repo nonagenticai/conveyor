@@ -76,7 +76,8 @@ struct ScopeCard {
 ///
 /// A standalone project is public (owner decision 2026-11-21), except for the work on one that
 /// the record ties to a customer: a CRM project, a sales pipeline, a customer contract (one with
-/// no party on file counts), a CRM card, or a child of such a project.
+/// no party on file counts), a CRM or lead card, or a child of such a project. `lead.capture` makes
+/// a standalone project of its own, so one lead makes that whole project private.
 ///
 /// A card is described only when its type is in [`PUBLIC_CARD_TYPES`] and its project is in the
 /// public portfolio and is not customer work. Two references carry a title across cards, so they
@@ -104,7 +105,7 @@ pub async fn scope_tx(
                                   JOIN card c ON c.board_id = b.id
                                   JOIN card_type ct ON ct.id = c.card_type_id
                                  WHERE b.tenant_id = p.tenant_id AND b.project_id = p.id
-                                   AND starts_with(ct.code, 'crm_')))
+                                   AND (starts_with(ct.code, 'crm_') OR ct.code = ANY($2))))
              UNION
              SELECT p.id FROM project p JOIN customer ON p.parent_project_id = customer.id
               WHERE p.tenant_id = $1
@@ -113,6 +114,7 @@ pub async fn scope_tx(
           WHERE p.programme_id IS NULL",
     )
     .bind(tenant.as_uuid())
+    .bind(crate::lead_handover::LEAD_CARD_TYPES)
     .fetch_all(&mut *conn)
     .await?;
     let customer_projects: HashSet<Uuid> = customer_projects.into_iter().collect();
