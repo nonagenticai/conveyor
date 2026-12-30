@@ -147,18 +147,28 @@ tool meets the same rule as one opened with `gh`.
 - **A `fix/` branch in this repository is refused**, whoever opened it. Sessions also act under a
   maintainer's account, so an author name does not prove a person.
 - **A batch reaches `main` as a tranche roll-up**:
-  1. Merge current `main` into `tranche/<n>-<slug>`.
+  1. Bring the tranche branch and its project branches up to `main`: a fast-forward when the branch has
+     no commits of its own, otherwise a merge commit. A squash or a cherry-pick does not count: the
+     branch stays behind `main`, and its next PR shows the changes of `main` as its own. A PR from
+     `main` is refused `head_is_main`. The rules on `project/**` allow such a push: they forbid a force
+     push and a deletion. The rules on `tranche/**` ask for a PR, so a maintainer pauses them for this
+     step and puts them back. That push carries `main` only; work reaches a branch through its PR.
+     After a project has entered the tranche, the next project takes in the tranche in the same way,
+     because its PR must be up to date.
   2. Give each work package its own PR, `wp/<project-key>-<wp8>-<slug>` → `project/<KEY>`, with
      `Closes #<n>` for each of its issues (and a `## #<n>` part each when there is more than one).
      Squash-merge it when it is green. The package is accepted in the programme record on that merge
      commit. The next package of the project follows after that.
-  3. When every package in the project's scope is accepted and that record is published, open `project/<KEY>` → `tranche/<n>-<slug>` with
-     `Rolls-up: project <KEY>`. `project_incomplete` names each package that is not accepted. A
+  3. When every package in the project's scope is accepted and that record is published, open
+     `project/<KEY>` → `tranche/<n>-<slug>` with `Rolls-up: project <KEY>`. `project_incomplete` names each package that is not accepted. A
      cancelled package leaves the scope by a change request and a new approved scope baseline.
   4. Open one PR `tranche/<n>-<slug>` → `main` with `Rolls-up: tranche <n>`. Repeat `Closes #<n>` and
      the parts: GitHub closes an issue only from a PR into `main`. Enqueue it with
      `gh pr merge <n> --auto`. Every project of the tranche must be complete (`tranche_incomplete`),
      so a part of a tranche cannot reach `main` this way.
+     The checks read every commit, file and closed issue, also past GitHub's page limits. GitHub keeps
+     one limit of its own: a PR body holds 65,536 characters. A larger tranche keeps `Closes #<n>` for
+     every issue in the body and is agreed with a maintainer before its PR opens.
 - **Two open PRs never deliver one work package or one project.** Each is refused
   `duplicate_work_package_pr`, and the message names the other PR. Combine them: move the work to one
   branch.

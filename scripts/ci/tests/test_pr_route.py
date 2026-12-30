@@ -13,6 +13,7 @@
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -99,6 +100,8 @@ def scenario_1():
     for head in ("wp/A-11111111-x", "project/ALPHA", "lane/x", "publish/x", "tranche-0"):
         expect(f"{head} is refused", 1, "tranche_route_only", head=head)
     expect("a tranche roll-up is admitted here and judged by branch_model", 0, head="tranche/0-x")
+    for source in ("guest/conveyor", None):
+        expect(f"a tranche/ branch of {source} is not a roll-up", 1, "tranche_fork_forbidden", head="tranche/0-x", source=source)
     expect("another base is branch_model's business", 0, base="project/ALPHA")
     text = (ROOT / "scripts/ci/pr_facts.py").read_text() + (ROOT / "scripts/ci/pr_route.py").read_text()
     check("no variable of the job can move the start", "environ" not in text and "getenv" not in text, "")
@@ -154,6 +157,27 @@ def queue(rows, now=AFTER, subjects=None, total=None, ref=None, missing=None):
     return stubbed("pr_route", ["--queue", "--repo", REPO, "--ref", ref, "--head", SHA], known, now)
 
 
+def ends(text, env, code, name, word=""):
+    """The step's own shell text, run as it stands: a refusal must be the exit code of the step."""
+    text = "".join(line[10:] + "\n" for line in text.split("\n\n")[0].splitlines())
+    known = {**os.environ, "RUNNER_TEMP": str(SB), "GITHUB_STEP_SUMMARY": str(SB / "summary"), **env}
+    # The queue step only warns before the start, so its clock is set as in `script`.
+    shim = SB / "shim"
+    shim.mkdir(exist_ok=True)
+    (shim / "python3").write_text(f"#!/usr/bin/env bash\nwhile [ \"$1\" != scripts/ci/pr_route.py ]; do shift; done\nshift\n"
+                                  f"exec {shlex.join(script('pr_route', AFTER))} \"$@\"\n")
+    (shim / "python3").chmod(0o755)
+    known["PATH"] = f"{shim}:{known['PATH']}"
+
+    def runs(shell):
+        return subprocess.run(["bash", "-c", shell], capture_output=True, text=True, env=known)
+    done = runs(text)
+    check(f"a refusal is the exit code of the {name}", done.returncode == code and word in done.stdout,
+          f"exit {done.returncode}: {done.stdout}{done.stderr}")
+    for tail in ("|| true", "|| :"):
+        check(f"mutation control: with `{tail}` the {name} would pass", runs(f"{text.rstrip()} {tail}\n").returncode == 0, "")
+
+
 def scenario_2():
     bot = {"login": "nonagenticai-ci-bot[bot]", "type": "Bot"}
     lane, clean = pull(50), pull(51, "automation/x", "refresh", bot)
@@ -187,26 +211,20 @@ def scenario_2():
     step = job[job.index("every branch in this merge group may target main"):job.index("the PR contract holds, and a body edit")]
     check("the required `checks` job runs it in the queue, and a failure is a failure",
           "if: ${{ github.event_name == 'merge_group' }}" in step and "pr_route.py --queue" in step
-          and "set -euo pipefail" in step and "continue-on-error" not in step and "|| true" not in step, step)
+          and "continue-on-error" not in step, step)
+    ends(step.partition("        run: |\n")[2], {"QUEUE_REF": "refs/heads/main", "QUEUE_HEAD": SHA, "REPO": REPO}, 2, "queue step")
     check("the job may read issues and pull requests", "issues: read" in job and "pull-requests: read" in job, "")
     # The same question in the pr-contract job, run as it stands there. `fix/` in this repository is
     # refused on any date.
     step = flow[flow.index("      - name: the PR's branch may target main\n"):]
     header, _, rest = step.partition("        run: |\n")
-    text = "".join(line[10:] + "\n" for line in rest.split("\n\n")[0].splitlines())
     facts = {"schema": pr_facts.SCHEMA, "repo": REPO, "changed_files": [], "closing_elsewhere": [], "commits": [],
              "closing_issues": [issue()], "author_permission": None, "pull_request": pull(head="fix/x")}
     (SB / "pr-facts.json").write_text(json.dumps(facts))
 
-    def runs(script):
-        return subprocess.run(["bash", "-c", script], capture_output=True, text=True, env={
-            **os.environ, "RUNNER_TEMP": str(SB), "GITHUB_STEP_SUMMARY": str(SB / "summary")})
-    done = runs(text)
-    check("a refusal fails the step of the pr-contract job",
-          done.returncode == 1 and "fix_branch_reserved" in done.stdout and "continue-on-error" not in header,
-          f"exit {done.returncode}: {done.stdout}{done.stderr}{header}")
-    done = runs(text.rstrip() + " || true\n")
-    check("mutation control: with `|| true` that step would pass", done.returncode == 0, done.stderr)
+    check("the step runs in every pr-contract job that is not a repeat", header.strip().splitlines()[1:] == [
+        "        if: ${{ !cancelled() && steps.in_flight.outputs.redundant != 'true' }}"], header)
+    ends(rest, {}, 1, "pr-contract step", "fix_branch_reserved")
     now, slept = [pr_facts.STARTED], []
 
     def slow(*_args, timeout, **_kwargs):

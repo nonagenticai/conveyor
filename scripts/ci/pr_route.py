@@ -92,8 +92,12 @@ def route(facts: dict) -> tuple[list[str], list[str]]:
     """The one decision on which head branch may target `main`: refusals, and what to report."""
     pull = facts["pull_request"]
     ref = pull["head"]["ref"]
-    if pull["base"]["ref"] != pr_facts.DEFAULT_BRANCH or ref.startswith("tranche/"):
-        return [], []  # branch_model.py judges a roll-up
+    if pull["base"]["ref"] != pr_facts.DEFAULT_BRANCH:
+        return [], []  # branch_model.py judges it
+    if ref.startswith("tranche/"):  # branch_model.py judges a roll-up; only this repository has tranches
+        if (pull["head"]["repo"] or {}).get("full_name") == facts["repo"]:
+            return [], []
+        return [f"`tranche_fork_forbidden`: `{ref}` is not a branch of this repository; {way_in()}"], []
     for prefix, owners in AUTOMATION_AUTHORS.items():
         if ref.startswith(prefix):
             if pull["user"]["login"] in owners:

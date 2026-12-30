@@ -29,6 +29,7 @@ import re
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -50,9 +51,12 @@ CLOSING_RE = re.compile(
 )
 # GitHub reads no closing keyword inside code or an HTML comment of a pull request body.
 INERT_RE = re.compile(r"<!--.*?-->|^ {0,3}(`{3,}|~{3,}).*?^ {0,3}\1[^\n]*$|`[^`\n]+`", re.S | re.M)
-CLOSING_QUERY = """query($owner:String!,$name:String!,$pr:Int!){repository(owner:$owner,name:$name){
-pullRequest(number:$pr){closingIssuesReferences(first:100){totalCount
+CLOSING_QUERY = """query($owner:String!,$name:String!,$pr:Int!,$after:String){repository(owner:$owner,name:$name){
+pullRequest(number:$pr){closingIssuesReferences(first:100,after:$after){totalCount pageInfo{hasNextPage endCursor}
 nodes{number repository{nameWithOwner}}}}}}"""
+# GitHub gives a pull request's own lists up to these lengths and no further.
+MAX_COMMITS, MAX_FILES = 250, 3000
+COMMIT_ROW = "{sha, commit: {message: .commit.message}} | tojson"
 
 
 # Every read of one process together, retries included. The merge queue reads inside the `checks` job,
@@ -144,14 +148,49 @@ def body_keywords(body: str, repo: str) -> list[tuple[str, int]]:
 def github_closing(repo: str, pr: int) -> list[tuple[str, int]]:
     owner, name = repo.split("/", 1)
     what = "the issues GitHub links to this pull request"
-    data = gh_object(what, "graphql", "-f", f"query={CLOSING_QUERY}", "-f", f"owner={owner}",
-                     "-f", f"name={name}", "-F", f"pr={pr}")
+    rows, after = [], []
     try:
-        links = data["data"]["repository"]["pullRequest"]["closingIssuesReferences"]
-        rows = [(row["repository"]["nameWithOwner"], row["number"]) for row in links["nodes"]]
-        return counted(what, rows, links["totalCount"])
+        while True:
+            data = gh_object(what, "graphql", "-f", f"query={CLOSING_QUERY}", "-f", f"owner={owner}",
+                             "-f", f"name={name}", "-F", f"pr={pr}", *after)
+            links = data["data"]["repository"]["pullRequest"]["closingIssuesReferences"]
+            rows += [(row["repository"]["nameWithOwner"], row["number"]) for row in links["nodes"]]
+            page = links.get("pageInfo") or {}
+            if not page.get("hasNextPage"):
+                return counted(what, rows, links["totalCount"])
+            after = ["-f", f"after={page['endCursor']}"]
     except (KeyError, TypeError) as error:
         raise Unreadable(f"{what}: {type(error).__name__}: {error}") from error
+
+
+def all_commits(api: str, number: int, pull: dict) -> list[dict]:
+    """Every commit of the pull request. Past GitHub's limit the comparison of its base and head has them."""
+    what, total = "the commits", pull["commits"]
+    if isinstance(total, int) and total >= MAX_COMMITS:
+        span = f"{pull['base']['sha']}...{pull['head']['sha']}"
+        return counted(what, gh_rows(what, f"{api}/compare/{span}?per_page=100", "--jq", f".commits[] | {COMMIT_ROW}"), total)
+    return counted(what, gh_rows(what, f"{api}/pulls/{number}/commits?per_page=100", "--jq", f".[] | {COMMIT_ROW}"), total)
+
+
+def all_files(api: str, number: int, pull: dict) -> list[str]:
+    """Every changed file. Past GitHub's limit the file trees of head and merge base have them; a renamed
+    file then counts under both names."""
+    what, total = "the changed files", pull["changed_files"]
+    if not isinstance(total, int) or total < MAX_FILES:
+        return counted(what, gh_rows(what, f"{api}/pulls/{number}/files?per_page=100", "--jq", ".[].filename | tojson"), total)
+    head = pull["head"]["sha"]
+    base = gh_object(what, f"{api}/compare/{pull['base']['sha']}...{head}?per_page=1", "--jq", "{base: .merge_base_commit.sha}")["base"]
+    trees = []
+    for sha in (base, head):
+        tree = gh_object(what, f"{api}/git/trees/{sha}?recursive=1", "--jq",
+                         '{truncated, files: [.tree[] | select(.type != "tree") | [.path, .mode, .sha]]}')
+        if tree["truncated"] is not False:
+            raise Unreadable(f"{what}: GitHub cut the file tree of {sha[:12]} short")
+        trees.append({tuple(row) for row in tree["files"]})
+    names = sorted({row[0] for row in trees[0] ^ trees[1]})
+    if len(names) < total:
+        raise Unreadable(f"{what}: GitHub counts {total} and its file trees differ in {len(names)}")
+    return names
 
 
 def collect(repo: str, number: int) -> dict:
@@ -161,27 +200,22 @@ def collect(repo: str, number: int) -> dict:
         head, base = pull["head"], pull["base"]["ref"]
         head_ref, head_repo = head["ref"], (head["repo"] or {}).get("full_name")
         author = pull["user"]["login"]
-        files_total, commits_total = pull["changed_files"], pull["commits"]
+        files, commits = all_files(api, number, pull), all_commits(api, number, pull)
     except (KeyError, TypeError) as error:
         raise Unreadable(f"the pull request: {type(error).__name__}: {error}") from error
-    files = counted("the changed files", gh_rows("the changed files", f"{api}/pulls/{number}/files?per_page=100",
-                                                 "--jq", ".[].filename | tojson"), files_total)
-    commits = counted("the commits", gh_rows("the commits", f"{api}/pulls/{number}/commits?per_page=100", "--jq",
-                                             ".[] | {sha, commit: {message: .commit.message}} | tojson"), commits_total)
 
     named = body_keywords(pull.get("body") or "", repo) + github_closing(repo, number)
     # A squash merge can take the title as the subject of its commit, where a keyword closes too.
     named += closing_keywords(pull.get("title") or "", repo)
     for row in commits:
         named += closing_keywords(row["commit"]["message"], repo)
-    issues, elsewhere = [], []
-    for where, issue in dict.fromkeys((where.lower(), issue) for where, issue in named):
-        if where != repo.lower():
-            elsewhere.append(f"{where}#{issue}")
-            continue
-        row = gh_object(f"issue #{issue}, which this pull request closes", f"{api}/issues/{issue}")
-        if "pull_request" not in row:  # a closing keyword does nothing to a pull request
-            issues.append(row)
+    unique = dict.fromkeys((where.lower(), issue) for where, issue in named)
+    elsewhere = [f"{where}#{issue}" for where, issue in unique if where != repo.lower()]
+    # A tranche closes many issues, and all reads share one budget: read a few at a time.
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        rows = list(pool.map(lambda n: gh_object(f"issue #{n}, which this pull request closes", f"{api}/issues/{n}"),
+                             [issue for where, issue in unique if where == repo.lower()]))
+    issues = [row for row in rows if "pull_request" not in row]  # a keyword does nothing to a pull request
 
     facts = {
         "schema": SCHEMA, "repo": repo, "pull_request": pull, "changed_files": files,

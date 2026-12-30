@@ -227,7 +227,50 @@ def scenario_3():
         "totalCount": 101, "nodes": [{"number": 1, "repository": {"nameWithOwner": REPO}}]}}}}}
     refused("a list longer than one page is refused, not cut", "counts 101 and returned 1", known={"graphql": cut})
     refused("fewer files than the PR counts", "the changed files", changed_files=2)
-    refused("fewer commits than the PR counts", "the commits", commits=251)
+    refused("fewer commits than the PR counts", "the commits", commits=2)
+    # A tranche is larger than GitHub's own lists: 250 commits, 3,000 files, 100 issues to a page.
+    large = pull("x", head="tranche/0-x", commits=250, changed_files=3000)
+    large["base"]["sha"], head = "b" * 40, large["head"]["sha"]
+    span = f"{api}/compare/{'b' * 40}...{head}"
+
+    def answers(paths=3000, commits=250, truncated=False, links=101):
+        def page(rows, more):
+            return {"data": {"repository": {"pullRequest": {"closingIssuesReferences": {
+                "totalCount": 101, "pageInfo": {"hasNextPage": more, "endCursor": "c1"},
+                "nodes": [{"number": n, "repository": {"nameWithOwner": REPO}} for n in rows]}}}}}
+
+        def gh(_what, *args):
+            path = next((a for a in args if a.startswith("repos/")), "")
+            if "graphql" in args:
+                return json.dumps(page(range(101, links + 1), False) if "after=c1" in args else page(range(1, 101), True))
+            if path == f"{api}/pulls/50":
+                return json.dumps(large)
+            if path.startswith(span):
+                return json.dumps({"base": "m" * 40}) if "per_page=1&" in path + "&" else "\n".join(
+                    json.dumps({"sha": str(n), "commit": {"message": "x"}}) for n in range(commits))
+            if "/git/trees/" in path:
+                new = head in path
+                return json.dumps({"truncated": truncated, "files": [["same", "100644", "1"]] + [
+                    [f"f{n}", "100644", "2" if new else "1"] for n in range(paths)]})
+            return json.dumps({"number": int(path.rsplit("/", 1)[1]), "body": ""})  # an issue; a cut list has no answer here
+        return gh
+    real = pr_facts.gh
+    try:
+        pr_facts.gh = answers()
+        facts = pr_facts.collect(REPO, 50)
+        check("a tranche past every page limit is read whole",
+              (len(facts["commits"]), len(facts["changed_files"]), len(facts["closing_issues"])) == (250, 3000, 101)
+              and "same" not in facts["changed_files"], "")
+        for name, change in (("commits", {"commits": 249}), ("files", {"paths": 2999}), ("a cut file tree", {"truncated": True}),
+                             ("linked issues", {"links": 100})):
+            pr_facts.gh = answers(**change)
+            try:
+                pr_facts.collect(REPO, 50)
+                check(f"a large tranche with too few {name} is refused", False, "admitted")
+            except pr_facts.Unreadable as error:
+                check(f"a large tranche with too few {name} is refused", True, error)
+    finally:
+        pr_facts.gh = real
     code, out = judge("Closes #1\n\n" + part(1), [issue(1)], known={})
     check("an unreadable list of open PRs refuses the PR", code == 1 and "work_package_pr_list_unreadable" in out, out)
     for name, text in (("absent", None), ("not JSON", "{"), ("of another schema", {"schema": "x"}),
