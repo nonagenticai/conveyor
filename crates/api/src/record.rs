@@ -21,6 +21,7 @@
 //! leaves the previous ref untouched. The live route never depends on that ref (#1212).
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant, SystemTime};
 
 use chrono::{DateTime, Utc};
@@ -60,6 +61,8 @@ pub struct Served {
 pub struct RecordCache {
     inner: Mutex<Option<Cached>>,
     client: Option<reqwest::Client>,
+    /// How many times this cache selected the full `record_snapshot.json` column (#4504).
+    json_reads: AtomicUsize,
 }
 
 impl RecordCache {
@@ -72,6 +75,29 @@ impl RecordCache {
                 .timeout(Duration::from_secs(10))
                 .build()
                 .ok(),
+            json_reads: AtomicUsize::new(0),
+        }
+    }
+
+    /// Count one full `record_snapshot.json` select (#4504).
+    fn note_snapshot_json_read(&self) {
+        self.json_reads.fetch_add(1, Ordering::SeqCst);
+    }
+
+    /// How many full `record_snapshot.json` selects this cache has made (the #4504 test seam).
+    #[doc(hidden)]
+    pub fn snapshot_json_reads(&self) -> usize {
+        self.json_reads.load(Ordering::SeqCst)
+    }
+
+    /// Force the cached record to look TTL-expired (the #4504 version-check test seam).
+    #[doc(hidden)]
+    pub async fn expire_for_test(&self) {
+        let mut guard = self.inner.lock().await;
+        if let Some(cached) = guard.as_mut() {
+            cached.last_attempt = Instant::now()
+                .checked_sub(TTL + Duration::from_secs(1))
+                .expect("process uptime exceeds the record TTL");
         }
     }
 }
@@ -90,6 +116,9 @@ struct Cached {
     stale: bool,
     /// The served snapshot's version; absent for the ref / baked-pack fallback.
     version: Option<i64>,
+    /// The served snapshot's row id; absent for the ref / baked-pack fallback. Matched against
+    /// the cheap metadata probe so an unchanged snapshot skips the json select (#4504).
+    snapshot_id: Option<uuid::Uuid>,
     /// The state version minus the snapshot version (0 when fresh or no snapshot is served).
     lag: i64,
     /// When the ref was last consulted. Gates the TTL independently of the record's own age.
@@ -142,7 +171,7 @@ pub async fn record(state: &AppState, js: bool) -> Option<Served> {
     {
         return Some(cached.served(js, cached.stale));
     }
-    match refresh(state).await {
+    match refresh(state, guard.as_ref()).await {
         Some(refreshed) => {
             let answer = refreshed.served(js, refreshed.stale);
             *guard = Some(refreshed);
@@ -153,8 +182,8 @@ pub async fn record(state: &AppState, js: bool) -> Option<Served> {
     }
 }
 
-async fn refresh(state: &AppState) -> Option<Cached> {
-    if let Some(cached) = snapshot_from_db(state).await {
+async fn refresh(state: &AppState, previous: Option<&Cached>) -> Option<Cached> {
+    if let Some(cached) = snapshot_from_db(state, previous).await {
         return Some(cached);
     }
     match fetch_live(state).await {
@@ -172,18 +201,42 @@ async fn refresh(state: &AppState) -> Option<Cached> {
 /// snapshot, and this read never consults GitHub. A snapshot behind the state's version is served
 /// with `stale: true` and its lag until the worker catches up. An empty table is the bootstrap
 /// state and falls through to the ref and the baked pack.
-async fn snapshot_from_db(state: &AppState) -> Option<Cached> {
+///
+/// On TTL expiry the cheap metadata probe runs first (#4504): `latest_snapshot_meta` reads the
+/// newest snapshot's id and version without its ~21 MB `json` column, and `record_state` is a
+/// single-row read. When the cached snapshot is still that row, the cached body is reused and
+/// only the freshness verdict is recomputed; the full `json` is selected only when the snapshot
+/// version actually moved.
+async fn snapshot_from_db(state: &AppState, previous: Option<&Cached>) -> Option<Cached> {
     let slug = state.config.public_tenant.as_deref()?;
     let tenant = store::tenants::id_by_slug(&state.pool, slug).await.ok()??;
-    let snapshot = store::record::latest_snapshot(&state.pool, tenant)
-        .await
-        .ok()??;
     let current = store::record::state(&state.pool, tenant)
         .await
         .ok()
         .flatten();
+    let meta = store::record::latest_snapshot_meta(&state.pool, tenant)
+        .await
+        .ok()??;
     // The freshness verdict (#1212): the state version the snapshot was written at minus the
     // version the record has now. A zero lag is fresh regardless of wall-clock.
+    let lag = current
+        .as_ref()
+        .map(|row| (row.version - meta.version).max(0))
+        .unwrap_or(0);
+    if let Some(previous) = previous
+        && previous.snapshot_id == Some(meta.id)
+        && previous.version == Some(meta.version)
+    {
+        let mut reused = previous.clone();
+        reused.stale = lag > 0;
+        reused.lag = lag;
+        reused.last_attempt = Instant::now();
+        return Some(reused);
+    }
+    state.record.note_snapshot_json_read();
+    let snapshot = store::record::latest_snapshot(&state.pool, tenant)
+        .await
+        .ok()??;
     let lag = current
         .as_ref()
         .map(|row| (row.version - snapshot.version).max(0))
@@ -195,6 +248,7 @@ async fn snapshot_from_db(state: &AppState) -> Option<Cached> {
         generated_at: Some(snapshot.generated_at),
         stale: lag > 0,
         version: Some(snapshot.version),
+        snapshot_id: Some(snapshot.id),
         lag,
         last_attempt: Instant::now(),
         file_mtime: None,
@@ -228,6 +282,7 @@ async fn fetch_live(state: &AppState) -> Result<Cached, String> {
         generated_at,
         stale: false,
         version: None,
+        snapshot_id: None,
         lag: 0,
         last_attempt: Instant::now(),
         file_mtime: None,
@@ -297,6 +352,7 @@ fn file_cached() -> Option<Cached> {
         generated_at,
         stale: true,
         version: None,
+        snapshot_id: None,
         lag: 0,
         last_attempt: Instant::now(),
         file_mtime,
