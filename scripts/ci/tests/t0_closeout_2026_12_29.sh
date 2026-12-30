@@ -35,7 +35,8 @@
 #   project at the pinned snapshot: every gap they report is covered by the accepted
 #   `docs/evidence/conformance-baseline.json` (same rule + subject, severity not worsened,
 #   unexpired) and the baseline is bound to the pinned snapshot; an accepted-work-package gap
-#   (`wbs_accepted_without_verified_dod`) is never baseline-accepted and fails here.
+#   (`wbs_accepted_without_verified_dod`) is never baseline-accepted: it fails here even when the
+#   baseline lists it. Each run first proves the baseline rule on negative controls.
 #
 # The design pack snapshot (`docs/design/data`) is a build output: the CI jobs that run this
 # harness materialise it from the pin (`scripts/ci/fetch-design-pack.sh` then
@@ -627,6 +628,58 @@ def _load_nine_gate():
     return module
 
 
+# Rules no baseline entry can accept: an accepted work package needs its evidence and verified DoD.
+NEVER_BASELINE_ACCEPTED = frozenset({"wbs_accepted_without_verified_dod"})
+
+
+def baseline_refusal(
+    rule: str,
+    subject: str,
+    severity: str,
+    accepted: dict[tuple[str, str], dict],
+    today: datetime.date,
+) -> str | None:
+    """Why the accepted conformance baseline does not cover a gap, or None when it does."""
+    entry = accepted.get((rule, subject))
+    if rule in NEVER_BASELINE_ACCEPTED:
+        listed = " (the baseline lists it, which accepts nothing)" if entry is not None else ""
+        return f"this rule is never baseline-accepted{listed}"
+    if entry is None:
+        return "no baseline entry"
+    expires = str(entry.get("expires") or "").strip()
+    try:
+        expired = datetime.date.fromisoformat(expires) < today
+    except ValueError:
+        return f"baseline entry has no valid expiry ({expires!r})"
+    if expired:
+        return f"baseline entry expired on {expires}"
+    if SEVERITY_RANK.get(severity, 2) < SEVERITY_RANK.get(str(entry.get("severity")), 2):
+        return f"severity worsened beyond the accepted {entry.get('severity')} baseline entry"
+    return None
+
+
+def baseline_rule_problems() -> list[str]:
+    """Controls for `baseline_refusal`: one covered gap is accepted, every other case refused."""
+    today = datetime.date(2026, 12, 30)
+    entry = {"severity": "P1", "expires": "2027-12-31"}
+    ordinary = ("unpublished_declared_output", "K:out")
+    accepted_wp = ("wbs_accepted_without_verified_dod", "K:wp")
+    cases = (
+        ("a gap with a valid entry", ordinary, "P1", entry, True),
+        ("a gap with no entry", ordinary, "P1", None, False),
+        ("a gap with an expired entry", ordinary, "P1", {**entry, "expires": "2026-12-29"}, False),
+        ("a gap with an entry without expiry", ordinary, "P1", {"severity": "P1"}, False),
+        ("a gap worse than its entry", ordinary, "P0", entry, False),
+        ("an accepted-work-package gap with no entry", accepted_wp, "P1", None, False),
+        ("an accepted-work-package gap with a valid entry", accepted_wp, "P1", entry, False),
+    )
+    return [
+        f"negative control: {label} is {'refused' if covered else 'accepted'} by the baseline rule"
+        for label, gap, severity, row, covered in cases
+        if (baseline_refusal(*gap, severity, {gap: row} if row else {}, today) is None) != covered
+    ]
+
+
 def scenario_t0cl6() -> None:
     """Repo-side G3/G5 closeout (issue #4451 T0CL.6) in the post-Batch-B world.
 
@@ -639,9 +692,10 @@ def scenario_t0cl6() -> None:
     snapshot for every tranche-0 project and applies the accepted conformance baseline: every
     gap they report must be covered by a baseline entry (same rule + subject, severity not
     worsened, unexpired) and the baseline must bind the pinned snapshot. Any unaccepted gap
-    fails here — `wbs_accepted_without_verified_dod` in particular has no baseline entries.
+    fails here, and `wbs_accepted_without_verified_dod` fails even when the baseline lists it
+    (`baseline_refusal`).
     """
-    problems: list[str] = []
+    problems: list[str] = baseline_rule_problems()
     if not (SNAPSHOT / "programme.json").is_file() or not (SNAPSHOT / "manifest.json").is_file():
         fail(
             "T0CL.6",
@@ -666,6 +720,8 @@ def scenario_t0cl6() -> None:
     except (OSError, json.JSONDecodeError) as error:
         fail("T0CL.6", f"cannot read the snapshot pin or installed manifest: {error}")
         return
+    _bundle_sha, pin_problems = pinned_snapshot_sha()
+    problems += pin_problems
     pinned_sha = str(installed_manifest.get("git_sha") or "").strip()
     pin_manifest_sha = str(pin_doc.get("bundle_manifest_sha256") or "").strip()
     baseline_snapshot = baseline_doc.get("snapshot") or {}
@@ -722,30 +778,9 @@ def scenario_t0cl6() -> None:
 
     def judge(rule: str, subject: str, severity: str, detail: str) -> None:
         by_rule[rule] = by_rule.get(rule, 0) + 1
-        entry = accepted.get((rule, subject))
-        if entry is None:
-            unaccepted.append(f"{severity} {rule} {subject} — {detail[:160]}")
-            return
-        expires = str(entry.get("expires") or "").strip()
-        try:
-            expired = datetime.date.fromisoformat(expires) < today
-        except ValueError:
-            unaccepted.append(
-                f"{severity} {rule} {subject} — baseline entry has no valid expiry ({expires!r})"
-            )
-            return
-        if expired:
-            unaccepted.append(
-                f"{severity} {rule} {subject} — baseline entry expired on {expires}"
-            )
-            return
-        gap_rank = SEVERITY_RANK.get(severity, 2)
-        base_rank = SEVERITY_RANK.get(str(entry.get("severity")), 2)
-        if gap_rank < base_rank:
-            unaccepted.append(
-                f"{severity} {rule} {subject} — severity worsened beyond the accepted "
-                f"{entry.get('severity')} baseline entry"
-            )
+        refusal = baseline_refusal(rule, subject, severity, accepted, today)
+        if refusal is not None:
+            unaccepted.append(f"{severity} {rule} {subject} — {refusal}: {detail[:160]}")
 
     for key in tranche_zero_keys():
         project = by_key.get(key)
