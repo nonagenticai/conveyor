@@ -1176,6 +1176,175 @@ async fn reconciliation_is_exact_or_opens_an_incident() {
     assert_eq!(periods[1]["verdict"], "unavailable", "{history}");
 }
 
+/// A billing service: it records each request body and answers one figure, or 503 when it has none.
+#[derive(Clone, Default)]
+struct BillingStub {
+    figure: std::sync::Arc<std::sync::Mutex<Option<f64>>>,
+    requests: std::sync::Arc<std::sync::Mutex<Vec<Value>>>,
+}
+
+impl BillingStub {
+    async fn rollup(
+        axum::extract::State(stub): axum::extract::State<Self>,
+        axum::Json(request): axum::Json<Value>,
+    ) -> Result<axum::Json<Value>, axum::http::StatusCode> {
+        stub.requests.lock().expect("requests").push(request);
+        let figure = *stub.figure.lock().expect("figure");
+        figure
+            .map(|cost| axum::Json(json!({"rows": [{"cost_usd": cost}]})))
+            .ok_or(axum::http::StatusCode::SERVICE_UNAVAILABLE)
+    }
+
+    /// Serve the declared `billing.rollup` route on a loopback port and point the engine at it.
+    async fn start() -> Self {
+        let stub = Self::default();
+        let app = axum::Router::new()
+            .route("/api/usage/rollup", axum::routing::post(Self::rollup))
+            .with_state(stub.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the billing stub");
+        let address = listener.local_addr().expect("stub address");
+        tokio::spawn(async move {
+            let _ = axum::serve(listener, app).await;
+        });
+        support::set_env(
+            "CONVEYOR_EXTERNAL_BILLING_SHIM_URL",
+            &format!("http://{address}"),
+        );
+        stub
+    }
+
+    fn answer(&self, figure: Option<f64>) {
+        *self.figure.lock().expect("figure") = figure;
+    }
+
+    fn requests(&self) -> Vec<Value> {
+        self.requests.lock().expect("requests").clone()
+    }
+}
+
+async fn billing_rollup(running: &support::Running, period: &Value) -> (u16, Value) {
+    running
+        .invoke("billing.rollup", TOKEN, period.clone(), None, None, None)
+        .await
+}
+
+/// What lets a statement in this database read another one: the two extensions that open a
+/// connection from SQL, and any configured foreign server.
+async fn links_to_other_databases(pg: &support::Pg) -> Vec<String> {
+    sqlx::query_scalar(
+        "SELECT extname::text FROM pg_extension WHERE extname IN ('dblink', 'postgres_fdw')
+          UNION ALL SELECT srvname::text FROM pg_foreign_server",
+    )
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("read the database's links")
+}
+
+/// CON-07 — the billing figure comes from the billing service's own endpoint. The verdict follows
+/// what that service answers, a service that is down gives no figure at all, and conveyor's
+/// database holds no link through which a query could read billing's database instead.
+// @verify=T11-CON07.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn reconciliation_reads_billing_through_its_service_and_holds_no_database_link() {
+    let (pg, running, seeded) = fixture().await;
+    let billing = BillingStub::start().await;
+    price(&pg, "metrics-test").await;
+    inference_call(
+        &pg,
+        &seeded,
+        "metrics-test",
+        None,
+        None,
+        1000,
+        500,
+        "other",
+        Utc::now(),
+    )
+    .await;
+    let today = Utc::now().date_naive();
+    let period = json!({"since": today, "until": today});
+
+    // The service agrees with conveyor's own ledger: 1000 x $1 + 500 x $2 per million = $0.002.
+    billing.answer(Some(0.002));
+    let (status, read) = billing_rollup(&running, &period).await;
+    assert_eq!(status, 200, "{read}");
+    let (status, matched) = running
+        .invoke(
+            "metrics.reconcile",
+            TOKEN,
+            json!({"period_start": today, "period_end": today, "billing_rollup": output(&read)}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{matched}");
+    let matched = output(&matched);
+    assert_eq!(matched["state"], "matched", "{matched}");
+    assert_eq!(matched["billing_usd"], 0.002, "{matched}");
+
+    // The service changes its answer and nothing else changes: the verdict changes with it.
+    billing.answer(Some(0.003));
+    let (status, read) = billing_rollup(&running, &period).await;
+    assert_eq!(status, 200, "{read}");
+    let (status, differs) = running
+        .invoke(
+            "metrics.reconcile",
+            TOKEN,
+            json!({"period_start": today, "period_end": today, "billing_rollup": output(&read)}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{differs}");
+    assert!(
+        differs
+            .to_string()
+            .contains("the totals differ (conveyor 0.002, billing 0.003)"),
+        "{differs}"
+    );
+
+    // The service is down: there is no other source to fall back on, and no zero.
+    billing.answer(None);
+    let (status, down) = billing_rollup(&running, &period).await;
+    assert_eq!(status, 502, "{down}");
+    let (status, unavailable) = running
+        .invoke(
+            "metrics.reconcile",
+            TOKEN,
+            json!({"period_start": today, "period_end": today, "billing_error": down.to_string()}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{unavailable}");
+    let unavailable = output(&unavailable);
+    assert_eq!(unavailable["state"], "unavailable", "{unavailable}");
+    assert!(unavailable["billing_usd"].is_null(), "{unavailable}");
+
+    // One request per roll-up, each for the period asked; reconciling sent none of its own.
+    assert_eq!(billing.requests(), vec![period; 3]);
+
+    let links = links_to_other_databases(&pg).await;
+    assert!(links.is_empty(), "{links:?}");
+    // The control: the same query sees a link once there is one.
+    sqlx::raw_sql(
+        "CREATE EXTENSION postgres_fdw;
+         CREATE SERVER planted_billing FOREIGN DATA WRAPPER postgres_fdw",
+    )
+    .execute(&pg.super_pool)
+    .await
+    .expect("plant a link to another database");
+    assert_eq!(
+        links_to_other_databases(&pg).await,
+        ["postgres_fdw", "planted_billing"]
+    );
+}
+
 // ── P7 — velocity and predictability (SAFe 6.0 conformance, issue #1595) ────────────────
 
 /// A tranche (the ART) under its programme.
