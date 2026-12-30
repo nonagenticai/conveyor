@@ -755,6 +755,10 @@ instrument and the report, S20 builds the climb.
   `output`, so a later regrade grades the same value the original run did. A transcript without it (written
   before this capture, or too large to store) is not regradable: the slot is skipped and counted, never
   guessed.
+- **The climb's stopping defaults are tenant settings, and only tighten.** `settings.eval_climb` may set
+  `plateau_k` (3, never below 3), `flat_rounds_before_triage` (2, at most 2) and `flat_rounds_before_refusal`
+  (3, at most 3); D26's values are the defaults. `eval_climbs.start` signs them in the plan and pins moved walls
+  on `eval_climb.goal.stall`, so a later settings change does not reach a climb that has started.
 - **The climb's report is a column, not a derived view**: `eval_climb.narrative_md` (migration `0029`) is
   rewritten by `eval_climbs.stop` — status table, the four-part summary and the named winner. A cost goal
   names its **cheapest kept** round; a quality goal names its **highest held-out** kept round.

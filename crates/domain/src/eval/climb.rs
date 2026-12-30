@@ -894,17 +894,54 @@ impl BucketReport {
     }
 }
 
+/// The key of `eval_climb.goal` that pins a tenant's own stall walls on the climb.
+pub const STALL_KEY: &str = "stall";
+
+/// How many flat rounds a climb accepts before each stall wall (RQ-10).
+///
+/// The walls are the tenant's `eval_climb` settings **as they were when the climb started**: they
+/// are pinned on `eval_climb.goal`, so the plan a person signed keeps its stopping rules when the
+/// settings change later. A climb with nothing pinned uses the platform's walls.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StallRules {
+    /// Flat rounds after which the next round must categorise.
+    pub triage: i32,
+    /// Flat rounds after which a content round is refused.
+    pub refusal: i32,
+}
+
+impl Default for StallRules {
+    fn default() -> Self {
+        Self {
+            triage: FLAT_ROUNDS_BEFORE_TRIAGE,
+            refusal: FLAT_ROUNDS_BEFORE_REFUSAL,
+        }
+    }
+}
+
+impl StallRules {
+    /// The walls pinned on a stored goal document, or the platform's when none are.
+    pub fn pinned(goal: &serde_json::Value) -> Result<Self, ClimbError> {
+        match goal.get(STALL_KEY).filter(|value| !value.is_null()) {
+            None => Ok(Self::default()),
+            Some(value) => serde_json::from_value(value.clone())
+                .map_err(|error| ClimbError::Goal(format!("`goal.{STALL_KEY}`: {error}"))),
+        }
+    }
+}
+
 /// Whether the next round must categorise rather than change content.
-pub fn triage_required(flat_streak: i32) -> bool {
-    flat_streak >= FLAT_ROUNDS_BEFORE_TRIAGE
+pub fn triage_required(flat_streak: i32, rules: StallRules) -> bool {
+    flat_streak >= rules.triage
 }
 
 /// Whether a content round is refused outright — the fourth against the same wall.
 ///
-/// The count is the number of consecutive flat rounds already settled: three flat rounds mean the
-/// round now being proposed would be the fourth content round, and D26 refuses it.
-pub fn content_round_refused(flat_streak: i32) -> bool {
-    flat_streak >= FLAT_ROUNDS_BEFORE_REFUSAL
+/// The count is the number of consecutive flat rounds already settled: at the platform's wall,
+/// three flat rounds mean the round now being proposed would be the fourth content round, and D26
+/// refuses it. A tenant may set a nearer wall, never a further one.
+pub fn content_round_refused(flat_streak: i32, rules: StallRules) -> bool {
+    flat_streak >= rules.refusal
 }
 
 /// The noise floor a `delta` must sit above, from the held-out sample's own size.

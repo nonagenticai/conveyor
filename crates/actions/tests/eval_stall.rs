@@ -490,3 +490,103 @@ async fn spend_at_the_ceiling_refuses_the_next_round() {
         "the refusal must name the boundary it is: {body}"
     );
 }
+
+/// RQ-10 — a tenant moves its climb's stopping rules without a release; the rules are pinned on
+/// the climb when it starts, and a tenant that sets nothing keeps the platform's.
+#[tokio::test]
+async fn a_tenant_changes_its_climb_stopping_rules_without_a_release() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let start = async |eval_id: &str| {
+        let (status, body) = running
+            .invoke(
+                "eval_climbs.start",
+                TOKEN,
+                json!({
+                    "eval_id": eval_id,
+                    "goal": { "target": "label_accuracy", "direction": "higher" },
+                    "delta": DELTA,
+                    "reps": REPS,
+                    "approve_each_round": false,
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 201, "{body}");
+        body["output"].clone()
+    };
+
+    let (eval_id, _) = ready_instrument(&running).await;
+    let climb = start(&eval_id).await;
+    assert_eq!(climb["plateau_k"], 3, "{climb}");
+    assert!(climb["goal"].get("stall").is_none(), "{climb}");
+    approve_plan(&running).await;
+
+    let (status, body) = support::put_tenant_setting(
+        &running,
+        TOKEN,
+        "eval_climb",
+        json!({
+            "plateau_k": 4,
+            "flat_rounds_before_triage": 1,
+            "flat_rounds_before_refusal": 2,
+        }),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+
+    let (eval_id, version_id) = ready_instrument(&running).await;
+    let climb = start(&eval_id).await;
+    assert_eq!(climb["plateau_k"], 4, "{climb}");
+    assert_eq!(
+        climb["goal"]["stall"],
+        json!({"triage": 1, "refusal": 2}),
+        "{climb}"
+    );
+    let climb_id = climb["id"].as_str().expect("climb id").to_owned();
+    approve_plan(&running).await;
+
+    // The signed plan keeps its rules: dropping the setting does not reach this climb.
+    let (status, body) =
+        support::put_tenant_setting(&running, TOKEN, "eval_climb", json!(null)).await;
+    assert_eq!(status, 200, "{body}");
+
+    let baseline = baseline_run(&pg, seeded.tenant, &eval_id, &version_id).await;
+    fill_run(&pg, seeded.tenant, &version_id, baseline, 1.0).await;
+    let (status, body) = content_round(&running, &climb_id, 1).await;
+    assert_eq!(status, 201, "{body}");
+    let run = run_of(&pg, seeded.tenant, &eval_id, "v1").await;
+    fill_run(&pg, seeded.tenant, &version_id, run, 1.0).await;
+
+    // One flat round: the platform would accept a second content round, this tenant does not.
+    let (status, body) = content_round(&running, &climb_id, 2).await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "buckets_required", "{body}");
+    let (status, body) = running
+        .invoke(
+            "eval_climbs.round",
+            TOKEN,
+            json!({
+                "id": climb_id,
+                "buckets": [
+                    {"bucket": "variance", "count": 2, "line": "both cases flip between reps"}
+                ],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let run = run_of(&pg, seeded.tenant, &eval_id, "v2").await;
+    fill_run(&pg, seeded.tenant, &version_id, run, 1.0).await;
+
+    // Two flat rounds: refused, where the platform would still ask for a categorisation.
+    let (status, body) = content_round(&running, &climb_id, 3).await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "content_round_refused", "{body}");
+    running.shutdown().await;
+}

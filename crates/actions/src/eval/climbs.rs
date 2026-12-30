@@ -32,8 +32,8 @@ use conveyor_domain::TenantId;
 use conveyor_domain::capability::PromptRef;
 use conveyor_domain::eval::climb::{
     BucketReport, ClimbError, Decision, Goal, Hold, Movement, PriorPattern, RoundOutcome,
-    StopReason, Stopping, content_round_refused, delta_above_floor, keep_or_revert,
-    prompt_climb_target, stopping_reached, triage_required,
+    STALL_KEY, StallRules, StopReason, Stopping, content_round_refused, delta_above_floor,
+    keep_or_revert, prompt_climb_target, stopping_reached, triage_required,
 };
 use conveyor_domain::eval::{Readiness, RunStatus, SubjectKind, Variant};
 use conveyor_store as store;
@@ -43,6 +43,7 @@ use conveyor_store::eval::climb::Climb;
 use crate::control::invalid;
 use crate::invoke::{ActionError, HandlerCtx};
 use crate::spec::HandlerOutput;
+use crate::tenant_limits::climb_limits_tx;
 use crate::views::Page;
 
 use super::cost::{ledger_spend_tx, price_usage, price_usage_available, tokens_of};
@@ -75,7 +76,8 @@ pub struct ClimbStartIn {
     /// `plateau | rounds | manual`; default `plateau`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stopping: Option<String>,
-    /// Flat rounds that end a plateau; default 3, never below 3.
+    /// Flat rounds that end a plateau, never below 3; the default is the tenant's
+    /// `eval_climb.plateau_k` setting, or 3.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plateau_k: Option<i32>,
     /// The round count, required when `stopping = rounds`.
@@ -858,7 +860,13 @@ async fn eval_climbs_start(
 
     let goal = Goal::parse(&input.goal)?;
     let stopping_raw = input.stopping.as_deref().unwrap_or("plateau");
-    let plateau_k = input.plateau_k.unwrap_or(3);
+    // RQ-10: the stopping defaults are the tenant's, and the plan sign-off below names them.
+    let (limits, _) = climb_limits_tx(&mut *tx, ctx.tenant, ctx.action).await?;
+    let plateau_k = input.plateau_k.unwrap_or(limits.plateau_k);
+    let stall = StallRules {
+        triage: limits.flat_rounds_before_triage,
+        refusal: limits.flat_rounds_before_refusal,
+    };
     let stopping = Stopping::parse(stopping_raw, plateau_k, input.rounds)?;
     let reps = input.reps.unwrap_or(1);
     if reps < 1 {
@@ -914,12 +922,23 @@ async fn eval_climbs_start(
     };
     let off_limits = input.off_limits.unwrap_or_default();
     let approve_each_round = input.approve_each_round.unwrap_or(true);
-    let goal_doc = json!({
+    let mut goal_doc = json!({
         "target": goal.target,
         "direction": goal.direction.as_str(),
         "hold": goal.hold,
         "lever": goal.lever,
     });
+    let mut stop_doc = json!({
+        "stopping": stopping_raw,
+        "plateau_k": plateau_k,
+        "max_rounds": max_rounds,
+    });
+    // Pinned only when the tenant moved a wall, so a tenant that sets nothing stores and signs
+    // exactly the documents it did before.
+    if stall != StallRules::default() {
+        goal_doc[STALL_KEY] = json!(stall);
+        stop_doc[STALL_KEY] = json!(stall);
+    }
 
     let climb = climb_store::insert_climb_tx(
         &mut *tx,
@@ -949,11 +968,7 @@ async fn eval_climbs_start(
         "goal": goal_doc,
         "will_change": [goal.target],
         "wont_change": off_limits,
-        "stop": {
-            "stopping": stopping_raw,
-            "plateau_k": plateau_k,
-            "max_rounds": max_rounds,
-        },
+        "stop": stop_doc,
         "delta": input.delta,
         "reps": reps,
         "cost_ceiling_cents": input.cost_ceiling_cents,
@@ -1412,7 +1427,8 @@ async fn eval_climbs_round(
         None => None,
     };
     if buckets.is_none() {
-        if content_round_refused(state.flat_streak) {
+        let stall = StallRules::pinned(&climb.goal)?;
+        if content_round_refused(state.flat_streak, stall) {
             return Err(ActionError::new(
                 409,
                 "content_round_refused",
@@ -1423,7 +1439,7 @@ async fn eval_climbs_round(
                 ),
             ));
         }
-        if triage_required(state.flat_streak) {
+        if triage_required(state.flat_streak, stall) {
             return Err(ActionError::new(
                 422,
                 "buckets_required",
@@ -2288,7 +2304,8 @@ fn build_report(
     }
 
     out.push_str("\n## Why\n\n");
-    if state.flat_streak >= 2 {
+    let stall = StallRules::pinned(&climb.goal).unwrap_or_default();
+    if triage_required(state.flat_streak, stall) {
         out.push_str(&format!(
             "{} consecutive rounds were flat: the failure is not more content. The buckets the \
              triage round named are the material to work from.\n",

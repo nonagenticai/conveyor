@@ -9,9 +9,9 @@
 use conveyor_domain::eval::climb::{
     Bucket, BucketReport, ClimbError, Decision, Direction, Goal, Hold, HoldReading, Movement,
     NotComparable, PROMPT_CLIMB_LEVER, Prediction, PriorPattern, PromptTarget, RevertReason,
-    RoundOutcome, RunSignature, StopReason, Stopping, comparable, content_round_refused,
-    delta_above_floor, keep_or_revert, noise_floor, paired_delta_ci, prompt_climb_target, resolved,
-    stopping_reached, triage_required,
+    RoundOutcome, RunSignature, StallRules, StopReason, Stopping, comparable,
+    content_round_refused, delta_above_floor, keep_or_revert, noise_floor, paired_delta_ci,
+    prompt_climb_target, resolved, stopping_reached, triage_required,
 };
 use uuid::Uuid;
 
@@ -330,18 +330,41 @@ fn rounds_without_a_max_is_refused() {
 
 #[test]
 fn a_fourth_content_round_is_refused() {
-    assert!(!triage_required(1), "one flat round is still a normal loop");
+    let platform = StallRules::default();
     assert!(
-        triage_required(2),
+        !triage_required(1, platform),
+        "one flat round is still a normal loop"
+    );
+    assert!(
+        triage_required(2, platform),
         "after two flat rounds the next round must categorise"
     );
     assert!(
-        !content_round_refused(2),
+        !content_round_refused(2, platform),
         "a categorisation round is still allowed at two"
     );
     assert!(
-        content_round_refused(3),
+        content_round_refused(3, platform),
         "a fourth content round against the same wall is refused"
+    );
+}
+
+/// RQ-10 — a climb is held to the walls pinned on its goal, and to the platform's when none are.
+#[test]
+fn the_stall_walls_pinned_on_a_climb_decide() {
+    let unpinned = serde_json::json!({"target": "label_accuracy"});
+    assert_eq!(StallRules::pinned(&unpinned), Ok(StallRules::default()));
+
+    let pinned =
+        serde_json::json!({"target": "label_accuracy", "stall": {"triage": 1, "refusal": 2}});
+    let rules = StallRules::pinned(&pinned).expect("the pinned walls");
+    assert!(triage_required(1, rules));
+    assert!(!content_round_refused(1, rules));
+    assert!(content_round_refused(2, rules));
+
+    assert!(
+        StallRules::pinned(&serde_json::json!({"stall": {"triage": "soon"}})).is_err(),
+        "a malformed wall is an error, never the platform's by default"
     );
 }
 

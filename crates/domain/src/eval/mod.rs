@@ -35,8 +35,9 @@ pub use audit::{
 pub use climb::{
     Bucket, BucketCount, BucketReport, ClimbError, Decision, Direction, Goal, Hold, HoldReading,
     LEVERS, Movement, NotComparable, Prediction, PriorPattern, RevertReason, RoundOutcome,
-    RunSignature, StopReason, Stopping, comparable, content_round_refused, delta_above_floor,
-    keep_or_revert, noise_floor, paired_delta_ci, resolved, stopping_reached, triage_required,
+    RunSignature, StallRules, StopReason, Stopping, comparable, content_round_refused,
+    delta_above_floor, keep_or_revert, noise_floor, paired_delta_ci, resolved, stopping_reached,
+    triage_required,
 };
 pub use grade::{
     Expectation, Grade, GraderKind, GradingError, JudgeVerdict, grade_programmatic, normalise,
