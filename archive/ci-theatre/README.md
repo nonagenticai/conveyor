@@ -98,7 +98,7 @@ runner was that list or the `verify-key` job, and fixtures that assert the remov
   `projectless_artefact_links.sh`, `r04_catalogue_adoption.sh`,
   `rework_live_inputs_evidence.sh`, `rework_owner_decisions_evidence.sh`,
   `rework_record_packages.sh`, `risk_review_renewal.sh`, `role_bindings.sh`,
-  `s15_step5_record.py`, `safe_portfolio_sources.sh`, 
+  `s15_step5_record.py`, `safe_portfolio_sources.sh`,
   `slice_prose_caps.py`, `spec_covers_register.sh`, `spec_v2_open_questions.py`,
   `standards_artefact_claims.sh`, `standards_decisions.sh`, `studio_rollup.sh`, `t0_project_brief.sh`, `table_c_artefacts.sh`, `test_audit_t16.py`,
   `test_audit_t4.py`, `test_demo_credit_kind.py`, `test_rework_register_inputs.py`,
