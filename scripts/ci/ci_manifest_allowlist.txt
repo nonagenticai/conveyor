@@ -26,6 +26,7 @@ scripts/ci/strip-glb-image.py  # documented asset tool: docs/evidence/walk-look2
 
 # Acceptance harness for this unit, run from the issue Verify commands.
 scripts/ci/tests/ci_theatre_phase1.sh  # #4353 phase-1 acceptance harness (cicut.1-cicut.3)
+scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh  # #4583 proof harness, run from the issue Verify commands; remove this line when the project's acceptance manifest, which names it, is back
 
 # Standalone acceptance/monitoring harnesses added to main after the phase-1 cut; not wired into
 # design-pack (each is run directly from its issue Verify command).
