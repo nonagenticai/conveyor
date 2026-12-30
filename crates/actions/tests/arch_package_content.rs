@@ -485,6 +485,65 @@ async fn the_concept_map_names_tables_that_exist() {
     );
 }
 
+/// Draw one delivered view on the stored model and return its id.
+async fn draw(
+    running: &support::Running,
+    document: &Value,
+    stored: &Stored,
+    view: &Value,
+) -> String {
+    let created = arch::created(
+        running,
+        "model_views.create",
+        json!({
+            "model_id": stored.model_id,
+            "kind": view["kind"],
+            "name": view["name"],
+            "meta": view["meta"],
+        }),
+        None,
+    )
+    .await;
+    let view_id = arch::id_of(&created);
+    let mut objects = BTreeMap::new();
+    for object in rows(view, "objects") {
+        let element = &stored.elements[text(object, "element")];
+        let placed = arch::created(
+            running,
+            "view_objects.create",
+            json!({
+                "view_id": view_id,
+                "element_id": element,
+                "bounds": object["bounds"],
+                "position": object["position"],
+            }),
+            None,
+        )
+        .await;
+        objects.insert(text(object, "element").to_owned(), arch::id_of(&placed));
+    }
+    for connection in rows(view, "connections") {
+        let key = connection.as_str().expect("a relationship key");
+        let relationship = rows(document, "relationships")
+            .iter()
+            .find(|row| row["key"] == key)
+            .unwrap_or_else(|| panic!("no relationship {key}"));
+        arch::created(
+            running,
+            "view_connections.create",
+            json!({
+                "view_id": view_id,
+                "relationship_id": stored.relationships[key],
+                "source_object_id": objects[text(relationship, "source")],
+                "target_object_id": objects[text(relationship, "target")],
+            }),
+            None,
+        )
+        .await;
+    }
+    view_id
+}
+
 /// @verify=ARCHPK.15
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_four_remaining_business_views_render_and_bind_their_artefacts() {
@@ -499,55 +558,7 @@ async fn the_four_remaining_business_views_render_and_bind_their_artefacts() {
         if view["artifact_type_key"] == "business_capability_map" {
             continue; // bound before this package
         }
-        let created = arch::created(
-            &f.running,
-            "model_views.create",
-            json!({
-                "model_id": stored.model_id,
-                "kind": view["kind"],
-                "name": view["name"],
-                "meta": view["meta"],
-            }),
-            None,
-        )
-        .await;
-        let view_id = arch::id_of(&created);
-        let mut objects = BTreeMap::new();
-        for object in rows(view, "objects") {
-            let element = &stored.elements[text(object, "element")];
-            let placed = arch::created(
-                &f.running,
-                "view_objects.create",
-                json!({
-                    "view_id": view_id,
-                    "element_id": element,
-                    "bounds": object["bounds"],
-                    "position": object["position"],
-                }),
-                None,
-            )
-            .await;
-            objects.insert(text(object, "element").to_owned(), arch::id_of(&placed));
-        }
-        for connection in rows(view, "connections") {
-            let key = connection.as_str().expect("a relationship key");
-            let relationship = rows(&document, "relationships")
-                .iter()
-                .find(|row| row["key"] == key)
-                .unwrap_or_else(|| panic!("no relationship {key}"));
-            arch::created(
-                &f.running,
-                "view_connections.create",
-                json!({
-                    "view_id": view_id,
-                    "relationship_id": stored.relationships[key],
-                    "source_object_id": objects[text(relationship, "source")],
-                    "target_object_id": objects[text(relationship, "target")],
-                }),
-                None,
-            )
-            .await;
-        }
+        let view_id = draw(&f.running, &document, &stored, view).await;
         views.push((text(view, "artifact_type_key").to_owned(), view_id));
     }
     let types: Vec<&str> = views.iter().map(|(key, _)| key.as_str()).collect();
@@ -699,7 +710,7 @@ async fn the_architecture_anchor_columns_are_described_in_the_data_catalogue() {
     }
 }
 
-/// @verify=ARCHPK.20
+/// @verify=ARCHPK.20 (ARCH-PRINCIPLES PU3.5)
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_data_catalogue_equals_the_migrated_database() {
     let f = arch::fixture().await;
@@ -730,14 +741,13 @@ async fn the_data_catalogue_equals_the_migrated_database() {
     .expect("read the migrated columns")
     .into_iter()
     .collect();
+    assert!(!migrated.is_empty(), "the database has no tables");
     let undescribed: Vec<_> = migrated.difference(&catalogued).collect();
     let absent: Vec<_> = catalogued.difference(&migrated).collect();
-    assert!(!migrated.is_empty(), "the database has no tables");
     assert!(
-        undescribed.is_empty(),
-        "not in the catalogue: {undescribed:?}"
+        undescribed.is_empty() && absent.is_empty(),
+        "not in the catalogue: {undescribed:?}; not in the database: {absent:?}"
     );
-    assert!(absent.is_empty(), "not in the database: {absent:?}");
 
     let (status, refused) = arch::call(
         &f.running,
@@ -747,4 +757,84 @@ async fn the_data_catalogue_equals_the_migrated_database() {
     )
     .await;
     assert_eq!(status, 404, "the retired table is catalogued: {refused}");
+}
+
+/// The elements that the product reports as drawn on no view.
+async fn undrawn(running: &support::Running, model_id: &str) -> Vec<Value> {
+    let read = arch::ok(
+        running,
+        "models.gaps",
+        json!({ "model_id": model_id }),
+        None,
+    )
+    .await;
+    rows(&read, "gaps")
+        .iter()
+        .filter(|gap| gap["code"] == "undrawn_element")
+        .map(|gap| gap["element_id"].clone())
+        .collect()
+}
+
+/// @verify=ARCHPK.21 (ARCH-PRINCIPLES PU3.2)
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn both_principle_views_draw_every_principle() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let running = support::Running::start(&pg).await;
+    let document = parse(PRINCIPLES);
+    let stored = store(&running, &document).await;
+    for view in rows(&document, "views") {
+        draw(&running, &document, &stored, view).await;
+    }
+    arch::created(
+        &running,
+        "models.publish",
+        json!({ "id": stored.model_id }),
+        Some(&format!("\"{}\"", stored.version)),
+    )
+    .await;
+
+    let graph = snapshot(&pg, &seeded, &stored.model_id).await;
+    let principles: BTreeMap<Uuid, &str> = graph
+        .elements
+        .iter()
+        .filter(|element| element.kind == "principle")
+        .map(|element| (element.id, element.name.as_str()))
+        .collect();
+    assert_eq!(principles.len(), 33, "{principles:?}");
+    assert_eq!(graph.views.len(), 2, "derivation and realization");
+    for view in &graph.views {
+        let drawn: BTreeSet<Uuid> = view
+            .objects
+            .iter()
+            .filter_map(|object| object.element_id)
+            .collect();
+        let missing: Vec<&str> = principles
+            .iter()
+            .filter(|(id, _)| !drawn.contains(id))
+            .map(|(_, name)| *name)
+            .collect();
+        assert!(
+            missing.is_empty(),
+            "{} does not draw {missing:?}",
+            view.name
+        );
+    }
+    assert_eq!(
+        undrawn(&running, &stored.model_id).await,
+        Vec::<Value>::new()
+    );
+
+    // The control: the product names an element that no view draws.
+    let extra = arch::created(
+        &running,
+        "model_elements.create",
+        json!({ "model_id": stored.model_id, "kind": "principle", "name": "Not drawn" }),
+        None,
+    )
+    .await;
+    assert_eq!(
+        undrawn(&running, &stored.model_id).await,
+        [extra["id"].clone()]
+    );
 }
