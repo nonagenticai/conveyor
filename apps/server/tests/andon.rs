@@ -4,6 +4,9 @@
 //! The worker is a real `conveyor worker` child process (a job handler must be driven where
 //! `CARGO_BIN_EXE_conveyor` exists); the HTTP surface is the real router bound in-process to
 //! the harness's database, which is also what `/metrics` is scraped from.
+//!
+//! The `ANDONREFRESH` scenarios (#4639) prove the refresh behind those gauges: one drives the real
+//! background task, the others run single passes so that every failure is placed exactly.
 
 use crate::common;
 
@@ -12,7 +15,13 @@ use std::process::{Child, Command, Stdio};
 use std::time::Duration;
 
 use conveyor_api::{AppState, Config};
+use conveyor_domain::TenantId;
+use conveyor_server::andon_refresh;
 use serde_json::{Value, json};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::tcp::{OwnedReadHalf, OwnedWriteHalf};
+use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::watch;
 use uuid::Uuid;
 
 /// A child worker that is killed on drop.
@@ -74,18 +83,29 @@ fn client() -> reqwest::Client {
 /// The served app on an ephemeral port, with the harness's database.
 struct Served {
     addr: SocketAddr,
-    task: tokio::task::JoinHandle<()>,
+    state: AppState,
+    tasks: Vec<tokio::task::JoinHandle<()>>,
 }
 
 impl Served {
+    /// The app as `serve` runs it, with the gauge refresh beside the listener.
     async fn start(db: &common::TestDb) -> Served {
-        let runtime = db.runtime_url.clone();
+        let mut served = Self::without_refresh(db, &db.runtime_url).await;
+        served.tasks.push(andon_refresh::spawn(
+            served.state.metrics.clone(),
+            served.state.pool.clone(),
+        ));
+        served
+    }
+
+    /// The app with its pool on `database_url` and no background refresh: a gauge changes only
+    /// when the test calls [`Served::refresh`].
+    async fn without_refresh(db: &common::TestDb, database_url: &str) -> Served {
         let config = Config::from_lookup({
-            let runtime = runtime.clone();
+            let (pooled, direct) = (database_url.to_owned(), db.runtime_url.clone());
             move |key| match key {
-                "DATABASE_URL" | "DATABASE_LISTEN_URL" | "DATABASE_MIGRATE_URL" => {
-                    Some(runtime.clone())
-                }
+                "DATABASE_URL" => Some(pooled.clone()),
+                "DATABASE_LISTEN_URL" | "DATABASE_MIGRATE_URL" => Some(direct.clone()),
                 "CONVEYOR_DEV_AUTH" => Some("1".into()),
                 "BIND_ADDR" => Some("127.0.0.1:0".into()),
                 "APP_KEY" => Some("conveyor".into()),
@@ -94,15 +114,27 @@ impl Served {
         })
         .expect("test config");
         let state = AppState::connect(config).await.expect("AppState");
-        let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        let listener = TcpListener::bind("127.0.0.1:0")
             .await
             .expect("bind an ephemeral port");
         let addr = listener.local_addr().expect("local addr");
-        let app = conveyor_api::app(state);
+        let app = conveyor_api::app(state.clone());
         let task = tokio::spawn(async move {
             let _ = axum::serve(listener, app).await;
         });
-        Served { addr, task }
+        Served {
+            addr,
+            state,
+            tasks: vec![task],
+        }
+    }
+
+    /// One refresh pass; `true` when it was a full refresh.
+    async fn refresh(&self, deadline: Duration) -> bool {
+        self.state
+            .metrics
+            .refresh_gauges(&self.state.pool, deadline)
+            .await
     }
 
     fn base(&self) -> String {
@@ -140,7 +172,9 @@ impl Served {
 
 impl Drop for Served {
     fn drop(&mut self) {
-        self.task.abort();
+        for task in &self.tasks {
+            task.abort();
+        }
     }
 }
 
@@ -308,8 +342,8 @@ fn gauge_value(text: &str, metric: &str, tenant_id: &str) -> Option<f64> {
     None
 }
 
-/// The whole scenario finishes in ~4 s on m1 (measured 2026-11-10). This is a ceiling,
-/// not a budget.
+/// The scenario's own steps take seconds and each gauge change may take one refresh interval.
+/// This is a ceiling, not a budget.
 ///
 /// The per-request and per-poll bounds below name *which* await blocked, but anything
 /// outside them — the pool connect, a migration advisory lock, a child process that
@@ -407,14 +441,9 @@ async fn andon_scenario() {
     );
     assert_eq!(run_status(&db, &run_id).await, "queued");
 
-    // ── the scrape reads the cord at scrape time ────────────────────────────────────────
+    // ── the scrape reports the cord within one refresh interval ─────────────────────────
     let tenant = fixture.tenant_id.to_string();
-    let text = served.metrics().await;
-    assert_eq!(
-        gauge_value(&text, "conveyor_andon_engaged", &tenant),
-        Some(1.0),
-        "the scrape must report the pulled cord:\n{text}"
-    );
+    wait_for_engaged_gauge(&served, &tenant, 1.0).await;
     // The age gauge must derive from `engaged_at`, not a constant. The first scrape can
     // legitimately read 0 (the cord was pulled moments ago), so poll the scrape — bounded —
     // until it reaches a whole second; the released assertion below then proves it returns
@@ -453,16 +482,421 @@ async fn andon_scenario() {
         "the drained handler started the run"
     );
 
+    wait_for_engaged_gauge(&served, &tenant, 0.0).await;
     let text = served.metrics().await;
-    assert_eq!(
-        gauge_value(&text, "conveyor_andon_engaged", &tenant),
-        Some(0.0),
-        "the scrape must report the released cord:\n{text}"
-    );
     assert_eq!(
         gauge_value(&text, "conveyor_andon_engaged_at_seconds", &tenant),
         Some(0.0),
         "a released cord reports age 0"
+    );
+}
+
+/// The value of a sample that has no labels, if it exists.
+fn plain_value(text: &str, metric: &str) -> Option<f64> {
+    text.lines()
+        .find_map(|line| line.strip_prefix(metric)?.strip_prefix(' '))
+        .and_then(|value| value.trim().parse().ok())
+}
+
+const ENGAGED: &str = "conveyor_andon_engaged";
+const ENGAGED_AGE: &str = "conveyor_andon_engaged_at_seconds";
+const OUTBOX_SEQ: &str = "conveyor_outbox_seq";
+const LAST_REFRESH: &str = "conveyor_andon_last_refresh_timestamp_seconds";
+
+/// What one pass itself may take on the test database, on top of the interval between passes.
+const PASS_ALLOWANCE: Duration = Duration::from_secs(5);
+
+/// A pass deadline that a healthy test database never reaches.
+const AMPLE: Duration = Duration::from_secs(30);
+
+/// Poll the scrape until the tenant's cord reads `expected`, for one refresh interval at most.
+async fn wait_for_engaged_gauge(served: &Served, tenant: &str, expected: f64) {
+    wait_for(
+        &format!("the scrape to report {ENGAGED} {expected}"),
+        andon_refresh::REFRESH_INTERVAL + PASS_ALLOWANCE,
+        || async { gauge_value(&served.metrics().await, ENGAGED, tenant) == Some(expected) },
+    )
+    .await;
+}
+
+/// `count` active tenants, in the order a refresh pass reads them.
+async fn seed_tenants(db: &common::TestDb, count: usize) -> Vec<Uuid> {
+    for n in 0..count {
+        sqlx::query("INSERT INTO tenant (slug, name) VALUES ($1, $1)")
+            .bind(format!("refresh-{n}"))
+            .execute(&db.super_pool)
+            .await
+            .expect("seed a tenant");
+    }
+    sqlx::query_scalar("SELECT id FROM tenant WHERE slug LIKE 'refresh-%' ORDER BY id")
+        .fetch_all(&db.super_pool)
+        .await
+        .expect("read the seeded tenants")
+}
+
+fn tenant_id(id: Uuid) -> TenantId {
+    TenantId::from_uuid(id).expect("a tenant id")
+}
+
+async fn engage(db: &common::TestDb, tenant: Uuid) {
+    let mut conn = db.super_pool.acquire().await.expect("a connection");
+    conveyor_store::andon::engage_tx(&mut conn, tenant_id(tenant), None, "drill")
+        .await
+        .expect("engage the cord");
+}
+
+async fn release(db: &common::TestDb, tenant: Uuid) {
+    let mut conn = db.super_pool.acquire().await.expect("a connection");
+    conveyor_store::andon::release_tx(&mut conn, tenant_id(tenant))
+        .await
+        .expect("release the cord")
+        .expect("the cord was engaged");
+}
+
+async fn seed_event(db: &common::TestDb, tenant: Uuid) -> i64 {
+    sqlx::query_scalar(
+        "INSERT INTO event (tenant_id, topic, type, aggregate_type, aggregate_id, payload)
+         VALUES ($1, 'tenant', 'card.moved', 'card', $2, '{}'::jsonb)
+         RETURNING seq",
+    )
+    .bind(tenant)
+    .bind(Uuid::now_v7())
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed an event")
+}
+
+/// The timestamp has whole seconds, so let one pass: a timestamp that advanced must differ.
+async fn let_the_clock_advance() {
+    tokio::time::sleep(Duration::from_millis(1100)).await;
+}
+
+/// What the relay does with the bytes between the application and the database.
+#[derive(Clone, Copy, Debug)]
+enum Link {
+    /// Forward at once.
+    Open,
+    /// Forward every chunk after this delay, in both directions.
+    Slow(Duration),
+    /// Keep connections open and forward nothing.
+    Stalled,
+    /// Close every connection.
+    Cut,
+}
+
+/// An in-process TCP relay in front of the test database.
+struct Relay {
+    url: String,
+    link: watch::Sender<Link>,
+    task: tokio::task::JoinHandle<()>,
+}
+
+impl Relay {
+    async fn start(database_url: &str) -> Relay {
+        let (_, rest) = database_url.rsplit_once('@').expect("a URL with a user");
+        let (upstream, _) = rest.split_once('/').expect("a URL with a database");
+        let upstream = upstream.to_owned();
+        let listener = TcpListener::bind("127.0.0.1:0")
+            .await
+            .expect("bind the relay");
+        let addr = listener.local_addr().expect("the relay's address");
+        let url = database_url.replacen(&format!("@{upstream}/"), &format!("@{addr}/"), 1);
+        let (link, mode) = watch::channel(Link::Open);
+        let task = tokio::spawn(async move {
+            while let Ok((client, _)) = listener.accept().await {
+                if matches!(*mode.borrow(), Link::Cut) {
+                    continue;
+                }
+                let Ok(server) = TcpStream::connect(&upstream).await else {
+                    continue;
+                };
+                let (client_read, client_write) = client.into_split();
+                let (server_read, server_write) = server.into_split();
+                tokio::spawn(forward(client_read, server_write, mode.clone()));
+                tokio::spawn(forward(server_read, client_write, mode.clone()));
+            }
+        });
+        Relay { url, link, task }
+    }
+
+    fn set(&self, link: Link) {
+        self.link.send_replace(link);
+    }
+}
+
+impl Drop for Relay {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+async fn forward(mut from: OwnedReadHalf, mut to: OwnedWriteHalf, mut mode: watch::Receiver<Link>) {
+    let mut buffer = vec![0u8; 16 * 1024];
+    while let Ok(read @ 1..) = from.read(&mut buffer).await {
+        let Ok(link) = mode
+            .wait_for(|link| !matches!(link, Link::Stalled))
+            .await
+            .map(|link| *link)
+        else {
+            return;
+        };
+        match link {
+            Link::Slow(delay) => tokio::time::sleep(delay).await,
+            Link::Cut => return,
+            Link::Open | Link::Stalled => {}
+        }
+        if to.write_all(&buffer[..read]).await.is_err() {
+            return;
+        }
+    }
+}
+
+/// @verify=ANDONREFRESH.1 — over a link on which one pass takes longer than 1 s, a scrape answers
+/// within 1 s and carries every tenant's state, the outbox sequence and the refresh timestamp.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_scrape_over_a_slow_link_carries_every_tenant_inside_its_budget() {
+    let db = common::TestDb::fresh().await;
+    let tenants = seed_tenants(&db, 8).await;
+    let engaged = tenants[3];
+    engage(&db, engaged).await;
+    let seq = seed_event(&db, tenants[5]).await;
+    let relay = Relay::start(&db.runtime_url).await;
+    let served = Served::without_refresh(&db, &relay.url).await;
+
+    relay.set(Link::Slow(Duration::from_millis(30)));
+    let pass = std::time::Instant::now();
+    assert!(served.refresh(AMPLE).await, "the pass is a full refresh");
+    assert!(
+        pass.elapsed() > Duration::from_secs(1),
+        "the link must make one pass slower than the scrape budget: {:?}",
+        pass.elapsed()
+    );
+    // The scrape's own probe needs a pooled connection, not a fresh handshake over this link.
+    wait_for("an idle connection", Duration::from_secs(5), || async {
+        served.state.pool.num_idle() > 0
+    })
+    .await;
+
+    let client = client();
+    let scrape = std::time::Instant::now();
+    let text = client
+        .get(format!("{}/metrics", served.base()))
+        .send()
+        .await
+        .expect("the scrape answers")
+        .text()
+        .await
+        .expect("the scrape is text");
+    let elapsed = scrape.elapsed();
+    assert!(elapsed < Duration::from_secs(1), "scraped in {elapsed:?}");
+
+    for tenant in &tenants {
+        let label = tenant.to_string();
+        let expected = if *tenant == engaged { 1.0 } else { 0.0 };
+        assert_eq!(
+            gauge_value(&text, ENGAGED, &label),
+            Some(expected),
+            "{text}"
+        );
+        assert!(
+            gauge_value(&text, ENGAGED_AGE, &label).is_some(),
+            "{ENGAGED_AGE} for {label}:\n{text}"
+        );
+    }
+    assert_eq!(plain_value(&text, OUTBOX_SEQ), Some(seq as f64), "{text}");
+    assert!(plain_value(&text, LAST_REFRESH).is_some(), "{text}");
+    // Each family is announced once, with its help text, as a gauge.
+    for family in [ENGAGED, ENGAGED_AGE, OUTBOX_SEQ, LAST_REFRESH] {
+        for line in [
+            format!("# HELP {family} "),
+            format!("# TYPE {family} gauge"),
+        ] {
+            assert_eq!(text.matches(&line).count(), 1, "{line}:\n{text}");
+        }
+    }
+}
+
+/// @verify=ANDONREFRESH.2 — after a pass that exceeds its deadline and a pass that fails, the
+/// timestamp and the last state are those of the last full refresh.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failed_refresh_keeps_the_timestamp_and_the_last_state() {
+    let db = common::TestDb::fresh().await;
+    let tenant = seed_tenants(&db, 1).await[0];
+    engage(&db, tenant).await;
+    let relay = Relay::start(&db.runtime_url).await;
+    let served = Served::without_refresh(&db, &relay.url).await;
+    assert!(served.refresh(AMPLE).await, "the first pass is full");
+    let refreshed = plain_value(&served.metrics().await, LAST_REFRESH);
+    assert!(refreshed.is_some());
+
+    let_the_clock_advance().await;
+    for (link, deadline) in [(Link::Stalled, Duration::from_secs(1)), (Link::Cut, AMPLE)] {
+        relay.set(link);
+        assert!(!served.refresh(deadline).await, "no full refresh: {link:?}");
+        let text = served.metrics().await;
+        assert_eq!(
+            plain_value(&text, LAST_REFRESH),
+            refreshed,
+            "{link:?}:\n{text}"
+        );
+        assert_eq!(
+            gauge_value(&text, ENGAGED, &tenant.to_string()),
+            Some(1.0),
+            "{link:?}:\n{text}"
+        );
+    }
+
+    // The link recovers and so does the refresh: the timestamp was held, not frozen.
+    relay.set(Link::Open);
+    assert!(served.refresh(AMPLE).await, "a recovered link refreshes");
+    assert!(plain_value(&served.metrics().await, LAST_REFRESH) > refreshed);
+}
+
+/// @verify=ANDONREFRESH.3 — with the real background task, an engage and a release each appear on
+/// the scrape within one refresh interval.
+#[tokio::test(flavor = "multi_thread")]
+async fn engage_and_release_appear_within_one_refresh_interval() {
+    let db = common::TestDb::fresh().await;
+    let fixture = seed(&db).await;
+    conveyor_store::seed::catalogue(&db.owner)
+        .await
+        .expect("the catalogue seed");
+    let tenant = fixture.tenant_id.to_string();
+    let served = Served::start(&db).await;
+    wait_for_engaged_gauge(&served, &tenant, 0.0).await;
+
+    let (status, body) = served
+        .invoke("andon.engage", "dev:alice", json!({"reason": "drill"}))
+        .await;
+    assert_eq!(status, 200, "{body}");
+    wait_for_engaged_gauge(&served, &tenant, 1.0).await;
+
+    let (status, body) = served.invoke("andon.release", "dev:alice", json!({})).await;
+    assert_eq!(status, 200, "{body}");
+    wait_for_engaged_gauge(&served, &tenant, 0.0).await;
+    assert_eq!(
+        gauge_value(&served.metrics().await, ENGAGED_AGE, &tenant),
+        Some(0.0),
+        "a released cord reports age 0"
+    );
+}
+
+/// @verify=ANDONREFRESH.4 — a pass that reads one tenant and fails on the other shows the new
+/// state of the first, the last state of the second, and the old timestamp and sequence.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_partial_refresh_is_not_a_full_refresh() {
+    let db = common::TestDb::fresh().await;
+    let tenants = seed_tenants(&db, 2).await;
+    // The failing tenant is read first, so the pass must go on past the failure.
+    let (failing, read) = (tenants[0], tenants[1]);
+    engage(&db, failing).await;
+    let served = Served::without_refresh(&db, &db.runtime_url).await;
+    assert!(served.refresh(AMPLE).await, "the first pass is full");
+    let before = served.metrics().await;
+    let (failing_label, read_label) = (failing.to_string(), read.to_string());
+    assert_eq!(gauge_value(&before, ENGAGED, &failing_label), Some(1.0));
+    assert_eq!(gauge_value(&before, ENGAGED, &read_label), Some(0.0));
+
+    let_the_clock_advance().await;
+    release(&db, failing).await;
+    engage(&db, read).await;
+    let seq = seed_event(&db, read).await;
+    // Test-only: reading the first tenant's cord raises. `tenant_isolation` stays in force.
+    sqlx::raw_sql(sqlx::AssertSqlSafe(format!(
+        "CREATE FUNCTION andon_read_fault(tenant uuid) RETURNS boolean LANGUAGE plpgsql AS $f$
+         BEGIN
+             IF tenant = '{failing}'::uuid THEN RAISE EXCEPTION 'injected read failure'; END IF;
+             RETURN true;
+         END $f$;
+         GRANT EXECUTE ON FUNCTION andon_read_fault(uuid) TO conveyor_runtime;
+         CREATE POLICY andon_read_fault ON andon_state AS RESTRICTIVE FOR SELECT
+             USING (andon_read_fault(app_current_tenant()));"
+    )))
+    .execute(&db.super_pool)
+    .await
+    .expect("install the failing policy");
+
+    assert!(!served.refresh(AMPLE).await, "a partial pass is not full");
+    let partial = served.metrics().await;
+    for metric in [LAST_REFRESH, OUTBOX_SEQ] {
+        assert!(plain_value(&before, metric).is_some(), "{before}");
+        assert_eq!(
+            plain_value(&partial, metric),
+            plain_value(&before, metric),
+            "{metric} is unchanged:\n{partial}"
+        );
+    }
+    assert_eq!(gauge_value(&partial, ENGAGED, &read_label), Some(1.0));
+    assert_eq!(gauge_value(&partial, ENGAGED, &failing_label), Some(1.0));
+
+    // Once both tenants can be read the next pass is full and everything moves.
+    sqlx::query("DROP POLICY andon_read_fault ON andon_state")
+        .execute(&db.super_pool)
+        .await
+        .expect("drop the failing policy");
+    assert!(served.refresh(AMPLE).await, "the next pass is full");
+    let after = served.metrics().await;
+    assert!(plain_value(&after, LAST_REFRESH) > plain_value(&before, LAST_REFRESH));
+    assert_eq!(plain_value(&after, OUTBOX_SEQ), Some(seq as f64));
+    assert_eq!(gauge_value(&after, ENGAGED, &failing_label), Some(0.0));
+}
+
+/// @verify=ANDONREFRESH.5 — before the first full refresh a scrape is a 200 with no timestamp and
+/// no engaged sample, also when a pass was tried and did not complete.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_process_without_a_refresh_exposes_no_state() {
+    let db = common::TestDb::fresh().await;
+    let tenant = seed_tenants(&db, 1).await[0];
+    engage(&db, tenant).await;
+    let served = Served::without_refresh(&db, &db.runtime_url).await;
+
+    for tried in [false, true] {
+        if tried {
+            assert!(
+                !served.refresh(Duration::ZERO).await,
+                "a pass without time is not full"
+            );
+        }
+        let response = client()
+            .get(format!("{}/metrics", served.base()))
+            .send()
+            .await
+            .expect("the scrape answers");
+        assert_eq!(response.status().as_u16(), 200);
+        let text = response.text().await.expect("the scrape is text");
+        assert!(text.contains("conveyor_db_up"), "{text}");
+        assert!(!text.contains(LAST_REFRESH), "{text}");
+        assert!(!text.contains(ENGAGED), "{text}");
+    }
+}
+
+/// @verify=ANDONREFRESH.6 — a tenant that is no longer active has no andon samples after the next
+/// full refresh, and the other tenant keeps its samples.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_inactive_tenant_leaves_the_scrape() {
+    let db = common::TestDb::fresh().await;
+    let tenants = seed_tenants(&db, 2).await;
+    engage(&db, tenants[0]).await;
+    engage(&db, tenants[1]).await;
+    let (leaving, staying) = (tenants[0].to_string(), tenants[1].to_string());
+    let served = Served::without_refresh(&db, &db.runtime_url).await;
+    assert!(served.refresh(AMPLE).await, "the first pass is full");
+    let text = served.metrics().await;
+    assert_eq!(gauge_value(&text, ENGAGED, &leaving), Some(1.0), "{text}");
+    assert_eq!(gauge_value(&text, ENGAGED, &staying), Some(1.0), "{text}");
+
+    sqlx::query("UPDATE tenant SET status = 'suspended' WHERE id = $1")
+        .bind(tenants[0])
+        .execute(&db.super_pool)
+        .await
+        .expect("suspend the tenant");
+    assert!(served.refresh(AMPLE).await, "the next pass is full");
+    let text = served.metrics().await;
+    assert!(!text.contains(&leaving), "{text}");
+    assert_eq!(gauge_value(&text, ENGAGED, &staying), Some(1.0), "{text}");
+    assert!(
+        gauge_value(&text, ENGAGED_AGE, &staying).is_some(),
+        "{text}"
     );
 }
 
