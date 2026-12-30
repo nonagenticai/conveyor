@@ -21,7 +21,9 @@ which is the lexer trap `block-duplicate-pr.py` documents.
 
 from __future__ import annotations
 
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import subprocess
@@ -1062,18 +1064,69 @@ def main() -> int:
     finally:
         os.unlink(override_log)
 
-    # An unreadable count allows the lane and says so.
-    saved_count = lane_guard.lane_count
-    lane_guard.lane_count = lambda: None
-    try:
-        ok, reason = lane_guard.decide("git switch -c issue/1927-next", ROOT)
-    finally:
-        lane_guard.lane_count = saved_count
-    unknown_ok = ok and "unknown" in reason and "allow" in reason
-    print(f"{'PASS' if unknown_ok else 'FAIL':4} {'lane-count-unknown-allow':34} "
-          f"allowed={ok} reason={reason}")
-    if not unknown_ok:
-        failures += 1
+    # An unreadable count allows the lane and says so, with the cause. The board is a stand-in
+    # that hangs, fails or prints junk, so the real `lane_count` runs and nothing touches GitHub.
+    def lane_uncounted(board_source, timeout):
+        """(allowed, reason, the hook's stdout) for a lane creation over a stand-in board."""
+        with tempfile.TemporaryDirectory() as fake_root:
+            os.makedirs(os.path.join(fake_root, "scripts", "ci"))
+            with open(
+                os.path.join(fake_root, "scripts", "ci", "board.py"), "w", encoding="utf-8"
+            ) as fh:
+                fh.write(board_source)
+            saved = (
+                lane_guard.REPO_ROOT,
+                lane_guard.COUNT_TIMEOUT_SECONDS,
+                sys.stdin,
+                os.environ.pop("WIP_LANE_COUNT", None),
+            )
+            lane_guard.REPO_ROOT, lane_guard.COUNT_TIMEOUT_SECONDS = fake_root, timeout
+            command = "git switch -c issue/1927-next"
+            payload = {"tool_name": "Bash", "tool_input": {"command": command}, "cwd": ROOT}
+            out = io.StringIO()
+            try:
+                ok, reason = lane_guard.decide(command, ROOT)
+                sys.stdin = io.StringIO(json.dumps(payload))
+                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+                    try:
+                        lane_guard.main()
+                    except SystemExit:
+                        pass
+            finally:
+                lane_guard.REPO_ROOT, lane_guard.COUNT_TIMEOUT_SECONDS, sys.stdin = saved[:3]
+                if saved[3] is not None:
+                    os.environ["WIP_LANE_COUNT"] = saved[3]
+        return ok, reason, out.getvalue()
+
+    for name, source, timeout, cause in (
+        ("lane-count-timeout-visible", "import time\ntime.sleep(5)\n", 0.5, "took longer than"),
+        (
+            "lane-count-unknown-allow",
+            "import sys\nprint('board: gh failed', file=sys.stderr)\nsys.exit(2)\n",
+            20,
+            "exited 2: board: gh failed",
+        ),
+        ("lane-count-junk-allow", "print('[]')\n", 20, "no JSON object"),
+    ):
+        ok, reason, stdout = lane_uncounted(source, timeout)
+        try:
+            shown = json.loads(stdout)
+        except json.JSONDecodeError:
+            shown = {}
+        specific = shown.get("hookSpecificOutput") or {}
+        unknown_ok = (
+            ok
+            and "unknown" in reason
+            and "allowed (fail open)" in reason
+            and cause in reason
+            and cause in shown.get("systemMessage", "")
+            and "NOT enforced" in shown.get("systemMessage", "")
+            and cause in specific.get("additionalContext", "")
+            and "permissionDecision" not in specific
+        )
+        print(f"{'PASS' if unknown_ok else 'FAIL':4} {name:34} allowed={ok} reason={reason}")
+        if not unknown_ok:
+            failures += 1
 
     # ---- session-thrash guard ---------------------------------------------------------------
     # Measured over 72 conveyor transcripts: 52/72 sessions ran a `for … $(seq) … gh … sleep`
@@ -2664,7 +2717,7 @@ def main() -> int:
         len(cases)
         + extras
         + len(lane_cases)
-        + 33
+        + 35
         + 6
         + dor_total
         + wp_total
@@ -2673,7 +2726,7 @@ def main() -> int:
         + 12
         + docs_total
     )
-    # pings above: deny, override, unknown, cap-surface, settings, all-block-hooks-registered,
+    # pings above: deny, override, unknown (timeout, failed, junk), cap-surface, settings, all-block-hooks-registered,
     # unsigned-wording, cap-fallback,
     # cap-documents, +4 thrash, +20 ungated-PR, +6 push guard, + the unready-claim cases,
     # + the unbalanced-quote fail-open pins, +4 hermeticity pins (HERMENV.1-4),
