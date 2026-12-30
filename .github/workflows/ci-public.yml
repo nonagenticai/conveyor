@@ -625,6 +625,10 @@ jobs:
       - name: review instrument fixtures
         run: bash scripts/ci/tests/session_review.sh
 
+      # #4615: the live lane count is batched, and a count that fails is reported and logged.
+      - name: lane count fixtures
+        run: bash scripts/ci/tests/lane_count.sh
+
       - name: CI wiring fixtures
         run: bash scripts/ci/tests/ci_wiring.sh
 
