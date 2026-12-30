@@ -2122,7 +2122,17 @@ async fn approval_expire(pool: &PgPool, tenant: TenantId, app_key: &str) -> Resu
     // shares this transaction. A project-scoped gate carries no card to coach.
     let mut timed_out: Vec<(Uuid, Uuid)> = Vec::new();
     for (approval_id, run_id, card_id) in expired {
-        if let Some(card_id) = card_id {
+        // #4593: an unanswered coach ask goes to the owner instead of raising a new interruption
+        // about the coach's own question.
+        let handed_over =
+            conveyor_actions::coach::hand_expired_ask_to_owner_tx(&mut tx, tenant, approval_id)
+                .await
+                .map_err(|error| {
+                    JobFailure::retryable(format!("{}: {}", error.code, error.detail))
+                })?;
+        if let Some(card_id) = card_id
+            && !handed_over
+        {
             timed_out.push((approval_id, card_id));
         }
         emit_event(

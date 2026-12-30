@@ -17,7 +17,7 @@
 //!
 //! `coach.remedy` is applied, not just recorded: `retry` starts the failed process again,
 //! `repull` queues the board's `wip.pull`, `move` / `block` move the card through `cards.move`,
-//! and `ask` starts `ask_fr` before the gate. A failed effect rolls the remedy back.
+//! and `ask` opens the one approval that carries the question. A failed effect rolls the remedy back.
 
 use crate::support;
 
@@ -52,8 +52,11 @@ const BROKEN_COACH_KEY: &str = "cap.kanban_coach.handle_error.broken";
 /// The kata process a systemic class opens.
 const KATA_KEY: &str = "kata.open";
 
-/// The seeded human-question route an `ask` remedy starts.
-const ASK_FR_KEY: &str = "ask_fr";
+/// A second failing process that only reads, so one card can carry two different signatures.
+const FAILING_TWICE_KEY: &str = "coach-test.failing-twice";
+
+/// A failing process that publishes: its ask is the owner's.
+const PUBLISHING_KEY: &str = "coach-test.publishing";
 
 /// A process whose run stays LIVE: the injected failure a retry's live-root guard sees.
 const HOLD_KEY: &str = "coach-test.hold";
@@ -483,15 +486,6 @@ async fn publish_processes(running: &support::Running) {
         KATA_KEY,
         "cards.get",
         &kata_sop,
-        json!({"id": "{{card.id}}"}),
-    )
-    .await;
-    let ask_sop = publish_sop(running, "coach.test.ask_fr").await;
-    publish_process(
-        running,
-        ASK_FR_KEY,
-        "cards.get",
-        &ask_sop,
         json!({"id": "{{card.id}}"}),
     )
     .await;
@@ -1294,17 +1288,395 @@ async fn a_low_confidence_triage_routes_to_ask() {
     .expect("the ask gate");
     assert_eq!(gates, 1, "one human gate for the ask");
 
-    // The ask is APPLIED: ask_fr is started on the interrupted card and the effect names it.
+    // The ask is APPLIED: the effect names the one approval, and no run was started for it.
     let detail = remedy_detail(&pg, &seeded, interruption).await;
     assert_eq!(detail["effect"]["kind"], json!("ask"), "{detail}");
+    assert_eq!(
+        detail["effect"]["approval_id"],
+        json!(approval.expect("the gate")),
+        "{detail}"
+    );
     assert!(
-        detail["effect"]["run_id"].is_string(),
-        "the ask_fr run is recorded: {detail}"
+        detail["effect"]["run_id"].is_null(),
+        "an ask is a question, not a second run with its own gate: {detail}"
+    );
+}
+
+// ── #4593 — one question, one approval, and who answers it ───────────────────────────────
+
+/// Publish the two extra failing processes the ask tests need.
+async fn publish_ask_processes(running: &support::Running) {
+    publish_processes(running).await;
+    let sop = publish_sop(running, "coach.test.failing-twice").await;
+    publish_process(
+        running,
+        FAILING_TWICE_KEY,
+        "cards.get",
+        &sop,
+        json!({"id": MISSING_CARD}),
+    )
+    .await;
+    let sop = publish_sop(running, "coach.test.publishing").await;
+    publish_process(
+        running,
+        PUBLISHING_KEY,
+        "documents.publish",
+        &sop,
+        json!({"id": MISSING_CARD, "publish": true}),
+    )
+    .await;
+}
+
+/// Fail `key` on the card and return the interruption that failure opened.
+async fn interrupted_by(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    running: &support::Running,
+    card: &str,
+    key: &str,
+) -> Uuid {
+    let run = fail_run(pg, seeded, running, card, key).await;
+    err_card(pg, seeded, &run).await;
+    sqlx::query_scalar(
+        "SELECT id FROM coach_interruption WHERE tenant_id = $1 AND failed_run_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(&run).expect("run id"))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the interruption of this run")
+}
+
+/// Triage below the floor, then let the coach derive its remedy: an ask.
+async fn ask(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    running: &support::Running,
+    interruption: Uuid,
+) -> Value {
+    let (status, body) = triage(running, interruption, "job_defect", 0.2).await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = remedy(running, interruption, None).await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(text(output(&body), "remedy_class"), "ask");
+    remedy_detail(pg, seeded, interruption).await["effect"].clone()
+}
+
+/// Every pending approval on the card: `(id, gate, meta)`, oldest first.
+async fn pending_gates(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    card: &str,
+) -> Vec<(Uuid, String, Value)> {
+    sqlx::query_as(
+        "SELECT id, gate, meta FROM approval
+          WHERE tenant_id = $1 AND card_id = $2 AND status = 'pending'
+          ORDER BY created_at, id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(Uuid::parse_str(card).expect("card"))
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("the card's pending gates")
+}
+
+/// The approval an interruption waits on.
+async fn asked_of(pg: &support::Pg, seeded: &support::Seeded, interruption: Uuid) -> Option<Uuid> {
+    sqlx::query_scalar(
+        "SELECT approval_id FROM coach_interruption WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(interruption)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the interruption's approval")
+}
+
+/// Mint one agent principal.
+async fn agent_principal(pg: &support::Pg, seeded: &support::Seeded, key: &str) -> Uuid {
+    let mut conn = pg.owner.acquire().await.expect("owner connection");
+    conveyor_store::identity::ensure_agent_principal_tx(&mut conn, seeded.tenant, key)
+        .await
+        .expect("mint the agent principal");
+    sqlx::query_scalar("SELECT id FROM app_user WHERE kind = 'agent' AND oidc_subject LIKE $1")
+        .bind(format!("%{key}"))
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the agent principal")
+}
+
+/// One agent decision through the one decision writer.
+async fn agent_decides(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    approval: Uuid,
+    agent: Uuid,
+) -> Result<(), conveyor_store::approval::ApprovalStoreError> {
+    let mut decision = conveyor_domain::Decision::approve(agent);
+    decision.note = "try it once more".to_owned();
+    decision.decided_by_kind = conveyor_domain::DeciderKind::Agent;
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    conveyor_store::approval::record_decision_tx(
+        &mut tx,
+        seeded.tenant,
+        approval,
+        &decision,
+        false,
+    )
+    .await?;
+    tx.commit().await.expect("commit the decision");
+    Ok(())
+}
+
+/// The tenant's own act: an agent may answer the coach's internal asks.
+async fn allow_agent_answers(running: &support::Running, gate: &str) -> (u16, Value) {
+    running
+        .invoke(
+            "approval_policies.set",
+            TOKEN,
+            json!({
+                "action": gate,
+                "approval": "required",
+                "self_approval": "forbidden",
+                "approver_kind": "agent",
+                "required_decisions": 1,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+/// `@verify=COACHHO.4` — a second question about a card that already waits on one joins it: both
+/// interruptions reach the same approver, and nobody gets a second approval.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_second_ask_on_a_card_joins_the_open_one() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "asked twice").await;
+    let first = interrupted_by(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    let second = interrupted_by(&pg, &seeded, &running, &card, FAILING_TWICE_KEY).await;
+    assert_ne!(first, second, "two signatures, two interruptions");
+
+    let effect = ask(&pg, &seeded, &running, first).await;
+    assert_eq!(effect["gate"], json!("coach.ask"), "{effect}");
+    assert_eq!(effect["joined"], json!(false), "{effect}");
+    let effect = ask(&pg, &seeded, &running, second).await;
+    assert_eq!(effect["joined"], json!(true), "{effect}");
+
+    let gates = pending_gates(&pg, &seeded, &card).await;
+    assert_eq!(gates.len(), 1, "one approval for the card: {gates:?}");
+    let (approval, _, meta) = &gates[0];
+    assert_eq!(asked_of(&pg, &seeded, first).await, Some(*approval));
+    assert_eq!(asked_of(&pg, &seeded, second).await, Some(*approval));
+    assert_eq!(
+        meta["joined"][0]["interruption_id"],
+        json!(second),
+        "the approver sees the second interruption: {meta}"
+    );
+    assert_eq!(meta["requires_answer"], json!(true), "{meta}");
+    assert!(
+        meta["description"]
+            .as_str()
+            .is_some_and(|text| text.contains("asked twice")),
+        "the question names the card: {meta}"
+    );
+}
+
+/// `@verify=COACHHO.5` — a live run on the card does not swallow the question.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_live_run_on_the_card_does_not_block_the_ask() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "still running").await;
+    let interruption = interrupted_by(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    start(&running, &card, HOLD_KEY, json!({})).await;
+
+    ask(&pg, &seeded, &running, interruption).await;
+    let gates = pending_gates(&pg, &seeded, &card).await;
+    assert_eq!(
+        gates.len(),
+        1,
+        "the question reached an approver: {gates:?}"
+    );
+    assert_eq!(asked_of(&pg, &seeded, interruption).await, Some(gates[0].0));
+}
+
+/// `@verify=COACHHO.6` — an internal ask is an agent's to answer once the tenant says so, never
+/// the asking agent's own, and the decision is recorded as an agent's.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_answers_an_internal_ask_it_did_not_ask() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "internal ask").await;
+    let interruption = interrupted_by(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    let coach = agent_principal(&pg, &seeded, "coach-test.asker").await;
+    let approver = agent_principal(&pg, &seeded, "coach-test.approver").await;
+    let (status, body) = triage(&running, interruption, "job_defect", 0.2).await;
+    assert_eq!(status, 200, "{body}");
+    // The seeded process triages as its agent and remedies as a service.
+    let mut tx = conveyor_store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scoped tx");
+    conveyor_store::coach::set_triaged_by_tx(&mut tx, seeded.tenant, interruption, coach)
+        .await
+        .expect("the agent triaged");
+    tx.commit().await.expect("commit the triager");
+    conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        conveyor_actions::InvokeRequest {
+            credential_alias: None,
+            action: "coach.remedy".to_owned(),
+            input: json!({"interruption_id": interruption}),
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id: Uuid::nil(),
+            actor_kind: "service".to_owned(),
+            role: conveyor_auth::Role::KataExecutor,
+            policy: Default::default(),
+            authority: conveyor_actions::Authority::Internal,
+            request_id: Some("rid-coach-ask".to_owned()),
+            trace_id: None,
+            depth: 1,
+            app_key: APP_KEY.to_owned(),
+            usage: None::<conveyor_actions::UsageContext>,
+        },
+    )
+    .await
+    .unwrap_or_else(|error| panic!("the remedy step: {}", error.detail));
+    let approval = pending_gates(&pg, &seeded, &card).await[0].0;
+
+    let refused = agent_decides(&pg, &seeded, approval, approver).await;
+    assert!(refused.is_err(), "without a policy only a person decides");
+    let (status, body) = allow_agent_answers(&running, "coach.ask").await;
+    assert_eq!(status, 200, "{body}");
+    let refused = agent_decides(&pg, &seeded, approval, coach).await;
+    assert!(refused.is_err(), "the agent that asked may not answer");
+    agent_decides(&pg, &seeded, approval, approver)
+        .await
+        .expect("another agent answers");
+    let decided_by: String = sqlx::query_scalar(
+        "SELECT decided_by_kind FROM approval_decision WHERE tenant_id = $1 AND approval_id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(approval)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the one decision");
+    assert_eq!(decided_by, "agent", "the record says an agent decided");
+}
+
+/// `@verify=COACHHO.7` — a card whose process publishes, and a card the engine cannot classify,
+/// ask the owner: no policy lets an agent answer, and an owner's question never joins an ask an
+/// agent may answer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_publishing_or_unknown_card_asks_the_owner() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "owner ask").await;
+    let internal = interrupted_by(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    let publishing = interrupted_by(&pg, &seeded, &running, &card, PUBLISHING_KEY).await;
+    let (status, body) = running
+        .invoke(
+            "coach.interrupt",
+            TOKEN,
+            json!({
+                "card_id": card,
+                "trigger_kind": "board_event",
+                "signature": format!("board_event|card.moved|to:{active}"),
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let unknown = Uuid::parse_str(&text(output(&body), "interruption_id")).expect("id");
+
+    assert_eq!(
+        ask(&pg, &seeded, &running, internal).await["gate"],
+        json!("coach.ask")
+    );
+    let effect = ask(&pg, &seeded, &running, publishing).await;
+    assert_eq!(effect["gate"], json!("coach.ask_owner"), "{effect}");
+    assert_eq!(effect["joined"], json!(false), "{effect}");
+    let effect = ask(&pg, &seeded, &running, unknown).await;
+    assert_eq!(effect["gate"], json!("coach.ask_owner"), "{effect}");
+    assert_eq!(effect["joined"], json!(true), "{effect}");
+
+    let owner_gate = asked_of(&pg, &seeded, publishing).await.expect("the gate");
+    let gates = pending_gates(&pg, &seeded, &card).await;
+    let (_, _, meta) = gates
+        .iter()
+        .find(|(id, _, _)| *id == owner_gate)
+        .expect("the owner's gate is open");
+    assert!(
+        meta["owner_only"]
+            .as_str()
+            .is_some_and(|reason| reason.contains("documents.publish")),
+        "the gate says why it is the owner's: {meta}"
+    );
+
+    let (status, body) = allow_agent_answers(&running, "coach.ask_owner").await;
+    assert_eq!(
+        status, 422,
+        "the owner's gate takes no agent policy: {body}"
+    );
+    // Even a policy row written past the action does not admit a machine.
+    sqlx::query(
+        "INSERT INTO approval_policy (tenant_id, action, approval, self_approval, approver_kind)
+         VALUES ($1, 'coach.ask_owner', 'required', 'forbidden', 'agent')",
+    )
+    .bind(seeded.tenant_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("force the policy row");
+    let agent = agent_principal(&pg, &seeded, "coach-test.approver").await;
+    assert!(
+        matches!(
+            agent_decides(&pg, &seeded, owner_gate, agent).await,
+            Err(conveyor_store::approval::ApprovalStoreError::HumanOnlyGate { .. })
+        ),
+        "only a person answers the owner's ask"
+    );
+}
+
+/// `@verify=COACHHO.8` — a systemic class that is asked about carries its kata candidate on the
+/// same approval.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_systemic_ask_is_one_approval() {
+    let (pg, running, seeded) = fixture().await;
+    publish_ask_processes(&running).await;
+    let (board, active, _waiting) = board_lanes(&pg, &seeded).await;
+    let card = create_card(&running, &board, &active, "feature", "systemic ask").await;
+    let interruption = interrupted_by(&pg, &seeded, &running, &card, FAILING_KEY).await;
+    let (status, body) = triage(&running, interruption, "conveyor_defect", 0.2).await;
+    assert_eq!(status, 200, "{body}");
+    let (status, body) = remedy(&running, interruption, None).await;
+    assert_eq!(status, 201, "{body}");
+
+    let gates = pending_gates(&pg, &seeded, &card).await;
+    assert_eq!(gates.len(), 1, "one question, one approval: {gates:?}");
+    let detail = remedy_detail(&pg, &seeded, interruption).await;
+    assert_eq!(
+        detail["effect"]["kata_escalation"],
+        json!(gates[0].0),
+        "{detail}"
     );
     assert_eq!(
-        root_runs_for(&pg, &seeded, &card, ASK_FR_KEY).await,
-        1,
-        "the ask hands the card to ask_fr"
+        gates[0].2["kata_candidates"][0]["interruption_id"],
+        json!(interruption),
+        "{gates:?}"
     );
 }
 
@@ -1365,11 +1737,6 @@ async fn a_flow_interruption_routes_to_a_remedy_it_can_apply() {
     let (_, state, _, _, approval) = interruption_row(&pg, &seeded, &card).await;
     assert_eq!(state, "remedied");
     assert!(approval.is_some(), "the ask opens a human gate");
-    assert_eq!(
-        root_runs_for(&pg, &seeded, &card, ASK_FR_KEY).await,
-        1,
-        "the ask hands the card to ask_fr"
-    );
 }
 
 /// `@verify=REMEDY.2` — a conveyor_defect triage on an intake card does not fail the run. The
@@ -2214,6 +2581,19 @@ async fn the_seeded_coach_process_yields_one_card_one_triage_and_one_remedy() {
         Some("transient"),
         "the seeded agent step recorded the one triage"
     );
+    // The interruption names the agent that triaged, so an ask of it can
+    // refuse that agent as its own approver (#4593).
+    let triaged_by: Option<String> = sqlx::query_scalar(
+        "SELECT u.kind FROM coach_interruption i
+           JOIN app_user u ON u.id::text = i.signature_parts->>'triaged_by'
+          WHERE i.tenant_id = $1 AND i.id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(interruption)
+    .fetch_optional(&pg.super_pool)
+    .await
+    .expect("who triaged");
+    assert_eq!(triaged_by.as_deref(), Some("agent"));
 
     // Step 2 is the computed `coach.remedy`.
     execute_at(&pg, &seeded, &coach_run.to_string(), 2).await;

@@ -1239,8 +1239,6 @@ async fn coach_decision_fixture(
     let stub = support::LayaStub::start(answer).await;
     support::register_service_endpoint(&pg, seeded.tenant, "decision_model", &stub.base, None)
         .await;
-    // Starting `ask_fr` checks its agent's inference endpoint; no step runs in these tests.
-    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &stub.base, None).await;
     let (_project_id, board_id, active, _intake) = project_and_lanes(&running).await;
     let card = create_card(&running, &board_id, &active, "feature").await;
     let interruption: Uuid = sqlx::query_scalar(
@@ -1290,13 +1288,13 @@ async fn coach_remedy(running: &support::Running, interruption: Uuid) -> (u16, V
         .await
 }
 
-/// The open `coach.ask` approvals that name this interruption.
+/// The open asks that name this interruption. It has no failed run, so the owner answers.
 async fn open_asks(pg: &support::Pg, tenant: Uuid, interruption: Uuid) -> i64 {
     sqlx::query_scalar(
         "SELECT count(*) FROM approval a
            JOIN coach_interruption i ON i.tenant_id = a.tenant_id AND i.approval_id = a.id
           WHERE i.tenant_id = $1 AND i.id = $2
-            AND a.gate = 'coach.ask' AND a.status = 'pending'",
+            AND a.gate = 'coach.ask_owner' AND a.status = 'pending'",
     )
     .bind(tenant)
     .bind(interruption)
@@ -1393,5 +1391,34 @@ async fn a_blocked_triage_decision_still_refuses() {
     .await
     .expect("the interruption");
     assert_eq!(class, None, "a refused triage records nothing");
+    running.shutdown().await;
+}
+
+/// @verify=COACHHO.9 — SPEC_V2 §7.3 gives the remedy decision the open fail policy with `ask` as
+/// its action: when that decision cannot be made the coach asks, and the question says so.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unavailable_remedy_decision_asks_and_says_so() {
+    let _guard = STUBS.lock().await;
+    let (pg, seeded, running, stub, interruption) =
+        coach_decision_fixture(laya_choice("job_defect")).await;
+    let (status, triaged) = coach_triage(&running, interruption).await;
+    assert_eq!(status, 200, "{triaged}");
+
+    stub.set(json!({"unexpected": true}));
+    let (status, remedied) = coach_remedy(&running, interruption).await;
+    assert_eq!(status, 201, "{remedied}");
+    assert_eq!(output(&remedied)["remedy_class"], json!("ask"));
+    assert_eq!(open_asks(&pg, seeded.tenant_id, interruption).await, 1);
+    let why: String = sqlx::query_scalar(
+        "SELECT a.meta->>'why' FROM approval a
+           JOIN coach_interruption i ON i.tenant_id = a.tenant_id AND i.approval_id = a.id
+          WHERE i.tenant_id = $1 AND i.id = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(interruption)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("why the coach asks");
+    assert_eq!(why, "the remedy decision was unavailable");
     running.shutdown().await;
 }

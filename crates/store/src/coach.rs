@@ -234,6 +234,16 @@ pub struct CoachInterruption {
     pub created_at: DateTime<Utc>,
 }
 
+impl CoachInterruption {
+    /// Who recorded the triage, when a person or an agent did (#4593).
+    pub fn triaged_by(&self) -> Option<Uuid> {
+        self.signature_parts
+            .get("triaged_by")
+            .and_then(serde_json::Value::as_str)
+            .and_then(|raw| Uuid::parse_str(raw).ok())
+    }
+}
+
 /// One remedy, as stored.
 #[derive(Clone, Debug, Serialize)]
 pub struct CoachRemedy {
@@ -947,6 +957,104 @@ pub async fn set_approval_tx(
     .bind(tenant.as_uuid())
     .bind(id)
     .bind(approval_id)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Record who triaged, beside the parts the interruption already keeps.
+///
+/// The repeat key is the rendered `signature`, never this document, so nothing dedupes on it.
+pub async fn set_triaged_by_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+    actor: Uuid,
+) -> Result<(), CoachStoreError> {
+    sqlx::query(
+        "UPDATE coach_interruption
+            SET signature_parts = signature_parts || jsonb_build_object('triaged_by', $3::text)
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .bind(actor.to_string())
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// The coach's question that only a person may decide (#4593).
+pub const ASK_OWNER_GATE: &str = "coach.ask_owner";
+
+/// The ask still open on a card, locked for the caller, the owner's first.
+///
+/// The card row is locked before the read: two interruptions of one card then see each other's
+/// ask instead of each opening one.
+pub async fn pending_ask_for_update_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<Option<(Uuid, String)>, CoachStoreError> {
+    sqlx::query("SELECT 1 FROM card WHERE tenant_id = $1 AND id = $2 FOR UPDATE")
+        .bind(tenant.as_uuid())
+        .bind(card_id)
+        .execute(&mut *conn)
+        .await?;
+    let row: Option<(Uuid, String)> = sqlx::query_as(
+        "SELECT id, gate FROM approval
+          WHERE tenant_id = $1 AND card_id = $2 AND status = 'pending'
+            AND gate IN ('coach.ask', $3)
+          ORDER BY (gate = $3) DESC, created_at, id
+          LIMIT 1
+            FOR UPDATE",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .bind(ASK_OWNER_GATE)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row)
+}
+
+/// Append one entry to a list in an ask's `meta`.
+pub async fn append_ask_meta_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+    list: &str,
+    entry: &serde_json::Value,
+) -> Result<(), CoachStoreError> {
+    sqlx::query(
+        "UPDATE approval
+            SET meta = meta || jsonb_build_object(
+                    $3::text, COALESCE(meta->$3::text, '[]'::jsonb) || jsonb_build_array($4::jsonb)),
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .bind(list)
+    .bind(entry)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Point every interruption that waits on one ask at another.
+pub async fn move_ask_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    from: Uuid,
+    to: Uuid,
+) -> Result<(), CoachStoreError> {
+    sqlx::query(
+        "UPDATE coach_interruption SET approval_id = $3, updated_at = now()
+          WHERE tenant_id = $1 AND approval_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(from)
+    .bind(to)
     .execute(&mut *conn)
     .await?;
     Ok(())

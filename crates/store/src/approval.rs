@@ -2007,11 +2007,13 @@ pub async fn record_decision_tx(
     // R2/R3 of the research capability (conveyor#3423): protocol lock, observation/claim
     // acceptance and supersession, screening completion, output publish and sign-off are
     // person-only acts too — a machine proposes, a person accepts.
+    // #4593: an ask about money, deletion, publishing or outside contact is the owner's.
     if matches!(
         gate.as_str(),
         "strategy.claim.approve"
             | "strategy.brand_identity.approve"
             | "dev.gate_set_set"
+            | crate::coach::ASK_OWNER_GATE
             | "research.protocol.lock"
             | "research.observation.accept"
             | "research.observation.supersede"
