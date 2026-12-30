@@ -55,7 +55,7 @@ RQ-04 and RQ-12.
 | ARCHMODEL.2 | `arch_programme_model_bindings.sh CU6.1` | the published mirror binds the model revision by content hash |
 | ARCHMODEL.3 | `arch_strategy_join.sh CU4.1` | strategy sets and campaigns join by tenant-composite keys |
 | ARCHMODEL.4 | `arch_benefits_trace.sh CU5.1` | `benefits.trace` reads the motivation-to-benefit path as a tenant read |
-| ARCHMODEL.5 | `arch_strategy_architect.sh CU7.1` | the `strategy-architect` allowlist holds the machine-grantable actions incl. `strategy.claim.approve` |
+| ARCHMODEL.5 | `arch_strategy_architect.sh CU7.1` | the `strategy-architect` allowlist holds only machine-grantable actions and not `strategy.claim.approve` |
 | ARCHMODEL.6 | `arch_trace_ends.sh CU2.1` | a model element traces to the operational record it governs |
 
 ## Delivery shape

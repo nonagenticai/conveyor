@@ -130,7 +130,7 @@ async fn every_escalation_target_of_an_architecture_role_is_a_real_job() {
             assert!(
                 rows(&page, "items")
                     .iter()
-                    .any(|job| job["job_key"] == target.as_str()),
+                    .any(|job| job["key"] == target.as_str()),
                 "{role} escalates to {target}, which is no job in the tenant"
             );
         }
@@ -239,7 +239,7 @@ async fn the_delivered_phase_a_and_technology_content_is_recorded_and_approved()
         let (status, refused) = arch::call(
             &f.running,
             "architecture.contracts_approve",
-            json!({ "id": id }),
+            json!({ "id": id, "delegation_ref": f.delegation }),
             Some("\"1\""),
         )
         .await;
