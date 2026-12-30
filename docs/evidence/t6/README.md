@@ -133,3 +133,67 @@ The 2026-12-21 receipt's `failed_live_verify` records `acceptance_exit` 1 truthf
 image variant answered HTTP 200 and its `/bad` trigger file was absent; no 503 is invented).
 `scripts/check-t6-dev-gate.py` now also requires the rollback read-back to name the
 `rollback_exercise` step and an `ops_rollback` target with a passing check.
+
+## Destructive-migration exercise — still owed (2026-12-30)
+
+**Not executed.** No live or isolated exercise of a rollback across a destructive migration has run.
+Do not cite this section or the script it names as a result.
+
+What is proved, by tests that passed in merge-group run
+[52672690626](https://github.com/nonagenticai/conveyor/actions/runs/52672690626) at `ccadabac0b`:
+
+| Claim | Test |
+|---|---|
+| conveyor refuses an application-only rollback across a non-additive migration (409 `schema_restore_required`) and names the restore path; a non-additive plan without a restore path is refused (422) | `conveyor-actions::integration development_project::an_application_rollback_across_a_non_additive_migration_is_refused` |
+| a prior release starts against a newer schema, and still refuses an edited or a failed migration | `conveyor-store::integration migrate_tolerance::*` (4 tests) |
+
+What is not proved: that the named restore path works, and that conveyor's applier completes it.
+
+**Step 1 — the database half**, in a throwaway container with no network and no published port. It
+takes no connection string, so it cannot reach another database. The destructive step is the real
+`migrations/0284_drop_business_capability.sql`:
+
+```bash
+bash scripts/drill-destructive-rollback.sh --receipt docs/evidence/t6/destructive-restore-drill.json
+```
+
+It migrates to 0283, inserts one row, takes `pg_dump`, applies 0284, shows that a reader of the
+table fails, restores the dump, compares the row and the ledger with the backup, reads the row as
+`conveyor_runtime`, and applies 0284 again. Exit 0 means every step held. It needs a Docker daemon
+and a local `postgres:19` image.
+
+**Step 2 — conveyor's applier with two releases**, on a disposable cluster and database, never the
+live ones. The published images on either side of 0284 are `ghcr.io/nonagenticai/conveyor:sha-f43fafa`
+(`sha256:127ac58e319944a9be47dd58adf2290b51e688466d006b963030c3aee95e2db4`, migrations to 0279) and
+`sha-b9b96f9` (`sha256:554abea0beb74c5bcb2cc744ce914001ffbe0a34db9104282cf3858a2e8b12bf`, migrations
+to 0289). Both are `linux/amd64` and together need about 5 GB of disk.
+
+1. Create a database for the exercise alone; run `scripts/db-roles.sql`; run `conveyor migrate` from
+   `sha-f43fafa`; insert a `business_capability` row; take a dump and record its generation (279).
+2. Deploy `sha-f43fafa` and confirm `/health` 200 at that digest.
+3. Charter a drill project and record its steps. The `rollback_plan` has `backward_compatible: false`,
+   `prior_digest` of `sha-f43fafa`, and a `restore_path` that names the dump. `tested` may be `true`
+   only once step 1 above has a passing receipt; until then the deploy gate refuses
+   (`rollback_untested`), and that refusal is correct.
+4. A distinct principal approves the deploy gate. Deploy `sha-b9b96f9` with
+   `development_projects.deploy` and `migration_generation: 289`, then run `.live_verify`.
+5. Call `development_projects.rollback`. Expect 409 `schema_restore_required` naming the restore path.
+6. Restore the dump into the exercise database, pin the prior digest, and read back: generation 279,
+   the row present, `/health` 200 at the prior digest. Record the elapsed time.
+7. Write the read-backs to `docs/evidence/rel8-rollback-drill.json` in the shape
+   `scripts/ci/tests/rollback_drill.sh` checks, then delete the exercise database and workload.
+
+Step 6 needs an owner decision first: `.rollback` refuses this case by design, and no registered
+action performs the restore, so today the restore is an operator act outside conveyor.
+
+## No local Rust compilation (CON-08) — status 2026-12-30
+
+Not fully met. What holds, and what does not:
+
+| Path | State |
+|---|---|
+| push to a `wp/**` branch | compiles and lints the whole workspace on a GitHub-hosted runner (`.github/workflows/preflight.yml`) |
+| git hooks on commit and push | format, lockfile and static checks only |
+| a development project's CI verdict at closure | must resolve to a real GitHub run; a made-up run id is refused (`development_closure_receipt::a_fabricated_run_id_is_refused`) |
+| `scripts/ci/gate-affected.sh`, required before a PR | **compiles locally** on a Rust diff until issue #4588 lands |
+| `scripts/ci/gate.sh`, the full gate | **compiles locally**; #4588 does not change it |
