@@ -92,6 +92,7 @@
   "from": "01a29265-dc42-7a32-9421-fda93f18518e",
   "to": "01a227ab-d5d0-7615-8aa4-7cd30e0a57f6"
  },
+ "snapshot_note": "The hash measured on 2026-12-20 is fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238. #4533 (commit 8d48ba832b, 2026-12-29) changed docs/architecture/principles/catalogue.v5.json and replaced the two snapshot hashes in this record.",
  "snapshot": {
   "path": "docs/architecture/principles/catalogue.v5.json",
   "sha256": "5485c819885e409d3d5117451fd40bcd5a875b9794d7bb33d114752df98651a0",
