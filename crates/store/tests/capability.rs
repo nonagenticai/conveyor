@@ -1348,3 +1348,272 @@ async fn a_repeated_seed_keeps_the_tenants_text() {
     assert_eq!((again.created, again.updated, again.skipped), (0, 0, 1));
     tx.commit().await.expect("commit");
 }
+
+/// An active capability that covers one action, and an agent of it.
+async fn covered_with_agent(
+    db: &support::TestDb,
+    tenant: TenantId,
+    code: &str,
+) -> (CapabilityRecord, Uuid) {
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let row = capability::create_capability_tx(
+        &mut tx,
+        tenant,
+        &NewCapability {
+            action_patterns: vec!["cards.get".to_owned()],
+            ..draft(code)
+        },
+    )
+    .await
+    .expect("create");
+    capability::publish_capability_tx(&mut tx, tenant, row.id, row.version)
+        .await
+        .expect("publish");
+    let agent = capability::create_agent_tx(
+        &mut tx,
+        tenant,
+        &NewAgent {
+            capability_id: row.id,
+            key: format!("{code}-agent"),
+            status: "active".to_owned(),
+            model_ref: "local-llm".to_owned(),
+            prompt_ref: None,
+            params: json!({}),
+            allowed_actions: Vec::new(),
+            max_iterations: 1,
+            timeout_secs: 60,
+        },
+    )
+    .await
+    .expect("create its agent");
+    let row = by_code(&mut tx, tenant, code).await;
+    tx.commit().await.expect("commit");
+    (row, agent.id)
+}
+
+/// Return the capability to draft with other action patterns.
+async fn edit_patterns(
+    pool: &sqlx::PgPool,
+    tenant: TenantId,
+    row: &CapabilityRecord,
+) -> Result<(), String> {
+    let mut tx = begin_scoped(pool, tenant).await.expect("scope");
+    let patch = CapabilityPatch {
+        action_patterns: Some(vec!["cards.list".to_owned()]),
+        ..status_patch("draft")
+    };
+    match capability::update_capability_tx(&mut tx, tenant, row.id, row.version, &patch).await {
+        Ok(_) => {
+            tx.commit().await.expect("commit the edit");
+            Ok(())
+        }
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+/// Start `input`, a run that does not record the capability itself; the patterns wait for it.
+async fn assert_patterns_wait_for(
+    db: &support::TestDb,
+    tenant: TenantId,
+    row: &CapabilityRecord,
+    input: &NewRun,
+) {
+    assert_eq!(input.capability_id, None, "the run records no capability");
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let run = insert_run_tx(&mut tx, tenant, input)
+        .await
+        .expect("start the run");
+    tx.commit().await.expect("commit the run");
+    let refused = edit_patterns(&db.runtime, tenant, row)
+        .await
+        .expect_err("an edit during the run");
+    assert!(refused.contains("1 unfinished run(s)"), "{refused}");
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    fail_run_tx(&mut tx, tenant, run.id, Some("test"), Some("finished"))
+        .await
+        .expect("finish the run");
+    tx.commit().await.expect("commit");
+    edit_patterns(&db.runtime, tenant, row)
+        .await
+        .expect("the edit after the run");
+}
+
+/// @verify=CAPRUN.10
+#[tokio::test]
+async fn the_patterns_wait_for_a_run_of_the_capabilitys_agent() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "caprun-agent").await;
+    let tenant = tenant(&seed);
+    let (row, agent) = covered_with_agent(&db, tenant, "by-agent").await;
+    let mut input = NewRun::new(project(&db, &seed, "caprun-agent").await, None);
+    input.capability_agent_id = Some(agent);
+    assert_patterns_wait_for(&db, tenant, &row, &input).await;
+}
+
+/// The binding names the capability itself, or only its agent.
+/// @verify=CAPRUN.11
+#[tokio::test]
+async fn the_patterns_wait_for_a_run_on_a_job_binding() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "caprun-binding").await;
+    let tenant = tenant(&seed);
+    let industry: Uuid = sqlx::query_scalar(
+        "INSERT INTO industry (tenant_id, key, name) VALUES ($1, 'caprun', 'Caprun') RETURNING id",
+    )
+    .bind(seed.tenant)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("seed industry");
+    for (code, names_capability) in [("by-binding", true), ("by-binding-agent", false)] {
+        let (row, agent) = covered_with_agent(&db, tenant, code).await;
+        let job: Uuid = sqlx::query_scalar(
+            "INSERT INTO job_catalogue (tenant_id, job_key, industry_id, family, title, status)
+             VALUES ($1, $2, $3, 'delivery', $2, 'active') RETURNING id",
+        )
+        .bind(seed.tenant)
+        .bind(code)
+        .bind(industry)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed job");
+        let release_hash = "c".repeat(64);
+        let release: Uuid = sqlx::query_scalar(
+            "INSERT INTO job_release (tenant_id, job_id, release_hash, release_snapshot)
+             VALUES ($1, $2, $3, '{}'::jsonb) RETURNING id",
+        )
+        .bind(seed.tenant)
+        .bind(job)
+        .bind(&release_hash)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed release");
+        let binding: Uuid = sqlx::query_scalar(
+            "INSERT INTO job_binding
+                 (tenant_id, job_id, release_id, release_hash, release_snapshot,
+                  capability_id, capability_agent_id, executor_kind, status)
+             VALUES ($1, $2, $3, $4, '{}'::jsonb, $5, $6, 'internal_agent', 'active')
+             RETURNING id",
+        )
+        .bind(seed.tenant)
+        .bind(job)
+        .bind(release)
+        .bind(&release_hash)
+        .bind(names_capability.then_some(row.id))
+        .bind(agent)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed binding");
+        let mut input = NewRun::new(project(&db, &seed, code).await, None);
+        input.job_binding_id = Some(binding);
+        input.release_hash = Some(release_hash);
+        assert_patterns_wait_for(&db, tenant, &row, &input).await;
+    }
+}
+
+/// The process names no capability; one of its steps names an agent, or the capability itself.
+/// @verify=CAPRUN.12
+#[tokio::test]
+async fn the_patterns_wait_for_a_run_of_a_process_whose_step_names_the_capability() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "caprun-step").await;
+    let tenant = tenant(&seed);
+    for (code, names_agent) in [("by-step-agent", true), ("by-step", false)] {
+        let (row, agent) = covered_with_agent(&db, tenant, code).await;
+        let process: Uuid = sqlx::query_scalar(
+            "INSERT INTO process (tenant_id, key, title) VALUES ($1, $2, $2) RETURNING id",
+        )
+        .bind(seed.tenant)
+        .bind(code)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("seed process");
+        sqlx::query(
+            "INSERT INTO process_step
+                 (tenant_id, process_id, position, kind, actor, action, action_text,
+                  process_agent_id, capability_id)
+             VALUES ($1, $2, 1, 'agent', 'process_agent', 'agent.run', 'summarise the card',
+                     $3, $4)",
+        )
+        .bind(seed.tenant)
+        .bind(process)
+        .bind(names_agent.then_some(agent))
+        .bind((!names_agent).then_some(row.id))
+        .execute(&db.super_pool)
+        .await
+        .expect("seed step");
+        let mut input = NewRun::new(project(&db, &seed, code).await, None);
+        input.process_id = Some(process);
+        assert_patterns_wait_for(&db, tenant, &row, &input).await;
+    }
+}
+
+/// Wait until a statement in this test's database waits for a lock, or until `task` ends.
+async fn waits_for_a_lock<T>(db: &support::TestDb, task: &tokio::task::JoinHandle<T>) -> bool {
+    for _ in 0..200 {
+        let waiting: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM pg_stat_activity
+                             WHERE datname = current_database() AND wait_event_type = 'Lock')",
+        )
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("read the activity");
+        if waiting {
+            return true;
+        }
+        if task.is_finished() {
+            return false;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    false
+}
+
+/// A start and an edit that overlap run one after the other, in either order.
+/// @verify=CAPRUN.13
+#[tokio::test]
+async fn a_start_and_an_edit_of_the_patterns_take_turns() {
+    let db = support::TestDb::fresh().await;
+    let seed = support::seed_tenant(&db.super_pool, "caprun-turns").await;
+    let tenant = tenant(&seed);
+
+    // The start is first: the edit waits for it, and then counts the run.
+    let (row, _) = covered_with_agent(&db, tenant, "start-first").await;
+    let mut input = NewRun::new(project(&db, &seed, "caprun-start-first").await, None);
+    input.capability_id = Some(row.id);
+    let mut starting = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    insert_run_tx(&mut starting, tenant, &input)
+        .await
+        .expect("start the run");
+    let pool = db.runtime.clone();
+    let edit = tokio::spawn(async move { edit_patterns(&pool, tenant, &row).await });
+    assert!(waits_for_a_lock(&db, &edit).await, "the edit waits");
+    starting.commit().await.expect("commit the run");
+    let refused = edit.await.expect("join").expect_err("the edit");
+    assert!(refused.contains("1 unfinished run(s)"), "{refused}");
+
+    // The edit is first: the start waits for it, and then sees the draft.
+    let (row, _) = covered_with_agent(&db, tenant, "edit-first").await;
+    let mut input = NewRun::new(project(&db, &seed, "caprun-edit-first").await, None);
+    input.capability_id = Some(row.id);
+    let mut editing = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let patch = CapabilityPatch {
+        action_patterns: Some(vec!["cards.list".to_owned()]),
+        ..status_patch("draft")
+    };
+    capability::update_capability_tx(&mut editing, tenant, row.id, row.version, &patch)
+        .await
+        .expect("edit the patterns");
+    let pool = db.runtime.clone();
+    let start = tokio::spawn(async move {
+        let mut tx = begin_scoped(&pool, tenant).await.expect("scope");
+        insert_run_tx(&mut tx, tenant, &input)
+            .await
+            .map(|_| ())
+            .map_err(|error| error.to_string())
+    });
+    assert!(waits_for_a_lock(&db, &start).await, "the start waits");
+    editing.commit().await.expect("commit the edit");
+    let refused = start.await.expect("join").expect_err("the start");
+    assert!(refused.contains("is draft, not active"), "{refused}");
+}

@@ -854,8 +854,39 @@ pub async fn execute_run(
     }
 
     // The run is valid: start it (unless this is a resume of an already-running run), then
-    // dispatch outside the resolution transaction.
+    // dispatch outside the resolution transaction. A run that waited in the queue is new work, so
+    // the capabilities it names are active here, whichever executor it goes to. A run that already
+    // started continues.
     if !resume {
+        match store::run::ensure_capabilities_active_tx(
+            &mut tx,
+            tenant,
+            run.capability_id.as_slice(),
+            run.capability_agent_id.as_slice(),
+            Some(binding_id),
+        )
+        .await
+        {
+            Ok(()) => {}
+            Err(error @ store::run::RunStoreError::CapabilityNotActive { .. }) => {
+                finish_failed(
+                    &mut tx,
+                    tenant,
+                    app_key,
+                    run_id,
+                    "capability_not_ready",
+                    &error.to_string(),
+                )
+                .await?;
+                tx.commit()
+                    .await
+                    .map_err(|error| ExecutorFailure::retryable(format!("database: {error}")))?;
+                return Ok(());
+            }
+            Err(error) => {
+                return Err(ExecutorFailure::retryable(format!("database: {error}")));
+            }
+        }
         let ctx = service_ctx(tenant, None, app_key, "run.execute");
         match store::run::transition_run_tx(&mut tx, tenant, run_id, RunStatus::Running).await {
             Ok(started) => {

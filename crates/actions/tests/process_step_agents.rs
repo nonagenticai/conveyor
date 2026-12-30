@@ -351,13 +351,40 @@ async fn step_agents_belong_to_published_capabilities() {
         "process_key": PROCESS_KEY,
         "inputs": {"limits": {"cost_budget_usd": 1.0}}
     });
-    for (stored, expected) in [("draft", 409), ("active", 201)] {
-        sqlx::query("UPDATE capability SET status = $2 WHERE id = $1")
-            .bind(capability)
-            .bind(stored)
-            .execute(&pg.super_pool)
-            .await
-            .expect("set the capability's status");
+    // The first step names a second capability itself.
+    let step_capability: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, 'cap.step', 'Step', 'active') RETURNING id",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the step's capability");
+    let named = sqlx::query(
+        "UPDATE process_step SET capability_id = $1
+          WHERE process_id = $2
+            AND position = (SELECT min(position) FROM process_step WHERE process_id = $2)",
+    )
+    .bind(step_capability)
+    .bind(Uuid::parse_str(&process).expect("process id"))
+    .execute(&pg.super_pool)
+    .await
+    .expect("name the step's capability");
+    assert_eq!(named.rows_affected(), 1);
+    for (agents, step, expected) in [
+        ("draft", "active", 409),
+        ("active", "draft", 409),
+        ("active", "active", 201),
+    ] {
+        for (id, stored) in [(capability, agents), (step_capability, step)] {
+            sqlx::query("UPDATE capability SET status = $2 WHERE id = $1")
+                .bind(id)
+                .bind(stored)
+                .execute(&pg.super_pool)
+                .await
+                .expect("set a capability's status");
+        }
+        let stored = format!("the agents' is {agents}, the step's is {step}");
         let (status, answer) = running
             .invoke("process_runs.start", TOKEN, start.clone(), None, None, None)
             .await;

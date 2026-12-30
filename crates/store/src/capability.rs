@@ -622,7 +622,8 @@ fn approved_field_changed(
 }
 
 /// Refuse new action patterns while a run that names the capability is unfinished: a run keeps the
-/// coverage it started with.
+/// coverage it started with. A run names a capability in its own column, or through its agent, its
+/// job binding, its process, or a step of that process.
 ///
 /// The row lock is the other half of [`crate::run::ensure_capabilities_active_tx`]: a run that is
 /// starting commits first and is counted, or waits and sees the edited row.
@@ -637,9 +638,26 @@ async fn ensure_patterns_free_tx(
         .execute(&mut *conn)
         .await?;
     let unfinished: i64 = sqlx::query_scalar(
-        "SELECT count(*) FROM run
-          WHERE tenant_id = $1 AND capability_id = $2
-            AND status IN ('queued', 'running', 'waiting_approval')",
+        "WITH agent AS (
+             SELECT id FROM capability_agent WHERE tenant_id = $1 AND capability_id = $2
+         )
+         SELECT count(*)
+           FROM run r
+          WHERE r.tenant_id = $1
+            AND r.status IN ('queued', 'running', 'waiting_approval')
+            AND (r.capability_id = $2
+                 OR r.capability_agent_id IN (SELECT id FROM agent)
+                 OR EXISTS (SELECT 1 FROM job_binding b
+                             WHERE b.tenant_id = $1 AND b.id = r.job_binding_id
+                               AND (b.capability_id = $2
+                                    OR b.capability_agent_id IN (SELECT id FROM agent)))
+                 OR EXISTS (SELECT 1 FROM process p
+                             WHERE p.tenant_id = $1 AND p.id = r.process_id
+                               AND p.capability_id = $2)
+                 OR EXISTS (SELECT 1 FROM process_step s
+                             WHERE s.tenant_id = $1 AND s.process_id = r.process_id
+                               AND (s.capability_id = $2
+                                    OR s.process_agent_id IN (SELECT id FROM agent))))",
     )
     .bind(tenant.as_uuid())
     .bind(id)
