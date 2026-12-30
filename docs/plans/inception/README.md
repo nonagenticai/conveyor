@@ -68,7 +68,7 @@ outputs-index filters that treated `publishable` as publication.
 
 T6's `01-inception-analysis.md` in this folder is a 1.1 draft (#4123, 2026-12-30). The live document is
 still version 1.0, so the byte comparison under Verification does not hold for it until the draft is
-reviewed and published.
+reviewed and published. The same holds for T6's `02-architecture-design.md`, a 1.1 draft of #4120.
 
 ## Publication and what follows
 
