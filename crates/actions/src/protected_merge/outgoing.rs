@@ -1,0 +1,1163 @@
+//! Which outgoing requests put commits on a branch (#4607).
+//!
+//! [`in_request`] and [`in_tool`] are the one place that recognises such a request, whatever carries it: GitHub's REST
+//! and GraphQL APIs, the coding gateway's operations, or a tool that says in its name or arguments
+//! that it merges. Only a merge that carries its head in `sha` can be pinned; every other one is
+//! reported as [`Kind::Unpinned`], which a protected repository refuses by name.
+//!
+//! Recognition reads the request as it is sent. A tool whose name, address and arguments do not say
+//! that it merges cannot be recognised here.
+
+use serde_json::{Map, Value};
+use url::Url;
+
+/// One merge-like operation inside an outgoing request.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Found {
+    /// What a refusal calls it.
+    pub name: String,
+    /// The repository it names, as `owner/name` where the request carries one.
+    pub repo: Option<String>,
+    pub kind: Kind,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Kind {
+    /// The merge of one pull request; the object at `pointer` pins it with `sha`.
+    Pull { number: u64, pointer: String },
+    /// A merge, or its queueing, that cannot be pinned to a head.
+    Unpinned,
+    /// A commit or ref written straight to a branch.
+    Branch {
+        /// The branches the request names; empty means the repository's default branch.
+        branches: Vec<String>,
+        /// The one file it changes, where the request says so.
+        path: Option<String>,
+    },
+}
+
+/// What a coding-gateway operation does to a branch that others merge into.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Gateway {
+    /// Merges one pull request, pinned by `sha`.
+    Merge,
+    /// Merges or queues a pull request without a head.
+    Unpinned,
+    /// Merges nothing. The gateway itself keeps its branch writes off the default branch.
+    Harmless,
+}
+
+/// Every operation of the coding gateway. An operation that is not listed is refused where paths
+/// are protected, so a new one is classified here before it can be used there.
+const GATEWAY: &[(Gateway, &[&str])] = &[
+    (Gateway::Merge, &["pulls_merge"]),
+    (
+        Gateway::Unpinned,
+        &["pulls_auto_merge_enable", "pulls_merge_queue_enqueue"],
+    ),
+    (
+        Gateway::Harmless,
+        &[
+            "actions_artifact_download",
+            "actions_artifacts_list",
+            "actions_runs_cancel",
+            "actions_runs_get",
+            "actions_runs_jobs_get",
+            "actions_runs_list",
+            "actions_runs_logs",
+            "actions_runs_rerun",
+            "branch_protection_get",
+            "branches_claim",
+            "branches_create",
+            "branches_delete",
+            "branches_get",
+            "branches_list",
+            "checks_annotations_list",
+            "code_search",
+            "commits_checks",
+            "commits_compare",
+            "commits_create_file_changes",
+            "commits_files",
+            "commits_get",
+            "issues_assignees_add",
+            "issues_assignees_remove",
+            "issues_close",
+            "issues_comment",
+            "issues_create",
+            "issues_get",
+            "issues_labels_add",
+            "issues_labels_remove",
+            "issues_list",
+            "issues_milestones_create",
+            "issues_milestones_list",
+            "issues_reopen",
+            "issues_update",
+            "pulls_assignees_add",
+            "pulls_assignees_remove",
+            "pulls_auto_merge_disable",
+            "pulls_checks",
+            "pulls_close",
+            "pulls_comment",
+            "pulls_commits_list",
+            "pulls_convert_draft",
+            "pulls_create",
+            "pulls_files",
+            "pulls_get",
+            "pulls_labels_add",
+            "pulls_labels_remove",
+            "pulls_list",
+            "pulls_list_files",
+            "pulls_mark_ready",
+            "pulls_merge_queue_dequeue",
+            "pulls_merge_state",
+            "pulls_reopen",
+            "pulls_review",
+            "pulls_review_comments_list",
+            "pulls_review_thread_reply",
+            "pulls_review_thread_resolve",
+            "pulls_review_thread_unresolve",
+            "pulls_review_threads_list",
+            "pulls_reviewers_request",
+            "pulls_reviews_list",
+            "pulls_update",
+            "pulls_update_branch",
+            "releases_create",
+            "releases_list",
+            "repo_contents",
+            "repo_tree",
+            "repos_get",
+            "repos_list",
+            "rulesets_get",
+            "rulesets_list",
+            "tags_create",
+            "tags_list",
+            "workflows_disable",
+            "workflows_dispatch",
+            "workflows_enable",
+            "workflows_list",
+        ],
+    ),
+];
+
+/// The GraphQL mutations that merge, queue, or write commits to a branch. They name node ids, so
+/// none can be tied to a repository.
+const MUTATIONS: &[&str] = &[
+    "createcommitonbranch",
+    "enablepullrequestautomerge",
+    "enqueuepullrequest",
+    "mergebranch",
+    "mergepullrequest",
+    "updateref",
+    "updaterefs",
+];
+
+/// Argument names that carry a GraphQL document.
+const DOCUMENTS: &[&str] = &[
+    "document",
+    "gql",
+    "graphql",
+    "mutation",
+    "operation",
+    "query",
+];
+
+/// Argument names that select what a general tool does.
+const SELECTORS: &[&str] = &[
+    "action",
+    "command",
+    "method",
+    "op",
+    "operation",
+    "tool",
+    "toolname",
+];
+
+/// Argument names that carry the address of a request to be made.
+const ADDRESSES: &[&str] = &["endpoint", "path", "route", "uri", "url"];
+
+/// Argument names that say the target is a pull request.
+const PULL_ARGUMENTS: &[&str] = &[
+    "mergerequestiid",
+    "pr",
+    "prid",
+    "prnumber",
+    "prurl",
+    "pull",
+    "pullid",
+    "pullnumber",
+    "pullrequest",
+    "pullrequestid",
+    "pullrequestnumber",
+    "pullrequesturl",
+    "pullurl",
+];
+
+/// Words for a pull request, and for the other things a merge tool names.
+const PULLS: &[&str] = &[
+    "mr",
+    "mrs",
+    "pr",
+    "prs",
+    "pull",
+    "pullrequest",
+    "pullrequests",
+    "pulls",
+];
+const MERGED_INTO: &[&str] = &["auto", "branch", "branches", "queue"];
+
+/// Words that make a phrase with `merge` in it something else: a read, or the undoing of a merge.
+const NOT_A_MERGE: &[&str] = &[
+    "abort",
+    "base",
+    "can",
+    "cancel",
+    "check",
+    "comment",
+    "conflict",
+    "conflicts",
+    "delete",
+    "dequeue",
+    "describe",
+    "diff",
+    "disable",
+    "fetch",
+    "find",
+    "get",
+    "history",
+    "is",
+    "list",
+    "message",
+    "method",
+    "methods",
+    "preview",
+    "read",
+    "remove",
+    "review",
+    "search",
+    "show",
+    "state",
+    "status",
+    "undo",
+    "view",
+];
+
+/// The class of a gateway operation, or `None` for one the table does not know.
+fn gateway(op: &str) -> Option<Gateway> {
+    GATEWAY
+        .iter()
+        .find(|(_, ops)| ops.contains(&op))
+        .map(|(class, _)| *class)
+}
+
+/// The merges in an HTTP request, read from its final URL and body.
+pub(super) fn in_request(method: &str, url: &Url, body: Option<&Value>) -> Vec<Found> {
+    if reads(method) {
+        return Vec::new();
+    }
+    let query: Vec<(String, String)> = url.query_pairs().into_owned().collect();
+    let nothing = Value::Null;
+    let body = body.unwrap_or(&nothing);
+    if let Some(found) = route(method, url.path(), &query, body) {
+        return vec![found];
+    }
+    let words = segments(&decoded(url.path()));
+    let on_gateway = matches!(words.as_slice(), [.., api, github]
+        if api.eq_ignore_ascii_case("api") && github.eq_ignore_ascii_case("github"));
+    let mut found = Vec::new();
+    for (key, value) in &query {
+        if DOCUMENTS.contains(&squashed(key).as_str()) {
+            found.extend(mutation(value));
+        }
+    }
+    let mut fields = query;
+    collect_fields(body, &mut fields);
+    let about_a_pull = words
+        .iter()
+        .any(|word| has_any(&tokens(word), PULLS) || word.eq_ignore_ascii_case("merge_requests"));
+    let name = words.last().map(String::as_str).unwrap_or_default();
+    if says_merge(name, about_a_pull || names_a_pull(&fields)) {
+        found.push(unpinned(
+            format!("{} {}", method.to_ascii_uppercase(), url.path()),
+            repository(&fields),
+        ));
+    }
+    inside(body, "", on_gateway, &tokens(name), &mut found);
+    found
+}
+
+/// The merges in a call of the MCP tool `tool`.
+pub(super) fn in_tool(tool: &str, arguments: &Value) -> Vec<Found> {
+    let mut found = Vec::new();
+    let mut fields = Vec::new();
+    collect_fields(arguments, &mut fields);
+    if says_merge(tool, names_a_pull(&fields)) {
+        found.push(unpinned(tool.to_owned(), repository(&fields)));
+    }
+    let on_gateway = squashed(tool).ends_with("githubcall");
+    inside(arguments, "", on_gateway, &tokens(tool), &mut found);
+    found
+}
+
+fn unpinned(name: String, repo: Option<String>) -> Found {
+    Found {
+        name,
+        repo,
+        kind: Kind::Unpinned,
+    }
+}
+
+fn reads(method: &str) -> bool {
+    ["GET", "HEAD", "OPTIONS"]
+        .iter()
+        .any(|read| method.trim().eq_ignore_ascii_case(read))
+}
+
+// ── GitHub's routes ───────────────────────────────────────────────────────────────────────
+
+/// The merge-like GitHub route `path` names, under any prefix and any percent-encoding.
+fn route(method: &str, path: &str, query: &[(String, String)], body: &Value) -> Option<Found> {
+    let mut text = path.to_owned();
+    loop {
+        let words = segments(&text);
+        if let Some(found) =
+            (0..words.len()).find_map(|start| route_at(method, &words[start..], query, body))
+        {
+            return Some(found);
+        }
+        let next = decoded_once(&text);
+        if next == text {
+            return None;
+        }
+        text = next;
+    }
+}
+
+fn route_at(
+    method: &str,
+    words: &[String],
+    query: &[(String, String)],
+    body: &Value,
+) -> Option<Found> {
+    // GitHub's own words, in lower case and without a path parameter.
+    let lower: Vec<String> = words
+        .iter()
+        .map(|word| {
+            let word = word.split(';').next().unwrap_or_default();
+            word.trim().to_ascii_lowercase()
+        })
+        .collect();
+    let (repo, skip) = match lower.first()?.as_str() {
+        "repos" if words.len() > 3 => (Some(format!("{}/{}", words[1], words[2])), 3),
+        // A numeric id does not say which repository it is.
+        "repositories" if words.len() > 2 => (None, 2),
+        _ => return None,
+    };
+    let rest: Vec<&str> = lower[skip..].iter().map(String::as_str).collect();
+    let written = |branches, path| Kind::Branch { branches, path };
+    let kind = match rest.as_slice() {
+        ["pulls", number, "merge"] => match &repo {
+            Some(_) => Kind::Pull {
+                number: number.parse().unwrap_or(0),
+                pointer: String::new(),
+            },
+            None => Kind::Unpinned,
+        },
+        ["merges"] | ["merge-upstream"] => Kind::Unpinned,
+        ["git", "refs"] => {
+            let name = body.get("ref").and_then(Value::as_str).unwrap_or_default();
+            written(
+                vec![name.trim().strip_prefix("refs/heads/")?.to_owned()],
+                None,
+            )
+        }
+        ["git", "refs", "heads", _, ..] => written(vec![words[skip + 3..].join("/")], None),
+        ["contents", _, ..] => {
+            let named = query
+                .iter()
+                .filter(|(key, _)| key == "branch")
+                .map(|(_, value)| value.as_str())
+                .chain(body.get("branch").and_then(Value::as_str))
+                .map(str::trim)
+                .filter(|branch| !branch.is_empty())
+                .map(|branch| branch.strip_prefix("refs/heads/").unwrap_or(branch))
+                .map(str::to_owned)
+                .collect();
+            written(named, Some(words[skip + 1..].join("/")))
+        }
+        _ => return None,
+    };
+    Some(Found {
+        name: format!(
+            "{} /{}",
+            method.trim().to_ascii_uppercase(),
+            words.join("/")
+        ),
+        repo,
+        kind,
+    })
+}
+
+/// The segments of a path, with `\` read as `/` and dot segments resolved.
+fn segments(path: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for segment in path.split(['/', '\\']) {
+        match segment.trim() {
+            "" | "." => {}
+            ".." => {
+                out.pop();
+            }
+            segment => out.push(segment.to_owned()),
+        }
+    }
+    out
+}
+
+/// `text` with one layer of percent-encoding removed.
+fn decoded_once(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let hex = |at: usize| {
+        let digit = bytes.get(at).copied().map(char::from)?.to_digit(16)?;
+        u8::try_from(digit).ok()
+    };
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut at = 0;
+    while at < bytes.len() {
+        match (bytes[at], hex(at + 1), hex(at + 2)) {
+            (b'%', Some(high), Some(low)) => {
+                out.push(high * 16 + low);
+                at += 3;
+            }
+            (byte, ..) => {
+                out.push(byte);
+                at += 1;
+            }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// `text` with every layer of percent-encoding removed.
+fn decoded(text: &str) -> String {
+    let mut text = text.to_owned();
+    loop {
+        let next = decoded_once(&text);
+        if next == text {
+            return text;
+        }
+        text = next;
+    }
+}
+
+// ── documents inside a request ────────────────────────────────────────────────────────────
+
+/// The merges in a JSON document and in everything nested in it. `carrier` is what the tool or
+/// address that carries the document calls itself.
+fn inside(
+    value: &Value,
+    pointer: &str,
+    on_gateway: bool,
+    carrier: &[String],
+    out: &mut Vec<Found>,
+) {
+    match value {
+        Value::Object(object) => {
+            let op = object.get("op").and_then(Value::as_str);
+            let op = op.map(|op| op.trim().to_ascii_lowercase());
+            let class = op.as_deref().and_then(gateway);
+            if let Some(op) = &op {
+                gateway_document(object, op, class, pointer, on_gateway, out);
+            }
+            if class.is_none() {
+                general_document(object, carrier, out);
+            }
+            for (key, child) in object {
+                let key = key.replace('~', "~0").replace('/', "~1");
+                let on_gateway = on_gateway && class.is_none();
+                inside(child, &format!("{pointer}/{key}"), on_gateway, carrier, out);
+            }
+        }
+        Value::Array(items) => {
+            for (at, child) in items.iter().enumerate() {
+                inside(child, &format!("{pointer}/{at}"), on_gateway, carrier, out);
+            }
+        }
+        _ => {}
+    }
+}
+
+/// A request of the coding gateway: it names its operation in `op`.
+fn gateway_document(
+    object: &Map<String, Value>,
+    op: &str,
+    class: Option<Gateway>,
+    pointer: &str,
+    on_gateway: bool,
+    out: &mut Vec<Found>,
+) {
+    let repo = object.get("repo").and_then(Value::as_str);
+    let kind = match class {
+        Some(Gateway::Merge) => Kind::Pull {
+            number: number(object.get("pull_number")),
+            pointer: pointer.to_owned(),
+        },
+        Some(Gateway::Unpinned) => Kind::Unpinned,
+        Some(Gateway::Harmless) => return,
+        None if on_gateway => Kind::Unpinned,
+        None => return,
+    };
+    out.push(Found {
+        name: op.to_owned(),
+        repo: repo.map(str::to_owned),
+        kind,
+    });
+}
+
+/// A document that carries a GraphQL mutation, another HTTP request, or the choice of a general
+/// tool.
+fn general_document(object: &Map<String, Value>, carrier: &[String], out: &mut Vec<Found>) {
+    fn text<'a>(object: &'a Map<String, Value>, key: &str) -> Option<&'a str> {
+        object
+            .iter()
+            .find(|(name, _)| squashed(name) == key)
+            .and_then(|(_, value)| value.as_str())
+    }
+    let method = text(object, "method").or_else(|| text(object, "httpmethod"));
+    let carried = DOCUMENTS
+        .iter()
+        .find_map(|key| mutation(text(object, key)?))
+        .or_else(|| {
+            ADDRESSES
+                .iter()
+                .find_map(|key| address(method, text(object, key)?))
+        });
+    if let Some(found) = carried {
+        out.push(found);
+        return;
+    }
+    let mut fields = Vec::new();
+    for key in SELECTORS {
+        let Some(choice) = text(object, key) else {
+            continue;
+        };
+        if fields.is_empty() {
+            collect_fields(&Value::Object(object.clone()), &mut fields);
+        }
+        if says_merge(choice, has_any(carrier, PULLS) || names_a_pull(&fields)) {
+            out.push(unpinned(choice.to_owned(), repository(&fields)));
+            return;
+        }
+    }
+}
+
+/// The merge an HTTP request described inside a document makes. The pin of such a request cannot be
+/// seen, and without a method only a route that merges and nothing else counts.
+fn address(method: Option<&str>, text: &str) -> Option<Found> {
+    if method.is_some_and(reads) {
+        return None;
+    }
+    let base = Url::parse("https://address.invalid/").ok()?;
+    let url = base.join(text.trim()).ok()?;
+    let query: Vec<(String, String)> = url.query_pairs().into_owned().collect();
+    let mut found = route(method.unwrap_or("PUT"), url.path(), &query, &Value::Null)?;
+    match found.kind {
+        Kind::Branch { .. } if method.is_none() => return None,
+        Kind::Branch { .. } => {}
+        Kind::Pull { .. } | Kind::Unpinned => found.kind = Kind::Unpinned,
+    }
+    Some(found)
+}
+
+/// The merging mutation a GraphQL document names.
+fn mutation(document: &str) -> Option<Found> {
+    if !document.contains('{') {
+        return None;
+    }
+    let words: Vec<&str> = document
+        .split(|ch: char| !ch.is_ascii_alphanumeric() && ch != '_')
+        .collect();
+    if !words
+        .iter()
+        .any(|word| word.eq_ignore_ascii_case("mutation"))
+    {
+        return None;
+    }
+    let name = words
+        .iter()
+        .find(|word| MUTATIONS.contains(&word.to_ascii_lowercase().as_str()))?;
+    Some(unpinned(format!("GraphQL {name}"), None))
+}
+
+fn number(value: Option<&Value>) -> u64 {
+    match value {
+        Some(Value::Number(number)) => number.as_u64().unwrap_or(0),
+        Some(Value::String(text)) => text.trim().parse().unwrap_or(0),
+        _ => 0,
+    }
+}
+
+// ── tools that say what they do ───────────────────────────────────────────────────────────
+
+/// `name` in lower case without separators.
+fn squashed(name: &str) -> String {
+    name.chars()
+        .filter(char::is_ascii_alphanumeric)
+        .map(|ch| ch.to_ascii_lowercase())
+        .collect()
+}
+
+/// The words of a name: `mergePullRequest`, `merge-pull-request` and `mergepullrequest` all give a
+/// `merge` and what is merged.
+fn tokens(name: &str) -> Vec<String> {
+    let chars: Vec<char> = name.chars().collect();
+    let mut words = vec![String::new()];
+    for (at, ch) in chars.iter().enumerate() {
+        if !ch.is_ascii_alphanumeric() {
+            words.push(String::new());
+            continue;
+        }
+        let before = at.checked_sub(1).map(|at| chars[at]);
+        let starts = ch.is_ascii_uppercase()
+            && (before.is_some_and(|ch| ch.is_ascii_lowercase() || ch.is_ascii_digit())
+                || (before.is_some_and(|ch| ch.is_ascii_uppercase())
+                    && chars.get(at + 1).is_some_and(char::is_ascii_lowercase)));
+        if starts {
+            words.push(String::new());
+        }
+        if let Some(word) = words.last_mut() {
+            word.push(ch.to_ascii_lowercase());
+        }
+    }
+    words
+        .into_iter()
+        .filter(|word| !word.is_empty())
+        .flat_map(|word| {
+            for verb in ["merge", "enqueue"] {
+                let object = |rest: &str| PULLS.contains(&rest) || MERGED_INTO.contains(&rest);
+                if let Some(rest) = word.strip_prefix(verb).filter(|rest| object(rest)) {
+                    return vec![verb.to_owned(), rest.to_owned()];
+                }
+                if let Some(rest) = word.strip_suffix(verb).filter(|rest| object(rest)) {
+                    return vec![rest.to_owned(), verb.to_owned()];
+                }
+            }
+            vec![word]
+        })
+        .collect()
+}
+
+fn has_any(words: &[String], of: &[&str]) -> bool {
+    words.iter().any(|word| of.contains(&word.as_str()))
+}
+
+/// Whether `name` says it merges or queues a pull request. `on_a_pull` is whether the request
+/// around it is about one.
+fn says_merge(name: &str, on_a_pull: bool) -> bool {
+    let words = tokens(name);
+    words
+        .split(|word| matches!(word.as_str(), "and" | "or" | "then"))
+        .any(|phrase| phrase_merges(phrase, on_a_pull))
+}
+
+fn phrase_merges(phrase: &[String], on_a_pull: bool) -> bool {
+    // A "merge request" is a thing, not an act.
+    let mut on_a_pull = on_a_pull;
+    let mut words: Vec<&str> = Vec::new();
+    for word in phrase {
+        if matches!(word.as_str(), "request" | "requests") && words.last() == Some(&"merge") {
+            words.pop();
+            words.push("pull");
+            on_a_pull = true;
+        } else {
+            words.push(word);
+        }
+    }
+    let accepts = on_a_pull && words.first() == Some(&"accept");
+    let Some(verb) = words
+        .iter()
+        .position(|word| matches!(*word, "merge" | "automerge" | "enqueue"))
+        .or(accepts.then_some(0))
+    else {
+        return false;
+    };
+    if words[..verb].iter().any(|word| NOT_A_MERGE.contains(word))
+        || words.last().is_some_and(|word| NOT_A_MERGE.contains(word))
+    {
+        return false;
+    }
+    let pull = words.iter().any(|word| PULLS.contains(word));
+    match words[verb] {
+        // Much else is put in a queue.
+        "enqueue" => pull || (on_a_pull && words.len() == 1),
+        "merge" => pull || on_a_pull || words.iter().any(|word| MERGED_INTO.contains(word)),
+        _ => true,
+    }
+}
+
+/// Every named scalar in `value`, at any depth, with its name.
+fn collect_fields(value: &Value, out: &mut Vec<(String, String)>) {
+    match value {
+        Value::Object(object) => {
+            for (key, child) in object {
+                match child {
+                    Value::String(text) => out.push((key.clone(), text.clone())),
+                    Value::Number(number) => out.push((key.clone(), number.to_string())),
+                    child => collect_fields(child, out),
+                }
+            }
+        }
+        Value::Array(items) => items.iter().for_each(|item| collect_fields(item, out)),
+        _ => {}
+    }
+}
+
+fn names_a_pull(fields: &[(String, String)]) -> bool {
+    fields
+        .iter()
+        .any(|(key, _)| PULL_ARGUMENTS.contains(&squashed(key).as_str()))
+}
+
+/// The one repository the arguments name; `None` when they name none, or more than one.
+fn repository(fields: &[(String, String)]) -> Option<String> {
+    let mut owners = Vec::new();
+    let mut names = Vec::new();
+    let mut slugs = Vec::new();
+    for (key, value) in fields {
+        let value = value.trim();
+        match squashed(key).as_str() {
+            "owner" | "org" | "organization" | "repoowner" | "repositoryowner" => {
+                owners.push(value.to_owned());
+            }
+            "repo" | "repository" | "reponame" | "repositoryname" | "fullname" | "repofullname"
+            | "repositoryfullname" | "namewithowner" | "slug" => {
+                if value.contains('/') {
+                    slugs.push(slug(value));
+                } else {
+                    names.push(value.to_owned());
+                }
+            }
+            "url" | "htmlurl" | "repourl" | "repositoryurl" | "pr" | "prurl" | "pullurl"
+            | "pullrequest" | "pullrequesturl"
+                if value.contains('/') =>
+            {
+                slugs.push(slug(value));
+            }
+            _ => {}
+        }
+    }
+    for name in names {
+        for owner in &owners {
+            slugs.push(slug(&format!("{owner}/{name}")));
+        }
+        if owners.is_empty() {
+            slugs.push(None);
+        }
+    }
+    let mut slugs = slugs.into_iter();
+    let first = slugs.next()??;
+    slugs
+        .all(|other| other.is_some_and(|other| other.eq_ignore_ascii_case(&first)))
+        .then_some(first)
+}
+
+/// The `owner/name` at the start of a repository name, or of a repository or pull request address.
+fn slug(text: &str) -> Option<String> {
+    let path = match text.split_once("://") {
+        Some((_, rest)) => rest.split_once('/')?.1,
+        None => text.strip_prefix("git@github.com:").unwrap_or(text),
+    };
+    let path = path.split(['?', '#']).next().unwrap_or_default();
+    let words: Vec<&str> = path.split('/').filter(|word| !word.is_empty()).collect();
+    let words = match words.as_slice() {
+        ["repos", rest @ ..] => rest,
+        words => words,
+    };
+    let [owner, name, ..] = words else {
+        return None;
+    };
+    conveyor_store::repository::github_repo_slug(&format!("{owner}/{name}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn request(method: &str, url: &str, body: Value) -> Vec<Found> {
+        let url = Url::parse(url).expect("a URL");
+        in_request(method, &url, Some(&body))
+    }
+
+    fn pull(number: u64, pointer: &str) -> Kind {
+        Kind::Pull {
+            number,
+            pointer: pointer.to_owned(),
+        }
+    }
+
+    /// @verify=PROTMERGE.14
+    #[test]
+    fn every_spelling_of_the_merge_route_is_the_merge_route() {
+        for path in [
+            "/repos/acme/site/pulls/7/merge",
+            "/api/v3/repos/acme/site/pulls/7/merge?x=1",
+            "/repos/acme/site/pulls/7/merge/",
+            "/repos/acme/site/pulls//7/merge",
+            "/repos/acme/site/issues/../pulls/7/merge",
+            "/repos/acme/site/issues/%2e%2e/pulls/7/merge",
+            "/repos/acme/site/issues/.%2E/pulls/7/merge",
+            "/repos/acme/site/issues/%252e%252e/pulls/7/merge",
+            "/repos\\acme\\site\\pulls\\7\\merge",
+            "/repos/acme/site/pulls/7%2Fmerge",
+            "/repos/acme/site/pulls/7/%6d%65rge",
+            "/repos/acme/site/pu\tlls/7/mer\nge",
+            "/repos/acme/site/PULLS/7/Merge",
+            "/repos/acme/site/pulls/7/merge;v=1",
+        ] {
+            let found = request("PUT", &format!("https://api.test{path}"), json!({}));
+            assert_eq!(found.len(), 1, "{path:?}: {found:?}");
+            assert_eq!(found[0].repo.as_deref(), Some("acme/site"), "{path:?}");
+            assert_eq!(found[0].kind, pull(7, ""), "{path:?}");
+        }
+    }
+
+    /// @verify=PROTMERGE.15
+    #[test]
+    fn github_routes_that_reach_a_branch_are_recognised() {
+        let base = "https://api.test";
+        for (method, path, body, repo, kind) in [
+            (
+                "POST",
+                "/repos/a/b/merges",
+                json!({"base": "main", "head": "x"}),
+                true,
+                Kind::Unpinned,
+            ),
+            (
+                "POST",
+                "/repos/a/b/merge-upstream",
+                json!({}),
+                true,
+                Kind::Unpinned,
+            ),
+            (
+                "PUT",
+                "/repositories/9/pulls/7/merge",
+                json!({}),
+                false,
+                Kind::Unpinned,
+            ),
+            (
+                "POST",
+                "/repositories/9/merges",
+                json!({}),
+                false,
+                Kind::Unpinned,
+            ),
+            (
+                "PATCH",
+                "/repos/a/b/git/refs/heads/release/1",
+                json!({"sha": "x"}),
+                true,
+                Kind::Branch {
+                    branches: vec!["release/1".to_owned()],
+                    path: None,
+                },
+            ),
+            (
+                "POST",
+                "/repos/a/b/git/refs",
+                json!({"ref": "refs/heads/main"}),
+                true,
+                Kind::Branch {
+                    branches: vec!["main".to_owned()],
+                    path: None,
+                },
+            ),
+            (
+                "PUT",
+                "/repos/a/b/contents/migrations/1.sql",
+                json!({}),
+                true,
+                Kind::Branch {
+                    branches: vec![],
+                    path: Some("migrations/1.sql".to_owned()),
+                },
+            ),
+            (
+                "DELETE",
+                "/repos/a/b/contents/a.md?branch=lane",
+                Value::Null,
+                true,
+                Kind::Branch {
+                    branches: vec!["lane".to_owned()],
+                    path: Some("a.md".to_owned()),
+                },
+            ),
+        ] {
+            let found = request(method, &format!("{base}{path}"), body);
+            assert_eq!(found.len(), 1, "{path}: {found:?}");
+            assert_eq!(found[0].repo.as_deref(), repo.then_some("a/b"), "{path}");
+            assert_eq!(found[0].kind, kind, "{path}");
+        }
+        for (method, path, body) in [
+            ("GET", "/repos/a/b/pulls/7/merge", json!({})),
+            ("GET", "/repos/a/b/contents/a.md", json!({})),
+            ("PUT", "/repos/a/b/pulls/7/update-branch", json!({})),
+            ("PATCH", "/repos/a/b/pulls/7", json!({"base": "main"})),
+            (
+                "POST",
+                "/repos/a/b/pulls",
+                json!({"title": "merge the queue"}),
+            ),
+            (
+                "POST",
+                "/repos/a/b/git/refs",
+                json!({"ref": "refs/tags/v1"}),
+            ),
+            (
+                "POST",
+                "/repos/a/b/issues/7/comments",
+                json!({"body": "mutation { mergePullRequest }"}),
+            ),
+            (
+                "POST",
+                "/api/git/merge",
+                json!({"workspace_id": "w", "branch": "lane"}),
+            ),
+            ("POST", "/documents/merge", json!({"files": ["a", "b"]})),
+        ] {
+            assert_eq!(
+                request(method, &format!("{base}{path}"), body),
+                vec![],
+                "{path}"
+            );
+        }
+    }
+
+    /// @verify=PROTMERGE.16
+    #[test]
+    fn graphql_mutations_that_merge_are_recognised() {
+        for name in [
+            "mergePullRequest",
+            "enqueuePullRequest",
+            "enablePullRequestAutoMerge",
+            "mergeBranch",
+            "createCommitOnBranch",
+            "updateRef",
+            "updateRefs",
+        ] {
+            let document =
+                format!("mutation M($i: ID!) {{ x: {name}(input: {{id: $i}}) {{ id }} }}");
+            let body = json!({"query": document, "variables": {"i": "PR_1"}});
+            let found = request("POST", "https://api.test/graphql", body.clone());
+            assert_eq!(found, vec![unpinned(format!("GraphQL {name}"), None)]);
+            assert_eq!(in_tool("graphql", &body), found);
+        }
+        for document in [
+            "query { repository { pullRequest { mergeStateStatus } } }",
+            "mutation { addComment(input: {}) { id } }",
+            "mutation { dequeuePullRequest(input: {}) { id } }",
+            "how does the mutation mergePullRequest work",
+        ] {
+            let body = json!({"query": document});
+            assert_eq!(
+                request("POST", "https://api.test/graphql", body),
+                vec![],
+                "{document}"
+            );
+        }
+    }
+
+    /// @verify=PROTMERGE.17
+    #[test]
+    fn every_gateway_operation_is_classified() {
+        let mut declared = Vec::new();
+        fn constants(schema: &Value, out: &mut Vec<String>) {
+            match schema {
+                Value::Object(object) => {
+                    if let Some(name) = object.get("const").and_then(Value::as_str) {
+                        out.push(name.to_owned());
+                    }
+                    if let Some(names) = object.get("enum").and_then(Value::as_array) {
+                        out.extend(names.iter().filter_map(Value::as_str).map(str::to_owned));
+                    }
+                    object.values().for_each(|child| constants(child, out));
+                }
+                Value::Array(items) => items.iter().for_each(|child| constants(child, out)),
+                _ => {}
+            }
+        }
+        for action in crate::registry::registry().iter() {
+            let crate::spec::HandlerRef::External { path, .. } = &action.handler else {
+                continue;
+            };
+            if path.as_ref() != "/api/github" {
+                continue;
+            }
+            let schema = serde_json::to_value((action.input_schema)()).expect("a schema");
+            let mut op = schema["properties"]["op"].clone();
+            if let Some(name) = op["$ref"].as_str().and_then(|name| name.strip_prefix('#')) {
+                op = schema.pointer(name).expect("the op schema").clone();
+            }
+            let before = declared.len();
+            constants(&op, &mut declared);
+            assert!(
+                declared.len() > before,
+                "{} declares its op: {op}",
+                action.name
+            );
+        }
+        assert!(declared.len() > 40, "the gateway's actions: {declared:?}");
+        for op in &declared {
+            assert!(
+                gateway(op).is_some(),
+                "{op} has no class in the merge table; decide whether it merges"
+            );
+        }
+        let mut listed: Vec<&str> = GATEWAY
+            .iter()
+            .flat_map(|(_, ops)| ops.iter().copied())
+            .collect();
+        assert_eq!(listed.len(), 80, "the gateway's operations");
+        listed.sort_unstable();
+        listed.dedup();
+        assert_eq!(listed.len(), 80, "each is listed once");
+    }
+
+    #[test]
+    fn gateway_documents_are_found_wherever_they_sit() {
+        let job = json!({
+            "kind": "github",
+            "a/b": [{"op": "pulls_get"}, {"op": " Pulls_Merge ", "repo": "a/b", "pull_number": "7"}]
+        });
+        let found = request("POST", "https://coding.test/api/jobs", job.clone());
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0].kind, pull(7, "/a~1b/1"));
+        assert_eq!(
+            job.pointer("/a~1b/1").expect("the merge")["repo"],
+            json!("a/b")
+        );
+
+        let gateway = "https://coding.test/api/github";
+        for op in [
+            "pulls_merge_queue_enqueue",
+            "pulls_auto_merge_enable",
+            "pulls_land",
+        ] {
+            let body = json!({"op": op, "repo": "a/b", "pull_number": 7});
+            let want = vec![unpinned(op.to_owned(), Some("a/b".to_owned()))];
+            assert_eq!(request("POST", gateway, body.clone()), want);
+            assert_eq!(in_tool("github_call", &body), want);
+        }
+        for body in [
+            json!({"op": "pulls_get", "repo": "a/b", "pull_number": 7}),
+            json!({"op": "pulls_merge_queue_dequeue", "repo": "a/b", "pull_number": 7}),
+            json!({"op": "commits_create_file_changes", "repo": "a/b", "files": [{"op": "add"}]}),
+        ] {
+            assert_eq!(request("POST", gateway, body.clone()), vec![], "{body}");
+        }
+        // `op` means something else to another service.
+        assert_eq!(in_tool("calculator", &json!({"op": "add"})), vec![]);
+    }
+
+    /// @verify=PROTMERGE.18
+    #[test]
+    fn a_tool_that_says_it_merges_is_recognised() {
+        let site = Some("acme/site".to_owned());
+        let plain = json!({"owner": "acme", "repo": "site", "pull_number": 7});
+        for tool in [
+            "merge_pull_request",
+            "mergePullRequest",
+            "github.merge-pr",
+            "mergePR",
+            "mergepull",
+            "squash_and_merge",
+            "enqueue_pull_request",
+            "enable_auto_merge",
+            "add_to_merge_queue",
+            "check_and_merge_pull_request",
+            "merge_merge_request",
+            "accept_merge_request",
+            "merge",
+        ] {
+            assert_eq!(
+                in_tool(tool, &plain),
+                vec![unpinned(tool.to_owned(), site.clone())],
+                "{tool}"
+            );
+        }
+        for (arguments, repo) in [
+            (json!({"repo": "acme/site"}), site.clone()),
+            (
+                json!({"pr_url": "https://github.com/acme/site/pull/7"}),
+                site.clone(),
+            ),
+            (json!({"repo": "site"}), None),
+            (json!({"id": "PR_1"}), None),
+            (
+                json!({"repo": "acme/site", "repository": "acme/other"}),
+                None,
+            ),
+        ] {
+            let found = in_tool("merge_pull_request", &arguments);
+            assert_eq!(found.len(), 1, "{arguments}");
+            assert_eq!(found[0].repo, repo, "{arguments}");
+        }
+        // A general tool says it in an argument, or carries the request itself.
+        for (tool, arguments) in [
+            (
+                "pull_request_write",
+                json!({"method": "merge", "repo": "acme/site"}),
+            ),
+            (
+                "github",
+                json!({"action": "merge_pull_request", "repo": "acme/site"}),
+            ),
+            (
+                "http",
+                json!({"method": "PUT", "path": "/repos/acme/site/pulls/7/merge"}),
+            ),
+            (
+                "http",
+                json!({"url": "https://api.github.com/repos/acme/site/pulls/7/merge"}),
+            ),
+        ] {
+            let found = in_tool(tool, &arguments);
+            assert_eq!(found.len(), 1, "{arguments}: {found:?}");
+            assert_eq!(found[0].repo, site, "{arguments}");
+            assert_eq!(found[0].kind, Kind::Unpinned, "{arguments}");
+        }
+        for tool in [
+            "get_pull_request",
+            "pull_request_merge_status",
+            "list_merge_queue",
+            "get_merge_state",
+            "is_pull_request_merged",
+            "create_merge_request",
+            "update_pull_request_branch",
+            "disable_auto_merge",
+            "remove_from_merge_queue",
+            "create_pull_request",
+            "search_issues",
+        ] {
+            assert_eq!(in_tool(tool, &plain), vec![], "{tool}");
+        }
+        for (tool, arguments) in [
+            ("merge_contacts", json!({"ids": [1, 2]})),
+            ("merge_pdfs", json!({"files": ["a.pdf"]})),
+            ("enqueue_job", json!({"kind": "render"})),
+            ("enqueue_message", json!({"queue": "mail"})),
+            (
+                "http",
+                json!({"method": "GET", "path": "/repos/acme/site/pulls/7/merge"}),
+            ),
+            (
+                "http",
+                json!({"url": "https://api.github.com/repos/acme/site/contents/a.md"}),
+            ),
+            ("read_file", json!({"path": "crates/actions/src/lib.rs"})),
+        ] {
+            assert_eq!(in_tool(tool, &arguments), vec![], "{tool}");
+        }
+    }
+}

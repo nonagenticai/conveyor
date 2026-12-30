@@ -2762,25 +2762,6 @@ pub(crate) async fn invoke_destination(
         ));
     }
 
-    // A registered tool is a merge path like any other (#4607).
-    let method = call.destination.get("method").and_then(Value::as_str);
-    let path = call.destination.get("path").and_then(Value::as_str);
-    crate::protected_merge::guard_request(
-        pool,
-        ctx.tenant,
-        &ctx.sources,
-        ctx.actor_id,
-        method.unwrap_or("POST"),
-        &format!(
-            "{}{}",
-            base.path().trim_end_matches('/'),
-            path.unwrap_or("/")
-        ),
-        &mut call.arguments,
-        |arguments| Some(arguments.clone()),
-    )
-    .await?;
-
     let kind = call
         .destination
         .get("kind")
@@ -2793,6 +2774,18 @@ pub(crate) async fn invoke_destination(
                 .get("mcp_tool")
                 .and_then(Value::as_str)
                 .ok_or_else(ActionError::internal)?;
+            // A registered tool is a merge path like any other (#4607).
+            crate::protected_merge::guard_request(
+                pool,
+                ctx.tenant,
+                &ctx.sources,
+                ctx.actor_id,
+                crate::protected_merge::Outgoing::Mcp {
+                    tool,
+                    arguments: &mut call.arguments,
+                },
+            )
+            .await?;
             let client = mcp_client(&source.base_url, token).await?;
             let arguments = call.arguments.as_object().cloned().unwrap_or_default();
             let result = client
@@ -2842,15 +2835,48 @@ pub(crate) async fn invoke_destination(
                 .get("path")
                 .and_then(Value::as_str)
                 .unwrap_or("/");
-            let url = format!("{}{}", source.base_url.trim_end_matches('/'), path);
-            let client = reqwest::Client::new();
-            let mut request = match method {
-                "GET" => client.get(&url).query(&query_pairs(&call.arguments)),
-                "DELETE" => client.delete(&url).query(&query_pairs(&call.arguments)),
-                "PUT" => client.put(&url).json(&call.arguments),
-                "PATCH" => client.patch(&url).json(&call.arguments),
-                _ => client.post(&url).json(&call.arguments),
+            let mut url =
+                reqwest::Url::parse(&format!("{}{path}", source.base_url.trim_end_matches('/')))
+                    .map_err(|_| {
+                        ActionError::new(
+                            500,
+                            "tool_misconfigured",
+                            "the registered path does not make a URL",
+                        )
+                    })?;
+            let method = match method {
+                "GET" => reqwest::Method::GET,
+                "DELETE" => reqwest::Method::DELETE,
+                "PUT" => reqwest::Method::PUT,
+                "PATCH" => reqwest::Method::PATCH,
+                _ => reqwest::Method::POST,
             };
+            let mut body = None;
+            if matches!(method, reqwest::Method::GET | reqwest::Method::DELETE) {
+                let pairs = query_pairs(&call.arguments);
+                if !pairs.is_empty() {
+                    url.query_pairs_mut().extend_pairs(pairs);
+                }
+            } else {
+                body = Some(call.arguments);
+            }
+            // The check reads the address and body that are sent (#4607).
+            crate::protected_merge::guard_request(
+                pool,
+                ctx.tenant,
+                &ctx.sources,
+                ctx.actor_id,
+                crate::protected_merge::Outgoing::Http {
+                    method: method.as_str(),
+                    url: &url,
+                    body: &mut body,
+                },
+            )
+            .await?;
+            let mut request = reqwest::Client::new().request(method, url.clone());
+            if let Some(body) = &body {
+                request = request.json(body);
+            }
             request = request.header(crate::invoke::TENANT_HEADER, ctx.tenant.to_string());
             if let Some(token) = &token {
                 request = request.bearer_auth(token);

@@ -32,6 +32,7 @@ use uuid::Uuid;
 #[derive(Clone)]
 struct ByoServer {
     calls: Arc<AtomicUsize>,
+    seen: Arc<Mutex<Vec<(String, Value)>>>,
 }
 
 fn input_schema(properties: Value) -> Arc<serde_json::Map<String, Value>> {
@@ -87,6 +88,10 @@ impl ServerHandler for ByoServer {
     ) -> Result<CallToolResponse, McpError> {
         self.calls.fetch_add(1, Ordering::SeqCst);
         let arguments = request.arguments.unwrap_or_default();
+        self.seen
+            .lock()
+            .expect("lock")
+            .push((request.name.to_string(), Value::Object(arguments.clone())));
         let message = arguments.get("message").cloned().unwrap_or(Value::Null);
         let body = json!({"tool": request.name, "echo": message});
         let mut result = CallToolResult::success(vec![ContentBlock::text(body.to_string())]);
@@ -99,6 +104,8 @@ impl ServerHandler for ByoServer {
 struct ByoEndpoint {
     base: String,
     calls: Arc<AtomicUsize>,
+    /// The name and arguments of every call.
+    seen: Arc<Mutex<Vec<(String, Value)>>>,
     bearer: Arc<Mutex<Vec<String>>>,
 }
 
@@ -106,8 +113,10 @@ impl ByoEndpoint {
     async fn start() -> ByoEndpoint {
         let calls = Arc::new(AtomicUsize::new(0));
         let bearer = Arc::new(Mutex::new(Vec::new()));
+        let seen = Arc::new(Mutex::new(Vec::new()));
         let handler = ByoServer {
             calls: calls.clone(),
+            seen: seen.clone(),
         };
         let mut config = StreamableHttpServerConfig::default();
         config.legacy_session_mode = true;
@@ -145,6 +154,7 @@ impl ByoEndpoint {
         ByoEndpoint {
             base: format!("http://{addr}/mcp"),
             calls,
+            seen,
             bearer,
         }
     }
@@ -710,4 +720,110 @@ async fn a_call_time_url_is_refused_and_a_byo_toolkit_is_tenant_scoped() {
     tx.commit().await.expect("commit");
     assert_eq!(toolkits, 0, "the BYO toolkit is tenant-scoped");
     assert_eq!(fixture.endpoint.calls(), 0, "still no destination call");
+}
+
+/// @verify=PROTMERGE.18 — a registered MCP tool that says it merges is refused by name where paths
+/// are protected, a gateway merge waits for its approval, and other tools are left alone (#4607).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_registered_mcp_tool_cannot_merge_a_protected_change() {
+    use crate::protected_merge::{GithubStub, file, protect};
+    const HEAD: &str = "1111111111111111111111111111111111111111";
+    let fixture = Fixture::new().await;
+    let github = GithubStub::start(HEAD, "issue/7-lane", vec![file("migrations/9.sql")]).await;
+    support::set_env("CONVEYOR_GITHUB_API_BASE", &github.base);
+    protect(
+        &fixture.pg,
+        fixture.tenant,
+        "acme/site",
+        json!(["migrations/**"]),
+    )
+    .await;
+    fixture.publish_discovered().await;
+    let (_project, run_id) = fixture.run().await;
+    fixture.bind(run_id, vec!["echo".to_owned()]).await;
+
+    // The registered tool under another name of the server's, with open arguments.
+    let call = async |tool: &str, input: Value| {
+        sqlx::query(
+            "UPDATE tool SET input_schema = '{\"type\": \"object\"}'::jsonb,
+                    destination = jsonb_set(destination, '{mcp_tool}', to_jsonb($2::text))
+              WHERE tenant_id = $1 AND key = 'echo'",
+        )
+        .bind(fixture.tenant_id)
+        .bind(tool)
+        .execute(&fixture.pg.super_pool)
+        .await
+        .expect("rename the tool");
+        fixture
+            .invoke(
+                "tools.call",
+                "dev:alice",
+                json!({"run_id": run_id, "tool": "tenant_mcp.echo", "input": input}),
+            )
+            .await
+    };
+    let plain = |repo: &str| json!({"owner": "acme", "repo": repo, "pull_number": 7});
+    let gateway = |op: &str| json!({"op": op, "repo": "acme/site", "pull_number": 7});
+
+    for (tool, input, name) in [
+        ("merge_pull_request", plain("site"), "merge_pull_request"),
+        (
+            "merge_pull_request",
+            json!({"id": "PR_1"}),
+            "merge_pull_request",
+        ),
+        (
+            "github_call",
+            gateway("pulls_merge_queue_enqueue"),
+            "pulls_merge_queue_enqueue",
+        ),
+        ("github_call", gateway("pulls_merge"), "migrations/9.sql"),
+    ] {
+        let (status, refused) = call(tool, input).await;
+        assert_eq!(status, 409, "{tool}: {refused}");
+        assert_eq!(refused["type"], "dev_gate_protected", "{refused}");
+        let detail = refused["detail"].as_str().expect("detail");
+        assert!(detail.contains(name), "{name} is named: {detail}");
+    }
+    assert_eq!(fixture.endpoint.calls(), 0, "no call reached the server");
+
+    for (tool, input) in [
+        ("get_pull_request", plain("site")),
+        ("merge_pull_request", plain("other")),
+        ("merge_contacts", json!({"ids": [1, 2]})),
+        ("github_call", gateway("pulls_get")),
+    ] {
+        let (status, called) = call(tool, input.clone()).await;
+        assert_eq!(status, 200, "{tool}: {called}");
+        let seen = fixture.endpoint.seen.lock().expect("lock").pop();
+        assert_eq!(seen, Some((tool.to_owned(), input)), "sent as it was");
+    }
+
+    // The approved gateway merge leaves pinned to the head that was approved.
+    let (status, gate) = fixture
+        .invoke(
+            "approvals.request",
+            "dev:alice",
+            json!({
+                "gate": "dev.protected_paths",
+                "kind": "gate",
+                "description": "A migration changes",
+                "target": format!("acme/site#7@{HEAD}:main"),
+            }),
+        )
+        .await;
+    assert_eq!(status, 200, "{gate}");
+    let (status, decided) = fixture
+        .invoke(
+            "approvals.decide",
+            &fixture.reviewer,
+            json!({"approval_id": gate["id"], "decision": "approve"}),
+        )
+        .await;
+    assert_eq!(status, 200, "{decided}");
+    let (status, merged) = call("github_call", gateway("pulls_merge")).await;
+    assert_eq!(status, 200, "{merged}");
+    let seen = fixture.endpoint.seen.lock().expect("lock").pop();
+    let (_, arguments) = seen.expect("the merge reached the server");
+    assert_eq!(arguments["sha"], json!(HEAD), "{arguments}");
 }

@@ -354,6 +354,59 @@ impl Fixture {
         "dev:carol"
     }
 
+    /// The imported external action `widgets.list`, with its credential sealed.
+    async fn import_widgets(&self) {
+        support::set_env("CONVEYOR_EXTERNAL_WIDGETS_URL", &self.stub.base);
+        conveyor_actions::ingest::ingest_production(
+            &self.pg.owner,
+            self.seeded.tenant,
+            "widgets",
+            include_bytes!("fixtures/external/widgets_v1.json"),
+            false,
+        )
+        .await
+        .expect("ingest widgets");
+        let (status, sealed) = self
+            .call(
+                ALICE,
+                "secrets.create",
+                json!({"name": "widgets-token", "value": "s3cret"}),
+            )
+            .await;
+        assert!(
+            (200..300).contains(&status),
+            "seal the credential: {sealed}"
+        );
+    }
+
+    /// Make `widgets.list` send `method path`, with `path_members` in the address and
+    /// `body_members` in the body.
+    async fn point_widgets(
+        &self,
+        method: &str,
+        path: &str,
+        path_members: &[&str],
+        body_members: &[&str],
+    ) {
+        let spec = json!({
+            "method": method,
+            "path": path,
+            "input": {"type": "object"},
+            "output": {"type": "object"},
+            "schema_hash": "merge",
+            "runtime": {"auth": "widgets-token"},
+            "bindings": {"path": path_members, "query": [], "body": body_members}
+        });
+        sqlx::query(
+            "UPDATE action_registry SET spec = $2 WHERE tenant_id = $1 AND name = 'widgets.list'",
+        )
+        .bind(self.seeded.tenant_id)
+        .bind(spec)
+        .execute(&self.pg.super_pool)
+        .await
+        .expect("point the approved row at the route");
+    }
+
     /// A development project on the pull request's lane, implemented by `implementer`.
     async fn deliver_as(&self, implementer: Uuid) {
         let mut tx = store::begin_scoped(&self.pg.owner, self.seeded.tenant)
@@ -455,55 +508,14 @@ async fn imported_and_raw_gateway_merges_need_the_approval() {
     assert_eq!(f.stub.take_writes(), vec![], "nothing left the server");
 
     // An imported action that is GitHub's own merge route.
-    support::set_env("CONVEYOR_EXTERNAL_WIDGETS_URL", &f.stub.base);
-    conveyor_actions::ingest::ingest_production(
-        &f.pg.owner,
-        f.seeded.tenant,
-        "widgets",
-        include_bytes!("fixtures/external/widgets_v1.json"),
-        false,
+    f.import_widgets().await;
+    f.point_widgets(
+        "PUT",
+        "/repos/{owner}/{repo}/pulls/{number}/merge",
+        &["owner", "repo", "number"],
+        &["sha"],
     )
-    .await
-    .expect("ingest widgets");
-    let spec = json!({
-        "method": "PUT",
-        "path": "/repos/{owner}/{repo}/pulls/{number}/merge",
-        "input": {
-            "type": "object",
-            "properties": {
-                "owner": {"type": "string"},
-                "repo": {"type": "string"},
-                "number": {"type": "integer"},
-                "sha": {"type": "string"}
-            },
-            "required": ["owner", "repo", "number"],
-            "additionalProperties": false
-        },
-        "output": {"type": "object"},
-        "required": ["owner", "repo", "number"],
-        "schema_hash": "merge",
-        "runtime": {"auth": "widgets-token"},
-        "bindings": {"path": ["owner", "repo", "number"], "query": [], "body": ["sha"]}
-    });
-    sqlx::query(
-        "UPDATE action_registry SET spec = $2 WHERE tenant_id = $1 AND name = 'widgets.list'",
-    )
-    .bind(f.seeded.tenant_id)
-    .bind(spec)
-    .execute(&f.pg.super_pool)
-    .await
-    .expect("point the approved row at the merge route");
-    let (status, sealed) = f
-        .call(
-            ALICE,
-            "secrets.create",
-            json!({"name": "widgets-token", "value": "s3cret"}),
-        )
-        .await;
-    assert!(
-        (200..300).contains(&status),
-        "seal the credential: {sealed}"
-    );
+    .await;
     let input = json!({"owner": "Acme", "repo": "site", "number": 7});
     let refused = f.call(ALICE, "widgets.list", input.clone()).await;
     f.expect_protected(&refused, &["migrations/9.sql"]);
@@ -640,11 +652,14 @@ async fn an_unreadable_answer_refuses_the_merge() {
     };
 
     type Break = fn(&mut GithubState);
-    let breaks: [(&str, u16, Break); 7] = [
+    let breaks: [(&str, u16, Break); 8] = [
         ("the pull request is unknown", 409, |s| s.pull_status = 404),
         ("the pull request read fails", 503, |s| s.pull_status = 500),
         ("the file list fails", 503, |s| s.files_status = 500),
         ("the file list is short", 409, |s| s.changed_files = Some(2)),
+        ("the change is as long as the longest list", 409, |s| {
+            s.files = (0..3000).map(|n| file(&format!("src/{n}.rs"))).collect();
+        }),
         ("the file list is no list of files", 503, |s| {
             s.files = vec![json!({"path": "README.md"})];
         }),
@@ -725,4 +740,168 @@ async fn unprotected_changes_merge_as_before() {
     assert_eq!(writes.len(), 1);
     assert_eq!(writes[0].1.get("sha"), None, "nothing is added: {writes:?}");
     assert_eq!(f.stub.reads(), reads, "GitHub was not read");
+}
+
+/// @verify=PROTMERGE.15 — a merge that names no head, and a write straight to the default branch,
+/// is refused by name where the repository protects paths, and only there.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_merge_without_a_checked_head_is_refused_by_name() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file("README.md")]).await;
+    f.import_widgets().await;
+    const GATEWAY: &str = "/api/github";
+    const MEMBERS: &[&str] = &[
+        "op",
+        "repo",
+        "pull_number",
+        "query",
+        "branch",
+        "ref",
+        "base",
+    ];
+    let op = |op: &str, repo: &str| json!({"op": op, "repo": repo, "pull_number": 7});
+    let graphql = |field: &str| json!({"query": format!("mutation {{ {field}(input: {{}}) {{ clientMutationId }} }}")});
+
+    // An approval of the head does not cover them: they would merge whatever is there later.
+    f.approve_as(support::REVIEWER, &target(HEAD)).await;
+    let refused = [
+        (
+            "POST",
+            GATEWAY,
+            op("pulls_merge_queue_enqueue", SITE),
+            "pulls_merge_queue_enqueue",
+        ),
+        (
+            "POST",
+            GATEWAY,
+            op("pulls_auto_merge_enable", SITE),
+            "pulls_auto_merge_enable",
+        ),
+        (
+            "POST",
+            GATEWAY,
+            op("pulls_not_yet_known", SITE),
+            "pulls_not_yet_known",
+        ),
+        (
+            "POST",
+            "/graphql",
+            graphql("enqueuePullRequest"),
+            "enqueuePullRequest",
+        ),
+        (
+            "POST",
+            "/graphql",
+            graphql("mergePullRequest"),
+            "mergePullRequest",
+        ),
+        (
+            "POST",
+            "/repos/acme/site/merges",
+            json!({"base": "main"}),
+            "/repos/acme/site/merges",
+        ),
+        (
+            "PUT",
+            "/repositories/9/pulls/7/merge",
+            json!({}),
+            "/repositories/9/pulls/7/merge",
+        ),
+        (
+            "PATCH",
+            "/repos/acme/site/git/refs/heads/main",
+            json!({}),
+            "refs/heads/main",
+        ),
+        (
+            "PUT",
+            "/repos/acme/site/contents/migrations/9.sql",
+            json!({}),
+            "migrations/9.sql",
+        ),
+    ];
+    for (method, path, input, name) in &refused {
+        f.point_widgets(method, path, &[], MEMBERS).await;
+        let answer = f.call(ALICE, "widgets.list", input.clone()).await;
+        f.expect_protected(&answer, &[*name]);
+    }
+    assert_eq!(f.stub.reads(), 0, "GitHub was not asked");
+
+    // Reads, lane work, unprotected files and other repositories are left alone.
+    for (method, path, input) in [
+        ("GET", "/repos/acme/site/pulls/7", json!({})),
+        ("POST", GATEWAY, op("pulls_get", SITE)),
+        ("POST", GATEWAY, op("pulls_merge_queue_dequeue", SITE)),
+        (
+            "POST",
+            GATEWAY,
+            op("pulls_merge_queue_enqueue", "acme/other"),
+        ),
+        ("POST", "/graphql", graphql("addComment")),
+        ("POST", "/repos/acme/other/merges", json!({"base": "main"})),
+        (
+            "PUT",
+            "/repos/acme/site/contents/migrations/9.sql",
+            json!({"branch": LANE}),
+        ),
+        ("PUT", "/repos/acme/site/contents/README.md", json!({})),
+        (
+            "PATCH",
+            "/repos/acme/site/git/refs/heads/issue/7-lane",
+            json!({}),
+        ),
+        ("PUT", "/repos/acme/site/pulls/7/update-branch", json!({})),
+    ] {
+        f.point_widgets(method, path, &[], MEMBERS).await;
+        let (status, body) = f.call(ALICE, "widgets.list", input.clone()).await;
+        assert_eq!(status, 200, "{method} {path} {input}: {body}");
+        let writes = f.stub.take_writes();
+        if method != "GET" {
+            assert_eq!(writes, vec![(format!("{method} {path}"), input)]);
+        }
+    }
+
+    // A tenant that protects nothing sends them all.
+    set_protected(&f.pg, f.seeded.tenant, json!([])).await;
+    for (method, path, input, name) in &refused {
+        f.point_widgets(method, path, &[], MEMBERS).await;
+        let (status, body) = f.call(ALICE, "widgets.list", input.clone()).await;
+        assert_eq!(status, 200, "{name}: {body}");
+        assert_eq!(f.stub.take_writes().len(), 1, "{name}");
+    }
+}
+
+/// @verify=PROTMERGE.19 — a delegated decision is refused when it is made, so the gate stays open
+/// for a person instead of resolving without admitting the merge.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_delegated_decision_leaves_the_gate_open_for_a_person() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file("migrations/9.sql")]).await;
+    let delegation = support::delegation_ref(&f.running, ALICE).await;
+    let gate = f.request_approval(&target(HEAD)).await;
+
+    let (status, refused) = f
+        .call(
+            support::REVIEWER,
+            "approvals.decide",
+            json!({"approval_id": gate, "decision": "approve", "delegation_ref": delegation}),
+        )
+        .await;
+    assert_eq!(status, 403, "{refused}");
+    assert_eq!(refused["type"], json!("human_only_gate"), "{refused}");
+    let (state, decisions): (String, i64) = sqlx::query_as(
+        "SELECT status, (SELECT count(*) FROM approval_decision d WHERE d.approval_id = a.id)
+           FROM approval a WHERE id = $1",
+    )
+    .bind(Uuid::parse_str(&gate).expect("an approval id"))
+    .fetch_one(&f.pg.super_pool)
+    .await
+    .expect("the gate");
+    assert_eq!((state.as_str(), decisions), ("pending", 0));
+    f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &["migrations/9.sql"]);
+
+    let (status, decided) = f.decide(support::REVIEWER, &gate).await;
+    assert_eq!(status, 200, "{decided}");
+    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 200, "{merged}");
 }
