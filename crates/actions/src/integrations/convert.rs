@@ -140,12 +140,19 @@ pub struct ModelDraft {
     pub requested_tools: Vec<String>,
 }
 
-/// Ask the tenant's canonical `llm_medium` model for a draft procedure.
-pub async fn convert(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    request: &ConvertRequest<'_>,
-) -> Result<ModelDraft, ActionError> {
+/// The tenant's converter, resolved and ready to call.
+pub struct Converter {
+    registration: gateway::ModelRegistration,
+    bearer: Option<String>,
+}
+
+/// Resolve the tenant's canonical `llm_medium` registration and credential, or refuse.
+///
+/// The one readiness rule of the converter (RQ-07): the intake calls it before it records or
+/// sends anything, and [`convert`] calls it again before the model call, because the
+/// configuration may have moved in between. A credential the tenant sealed but this process
+/// cannot use is a refusal, never an unauthenticated call.
+pub async fn resolve(conn: &mut PgConnection, tenant: TenantId) -> Result<Converter, ActionError> {
     let unconfigured = || {
         ActionError::new(
             503,
@@ -173,13 +180,27 @@ pub async fn convert(
         record.api_format.as_deref(),
     )?;
     let secret = catalogue::credential_name(SERVICE);
+    let unusable = |reason: &str| {
+        ActionError::new(
+            503,
+            "unconfigured",
+            format!("the sealed {secret:?} credential {reason}; nothing was sent; seal it again"),
+        )
+    };
     let bearer = match store::secret::open_named_tx(&mut *conn, tenant, &secret).await {
-        Ok(bytes) => catalogue::bearer_for_destination(SERVICE, &destination_url, bytes)
-            .map_err(|detail| ActionError::new(422, "token_required", detail))?,
+        Ok(bytes) => Some(
+            catalogue::bearer_for_destination(SERVICE, &destination_url, bytes)
+                .map_err(|detail| ActionError::new(422, "token_required", detail))?
+                .ok_or_else(|| unusable("is not a bearer token"))?,
+        ),
         Err(store::secret::SecretError::NotFound) => None,
+        Err(store::secret::SecretError::Database(error)) => {
+            tracing::error!(%error, "procedures.ingest_sop: read the llm_medium credential");
+            return Err(ActionError::internal());
+        }
         Err(error) => {
             tracing::warn!(%error, "procedures.ingest_sop: open the llm_medium credential");
-            None
+            return Err(unusable("cannot be opened"));
         }
     };
     let registration = gateway::ModelRegistration {
@@ -193,6 +214,22 @@ pub async fn convert(
             .clone()
             .unwrap_or_else(|| serde_json::json!({})),
     };
+    Ok(Converter {
+        registration,
+        bearer,
+    })
+}
+
+/// Ask the tenant's canonical `llm_medium` model for a draft procedure.
+pub async fn convert(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    request: &ConvertRequest<'_>,
+) -> Result<ModelDraft, ActionError> {
+    let Converter {
+        registration,
+        bearer,
+    } = resolve(&mut *conn, tenant).await?;
 
     let system = "You convert a standard operating procedure into a DRAFT executable procedure. \
          Answer with a single JSON object and nothing else, with these keys: \

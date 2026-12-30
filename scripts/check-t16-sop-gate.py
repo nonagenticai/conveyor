@@ -152,23 +152,51 @@ CLAUSES: dict[str, tuple[tuple[str, str], ...]] = {
     ),
 }
 
-#: the file-qualified test filters a recorded run must carry, in order.
-TESTS: tuple[str, ...] = tuple(
-    f"{path}::{name}"
-    for clause in CLAUSES.values()
-    for path, name in clause
+#: the project's own requirements and the named tests that prove them on the ingestion path.
+#: They run and are recorded with the gate; they are not clauses of the manifest gate.
+REQUIREMENTS: dict[str, tuple[tuple[str, str], ...]] = {
+    "CON-07": (
+        (
+            "crates/actions/tests/sop_ingestion.rs",
+            "an_ontology_reaches_strata_by_its_api_and_never_a_conveyor_table",
+        ),
+    ),
+    "RQ-07": (
+        (
+            "crates/actions/tests/sop_ingestion.rs",
+            "an_unregistered_converter_refuses_the_sop_before_anything_is_recorded",
+        ),
+        (
+            "crates/actions/tests/sop_ingestion.rs",
+            "an_unusable_converter_credential_is_never_dropped",
+        ),
+        (
+            "crates/actions/tests/sop_ingestion.rs",
+            "an_ontology_import_refuses_on_each_missing_dependency",
+        ),
+    ),
+}
+
+#: every (test file, test name) the gate runs: the clauses first, then the requirements.
+ENTRIES: tuple[tuple[str, str], ...] = tuple(
+    entry for group in (*CLAUSES.values(), *REQUIREMENTS.values()) for entry in group
 )
+
+#: the file-qualified test filters a recorded run must carry, in order.
+TESTS: tuple[str, ...] = tuple(f"{path}::{name}" for path, name in ENTRIES)
 
 #: every test file the gate names, in first-seen order, plus the shared Rust test support module.
 SUPPORT_FILE = "crates/actions/tests/support/mod.rs"
 TEST_FILES: tuple[str, ...] = tuple(
     dict.fromkeys(
-        [path for path, _ in sum(CLAUSES.values(), ())] + [SUPPORT_FILE]
+        [path for path, _ in ENTRIES] + [SUPPORT_FILE]
     )
 )
 
 #: the tested source files (the procedure/process implementation the named tests cover).
 SOURCE_FILES: tuple[str, ...] = (
+    "crates/actions/src/integrations/convert.rs",
+    "crates/actions/src/integrations/strata_dependency.rs",
     "crates/actions/src/procedure/ingest.rs",
     "crates/actions/src/procedure/convert/bpmn.rs",
     "crates/actions/src/procedure/convert/drawio.rs",
@@ -196,9 +224,8 @@ SOURCE_FILES: tuple[str, ...] = (
 def target_tests() -> dict[str, tuple[str, ...]]:
     """The named tests grouped by cargo integration-test target, in first-seen order."""
     grouped: dict[str, list[str]] = {}
-    for entries in CLAUSES.values():
-        for path, name in entries:
-            grouped.setdefault(Path(path).stem, []).append(name)
+    for path, name in ENTRIES:
+        grouped.setdefault(Path(path).stem, []).append(name)
     return {target: tuple(names) for target, names in grouped.items()}
 
 
@@ -254,7 +281,7 @@ def mapping_problems() -> list[str]:
             problems.append(f"clause {clause!r} is not a clause of the manifest gate")
     seen: dict[str, str] = {}
     sources: dict[str, set[str]] = {}
-    for clause, entries in CLAUSES.items():
+    for clause, entries in (*CLAUSES.items(), *REQUIREMENTS.items()):
         if not entries:
             problems.append(f"clause {clause!r} maps to no test")
         for path, name in entries:
@@ -300,7 +327,8 @@ def self_test() -> int:
             print(f"t16-sop-gate: {problem}", file=sys.stderr)
         return 1
     print(
-        f"t16-sop-gate: {len(CLAUSES)} clauses and {len(TESTS)} tests are mapped and bound"
+        f"t16-sop-gate: {len(CLAUSES)} clauses, {len(REQUIREMENTS)} requirements and "
+        f"{len(TESTS)} tests are mapped and bound"
     )
     return 0
 
@@ -400,11 +428,7 @@ def run(evidence_path: Path = EVIDENCE) -> int:
             print("\n".join((completed.stdout + completed.stderr).strip().splitlines()[-20:]), file=sys.stderr)
     passed_refs = [
         f"{path}::{name}"
-        for path, name in (
-            (entry_path, entry_name)
-            for entries in CLAUSES.values()
-            for entry_path, entry_name in entries
-        )
+        for path, name in ENTRIES
         if name in passed_by_target.get(Path(path).stem, set())
     ]
     output = "".join(outputs)

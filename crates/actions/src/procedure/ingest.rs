@@ -985,6 +985,9 @@ async fn ingest_sop_enqueue_tx(
         return Err(invalid("source_key", "required", "must not be empty"));
     }
     let (bytes, media_type) = decode_source(&input.source)?;
+    // RQ-07: a tenant with no usable converter is refused here, before the source is stored, sent
+    // to strata or queued. Accepting it would answer `queued` for a run that can only fail.
+    crate::integrations::convert::resolve(&mut *tx, ctx.tenant).await?;
     let knowledge_pack_ref = match input.strata_store_id {
         Some(store_id) => {
             submit_to_strata(&mut *tx, ctx, &input.title, &bytes, &media_type, store_id)

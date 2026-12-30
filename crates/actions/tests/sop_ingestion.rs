@@ -834,6 +834,436 @@ async fn an_owl_file_becomes_a_knowledge_pack() {
     let _ = &stub;
 }
 
+/// What one `strata_ingest` push carried: its bearer and its raw multipart body.
+type StrataPush = (String, Vec<u8>);
+
+/// A `strata_ingest` that keeps what it is sent, so a test can prove WHERE the content went.
+async fn stub_strata() -> (String, Arc<Mutex<Vec<StrataPush>>>) {
+    let pushes: Arc<Mutex<Vec<StrataPush>>> = Arc::new(Mutex::new(Vec::new()));
+    let state = pushes.clone();
+    let app = axum::Router::new().route(
+        "/api/ingest/jobs",
+        axum::routing::post(
+            move |headers: axum::http::HeaderMap, body: axum::body::Bytes| {
+                let state = state.clone();
+                async move {
+                    let bearer = headers
+                        .get("authorization")
+                        .and_then(|value| value.to_str().ok())
+                        .unwrap_or_default()
+                        .to_owned();
+                    state.lock().await.push((bearer, body.to_vec()));
+                    (
+                        axum::http::StatusCode::ACCEPTED,
+                        axum::Json(json!({"jobs": [{
+                            "job_id": "0199c3c6-0000-7000-8000-0000000000aa",
+                            "status": "queued"
+                        }]})),
+                    )
+                }
+            },
+        ),
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the strata stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (base, pushes)
+}
+
+/// Every table of the conveyor database with a row carrying `needle`, as text or as raw bytes.
+async fn tables_carrying(pg: &support::Pg, needle: &str) -> Vec<String> {
+    let as_hex: String = needle.bytes().map(|byte| format!("{byte:02x}")).collect();
+    let tables: Vec<String> = sqlx::query_scalar(
+        "SELECT c.oid::regclass::text FROM pg_class c
+           JOIN pg_namespace n ON n.oid = c.relnamespace
+          WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') ORDER BY 1",
+    )
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("list the conveyor tables");
+    assert!(tables.len() > 100, "the scan covers the migrated schema");
+    let mut carrying = Vec::new();
+    for table in tables {
+        let found: bool = sqlx::query_scalar(sqlx::AssertSqlSafe(format!(
+            "SELECT EXISTS (SELECT 1 FROM {table} AS scanned
+              WHERE strpos(scanned::text, $1) > 0 OR strpos(scanned::text, $2) > 0)"
+        )))
+        .bind(needle)
+        .bind(&as_hex)
+        .fetch_one(&pg.super_pool)
+        .await
+        .unwrap_or_else(|error| panic!("scan {table}: {error}"));
+        if found {
+            carrying.push(table);
+        }
+    }
+    carrying
+}
+
+/// `@verify=T16CON07.1` — one service = one database = one database user (CON-07).
+///
+/// An ontology belongs to strata's database. Ingestion hands it over on strata's API with the
+/// tenant's own credential and keeps only the pack reference: no conveyor table carries the
+/// content, the conveyor works in one database as one unprivileged user, and that database has
+/// no link through which it could reach another service's.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_ontology_reaches_strata_by_its_api_and_never_a_conveyor_table() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (base, pushes) = stub_strata().await;
+    support::register_service_endpoint(&pg, seeded.tenant, "strata_ingest", &base, None).await;
+    support::seal_tenant_secret(
+        &pg,
+        seeded.tenant,
+        "strata_ingest.token",
+        "test-token-not-a-credential",
+    )
+    .await;
+
+    let marker = "OwnedByStrataOnlyT16Con07";
+    let ontology = format!(
+        "{}\nex:{marker} a ex:Artefact .\n",
+        std::fs::read_to_string("tests/fixtures/t16/ontology.ttl").expect("fixture")
+    );
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_rdf",
+            TOKEN,
+            json!({
+                "title": "Synthetic receiving ontology",
+                "source_key": "receiving-ontology-con07",
+                "source": {"kind": "rdf", "media_type": "text/turtle", "text": ontology},
+                "strata_store_id": "0199c3c6-0000-7000-8000-000000000001",
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let pack = field(&body, "knowledge_pack_ref").to_owned();
+
+    // The content went to its owner, once, under the tenant's own strata credential.
+    let received = pushes.lock().await.clone();
+    assert_eq!(received.len(), 1);
+    assert_eq!(received[0].0, "Bearer test-token-not-a-credential");
+    assert!(
+        String::from_utf8_lossy(&received[0].1).contains(marker),
+        "strata received the ontology"
+    );
+
+    // The conveyor kept the reference (which also proves the scan finds what is there) and no
+    // copy of the content.
+    let referencing = tables_carrying(&pg, &pack).await;
+    for table in ["document", "governed_asset"] {
+        assert!(
+            referencing.iter().any(|name| name == table),
+            "{table} names the pack: {referencing:?}"
+        );
+    }
+    assert_eq!(
+        tables_carrying(&pg, marker).await,
+        Vec::<String>::new(),
+        "the ontology content is strata's; no conveyor table may carry it"
+    );
+
+    // The service works in its one database as its one user, and that user is not a door to
+    // another: no elevated attribute and no membership of another role.
+    let (user, database): (String, String) =
+        sqlx::query_as("SELECT current_user::text, current_database()::text")
+            .fetch_one(&running.state.pool)
+            .await
+            .expect("the service's session identity");
+    assert_eq!(
+        (user.as_str(), database),
+        ("conveyor_runtime", pg.name.clone())
+    );
+    let elevated: bool = sqlx::query_scalar(
+        "SELECT rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls
+                OR EXISTS (SELECT 1 FROM pg_auth_members m WHERE m.member = r.oid)
+           FROM pg_roles r WHERE rolname = current_user",
+    )
+    .fetch_one(&running.state.pool)
+    .await
+    .expect("the service user's attributes");
+    assert!(!elevated, "the service user holds only its own rights");
+    let links: i64 = sqlx::query_scalar(
+        "SELECT (SELECT count(*) FROM pg_foreign_data_wrapper)
+              + (SELECT count(*) FROM pg_foreign_server)
+              + (SELECT count(*) FROM pg_extension WHERE extname = 'dblink')",
+    )
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the cross-database links");
+    assert_eq!(links, 0, "no link into another service's database");
+
+    running.shutdown().await;
+}
+
+/// The rows an ingestion writes for one tenant: source assets, documents, runs and queued steps.
+async fn ingestion_rows(pg: &support::Pg, tenant: conveyor_store::TenantId) -> i64 {
+    sqlx::query_scalar(
+        "SELECT (SELECT count(*) FROM governed_asset WHERE tenant_id = $1 AND kind = 'sop_source')
+              + (SELECT count(*) FROM document WHERE tenant_id = $1)
+              + (SELECT count(*) FROM run WHERE tenant_id = $1)
+              + (SELECT count(*) FROM job WHERE tenant_id = $1 AND kind = 'process.step')",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the ingestion's rows")
+}
+
+/// An inference endpoint that counts its calls: a refusal must happen before the first one.
+async fn stub_inference_counting() -> (String, Arc<std::sync::atomic::AtomicUsize>) {
+    let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let state = calls.clone();
+    let app = axum::Router::new().fallback(move || {
+        state.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        async { axum::http::StatusCode::INTERNAL_SERVER_ERROR }
+    });
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the counting stub");
+    let base = format!("http://{}", listener.local_addr().expect("addr"));
+    tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (base, calls)
+}
+
+/// `@verify=T16RQ07.1` — a tenant with no registered converter is refused at the intake (RQ-07).
+///
+/// Before this rule the intake answered `queued` and opened a card and a run that could only
+/// fail. The refusal names the missing service, writes nothing, and the same request succeeds
+/// once the service is registered.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unregistered_converter_refuses_the_sop_before_anything_is_recorded() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let before = ingestion_rows(&pg, seeded.tenant).await;
+
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input("receiving-unready", "receiving-sop-unready"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(body["type"], "unconfigured", "{body}");
+    assert!(body.to_string().contains("llm_medium"), "{body}");
+
+    // The batch intake shares the rule: each item is refused with the same reason.
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_batch",
+            TOKEN,
+            json!({"items": [sop_input("batch-unready", "batch-sop-unready")]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(output(&body)["drafted"], 0, "{body}");
+    assert!(
+        output(&body)["items"][0]["refusal"]
+            .as_str()
+            .unwrap_or_default()
+            .starts_with("unconfigured"),
+        "{body}"
+    );
+    assert_eq!(ingestion_rows(&pg, seeded.tenant).await, before);
+
+    let (base, _draft) = stub_inference().await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input("receiving-unready", "receiving-sop-unready"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    assert!(ingestion_rows(&pg, seeded.tenant).await > before);
+
+    running.shutdown().await;
+}
+
+/// `@verify=T16RQ07.2` — a sealed converter credential that cannot be used refuses (RQ-07).
+///
+/// The tenant asked for an authenticated call. Dropping the credential and calling without it
+/// would send the document to the endpoint anyway, so the intake and a run already queued both
+/// refuse, and the endpoint is never called.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_unusable_converter_credential_is_never_dropped() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (base, calls) = stub_inference_counting().await;
+    support::register_service_endpoint(&pg, seeded.tenant, "llm_medium", &base, None).await;
+    support::seal_tenant_secret(
+        &pg,
+        seeded.tenant,
+        "llm_medium.token",
+        "test-token-not-a-credential",
+    )
+    .await;
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input("receiving-sealed", "receiving-sop-sealed"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "a usable credential is accepted: {body}");
+    let queued = run_id_of(&body);
+    let before = ingestion_rows(&pg, seeded.tenant).await;
+
+    let damaged = sqlx::query(
+        "UPDATE secret SET ciphertext = decode(repeat('00', 64), 'hex')
+          WHERE tenant_id = $1 AND name = 'llm_medium.token'",
+    )
+    .bind(seeded.tenant.as_uuid())
+    .execute(&pg.super_pool)
+    .await
+    .expect("damage the sealed credential");
+    assert_eq!(damaged.rows_affected(), 1);
+
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_sop",
+            TOKEN,
+            sop_input("receiving-damaged", "receiving-sop-damaged"),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 503, "{body}");
+    assert_eq!(body["type"], "unconfigured", "{body}");
+    assert_eq!(ingestion_rows(&pg, seeded.tenant).await, before);
+
+    let failure = run_conversion(&pg, seeded.tenant, queued)
+        .await
+        .expect_err("the queued conversion refuses too");
+    assert_eq!(failure.error.code, "unconfigured", "{failure:?}");
+    assert_eq!(
+        calls.load(std::sync::atomic::Ordering::SeqCst),
+        0,
+        "the endpoint was called without the tenant's credential"
+    );
+
+    running.shutdown().await;
+}
+
+/// `@verify=T16RQ07.3` — an ontology import refuses on each missing dependency (RQ-07).
+///
+/// No strata endpoint, no tenant credential and no object store each answer their own typed
+/// refusal, and in every case strata receives nothing and no row is written.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[allow(clippy::await_holding_lock)] // the guard spans the calls to serialise the process env
+async fn an_ontology_import_refuses_on_each_missing_dependency() {
+    let _env = ENV_LOCK.lock().await;
+    let (pg, seeded, running) = fixture().await;
+    let (base, pushes) = stub_strata().await;
+    let before = ingestion_rows(&pg, seeded.tenant).await;
+    let input = json!({
+        "title": "Synthetic receiving ontology",
+        "source_key": "receiving-ontology-rq07",
+        "source": {"kind": "rdf", "text": "@prefix ex: <http://example.invalid/t16#> ."},
+        "strata_store_id": "0199c3c6-0000-7000-8000-000000000001",
+    });
+
+    // No endpoint: neither a tenant row nor any deployment variable.
+    {
+        let mut env = support::EnvGuard::new();
+        for name in
+            conveyor_actions::integrations::strata_dependency::StrataService::Ingest.env_vars()
+        {
+            env.unset(name);
+        }
+        let (status, body) = running
+            .invoke(
+                "procedures.ingest_rdf",
+                TOKEN,
+                input.clone(),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 503, "{body}");
+        assert_eq!(body["type"], "source.strata_unavailable", "{body}");
+    }
+
+    // An endpoint the tenant chose, and no credential for it.
+    support::register_service_endpoint(&pg, seeded.tenant, "strata_ingest", &base, None).await;
+    let (status, body) = running
+        .invoke(
+            "procedures.ingest_rdf",
+            TOKEN,
+            input.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "source.strata_not_configured", "{body}");
+
+    // Endpoint and credential, and nowhere to keep the source document.
+    support::seal_tenant_secret(
+        &pg,
+        seeded.tenant,
+        "strata_ingest.token",
+        "test-token-not-a-credential",
+    )
+    .await;
+    {
+        let mut env = support::EnvGuard::new();
+        env.unset("CONVEYOR_S3_BACKEND")
+            .unset("CONVEYOR_S3_ENDPOINT");
+        let (status, body) = running
+            .invoke(
+                "procedures.ingest_rdf",
+                TOKEN,
+                input.clone(),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 503, "{body}");
+        assert_eq!(body["type"], "source.storage_unavailable", "{body}");
+    }
+
+    assert!(pushes.lock().await.is_empty(), "strata received nothing");
+    assert_eq!(ingestion_rows(&pg, seeded.tenant).await, before);
+
+    // Fully configured, the same request is accepted.
+    let (status, body) = running
+        .invoke("procedures.ingest_rdf", TOKEN, input, None, None, None)
+        .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(pushes.lock().await.len(), 1);
+
+    running.shutdown().await;
+}
+
 /// `@verify=BPMND.1` — a converted lifecycle is publishable or not a process.
 ///
 /// The fixture's activities are human tasks: no activity names an executable action, so the
