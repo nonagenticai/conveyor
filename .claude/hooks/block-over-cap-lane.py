@@ -3,10 +3,11 @@
 owner's WIP cap.
 
 WHY: the WIP cap (`scripts/ci/wip.py`, `LANE_CAP`; owner decisions 2026-12-07, 2026-12-08,
-2026-12-10, 2026-12-13 and 2026-12-15, now fifty lanes) is consulted only by `board.py --claim-check`, which sessions do not
-run. Measured 2026-12-08: 24-26 active lanes against the cap of 4 then in force. This hook puts
-the cap where every session passes: the moment a lane is made -- `git checkout -b`,
-`git switch -c`, `git worktree add -b` -- so an over-cap claim is refused unless it carries an
+2026-12-10, 2026-12-13, 2026-12-15 and 2026-12-30, now one hundred lanes) is consulted only by
+`board.py --claim-check`, which sessions do not run. Measured 2026-12-08: 24-26 active lanes
+against the cap of 4 then in force. This hook puts the cap where every session passes: the moment
+a lane is made -- `git checkout -b`, `git switch -c`, `git worktree add -b` -- so an over-cap
+claim is refused unless it carries an
 audited reason. A work-package branch (`wp/<project-key>-<wp8>-<slug>`, ADR 0043) is a lane too:
 `board.py --lane-count` counts it once per ref alongside the `issue/<n>` lanes.
 
@@ -67,7 +68,7 @@ sys.path.insert(0, os.path.join(REPO_ROOT, "scripts", "ci"))
 try:
     from wip import LANE_CAP
 except Exception:  # pragma: no cover - the repo always ships wip.py
-    LANE_CAP = 50
+    LANE_CAP = 100
 
 
 def allow() -> NoReturn:
