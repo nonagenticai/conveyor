@@ -272,16 +272,8 @@ async fn seed_operational_ends(pg: &support::Pg, seeded: &support::Seeded) -> Op
     .await
     .expect("strategy.set_create");
     let strategy_set = Uuid::parse_str(&text(&strategy, "id")).expect("strategy set id");
-    let campaign: Uuid = sqlx::query_scalar(
-        "INSERT INTO campaign (tenant_id, name, accountable_seat)
-         VALUES ($1, $2, $3) RETURNING id",
-    )
-    .bind(seeded.tenant_id)
-    .bind(format!("Trace campaign {suffix}"))
-    .bind(seeded.user_id)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("campaign");
+    let campaign =
+        support::campaign::anchored_campaign(pg, seeded, &format!("Trace campaign {suffix}")).await;
     OperationalEnds {
         programme,
         benefit_profile,

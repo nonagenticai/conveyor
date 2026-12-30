@@ -192,6 +192,7 @@ async fn campaign_anchors(
     .fetch_one(&pg.super_pool)
     .await
     .expect("campaign project");
+    support::campaign::open_work_package(pg, seeded, project_id).await;
     let (status, set) = running
         .invoke(
             "strategy.set_create",
@@ -320,15 +321,7 @@ async fn assert_rls_forced(pg: &support::Pg, table: &str) {
 }
 
 async fn other_tenant_campaign(pg: &support::Pg, other: &support::Seeded) -> Uuid {
-    sqlx::query_scalar(
-        "INSERT INTO campaign (tenant_id, name, accountable_seat)
-         VALUES ($1, 'Other tenant campaign', $2) RETURNING id",
-    )
-    .bind(other.tenant_id)
-    .bind(other.user_id)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("other tenant campaign")
+    support::campaign::anchored_campaign(pg, other, "Other tenant campaign").await
 }
 
 async fn fixture_campaign() -> (

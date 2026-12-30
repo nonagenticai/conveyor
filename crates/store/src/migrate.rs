@@ -1307,6 +1307,10 @@ mod tests {
                 // `run.started_by` records the run's starter so a run-scoped delivery gate
                 // refuses that person's decision (0338_run_started_by.sql).
                 (338, "run started by".to_owned()),
+                // RQ-13 (MSP-3): a new campaign needs its programme and project, and neither can
+                // be removed; rows from before 0281 stay usable (0340_campaign_anchor_guard.sql).
+                // 0339 belongs to conveyor#4595.
+                (340, "campaign anchor guard".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

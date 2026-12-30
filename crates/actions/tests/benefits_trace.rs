@@ -421,6 +421,8 @@ async fn cu5_full_path() {
 
     // A campaign realising the course of action, anchored to a strategy set on the programme.
     let (board_id, intake_id, project_id) = crm_board(&running, &programme).await;
+    let project = Uuid::parse_str(&project_id).expect("project id");
+    support::campaign::open_work_package(&pg, &seeded, project).await;
     publish_campaign_contract(&pg, &seeded).await;
     let set_id = strategy_set(&running, &programme, "Trace strategy set").await;
     let campaign_id = create_campaign(
@@ -728,6 +730,8 @@ async fn cu5_derived_lead_counts() {
     link_outcome_to_benefit(&pg, &seeded, &model.outcome, &benefit).await;
 
     let (board_id, intake_id, project_id) = crm_board(&running, &programme).await;
+    let project = Uuid::parse_str(&project_id).expect("project id");
+    support::campaign::open_work_package(&pg, &seeded, project).await;
     publish_campaign_contract(&pg, &seeded).await;
     let set_id = strategy_set(&running, &programme, "Trace counts set").await;
     let campaign_id = create_campaign(

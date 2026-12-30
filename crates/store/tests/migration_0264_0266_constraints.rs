@@ -104,13 +104,34 @@ async fn insert_icp_profile(
 }
 
 async fn insert_campaign(pool: &PgPool, tenant: Uuid, seat: Uuid, name: &str) -> Uuid {
+    let programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name, owner_user_id) VALUES ($1, $2, $3) RETURNING id",
+    )
+    .bind(tenant)
+    .bind(format!("{name} programme"))
+    .bind(seat)
+    .fetch_one(pool)
+    .await
+    .expect("insert campaign programme fixture");
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id)
+         VALUES ($1, $2, 'Campaign project', $3) RETURNING id",
+    )
+    .bind(tenant)
+    .bind(format!("CMP-{}", programme.simple()))
+    .bind(programme)
+    .fetch_one(pool)
+    .await
+    .expect("insert campaign project fixture");
     sqlx::query_scalar(
-        "INSERT INTO campaign (tenant_id, name, accountable_seat)
-         VALUES ($1, $2, $3) RETURNING id",
+        "INSERT INTO campaign (tenant_id, name, accountable_seat, programme_id, project_id)
+         VALUES ($1, $2, $3, $4, $5) RETURNING id",
     )
     .bind(tenant)
     .bind(name)
     .bind(seat)
+    .bind(programme)
+    .bind(project)
     .fetch_one(pool)
     .await
     .expect("insert campaign fixture")

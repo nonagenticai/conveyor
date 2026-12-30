@@ -148,6 +148,7 @@ async fn campaign_anchors(
     .fetch_one(&pg.super_pool)
     .await
     .expect("campaign project");
+    support::campaign::open_work_package(pg, seeded, project_id).await;
     let (status, set) = running
         .invoke(
             "strategy.set_create",
@@ -778,15 +779,8 @@ async fn a_performance_document_marks_absent_sources_unmeasured_and_refuses_call
 
     // Foreign and absent campaigns/reports are refused 404 in the caller's tenant.
     let other = support::seed(&pg, "dev-b", "bob", "Bob").await;
-    let other_campaign: Uuid = sqlx::query_scalar(
-        "INSERT INTO campaign (tenant_id, name, accountable_seat)
-         VALUES ($1, 'Other tenant campaign', $2) RETURNING id",
-    )
-    .bind(other.tenant_id)
-    .bind(other.user_id)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("other campaign");
+    let other_campaign: Uuid =
+        support::campaign::anchored_campaign(&pg, &other, "Other tenant campaign").await;
     let (status, refused) = running
         .invoke(
             "campaign.performance_generate",
@@ -1014,16 +1008,10 @@ async fn qc_findings_are_reachable_from_the_campaign_record() {
         "{result}"
     );
 
-    // A campaign with no project anchor: the source is unmeasured with its reason.
-    let no_anchor_campaign: Uuid = sqlx::query_scalar(
-        "INSERT INTO campaign (tenant_id, name, accountable_seat)
-         VALUES ($1, 'No anchor campaign', $2) RETURNING id",
-    )
-    .bind(seeded.tenant_id)
-    .bind(seeded.user_id)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("the unanchored campaign");
+    // A campaign from before the anchors, with no project: the source is unmeasured with its reason.
+    let no_anchor_campaign: Uuid =
+        support::campaign::campaign_from_before_the_anchors(&pg, &seeded, "No anchor campaign")
+            .await;
     let (status, result) = running
         .invoke(
             "campaign.qc_findings_get",
@@ -1064,11 +1052,12 @@ async fn qc_findings_are_reachable_from_the_campaign_record() {
     .await
     .expect("the empty project");
     let empty_campaign: Uuid = sqlx::query_scalar(
-        "INSERT INTO campaign (tenant_id, name, accountable_seat, project_id)
-         VALUES ($1, 'Empty project campaign', $2, $3) RETURNING id",
+        "INSERT INTO campaign (tenant_id, name, accountable_seat, programme_id, project_id)
+         VALUES ($1, 'Empty project campaign', $2, $3, $4) RETURNING id",
     )
     .bind(seeded.tenant_id)
     .bind(seeded.user_id)
+    .bind(anchors.programme_id)
     .bind(empty_project)
     .fetch_one(&pg.super_pool)
     .await
@@ -1105,15 +1094,8 @@ async fn qc_findings_are_reachable_from_the_campaign_record() {
         .collect();
     assert_eq!(properties, vec!["campaign_id".to_owned()], "{schema}");
     let other = support::seed(&pg, "dev-b", "bob", "Bob").await;
-    let other_campaign: Uuid = sqlx::query_scalar(
-        "INSERT INTO campaign (tenant_id, name, accountable_seat)
-         VALUES ($1, 'Other tenant qc campaign', $2) RETURNING id",
-    )
-    .bind(other.tenant_id)
-    .bind(other.user_id)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("the other tenant campaign");
+    let other_campaign: Uuid =
+        support::campaign::anchored_campaign(&pg, &other, "Other tenant qc campaign").await;
     let (status, refused) = running
         .invoke(
             "campaign.qc_findings_get",

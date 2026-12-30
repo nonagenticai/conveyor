@@ -383,6 +383,19 @@ test("[four-state][happy] @verify=CU8.3 the benefit rail derives campaign lead c
   const lane = board.lists.find((row) => row.list.kind === "intake") ?? board.lists[0];
   const me = await getJson<{ principal: { id: string } }>(request, "/api/me");
   await publishCampaignContract(request);
+  // A new campaign needs an open work package in its project, and a work package needs a card.
+  const card = await invoke<{ id: string }>(request, "cards.create", {
+    board_id: boardId,
+    list_id: lane.list.id,
+    name: `Motivation campaign work ${tag}`,
+    card_type_code: "bug",
+  });
+  await invoke(request, "wbs.create", {
+    project_id: crmProject.id,
+    kind: "work_package",
+    title: `Motivation campaign work ${tag}`,
+    card_id: card.id,
+  });
 
   const campaign = await invoke<{ campaign_id: string }>(request, "campaign.create", {
     name: `Motivation campaign ${tag}`,
