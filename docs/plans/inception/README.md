@@ -34,6 +34,10 @@ entries, links). Current-state rows cite `path:symbol`; every future claim is ph
 
 `statement-of-architecture-work` is **not** part of the V2 five's set: it is a T9-only contract kind.
 
+**T6** also carries [`T6/03-architecture-analysis.md`](T6/03-architecture-analysis.md), category
+`architecture-analysis` (Current state, Options considered, Risks, Dependency map). The remediation plan
+declares it as an output of work package #4124. It is a draft of 2026-12-30 and has no published version.
+
 **GEMBA-WALK** is the exception to the three-category shape: its `programme` class requires the
 brief and evidence, and ADR 0021's architecture adds the PSA/HLD set, the artefact register, the MSP
 profile, the SAFe epic and the Phase-A statement of architecture work. Its documents are drafts
