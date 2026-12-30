@@ -215,10 +215,18 @@ async fn a_copy_does_not_inherit_the_closure_or_the_verdict() {
     let copy = meta_of(&running, &text(output(&body), "id")).await;
     for key in CLOSURE_KEYS
         .into_iter()
-        .chain(["viability", "measured_status", "start_card_id"])
+        .chain(["viability", "measured_status"])
     {
         assert!(copy.get(key).is_none(), "{key} is not copied: {copy}");
     }
+    // The copy is bound to a start card of its own, never to the source's.
+    let source_card = &before["meta"]["start_card_id"];
+    assert!(
+        source_card.is_string(),
+        "the source has a start card: {before}"
+    );
+    assert!(copy["start_card_id"].is_string(), "{copy}");
+    assert_ne!(&copy["start_card_id"], source_card);
     for (key, value) in kept.as_object().expect("an object") {
         assert_eq!(&copy[key], value, "{key} is copied: {copy}");
     }
