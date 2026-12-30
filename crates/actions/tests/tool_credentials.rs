@@ -307,7 +307,7 @@ async fn rebind(pg: &support::Pg, tenant: TenantId, alias: &str) {
     assert_eq!(changed.rows_affected(), 1, "one seeded binding");
 }
 
-/// RQ-07 — a sealed alias that holds no bearer (a structured GitHub App document, an incomplete
+/// RQ-07 — a sealed alias that holds no bearer (a GitHub App credential, a key, an incomplete
 /// envelope) is refused by name. The engine's own `coding.token` IS sealed, so a call that fell
 /// through to it would succeed with a credential the binding never granted.
 // @verify=T13.RQ07.4
@@ -324,7 +324,11 @@ async fn an_alias_that_holds_no_bearer_is_refused_and_never_replaced() {
     let structured = [
         (
             "svc.app",
-            r#"{"app_id":"1","installation_id":"2","note":"sealed-document"}"#,
+            r#"{"app_id":"1","installation_id":"2","private_key":"sealed-document"}"#,
+        ),
+        (
+            "svc.key",
+            "-----BEGIN TEST KEY-----\nsealed-document\n-----END TEST KEY-----",
         ),
         (
             "svc.envelope",
