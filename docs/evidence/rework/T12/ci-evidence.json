@@ -1,0 +1,59 @@
+{
+  "check_id": "T12-loop-gate",
+  "commit": "b4aa7a22101cdfc252c3755a3a68b65d21f0cf76",
+  "exit": 0,
+  "filters": [
+    "apps/server/tests/organisation_loop.rs::request_to_pm",
+    "apps/server/tests/organisation_loop.rs::pm_to_delivery_jobs",
+    "apps/server/tests/organisation_loop.rs::delivery_to_one_coach_card",
+    "apps/server/tests/organisation_loop.rs::coach_escalation_opens_kata",
+    "apps/server/tests/organisation_loop.rs::kata_adoption_to_development_project",
+    "apps/server/tests/organisation_loop.rs::development_project_deploy_and_live_verify",
+    "apps/server/tests/organisation_loop.rs::deploy_failure_to_incident",
+    "apps/server/tests/organisation_loop.rs::incident_to_promoted_lesson",
+    "apps/server/tests/organisation_loop.rs::every_loop_transition_audited",
+    "apps/server/tests/organisation_loop.rs::loop_within_budget",
+    "apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance",
+    "apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance_one_human"
+  ],
+  "head_sha": "b4aa7a22101cdfc252c3755a3a68b65d21f0cf76",
+  "hosted_run": {
+    "conclusion": "success",
+    "event": "merge_group",
+    "head_sha": "b4aa7a22101cdfc252c3755a3a68b65d21f0cf76",
+    "repository": "nonagenticai/conveyor",
+    "run_id": "52677830646",
+    "status": "completed",
+    "workflow": ".github/workflows/ci-public.yml"
+  },
+  "output_digest": "sha256:fade7a222f26f4cc95d369fa4361adbe3e2da88fb62fecdc07968c700a324736",
+  "project": "T12",
+  "ran_at": "2026-12-30T04:46:17Z",
+  "run_id": "52677830646",
+  "schema": "gate-evidence/v1",
+  "source_files": {
+    "crates/actions/src/coach.rs": "sha256:b73267cc8457bf35a75b87b27e85760c39e9d4489d6d0d178b40a04c762d1332",
+    "crates/actions/src/development.rs": "sha256:18a575f59282ccefc542558034936bc4a4d0132424ad739c97575d9263ac6b5f",
+    "crates/actions/src/kata.rs": "sha256:9711ec76e377f2113728bdcba02693e79adb1cd15841d2343112f91833459b54",
+    "crates/actions/src/lesson.rs": "sha256:c58c6074966d1cae0731a148ad81e70331c21e68931b02447182c817128004fb"
+  },
+  "stderr": "",
+  "stdout": "checks-shard (4)\tnextest run (0.9.150 pinned, sha256-verified; shard 4 of 8)\t2026-12-30T04:37:27.2532152Z         PASS [   2.753s] (1030/1272) conveyor-server::integration organisation_loop::deploy_failure_to_incident\nchecks-shard (7)\tnextest run (0.9.150 pinned, sha256-verified; shard 7 of 8)\t2026-12-30T04:42:11.9233314Z         PASS [   4.495s] (1031/1272) conveyor-server::integration organisation_loop::delivery_to_one_coach_card\nchecks-shard (7)\tnextest run (0.9.150 pinned, sha256-verified; shard 7 of 8)\t2026-12-30T04:42:13.5896892Z         PASS [   2.914s] (1032/1272) conveyor-server::integration organisation_loop::request_to_pm\nchecks-shard (7)\tnextest run (0.9.150 pinned, sha256-verified; shard 7 of 8)\t2026-12-30T04:42:17.8889356Z         PASS [   9.145s] (1038/1272) conveyor-server::integration organisation_loop::every_loop_transition_audited\nchecks-shard (2)\tnextest run (0.9.150 pinned, sha256-verified; shard 2 of 8)\t2026-12-30T04:42:25.4081157Z         PASS [   3.225s] (1034/1270) conveyor-server::integration organisation_loop::loop_within_budget\nchecks-shard (8)\tnextest run (0.9.150 pinned, sha256-verified; shard 8 of 8)\t2026-12-30T04:40:39.4802193Z         PASS [   4.261s] (1035/1273) conveyor-server::integration organisation_loop::development_project_deploy_and_live_verify\nchecks-shard (8)\tnextest run (0.9.150 pinned, sha256-verified; shard 8 of 8)\t2026-12-30T04:40:39.5783801Z         PASS [   3.915s] (1036/1273) conveyor-server::integration organisation_loop::pm_to_delivery_jobs\nchecks-shard (8)\tnextest run (0.9.150 pinned, sha256-verified; shard 8 of 8)\t2026-12-30T04:40:41.5234615Z         PASS [   6.401s] (1037/1273) conveyor-server::integration organisation_loop::coach_escalation_opens_kata\nchecks-shard (8)\tnextest run (0.9.150 pinned, sha256-verified; shard 8 of 8)\t2026-12-30T04:40:42.1814459Z         PASS [  11.230s] (1038/1273) conveyor-server::integration organisation_loop::architecture_and_benefits_acceptance\nchecks-shard (1)\tnextest run (0.9.150 pinned, sha256-verified; shard 1 of 8)\t2026-12-30T04:42:16.9932748Z         PASS [   3.780s] (1013/1250) conveyor-server::integration organisation_loop::kata_adoption_to_development_project\nchecks-shard (5)\tnextest run (0.9.150 pinned, sha256-verified; shard 5 of 8)\t2026-12-30T04:39:09.0299714Z         PASS [   5.306s] (1034/1271) conveyor-server::integration organisation_loop::incident_to_promoted_lesson\nchecks-shard (6)\tnextest run (0.9.150 pinned, sha256-verified; shard 6 of 8)\t2026-12-30T04:43:02.8059003Z         PASS [   3.101s] (1029/1272) conveyor-server::integration organisation_loop::architecture_and_benefits_acceptance_one_human\nchecks-shard (6)\tnextest run (0.9.150 pinned, sha256-verified; shard 6 of 8)\t2026-12-30T04:43:10.5248773Z         PASS [  10.034s] (1034/1272) conveyor-server::integration organisation_loop::the_buildout_runs_under_the_capability\n",
+  "test_files": {
+    "apps/server/tests/organisation_loop.rs": "sha256:5b6bc5751b331684e657db4ca1514f153d773cd024ce75f5b57619501d4b1cb6"
+  },
+  "tests_passed": [
+    "apps/server/tests/organisation_loop.rs::request_to_pm",
+    "apps/server/tests/organisation_loop.rs::pm_to_delivery_jobs",
+    "apps/server/tests/organisation_loop.rs::delivery_to_one_coach_card",
+    "apps/server/tests/organisation_loop.rs::coach_escalation_opens_kata",
+    "apps/server/tests/organisation_loop.rs::kata_adoption_to_development_project",
+    "apps/server/tests/organisation_loop.rs::development_project_deploy_and_live_verify",
+    "apps/server/tests/organisation_loop.rs::deploy_failure_to_incident",
+    "apps/server/tests/organisation_loop.rs::incident_to_promoted_lesson",
+    "apps/server/tests/organisation_loop.rs::every_loop_transition_audited",
+    "apps/server/tests/organisation_loop.rs::loop_within_budget",
+    "apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance",
+    "apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance_one_human"
+  ]
+}

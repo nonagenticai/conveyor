@@ -118,4 +118,18 @@ id = "T12-loop-gate"
 kind = "command"
 severity = "P0"
 description = "the named tests exercise the declared gate clause by clause: the acceptance harness drives request → PM → delivery jobs → coach interruption → kata → development project → deploy → operations incident → lesson through the registered actions, all audited and within budget; one benefit is baselined before its transition and measured after it, with the delta attributable to the operational area; the two recorded residual acceptance items stay recorded, with no closed-issue carrier"
-command = "python3 -I scripts/check-t12-loop-gate.py --self-test"
+command = '''set -e
+python3 -I scripts/check-t12-loop-gate.py --self-test
+python3 -I scripts/verify-project.py --ci-evidence-pin T12 --check-id T12-loop-gate --hosted-run --merge-sha b4aa7a22101cdfc252c3755a3a68b65d21f0cf76 \
+  --filter 'apps/server/tests/organisation_loop.rs::request_to_pm' \
+  --filter 'apps/server/tests/organisation_loop.rs::pm_to_delivery_jobs' \
+  --filter 'apps/server/tests/organisation_loop.rs::delivery_to_one_coach_card' \
+  --filter 'apps/server/tests/organisation_loop.rs::coach_escalation_opens_kata' \
+  --filter 'apps/server/tests/organisation_loop.rs::kata_adoption_to_development_project' \
+  --filter 'apps/server/tests/organisation_loop.rs::development_project_deploy_and_live_verify' \
+  --filter 'apps/server/tests/organisation_loop.rs::deploy_failure_to_incident' \
+  --filter 'apps/server/tests/organisation_loop.rs::incident_to_promoted_lesson' \
+  --filter 'apps/server/tests/organisation_loop.rs::every_loop_transition_audited' \
+  --filter 'apps/server/tests/organisation_loop.rs::loop_within_budget' \
+  --filter 'apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance' \
+  --filter 'apps/server/tests/organisation_loop.rs::architecture_and_benefits_acceptance_one_human''''

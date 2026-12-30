@@ -118,6 +118,18 @@ def _load_gate_evidence():
 
 gate_evidence = _load_gate_evidence()
 
+
+def _load_hosted_run():
+    spec = importlib.util.spec_from_file_location(
+        "hosted_run", ROOT / "scripts" / "ci" / "hosted_run.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+hosted_run = _load_hosted_run()
+
 DEFAULT_SNAPSHOT = ROOT / "docs" / "design" / "data"
 MANIFEST_DIR = ROOT / "acceptance" / "programme"
 DEFAULT_EVIDENCE = ROOT / "docs" / "evidence" / "rework"
@@ -2564,12 +2576,29 @@ def merge_sha_from_command(command: str) -> str:
     return ""
 
 
+def ci_pin_hosted_run_problems(pin: dict[str, Any]) -> list[str]:
+    """Why a CI evidence pin does not come from a passing hosted run of its own commit.
+
+    @verify=T12-CON08.1: a verdict about compiled tests is taken from a hosted run, never from a
+    local exit code. Asked for with `--hosted-run`, so pins recorded before the producer wrote
+    the `hosted_run` record keep their meaning.
+    """
+    record = pin.get("hosted_run")
+    problems = hosted_run.hosted_run_problems(record, commit=str(pin.get("commit") or ""))
+    if not problems and str(record.get("run_id")) != str(pin.get("run_id")):
+        problems.append(
+            f"the pin names run {pin.get('run_id')!r} but its hosted run is {record.get('run_id')!r}"
+        )
+    return problems
+
+
 def ci_evidence_pin_cli(
     key: str,
     filters: list[str],
     check_id: str,
     tree_root: Path | None,
     merge_sha: str | None = None,
+    hosted: bool = False,
 ) -> int:
     """Validate one manifest key's CI evidence pin; 0 pass, 1 invalid/stale, 3 absent."""
     if not _SAFE_KEY_RE.fullmatch(str(key or "")):
@@ -2593,6 +2622,12 @@ def ci_evidence_pin_cli(
     if not pin_path.is_file():
         # exit 3: no pin recorded; the manifest branch keeps its honest "no CI evidence pin
         # is recorded" message and stays red.
+        if hosted:
+            print(
+                f"verify-project: no CI evidence pin is recorded for {key}, "
+                "so no hosted run proves this check",
+                file=sys.stderr,
+            )
         return 3
     display = gate_evidence.display_path(pin_path, root)
     try:
@@ -2628,6 +2663,8 @@ def ci_evidence_pin_cli(
         check_id=check_id,
         merge_sha=resolved_merge,
     )
+    if hosted:
+        problems.extend(ci_pin_hosted_run_problems(pin))
     if problems:
         for problem in problems:
             print(f"verify-project: CI evidence pin {display}: {problem}", file=sys.stderr)
@@ -4863,6 +4900,11 @@ def main(argv: list[str] | None = None) -> int:
         default="",
         help="merge/snapshot SHA the CI evidence pin must name (default: the snapshot manifest's git_sha when VERIFY_SNAPSHOT is set)",
     )
+    parser.add_argument(
+        "--hosted-run",
+        action="store_true",
+        help="the CI evidence pin must also record a passing hosted run of its own commit",
+    )
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args(argv)
     if args.ci_evidence_pin is not None:
@@ -4872,6 +4914,7 @@ def main(argv: list[str] | None = None) -> int:
             args.check_id,
             args.tree_root,
             args.merge_sha,
+            args.hosted_run,
         )
     if args.self_test:
         return self_test()

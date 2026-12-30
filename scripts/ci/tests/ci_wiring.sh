@@ -94,6 +94,8 @@ grep -q 'job_fixture programme_rebaseline_record scripts/ci/tests/programme_reba
 # map + the scope_coverage pass on a fixture snapshot); wired through this roll-up because the
 # design-pack DATA list is a design input.
 bash scripts/ci/tests/t0_manifest_coverage.sh || fail=1
+# T12-CON08.1: the organisation-loop verdict comes from a passing hosted run.
+python3 -I scripts/ci/tests/test_t12_hosted_run.py || fail=1
 # conveyor#3832: the work-package PR CI budget contract (one ci-public pull_request run per
 # work-package PR plus one merge_group validation and at most one fix run, the wp/** preflight
 # trigger, the same-head body-edit dedupe and required-check parity).

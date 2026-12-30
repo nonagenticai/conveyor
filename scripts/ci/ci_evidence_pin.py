@@ -65,6 +65,18 @@ def _load_gate_evidence():
 gate_evidence = _load_gate_evidence()
 
 
+def _load_hosted_run():
+    spec = importlib.util.spec_from_file_location("conveyor_hosted_run", _HERE / "hosted_run.py")
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"cannot load hosted_run.py from {_HERE}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+hosted_run = _load_hosted_run()
+
+
 def output_digest(text: str) -> str:
     return "sha256:" + hashlib.sha256(str(text).encode("utf-8", "replace")).hexdigest()
 
@@ -259,6 +271,9 @@ def build_pin(
         "stderr": stderr[-MAX_STDOUT_CHARS:],
     }
     pin["output_digest"] = output_digest(pin["stdout"] + pin["stderr"])
+    # Which hosted run this was, when the run document says so (a live read always does).
+    if isinstance(run.get("hosted_run"), dict):
+        pin["hosted_run"] = run["hosted_run"]
     return pin, []
 
 
@@ -394,6 +409,7 @@ def fetch_run_document(
         "stderr": log.stderr or "",
         "tests_passed": passed,
         "ran_at": str(doc.get("updated_at") or ""),
+        "hosted_run": hosted_run.record_from_run(doc),
     }
 
 
