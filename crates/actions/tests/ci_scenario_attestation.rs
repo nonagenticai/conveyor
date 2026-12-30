@@ -54,6 +54,8 @@ struct Ci {
     repository: Value,
     resolved: String,
     compare: &'static str,
+    /// How many commits the default branch is ahead.
+    ahead_by: Value,
     runs: Vec<Value>,
     jobs: Vec<Value>,
     artifacts: Vec<Value>,
@@ -71,6 +73,8 @@ fn run(id: u64, workflow: &str, event: &str, branch: &str) -> Value {
     json!({
         "id": id, "run_attempt": 1, "path": workflow, "event": event, "head_sha": COMMIT,
         "head_branch": branch, "status": "completed", "conclusion": "success",
+        // After any spec these tests write.
+        "created_at": (chrono::Utc::now() + chrono::Duration::hours(1)).to_rfc3339(),
         "repository": {"id": REPO_ID}, "head_repository": {"id": REPO_ID},
     })
 }
@@ -81,6 +85,7 @@ impl Ci {
             repository: json!({"id": REPO_ID, "full_name": REPO, "default_branch": "main"}),
             resolved: COMMIT.to_owned(),
             compare: "ahead",
+            ahead_by: json!(20),
             runs: vec![run(PRODUCER_RUN, PRODUCER, "push", "main")],
             jobs: vec![json!({"name": "Scenario attestation (main)", "conclusion": "success"})],
             artifacts: vec![json!({
@@ -223,7 +228,7 @@ async fn answer(State(hub): State<Shared>, uri: Uri, headers: HeaderMap) -> Resp
     } else if rest.starts_with("/commits/") {
         json!({"sha": ci.resolved})
     } else if rest.starts_with("/compare/") {
-        json!({"status": ci.compare})
+        json!({"status": ci.compare, "ahead_by": ci.ahead_by})
     } else if rest == "/actions/workflows/scenario-attest-main.yml/runs" {
         json!({"total_count": ci.runs.len(), "workflow_runs": ci.runs})
     } else if rest.ends_with("/jobs") {
@@ -591,15 +596,13 @@ async fn an_executed_scenario_is_recorded_and_cited() {
         ("spec_version", json!(2)),
         ("evidence_class", json!("executed")),
         ("passed", json!(true)),
-        (
-            "sources",
-            json!([{
-                "workflow": TESTS, "run_id": TEST_RUN, "run_attempt": 1, "branch": QUEUE_BRANCH,
-            }]),
-        ),
     ] {
         assert_eq!(proof[field], value, "{field}");
     }
+    let source = &proof["sources"][0];
+    assert_eq!(source["workflow"], TESTS);
+    assert_eq!(source["run_id"], TEST_RUN);
+    assert_eq!(source["branch"], QUEUE_BRANCH);
     // The credential goes to GitHub and never to the storage host.
     let seen = world.hub.lock().expect("the stub").seen.clone();
     assert!(seen.iter().any(|(path, _)| path == "/storage"));
@@ -613,7 +616,16 @@ async fn an_executed_scenario_is_recorded_and_cited() {
         .expect("the stored CI result is the scenario's evidence");
     let gate = text(output(&gate.body), "id");
     let (evidence, source) = approval_meta(&world.pg, &world.seeded, &gate).await;
-    assert_eq!(evidence, Some(json!([{"scenario": KEY, "step_id": step}])));
+    // Whoever approves sees which commit was tested, and when.
+    assert_eq!(
+        evidence,
+        Some(json!([{"scenario": KEY, "step_id": step, "ci_results": [{
+            "commit": COMMIT,
+            "ci_run_id": PRODUCER_RUN,
+            "ci_run_created_at": proof["ci_run_created_at"],
+        }]}]))
+    );
+    assert!(proof["ci_run_created_at"].is_string());
     assert_eq!(source.as_deref(), Some("executed"));
     approve(&world.pg, &world.seeded, &gate).await;
     let moved = move_to_done(
@@ -1098,7 +1110,118 @@ async fn a_commit_that_is_not_on_the_default_branch_is_refused() {
         .await;
 }
 
+/// The sound result is 20 commits behind and proves; one more, or no answer, does not.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_commit_too_far_behind_the_default_branch_is_refused() {
+    let world = World::new().await;
+    world.proves().await;
+    for (ahead_by, told) in [
+        (json!(21), "21 commits behind"),
+        (Value::Null, "an unknown number of commits behind"),
+        (json!(-1), "an unknown number of commits behind"),
+    ] {
+        world.change(|ci| ci.ahead_by = ahead_by.clone());
+        let refused = world
+            .attest(&world.run, COMMIT)
+            .await
+            .expect_err("the commit is too old, or its distance is unknown");
+        assert_eq!(refused.code, "ci_evidence_commit_too_old", "{ahead_by}");
+        assert!(refused.detail.contains(told), "{}", refused.detail);
+    }
+}
+
+/// Tests that ran before the spec was written cannot show what it asks for. Running such a run
+/// again does not make it newer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_run_made_before_the_spec_is_refused() {
+    let world = World::new().await;
+    world.proves().await;
+    let before = json!((chrono::Utc::now() - chrono::Duration::hours(1)).to_rfc3339());
+    world
+        .refuses("ci_evidence_run_older_than_spec", "the producer", |ci| {
+            ci.runs[0]["created_at"] = before.clone();
+            ci.runs[0]["run_started_at"] =
+                json!((chrono::Utc::now() + chrono::Duration::hours(1)).to_rfc3339());
+        })
+        .await;
+    world
+        .refuses("ci_evidence_run_older_than_spec", "the tests", |ci| {
+            ci.test_runs[0]["created_at"] = before.clone();
+        })
+        .await;
+    world
+        .refuses("ci_evidence_run_refused", "no time", |ci| {
+            ci.runs[0]["created_at"] = Value::Null;
+        })
+        .await;
+}
+
 // ── the runs ────────────────────────────────────────────────────────────────────────────
+
+/// A pull request's own run never counts, whatever its base is or was.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pull_request_run_is_refused_whatever_its_base() {
+    let world = World::new().await;
+    world.proves().await;
+    for base in ["main", "project/KEY"] {
+        world
+            .refuses("ci_evidence_run_refused", base, |ci| {
+                ci.test_runs[0]["event"] = json!("pull_request");
+                ci.test_runs[0]["pull_requests"] = json!([{"base": {"ref": base}}]);
+            })
+            .await;
+    }
+}
+
+/// A run somebody started by hand, of either workflow or of another one, and an old run that was
+/// started again.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_run_started_by_hand_is_refused() {
+    let world = World::new().await;
+    world.proves().await;
+    world
+        .refuses("ci_evidence_run_refused", "the producer", |ci| {
+            ci.runs[0]["event"] = json!("workflow_dispatch");
+        })
+        .await;
+    world
+        .refuses("ci_evidence_run_refused", "the tests", |ci| {
+            ci.test_runs[0]["event"] = json!("workflow_dispatch");
+        })
+        .await;
+    world
+        .refuses("ci_evidence_source_refused", "named tests", |ci| {
+            let other = json!(".github/workflows/gate-evidence.yml");
+            ci.test_runs[0]["path"] = other.clone();
+            ci.record["sources"][0]["workflow"] = other;
+        })
+        .await;
+    world
+        .refuses("ci_evidence_record_mismatch", "started again", |ci| {
+            ci.runs[0]["run_attempt"] = json!(2);
+        })
+        .await;
+}
+
+/// A branch can change the producer or a workflow and run it. That run is not on the default
+/// branch, so it never counts.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_run_of_a_branch_with_its_own_workflow_is_refused() {
+    let world = World::new().await;
+    world.proves().await;
+    world
+        .refuses("ci_evidence_run_refused", "the producer's branch", |ci| {
+            ci.runs[0]["head_branch"] = json!("slice/changes-the-producer");
+        })
+        .await;
+    world
+        .refuses(
+            "ci_evidence_commit_not_on_default_branch",
+            "the branch's commit",
+            |ci| ci.compare = "diverged",
+        )
+        .await;
+}
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_pull_request_fork_or_branch_run_is_refused() {
