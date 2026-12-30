@@ -485,6 +485,9 @@ jobs:
       - name: merge-queue latency fixtures (#3374)
         run: bash scripts/ci/tests/merge_queue_latency.sh all
 
+      - name: parallel lint job and memory guard fixtures (#4584)
+        run: bash scripts/ci/tests/checks_lint_split.sh all
+
       - name: shard services parallel setup fixtures (#4509)
         run: bash scripts/ci/tests/shard_services_setup.sh
 
@@ -509,12 +512,6 @@ jobs:
     permissions:
       contents: read
       issues: read
-    env:
-      CARGO_PROFILE_DEV_DEBUG: "0"
-      # The test profile inherits `dev`; pin it too so a restored cached dev artefact cannot
-      # reintroduce debug info into the link step (measured 2026-12-08 on #1868: the ~14 GB
-      # ubuntu-latest disk failed the link with "No space left on device" / "ld signal 7").
-      CARGO_PROFILE_TEST_DEBUG: "0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -537,30 +534,9 @@ jobs:
             exit 1
           fi
 
-      # Same-repo pull requests may save their own rust-cache under a PR-scoped key
-      # (`shared-key: checks-pr-<n>`). Forks never save (a fork head cannot write the base
-      # repository cache), and the main/merge-group entry written by the `shared-key: checks`
-      # step below stays on its own key, so a PR save can never overwrite or evict main's entry.
-      - name: rust-cache PR scope (same-repo pull requests only)
-        if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          prefix-key: v1-rust
-          shared-key: checks-pr-${{ github.event.pull_request.number }}
-          cache-all-crates: "false"
-          cache-on-failure: "false"
-          save-if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
-          env-vars: |
-            CARGO_PROFILE_DEV_DEBUG
-            CARGO_PROFILE_TEST_DEBUG
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          prefix-key: v1-rust
-          shared-key: checks
-          cache-all-crates: "false"
-          cache-on-failure: "false"
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-          env-vars: CARGO_PROFILE_DEV_DEBUG
+      # No rust-cache here (#4584): nothing in this job compiles. `checks-lint` restores the same
+      # `checks` entries, and a save from this job's empty target could win the race for that key
+      # and leave clippy cold.
 
       # No containers on the fast path: it keeps the PR gate quick and independent of Docker Hub.
       # Workspace doctests run in their own `checks-doc` job (which starts Postgres/Redis).
@@ -673,6 +649,11 @@ jobs:
       # offline against a fake `gh`, so it belongs on the fast path beside the board's.
       - name: merge-queue reporter fixtures
         run: bash scripts/ci/tests/pr_state.sh
+      # #4582: walk destinations mount their heading before backend reads; the node:test
+      # mount-first suite covers the pending/resolved/rejected states offline.
+      - name: walk mount-first fixtures
+        run: bash scripts/ci/tests/walk_mount_first.sh all
+
       - name: web reach-record fixtures and command-line contract
         run: bash scripts/ci/tests/web_coverage.sh
 
@@ -725,37 +706,6 @@ jobs:
       # committed record, and DATA-DIA.1 refuses a stale pre-rendered SVG against its .mmd source.
       - name: studio derived-data currency checks
         run: bash scripts/ci/tests/studio_derived_data_checks.sh
-
-      # #1396: #1323's action-code drift passed every PR gate because the only lock check lived in
-      # the `image` job's smoke, and a PR's image job runs only when `image_needed` (packaging
-      # paths). This step sits in the required PR job, cannot be skipped by a classifier, and
-      # builds the binary on the `checks` rust-cache restored at the top of this job.
-      # A stale served-spec.lock.json must red the PR, not deploy-block every unit behind it.
-      # It runs here, before the gap harnesses: one of those tests (keybind_gap_content_estate)
-      # asserts the same lock, so when the lock is stale it failed first and the artifact upload
-      # below never ran (#3471). Fail-fast on the lock also hands the lane the regenerated lock
-      # before the slower design-pack and gap steps.
-      # #1354 measures adoption of this gate.
-      # #2201: the check is now a WRITER. It regenerates the lock from the built binary through the
-      # one shared command (scripts/ci/served-spec-lock.sh) that gate-affected.sh and gate.sh also
-      # run, and fails when the committed file differs. The regenerated file is uploaded so a lane
-      # whose schema change moved the contract can commit it without a local compile.
-      - name: build the conveyor binary for the served-spec lock
-        run: cargo build --locked -q -p conveyor-server --bin conveyor
-      - name: served-spec lock (regenerated from the sources; a stale lock must not merge)
-        id: served_spec_lock
-        run: bash scripts/ci/served-spec-lock.sh --binary target/debug/conveyor --check
-      - name: upload the regenerated lock for a lane that cannot compile locally
-        # A condition with no status-check function is implicitly `&& success()`, so the
-        # previous `steps.served_spec_lock.outcome == 'failure'` never fired on the failing job
-        # and no artifact was ever produced. `failure()` makes the upload run exactly when the
-        # lock step reds the job.
-        if: failure() && steps.served_spec_lock.outcome == 'failure'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: served-spec-lock
-          path: served-spec.lock.json
-          if-no-files-found: ignore
 
       # The gap harnesses below execute the real design-pack gates (coverage, claims, the
       # register, the ADR rows) and the media ffmpeg contract, so checks-fast materialises the
@@ -972,9 +922,6 @@ jobs:
           echo "::error::cargo audit failed three times"
           exit 1
 
-      - name: cargo clippy
-        run: cargo clippy --all-targets --locked -- -D warnings
-
   # #3374: the closed-unit @verify gap bindings (about 18 minutes of the checks-fast critical
   # path on the 2026-12-25 merge_group runs) run in their own job beside checks-fast, so the
   # fast gate is no longer the tail of the merge-queue wall. The prerequisites (toolchain check,
@@ -1120,6 +1067,104 @@ jobs:
           bash scripts/ci/tests/betterleaks_v2.sh blv2.1
           bash scripts/ci/tests/betterleaks_v2.sh blv2.2
           bash scripts/ci/tests/betterleaks_v2.sh blv2.3
+
+  # THE COMPILING HALF OF THE FAST GATE (#4584). Clippy and the served-spec lock used to run in
+  # sequence with the fixtures of `checks-fast`: 566-831 s of compiling inside a required context
+  # (measured 2026-12-30). They run beside it here. `checks` reads this job's result and accepts
+  # only success or a skip classify designed, so a missing clippy verdict is red.
+  #
+  # One job, not two. The binary build and clippy share only build scripts and proc macros (clippy
+  # checks its dependencies, the build compiles them), so a split would repeat little work, but it
+  # would take one more of the org's 20 job slots and gain no queue time: the archive build and
+  # its shards end later than both compiles in sequence. In sequence the peak memory is the larger
+  # of the two, never their sum.
+  checks-lint:
+    needs: classify
+    # Same event selection as `checks-fast`.
+    if: ${{ !github.event.repository.private && needs.classify.outputs.docs_only != 'true' && (github.event_name == 'push' || needs.classify.outputs.generated_only != 'true') && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.classify.outputs.merge_proven == 'true') && github.event.action != 'edited' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
+      # The test profile inherits `dev`; pin it too so a restored cached dev artefact cannot
+      # reintroduce debug info into the link step (measured 2026-12-08 on #1868: the ~14 GB
+      # ubuntu-latest disk failed the link with "No space left on device" / "ld signal 7").
+      CARGO_PROFILE_TEST_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: toolchain follows rust-toolchain.toml; assert the Dockerfile agrees
+        run: |
+          set -euo pipefail
+          rustup show
+          rustc --version
+          want=$(sed -n 's/^channel = "\(.*\)"/\1/p' rust-toolchain.toml)
+          got=$(sed -n 's/^ARG RUST_TOOLCHAIN=\(.*\)/\1/p' Dockerfile | head -1)
+          if [ "$want" != "$got" ]; then
+            echo "::error::Dockerfile ARG RUST_TOOLCHAIN=$got != rust-toolchain.toml channel=$want"
+            exit 1
+          fi
+
+      # Same-repo pull requests may save their own rust-cache under a PR-scoped key
+      # (`shared-key: checks-pr-<n>`). Forks never save (a fork head cannot write the base
+      # repository cache), and the main/merge-group entry written by the `shared-key: checks`
+      # step below stays on its own key, so a PR save can never overwrite or evict main's entry.
+      - name: rust-cache PR scope (same-repo pull requests only)
+        if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: checks-pr-${{ github.event.pull_request.number }}
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
+          env-vars: |
+            CARGO_PROFILE_DEV_DEBUG
+            CARGO_PROFILE_TEST_DEBUG
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          prefix-key: v1-rust
+          shared-key: checks
+          cache-all-crates: "false"
+          cache-on-failure: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          env-vars: CARGO_PROFILE_DEV_DEBUG
+
+      # #1396: #1323's action-code drift passed every PR gate because the only lock check lived in
+      # the `image` job's smoke, and a PR's image job runs only when `image_needed` (packaging
+      # paths). This job runs on every code event, the required `checks` context reads its
+      # result, and it builds the binary on the `checks` rust-cache restored above.
+      # A stale served-spec.lock.json must red the PR, not deploy-block every unit behind it.
+      # It runs before clippy: a stale lock hands the lane the regenerated file after the shorter
+      # of the two compiles (#3471).
+      # #1354 measures adoption of this gate.
+      # #2201: the check is now a WRITER. It regenerates the lock from the built binary through the
+      # one shared command (scripts/ci/served-spec-lock.sh) that gate-affected.sh and gate.sh also
+      # run, and fails when the committed file differs. The regenerated file is uploaded so a lane
+      # whose schema change moved the contract can commit it without a local compile.
+      - name: build the conveyor binary for the served-spec lock
+        run: cargo build --locked -q -p conveyor-server --bin conveyor
+      - name: served-spec lock (regenerated from the sources; a stale lock must not merge)
+        id: served_spec_lock
+        run: bash scripts/ci/served-spec-lock.sh --binary target/debug/conveyor --check
+      - name: upload the regenerated lock for a lane that cannot compile locally
+        # A condition with no status-check function is implicitly `&& success()`, so the
+        # previous `steps.served_spec_lock.outcome == 'failure'` never fired on the failing job
+        # and no artifact was ever produced. `failure()` makes the upload run exactly when the
+        # lock step reds the job.
+        if: failure() && steps.served_spec_lock.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: served-spec-lock
+          path: served-spec.lock.json
+          if-no-files-found: ignore
+
+      - name: cargo clippy
+        run: cargo clippy --all-targets --locked -- -D warnings
 
   # ONE POLICY JOB (#2470): `lint`, `dco`, `evidence-ratchet` and `delivery-governance` were
   # four jobs, each paying its own checkout and runner slot. They are now named steps of one job.
@@ -1289,6 +1334,13 @@ jobs:
         id: lint_ci_theatre_phase4
         run: bash scripts/ci/tests/ci_theatre_phase4.sh all
 
+      # #4580: proof and bevy stop running on every issue-branch push. This asserts proof is
+      # pull_request (path-filtered)+workflow_dispatch only and bevy is game-input pull_request
+      # +workflow_dispatch only, with their job steps and inventory reasons intact.
+      - name: "lint: branch push workflow scope"
+        id: lint_branch_push_scope
+        run: bash scripts/ci/tests/ci_branch_push_scope.sh all
+
       # This turns the policy job's gate step outcomes into one
       # `conveyor.ci-report/1` record so the `checks` aggregate can name every failing gate from
       # one artifact instead of one job log at a time. `always()` so an earlier failed step
@@ -1312,6 +1364,7 @@ jobs:
           --step dco=${{ steps.dco.outcome }}
           --step gov_dataarch=${{ steps.gov_dataarch.outcome }}
           --step lint_ci_theatre_phase4=${{ steps.lint_ci_theatre_phase4.outcome }}
+          --step lint_branch_push_scope=${{ steps.lint_branch_push_scope.outcome }}
 
       - name: "policy: upload ci-report.json"
         if: ${{ always() }}
@@ -1690,6 +1743,13 @@ jobs:
             CARGO_PROFILE_DEV_DEBUG
             CARGO_PROFILE_TEST_DEBUG
 
+      # #4584: 7 of 41 archive compiles were killed by a runner shutdown (measured 2026-12-30). The
+      # suspected cause, memory exhaustion, is unproven. Swap on the free disk adds headroom without
+      # lowering CARGO_BUILD_JOBS on the queue's critical path; the linker is already lld (rustc's
+      # default on this target). Best effort: it never fails the job.
+      - name: swap headroom for the archive compile
+        run: bash scripts/ci/mem-guard.sh swap
+
       - name: cargo nextest archive --locked (0.9.150 pinned, sha256-verified)
         run: |
           set -euo pipefail
@@ -1699,7 +1759,9 @@ jobs:
           echo "b0959bc64232974224cf9fb22c915845398c0e8668fa7831eb5b43fb1eef781f  $nextest_tgz" | sha256sum -c -
           tar -xzf "$nextest_tgz" -C "$RUNNER_TEMP" cargo-nextest
           # One workspace compile; the archive is the only build artifact handed to the shards.
-          "$RUNNER_TEMP/cargo-nextest" nextest archive --locked --profile ci \
+          # The guard logs memory while the compile runs and exits with the compile's own status.
+          bash scripts/ci/mem-guard.sh run -- \
+            "$RUNNER_TEMP/cargo-nextest" nextest archive --locked --profile ci \
             --archive-file nextest-archive.tar.zst
 
       - name: plan the runtime-balanced eight shards
@@ -3174,7 +3236,7 @@ jobs:
     # #4353: `secret-scan`, `image` and `service-image` are required contexts of their own, but an
     # `edited` run posts a newer `skipped` under those names, which GitHub accepts. `checks` reads
     # them so a body edit cannot hide their failure. On a pull request they end before the shards.
-    needs: [classify, checks-early, checks-fast, verify-key, checks-build, checks-build-cache, checks-shard, checks-doc, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs, secret-scan, image, service-image]
+    needs: [classify, checks-early, checks-fast, checks-lint, verify-key, checks-build, checks-build-cache, checks-shard, checks-doc, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, design-precheck, design-pack, pr-contract, lean-model, no-private-refs, secret-scan, image, service-image]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -3211,6 +3273,7 @@ jobs:
         if: ${{ !(github.event_name == 'pull_request' && github.event.action == 'edited') }}
         env:
           EARLY_RESULT: ${{ needs.checks-early.result }}
+          LINT_RESULT: ${{ needs.checks-lint.result }}
           FAST_RESULT: ${{ needs.checks-fast.result }}
           VERIFY_KEY_RESULT: ${{ needs.verify-key.result }}
           BUILD_RESULT: ${{ needs.checks-build.result }}
@@ -3343,6 +3406,19 @@ jobs:
           # generated-only short-circuit (those paths skip it by design, as does a proven push).
           if [ "${EARLY_RESULT}" != "success" ] && [ "${EARLY_RESULT}" != "skipped" ] && [ "${EARLY_RESULT}" != "cancelled" ]; then
             echo "::error::checks-early finished '${EARLY_RESULT}', not 'success'"
+            exit 1
+          fi
+          # #4584: clippy and the served-spec lock run in `checks-lint`. Only success passes, or the
+          # skip classify designed for this event. `cancelled` is red too: a job timeout ends that
+          # way, and it would be a missing clippy verdict.
+          lint_skip_designed=false
+          if [ "${DOCS_ONLY}" = "true" ] || [ "${proven_push}" = "true" ]; then
+            lint_skip_designed=true
+          elif [ "${GENERATED_ONLY}" = "true" ] && [ "${EVENT_NAME}" != "push" ]; then
+            lint_skip_designed=true
+          fi
+          if [ "${LINT_RESULT}" != "success" ] && { [ "${LINT_RESULT}" != "skipped" ] || [ "${lint_skip_designed}" != "true" ]; }; then
+            echo "::error::checks-lint finished '${LINT_RESULT}', not 'success' (clippy, served-spec lock)"
             exit 1
           fi
           # #2805: every non-push event that reaches the shard checks carries a plan marker; a

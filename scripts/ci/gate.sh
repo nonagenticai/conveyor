@@ -353,7 +353,7 @@ fi
 guard_run "${NEXTEST_ARGS[@]}"
 guard_run test --doc --locked
 
-# One source with CI's `checks-fast` and gate-affected.sh (#2201): the served-spec lock is
+# One source with CI's `checks-lint` and gate-affected.sh (#2201): the served-spec lock is
 # regenerated from the built binary and a stale committed file is refused with the named operation.
 echo "==> served-spec lock"
 guard_run build --locked -q -p conveyor-server --bin conveyor

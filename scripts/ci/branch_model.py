@@ -843,6 +843,7 @@ def ci_plan(head_ref: str, event: str) -> dict[str, Any]:
                         "classify",
                         "checks-early",
                         "checks-fast",
+                        "checks-lint",
                         "checks-shard",
                         "checks-doc",
                         "policy",

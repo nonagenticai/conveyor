@@ -2,7 +2,7 @@
 """merge_proven.py — is a merged SHA proven by a green merge-queue run at that exact SHA?
 
 Push-main gating (#2684): when the merge queue proved the merged tree, a push to `main` skips
-the gate jobs it already ran (`checks-fast`, `policy`, `design-pack`, `design-precheck`,
+the gate jobs it already ran (`checks-fast`, `checks-lint`, `policy`, `design-pack`, `design-precheck`,
 `secret-scan`, `no-private-refs`) and only builds/publishes. This helper is the fail-closed
 lookup behind `classify`'s `merge_proven` output: it prints `true` ONLY when every classic
 required context on `main` is green at `--sha` in the `merge_group` runs at that head SHA:
@@ -15,7 +15,8 @@ required context on `main` is green at `--sha` in the `merge_group` runs at that
     generated-only queue path); the planned set comes from the single
     `shard-plan (full)` marker job — a missing/unknown marker, a missing planned shard, an
     extra/unplanned shard or a red planned shard is not proven (#2805, #1893 eight shards);
-  * `checks-fast` success (or skipped only on the generated-only path);
+  * `checks-fast` and `checks-lint` (clippy, the served-spec lock) success (or skipped only on
+    the generated-only path);
   * the sibling `web` and `walk` merge_group runs at the same head SHA: both run conclusions
     success and their `web-gate` and `walk-gate` jobs success (required contexts that never
     live in the `ci` run; the #2794 hole measured 2026-12-16).
@@ -64,6 +65,7 @@ ALWAYS_SUCCESS = (
     "secret-scan",
     "no-private-refs",
     "checks-fast",
+    "checks-lint",
     "checks-build",
     "checks-doc",
     "checks-merge",
@@ -147,7 +149,7 @@ def evaluate_proof(
             reasons.append(f"no {name} job in the merge_group run")
             continue
         if (
-            name in ("checks-fast", "checks-build", "checks-doc")
+            name in ("checks-fast", "checks-lint", "checks-build", "checks-doc")
             and generated_only
             and job["conclusion"] == "skipped"
         ):
@@ -185,7 +187,7 @@ def _page(jobs: list[dict], name: str, conclusion: str) -> None:
 def _green_run(sha: str = "a" * 40) -> dict:
     jobs: list[dict] = []
     for name in ("checks", "policy", "secret-scan", "no-private-refs", "checks-fast",
-                 "checks-merge", "checks-build", "checks-doc",
+                 "checks-lint", "checks-merge", "checks-build", "checks-doc",
                  "image", "service-image", "design-pack", "design-precheck"):
         _page(jobs, name, "success")
     _page(jobs, "shard-plan (full)", "success")
@@ -230,7 +232,7 @@ def self_test() -> int:
         **ok,
         "jobs": [
             {"name": j["name"], "conclusion": "skipped"}
-            if (j["name"] in ("checks-fast", "checks-build", "checks-doc", "design-pack",
+            if (j["name"] in ("checks-fast", "checks-lint", "checks-build", "checks-doc", "design-pack",
                               "design-precheck", "image", "service-image")
                 or j["name"].startswith("checks-shard"))
             else ({"name": j["name"], "conclusion": "success"}
@@ -291,6 +293,12 @@ def self_test() -> int:
          siblings, sha, False, "checks"),
         ("a red checks-fast is not proven", _replace_job(ok, "checks-fast", "failure"),
          siblings, sha, False, "checks-fast"),
+        ("a red checks-lint is not proven", _replace_job(ok, "checks-lint", "failure"),
+         siblings, sha, False, "checks-lint"),
+        ("a missing checks-lint is not proven", _drop_job(ok, "checks-lint"),
+         siblings, sha, False, "checks-lint"),
+        ("a skipped checks-lint outside generated-only is not proven",
+         _replace_job(ok, "checks-lint", "skipped"), siblings, sha, False, "checks-lint"),
         ("a red checks-build is not proven", _replace_job(ok, "checks-build", "failure"),
          siblings, sha, False, "checks-build"),
         ("a red checks-doc is not proven", _replace_job(ok, "checks-doc", "failure"),
@@ -364,7 +372,7 @@ def self_test() -> int:
     skipped = "skipped"
     generated = {**ok, "jobs": [
         {**j, "conclusion": skipped}
-        if (j["name"] in ("checks-fast", "checks-build", "checks-doc")
+        if (j["name"] in ("checks-fast", "checks-lint", "checks-build", "checks-doc")
             or j["name"].startswith("checks-shard")) else j
         for j in ok["jobs"]]}
     got, reasons = evaluate_proof(generated, sha, siblings)
