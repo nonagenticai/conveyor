@@ -310,7 +310,7 @@ async fn programmes_update(
     if patch
         .status
         .as_deref()
-        .is_some_and(|status| status.eq_ignore_ascii_case("closed"))
+        .is_some_and(|status| conveyor_store::portfolio::programme_status(status) == "closed")
     {
         let decider = crate::control::approvals::decider_kind_tx(&mut *tx, &ctx).await?;
         crate::control::approvals::require_person(decider, "a programme is closed")?;

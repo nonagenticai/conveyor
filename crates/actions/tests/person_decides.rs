@@ -784,15 +784,22 @@ async fn record_closure(pg: &support::Pg, project: &str, gate: Uuid, case: &Clos
             .expect("a newer closure gate");
         }
         // A closure gate as `approvals.request` could store it before it was refused there.
-        "newer_stray_gate" => {
+        "newer_stray_gate" | "newer_stray_gate_rejected" | "newer_empty_asset_gate" => {
+            let (status, asset) = match event {
+                "newer_stray_gate" => ("pending", json!({})),
+                "newer_stray_gate_rejected" => ("rejected", json!({})),
+                _ => ("pending", json!({"closure_asset_id": ""})),
+            };
             sqlx::query(
                 "INSERT INTO approval
                      (tenant_id, project_id, gate, kind, status, requested_by, meta, created_at)
-                 SELECT tenant_id, project_id, gate, kind, 'pending', requested_by,
-                        jsonb_build_object('newer_than', id), now()
+                 SELECT tenant_id, project_id, gate, kind, $2, requested_by,
+                        $3::jsonb || jsonb_build_object('newer_than', id), now()
                    FROM approval WHERE id = $1",
             )
             .bind(gate)
+            .bind(status)
+            .bind(asset)
             .execute(&pg.super_pool)
             .await
             .expect("a newer closure gate without an asset");

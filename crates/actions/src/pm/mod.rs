@@ -544,10 +544,10 @@ pub(crate) async fn approved_gate(
 /// `reopened_at` and must not authorise the new close. The same read also lets a closure
 /// request refuse a second pending gate instead of opening one beside it.
 ///
-/// A closure gate counts only when it names a closure asset. One without it was not opened by
-/// `projects.close_request` and cannot close anything, so it does not hide the gate that can.
-/// The status is not filtered: a rejected or pending closure request still stands in front of
-/// an older approval.
+/// A closure gate that names no closure asset was not opened by `projects.close_request` and
+/// cannot close anything, so it does not hide the gate that can. A rejected one does count: a
+/// person refused the closure, and an older approval must not close the project after that. For
+/// a gate that names its asset every status counts.
 pub(crate) async fn latest_gate_tx(
     conn: &mut PgConnection,
     tenant: store::TenantId,
@@ -559,7 +559,7 @@ pub(crate) async fn latest_gate_tx(
         "SELECT id, status FROM approval
           WHERE tenant_id = $1 AND project_id = $2 AND gate = $3
             AND ($4::timestamptz IS NULL OR created_at > $4)
-            AND ($3 <> 'closure' OR meta->>'closure_asset_id' IS NOT NULL)
+            AND ($3 <> 'closure' OR status = 'rejected' OR meta->>'closure_asset_id' IS NOT NULL)
           ORDER BY created_at DESC, id DESC LIMIT 1",
     )
     .bind(tenant.as_uuid())
@@ -573,6 +573,38 @@ pub(crate) async fn latest_gate_tx(
         ActionError::internal()
     })?;
     Ok(row)
+}
+
+/// Refuse while a closure gate on the project waits for its decision, with a closure asset or
+/// without one.
+pub(crate) async fn refuse_pending_closure_gate_tx(
+    conn: &mut PgConnection,
+    tenant: store::TenantId,
+    project_id: Uuid,
+    since: Option<chrono::DateTime<chrono::Utc>>,
+) -> Result<(), ActionError> {
+    let pending: bool = sqlx::query_scalar(
+        "SELECT EXISTS (SELECT 1 FROM approval
+          WHERE tenant_id = $1 AND project_id = $2 AND gate = 'closure' AND status = 'pending'
+            AND ($3::timestamptz IS NULL OR created_at > $3))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .bind(since)
+    .fetch_one(&mut *conn)
+    .await
+    .map_err(|error| {
+        tracing::error!(%error, "pm: read the pending closure gates");
+        ActionError::internal()
+    })?;
+    if pending {
+        return Err(ActionError::new(
+            409,
+            "closure_gate_pending",
+            "a closure gate on the project is pending; a person must decide it first",
+        ));
+    }
+    Ok(())
 }
 
 /// `pm.charter` — create the project, its charter and the charter gate.
@@ -1010,7 +1042,7 @@ pub struct PmGateIn {
     pub job_binding_id: Uuid,
     /// The project the gate belongs to.
     pub project_id: Uuid,
-    /// The gate name (e.g. `design`, `closure`).
+    /// The gate name (e.g. `design`). `closure` is refused: `projects.close_request` opens it.
     pub gate: String,
     /// The gate's kind.
     pub kind: String,
@@ -1943,8 +1975,11 @@ pub(crate) async fn apply_gate_effect_tx(
         approve_asset(&mut *tx, tenant, asset_id, approver).await?;
     }
     // A closure request opens its gate with the draft closure asset it authorises. The
-    // gate's deciding approver approves the asset — never the actor who wrote it.
-    if let Some(asset_id) = id_of("closure_asset_id") {
+    // gate's deciding approver approves the asset — never the actor who wrote it. Only the
+    // closure gate does this: another gate that carries the key approves no closure.
+    if approval.approval.gate == store::approval::PROJECT_CLOSURE_GATE
+        && let Some(asset_id) = id_of("closure_asset_id")
+    {
         approve_asset(&mut *tx, tenant, asset_id, approver).await?;
     }
     if let Some(baseline_id) = id_of("baseline_id") {

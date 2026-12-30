@@ -489,17 +489,16 @@ async fn an_unpublished_closure_output_refuses_archive_until_it_is_published() {
 async fn a_pending_closure_gate_refuses_archive() {
     let (pg, running, seeded) = fixture().await;
     let project = create_project(&running, "Closure-gated untranched project").await;
-    // `projects.close_request` refuses a project outside a programme, so the gate is stored here
-    // with the asset it names.
+    // A gate that names no closure asset, as `approvals.request` stored it before it refused the
+    // name.
     sqlx::query(
         "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by, meta)
-         VALUES ($1, $2::uuid, 'closure', 'pm', 'pending', $3,
-                 jsonb_build_object('closure_asset_id', $4::text))",
+         VALUES ($1, $2::uuid, 'closure', 'gate', 'pending', $3,
+                 jsonb_build_object('description', 'pending closure decision'))",
     )
     .bind(seeded.tenant_id)
     .bind(&project)
     .bind(seeded.user_id)
-    .bind(Uuid::now_v7().to_string())
     .execute(&pg.super_pool)
     .await
     .expect("insert the pending closure gate");

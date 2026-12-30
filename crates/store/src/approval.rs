@@ -430,11 +430,7 @@ pub async fn insert_approval_tx(
     tenant: TenantId,
     input: &NewApproval,
 ) -> Result<Approval, ApprovalStoreError> {
-    if input.gate == PROJECT_CLOSURE_GATE && !names_closure_asset(&input.meta) {
-        return Err(ApprovalStoreError::ClosureGateReserved {
-            gate: input.gate.clone(),
-        });
-    }
+    refuse_closure_gate_without_asset(&input.gate, &input.meta)?;
     ensure_optional_parent_tx(conn, tenant, Parent::Run, input.run_id).await?;
     ensure_optional_parent_tx(conn, tenant, Parent::Card, input.card_id).await?;
     ensure_optional_parent_tx(conn, tenant, Parent::Project, input.project_id).await?;
@@ -629,6 +625,8 @@ pub async fn open_gate_with_meta_tx(
     requested_by: Option<Uuid>,
     meta: Value,
 ) -> Result<Approval, ApprovalStoreError> {
+    // Before the run moves: a refused gate must not leave its run waiting for it.
+    refuse_closure_gate_without_asset(gate, &meta)?;
     let run = transition_run_tx(&mut *conn, tenant, run_id, RunStatus::WaitingApproval).await?;
     let mut input = NewApproval::new(gate, kind);
     input.meta = meta;
@@ -1632,11 +1630,18 @@ pub const CLOSURE_GATES: [&str; 4] = ["closure", "projects.close", "pm.close", "
 /// The gate that carries a project's closure decision.
 pub const PROJECT_CLOSURE_GATE: &str = "closure";
 
-/// Whether a gate's `meta` names the closure asset the gate authorises.
-fn names_closure_asset(meta: &Value) -> bool {
-    meta.get("closure_asset_id")
+/// Refuse a `closure` gate whose `meta` does not name the closure asset it authorises.
+fn refuse_closure_gate_without_asset(gate: &str, meta: &Value) -> Result<(), ApprovalStoreError> {
+    let named = meta
+        .get("closure_asset_id")
         .and_then(Value::as_str)
-        .is_some_and(|id| id.parse::<Uuid>().is_ok())
+        .is_some_and(|id| id.parse::<Uuid>().is_ok());
+    if gate == PROJECT_CLOSURE_GATE && !named {
+        return Err(ApprovalStoreError::ClosureGateReserved {
+            gate: gate.to_owned(),
+        });
+    }
+    Ok(())
 }
 
 /// Whether `gate` closes a project or a tranche.

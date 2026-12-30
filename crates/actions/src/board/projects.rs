@@ -1906,9 +1906,10 @@ async fn projects_pause(
 /// (`assert_project_can_close`: declared closure outputs published, closure reviews closed, any
 /// closure gate approved by a distinct human approver), and an active/paused project must still
 /// be unstarted — no start recorded, no run, no card beyond its start card, no WBS node
-/// (`store::project::project_is_unstarted_tx`). A started project, a programme project (which
-/// closes through its closure gate), and any other status are refused `409`; an absent project
-/// is `404`.
+/// (`store::project::project_is_unstarted_tx`). An agent may archive a draft; an active or paused
+/// project is archived by a person (`403` otherwise). A started project, a programme project
+/// (which closes through its closure gate), and any other status are refused `409`; an absent
+/// project is `404`.
 #[crate::action(
     name = "projects.archive",
     version = 1,
@@ -1952,6 +1953,8 @@ async fn projects_archive(
                     ),
                 ));
             }
+            crate::pm::refuse_pending_closure_gate_tx(&mut *tx, ctx.tenant, current.id, None)
+                .await?;
             // A non-programme project archives through the one close gate (declared closure
             // outputs published, closure reviews closed, any closure gate approved); a
             // standalone project with no closure gate passes it unchanged.
@@ -1974,12 +1977,18 @@ async fn projects_archive(
                         ),
                     ));
                 }
+                let decider = crate::control::approvals::decider_kind_tx(&mut *tx, &ctx).await?;
+                crate::control::approvals::require_person(
+                    decider,
+                    "an active or paused project is archived",
+                )?;
             }
+            // Only from the status the checks above read: a draft activated meanwhile is refused.
             transition_project(
                 tx,
                 &ctx,
                 input.id,
-                &["draft", "active", "paused"],
+                &[current.status.as_str()],
                 "archived",
                 "projects.archive",
             )

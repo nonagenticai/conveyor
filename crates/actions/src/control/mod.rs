@@ -288,6 +288,23 @@ pub fn run_illegal(error: RunError) -> ActionError {
     ActionError::new(409, "conflict", error.to_string())
 }
 
+/// Refuse a process step or workflow node that names the project closure gate. Neither can open
+/// it (`ApprovalStoreError::ClosureGateReserved`), so its run could only fail there.
+pub(crate) fn refuse_closure_gate_kind(
+    gate_kind: Option<&str>,
+    action: &str,
+) -> Result<(), ActionError> {
+    match gate_kind.map(str::trim) {
+        Some(gate) if gate == store::approval::PROJECT_CLOSURE_GATE => Err(approval_error(
+            store::ApprovalStoreError::ClosureGateReserved {
+                gate: gate.to_owned(),
+            },
+            action,
+        )),
+        _ => Ok(()),
+    }
+}
+
 /// [`store_error`] for the approval queries.
 ///
 /// Both unique violations are `409`: `uq_appr_pending` (a second pending gate for one

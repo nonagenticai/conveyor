@@ -246,6 +246,40 @@
    "evaluator": "is pending"
   },
   {
+   "case": "a newer gate without a closure asset that is rejected",
+   "required": 1,
+   "status": "approved",
+   "event": "newer_stray_gate_rejected",
+   "decisions": [
+    {
+     "account": "human",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": false,
+   "engine": "closure_gate_pending",
+   "evaluator": "is rejected"
+  },
+  {
+   "case": "a newer pending gate whose closure asset is an empty text",
+   "required": 1,
+   "status": "approved",
+   "event": "newer_empty_asset_gate",
+   "decisions": [
+    {
+     "account": "human",
+     "label": "human",
+     "decision": "approve",
+     "delegation": false
+    }
+   ],
+   "closes": false,
+   "engine": "closure_gate_pending",
+   "evaluator": "is pending"
+  },
+  {
    "case": "a decision older than the scope baseline's approval",
    "required": 1,
    "status": "approved",

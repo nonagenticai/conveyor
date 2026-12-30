@@ -45,6 +45,15 @@ async fn newer_gate(pg: &support::Pg, gate: Uuid, status: &str, with_asset: bool
     .expect("insert a newer closure gate");
 }
 
+async fn set_status(pg: &support::Pg, project: &str, status: &str) {
+    sqlx::query("UPDATE project SET status = $2 WHERE id = $1::uuid")
+        .bind(project)
+        .bind(status)
+        .execute(&pg.super_pool)
+        .await
+        .expect("set the project's status");
+}
+
 /// `approvals.request` opens no project closure gate, for a person or a machine, and the closure
 /// that a person approved still closes the project.
 /// @verify=CLOSUREROUTE.1
@@ -226,10 +235,11 @@ async fn a_programme_is_not_created_closed() {
     let (status, body) = call(
         &running,
         "programmes.create",
-        json!({"name": "Born active", "status": "active"}),
+        json!({"name": "Born active", "status": " Active "}),
     )
     .await;
     assert_eq!(status, 201, "an agent creates an open programme: {body}");
+    assert_eq!(output(&body)["status"], "active", "{body}");
 }
 
 /// A machine does not close a programme; a person's close still meets the closure conditions
@@ -248,16 +258,28 @@ async fn a_programme_is_closed_by_a_person() {
         .bind(&programme)
         .fetch_one(&pg.super_pool)
     };
+    let close_as = |closed: &'static str, version: &'static str| {
+        running.invoke(
+            "programmes.update",
+            TOKEN,
+            json!({"id": programme, "status": closed}),
+            Some(version),
+            None,
+            None,
+        )
+    };
     for kind in ["agent", "service"] {
         register(&pg, TOKEN, kind).await;
-        let (status, body) = update_programme_closed(&running, &programme).await;
-        assert_eq!(status, 403, "{kind}: {body}");
-        assert_eq!(body["type"], "closure_person_required", "{kind}: {body}");
-        assert_eq!(
-            stored().await.expect("read the programme"),
-            ("active".to_owned(), 1),
-            "{kind}"
-        );
+        for closed in ["closed", "Closed", " closed "] {
+            let (status, body) = close_as(closed, "\"1\"").await;
+            assert_eq!(status, 403, "{closed:?} by {kind}: {body}");
+            assert_eq!(body["type"], "closure_person_required", "{kind}: {body}");
+            assert_eq!(
+                stored().await.expect("read the programme"),
+                ("active".to_owned(), 1),
+                "{closed:?} by {kind}"
+            );
+        }
     }
 
     let (status, body) = running
@@ -273,28 +295,28 @@ async fn a_programme_is_closed_by_a_person() {
     assert_eq!(status, 200, "a machine still edits a programme: {body}");
 
     register(&pg, TOKEN, "human").await;
-    let (status, body) = running
-        .invoke(
-            "programmes.update",
-            TOKEN,
-            json!({"id": programme, "status": "closed"}),
-            Some("\"2\""),
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 409, "a person meets the conditions: {body}");
-    assert_eq!(body["type"], "programme_closure_asset_missing", "{body}");
+    for closed in ["closed", "Closed", " closed "] {
+        let (status, body) = close_as(closed, "\"2\"").await;
+        assert_eq!(status, 409, "a person meets the conditions: {body}");
+        assert_eq!(body["type"], "programme_closure_asset_missing", "{body}");
+        assert_eq!(
+            stored().await.expect("read the programme"),
+            ("active".to_owned(), 2),
+            "{closed:?}"
+        );
+    }
 }
 
-/// A stored gate without a closure asset does not hide the gate that names one. A rejected or
-/// pending request with an asset still stands in front of an older approval, also behind such a
-/// stray gate.
+/// A stored gate without a closure asset does not hide the gate that names one, unless a person
+/// rejected it. A rejected or pending request with an asset still stands in front of an older
+/// approval, also behind such a stray gate.
 /// @verify=CLOSUREROUTE.7
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn only_a_gate_with_a_closure_asset_counts() {
+async fn a_newer_closure_gate_stands_before_an_older_approval() {
     for (newer, closes) in [
         (vec![("pending", false)], true),
+        (vec![("rejected", false)], false),
+        (vec![("rejected", false), ("pending", false)], false),
         (vec![("rejected", true)], false),
         (vec![("rejected", true), ("pending", false)], false),
         (vec![("pending", true), ("approved", false)], false),
@@ -364,4 +386,177 @@ async fn an_agent_prepares_requests_and_carries_out_a_closure() {
         assert_eq!(status, 200, "{name}: {body}");
         assert_eq!(output(&body)["status"], "pending", "{name}: {body}");
     }
+}
+
+/// A closure gate that is pending or rejected keeps a standalone project from being archived, a
+/// draft too, also when the gate names no closure asset.
+/// @verify=CLOSUREROUTE.9
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_undecided_or_rejected_closure_keeps_a_standalone_project() {
+    let (pg, running, seeded) = fixture().await;
+    let (status, body) = call(
+        &running,
+        "projects.create",
+        json!({"title": "Standalone", "project_type_code": "delivery"}),
+    )
+    .await;
+    assert_eq!(status, 201, "{body}");
+    let project = text(output(&body), "id");
+    let gate: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by)
+         VALUES ($1, $2::uuid, 'closure', 'gate', 'pending', $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&project)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the closure gate");
+
+    for (decided, meta) in [
+        ("pending", json!({})),
+        ("rejected", json!({})),
+        ("pending", json!({"closure_asset_id": Uuid::now_v7()})),
+        ("rejected", json!({"closure_asset_id": Uuid::now_v7()})),
+    ] {
+        sqlx::query("UPDATE approval SET status = $2, meta = $3 WHERE id = $1")
+            .bind(gate)
+            .bind(decided)
+            .bind(&meta)
+            .execute(&pg.super_pool)
+            .await
+            .expect("set the closure gate");
+        for (kind, open) in [
+            ("agent", "draft"),
+            ("human", "draft"),
+            ("agent", "active"),
+            ("human", "active"),
+            ("human", "paused"),
+        ] {
+            register(&pg, TOKEN, kind).await;
+            set_status(&pg, &project, open).await;
+            let (status, body) = call(&running, "projects.archive", json!({"id": project})).await;
+            assert_eq!(status, 409, "{decided} {meta}, {open} by {kind}: {body}");
+            assert_eq!(body["type"], "closure_gate_pending", "{body}");
+            assert_eq!(project_status(&running, &project).await, open);
+        }
+    }
+}
+
+/// An agent archives a draft outside a programme. An active or paused one that never started is
+/// archived by a person.
+/// @verify=CLOSUREROUTE.13
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_person_archives_an_active_or_paused_project() {
+    let (pg, running, _seeded) = fixture().await;
+    for (open, agent_may) in [("draft", true), ("active", false), ("paused", false)] {
+        let (status, body) = call(
+            &running,
+            "projects.create",
+            json!({"title": format!("Unstarted {open}"), "project_type_code": "delivery"}),
+        )
+        .await;
+        assert_eq!(status, 201, "{body}");
+        let project = text(output(&body), "id");
+        set_status(&pg, &project, open).await;
+        if !agent_may {
+            for kind in ["agent", "service"] {
+                register(&pg, TOKEN, kind).await;
+                let (status, body) =
+                    call(&running, "projects.archive", json!({"id": project})).await;
+                assert_eq!(status, 403, "{open} by {kind}: {body}");
+                assert_eq!(body["type"], "closure_person_required", "{body}");
+                assert_eq!(project_status(&running, &project).await, open, "{kind}");
+            }
+        }
+        register(&pg, TOKEN, if agent_may { "agent" } else { "human" }).await;
+        let (status, body) = call(&running, "projects.archive", json!({"id": project})).await;
+        assert_eq!(status, 200, "{open}: {body}");
+        assert_eq!(project_status(&running, &project).await, "archived");
+        register(&pg, TOKEN, "human").await;
+    }
+}
+
+/// The closure gate authorises a closure asset of its own project, and no other gate approves one.
+/// @verify=CLOSUREROUTE.10
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_closure_gate_authorises_the_closure_of_its_project() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let (status, body) = call(
+        &running,
+        "projects.create",
+        json!({"title": "Another project", "project_type_code": "delivery"}),
+    )
+    .await;
+    assert_eq!(status, 201, "{body}");
+    let other = text(output(&body), "id");
+    let gate = closure_gate(&pg, &project).await;
+    let named: String =
+        sqlx::query_scalar("SELECT meta->>'closure_asset_id' FROM approval WHERE id = $1")
+            .bind(gate)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the closure asset");
+    let point_at = async |asset: &str| {
+        sqlx::query(
+            "UPDATE approval SET meta = meta || jsonb_build_object('closure_asset_id', $2::text)
+              WHERE id = $1",
+        )
+        .bind(gate)
+        .bind(asset)
+        .execute(&pg.super_pool)
+        .await
+        .expect("point the gate at an asset");
+    };
+    let insert_asset = async |kind: &str, project: &str, status: &str| -> Uuid {
+        sqlx::query_scalar(
+            "INSERT INTO governed_asset
+                 (tenant_id, kind, key, title, body, status, project_id, owner_user_id)
+             VALUES ($1, $2, $3, 'Asset', 'Text.', $4, $5::uuid, $6) RETURNING id",
+        )
+        .bind(seeded.tenant_id)
+        .bind(kind)
+        .bind(format!("{kind}-{}", Uuid::now_v7().simple()))
+        .bind(status)
+        .bind(project)
+        .bind(seeded.user_id)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("insert the asset")
+    };
+    let approval = close_approval(&pg, &running, &seeded, &project).await;
+    for (kind, owner) in [("charter", &project), ("closure", &other)] {
+        let asset = insert_asset(kind, owner, "approved").await;
+        point_at(&asset.to_string()).await;
+        let (status, body) = close_with(&running, &project, approval).await;
+        assert_eq!(status, 409, "{kind}: {body}");
+        assert_eq!(body["type"], "closure_asset_missing", "{kind}: {body}");
+        assert_eq!(project_status(&running, &project).await, "active");
+    }
+
+    let draft = insert_asset("closure", &other, "draft").await;
+    let design: String = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, project_id, gate, kind, status, requested_by, meta)
+         VALUES ($1, $2::uuid, 'design', 'pm', 'pending', $3,
+                 jsonb_build_object('closure_asset_id', $4::text)) RETURNING id::text",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&other)
+    .bind(seeded.user_id)
+    .bind(draft.to_string())
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the design gate");
+    approve(&running, &design).await;
+    let status: String = sqlx::query_scalar("SELECT status FROM governed_asset WHERE id = $1")
+        .bind(draft)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the asset");
+    assert_eq!(status, "draft", "a design gate approves no closure");
+
+    point_at(&named).await;
+    let (status, body) = close_with(&running, &project, approval).await;
+    assert_eq!(status, 200, "the project's own closure closes it: {body}");
 }
