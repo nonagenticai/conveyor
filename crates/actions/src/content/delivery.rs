@@ -2604,7 +2604,7 @@ async fn content_page_merge(
                 "the delivery record binds no commit sha; refusing to enqueue the merge",
             )
         })?;
-    let mut excluded = authors;
+    let mut excluded: Vec<Uuid> = authors.into_iter().flatten().collect();
     excluded.push(ctx.actor_id);
     crate::protected_merge::require(
         &mut *tx,
