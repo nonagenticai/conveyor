@@ -677,8 +677,10 @@ def _closed_on_red_controls() -> list[str]:
     broken = []
     if closed_on_red_problems({}):
         broken.append("control: a problem was reported without a finding")
-    if len(closed_on_red_problems({"ARCH-BIZ": "red", "T0": "red"})) != 2:
-        broken.append("control: a project closed on red was not reported")
+    every = {key: "red" for key in tranche_zero_keys()}
+    reported = closed_on_red_problems(every)
+    if not every or [key for key in every if not any(r.startswith(f"{key}: ") for r in reported)]:
+        broken.append("control: a tranche-0 project closed on red was not reported")
     green = {"checks": [{"id": "x", "result": "pass"}], "failures": []}
     red_row = {"id": "closed-on-red", "result": "fail", "detail": "red"}
     if closed_on_red_finding(green) != ("", ""):
