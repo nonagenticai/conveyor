@@ -1800,6 +1800,21 @@ async fn load_toolkit(
     Ok((draft, toolkit))
 }
 
+/// [`load_toolkit`] for an action that writes the draft back: the draft stays locked, so a
+/// change made in between is neither lost nor overlooked.
+async fn lock_toolkit(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    draft_id: Uuid,
+) -> Result<(store::tool_authoring::DraftRecord, DraftToolkit), ActionError> {
+    let draft = store::tool_authoring::draft_for_update_tx(&mut *tx, ctx.tenant, draft_id)
+        .await
+        .map_err(|error| authoring_store_error(error, "tool draft"))?
+        .ok_or_else(|| ActionError::resource_not_found("tool draft"))?;
+    let toolkit = DraftToolkit::from_meta(&draft.meta)?;
+    Ok((draft, toolkit))
+}
+
 /// Validate a draft: the closed schema, the effect/idempotency rules and the egress.
 #[crate::action(
     name = "tool_authoring.validate",
@@ -1838,7 +1853,7 @@ async fn tool_authoring_test(
     ctx: HandlerCtx,
     input: TestIn,
 ) -> Result<TestOut, ActionError> {
-    let (draft, toolkit) = load_toolkit(&mut *tx, &ctx, input.draft_id).await?;
+    let (draft, toolkit) = lock_toolkit(&mut *tx, &ctx, input.draft_id).await?;
     let (resolved, findings) = validate_draft(&toolkit);
     let mut checks = vec![TestCheck {
         check: "draft_validates".to_owned(),
@@ -1980,7 +1995,7 @@ async fn tool_authoring_review(
     ctx: HandlerCtx,
     input: ReviewIn,
 ) -> Result<ReviewOut, ActionError> {
-    let (draft, toolkit) = load_toolkit(&mut *tx, &ctx, input.draft_id).await?;
+    let (draft, toolkit) = lock_toolkit(&mut *tx, &ctx, input.draft_id).await?;
     if draft.status == "approved" {
         return Err(ActionError::new(
             409,
@@ -2372,11 +2387,7 @@ async fn tool_authoring_publish(
     input: PublishIn,
 ) -> Result<PublishOut, ActionError> {
     // The draft stays locked to the end, so what is compared with the approval is published.
-    let draft = store::tool_authoring::draft_for_update_tx(&mut *tx, ctx.tenant, input.draft_id)
-        .await
-        .map_err(|error| authoring_store_error(error, "tools.publish"))?
-        .ok_or_else(|| ActionError::resource_not_found("tool draft"))?;
-    let toolkit = DraftToolkit::from_meta(&draft.meta)?;
+    let (draft, toolkit) = lock_toolkit(&mut *tx, &ctx, input.draft_id).await?;
 
     let (resolved, findings) = validate_draft(&toolkit);
     if !findings.is_empty() {
@@ -2453,6 +2464,14 @@ async fn tool_authoring_publish(
                 .unwrap_or("read")
                 .to_owned(),
         });
+    }
+
+    if draft.status == "archived" {
+        return Err(ActionError::new(
+            409,
+            "draft_rejected",
+            "the last review rejected this draft; tool_authoring.review records an approving one",
+        ));
     }
 
     let policy = policy_of(
@@ -2567,6 +2586,18 @@ async fn tool_authoring_publish(
             format!(
                 "the publication gate is {}; {REQUEST_A_NEW_GATE}",
                 record.approval.status.as_str()
+            ),
+        ));
+    }
+    // An approval publishes one version. A repeat of that publication answered `unchanged` above.
+    if let Some(published) = record.meta.get("published").filter(|used| !used.is_null()) {
+        return Err(ActionError::new(
+            409,
+            "approval_already_used",
+            format!(
+                "approval {} published version {} of this toolkit; {REQUEST_A_NEW_GATE}",
+                record.approval.id,
+                published.get("toolkit_version").unwrap_or(&Value::Null)
             ),
         ));
     }
