@@ -1236,6 +1236,42 @@ async fn a_waived_spec_reads_the_recorded_waiver_and_moves() {
     assert_eq!(output(&moved.body)["list_id"], done);
 }
 
+/// Approving judges the evidence a gate cites again, and a waived gate cites none: it is approved
+/// through the close chain and opens the move, with every DoD row still unverified.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_waived_work_package_gate_is_approved_through_the_decision() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, done) = board_and_lanes(&pg, &seeded).await;
+    let (card, version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("a ready spec is stored");
+    let reason = "the acceptance was verified by inspection";
+    let gate = request_gate(&pg, &seeded, &card, Some(reason), true).await;
+    approve(&pg, &seeded, &gate).await;
+
+    let status: String =
+        sqlx::query_scalar("SELECT status FROM approval WHERE tenant_id = $1 AND id = $2::uuid")
+            .bind(seeded.tenant_id)
+            .bind(&gate)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the gate's status");
+    assert_eq!(status, "approved");
+    let spec = get_spec(&pg, &seeded, &card).await.expect("read the spec");
+    assert_eq!(output(&spec.body)["evidence_waiver"], reason);
+    assert!(
+        dod_verified(&spec.body).values().all(|verified| !*verified),
+        "a waiver verifies nothing: {}",
+        spec.body
+    );
+    let moved = move_to_done(&pg, &seeded, &card, version, &done)
+        .await
+        .expect("the approved waiver opens the done gate");
+    assert_eq!(moved.status, 200, "{}", moved.body);
+}
+
 // ── The product writer for per-scenario evidence, and the read / birth guards ──────────────
 
 /// §5.8's evidence now has a product writer: `approvals.request` accepts `scenario_evidence`,

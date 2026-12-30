@@ -874,9 +874,11 @@ The rule is applied when a `card_done` gate is requested, in every way to supply
   spec text and runs nothing, so it is kept only as extra information beside a run or step that proves the scenario.
 
 Each refusal gives its reason: for example that the step only states a pass, or that its job is still running, failed
-or wrote no report. `approvals.decide` applies the same rule before it approves a pending work-package gate, so a gate
-requested earlier on evidence that does not meet it can only be rejected. A gate that is already approved is not
-re-judged, so an approval already given stands.
+or wrote no report. Before it approves a pending work-package gate that is not waived, `approvals.decide` judges each run,
+step or proof that the gate cites for a scenario again, so a gate citing one that does not meet the rule can only be
+rejected. It does not ask for every scenario: a gate with only typed evidence, or with evidence for some of the
+scenarios, can be approved, and the move to `done` refuses it. A gate that is already approved is not re-judged, so an
+approval already given stands.
 
 **The evidence source.** The gate's `meta.evidence_source` is `executed` when the gate derived the evidence itself, and
 `asserted` when a person supplied it (a hand-typed citation or a waiver), which the override metric counts. A gate
@@ -892,6 +894,8 @@ the job tested the scenario, and it does not cover every way to close a package:
   results) and does not read the card's `card_done` gate.
 - Two real executions are still refused: the delivery executor's own test step (`coding_jobs.get`), which is not a
   registered executor, and `verify.command` called as a tool by an agent, because the step is then the agent's.
+- A step whose output was edited while it was still running is refused too, although its own output replaced the edit,
+  because its `version` stays 2. That scenario must be run again.
 - A waiver still closes the card. The nine-gate evaluator's G3 then fails, because no scenario was run.
 
 **Gate order and refusal.** DoR at run start → work → DoD at done. The domain validator refuses first, the action

@@ -1852,14 +1852,14 @@ async fn resolve_scenario_evidence(
     Ok(out)
 }
 
-/// Refuse to approve a pending work-package `card_done` gate whose stored evidence does not prove
-/// its scenarios now (SPEC_V2 §5.8; conveyor#4591).
+/// Refuse to approve a pending work-package `card_done` gate that cites a run, step or proof which
+/// does not prove its scenario now (SPEC_V2 §5.8; conveyor#4591).
 ///
 /// The evidence is judged by the request's own resolver, so a gate opened before the rule, or one
 /// whose step was edited after the request, is not approved on evidence a new request could not
 /// cite. An item is read as [`store::work_package_spec::verified_dod_tx`] reads it: a step wins
-/// over a run, and an item that projection never counts is skipped. A waived gate has nothing to
-/// judge. Only a decision comes here, so a gate that is already approved stands.
+/// over a run, and an item that projection never counts is skipped. A scenario that no item names
+/// is left to the `done` move, which refuses it. A waived gate has nothing to judge. Only a decision comes here, so a gate that is already approved stands.
 async fn ensure_card_done_evidence_proves(
     conn: &mut PgConnection,
     tenant: TenantId,
