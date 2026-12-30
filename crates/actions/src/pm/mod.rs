@@ -1255,7 +1255,7 @@ async fn pm_close(
             ActionError::internal()
         })?
         .ok_or_else(|| ActionError::resource_not_found("project"))?;
-    let since = crate::programme::reopened_at(&project);
+    let since = crate::programme::reopened_at(&project)?;
     let (gate_id, _gate_status) = latest_gate_tx(
         &mut *tx, ctx.tenant, project.id, "closure", since,
     )

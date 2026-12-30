@@ -23,7 +23,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use conveyor_domain::{AssetStatus, Project};
+use conveyor_domain::{AssetStatus, Project, project_meta};
 use conveyor_store::{
     TenantId, approval as approval_store, architecture as architecture_store, card as card_store,
     document as document_store, governance as governance_store, project as project_store,
@@ -316,6 +316,14 @@ pub(crate) async fn assert_closure_outputs_published(
             ActionError::internal()
         })?
         .ok_or_else(|| ActionError::resource_not_found("project"))?;
+    if let Some(key) = project_meta::OUTPUT_DECLARATIONS.into_iter().find(|key| {
+        project
+            .meta
+            .get(*key)
+            .is_some_and(|value| !project_meta::is_output_declaration(value))
+    }) {
+        return Err(closure_fact_malformed(key, "a list of output names"));
+    }
     let required = closure_outputs(&project.meta);
     if required.is_empty() {
         return Ok(());
@@ -397,13 +405,30 @@ pub(crate) async fn assert_project_can_start(
 /// `projects.reopen` writes this with the reason, the decision reference, the measured cost and
 /// the scope. The closure gate is per lifecycle: a gate created before the reopen cannot
 /// authorise the new close, so the close gate reads only the gates created after this instant.
-pub(crate) fn reopened_at(project: &Project) -> Option<chrono::DateTime<chrono::Utc>> {
-    project
-        .meta
-        .get("reopened_at")
-        .and_then(Value::as_str)
+///
+/// An absent key is a project never reopened. A value that is present but is not an RFC 3339 time
+/// is refused (`409 closure_fact_malformed`): read as "never reopened", it would let a decision of
+/// an earlier lifecycle count.
+pub(crate) fn reopened_at(
+    project: &Project,
+) -> Result<Option<chrono::DateTime<chrono::Utc>>, ActionError> {
+    let Some(value) = project.meta.get(project_meta::REOPENED_AT) else {
+        return Ok(None);
+    };
+    value
+        .as_str()
         .and_then(|raw| chrono::DateTime::parse_from_rfc3339(raw).ok())
-        .map(|at| at.with_timezone(&chrono::Utc))
+        .map(|at| Some(at.with_timezone(&chrono::Utc)))
+        .ok_or_else(|| closure_fact_malformed(project_meta::REOPENED_AT, "an RFC 3339 time"))
+}
+
+/// Refuse a closure that would have to guess what a recorded fact means.
+fn closure_fact_malformed(key: &str, expected: &str) -> ActionError {
+    ActionError::new(
+        409,
+        "closure_fact_malformed",
+        format!("the project's `{key}` is not {expected}; the closure cannot be judged on it"),
+    )
 }
 
 /// Refuse unless `delegation_ref` is the published standing-delegation decision output under P0.
@@ -531,7 +556,7 @@ pub(crate) async fn stale_close_approval(
         tracing::error!(%error, "close gate: read the scope baseline's approval");
         ActionError::internal()
     };
-    let mut newest = reopened_at(project).map(|at| (at, Superseding::Reopening));
+    let mut newest = reopened_at(project)?.map(|at| (at, Superseding::Reopening));
     if let Some(baseline) =
         spine_store::latest_approved_baseline_tx(&mut *tx, tenant, project.id, "scope")
             .await
@@ -616,7 +641,7 @@ pub(crate) async fn assert_project_can_close(
             ActionError::internal()
         })?
         .ok_or_else(|| ActionError::resource_not_found("project"))?;
-    let since = reopened_at(&project);
+    let since = reopened_at(&project)?;
     let gate = crate::pm::latest_gate_tx(&mut *tx, tenant, project_id, "closure", since).await?;
     // A standalone project with no closure decision keeps the #302 output gate only. Once a
     // closure gate exists (the PM's route), it governs the close even for a standalone project.
