@@ -25,37 +25,40 @@
     },
     {
       "id": "TOOLSCHEMA.3",
-      "status": "passed",
-      "exit": 0,
+      "status": "failed",
+      "exit": 1,
       "command": "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh TOOLSCHEMA.3",
       "scenario_keys": [
         "TOOLSCHEMA.3"
-      ]
+      ],
+      "detail": "FAIL: TOOLSCHEMA.3 not proved: no recorded CI run covers crates/actions/tests/agent_run.rs::the_executor_refuses_a_tool_outside_the_research_surface"
     },
     {
       "id": "TOOLSCHEMA.4",
-      "status": "passed",
-      "exit": 0,
+      "status": "failed",
+      "exit": 1,
       "command": "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh TOOLSCHEMA.4",
       "scenario_keys": [
         "TOOLSCHEMA.4"
-      ]
+      ],
+      "detail": "FAIL: TOOLSCHEMA.4 not proved: no recorded CI run covers crates/actions/tests/research_evidence.rs::every_researcher_action_accepts_a_valid_input_and_refuses_a_malformed_one"
     },
     {
       "id": "BOARDREPAIR.1",
-      "status": "passed",
-      "exit": 0,
+      "status": "failed",
+      "exit": 1,
       "command": "bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh BOARDREPAIR.1",
       "scenario_keys": [
         "BOARDREPAIR.1"
-      ]
+      ],
+      "detail": "FAIL: BOARDREPAIR.1 not proved: no recorded CI run covers crates/actions/tests/development_project.rs::charter_replay_repairs_a_missing_board_for_a_derived_uppercase_key"
     }
   ],
-  "recorded_at": "2026-12-30T04:40:46Z",
-  "source_sha": "c8007c4d0f036d15520bc2b48ea0b5c760d53761",
+  "recorded_at": "2026-12-30T05:29:10Z",
+  "source_sha": "65158fc9b7437431030c8d0a57cc09ec13ccb6e2",
   "scenario_files": {
-    "acceptance/programme/2013-THE-RESEARCHER-TOOL-SCHEMAS.toml": "sha256:40ece19ae40d925824f85cc6fcaa4c8fab6e10b9a49a177b8370297d4e4abc66",
+    "acceptance/programme/2013-THE-RESEARCHER-TOOL-SCHEMAS.toml": "sha256:0c72f26921e34c2de05cc006b823e1300bc3a34d30647b26d6083ee25a192658",
     "scripts/verify-project.py": "sha256:f1dbb506804f8b456a0986075678efa695d9e169ff2480923217cb7c6b349b63",
-    "scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh": "sha256:225720699d04455babd93de0d5303efd7d2fb6ea2331c2b8f2fd1fc2a2ec1829"
+    "scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh": "sha256:3af18710c7a01a35de6a00071c13bcb7b451f38af7db85068f0d7b20a17d19ad"
   }
 }
