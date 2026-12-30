@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # conveyor — acceptance proof harness of project 2013-THE-RESEARCHER-TOOL-SCHEMAS (#4583).
 #
-# An `ok` line means: the committed CI-evidence pin records a successful CI run that executed this
-# scenario's Rust test, the recorded output holds that test's own PASS line, and neither the test
-# file nor the files it covers have changed since. This script runs no Rust test and compiles
-# nothing. A scenario whose test has no such record FAILS here; it is not proved.
+# An offline consistency check, not proof that a CI run happened. An `ok` line means: the committed
+# CI-evidence pin names a numeric run id and a head commit in this branch's history, records this
+# scenario's Rust test as passed with that test's own PASS line, and neither the test file nor the
+# files it covers have changed since. Nothing here asks GitHub whether the run exists, runs a Rust
+# test or compiles. A scenario whose test has no such record FAILS here.
 #
 # @verify=TOOLSCHEMA.1 every researcher tool carries its registered action's input schema
 # @verify=TOOLSCHEMA.2 the seven schemas are closed objects
@@ -13,8 +14,9 @@
 #
 # Usage: bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh [<scenario-id>]
 #        bash scripts/ci/tests/researcher_tool_schemas_acceptance_proof.sh --controls
-#   --controls builds a fixture tree whose pin covers every scenario, then breaks the subject of
-#   each scenario in turn and requires that scenario to fail.
+#   --controls builds a fixture tree whose pin covers every scenario, then forges the pin and edits
+#   the bound files in turn and requires the check to fail. The edits show only that ANY change to
+#   a bound file voids the pin; they say nothing about how the Rust tests or the code behave.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
@@ -23,7 +25,9 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -85,8 +89,25 @@ verifier = load("verify_project", "scripts/verify-project.py")
 producer = load("ci_evidence_pin", "scripts/ci/ci_evidence_pin.py")
 
 
+def git(*arguments: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *arguments], cwd=ROOT, capture_output=True, text=True, check=False)
+
+
+def identity_problems(pin: dict) -> list[str]:
+    """Whether the pin names a plausible run: a numeric id at a commit this branch contains."""
+    found = []
+    if not re.fullmatch(r"[1-9][0-9]*", str(pin.get("run_id") or "")):
+        found.append(f"the pin's run id {pin.get('run_id')!r} is not a number")
+    head = str(pin.get("head_sha") or "")
+    if not re.fullmatch(r"[0-9a-f]{40}", head):
+        found.append(f"the pin's head {head!r} is not a full commit id")
+    elif git("merge-base", "--is-ancestor", head, "HEAD").returncode != 0:
+        found.append(f"the pin's head {head} is not an ancestor of HEAD")
+    return found
+
+
 def problems(identifier: str, root: Path) -> list[str]:
-    """Why the pin in `root` does not prove the scenario; empty when it does."""
+    """Why the pin in `root` does not cover the scenario; empty when it does."""
     test, subjects, _ = SCENARIOS[identifier]
     path = root / PIN
     if not path.is_file():
@@ -97,6 +118,7 @@ def problems(identifier: str, root: Path) -> list[str]:
     found = verifier.ci_evidence_pin_problems(
         pin, path, root=root, required_filters=[test], project_key=KEY, check_id=CHECK
     )
+    found += identity_problems(pin)
     if producer.passed_filters(str(pin.get("stdout") or ""), [test], root) != [test]:
         found.append("the recorded output holds no PASS line for the test")
     unbound = [item for item in subjects if item not in (pin.get("source_files") or {})]
@@ -115,7 +137,7 @@ def prove(identifiers: list[str]) -> int:
             print(f"FAIL: {identifier} {'; '.join(found)}")
         else:
             run = json.loads((ROOT / PIN).read_text(encoding="utf-8"))["run_id"]
-            print(f"ok: {identifier} {shows} — {test} passed in CI run {run}")
+            print(f"ok: {identifier} {shows} — the pin records {test} as passed in run {run}")
     if failed:
         print(f"{NAME}: {failed} of {len(identifiers)} not proved", file=sys.stderr)
         return 1
@@ -125,7 +147,8 @@ def prove(identifiers: list[str]) -> int:
 
 GATE = "if tool_permitted(&allowed, &call.name) {"
 HEAL = "if boards.is_empty() && takes_work {"
-# (the scenario that must fail, what is broken, the file, the text, its replacement)
+# Edits to bound files. Each fails through the pin's file digest, whatever the edit means.
+# (the scenario that must fail, what is edited, the file, the text, its replacement)
 MUTATIONS = [
     ("TOOLSCHEMA.3", "the gate is negated", EXECUTOR, GATE, GATE.replace("if ", "if !")),
     ("TOOLSCHEMA.3", "the gate is bypassed", EXECUTOR, GATE, GATE.replace("if ", "if true || ")),
@@ -158,7 +181,7 @@ MUTATIONS = [
 def controls() -> int:
     tests = sorted({row[0] for row in SCENARIOS.values()})
     subjects = sorted({item for row in SCENARIOS.values() for item in row[1]})
-    sha = "f" * 40
+    sha = git("rev-parse", "HEAD").stdout.strip()
     log = "\n".join(
         f"PASS [   0.1s] ( {index}/{len(tests)}) fixture::integration "
         f"{Path(test.split('::')[0]).stem}::{test.split('::')[1]}"
@@ -173,7 +196,7 @@ def controls() -> int:
 
         def pin(stdout: str) -> dict:
             run = {
-                "run_id": "fixture",
+                "run_id": "1",
                 "head_sha": sha,
                 "conclusion": "success",
                 "tests_passed": tests,
@@ -210,6 +233,12 @@ def controls() -> int:
             expect("the unbroken subject", identifier, False)
             write(pin("\n".join(line for line in log.splitlines() if test.split("::")[1] not in line)))
             expect("the PASS line is missing", identifier, True)
+            for label, forged in (
+                ("the run id is not a number", {"run_id": "fixture"}),
+                ("the head is no commit of this branch", {"head_sha": "f" * 40, "commit": "f" * 40}),
+            ):
+                write({**pin(log), **forged})
+                expect(label, identifier, True)
         write(pin(log))
         for identifier, label, relative, text, broken in MUTATIONS:
             target = base / relative

@@ -3,9 +3,10 @@
 # The project delivered #2013 through PR #2288 on 2026-12-11. No A3 plan entry exists for it: the
 # requirement ids and the WBS below were authored on 2026-12-30 from #2013 and #4583.
 #
-# How a scenario is proved. Each [[scenario]] command passes only when docs/evidence/rework/<KEY>/
-# ci-evidence.json records a successful CI run that executed the scenario's Rust test, with that
-# test's own PASS line, on the files as they are now. The command runs no Rust test itself.
+# What a scenario command checks. It is an offline consistency check of docs/evidence/rework/<KEY>/
+# ci-evidence.json: a numeric run id, a head commit in this branch's history, the scenario's Rust
+# test recorded as passed with its own PASS line, and unchanged files. It runs no Rust test and does
+# not ask GitHub whether the run exists. The proof itself is the Rust test named in `test`.
 #
 # Recorded today: TOOLSCHEMA.1 and TOOLSCHEMA.2, from a run at main ccadabac0b. TOOLSCHEMA.3,
 # TOOLSCHEMA.4 and BOARDREPAIR.1 rest on tests #4583 adds, so they fail until a run at its merge
@@ -97,7 +98,7 @@ description = "the share of researcher tools carrying the closed action schema i
 id = "2013-ci-evidence"
 kind = "command"
 severity = "P0"
-description = "a successful CI run executed the four tests behind the five scenarios on the current files"
+description = "the CI evidence pin records the four tests behind the five scenarios as passed on the current files"
 command = "python3 -I scripts/verify-project.py --ci-evidence-pin 2013-THE-RESEARCHER-TOOL-SCHEMAS --check-id 2013-ci-evidence --filter 'crates/actions/tests/blog_evidence.rs::researcher_tool_schemas_are_the_registered_input_schemas' --filter 'crates/actions/tests/agent_run.rs::the_executor_refuses_a_tool_outside_the_research_surface' --filter 'crates/actions/tests/research_evidence.rs::every_researcher_action_accepts_a_valid_input_and_refuses_a_malformed_one' --filter 'crates/actions/tests/development_project.rs::charter_replay_repairs_a_missing_board_for_a_derived_uppercase_key'"
 
 [[scenario]]
