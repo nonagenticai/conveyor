@@ -135,6 +135,17 @@ def _command_kind(command: str, root: Path) -> tuple[str, list[str], Path]:
     )
 
 
+def _live_read_opt_in() -> dict[str, str]:
+    """The one caller variable a scenario command receives: the operator's live-read opt-in.
+
+    The scenario environment is otherwise minimal, so without this a deliberate
+    `CONVEYOR_LIVE_READ=1 scenario_runs.py --project P0` could not record its live scenario.
+    `scenario_attest.py`, which CI runs, does not forward it.
+    """
+    value = os.environ.get("CONVEYOR_LIVE_READ")
+    return {"CONVEYOR_LIVE_READ": value} if value else {}
+
+
 def _run(argv: list[str], root: Path, timeout: int) -> tuple[int, str, str]:
     """Run one validated argv bounded from `root`, never through a shell."""
     try:
@@ -145,7 +156,7 @@ def _run(argv: list[str], root: Path, timeout: int) -> tuple[int, str, str]:
             text=True,
             timeout=timeout,
             check=False,
-            env=attest._exec_env(),
+            env=attest._exec_env(_live_read_opt_in()),
         )
     except subprocess.TimeoutExpired:
         return 124, "", f"timed out after {timeout}s"

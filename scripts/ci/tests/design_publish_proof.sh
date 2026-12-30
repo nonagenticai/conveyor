@@ -10,7 +10,8 @@
 # requires exit 0, or the committed shell harness of a live read. The test class itself proves
 # the scenario positively on the repository state and negatively on fixtures that must be
 # refused; the live read (DESIGN-PUBLISH.4) reads the served /design/ page and outputs.js
-# against the declared set in the seed. This harness never compiles.
+# against the declared set in the seed, and is refused, and fails, without CONVEYOR_LIVE_READ=1.
+# This harness never compiles.
 #
 # Usage: bash scripts/ci/tests/design_publish_proof.sh [<scenario-id>|<file>::<ref>]
 #   <scenario-id> or no argument runs by scenario id / all.
@@ -43,6 +44,11 @@ run_scenario() { # <id> <kind> <file> <ref> <doc> <description>
       rc=$?
       if [ "$rc" -ne 0 ]; then
         bad "$id — $file $ref exited $rc: $(printf '%s' "$out" | tail -1)"
+        return
+      fi
+      # Exit 0 is not enough: only the reader's own ok line is a live read.
+      if ! grep -q "^ok: $id " <<<"$out"; then
+        bad "$id — $file $ref printed no 'ok: $id' line: $(printf '%s' "$out" | tail -1)"
         return
       fi
       ok "$id $desc — $file $ref passed"
