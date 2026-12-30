@@ -1,8 +1,11 @@
 //! The router, the connector registry and the API configuration, compared with exact lists
 //! (SPEC_V2 §0.3, D83).
 //!
-//! The lists are the approval record: a new route family, connector kind or host setting fails
-//! here until it is put on a list, and so does a listed one that disappears. Everything compared
+//! The lists record what is built today; they approve nothing. A new route family, connector kind
+//! or host setting fails here until it is put on a list, which D83 asks a decision for, and so
+//! does a listed one that disappears. Whether the `telegram` channel stays is pending the owner's
+//! ruling ([`BUILT_CHANNELS`]), so "approved" in the bound test's name says too much for that
+//! entry; the name stays because the acceptance manifest cites it. Everything compared
 //! is built and inspected: the router [`conveyor_api::app`] returns for the test configuration,
 //! the connector registry, and the `HOST` and `ORIGIN` names [`conveyor_api::Config`] asks for
 //! under development auth (today it asks for no `ORIGIN` name). No request is sent. axum has no
@@ -77,9 +80,14 @@ const ROUTE_FAMILIES: [&str; 25] = [
 /// Connectors that carry one of the three surfaces.
 const SURFACE_CONNECTORS: [&str; 2] = ["web", "mcp"];
 
-/// Channels the specification names beside the three surfaces: `telegram` by name (§7), and
-/// `webhook` by V1 D31, "Adding a JSON gateway is a `webhook` binding and no code".
-const APPROVED_CHANNELS: [&str; 2] = ["telegram", "webhook"];
+/// The other connectors that are built today. Listing one here does not approve it.
+///
+/// - `telegram`: the specification disagrees with itself. D83 (`SPEC_V2.md:2917`) names three
+///   user surfaces, without Telegram, and allows no fourth one without a decision.
+///   `SPEC_V2.md:1149`, `:2049` and `:2066` and D31 (`SPEC.md:97`) treat Telegram as an approval
+///   channel. Whether it stays is pending the owner's ruling.
+/// - `webhook`: D31 (`SPEC.md:97`), "Adding a JSON gateway is a `webhook` binding and no code".
+const BUILT_CHANNELS: [&str; 2] = ["telegram", "webhook"];
 
 /// Every difference between a list and what was found, in either direction. Copies count: a name
 /// found twice needs two entries.
@@ -126,7 +134,7 @@ fn route_family_problems(paths: &BTreeSet<String>) -> Vec<String> {
 fn connector_problems<'a>(specs: impl IntoIterator<Item = &'a ConnectorSpec>) -> Vec<String> {
     differences(
         "connector",
-        &[&SURFACE_CONNECTORS[..], &APPROVED_CHANNELS[..]].concat(),
+        &[&SURFACE_CONNECTORS[..], &BUILT_CHANNELS[..]].concat(),
         specs.into_iter().map(|spec| spec.kind.to_owned()),
     )
 }
