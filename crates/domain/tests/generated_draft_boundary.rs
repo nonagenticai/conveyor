@@ -4,8 +4,12 @@
 //! JUnit result and passes on any compile error. This test asks the compiler whether the
 //! conversion exists: the inherent method below applies only when `T: TryInto<Move>`, which every
 //! `From`, `Into`, `TryFrom` and `TryInto` route satisfies, and method lookup falls back to the
-//! trait method when it does not. It does not look for a function that takes a draft and returns
-//! a `Move`.
+//! trait method when it does not. It asks for the owned draft, and for `&`, `&mut` and `Box` of it.
+//!
+//! Not covered, because the compiler cannot be asked without naming the item: an inherent method
+//! or a function that takes a draft and returns a `Move`, a conversion from a tuple or another
+//! wrapper that holds a draft, and a conversion from a draft to a `ListKind`, from which a `Move`
+//! can be built field by field.
 
 use std::marker::PhantomData;
 
@@ -55,6 +59,9 @@ fn a_generated_draft_has_no_conversion_to_a_card_move() {
 
     let draft = GeneratedDraft::new("generated text");
     let borrowed = &draft;
+    let mut changed = draft.clone();
+    let exclusive = &mut changed;
+    let boxed = Box::new(draft.clone());
     assert!(
         !probe(&draft).converts_to_a_move(),
         "GeneratedDraft converts to a card Move: generation would decide a transition"
@@ -62,5 +69,13 @@ fn a_generated_draft_has_no_conversion_to_a_card_move() {
     assert!(
         !probe(&borrowed).converts_to_a_move(),
         "&GeneratedDraft converts to a card Move: generation would decide a transition"
+    );
+    assert!(
+        !probe(&exclusive).converts_to_a_move(),
+        "&mut GeneratedDraft converts to a card Move: generation would decide a transition"
+    );
+    assert!(
+        !probe(&boxed).converts_to_a_move(),
+        "Box<GeneratedDraft> converts to a card Move: generation would decide a transition"
     );
 }
