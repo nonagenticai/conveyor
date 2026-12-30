@@ -1,0 +1,977 @@
+//! A tool publication approval is bound to the content it was requested for (SPEC_V2 §11.5,
+//! §11.6, D43, D77; conveyor#4624).
+//!
+//! The rule under test: the gate records and shows the content it asks about, and
+//! `tools.publish` publishes only what an approver was shown. Every test calls the real actions
+//! against a fresh Postgres and asserts on the rows, because a refusal that still wrote a
+//! version would be no refusal.
+//!
+//! Scenario names are the issue's `Verify:` targets.
+
+use crate::support;
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
+use conveyor_domain::TenantId;
+use conveyor_domain::development::ApproverKind;
+use conveyor_store as store;
+use conveyor_store::approval_policy::{ApprovalPolicy, ApprovalRequirement, SelfApproval};
+use rmcp::handler::server::ServerHandler;
+use rmcp::model::{
+    ErrorData as McpError, ListToolsResult, PaginatedRequestParams, ServerCapabilities,
+    ServerConfig, Tool,
+};
+use rmcp::service::{RequestContext, RoleServer};
+use rmcp::transport::StreamableHttpServerConfig;
+use rmcp::transport::streamable_http_server::StreamableHttpService;
+use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
+use serde_json::{Value, json};
+use uuid::Uuid;
+
+/// The destination every draft names. No test calls it: publication reads rows, not the wire.
+const BASE_URL: &str = "https://widgets.example.test";
+
+/// One tenant, its server and an authoring grant that admits every effect.
+struct Fixture {
+    pg: support::Pg,
+    tenant: TenantId,
+    tenant_id: Uuid,
+    author_id: Uuid,
+    running: support::Running,
+    binding_id: Uuid,
+}
+
+impl Fixture {
+    async fn new() -> Fixture {
+        let pg = support::Pg::fresh().await;
+        let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+        let running = support::Running::start(&pg).await;
+        let mut fixture = Fixture {
+            pg,
+            tenant: seeded.tenant,
+            tenant_id: seeded.tenant_id,
+            author_id: seeded.user_id,
+            running,
+            binding_id: Uuid::nil(),
+        };
+        fixture.binding_id = fixture.grant().await;
+        fixture
+    }
+
+    async fn invoke(&self, action: &str, token: &str, input: Value) -> (u16, Value) {
+        let (status, body) = self
+            .running
+            .invoke(action, token, input, None, None, None)
+            .await;
+        // A success is the invocation envelope; a refusal is the problem document.
+        let body = body.get("output").cloned().unwrap_or(body);
+        (status, body)
+    }
+
+    /// The authoring job's live grant: every `tools.publish` call names one.
+    async fn grant(&self) -> Uuid {
+        let mut tx = store::begin_scoped(&self.pg.owner, self.tenant)
+            .await
+            .expect("scoped tx");
+        let suffix = Uuid::now_v7().simple().to_string();
+        let project_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO project (tenant_id, key, name) VALUES ($1, $2, 'Publication approval')
+             RETURNING id",
+        )
+        .bind(self.tenant_id)
+        .bind(format!("PA-{suffix}"))
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the project");
+        let run_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO run (tenant_id, project_id, status) VALUES ($1, $2, 'running')
+             RETURNING id",
+        )
+        .bind(self.tenant_id)
+        .bind(project_id)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the run");
+        let toolkit_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, auth_adapter,
+                                  owner, status, meta)
+             VALUES ($1, $2, 1, 'Authoring grant', $2, 'none', 'tenant', 'published',
+                     '{\"catalog\":\"tenant\"}'::jsonb)
+             RETURNING id",
+        )
+        .bind(self.tenant_id)
+        .bind(format!("grant_{suffix}"))
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the grant toolkit");
+        let binding_id: Uuid = sqlx::query_scalar(
+            "INSERT INTO tool_binding (tenant_id, run_id, toolkit_id, effect_ceiling)
+             VALUES ($1, $2, $3, 'destructive') RETURNING id",
+        )
+        .bind(self.tenant_id)
+        .bind(run_id)
+        .bind(toolkit_id)
+        .fetch_one(&mut *tx)
+        .await
+        .expect("insert the grant binding");
+        tx.commit().await.expect("commit the grant");
+        binding_id
+    }
+
+    /// Import a draft and return its id.
+    async fn import(&self, input: &Value) -> String {
+        let (status, imported) = self
+            .invoke("toolkits.import_openapi", "dev:alice", input.clone())
+            .await;
+        assert_eq!(status, 201, "import: {imported}");
+        imported["draft_id"].as_str().expect("draft id").to_owned()
+    }
+
+    /// Record a passing replay for every operation at the draft's current content.
+    async fn replay(&self, draft_id: &str) {
+        let (status, validated) = self
+            .invoke(
+                "tool_authoring.validate",
+                "dev:alice",
+                json!({"draft_id": draft_id}),
+            )
+            .await;
+        assert_eq!(status, 200, "validate: {validated}");
+        assert_eq!(validated["valid"], true, "{validated}");
+        for operation in validated["operations"].as_array().expect("operations") {
+            let (status, tested) = self
+                .invoke(
+                    "tool_authoring.test",
+                    "dev:alice",
+                    json!({
+                        "draft_id": draft_id,
+                        "replay": {"operation": operation["key"], "response": {"status": 200}}
+                    }),
+                )
+                .await;
+            assert_eq!(status, 200, "{tested}");
+            assert_eq!(tested["passed"], true, "{tested}");
+        }
+    }
+
+    /// Import a draft and make it ready to publish.
+    async fn ready(&self, input: &Value) -> String {
+        let draft_id = self.import(input).await;
+        self.replay(&draft_id).await;
+        draft_id
+    }
+
+    async fn review(&self, draft_id: &str, named_approver: &str) {
+        let (status, reviewed) = self
+            .invoke(
+                "tool_authoring.review",
+                "dev:alice",
+                json!({
+                    "draft_id": draft_id,
+                    "decision": "approve",
+                    "named_approver": named_approver
+                }),
+            )
+            .await;
+        assert_eq!(status, 200, "{reviewed}");
+    }
+
+    async fn publish(&self, draft_id: &str, approval_id: Option<Uuid>) -> (u16, Value) {
+        let mut input = json!({"draft_id": draft_id, "binding_id": self.binding_id});
+        if let Some(approval_id) = approval_id {
+            input["approval_id"] = json!(approval_id);
+        }
+        self.invoke("tools.publish", "dev:alice", input).await
+    }
+
+    /// Request publication and return the pending gate.
+    async fn request(&self, draft_id: &str) -> Uuid {
+        let (status, pending) = self.publish(draft_id, None).await;
+        assert_eq!(status, 200, "{pending}");
+        assert_eq!(pending["outcome"], "pending_approval", "{pending}");
+        uuid_of(&pending["approval_id"])
+    }
+
+    async fn approve(&self, approval_id: Uuid) {
+        let (status, decided) = self
+            .invoke(
+                "approvals.decide",
+                support::REVIEWER,
+                json!({"approval_id": approval_id, "decision": "approve"}),
+            )
+            .await;
+        assert_eq!(status, 200, "{decided}");
+    }
+
+    async fn approved(&self, draft_id: &str) -> Uuid {
+        let approval_id = self.request(draft_id).await;
+        self.approve(approval_id).await;
+        approval_id
+    }
+
+    /// Publishing `draft_id` with `approval_id` is refused with `code` and writes no version.
+    async fn assert_refused(
+        &self,
+        draft_id: &str,
+        approval_id: Uuid,
+        key: &str,
+        (status, code): (u16, &str),
+    ) -> Value {
+        let (answered, refused) = self.publish(draft_id, Some(approval_id)).await;
+        assert_eq!(answered, status, "{refused}");
+        assert_eq!(refused["type"], code, "{refused}");
+        assert_eq!(self.versions(key).await, 0, "a refusal writes no version");
+        refused
+    }
+
+    /// Request a gate for the current content, approve it and publish.
+    async fn publish_with_a_new_gate(&self, draft_id: &str) -> Uuid {
+        let approval_id = self.approved(draft_id).await;
+        let (status, published) = self.publish(draft_id, Some(approval_id)).await;
+        assert_eq!(status, 200, "{published}");
+        assert_eq!(published["outcome"], "published", "{published}");
+        approval_id
+    }
+
+    async fn versions(&self, key: &str) -> i64 {
+        sqlx::query_scalar("SELECT count(*) FROM toolkit WHERE tenant_id = $1 AND key = $2")
+            .bind(self.tenant_id)
+            .bind(key)
+            .fetch_one(&self.pg.super_pool)
+            .await
+            .expect("count the versions")
+    }
+
+    /// `(status, meta)` of one gate.
+    async fn gate(&self, approval_id: Uuid) -> (String, Value) {
+        sqlx::query_as("SELECT status, meta FROM approval WHERE tenant_id = $1 AND id = $2")
+            .bind(self.tenant_id)
+            .bind(approval_id)
+            .fetch_one(&self.pg.super_pool)
+            .await
+            .expect("read the gate")
+    }
+
+    /// Every publication gate of the draft, oldest first, as `(id, status)`.
+    async fn gates(&self, draft_id: &str) -> Vec<(Uuid, String)> {
+        sqlx::query_as(
+            "SELECT id, status FROM approval
+              WHERE tenant_id = $1 AND gate = 'tools.publish' AND meta ->> 'draft_id' = $2
+              ORDER BY created_at, id",
+        )
+        .bind(self.tenant_id)
+        .bind(draft_id)
+        .fetch_all(&self.pg.super_pool)
+        .await
+        .expect("read the gates")
+    }
+
+    /// Remove the content record from a gate, as a gate opened before the record existed.
+    async fn forget_content(&self, approval_id: Uuid) {
+        sqlx::query("UPDATE approval SET meta = meta - 'content_hash' WHERE id = $1")
+            .bind(approval_id)
+            .execute(&self.pg.super_pool)
+            .await
+            .expect("remove the content record");
+    }
+
+    async fn policy(&self, approver_kind: ApproverKind, required_decisions: u16) {
+        let auto = approver_kind == ApproverKind::Auto;
+        let policy = ApprovalPolicy {
+            action: "tools.publish".to_owned(),
+            approval: ApprovalRequirement::Required,
+            self_approval: SelfApproval::Forbidden,
+            approver_kind,
+            conditions: if auto {
+                json!({"max_effect": "read"})
+            } else {
+                json!({})
+            },
+            expires_at: auto.then(|| chrono::Utc::now() + chrono::Duration::hours(1)),
+            required_decisions,
+        };
+        let mut tx = store::begin_scoped(&self.pg.owner, self.tenant)
+            .await
+            .expect("scoped tx");
+        store::approval_policy::set(&mut tx, self.tenant, &policy, None)
+            .await
+            .expect("set the publication policy");
+        tx.commit().await.expect("commit the policy");
+    }
+}
+
+fn uuid_of(value: &Value) -> Uuid {
+    Uuid::parse_str(value.as_str().expect("an id")).expect("a uuid")
+}
+
+/// A one-operation import of toolkit `key` whose operation declares `effect`.
+fn widgets(key: &str, effect: &str) -> Value {
+    json!({
+        "key": key,
+        "title": "Widgets",
+        "base_url": BASE_URL,
+        "auth_adapter": "none",
+        "document": {
+            "openapi": "3.1.0",
+            "info": {"title": "widgets", "version": "1.0.0"},
+            "paths": {"/widgets": {"post": {
+                "operationId": "createWidget",
+                "summary": "Create a widget",
+                "x-effect": effect,
+                "x-idempotency": "required",
+                "requestBody": {"content": {"application/json": {"schema": {
+                    "type": "object",
+                    "properties": {"name": {"type": "string"}},
+                    "required": ["name"],
+                    "additionalProperties": false
+                }}}},
+                "responses": {"201": {"description": "created"}}
+            }}}
+        }
+    })
+}
+
+/// `input` with one member replaced.
+fn with(input: &Value, member: &str, value: Value) -> Value {
+    let mut changed = input.clone();
+    changed[member] = value;
+    changed
+}
+
+// @verify=PUBAP.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_gate_shows_its_content_and_an_approved_draft_publishes_once() {
+    let fixture = Fixture::new().await;
+    let mut input = widgets("shown", "write");
+    input["credential_alias"] = json!("widgets.token");
+    input["auth_adapter"] = json!("bearer");
+    let draft_id = fixture.ready(&input).await;
+    let approval_id = fixture.request(&draft_id).await;
+
+    let (_, meta) = fixture.gate(approval_id).await;
+    let hash = meta["content_hash"].as_str().expect("the content hash");
+    assert_eq!(hash.len(), 64, "{meta}");
+    assert_eq!(meta["max_effect"], "write", "{meta}");
+
+    let (status, listed) = fixture
+        .invoke(
+            "approvals.list",
+            support::REVIEWER,
+            json!({"status": "pending"}),
+        )
+        .await;
+    assert_eq!(status, 200, "{listed}");
+    let shown = listed["items"]
+        .as_array()
+        .expect("items")
+        .iter()
+        .find(|item| item["id"] == json!(approval_id))
+        .unwrap_or_else(|| panic!("the approver sees the gate: {listed}"));
+    let description = shown["description"].as_str().expect("a description");
+    for term in [
+        hash,
+        "highest effect: write",
+        BASE_URL,
+        "widgets.example.test",
+        "widgets.token",
+        "bearer",
+        "createwidget",
+    ] {
+        assert!(
+            description.contains(term),
+            "{term:?} is shown: {description}"
+        );
+    }
+
+    fixture.approve(approval_id).await;
+    let (status, published) = fixture.publish(&draft_id, Some(approval_id)).await;
+    assert_eq!(status, 200, "{published}");
+    assert_eq!(published["outcome"], "published", "{published}");
+
+    for named in [None, Some(approval_id)] {
+        let (status, repeated) = fixture.publish(&draft_id, named).await;
+        assert_eq!(status, 200, "{repeated}");
+        assert_eq!(repeated["outcome"], "unchanged", "{repeated}");
+    }
+    assert_eq!(fixture.versions("shown").await, 1);
+    assert_eq!(
+        fixture.gates(&draft_id).await,
+        vec![(approval_id, "approved".to_owned())],
+        "a repeated publish opens no gate"
+    );
+}
+
+// @verify=PUBAP.2
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pending_gate_follows_the_draft() {
+    let fixture = Fixture::new().await;
+    let input = widgets("follows", "read");
+    let draft_id = fixture.ready(&input).await;
+    let first = fixture.request(&draft_id).await;
+
+    // The same content again: the gate still asks the right question.
+    assert_eq!(fixture.ready(&input).await, draft_id);
+    assert_eq!(fixture.gate(first).await.0, "pending");
+    assert_eq!(fixture.request(&draft_id).await, first);
+
+    // Other content: the open question is withdrawn with an event, and nobody can answer it.
+    fixture.ready(&widgets("follows", "write")).await;
+    assert_eq!(fixture.gate(first).await.0, "voided");
+    let events: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM event
+          WHERE tenant_id = $1 AND topic = $2 AND type = 'approval.voided'",
+    )
+    .bind(fixture.tenant_id)
+    .bind(format!("approval:{first}"))
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("count the events");
+    assert_eq!(events, 1, "the withdrawal is announced once");
+    let (status, refused) = fixture
+        .invoke(
+            "approvals.decide",
+            support::REVIEWER,
+            json!({"approval_id": first, "decision": "approve"}),
+        )
+        .await;
+    assert_eq!(status, 409, "{refused}");
+    let refused = fixture
+        .assert_refused(&draft_id, first, "follows", (403, "approval_not_approved"))
+        .await;
+    assert!(
+        refused.to_string().contains("without approval_id"),
+        "the refusal names the way forward: {refused}"
+    );
+
+    let second = fixture.request(&draft_id).await;
+    assert_eq!(
+        fixture.gates(&draft_id).await,
+        vec![(first, "voided".to_owned()), (second, "pending".to_owned())]
+    );
+    assert_ne!(
+        fixture.gate(first).await.1["content_hash"],
+        fixture.gate(second).await.1["content_hash"]
+    );
+}
+
+// @verify=PUBAP.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_approval_covers_only_the_content_it_was_requested_for() {
+    type Change = fn(&Value) -> Value;
+    let fixture = Fixture::new().await;
+    // One changed term each: everything else in the import stays equal.
+    let changes: [(&str, Change); 6] = [
+        ("effect", |input| {
+            with(
+                input,
+                "document",
+                widgets("any", "write")["document"].clone(),
+            )
+        }),
+        ("service", |input| {
+            with(input, "service", json!("elsewhere"))
+        }),
+        ("base_url", |input| {
+            with(input, "base_url", json!("https://widgets.example.test/v2"))
+        }),
+        ("egress", |input| {
+            with(
+                input,
+                "egress",
+                json!(["widgets.example.test", "files.example.test"]),
+            )
+        }),
+        ("alias", |input| {
+            with(input, "credential_alias", json!("other.token"))
+        }),
+        ("auth", |input| with(input, "auth_adapter", json!("bearer"))),
+    ];
+    for (term, change) in changes {
+        let key = format!("covers_{term}");
+        let input = widgets(&key, "read");
+        let draft_id = fixture.ready(&input).await;
+        let approval_id = fixture.approved(&draft_id).await;
+
+        assert_eq!(fixture.ready(&change(&input)).await, draft_id);
+        assert_eq!(
+            fixture.gate(approval_id).await.0,
+            "approved",
+            "{term}: a decision that was taken is history, not withdrawn"
+        );
+        let refused = fixture
+            .assert_refused(
+                &draft_id,
+                approval_id,
+                &key,
+                (409, "approval_content_changed"),
+            )
+            .await;
+        assert!(
+            refused.to_string().contains("without approval_id"),
+            "{term}: the refusal names the way forward: {refused}"
+        );
+
+        let renewed = fixture.publish_with_a_new_gate(&draft_id).await;
+        assert_ne!(renewed, approval_id, "{term}");
+        assert_eq!(fixture.versions(&key).await, 1, "{term}");
+    }
+}
+
+// @verify=PUBAP.4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_registered_destination_is_part_of_the_approved_content() {
+    let fixture = Fixture::new().await;
+    let shared = with(&widgets("second", "read"), "service", json!("shared"));
+    let draft_id = fixture.ready(&shared).await;
+    let approval_id = fixture.approved(&draft_id).await;
+
+    // Another toolkit registers the same destination with its own credential first. A
+    // registered destination is immutable, so this is the one the draft would publish with.
+    let mut first = with(&widgets("first", "read"), "service", json!("shared"));
+    first["credential_alias"] = json!("shared.token");
+    first["auth_adapter"] = json!("bearer");
+    let first_draft = fixture.ready(&first).await;
+    fixture.publish_with_a_new_gate(&first_draft).await;
+
+    fixture
+        .assert_refused(
+            &draft_id,
+            approval_id,
+            "second",
+            (409, "approval_content_changed"),
+        )
+        .await;
+    let renewed = fixture.request(&draft_id).await;
+    let description = fixture.gate(renewed).await.1["description"].to_string();
+    assert!(
+        description.contains("shared.token"),
+        "the new gate shows the registered terms: {description}"
+    );
+    fixture.approve(renewed).await;
+    let (status, published) = fixture.publish(&draft_id, Some(renewed)).await;
+    assert_eq!(status, 200, "{published}");
+    assert_eq!(published["outcome"], "published", "{published}");
+}
+
+// @verify=PUBAP.5
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_approval_without_recorded_content_is_not_sufficient() {
+    let fixture = Fixture::new().await;
+    let draft_id = fixture.ready(&widgets("unrecorded", "read")).await;
+    let approved = fixture.approved(&draft_id).await;
+    fixture.forget_content(approved).await;
+    let refused = fixture
+        .assert_refused(
+            &draft_id,
+            approved,
+            "unrecorded",
+            (409, "approval_content_unproven"),
+        )
+        .await;
+    assert!(
+        refused.to_string().contains("without approval_id"),
+        "the refusal names the way forward: {refused}"
+    );
+
+    // A pending one is replaced by a gate that records its content.
+    let pending = fixture.request(&draft_id).await;
+    fixture.forget_content(pending).await;
+    let renewed = fixture.request(&draft_id).await;
+    assert_ne!(renewed, pending);
+    assert_eq!(fixture.gate(pending).await.0, "voided");
+    assert!(fixture.gate(renewed).await.1["content_hash"].is_string());
+    fixture.approve(renewed).await;
+    let (status, published) = fixture.publish(&draft_id, Some(renewed)).await;
+    assert_eq!(status, 200, "{published}");
+    assert_eq!(published["outcome"], "published", "{published}");
+}
+
+// @verify=PUBAP.6
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_automatic_path_approves_only_the_current_content() {
+    let fixture = Fixture::new().await;
+    let draft_id = fixture.ready(&widgets("automatic", "read")).await;
+    let earlier = fixture.request(&draft_id).await;
+    fixture.policy(ApproverKind::Auto, 1).await;
+
+    // A gate that records no content, and one that records other content, is never approved by
+    // the rule, whether or not the caller names it.
+    fixture.forget_content(earlier).await;
+    fixture
+        .assert_refused(
+            &draft_id,
+            earlier,
+            "automatic",
+            (409, "approval_content_unproven"),
+        )
+        .await;
+    sqlx::query("UPDATE approval SET meta = meta || '{\"content_hash\":\"other\"}' WHERE id = $1")
+        .bind(earlier)
+        .execute(&fixture.pg.super_pool)
+        .await
+        .expect("record other content");
+    fixture
+        .assert_refused(
+            &draft_id,
+            earlier,
+            "automatic",
+            (409, "approval_content_changed"),
+        )
+        .await;
+    assert_eq!(fixture.gate(earlier).await.0, "pending");
+
+    let (status, published) = fixture.publish(&draft_id, None).await;
+    assert_eq!(status, 200, "{published}");
+    assert_eq!(published["outcome"], "published", "{published}");
+    let current = uuid_of(&published["approval_id"]);
+    assert_ne!(current, earlier);
+    assert_eq!(
+        fixture.gates(&draft_id).await,
+        vec![
+            (earlier, "voided".to_owned()),
+            (current, "approved".to_owned())
+        ]
+    );
+    let kinds: Vec<String> = sqlx::query_scalar(
+        "SELECT decided_by_kind FROM approval_decision WHERE approval_id = ANY($1)",
+    )
+    .bind(vec![earlier, current])
+    .fetch_all(&fixture.pg.super_pool)
+    .await
+    .expect("read the decisions");
+    assert_eq!(kinds, vec!["rule".to_owned()]);
+}
+
+// @verify=PUBAP.7
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_destructive_approval_is_bound_to_its_named_approver() {
+    let fixture = Fixture::new().await;
+    let draft_id = fixture.ready(&widgets("purge", "destructive")).await;
+    fixture.review(&draft_id, "Alice").await;
+    let approval_id = fixture.approved(&draft_id).await;
+    let description = fixture.gate(approval_id).await.1["description"].to_string();
+    assert!(description.contains("Alice"), "{description}");
+    assert!(
+        description.contains("highest effect: destructive"),
+        "{description}"
+    );
+
+    fixture.review(&draft_id, "Bob").await;
+    fixture
+        .assert_refused(
+            &draft_id,
+            approval_id,
+            "purge",
+            (409, "approval_content_changed"),
+        )
+        .await;
+
+    // The same review again is the same content: the approval counts once more.
+    fixture.review(&draft_id, "Alice").await;
+    let (status, published) = fixture.publish(&draft_id, Some(approval_id)).await;
+    assert_eq!(status, 200, "{published}");
+    assert_eq!(published["outcome"], "published", "{published}");
+
+    let other = fixture.ready(&widgets("purge_other", "destructive")).await;
+    fixture.review(&other, "Alice").await;
+    fixture.approved(&other).await;
+    fixture.review(&other, "Bob").await;
+    let renewed = fixture.publish_with_a_new_gate(&other).await;
+    let description = fixture.gate(renewed).await.1["description"].to_string();
+    assert!(description.contains("Bob"), "{description}");
+}
+
+// @verify=PUBAP.8
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn publication_and_draft_changes_take_turns() {
+    let fixture = Fixture::new().await;
+    let draft_id = fixture.ready(&widgets("turns", "read")).await;
+    let approval_id = fixture.approved(&draft_id).await;
+
+    // A draft change that is not committed yet holds the draft; publication waits for it.
+    let mut change = fixture.pg.super_pool.begin().await.expect("begin");
+    sqlx::query(
+        "UPDATE governed_asset
+            SET meta = jsonb_set(meta, '{toolkit,title}', '\"Changed\"'), version = version + 1
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(fixture.tenant_id)
+    .bind(Uuid::parse_str(&draft_id).expect("uuid"))
+    .execute(&mut *change)
+    .await
+    .expect("change the draft");
+    {
+        let publication = fixture.publish(&draft_id, Some(approval_id));
+        tokio::pin!(publication);
+        assert!(
+            tokio::time::timeout(Duration::from_secs(2), &mut publication)
+                .await
+                .is_err(),
+            "publication waits for the change in progress"
+        );
+        change.commit().await.expect("commit the change");
+        // The change also makes the recorded replays stale, and that check comes first.
+        let (status, refused) = publication.await;
+        assert_eq!(status, 422, "{refused}");
+        assert_eq!(refused["type"], "contract_test_required", "{refused}");
+    }
+    fixture.replay(&draft_id).await;
+    fixture
+        .assert_refused(
+            &draft_id,
+            approval_id,
+            "turns",
+            (409, "approval_content_changed"),
+        )
+        .await;
+
+    // Two publications at once: one version, and the other call reports it.
+    let renewed = fixture.approved(&draft_id).await;
+    let (one, two) = tokio::join!(
+        fixture.publish(&draft_id, Some(renewed)),
+        fixture.publish(&draft_id, Some(renewed))
+    );
+    let mut outcomes = [&one, &two].map(|(status, body)| {
+        assert_eq!(*status, 200, "{body}");
+        body["outcome"].as_str().expect("an outcome").to_owned()
+    });
+    outcomes.sort();
+    assert_eq!(outcomes, ["published", "unchanged"]);
+    assert_eq!(fixture.versions("turns").await, 1);
+}
+
+// @verify=PUBAP.10
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_quorum_is_reached_by_others_than_the_requester() {
+    let fixture = Fixture::new().await;
+    let draft_id = fixture.ready(&widgets("quorum", "read")).await;
+    let approval_id = fixture.request(&draft_id).await;
+
+    // The store refuses a requester's own decision; publication does not rely on that alone.
+    let record = |via: Value| {
+        sqlx::query(
+            "INSERT INTO approval_decision (tenant_id, approval_id, approver_id, decision, note,
+                                            decided_by_kind, via)
+             VALUES ($1, $2, $3, 'approve', '', 'human', $4)",
+        )
+        .bind(fixture.tenant_id)
+        .bind(approval_id)
+        .bind(fixture.author_id)
+        .bind(via)
+    };
+    record(json!({"channel": "web"}))
+        .execute(&fixture.pg.super_pool)
+        .await
+        .expect("record the requester's decision");
+    sqlx::query("UPDATE approval SET status = 'approved' WHERE id = $1")
+        .bind(approval_id)
+        .execute(&fixture.pg.super_pool)
+        .await
+        .expect("resolve the gate");
+    fixture
+        .assert_refused(
+            &draft_id,
+            approval_id,
+            "quorum",
+            (403, "approval_quorum_missing"),
+        )
+        .await;
+
+    // D77: a tenant with one active person may record that its requester decided.
+    let alone = fixture.ready(&widgets("quorum_alone", "read")).await;
+    sqlx::query("DELETE FROM membership WHERE tenant_id = $1 AND user_id <> $2")
+        .bind(fixture.tenant_id)
+        .bind(fixture.author_id)
+        .execute(&fixture.pg.super_pool)
+        .await
+        .expect("leave one member");
+    let mut tx = store::begin_scoped(&fixture.pg.owner, fixture.tenant)
+        .await
+        .expect("scoped tx");
+    let mut policy = ApprovalPolicy::default_for("tools.publish");
+    policy.self_approval = SelfApproval::Allowed;
+    store::approval_policy::set(&mut tx, fixture.tenant, &policy, None)
+        .await
+        .expect("record the one-person rule");
+    tx.commit().await.expect("commit the policy");
+    let own = fixture.request(&alone).await;
+    let (status, decided) = fixture
+        .invoke(
+            "approvals.decide",
+            "dev:alice",
+            json!({"approval_id": own, "decision": "approve"}),
+        )
+        .await;
+    assert_eq!(status, 200, "{decided}");
+    let (status, published) = fixture.publish(&alone, Some(own)).await;
+    assert_eq!(status, 200, "{published}");
+    assert_eq!(published["outcome"], "published", "{published}");
+}
+
+// @verify=PUBAP.12
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_delegated_decision_needs_a_document_that_covers_the_gate() {
+    let fixture = Fixture::new().await;
+    let document: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, title, category, published_at)
+         VALUES ($1, 'Delegation', 'decision', now()) RETURNING id",
+    )
+    .bind(fixture.tenant_id)
+    .fetch_one(&fixture.pg.super_pool)
+    .await
+    .expect("publish the delegation document");
+    let delegate = |approval_id: Uuid| {
+        fixture.invoke(
+            "approvals.decide",
+            support::REVIEWER,
+            json!({
+                "approval_id": approval_id,
+                "decision": "approve",
+                "delegation_ref": document
+            }),
+        )
+    };
+
+    let alone = fixture.ready(&widgets("delegated", "read")).await;
+    let alone_gate = fixture.request(&alone).await;
+    let (status, decided) = delegate(alone_gate).await;
+    assert_eq!(status, 200, "{decided}");
+
+    // One delegated decision and one by a person do not make two.
+    fixture.policy(ApproverKind::Human, 2).await;
+    let shared = fixture.ready(&widgets("delegated_half", "read")).await;
+    let shared_gate = fixture.request(&shared).await;
+    let (status, decided) = delegate(shared_gate).await;
+    assert_eq!(status, 200, "{decided}");
+    let (status, decided) = fixture
+        .invoke(
+            "approvals.decide",
+            support::REVIEWER_TWO,
+            json!({"approval_id": shared_gate, "decision": "approve"}),
+        )
+        .await;
+    assert_eq!(status, 200, "{decided}");
+
+    fixture.policy(ApproverKind::Human, 1).await;
+    for (draft_id, gate, key) in [
+        (&alone, alone_gate, "delegated"),
+        (&shared, shared_gate, "delegated_half"),
+    ] {
+        assert_eq!(fixture.gate(gate).await.0, "approved", "{key}");
+        let refused = fixture
+            .assert_refused(draft_id, gate, key, (403, "delegation_not_covering"))
+            .await;
+        assert!(
+            refused.to_string().contains("without approval_id"),
+            "the refusal names the way forward: {refused}"
+        );
+        fixture.publish_with_a_new_gate(draft_id).await;
+    }
+}
+
+/// A tenant's own MCP server; its tool set grows when `extended` is set.
+#[derive(Clone)]
+struct TenantMcp {
+    extended: Arc<AtomicBool>,
+}
+
+impl ServerHandler for TenantMcp {
+    fn get_info(&self) -> ServerConfig {
+        ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+    }
+
+    async fn list_tools(
+        &self,
+        _request: Option<PaginatedRequestParams>,
+        _context: RequestContext<RoleServer>,
+    ) -> Result<ListToolsResult, McpError> {
+        let schema = Arc::new(
+            json!({"type": "object", "properties": {}, "additionalProperties": false})
+                .as_object()
+                .expect("an object schema")
+                .clone(),
+        );
+        let mut tools = vec![Tool::new("echo", "Echo a message", schema.clone())];
+        if self.extended.load(Ordering::SeqCst) {
+            tools.push(Tool::new("now", "Return the time", schema));
+        }
+        Ok(ListToolsResult {
+            tools,
+            next_cursor: None,
+            result_type: None,
+            ttl_ms: None,
+            cache_scope: None,
+            meta: None,
+        })
+    }
+}
+
+// @verify=PUBAP.9
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_discovered_mcp_toolkit_follows_the_same_rule() {
+    let fixture = Fixture::new().await;
+    let extended = Arc::new(AtomicBool::new(false));
+    let handler = TenantMcp {
+        extended: extended.clone(),
+    };
+    let mut config = StreamableHttpServerConfig::default();
+    config.legacy_session_mode = true;
+    config.json_response = true;
+    let service = StreamableHttpService::new(
+        move || Ok(handler.clone()),
+        Arc::new(LocalSessionManager::default()),
+        config,
+    );
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
+        .await
+        .expect("bind the MCP endpoint");
+    let address = listener.local_addr().expect("the endpoint address");
+    tokio::spawn(async move {
+        let app = axum::Router::new().route_service("/mcp", service);
+        let _ = axum::serve(listener, app).await;
+    });
+
+    let (status, registered) = fixture
+        .invoke(
+            "toolkits.register_mcp",
+            "dev:alice",
+            json!({
+                "key": "tenant_mcp",
+                "title": "Tenant MCP",
+                "url": format!("http://{address}/mcp"),
+                "auth_adapter": "none"
+            }),
+        )
+        .await;
+    assert_eq!(status, 201, "{registered}");
+    let discover = || async {
+        let (status, discovered) = fixture
+            .invoke(
+                "toolkits.discover_mcp",
+                "dev:alice",
+                json!({"source_id": registered["source_id"]}),
+            )
+            .await;
+        assert_eq!(status, 200, "{discovered}");
+        let draft_id = discovered["draft_id"].as_str().expect("id").to_owned();
+        fixture.replay(&draft_id).await;
+        draft_id
+    };
+
+    let draft_id = discover().await;
+    let approval_id = fixture.approved(&draft_id).await;
+    extended.store(true, Ordering::SeqCst);
+    assert_eq!(discover().await, draft_id);
+    fixture
+        .assert_refused(
+            &draft_id,
+            approval_id,
+            "tenant_mcp",
+            (409, "approval_content_changed"),
+        )
+        .await;
+    fixture.publish_with_a_new_gate(&draft_id).await;
+    assert_eq!(fixture.versions("tenant_mcp").await, 1);
+}

@@ -191,6 +191,24 @@ pub async fn invite(
     .await
 }
 
+/// The dev bearer token for an `app_user` participant: its `oidc_subject` (`dev:<login>`), which
+/// the dev auth maps to that user — the participant acts for their own seat. A non-`app_user`
+/// participant (a job binding) keeps the admin token; the test must make the caller its holder.
+async fn token_for(f: &Fixture, participant_kind: &str, participant_id: Uuid) -> String {
+    if participant_kind == "app_user"
+        && let Some(subject) = sqlx::query_scalar::<_, String>(
+            "SELECT oidc_subject FROM app_user WHERE id = $1 AND oidc_subject IS NOT NULL",
+        )
+        .bind(participant_id)
+        .fetch_optional(&f.pg.super_pool)
+        .await
+        .expect("app_user subject")
+    {
+        return subject;
+    }
+    TOKEN.to_owned()
+}
+
 pub async fn position(
     f: &Fixture,
     meeting_id: &str,
@@ -200,8 +218,10 @@ pub async fn position(
     stance: &str,
     surface: &str,
 ) -> Value {
-    created(
+    let token = token_for(f, participant_kind, participant_id).await;
+    let (status, out) = call_as(
         &f.running,
+        &token,
         "meetings.position",
         json!({
             "meeting_id": meeting_id,
@@ -213,7 +233,30 @@ pub async fn position(
         }),
         None,
     )
+    .await;
+    assert_eq!(status, 201, "meetings.position as {token}: {out}");
+    out
+}
+
+/// Pin an open `position` held by `holder` on `binding`, so the human is the job binding's
+/// holder (a `job_binding` seat may only be acted for by its holder).
+pub async fn hold_job_binding(
+    pg: &support::Pg,
+    tenant_id: Uuid,
+    holder: Uuid,
+    binding: Uuid,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO position (tenant_id, chain, scope_kind, holder_user_id, binding_id, title)
+         VALUES ($1, 'change', 'tenant', $2, $3, 'Job seat holder')
+         RETURNING id",
+    )
+    .bind(tenant_id)
+    .bind(holder)
+    .bind(binding)
+    .fetch_one(&pg.super_pool)
     .await
+    .expect("the job binding's holder position")
 }
 
 /// One programme and one cadence slot: the `uq_meeting_live` subject.
@@ -345,8 +388,10 @@ pub async fn respond(
     participant_id: Uuid,
     response: &str,
 ) -> Value {
-    ok(
+    let token = token_for(f, participant_kind, participant_id).await;
+    let (status, out) = call_as(
         &f.running,
+        &token,
         "meetings.respond",
         json!({
             "meeting_id": meeting_id,
@@ -356,7 +401,9 @@ pub async fn respond(
         }),
         None,
     )
-    .await
+    .await;
+    assert_eq!(status, 200, "meetings.respond as {token}: {out}");
+    out
 }
 
 pub async fn agenda_add(

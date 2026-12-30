@@ -9,6 +9,9 @@
 # The GEMBA-WALK gate runs its offline shell checks, node tests and local Playwright suite.
 # The JS walk client is the porting source (ADR 0027, owner direction 2026-12-02), so its
 # deployed/OIDC specs are retired from the gate.
+#
+# A dispatch with `wp_tests` runs only the `work-package-tests` job. A green run of this workflow
+# proves nothing by itself: cite that job and its receipt, whose name carries the commit and attempt.
 name: gate-evidence
 
 on:
@@ -35,7 +38,9 @@ on:
         default: ""
 
 concurrency:
-  group: gate-evidence-${{ github.ref }}
+  # GitHub keeps one waiting run per group and cancels the older one, so each named-test dispatch
+  # gets a group of its own.
+  group: gate-evidence-${{ inputs.wp_tests && format('wp-tests-{0}', github.run_id) || github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -43,7 +48,7 @@ permissions:
 
 jobs:
   rust-gates:
-    if: ${{ !github.event.repository.private && ((github.event_name == 'workflow_dispatch' && inputs.run_rust_gates) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gate-evidence]'))) }}
+    if: ${{ !github.event.repository.private && ((github.event_name == 'workflow_dispatch' && inputs.run_rust_gates && !inputs.wp_tests) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gate-evidence]'))) }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -161,7 +166,7 @@ jobs:
   # A work package's own tests, executed at the dispatched ref and recorded by name. preflight.yml
   # runs no test, so this is the run a `wp/**` branch cites before its project PR opens.
   work-package-tests:
-    if: ${{ !github.event.repository.private && github.event_name == 'workflow_dispatch' && inputs.wp_tests != '' }}
+    if: ${{ !github.event.repository.private && github.event_name == 'workflow_dispatch' && inputs.wp_tests }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -228,7 +233,7 @@ jobs:
           done
           docker exec ci-redis-private redis-cli ping
 
-      - name: the test-name parser refuses what it cannot run
+      - name: the runner refuses bad names, self-skips and miscounts (self-test)
         run: python3 -I scripts/ci/wp_test_evidence.py --self-test
 
       - name: run the named tests
@@ -240,12 +245,12 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: wp-test-evidence
+          name: wp-test-evidence-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/wp-test-evidence.json
           if-no-files-found: warn
 
   gate-evidence-walk:
-    if: ${{ !github.event.repository.private && ((github.event_name == 'workflow_dispatch' && inputs.run_walk_gate) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gate-evidence]'))) }}
+    if: ${{ !github.event.repository.private && ((github.event_name == 'workflow_dispatch' && inputs.run_walk_gate && !inputs.wp_tests) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gate-evidence]'))) }}
     # Same image as walk.yml: ubuntu-latest intermittently omits the font packages that
     # `npx playwright install --with-deps chromium` needs.
     runs-on: ubuntu-24.04
