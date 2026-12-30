@@ -897,9 +897,58 @@ fn the_default_schedule_set_is_the_maintenance_kinds() {
             "book.downloads.expire",
             "book.coaching.reap",
             // C7 — the tranche/programme driver.
-            "tranche.advance"
+            "tranche.advance",
+            // #4618: undecided held website enquiries are erased after 90 days.
+            "lead.held.sweep"
         ]
     );
+}
+
+/// #4618: the job reaches the erasure through the worker's own dispatch, for one tenant only.
+#[tokio::test]
+async fn lead_held_sweep_erases_only_the_callers_old_undecided_enquiries() {
+    let db = common::TestDb::fresh().await;
+    let (a, b) = tenants(&db).await;
+    for (tenant, days) in [(a, 91), (a, 89), (b, 91)] {
+        sqlx::query(
+            "INSERT INTO lead_held_enquiry
+                 (tenant_id, source, reason, address, content, content_sha256, created_at)
+             VALUES ($1, 'site', 'source_limit', 'ada@example.com',
+                     '{\"name\": \"n\", \"message\": \"m\", \"meta\": {}}'::jsonb, 'hash',
+                     now() - make_interval(days => $2))",
+        )
+        .bind(tenant.as_uuid())
+        .bind(days)
+        .execute(&db.super_pool)
+        .await
+        .expect("seed a held enquiry");
+    }
+
+    worker::run_kind(
+        &db.runtime,
+        &config(),
+        None,
+        a,
+        "lead.held.sweep",
+        &json!({}),
+    )
+    .await
+    .expect("lead.held.sweep for A");
+
+    let rows: Vec<(Uuid, String, Option<String>)> = sqlx::query_as(
+        "SELECT tenant_id, status, address FROM lead_held_enquiry ORDER BY tenant_id, created_at",
+    )
+    .fetch_all(&db.super_pool)
+    .await
+    .expect("read the enquiries");
+    let of = |tenant: TenantId| -> Vec<(&str, bool)> {
+        rows.iter()
+            .filter(|row| row.0 == tenant.as_uuid())
+            .map(|row| (row.1.as_str(), row.2.is_some()))
+            .collect()
+    };
+    assert_eq!(of(a), [("expired", false), ("held", true)]);
+    assert_eq!(of(b), [("held", true)], "the other tenant is untouched");
 }
 
 /// `JobFailure` must be displayable: the worker logs it into `last_error`.

@@ -39,6 +39,8 @@
 //! The bus consumer executes one notification: a `card.moved` into the ACTIVE lane runs
 //! `wip.pull` for that board (§5.8). Everything else on the stream is either a `process.step`
 //! request or acked.
+//! #4618 adds `lead.held.sweep`, which erases held website enquiries nobody decided in 90 days and
+//! tells people that new ones wait.
 //! An unknown kind is a permanent failure: a job of a kind no build handles would otherwise
 //! retry forever.
 //!
@@ -782,6 +784,7 @@ async fn dispatch(
         | "inference_call.prune"
         | "project_request.timeout"
         | "copilot.proposal.sweep"
+        | "lead.held.sweep"
         | "book.coaching.reap" => dispatch_group_3(pool, config, tenant, kind, payload).await?,
         "validation.prune"
         | "licence.sync"
@@ -824,7 +827,7 @@ async fn dispatch(
                  copilot.proposal.execute, benchmark.run.poll, benchmark.reap, \
                  eval.case.run, eval.regrade, eval.grade, eval.run.tick, eval.reap, \
                  document.purge, publish.design, procedure.ingest, youtube.upload, \
-                 tranche.advance and memory.consolidate"
+                 tranche.advance, lead.held.sweep and memory.consolidate"
             )));
         }
     }
@@ -1028,6 +1031,7 @@ async fn dispatch_group_3(
         // place and announced on its own topic (S06 §5.3's `project_request.timeout`).
         "project_request.timeout" => project_request_timeout(pool, tenant).await?,
         "copilot.proposal.sweep" => copilot_proposal_sweep(pool, tenant).await?,
+        "lead.held.sweep" => lead_held_sweep(pool, tenant).await?,
         "book.coaching.reap" => {
             invoke_scheduled_action(
                 pool,
@@ -3382,6 +3386,35 @@ async fn copilot_turn_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFai
             .map_err(JobFailure::retryable)?;
     if reaped > 0 {
         tracing::info!(reaped, "copilot: streaming turns marked interrupted");
+    }
+    Ok(())
+}
+
+/// `lead.held.sweep` — erase the held website enquiries nobody decided within 90 days, then tell
+/// people about new ones (#4618). Two transactions, so a notice that fails never undoes the
+/// erasure. The log carries counts only: the rows held a stranger's personal data.
+async fn lead_held_sweep(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
+    let failed = |error: conveyor_actions::ActionError| {
+        JobFailure::retryable(format!("lead.held.sweep: {}: {}", error.code, error.detail))
+    };
+    let expired = conveyor_actions::lead_held::expire_held_tx(&mut tx, tenant)
+        .await
+        .map_err(failed)?;
+    tx.commit().await.map_err(retryable)?;
+    if expired > 0 {
+        tracing::info!(
+            expired,
+            "lead: undecided held enquiries erased after 90 days"
+        );
+    }
+    let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
+    let told = conveyor_actions::lead_held::notify_held_tx(&mut tx, tenant)
+        .await
+        .map_err(failed)?;
+    tx.commit().await.map_err(retryable)?;
+    if told > 0 {
+        tracing::info!(told, "lead: people told that held enquiries wait");
     }
     Ok(())
 }

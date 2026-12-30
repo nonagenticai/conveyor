@@ -24,7 +24,7 @@ async fn call(
     call_as(pg, seeded, "lead.capture", "user", input).await
 }
 
-async fn call_as(
+pub async fn call_as(
     pg: &support::Pg,
     seeded: &support::Seeded,
     action: &str,
@@ -35,7 +35,7 @@ async fn call_as(
     invoke(&pg.runtime, registry(), seeded.tenant, request).await
 }
 
-fn request(
+pub fn request(
     seeded: &support::Seeded,
     action: &str,
     actor_kind: &str,
@@ -61,7 +61,7 @@ fn request(
     }
 }
 
-fn output(outcome: &InvokeOutcome) -> &Value {
+pub fn output(outcome: &InvokeOutcome) -> &Value {
     &outcome.body["output"]
 }
 
@@ -175,7 +175,7 @@ async fn one_request_makes_one_card_and_a_repeat_returns_the_same_outcome() {
 }
 
 /// Count one tenant's rows in a table.
-async fn total(pg: &support::Pg, seeded: &support::Seeded, table: &str) -> i64 {
+pub async fn total(pg: &support::Pg, seeded: &support::Seeded, table: &str) -> i64 {
     let sql = format!("SELECT count(*)::bigint FROM {table} WHERE tenant_id = $1");
     sqlx::query_scalar::<_, i64>(sqlx::AssertSqlSafe(sql))
         .bind(seeded.tenant_id)
@@ -228,14 +228,14 @@ async fn capture_at_once(
     calls.join_all().await
 }
 
-async fn held_list(pg: &support::Pg, seeded: &support::Seeded) -> Value {
+pub async fn held_list(pg: &support::Pg, seeded: &support::Seeded) -> Value {
     let outcome = call_as(pg, seeded, "lead.held_list", "user", json!({}))
         .await
         .unwrap_or_else(|error| panic!("lead.held_list: {} — {}", error.code, error.detail));
     output(&outcome).clone()
 }
 
-async fn decide(
+pub async fn decide(
     pg: &support::Pg,
     seeded: &support::Seeded,
     id: &str,
@@ -264,7 +264,7 @@ async fn is_lead(pg: &support::Pg, capture: &InvokeOutcome) -> bool {
 
 /// Capture one enquiry for a tenant whose limits let one per source through, then a second that is
 /// held; return the held enquiry's id.
-async fn one_held(pg: &support::Pg, seeded: &support::Seeded, message: &str) -> String {
+pub async fn one_held(pg: &support::Pg, seeded: &support::Seeded, message: &str) -> String {
     set_limits(pg, seeded, json!({"per_source_daily": 1})).await;
     capture(pg, seeded, enquiry("first@example.com", "site", "first")).await;
     let held = capture(pg, seeded, enquiry("second@example.com", "site", message)).await;

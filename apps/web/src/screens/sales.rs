@@ -200,11 +200,39 @@ fn limits_note(output: &Value) -> String {
             .map_or_else(|| "—".to_owned(), |number| number.to_string())
     };
     format!(
-        "Limits in 24 hours: {} per address, {} per source, {} in total. The default numbers are estimates, not measurements; an administrator can change them under lead_intake in the tenant settings. Held enquiries stay here until somebody decides.",
+        "Limits in 24 hours: {} per address, {} per source, {} in total. The default numbers are estimates, not measurements; an administrator can change them under lead_intake in the tenant settings. An enquiry nobody decides is deleted after 90 days, with a notice here from day 60.",
         limit("per_address_daily"),
         limit("per_source_daily"),
         limit("per_tenant_daily"),
     )
+}
+
+/// The website's extra fields, one `name: value` per entry. Rendered as text, never as markup.
+fn held_details(row: &Value) -> Vec<String> {
+    row.get("details")
+        .and_then(Value::as_object)
+        .map(|details| {
+            details
+                .iter()
+                .map(|(key, value)| format!("{key}: {}", value.as_str().unwrap_or_default()))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// The warning that undecided enquiries will be deleted; `None` when no deletion is near.
+fn expiry_notice(output: &Value) -> Option<String> {
+    let count = output
+        .get("expiring_total")
+        .and_then(Value::as_u64)
+        .filter(|count| *count > 0)?;
+    let day = output
+        .get("expires_from")
+        .and_then(Value::as_str)
+        .and_then(|time| time.get(..10))?;
+    Some(format!(
+        "{count} of these have waited 60 days or longer and will be deleted automatically, the first on {day} (UTC). Release the ones you want to keep."
+    ))
 }
 
 /// Enquiries that arrived over a limit. Nothing runs for them until a person decides.
@@ -236,7 +264,10 @@ fn HeldEnquiriesPanel() -> impl IntoView {
             return;
         }
         if decision == "dismiss" {
-            let question = format!("Erase {} selected? They cannot be brought back.", ids.len());
+            let question = format!(
+                "Erase {} selected? They cannot be brought back. Text the copilot already quoted stays in its conversation and proposals.",
+                ids.len()
+            );
             let confirmed = web_sys::window()
                 .is_some_and(|window| window.confirm_with_message(&question).unwrap_or(false));
             if !confirmed {
@@ -259,7 +290,7 @@ fn HeldEnquiriesPanel() -> impl IntoView {
                         .count();
                     if earlier > 0 {
                         refusal.set(Some(format!(
-                            "{earlier} had already been decided and kept that decision."
+                            "{earlier} had already been decided or deleted, and did not change."
                         )));
                     }
                     first_page();
@@ -328,6 +359,9 @@ fn HeldEnquiriesPanel() -> impl IntoView {
                         )}
                     </p>
                     <p class="muted" data-testid="sales-held-limits">{limits_note(&output)}</p>
+                    {expiry_notice(&output).map(|text| view! {
+                        <p role="status" data-testid="sales-held-expiry"><strong>{text}</strong></p>
+                    })}
                     <div class="formrow" style="flex-wrap:wrap;align-items:flex-end">
                         <label class="filter">
                             <span>"Order"</span>
@@ -443,7 +477,15 @@ fn HeldEnquiriesPanel() -> impl IntoView {
                                             </td>
                                             <td>{name}</td>
                                             <td>{field_text(row, "address")}</td>
-                                            <td>{field_text(row, "message")}</td>
+                                            <td>
+                                                {field_text(row, "message")}
+                                                {held_details(row)
+                                                    .into_iter()
+                                                    .map(|line| view! {
+                                                        <div class="muted" data-testid="sales-held-detail">{line}</div>
+                                                    })
+                                                    .collect_view()}
+                                            </td>
                                             <td>{field_text(row, "source")}</td>
                                             <td>{held_reason(row)}</td>
                                             <td class="muted mono">{field_text(row, "created_at")}</td>

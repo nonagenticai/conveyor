@@ -51,7 +51,7 @@ pub const MAX_NAME_CHARS: usize = 200;
 /// The card meta key that names the newest earlier lead card from the same (unverified) address.
 pub const EARLIER_LEAD_META_KEY: &str = "earlier_lead_card_id";
 /// Card meta keys the action owns; the caller's `meta` cannot set them.
-const RESERVED_META_KEYS: [&str; 8] = [
+pub(crate) const RESERVED_META_KEYS: [&str; 8] = [
     "address",
     "source",
     "site",

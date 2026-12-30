@@ -5,7 +5,9 @@
 //! `lead_held_enquiry` row, never a card: everything downstream starts from a card or its event,
 //! so nothing can run for it. `lead.held_list` shows the undecided ones and `lead.held_decide`
 //! releases them (they become leads) or dismisses them (address and content are erased).
-//! Undecided enquiries are never deleted automatically.
+//! The `lead.held.sweep` job (#4618) tells the people who may decide that enquiries wait, at most
+//! once a day, and erases an undecided enquiry after 90 days; `lead.held_list` announces that
+//! from day 60.
 //!
 //! A held message is a stranger's text. Machine channels and unattended runs can neither read nor
 //! decide held enquiries, and a copilot can only propose a decision for a person to approve, so
@@ -14,7 +16,7 @@
 //! The soft limits are tenant settings (`tenant.settings -> lead_intake`). The held ceilings are
 //! constants: they protect the database, not a tenant's workload.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::TenantId;
@@ -27,7 +29,9 @@ use uuid::Uuid;
 
 use crate::board::{invalid, store_error};
 use crate::invoke::{ActionError, HandlerCtx};
-use crate::lead::{Enquiry, EnquiryContent, lock_intake, lock_intake_shared, record_enquiry};
+use crate::lead::{
+    Enquiry, EnquiryContent, RESERVED_META_KEYS, lock_intake, lock_intake_shared, record_enquiry,
+};
 use crate::spec::HandlerOutput;
 
 /// The `tenant.settings` key that holds the soft limits.
@@ -44,6 +48,12 @@ pub const MAX_DAILY_LIMIT: i64 = 1_000;
 pub const HELD_CEILING_PER_SOURCE: i64 = 1_000;
 /// Undecided held enquiries one tenant may have.
 pub const HELD_CEILING_PER_TENANT: i64 = 2_500;
+/// Hours after which an undecided enquiry is erased: 90 days of 24 hours (owner, 2026-12-30).
+pub const HELD_EXPIRY_HOURS: i32 = 90 * 24;
+/// Hours after which the review list announces that: 60 days of 24 hours (owner, 2026-12-30).
+pub const HELD_NOTICE_HOURS: i32 = 60 * 24;
+/// The `message.kind` of the notice that enquiries wait.
+pub const HELD_NOTICE_KIND: &str = "lead-held";
 /// The most enquiries one decision may name.
 pub const MAX_DECISION_IDS: usize = 50;
 
@@ -293,6 +303,8 @@ pub struct HeldEnquiryOut {
     pub name: String,
     /// The message.
     pub message: String,
+    /// The extra fields the website sent, such as a company, phone number or conversation id.
+    pub details: BTreeMap<String, String>,
     /// Why it was held: `address_limit`, `source_limit` or `tenant_limit`.
     pub reason: String,
     /// When it was received.
@@ -313,6 +325,11 @@ pub struct HeldEnquiriesOut {
     pub held_ceiling: i64,
     /// The soft limits in force for this tenant.
     pub limits: IntakeLimits,
+    /// How many enquiries have waited 60 days or longer and will be erased automatically.
+    pub expiring_total: i64,
+    /// When the first of those is due to be erased.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires_from: Option<DateTime<Utc>>,
 }
 
 /// List the enquiries held for review. Only a person may read them.
@@ -384,17 +401,216 @@ async fn lead_held_list(
             source,
             name: content.name,
             message: content.message,
+            details: details(content.meta),
             reason,
             created_at,
         });
     }
+    let (expiring_total, expires_from) = expiring_tx(&mut *tx, ctx.tenant).await?;
     Ok(HandlerOutput::ok(HeldEnquiriesOut {
         items,
         next_cursor,
         held_total,
         held_ceiling: HELD_CEILING_PER_TENANT,
         limits: intake_limits_tx(&mut *tx, ctx.tenant, action).await?,
+        expiring_total,
+        expires_from,
     }))
+}
+
+/// The caller's own fields as plain text: a string as it is, any other value as JSON.
+fn details(meta: serde_json::Map<String, Value>) -> BTreeMap<String, String> {
+    meta.into_iter()
+        .filter(|(key, _)| !RESERVED_META_KEYS.contains(&key.as_str()))
+        .map(|(key, value)| match value {
+            Value::String(text) => (key, text),
+            other => (key, other.to_string()),
+        })
+        .collect()
+}
+
+/// Tell the people who may decide that enquiries wait, and return how many were told.
+///
+/// At most one notice per tenant in 24 hours, and only when an enquiry was held after the last
+/// one, so a list nobody clears does not repeat it. It goes to the web inbox and carries a count,
+/// never an enquiry's text.
+pub async fn notify_held_tx(tx: &mut PgConnection, tenant: TenantId) -> Result<usize, ActionError> {
+    let job = "lead.held.sweep";
+    lock_intake(&mut *tx, tenant).await?;
+    // Ids are assigned under the intake lock and increase, so the newest id tells what is new.
+    let newest: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM lead_held_enquiry
+          WHERE tenant_id = $1 AND status = 'held'
+          ORDER BY id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| store_error(error, job))?;
+    let Some(newest) = newest else {
+        return Ok(0);
+    };
+    let last: Option<(bool, Option<String>)> = sqlx::query_as(
+        "SELECT created_at > now() - interval '24 hours', meta->>'newest_held_id'
+           FROM message
+          WHERE tenant_id = $1 AND kind = $2
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(HELD_NOTICE_KIND)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| store_error(error, job))?;
+    if let Some((recent, told)) = last {
+        let told = told.and_then(|id| Uuid::parse_str(&id).ok());
+        if recent || told.is_some_and(|told| newest <= told) {
+            return Ok(0);
+        }
+    }
+
+    let recipients = deciders_tx(&mut *tx, tenant, job).await?;
+    if recipients.is_empty() {
+        return Ok(0);
+    }
+    let waiting: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM lead_held_enquiry WHERE tenant_id = $1 AND status = 'held'",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(|error| store_error(error, job))?;
+    let message = store::delivery::insert_message_tx(
+        &mut *tx,
+        tenant,
+        &store::delivery::NewMessage {
+            channel_kind: "web".to_owned(),
+            sender_id: None,
+            kind: HELD_NOTICE_KIND.to_owned(),
+            body: format!(
+                "Website enquiries waiting for your review: {waiting}. The senders were told \
+                 \"received\", but nothing happens until somebody releases them on the Sales screen."
+            ),
+            meta: serde_json::json!({ "newest_held_id": newest }),
+            correlation_id: None,
+        },
+    )
+    .await
+    .map_err(|error| notice_error(&error))?;
+    for user in &recipients {
+        let inserted = store::delivery::insert_delivery_tx(
+            &mut *tx,
+            tenant,
+            &store::delivery::NewDelivery::new(message.id, "web", &user.to_string()),
+        )
+        .await
+        .map_err(|error| notice_error(&error))?;
+        store::delivery::enqueue_delivery_send_tx(&mut *tx, tenant, inserted.delivery.id, None)
+            .await
+            .map_err(|error| store_error(error, job))?;
+    }
+    Ok(recipients.len())
+}
+
+fn notice_error(error: &store::DeliveryStoreError) -> ActionError {
+    tracing::error!(%error, "lead.held.sweep: the notice could not be written");
+    ActionError::internal()
+}
+
+/// The people with an open web inbox whose role may run `lead.held_decide` in this tenant.
+async fn deciders_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    job: &str,
+) -> Result<Vec<Uuid>, ActionError> {
+    let decide = crate::registry()
+        .get("lead.held_decide")
+        .ok_or_else(ActionError::internal)?;
+    let mut overrides: BTreeMap<String, BTreeMap<String, bool>> = BTreeMap::new();
+    for (role, scope, allowed) in store::interaction::role_policy_tx(&mut *tx, tenant)
+        .await
+        .map_err(|error| store_error(error, job))?
+    {
+        overrides.entry(role).or_default().insert(scope, allowed);
+    }
+    let members = store::interaction::web_recipients_tx(&mut *tx, tenant)
+        .await
+        .map_err(|error| store_error(error, job))?;
+    Ok(members
+        .into_iter()
+        .filter(|member| {
+            let policy = conveyor_auth::ScopePolicy::new(
+                overrides.get(&member.role).cloned().unwrap_or_default(),
+            );
+            conveyor_auth::Role::parse(&member.role)
+                .is_some_and(|role| decide.permits_with(role, &policy))
+        })
+        .map(|member| member.user_id)
+        .collect())
+}
+
+/// How many undecided enquiries have reached the notice period, and when the first is erased.
+///
+/// `now()` is the transaction's own time, so a test can place a row exactly on the boundary.
+pub async fn expiring_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+) -> Result<(i64, Option<DateTime<Utc>>), ActionError> {
+    sqlx::query_as(
+        "SELECT count(*), min(created_at) + make_interval(hours => $3)
+           FROM lead_held_enquiry
+          WHERE tenant_id = $1 AND status = 'held'
+            AND created_at <= now() - make_interval(hours => $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(HELD_NOTICE_HOURS)
+    .bind(HELD_EXPIRY_HOURS)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(|error| store_error(error, "lead.held_list"))
+}
+
+/// Erase the undecided enquiries that have waited 90 days, and return how many.
+///
+/// The row keeps its source, reason and times with the status `expired`. The intake lock makes
+/// this and a person's decision take turns, so an enquiry gets one outcome.
+pub async fn expire_held_tx(tx: &mut PgConnection, tenant: TenantId) -> Result<u64, ActionError> {
+    let job = "lead.held.sweep";
+    lock_intake(&mut *tx, tenant).await?;
+    let expired = sqlx::query(
+        "UPDATE lead_held_enquiry
+            SET status = 'expired', decided_at = now(),
+                address = NULL, content = NULL, content_sha256 = NULL
+          WHERE tenant_id = $1 AND status = 'held'
+            AND created_at <= now() - make_interval(hours => $2)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(HELD_EXPIRY_HOURS)
+    .execute(&mut *tx)
+    .await
+    .map_err(|error| store_error(error, job))?
+    .rows_affected();
+    if expired > 0 {
+        delete_stored_lists_tx(&mut *tx, tenant, job).await?;
+    }
+    Ok(expired)
+}
+
+/// Delete the stored replies of `lead.held_list`: a list read with an idempotency key (the copilot
+/// always sends one) is kept for replay with the addresses and messages in it. The caller holds
+/// the intake lock, which makes every such copy visible here.
+async fn delete_stored_lists_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    action: &str,
+) -> Result<(), ActionError> {
+    sqlx::query("DELETE FROM idempotency_key WHERE tenant_id = $1 AND scope = 'lead.held_list'")
+        .bind(tenant.as_uuid())
+        .execute(&mut *tx)
+        .await
+        .map_err(|error| store_error(error, action))?;
+    Ok(())
 }
 
 /// What a person decides about held enquiries.
@@ -421,7 +637,7 @@ pub struct HeldDecideIn {
 pub struct HeldDecidedOut {
     /// The held enquiry id.
     pub id: Uuid,
-    /// What the enquiry is now: `released` or `dismissed`.
+    /// What the enquiry is now: `released`, `dismissed`, or `expired` when it was erased after 90 days.
     pub status: String,
     /// `true` when it was decided before this call; this call then changed nothing for it.
     pub already_decided: bool,
@@ -549,12 +765,6 @@ async fn lead_held_decide(
             card_id,
         });
     }
-    // A list read with an idempotency key (the copilot always sends one) is stored for replay with
-    // the addresses and messages in it. The lock makes every such copy visible here.
-    sqlx::query("DELETE FROM idempotency_key WHERE tenant_id = $1 AND scope = 'lead.held_list'")
-        .bind(ctx.tenant.as_uuid())
-        .execute(&mut *tx)
-        .await
-        .map_err(|error| store_error(error, action))?;
+    delete_stored_lists_tx(&mut *tx, ctx.tenant, action).await?;
     Ok(HandlerOutput::ok(HeldDecideOut { items }))
 }

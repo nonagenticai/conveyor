@@ -1310,6 +1310,9 @@ mod tests {
                 // conveyor#4595: enquiries over a soft limit are held for review
                 // (0339_lead_held_enquiry.sql).
                 (339, "lead held enquiry".to_owned()),
+                // conveyor#4618: an undecided held enquiry expires after 90 days
+                // (0340_lead_held_enquiry_expiry.sql).
+                (340, "lead held enquiry expiry".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

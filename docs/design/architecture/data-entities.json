@@ -52109,9 +52109,9 @@
           "default": "'held'",
           "constraints": [
             "check: ( (status = 'held' AND address IS NOT NULL AND content IS NOT NULL AND content_sha256 IS NOT NULL AND decided_at IS NULL) OR (status <> 'held' AND address IS NULL AND content IS NULL AND content_sha256 IS NULL AND decided_at IS NOT NULL) )",
-            "check: (status IN ('held', 'released', 'dismissed'))"
+            "check: (status IN ('held', 'released', 'dismissed', 'expired'))"
           ],
-          "definition": "held, released or dismissed.",
+          "definition": "held, released, dismissed or expired (erased after 90 days without a decision).",
           "glossary_term": "status",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
@@ -52195,7 +52195,7 @@
           "constraints": [
             "check: ( (status = 'held' AND address IS NOT NULL AND content IS NOT NULL AND content_sha256 IS NOT NULL AND decided_at IS NULL) OR (status <> 'held' AND address IS NULL AND content IS NULL AND content_sha256 IS NULL AND decided_at IS NOT NULL) )"
           ],
-          "definition": "When the enquiry was released or dismissed.",
+          "definition": "When the enquiry was released, dismissed or erased automatically.",
           "glossary_term": "decided_at",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",

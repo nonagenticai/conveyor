@@ -1404,6 +1404,11 @@ pub fn ShellInbox() -> impl IntoView {
                                         .and_then(Value::as_str)
                                         .unwrap_or("—")
                                         .to_owned();
+                                    let body = row
+                                        .get("body")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or_default()
+                                        .to_owned();
                                     let last_error = row
                                         .get("last_error")
                                         .and_then(Value::as_str)
@@ -1419,6 +1424,7 @@ pub fn ShellInbox() -> impl IntoView {
                                             data-channel=channel.clone()
                                         >
                                             <span class="mono">{short}</span>
+                                            <span data-testid="inbox-body">{body}</span>
                                             <span>
                                                 {format!("{channel} · {}", state.replace('_', " "))}
                                             </span>

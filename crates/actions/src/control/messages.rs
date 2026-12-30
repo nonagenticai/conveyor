@@ -357,6 +357,7 @@ fn delivery_out(row: &store::delivery::RecipientDelivery) -> DeliveryOut {
     DeliveryOut {
         id: delivery.id.to_string(),
         message_id: delivery.message_id.to_string(),
+        body: row.body.clone(),
         channel_kind: delivery.channel_kind.clone(),
         recipient_ref: delivery.recipient_ref.clone(),
         state: delivery.state.as_str().to_owned(),

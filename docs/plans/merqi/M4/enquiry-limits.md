@@ -1,7 +1,8 @@
 # Limits on inbound website enquiries
 
 **Issue:** #4595 · **Code:** `crates/actions/src/lead.rs`, `crates/actions/src/lead_held.rs` ·
-**Schema:** `migrations/0339_lead_held_enquiry.sql` · **Screen:** Sales (`/sales`)
+**Schema:** `migrations/0339_lead_held_enquiry.sql`,
+`migrations/0340_lead_held_enquiry_expiry.sql` · **Screen:** Sales (`/sales`)
 
 A daily limit decides what an enquiry *triggers*, not whether it is recorded. Two cases are still
 refused, and the sender is told: the review list is full, or a field is too large.
@@ -38,7 +39,11 @@ another field.
 The three daily limits are tenant settings (`tenants.update_settings`, key `lead_intake`), each a
 whole number from 1 to 1,000. A wrong value or an unknown name is refused when it is saved; a wrong
 value stored earlier is read as the default. `tenants.update_settings` replaces the whole settings
-document, so send the other keys too. Raise `per_source_daily` before a campaign.
+document, so send the other keys too.
+
+**Before a campaign, raise both `per_source_daily` and `per_tenant_daily`.** The tenant limit counts
+every source together, so above 200 a higher source limit alone changes nothing: the enquiries are
+then held for the tenant limit.
 
 All three defaults are estimates. The Sales screen shows the numbers in force and says so.
 
@@ -46,13 +51,24 @@ All three defaults are estimates. The Sales screen shows the numbers in force an
 
 The Sales screen lists them 50 at a time, oldest or newest first, with a selection that is released
 or dismissed together. After a flood, newest first and the next page reach the real enquiries.
-The actions are `lead.held_list` and `lead.held_decide` (1 to 50 ids).
+The actions are `lead.held_list` and `lead.held_decide` (1 to 50 ids). Each row shows the message and
+the extra fields the website sent in `meta`, as plain text, so an enquiry with only a phone number is
+not empty.
+
+**People are told that enquiries wait.** Within about five minutes of the first held enquiry,
+everybody whose role may decide gets a notice in the console inbox with the number waiting and no
+personal data. There is at most one a day per tenant, and only when an enquiry was held since the
+last one. The inbox button shows no unread mark, so a person sees the notice on opening the inbox.
 
 - **Release** makes the enquiry a normal lead, with the time it was received in `received_at`. It
   does not count towards the day's limits.
 - **Dismiss** erases the address, name, message and details from the held row and from every stored
   reply, in one transaction. The row keeps the source, the reason, who decided and when. It cannot
-  be undone. It does not reach a database backup, or a copilot answer that already quoted the text.
+  be undone. It does not reach a database backup, or text the copilot already quoted: that stays in
+  the copilot conversation, in a proposal made from it, and in the notice that asks for approval.
+  The screen says so before it erases. Conveyor does not record which enquiry a quote came from, a
+  proposal's exact input is stored encrypted, and a proposal is the record of what a person was
+  asked to approve, so erasing by a text search would miss copies and damage that record.
 - An enquiry that was already decided keeps its first decision and does not stop the others.
 
 **Who can decide.** A held message is a stranger's text and may be written to steer a model.
@@ -71,9 +87,18 @@ restrict it further.
 carry the text, so it always answers directly (never through a stored asynchronous reply), and each
 decision deletes the tenant's stored replies of that list.
 
-**Retention.** An undecided enquiry, with its personal data, is kept without a time limit until
-#4618 lands; the Sales screen says so. Owner decision, 2026-12-30: delete it automatically after 90
-days, with a notice in conveyor from day 60. #4618 builds that.
+**Retention.** Owner decision, 2026-12-30: an undecided enquiry is deleted automatically after 90
+days of 24 hours from the time of receipt, and the Sales screen announces it from day 60, with the
+number of enquiries and the first deletion date (#4618). The job `lead.held.sweep` does it every five
+minutes, so an enquiry outlives its term by minutes, or longer while the worker is stopped.
+
+- **Deleted:** the address, name, message, details and content fingerprint, and the stored replies
+  of `lead.held_list`.
+- **Kept:** the row with its source, reason, time of receipt and time of deletion, with the status
+  `expired`, which tells it apart from a person's dismissal.
+- **Not reached:** a database backup made earlier, until that backup is itself deleted (how long backups
+  are kept is not measured here), and text the copilot already quoted, as with a dismissal.
+- **Not affected:** released enquiries, which are lead cards, and dismissed ones, already erased.
 
 ## What the sender's website learns
 
