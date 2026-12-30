@@ -1,6 +1,6 @@
 """The issue register's review-at rule, as a pure function over a snapshot.
 
-This is the first slice of `scripts/check-registers.py` to move: the rule is the one that turned
+This is the register rule that turned
 the whole merge queue red at midnight on 2026-12-09, and it is the clock injection's proof. The
 remaining registers move in a later unit.
 """

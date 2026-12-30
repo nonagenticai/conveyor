@@ -9,8 +9,8 @@ the evidence's meaning:
     hp1 -> compute-1, hp2 -> ci-1, mf1 -> storage-1, worker3 -> registry-1,
     mini1 -> media-1, mini2 -> media-2, pgx -> gpu-1
 
-The rule set is imported by the writers that put text into the public tree (`fetch-issues.sh`,
-`redact-public-register.py`, `build-docs.py`, `rework-project.py`,
+The rule set is imported by the writers that put text into the public tree
+(`redact-public-register.py`, `rework-project.py`,
 `publish-artefact-bodies.py`) so one replacement cannot drift from another. The Rust snapshot
 renderer mirrors these patterns in `crates/pack/src/snapshot.rs::redact`; the shared fixture
 `scripts/fixtures/private-refs.json` is read by both tests.

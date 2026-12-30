@@ -39,12 +39,12 @@ ROWS=(
   "REMED.3|harness|project_board.sh:PB.1|WP2 — one conveyor project projects to one board with the required fields and lineage states"
   "REMED.4|harness|wp_titles.sh:WPT.1|WP3 — the anchor title carries the tranche, project, work-package name and wp8"
   "REMED.5|py|scripts/ci/tests/test_queue_sweep.py::SelectSuperseded.test_ruleset_gate_requires_headgreen_build_1_and_fails_closed|WP4 — the merge-queue ruleset gate requires HEADGREEN/build-1 and fails closed"
-  "REMED.6|harness|studio_programme_plan.sh:STUDIOPLAN.1|WP5 — a work package is Ready only when it has no unaccepted needs prerequisite"
+  "REMED.6|cmd|ok: programme-plan Ready::python3 -I scripts/ci/tests/programme_plan_ready.py|WP5 — a work package is Ready only when it has no unaccepted needs prerequisite"
   "REMED.7|harness|owner_decisions_record.sh:ODREC.6|WP6 — REMED is a traced tranche 0 project under C-04 with 11 deterministic work packages"
   "REMED.8|cmd|ok: P1.1::python3 -I scripts/ci/tests/test_claude_code_setup_docs.py P1.1|WP7 — the owner-direction note records the direction, the proposed project CLAUDE-SETUP and the WBS skeleton"
   "REMED.9|harness|seed_rebaseline.sh:A3SEED.1|WP8 — seed/programme.json carries the 86 A3 projects at the A3 tranches and the typed needs edges"
   "REMED.10|harness|wave2_acceptance_truth.sh:W2BEH.4|WP9 — verify-project resolves the evidence root past the design-pack pages and refuses a scenario-run receipt missing source_sha/scenario_files or with a changed scenario file"
-  "REMED.11|harness|codet-8_reaudit_2410.sh:R2410.P1|WP10 — the CODET-8 re-audit keys are literal @verify tags on the keybind_gap_coding_toolkit tests"
+  "REMED.11|cmd|ok: CODET.8 literal tag::grep -qF '@verify=CODET.8' crates/actions/tests/keybind_gap_coding_toolkit.rs && echo 'ok: CODET.8 literal tag on the keybind_gap_coding_toolkit test'|WP10 — the CODET-8 key is a literal @verify tag on the keybind_gap_coding_toolkit test"
 )
 
 run_harness() { # <id> <spec> <desc>

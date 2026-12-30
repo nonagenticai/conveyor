@@ -75,7 +75,7 @@ pub struct SnapshotArgs {
     pub outputs_dir: Option<PathBuf>,
     /// A fixed RFC 3339 timestamp, for a byte-identical re-run. Defaults to now.
     pub generated_at: Option<String>,
-    /// The committed `gh issue list` registry (`issues.json`).
+    /// The optional issue registry input (`issues.json`); absence publishes an empty registry.
     pub issues: PathBuf,
     /// The committed rework register (`schema: "conveyor-rework/v1"`). Absent means the pack
     /// publishes no `rework` section and writes no `rework.json`.
@@ -1082,6 +1082,8 @@ pub fn redact_text(text: &str) -> String {
 
 /// The bytes come back so the manifest can name the registry it published — its provenance.
 ///
+/// The registry is optional: an absent path publishes an empty registry with no bytes (the
+/// committed `issues.json` was retired in conveyor#4369; the app reads GitHub live).
 /// A registry that exists must name the tenant it was fetched for. The publisher runs in a
 /// multi-tenant estate: an image built for one tenant must never inject its registry into
 /// another tenant's programme, so a missing or foreign `provenance.tenant` is refused, never

@@ -60,7 +60,7 @@ test("@verify=UI.13 every T18 destination is reachable from the shell", async ({
 test("the shell carries the design pack's frame", async ({ page }) => {
   await page.goto("/");
 
-  // The brand lives in the sidebar, not the top bar (studio.html's shell).
+  // The brand lives in the sidebar, not the top bar.
   const brand = page.locator(".sidebar .brand");
   await expect(brand).toBeVisible();
   await expect(brand.locator(".brand-word")).toHaveText("Conveyor");

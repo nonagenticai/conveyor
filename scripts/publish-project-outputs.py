@@ -524,7 +524,7 @@ def build_body(category: str, project: dict[str, Any], facts: dict[str, Any]) ->
         ) if published else _absence("published output", key)
         verification = (
             "Repeat: `bash scripts/ci/fetch-design-pack.sh` then "
-            "`python3 -I scripts/audit-programme-conformance.py --snapshot docs/design/data --report`; "
+            "the live issue registry; "
             f"the pack's output index must carry this project's required categories."
         )
         links = "; ".join(str(row.get("path")) for row in published[:5] if row.get("path")) or _absence("published path", key)

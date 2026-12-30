@@ -22,10 +22,10 @@
  *   PASSWORD_FILE  a 0600 file holding the password (required)
  *   SCREENS        comma-separated page keys (required; `verify-claims.py --screens` prints them)
  *   OUT            evidence directory (default: a fresh mkdtemp)
- *   INVENTORY      the control inventory from scripts/ci/tests/claim_screens_inventory.py (JSON):
- *                  every `data-v2` control, the manifest action(s) it invokes and its safety
- *                  class (`read`/`write`/`client`). Only `read` controls are clicked for proof;
- *                  a write control is observed as present, never triggered.
+ *   INVENTORY      the control inventory JSON from the app's action manifest: every control, the
+ *                  manifest action(s) it invokes and its safety class (`read`/`write`/`client`).
+ *                  Only `read` controls are clicked for proof; a write control is observed as
+ *                  present, never triggered.
  *   CHROME_BIN     override the Chrome binary
  */
 "use strict";
@@ -61,8 +61,8 @@ fs.mkdirSync(OUT, { recursive: true });
 
 const password = fs.readFileSync(PASSWORD_FILE, "utf8").trim();
 
-// The control inventory comes from the manifest (docs/design/data/actions.json) through
-// `scripts/ci/tests/claim_screens_inventory.py`, never a hand name list. Only a control whose
+// The control inventory comes from the manifest (docs/design/data/actions.json), never a hand
+// name list. Only a control whose
 // every manifest action is a read verb is clicked against the live tenant; a write control is
 // observed as present and never triggered; a client-only control (a tab, a filter, a selection)
 // invokes no API and proves nothing, so it is not clicked.
@@ -215,19 +215,17 @@ async function exerciseControls(page) {
 }
 
 async function signIn(page) {
-  // `load`, then the console's own chip: the chip is inserted by console.js after it fetches
-  // /config.json, so it is the one stable sign-in control (measured 2026-12-10).
-  // #2998: studio.html loads data/snapshot.js (~21 MB) synchronously before `load`; measured
-  // 2026-12-17 at ~200 KB/s over the tailnet, the 60 s goto timed out and overwrote a good probe
-  // with a signed-out record. Allow the full snapshot download and the console chip to settle.
-  await page.goto(`${BASE}/design/studio.html`, { waitUntil: "load", timeout: 180000 });
-  await page.waitForSelector("#console-chip", { timeout: 60000 });
-  await page.click("#console-chip");
+  // The app shell renders the sign-in screen; "Continue with Keycloak" hands off to the realm
+  // the server trusts (auth-code + PKCE). Allow the shell to load the configuration first.
+  await page.goto(`${BASE}/`, { waitUntil: "load", timeout: 180000 });
+  const keycloak = page.getByRole("button", { name: /Continue with Keycloak/i });
+  await keycloak.waitFor({ timeout: 60000 });
+  await keycloak.click();
   await page.waitForURL(/auth\.nonagentic\.ai/, { timeout: 30000 });
   await page.fill("#username", USERNAME);
   await page.fill("#password", password);
   await Promise.all([
-    page.waitForURL(/conveyor\.nonagentic\.ai\/design\//, { timeout: 60000 }),
+    page.waitForURL(new RegExp(`^${BASE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}/`), { timeout: 60000 }),
     page.click("#kc-login"),
   ]);
   await page.waitForTimeout(3000);

@@ -2,7 +2,7 @@
 #
 # `@nonagenticai/maintainers` is the owner of record: the team exists, and the repository owner is
 # a maintainer of it. The sensitive paths below are owned by the team, so GitHub still requests
-# the team's review on a pull request that touches one (`delivery.yml` keeps those requests).
+# the team's review on a pull request that touches one (the retired delivery workflow kept those requests).
 #
 # `main` branch protection does NOT require a code-owner review:
 # `require_code_owner_reviews: false` — dropped by the owner on 2026-12-25 (the gate was enabled

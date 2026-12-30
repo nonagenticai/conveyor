@@ -2,7 +2,9 @@
 # conveyor#3417 — gap-unit key binding for C2 data governance (#2796) and signup / Telegram
 # approval / approval-driven provisioning (#2987).
 #
-# @verify=KBR.C2SIGNUP.2796 — #2796 RUP-C2.1–RUP-C2.7 bound on executed dedicated Rust tests
+# @verify=KBR.C2SIGNUP.2796 — #2796 RUP-C2.3–RUP-C2.7 bound on executed dedicated Rust tests
+# (RUP-C2.1 and RUP-C2.2 are removed with their archived data-governance/data-quality checks,
+# Batch B #4369)
 # @verify=KBR.C2SIGNUP.2987 — #2987 RUP-SIGNUP.1–RUP-SIGNUP.4 bound on executed dedicated Rust tests
 #
 # Usage: bash scripts/ci/tests/keybind_gap_c2-signup.sh [KBR.C2SIGNUP.2796|KBR.C2SIGNUP.2987]
@@ -45,7 +47,7 @@ check_keys() { # scenario-id key...
   [ "$missing" -eq 0 ]
 }
 
-check_keys KBR.C2SIGNUP.2796 RUP-C2.1 RUP-C2.2 RUP-C2.3 RUP-C2.4 RUP-C2.5 RUP-C2.6 RUP-C2.7 || fail=1
+check_keys KBR.C2SIGNUP.2796 RUP-C2.3 RUP-C2.4 RUP-C2.5 RUP-C2.6 RUP-C2.7 || fail=1
 check_keys KBR.C2SIGNUP.2987 RUP-SIGNUP.1 RUP-SIGNUP.2 RUP-SIGNUP.3 RUP-SIGNUP.4 || fail=1
 
 # The scenario behaviour is executed by the Rust integration test binary.
