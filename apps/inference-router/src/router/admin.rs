@@ -1884,11 +1884,17 @@ pub async fn test_platform_model(
     let started = Instant::now();
     let result = provider.complete(&request, Some(model.as_str())).await;
     let latency_ms = started.elapsed().as_millis() as i64;
-    // A vendor's authentication error may quote part of the token, so it is never relayed.
+    // A vendor's error body may quote the token, so no body is relayed or audited.
     let error = result.as_ref().err().map(|error| match error {
         crate::provider::UpstreamError::Status {
             status: 401 | 403, ..
         } => "the provider refused the API token".to_owned(),
+        crate::provider::UpstreamError::Status { status, .. } => {
+            format!("the provider answered HTTP {status}; check the model name and the base URL")
+        }
+        crate::provider::UpstreamError::BadRequest { .. } => {
+            "the provider rejected the request; check the model name".to_owned()
+        }
         other => other.describe(),
     });
     let answer = json!({

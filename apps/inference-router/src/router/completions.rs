@@ -1786,12 +1786,18 @@ impl Stream for RelayStream {
         match polled {
             Poll::Pending => Poll::Pending,
             Poll::Ready(Some(Ok(chunk))) => Poll::Ready(Some(Ok(this.emit(chunk)))),
-            Poll::Ready(Some(Err(_))) => {
-                // The reference lets the provider error end the iterator; the capture records
-                // the hash of what did arrive and the row says `upstream_error`.
+            Poll::Ready(Some(Err(error))) => {
+                // The capture records the hash of what did arrive and the row says
+                // `upstream_error`. The caller is told too: without a frame, half an answer looks
+                // like a whole one. No `[DONE]` follows, because the answer is not complete.
                 this.capture.mark_broken();
+                this.sent_done = true;
                 this.finalise(STREAM_UPSTREAM_ERROR);
-                Poll::Ready(None)
+                Poll::Ready(Some(Ok(stream_error_frame(&Refusal::detail(
+                    StatusCode::BAD_GATEWAY,
+                    error.describe(),
+                    error.classification(),
+                )))))
             }
             Poll::Ready(None) => {
                 // Set before the frame is yielded: reaching this line IS completion.

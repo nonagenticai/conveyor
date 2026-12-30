@@ -17,8 +17,9 @@ use axum::routing::post;
 use axum::{Json, Router};
 use conveyor_inference_router::admin_auth::AdminVerifier;
 use conveyor_inference_router::catalog::Catalog;
+use conveyor_inference_router::catalog::Protocol;
 use conveyor_inference_router::config::Config;
-use conveyor_inference_router::platform_model;
+use conveyor_inference_router::platform_model::{self, PlatformModel};
 use conveyor_inference_router::provider;
 use conveyor_inference_router::routing::{
     CLASSIFICATION_HEADER, EXTRA_LARGE_ENTITLEMENT, LARGE_ENTITLEMENT, PROVIDER_RESERVED_FOR_TIER,
@@ -26,7 +27,7 @@ use conveyor_inference_router::routing::{
 };
 use conveyor_inference_router::state::{AppDeps, AppState};
 use conveyor_inference_router::tenant_provider::Sealer;
-use conveyor_inference_router::tiers;
+use conveyor_inference_router::tiers::{self, PaidTier};
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
@@ -553,6 +554,125 @@ async fn a_saved_selection_serves_the_next_request() {
         ask(&replica, "large").await.body["served_provider"],
         "vendor-flash"
     );
+}
+
+fn operator_choice(tier: PaidTier, model: &str, vendor: &Stub) -> PlatformModel {
+    PlatformModel {
+        tier,
+        provider: "acme".to_owned(),
+        protocol: Protocol::Openai,
+        base_url: format!("http://{}/v1", vendor.address),
+        model: model.to_owned(),
+        api_key: Some(VENDOR_KEY.to_owned()),
+        cost_input_per_1m: 1.0,
+        cost_cached_input_per_1m: None,
+        cost_output_per_1m: 2.0,
+        usable: true,
+    }
+}
+
+/// The upstream model an operator picks is not a caller's name: every vendor name keeps the tier
+/// it means, also when the picked model is itself called `claude-…`.
+#[tokio::test]
+async fn a_selected_vendor_model_does_not_take_its_name() {
+    provider::allow_loopback_targets_for_tests();
+    let fleet = Fleet::start(200).await;
+    let vendor = start_provider(200).await;
+    let entitled = fleet.state(Some(start_licences(&[LARGE_ENTITLEMENT]).await), None);
+    let plain = fleet.state(Some(start_licences(&[]).await), None);
+    for chosen in ["claude-opus-5-6", "claude-sonnet-5-6"] {
+        // Both paid tiers on one upstream model: no name may fall through to the free chain.
+        let models = vec![
+            operator_choice(PaidTier::Large, chosen, &vendor),
+            operator_choice(PaidTier::ExtraLarge, chosen, &vendor),
+        ];
+        for state in [&entitled, &plain] {
+            state.router().apply_platform_models(models.clone());
+        }
+        let answer = ask(&entitled, "claude-opus-5-6").await;
+        assert_eq!(answer.status, StatusCode::OK, "{chosen}: {}", answer.text);
+        assert_eq!(answer.body["served_provider"], "acme-large", "{chosen}");
+        let answer = ask(&plain, "claude-opus-5-6").await;
+        assert_eq!(answer.status, StatusCode::FORBIDDEN, "{chosen}");
+        let answer = ask(&plain, "claude-sonnet-5-6").await;
+        assert_eq!(answer.status, StatusCode::OK, "{chosen}: {}", answer.text);
+        assert_eq!(answer.body["served_provider"], "pgx-local", "{chosen}");
+    }
+    assert_eq!(
+        vendor.models(),
+        ["claude-opus-5-6", "claude-sonnet-5-6"],
+        "only the entitled large requests reached the vendor"
+    );
+}
+
+/// A fresh pod that cannot open the stored token closes the tier. It must not send the traffic to
+/// the vendor the operator replaced.
+#[tokio::test]
+async fn an_unopenable_token_closes_the_tier_after_a_restart() {
+    let db = migrated().await;
+    let fleet = Fleet::start(200).await;
+    let licences = start_licences(&[LARGE_ENTITLEMENT]).await;
+    let state = fleet.state(Some(licences), Some(db.pool.clone()));
+    let saved = send(
+        &state,
+        Method::PUT,
+        LARGE_PATH,
+        &admin_headers(&["super_admin"], None),
+        Some(selection(Some(VENDOR_KEY))),
+    )
+    .await;
+    assert_eq!(saved.status, StatusCode::OK, "{}", saved.text);
+
+    let restarted = fleet.state(Some(licences), Some(db.pool.clone()));
+    platform_model::refresh(restarted.router(), &db.pool, None)
+        .await
+        .expect("refresh");
+    let answer = ask(&restarted, "large").await;
+    assert_eq!(
+        answer.status,
+        StatusCode::SERVICE_UNAVAILABLE,
+        "{}",
+        answer.text
+    );
+    assert!(fleet.large.models().is_empty());
+    assert_eq!(ask(&restarted, "medium").await.status, StatusCode::OK);
+}
+
+/// Half an answer is never presented as a whole one, in either dialect.
+#[tokio::test]
+async fn a_stream_that_fails_midway_ends_in_an_error() {
+    async fn half_an_answer() -> Response {
+        let first = json!({"id": "s", "model": "m", "choices": [
+            {"index": 0, "delta": {"role": "assistant", "content": "half"}}]});
+        let error = json!({"error": {"message": "the host went away"}});
+        (
+            [("content-type", "text/event-stream")],
+            format!("data: {first}\n\ndata: {error}\n\n"),
+        )
+            .into_response()
+    }
+    let mut fleet = Fleet::start(200).await;
+    let app = Router::new().route("/v1/chat/completions", post(half_an_answer));
+    fleet.medium.address = serve(app).await;
+    let state = fleet.state(None, None);
+
+    let answer = ask_with(&state, "medium", "hi", true).await;
+    assert_eq!(answer.status, StatusCode::OK);
+    assert!(answer.text.contains("half"), "{}", answer.text);
+    assert!(answer.text.contains("\"error\":{"), "{}", answer.text);
+    assert!(!answer.text.contains("[DONE]"), "{}", answer.text);
+
+    let body = json!({
+        "model": "medium",
+        "max_tokens": 8,
+        "stream": true,
+        "messages": [{"role": "user", "content": "hi"}]
+    });
+    let answer = send(&state, Method::POST, "/v1/messages", &caller(), Some(body)).await;
+    assert_eq!(answer.status, StatusCode::OK);
+    assert!(answer.text.contains("half"), "{}", answer.text);
+    assert!(answer.text.contains("event: error"), "{}", answer.text);
+    assert!(!answer.text.contains("message_stop"), "{}", answer.text);
 }
 
 /// @verify=TIER.6

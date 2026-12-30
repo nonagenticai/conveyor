@@ -493,7 +493,7 @@ impl Catalog {
     /// serves it or when two do — an ambiguous id must not pin.
     pub fn model_id_owner(&self, id: &str) -> Option<&str> {
         let mut owner = None;
-        for provider in self.enabled() {
+        for provider in self.declaring_model_ids() {
             if serves_model_id(provider, id) {
                 if owner.is_some() {
                     return None;
@@ -506,7 +506,15 @@ impl Catalog {
 
     /// Whether ANY enabled provider advertises `id` as one of its own model ids.
     pub fn any_provider_serves_model(&self, id: &str) -> bool {
-        self.enabled().any(|provider| serves_model_id(provider, id))
+        self.declaring_model_ids()
+            .any(|provider| serves_model_id(provider, id))
+    }
+
+    /// The enabled providers whose upstream model ids are names a caller may use. An operator's
+    /// paid selection is reached by its tier only: were its upstream id a name too, choosing
+    /// `claude-opus-…` for a tier would take that name away from the tier it means.
+    fn declaring_model_ids(&self) -> impl Iterator<Item = &ProviderEntry> {
+        self.enabled().filter(|provider| provider.overlay.is_none())
     }
 
     /// Whether ANY provider (enabled or not) declares the alias — the distinction between

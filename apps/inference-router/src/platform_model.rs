@@ -47,6 +47,9 @@ pub struct PlatformModel {
     pub cost_input_per_1m: f64,
     pub cost_cached_input_per_1m: Option<f64>,
     pub cost_output_per_1m: f64,
+    /// `false` when the stored token cannot be opened. The tier is then closed, not handed back
+    /// to the vendor the operator replaced.
+    pub usable: bool,
 }
 
 impl std::fmt::Debug for PlatformModel {
@@ -57,6 +60,7 @@ impl std::fmt::Debug for PlatformModel {
             .field("base_url", &self.base_url)
             .field("model", &self.model)
             .field("api_key", &"<redacted>")
+            .field("usable", &self.usable)
             .finish_non_exhaustive()
     }
 }
@@ -106,9 +110,11 @@ impl PlatformModelRow {
         })
     }
 
-    fn opened(&self, sealer: Option<&Sealer>) -> Result<PlatformModel, ProviderError> {
-        let tier = PaidTier::from_model(&self.tier)
-            .ok_or_else(|| ProviderError::Invalid(format!("unknown tier {:?}", self.tier)))?;
+    fn opened(
+        &self,
+        tier: PaidTier,
+        sealer: Option<&Sealer>,
+    ) -> Result<PlatformModel, ProviderError> {
         let api_key = match (&self.api_key_ciphertext, &self.api_key_key_id) {
             (Some(ciphertext), Some(key_id)) => {
                 let sealer = sealer.ok_or(ProviderError::KeyUnavailable)?;
@@ -118,16 +124,26 @@ impl PlatformModelRow {
             _ => None,
         };
         Ok(PlatformModel {
+            api_key,
+            usable: true,
+            ..self.closed(tier)
+        })
+    }
+
+    /// The selection without its token: it holds the tier and serves nothing.
+    fn closed(&self, tier: PaidTier) -> PlatformModel {
+        PlatformModel {
             tier,
             provider: self.provider.clone(),
             protocol: protocol_of(&self.protocol),
             base_url: self.base_url.clone(),
             model: self.model.clone(),
-            api_key,
+            api_key: None,
             cost_input_per_1m: self.cost_input_per_1m,
             cost_cached_input_per_1m: self.cost_cached_input_per_1m,
             cost_output_per_1m: self.cost_output_per_1m,
-        })
+            usable: false,
+        }
     }
 }
 
@@ -150,7 +166,8 @@ fn key_salt(tier: PaidTier) -> Uuid {
 }
 
 /// Lay the selections over the YAML catalog: each one takes over its tier, and the entry that
-/// owned the tier keeps only what else it serves.
+/// owned the tier keeps only what else it serves. A paid entry left without any paid tier is
+/// disabled, because nothing would reserve it for entitled callers any more.
 pub fn overlay(base: &Catalog, models: &[PlatformModel]) -> Catalog {
     let mut catalog = base.clone();
     for model in models {
@@ -159,7 +176,13 @@ pub fn overlay(base: &Catalog, models: &[PlatformModel]) -> Catalog {
         let entry = overlay_entry(base, model);
         catalog.providers.retain(|provider| provider.name != name);
         for provider in &mut catalog.providers {
-            if provider.model_aliases.remove(tier).is_some() && provider.model_aliases.is_empty() {
+            if provider.model_aliases.remove(tier).is_none() {
+                continue;
+            }
+            let reserved = PaidTier::ALL
+                .into_iter()
+                .any(|tier| provider.model_aliases.contains_key(tier.model()));
+            if provider.model_aliases.is_empty() || (provider.is_paid() && !reserved) {
                 provider.enabled = false;
             }
         }
@@ -181,7 +204,7 @@ fn overlay_entry(base: &Catalog, model: &PlatformModel) -> ProviderEntry {
     };
     ProviderEntry {
         name: model.provider_name(),
-        enabled: true,
+        enabled: model.usable,
         customer_eligible: false,
         ground_truth: false,
         protocol: model.protocol,
@@ -385,6 +408,7 @@ pub async fn upsert(
         cost_input_per_1m: input.cost_input_per_1m,
         cost_cached_input_per_1m: input.cost_cached_input_per_1m,
         cost_output_per_1m: input.cost_output_per_1m,
+        usable: true,
     };
     overlay(base, &[candidate])
         .validate()
@@ -472,8 +496,9 @@ pub async fn audit(
 
 /// Read the stored selections and apply them to the router.
 ///
-/// A token that cannot be opened keeps the selection already serving that tier: silently falling
-/// back to the YAML entry would move traffic to a vendor the operator had replaced.
+/// A token that cannot be opened keeps the selection already serving that tier, and closes the
+/// tier when none is (a fresh pod): silently falling back to the YAML entry would move traffic to
+/// a vendor the operator had replaced.
 pub async fn refresh(
     router: &RouterService,
     pool: &PgPool,
@@ -484,15 +509,20 @@ pub async fn refresh(
     let serving = router.platform_models();
     let mut models = Vec::with_capacity(rows.len());
     for row in &rows {
-        match row.opened(sealer) {
+        let Some(tier) = PaidTier::from_model(&row.tier) else {
+            tracing::error!(tier = %row.tier, "platform model selection names an unknown tier");
+            continue;
+        };
+        match row.opened(tier, sealer) {
             Ok(model) => models.push(model),
             Err(error) => {
                 tracing::error!(%error, tier = %row.tier, "platform model selection not applied");
-                models.extend(
+                models.push(
                     serving
                         .iter()
-                        .find(|model| model.tier.model() == row.tier)
-                        .cloned(),
+                        .find(|model| model.tier == tier)
+                        .cloned()
+                        .unwrap_or_else(|| row.closed(tier)),
                 );
             }
         }
