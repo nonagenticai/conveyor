@@ -1,0 +1,74 @@
+{
+  "schema": "p-series-live-citation-exclusions/v1",
+  "issue": 3120,
+  "exclusions": [
+    {
+      "row": "01a245a1-536f-7c44-8bd2-ab919691bb1c",
+      "reason": "GEMBA-WALK's own principles catalogue (artefact 01a22b56-82b9-7308-b65d-551a81b87b8c), not the SPEC series"
+    },
+    {
+      "row": "01a245a7-b536-7099-9cdf-77353064a8ef",
+      "reason": "GEMBA-WALK's own principles catalogue (artefact 01a22b56-82b9-7308-b65d-551a81b87b8c), not the SPEC series"
+    },
+    {
+      "row": "01a2757f-a3ea-77b6-a8cf-f378765be674",
+      "text": "Retained V1 (P4)",
+      "reason": "the label of an acceptance part"
+    },
+    {
+      "row": "01a27585-955f-73eb-ad3d-961ac315790d",
+      "text": "the primacy decision (P6)",
+      "reason": "the P6 primacy gate of the GEMBA-WALK plan"
+    },
+    {
+      "row": "01a2757c-1e04-73b9-8ec2-b035bb3b49c6",
+      "text": "its cycle refusal (P4)",
+      "reason": "the build order of the plan parts P1-P5"
+    },
+    {
+      "row": "01a2757c-1e04-73b9-8ec2-b035bb3b49c6",
+      "text": "their refusals (P5)",
+      "reason": "the build order of the plan parts P1-P5"
+    },
+    {
+      "row": "01a2757d-42c0-76e1-bfa2-690bd563e800",
+      "text": "coach → kata (P4)",
+      "reason": "a row of the scenario table P1-P12"
+    },
+    {
+      "row": "01a2757d-42c0-76e1-bfa2-690bd563e800",
+      "text": "kata → development (P5)",
+      "reason": "a row of the scenario table P1-P12"
+    },
+    {
+      "row": "01a2757d-42c0-76e1-bfa2-690bd563e800",
+      "text": "development → deploy (P6)",
+      "reason": "a row of the scenario table P1-P12"
+    },
+    {
+      "row": "01a2757d-42c0-76e1-bfa2-690bd563e800",
+      "text": "deploy → incident (P7)",
+      "reason": "a row of the scenario table P1-P12"
+    },
+    {
+      "row": "01a2757d-42c0-76e1-bfa2-690bd563e800",
+      "text": "incident → lesson (P8)",
+      "reason": "a row of the scenario table P1-P12"
+    },
+    {
+      "row": "01a2757d-42c0-76e1-bfa2-690bd563e800",
+      "text": "all audited (P9)",
+      "reason": "a row of the scenario table P1-P12"
+    },
+    {
+      "row": "01a2757d-42c0-76e1-bfa2-690bd563e800",
+      "text": "within budget (P10)",
+      "reason": "a row of the scenario table P1-P12"
+    },
+    {
+      "row": "01a2757d-42c0-76e1-bfa2-690bd563e800",
+      "text": "architecture + benefit (P11)",
+      "reason": "a row of the scenario table P1-P12"
+    }
+  ]
+}
