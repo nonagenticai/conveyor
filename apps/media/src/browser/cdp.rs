@@ -357,7 +357,15 @@ impl Session {
             .await?;
         self.dispatch("click", "mouseReleased", x, y, "left", 0)
             .await?;
-        self.settle("click").await
+        // A click that follows a link starts a navigation, which tears down the document the
+        // settle evaluates in: Chromium rejects the pending `Runtime.evaluate` with -32000
+        // ("Inspected target navigated or closed"). That is the click taking effect, not a
+        // failed click — callers that expect a destination await it after this returns.
+        match self.settle("click").await {
+            Ok(()) => Ok(()),
+            Err(error) if navigation_teardown(&error) => Ok(()),
+            Err(error) => Err(error),
+        }
     }
 
     /// Type `text` into the element `selector` resolves to: focus it, then insert the text as the
@@ -730,6 +738,21 @@ fn naming(step: &str, error: CapabilityError) -> CapabilityError {
     }
 }
 
+/// True when a CDP evaluate failed because the document it ran in was torn down by a navigation
+/// the preceding action started (measured on run 52584157418 shard 5: a link click followed by
+/// the settle frame evaluate raced the navigation and hit -32000 "Inspected target navigated or
+/// closed").
+fn navigation_teardown(error: &CapabilityError) -> bool {
+    match error {
+        CapabilityError::Failed(message) => {
+            message.contains("Inspected target navigated or closed")
+                || message.contains("Execution context was destroyed")
+                || message.contains("Cannot find context with specified id")
+        }
+        _ => false,
+    }
+}
+
 /// A hand-written base64 decoder for `Page.captureScreenshot`'s `data` field. The alphabet is the
 /// standard one; padding and whitespace are ignored.
 pub(crate) fn base64_decode(text: &str) -> Result<Vec<u8>, String> {
@@ -762,7 +785,8 @@ pub(crate) fn base64_decode(text: &str) -> Result<Vec<u8>, String> {
 
 #[cfg(test)]
 mod tests {
-    use super::base64_decode;
+    use super::{base64_decode, navigation_teardown};
+    use crate::common::CapabilityError;
 
     #[test]
     fn the_decoder_reads_the_screenshot_alphabet() {
@@ -774,5 +798,31 @@ mod tests {
         );
         assert_eq!(base64_decode("aGVs\nbG8=").expect("wrapped"), b"hello");
         assert!(base64_decode("not*base64").is_err());
+    }
+
+    #[test]
+    fn a_click_navigation_teardown_is_not_a_failed_click() {
+        for message in [
+            "click: cdp Runtime.evaluate failed (-32000): Inspected target navigated or closed",
+            "click: cdp Runtime.evaluate failed (-32000): Execution context was destroyed.",
+            "click: cdp Runtime.evaluate failed (-32000): Cannot find context with specified id",
+        ] {
+            assert!(
+                navigation_teardown(&CapabilityError::Failed(message.to_string())),
+                "{message}"
+            );
+        }
+        for message in [
+            "click: cdp Runtime.evaluate failed (-32000): Cannot find object",
+            "click: cdp DOM.querySelector failed (-32000): No node with given id found",
+        ] {
+            assert!(
+                !navigation_teardown(&CapabilityError::Failed(message.to_string())),
+                "{message}"
+            );
+        }
+        assert!(!navigation_teardown(&CapabilityError::Invalid(
+            "Inspected target navigated or closed".to_string()
+        )));
     }
 }
