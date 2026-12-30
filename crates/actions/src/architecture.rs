@@ -774,7 +774,7 @@ async fn architecture_artifacts_approve(
     // author is allowed through, as for a legacy contract with no recorded requester.
     if current
         .author_id
-        .is_some_and(|author| author != ctx.actor_id)
+        .is_some_and(|author| author == ctx.actor_id)
     {
         return Err(ActionError::new(
             409,
