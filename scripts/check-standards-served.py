@@ -1,17 +1,14 @@
 #!/usr/bin/env python3
 """The served standards record and its pages are one set (#1214 P3).
 
-`docs/design/data/standards.json` is the record the studio's `#standards` destination renders,
-and every row links `docs/standards/<id>.html` beside `studio.html` (v2.js's `standardsPage`).
+`docs/design/data/standards.json` is the published standards record, and every row links
+`docs/standards/<id>.html` beside it.
 A record row with no served page, a served page with no record row, or a record whose declared
 total disagrees with its rows is a gate failure, not a live surprise: the reader followed a count
 and got a 404.
 
-The default `#standards` page applies no filter — `standardsPage` takes its four segments from the
-route and `pick` returns "" when a segment is absent — so its "Showing N of M" is N = M = the
-record's artefact list. That is the count asserted here against `summary.artefacts`; the rendered
-half of the same property is the browser check in `docs/design/scripts/check-v2.cjs` ("the
-Standards page lists every artefact").
+The default standards index lists every artefact in the record, so its count is
+`summary.artefacts` — the count asserted here against the record's artefact list.
 
 Run: python3 scripts/check-standards-served.py
      python3 scripts/check-standards-served.py --self-test

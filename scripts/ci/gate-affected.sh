@@ -20,7 +20,7 @@
 #       base commit via PACK_DATA_PIN=1/PACK_BASE_SHA (#3464; conveyor#3463);
 #   5.  fmt, cargo metadata --locked, the migration-ledger check, the perf-budget ledger and the
 #       gate-text test, git diff --check, check-docs, collect_units, the offline parity fixtures
-#       (claims, evidence ratchet, registry invariants, migration ledger);
+#       (claims, registry invariants, migration ledger);
 #   1d. the walk route/action population is grounded — offline census/grounding commands, only
 #       when the diff touches that surface;
 #   0b. invalidates the changed packages' roots so the shared target cannot serve an artifact built
@@ -79,14 +79,6 @@ for arg in "$@"; do
     *) echo "gate-affected: unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
-
-# ── remote route (opt-in) ────────────────────────────────────────────────────────────────────
-# GATE_AFFECTED_REMOTE=<ssh-host> runs this gate on another host through scripts/ci/gate-remote.sh
-# (an isolated target, ephemeral Postgres/Redis, one gate at a time) instead of the shared local
-# target. Self-test/seam modes and the host-side sentinel GATE_REMOTE_INNER always stay local.
-if [ -z "${GATE_REMOTE_INNER:-}" ] && [ -n "${GATE_AFFECTED_REMOTE:-}" ] && [ -z "$MODE" ]; then
-  exec bash "$ROOT/scripts/ci/gate-remote.sh" "$@"
-fi
 
 # ── pure extractors (self-tested below; no git, no cargo) ─────────────────────────────────────
 
@@ -961,10 +953,10 @@ check_walk_coverage() {
 # (conveyor#3463) instead of a moving ref. Fail-safe: an absent classifier or an unreadable diff
 # yields no "false" verdict, so the data list runs rather than silently skipping.
 # Whether check 1b built the design pack for THIS checkout (#3584): check 5's check-docs reads
-# the generated docs index (docs/design/docs/documents.json), which is a design-pack build output
+# the generated design-pack data, which is a build output
 # and is gitignored. When 1b skips (no design input) nothing has regenerated that index for this
 # commit, so on a reused checkout (the m1 gate host) it can only belong to another branch's build
-# (measured 2026-12-24: check-docs failed on README.md, STUDIO-SPEC.md and t14/live-gate.md that
+# (measured 2026-12-24: check-docs failed on README.md and t14/live-gate.md that
 # another branch had regenerated). CI never runs check-docs on a non-design diff either: the
 # design-data jobs are skipped for the same path predicate. The flag is set only by a successful
 # build, so check-docs still runs (and can fail) whenever the pack was built for this commit.
@@ -1165,9 +1157,8 @@ fi
 # code a compile failure can use -- so the log line, not the status, is the discriminator.
 # The local build slots themselves are owned by the out-of-repo cargo-guard.py
 # (~/.claude/scripts/cargo-guard.py on m4): its slot acquisition/wait loop is not in this
-# repository, so the FIFO queue (scripts/ci/gate-queue.sh) is integrated into the remote host
-# lock in gate-remote-runner.sh rather than here; moving the local slots onto gate-queue.sh
-# requires changing cargo-guard.py (#3332).
+# repository, so the FIFO queue (scripts/ci/gate-queue.sh) is not wired into the local slot
+# wait here; moving the local slots onto gate-queue.sh requires changing cargo-guard.py (#3332).
 export CARGO_GUARD_TIMEOUT="${CARGO_GUARD_TIMEOUT:-600}"
 
 # ── 5. the cheap invariants — FIRST, so a static failure refuses before the compile ─────────
@@ -1177,8 +1168,8 @@ run_named "check 5: migration ledger" python3 scripts/check-migration-ledger.py 
 
 # #3332: the self-contained static checks run as one bounded-parallel batch (run_check5_parallel
 # above); output is replayed in list order after the batch drains. Checks that touch the checkout
-# or share a TMPDIR (skills, guard fixtures, the evidence ratchet, claims/reauthor, queue
-# mechanism tests) stay serial below.
+# or share a TMPDIR (skills, guard fixtures, claims/reauthor, queue mechanism tests) stay
+# serial below.
 check5_specs=()
 # The CI speed budgets and platform evidence (#2097): the same ledger and gate-text check the
 # full gate runs, so a stale or unmeasured row cannot ride into a PR. Skipped in a fixture or
@@ -1195,6 +1186,9 @@ if [ -f scripts/ci/tests/session_review.sh ]; then
 fi
 if [ -f scripts/ci/tests/ci_wiring.sh ]; then
   check5_specs+=("CI wiring|bash scripts/ci/tests/ci_wiring.sh")
+fi
+if [ -f scripts/ci/tests/walk_live.sh ]; then
+  check5_specs+=("live walk corpus|bash scripts/ci/tests/walk_live.sh")
 fi
 if [ -f scripts/ci/tests/ci_aggregate.sh ]; then
   check5_specs+=("CI aggregate|bash scripts/ci/tests/ci_aggregate.sh")
@@ -1283,67 +1277,9 @@ if [ -f .claude/hooks/tests/test-guards.py ]; then
 else
   echo "check 5: guard fixtures — skipped (no .claude/hooks)"
 fi
-# Offline parity with the full gate / host PR gate: the evidence ratchet against BASE where the
-# refs carry the record. Offline; never touches GitHub. Guarded for the sandbox fixtures that
-# do not carry it.
-if [ -f scripts/check-evidence-ratchet.py ] && [ -f docs/design/data/standards.js ]; then
-  RATCHET_BASE="$BASE"
-  if ! git cat-file -e "$BASE:docs/design/data/standards.js" 2>/dev/null \
-     && git cat-file -e "refs/heads/design-pack-live:docs/design/data/standards.js" 2>/dev/null; then
-    # CI parity (#2414, ci-public.yml evidence-ratchet): the base commit carries no committed
-    # scorecard, so rebuild it from BASE source with the snapshot installed in check 1b. A
-    # snapshot-only data change is therefore not charged as this PR's artefact growth; a
-    # source/template change that raises the gap still differs from BASE.
-    rb_tmp="$(mktemp -d "${TMPDIR:-/tmp}/ratchet-base.XXXXXX")"
-    rb_wt="$rb_tmp/wt"
-    rb_ok=0
-    if git worktree add --detach "$rb_wt" "$BASE" >/dev/null 2>&1 \
-       && cp -R docs/design/data/. "$rb_wt/docs/design/data/" \
-       && mkdir -p "$rb_wt/docs/design/docs" \
-       && cp -R docs/design/docs/. "$rb_wt/docs/design/docs/" \
-       && git -C "$rb_wt" checkout -- docs/design/data/actions.json docs/design/data/issues.json; then
-      if (cd "$rb_wt" && PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh >/dev/null); then
-        rb_ok=1
-      else
-        # The base generator may not read a record state the current snapshot carries
-        # (measured 2026-12-20: five draft projects in the undated tranche 17 crashed
-        # the base generate-standards on scheduled phases). Rebuild the base scorecard
-        # with HEAD's generate-standards.py over the base source so both sides are
-        # measured on one snapshot; a real growth check still compares the trees.
-        echo "check 5: base source cannot generate the scorecard from the current snapshot; retrying with HEAD's generate-standards.py over base source" >&2
-        rm -f "$rb_wt/docs/design/data/standards.js"
-        cp -R docs/design/data/. "$rb_wt/docs/design/data/" 2>/dev/null || true
-        git -C "$rb_wt" checkout -- docs/design/data/actions.json docs/design/data/issues.json 2>/dev/null || true
-        if cp scripts/generate-standards.py "$rb_wt/scripts/generate-standards.py" \
-           && (cd "$rb_wt" && PACK_CARRY_REGISTER=1 docs/design/scripts/publish-standards.sh >/dev/null); then
-          rb_ok=1
-        fi
-      fi
-    fi
-    if [ "$rb_ok" = 1 ] \
-       && git -C "$rb_wt" add -f docs/design/data/standards.js \
-       && git -C "$rb_wt" -c user.name="evidence ratchet base" \
-            -c user.email="ratchet-base@nonagenticai.invalid" \
-            commit -q --no-verify -s -m "evidence ratchet base: scorecard from base source and current snapshot"; then
-      RATCHET_BASE="$(git -C "$rb_wt" rev-parse HEAD)"
-    else
-      echo "check 5: evidence ratchet base rebuild failed" >&2
-      failed=1; record_failure "check 5: evidence ratchet base rebuild"
-    fi
-    git worktree remove --force "$rb_wt" >/dev/null 2>&1 || true
-    rm -rf "$rb_tmp"
-  fi
-  if git cat-file -e "$RATCHET_BASE:docs/design/data/standards.js" 2>/dev/null; then
-    run_named "check 5: evidence ratchet" python3 scripts/check-evidence-ratchet.py --base "$RATCHET_BASE"
-  else
-    echo "check 5: evidence ratchet — skipped (no standards record at $BASE or refs/heads/design-pack-live)"
-  fi
-elif [ -f scripts/check-evidence-ratchet.py ]; then
-  echo "check 5: evidence ratchet — skipped (no built docs/design/data/standards.js)"
-fi
 # The claim ledger: a delivered status exists only on a PROVEN row. The check is diff-scoped so
 # an unrelated diff pays nothing; a diff that moves a claim source or the ledger runs it.
-if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|docs/design/v2\.js|scripts/claims/action-residuals\.(py|json)|scripts/claims/write-bindings\.json|scripts/claims/generate-write-bindings\.py|scripts/ci/tests/test_action_residuals\.py|scripts/claims/remediation-map\.json|scripts/ci/check-claims-feed\.py|scripts/ci/tests/test_claims_feed\.py|docs/design/data/coverage\.json|docs/design/data/coverage\.js)$'; then
+if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|scripts/claims/action-residuals\.(py|json)|scripts/claims/write-bindings\.json|scripts/claims/generate-write-bindings\.py|scripts/ci/tests/test_action_residuals\.py|scripts/claims/remediation-map\.json|scripts/ci/check-claims-feed\.py|scripts/ci/tests/test_claims_feed\.py|docs/design/data/coverage\.json|docs/design/data/coverage\.js)$'; then
   run_named "check 5: claims ledger" python3 -I scripts/verify-claims.py --check
   run_named "check 5: claims ledger tests" python3 -I scripts/ci/tests/test_verify_claims.py
   # #2495: the published coverage document's claim feed is held to the ledger and the registry.

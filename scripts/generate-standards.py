@@ -3177,7 +3177,7 @@ def render_page(
   </head>
   <body>
     <header class="doc-topbar">
-      <a class="doc-brand" href="../../studio.html"><span class="doc-mark">C</span> conveyor</a>
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
       <span class="doc-sep">/</span>
       <a href="index.html">Standards</a>
       <span class="doc-grow"></span>
@@ -3250,17 +3250,16 @@ def render_index(instances: list[dict[str, Any]], generated_at: str, git_sha: st
   </head>
   <body>
     <header class="doc-topbar">
-      <a class="doc-brand" href="../../studio.html"><span class="doc-mark">C</span> conveyor</a>
+      <a class="doc-brand" href="index.html"><span class="doc-mark">C</span> conveyor</a>
       <span class="doc-sep">/</span>
-      <a href="../../studio.html">Studio</a>
       <span class="doc-grow"></span>
       <a class="doc-source" href="../../data/standards.json">data</a>
     </header>
     <main class="doc-body">
       <h1>Standards artefact index</h1>
       <p class="std-summary" data-artefacts="{counts['artefacts']}" data-evidenced="{counts['evidenced']}" data-partial="{counts['partial']}" data-absent="{counts['absent']}" data-scheduled="{counts['scheduled']}" data-optional-due="{counts['optional_due']}" data-optional-absent="{counts['optional_absent']}">This is a static snapshot generated at
-      {escape(generated_at)} ({escape(git_sha[:12])}); the live record is
-      <a href="../../studio.html#standards">the Standards destination</a> in the studio. Of
+      {escape(generated_at)} ({escape(git_sha[:12])}); the live record is served at
+      <a href="../../data/standards.json">data/standards.json</a>. Of
       {counts['artefacts']} artefacts, {counts['evidenced']} are evidenced, {counts['partial']} partial
       and {counts['absent']} absent; {counts['scheduled']} are scheduled (not due) and
       {counts['optional_due']} optional rows are due ({counts['optional_absent']} absent). A status of
@@ -3402,7 +3401,7 @@ def write_outputs(
         js_assignment("CONVEYOR_STANDARDS", document), encoding="utf-8"
     )
     # The console's offline rework register. The canonical register stays `rework.json` in the
-    # repo evidence; this is the same document as the global `delivery.js` reads when the live
+    # repo evidence; this is the same document the live record reads when the live
     # snapshot carries no `rework` section.
     if register is not None:
         (data_out / "rework.js").write_text(

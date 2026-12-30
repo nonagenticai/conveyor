@@ -75,8 +75,12 @@ def registration_problems(plan: dict, trace: dict) -> list[str]:
         problems.append(f"tranche is {project.get('tranche')!r}, expected 0")
     if list(project.get("requirements") or []) != ["RQ-13"]:
         problems.append(f"requirements are {project.get('requirements')!r}, expected ['RQ-13']")
-    if list(project.get("scenario_ids") or []) != [SCENARIO]:
-        problems.append(f"scenario ids are {project.get('scenario_ids')!r}, expected [{SCENARIO!r}]")
+    # BLOG-B-023.1 proves only the registration row (an administrative audit row), so the
+    # project is declared "no behavioural scenario yet" and carries no behavioural scenarios.
+    if list(project.get("scenario_ids") or []) != []:
+        problems.append(f"scenario ids are {project.get('scenario_ids')!r}, expected [] (no behavioural scenario yet)")
+    if str(project.get("scenario_status") or "") != "no behavioural scenario yet":
+        problems.append(f"scenario_status is {project.get('scenario_status')!r}, expected 'no behavioural scenario yet'")
     if str(project.get("status") or "") != "active":
         problems.append(f"project status is {project.get('status')!r}, expected active")
     if list(project.get("declared_outputs") or []) != DECLARED_OUTPUTS:
@@ -107,8 +111,8 @@ def registration_problems(plan: dict, trace: dict) -> list[str]:
             problems.append(f"work package {wp_id} output is {node.get('outputs')!r}, expected [{output!r}]")
         if list(node.get("requirements") or []) != ["RQ-13"]:
             problems.append(f"work package {wp_id} requirement is {node.get('requirements')!r}")
-        if list(node.get("scenarios") or []) != [SCENARIO]:
-            problems.append(f"work package {wp_id} scenarios are {node.get('scenarios')!r}")
+        if list(node.get("scenarios") or []) != []:
+            problems.append(f"work package {wp_id} scenarios are {node.get('scenarios')!r}, expected [] (no behavioural scenario yet)")
     traced = (trace.get("projects") or {}).get(KEY)
     if not isinstance(traced, dict):
         problems.append(f"the A2 trace matrix does not trace project {KEY}")

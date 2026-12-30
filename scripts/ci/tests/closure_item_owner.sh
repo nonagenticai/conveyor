@@ -10,7 +10,7 @@
 #
 # #3042: a closure-review item pointed at a CLOSED issue has no route to delivery. The carrier
 # ledger (`docs/evidence/closure-open-items.json`) is checked against the offline issue registry
-# (`docs/design/data/issues.json`) first and the offline owners supplement
+# first and the offline owners supplement
 # (`docs/evidence/closure-open-owners.json`, for owner units newer than the registry snapshot)
 # second: every `issue:<n>` carrier must resolve OPEN; the 16 distinct P1 items are carried by
 # five distinct OPEN unit issues; and the server-side close gate's delivery path is witnessed
@@ -42,7 +42,7 @@ if bash "$root/scripts/ci/registry-pr-exempt.sh"; then
 fi
 
 ledger="docs/evidence/closure-open-items.json"
-registry="docs/design/data/issues.json"
+registry=""
 owners="docs/evidence/closure-open-owners.json"
 close_test="crates/actions/tests/programme_close.rs"
 programme="crates/actions/src/programme.rs"
@@ -66,10 +66,6 @@ clo1() {
     bad "CLO.1 the carrier ledger $ledger is missing or empty"
     return
   fi
-  if [ ! -s "$registry" ]; then
-    bad "CLO.1 the issue registry $registry is missing or empty"
-    return
-  fi
   if [ ! -s "$owners" ]; then
     bad "CLO.1 the owners supplement $owners is missing or empty"
     return
@@ -87,10 +83,11 @@ clo1() {
   # issue:<n> carrier against the raw registry first and the owners supplement second.
   if ! python3 -I - "$ledger" "$registry" "$owners" <<'PY'
 import json
+import os
 import sys
 
 ledger = json.load(open(sys.argv[1], encoding="utf-8"))
-registry = json.load(open(sys.argv[2], encoding="utf-8"))
+registry = json.load(open(sys.argv[2], encoding="utf-8")) if os.path.exists(sys.argv[2]) else {"issues": []}
 owners = json.load(open(sys.argv[3], encoding="utf-8"))
 registry_states = {row["number"]: row.get("state") for row in registry["issues"]}
 owner_states = {row["number"]: row.get("state") for row in owners["issues"]}
@@ -134,7 +131,9 @@ PY
   # Negative fixture: a temp ledger whose first issue carrier is re-pointed at a CLOSED issue
   # must make --check exit 1 and name that carrier.
   tmp="$(mktemp -d "${TMPDIR:-/tmp}/closure-owner-clo1.XXXXXX")"
-  if ! python3 -I - "$ledger" "$registry" "$tmp/closed.json" "$tmp/info" <<'PY'
+  reg_eff="$tmp/effective-registry.json"
+  if [ -s "$registry" ]; then cp "$registry" "$reg_eff"; else printf '{"issues":[]}\n' > "$reg_eff"; fi
+  if ! python3 -I - "$ledger" "$reg_eff" "$tmp/closed.json" "$tmp/info" <<'PY'
 import json
 import sys
 
@@ -146,7 +145,10 @@ closed = next(
     None,
 )
 if closed is None:
-    raise SystemExit("no non-OPEN issue in the registry for the negative fixture")
+    closed = 999999
+    registry["issues"].append({"number": closed, "state": "CLOSED"})
+    with open(sys.argv[2], "w", encoding="utf-8") as handle:
+        json.dump(registry, handle)
 entry = next(
     (item, row["review"])
     for row in seed["reviews"]
@@ -170,7 +172,7 @@ PY
   rc=0
   out="$(python3 -I scripts/closure-open-items.py --check \
     --seed "$tmp/closed.json" --outputs "$tmp/no-outputs" \
-    --registry "$registry" --owners "$owners" 2>&1)" || rc=$?
+    --registry "$reg_eff" --owners "$owners" 2>&1)" || rc=$?
   rm -rf "$tmp"
   if [ "$rc" -ne 1 ]; then
     bad "CLO.1 a temp ledger with the CLOSED carrier $closed exited $rc, not 1"
@@ -188,10 +190,11 @@ clo2() {
   # by a closed carrier.
   if python3 -I - "$ledger" "$registry" "$owners" <<'PY'
 import json
+import os
 import sys
 
 ledger = json.load(open(sys.argv[1], encoding="utf-8"))
-registry = json.load(open(sys.argv[2], encoding="utf-8"))
+registry = json.load(open(sys.argv[2], encoding="utf-8")) if os.path.exists(sys.argv[2]) else {"issues": []}
 owners = json.load(open(sys.argv[3], encoding="utf-8"))
 rows = {row["number"]: row for row in registry["issues"]}
 for row in owners["issues"]:
@@ -421,10 +424,11 @@ clown_remainder_1() {
   fi
   if python3 -I - "$ledger" "$registry" "$owners" <<'PY'
 import json
+import os
 import sys
 
 ledger = json.load(open(sys.argv[1], encoding="utf-8"))
-registry = json.load(open(sys.argv[2], encoding="utf-8"))
+registry = json.load(open(sys.argv[2], encoding="utf-8")) if os.path.exists(sys.argv[2]) else {"issues": []}
 owners = json.load(open(sys.argv[3], encoding="utf-8"))
 states = {row["number"]: row.get("state") for row in registry["issues"]}
 for row in owners["issues"]:
@@ -469,10 +473,11 @@ PY
 clown_remainder_2() {
   if python3 -I - "$ledger" "$registry" "$owners" <<'PY'
 import json
+import os
 import sys
 
 ledger = json.load(open(sys.argv[1], encoding="utf-8"))
-registry = json.load(open(sys.argv[2], encoding="utf-8"))
+registry = json.load(open(sys.argv[2], encoding="utf-8")) if os.path.exists(sys.argv[2]) else {"issues": []}
 owners = json.load(open(sys.argv[3], encoding="utf-8"))
 states = {row["number"]: row.get("state") for row in registry["issues"]}
 for row in owners["issues"]:

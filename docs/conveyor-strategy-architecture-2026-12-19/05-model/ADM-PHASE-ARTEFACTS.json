@@ -3056,7 +3056,7 @@
         "kind": "node",
         "name": "Kubernetes cluster — conveyor namespace",
         "description": "conveyor namespace, ingress conveyor.nonagentic.ai, PgBouncer pool entry, gitops rust-service.yml CI archetype; runtime pods serve the single conveyor binary on port 8930",
-        "source": "docs/SPEC.md 5.9 Deployment; docs/design/STUDIO-SPEC.md; docs/SPEC_V2.md §10.6"
+        "source": "docs/SPEC.md 5.9 Deployment; docs/SPEC_V2.md §10.6"
       },
       {
         "id": "TECH-B-02",
@@ -3569,7 +3569,7 @@
               "set": "baseline",
               "description": "conveyor namespace, ingress conveyor.nonagentic.ai, PgBouncer pool entry, gitops rust-service.yml CI archetype; runtime pods serve the single conveyor binary on port 8930",
               "model_element": "tech-b-01",
-              "source": "docs/SPEC.md 5.9 Deployment; docs/design/STUDIO-SPEC.md; docs/SPEC_V2.md §10.6"
+              "source": "docs/SPEC.md 5.9 Deployment; docs/SPEC_V2.md §10.6"
             }
           },
           {
