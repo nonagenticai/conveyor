@@ -3,11 +3,11 @@
 #
 # Runs scripts/ci/promote_latest.py against real git repositories and a fake `docker` that keeps
 # a registry in a JSON file, so every ordering and failure is exercised without a network.
-#   LATEST.1 — a newer build is promoted although main has already moved on
-#   LATEST.2 — an older build never replaces a newer latest
-#   LATEST.3 — an unrelated latest or a failed lookup withholds the move and fails the job
-#   LATEST.4 — two builds finishing together converge on the newer one
-#   LATEST.5 — the workflow pushes the immutable tags, then promotes only through the script
+#   @verify=LATEST.1 — a newer build is promoted although main has already moved on
+#   @verify=LATEST.2 — an older build never replaces a newer latest
+#   @verify=LATEST.3 — an unrelated latest or a failed lookup withholds the move and fails the job
+#   @verify=LATEST.4 — two builds finishing together converge on the newer one
+#   @verify=LATEST.5 — the workflow pushes the immutable tags, then promotes only through the script
 # Usage: bash scripts/ci/tests/promote_latest.sh [LATEST.n ...]
 set -uo pipefail
 cd "$(cd "$(dirname "$0")/../../.." && pwd)" || exit 1
