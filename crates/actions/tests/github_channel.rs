@@ -1217,31 +1217,74 @@ async fn sync_github_dedupes_pull_requests_across_page_boundaries() {
 
 /// @verify=SYNCPAGE.3 — the check-run fan-out stays bounded and an open PR beyond the first
 /// page is still read.
-/// @verify=SYNCTO.1 — check runs are read only for the heads that matter: the default branch
-/// head, every open PR head, any PR referencing an open work package awaiting acceptance, and
-/// the 20 most recently merged PR heads; every pull request across both pages is still synced.
+/// @verify=SYNCTO.1 — check runs are read only for the heads that matter, in priority order
+/// under the 100-head cap: the default branch head, every open PR head while under the cap,
+/// any PR referencing an open work package awaiting acceptance while under the cap, and the 20
+/// most recently merged PR heads while under the cap; every pull request across both pages is
+/// still synced.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn sync_github_bounds_check_run_fetch_to_the_head_window() {
     let (pg, seeded, admin, _implementer, repository_id) = setup().await;
 
     // One open work package awaiting acceptance; merged PR #4300 references it by its UUID.
+    // A work package owes its card (`wbs_node_work_package_card_required`, migration 0097), so
+    // the fixture seeds project → board → list → card_type → card like any real work package.
     let work_package = Uuid::parse_str("01a2c136-9811-79c7-8bbe-e33cac272b92").expect("wp uuid");
     let project_id: Uuid = sqlx::query_scalar(
-        "INSERT INTO project (tenant_id, key, name) VALUES ($1, $2, $3) RETURNING id",
+        "INSERT INTO project (tenant_id, key, name)
+         VALUES ($1, $2, 'Pending acceptance project') RETURNING id",
     )
-    .bind(seeded.tenant.as_uuid())
+    .bind(seeded.tenant_id)
     .bind(format!("WP-{}", Uuid::now_v7().simple()))
-    .bind("Pending acceptance project")
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert the project");
+    let board_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO board (tenant_id, project_id, name)
+         VALUES ($1, $2, 'Pending acceptance board') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the board");
+    let list_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO list (tenant_id, board_id, name, position, kind)
+         VALUES ($1, $2, 'Active', 0, 'active') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the list");
+    let card_type_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO card_type (tenant_id, code, label)
+         VALUES ($1, 'feature', 'Feature') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the card type");
+    let card_id: Uuid = sqlx::query_scalar(
+        "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position, created_by)
+         VALUES ($1, $2, $3, $4, 'Pending acceptance work package', 0, $5) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(board_id)
+    .bind(list_id)
+    .bind(card_type_id)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the card");
     sqlx::query(
-        "INSERT INTO wbs_node (id, tenant_id, project_id, kind, title, status)
-         VALUES ($1, $2, $3, 'work_package', 'Pending acceptance work package', 'open')",
+        "INSERT INTO wbs_node (id, tenant_id, project_id, kind, title, status, card_id)
+         VALUES ($1, $2, $3, 'work_package', 'Pending acceptance work package', 'open', $4)",
     )
     .bind(work_package)
-    .bind(seeded.tenant.as_uuid())
+    .bind(seeded.tenant_id)
     .bind(project_id)
+    .bind(card_id)
     .execute(&pg.super_pool)
     .await
     .expect("insert the open work package");
