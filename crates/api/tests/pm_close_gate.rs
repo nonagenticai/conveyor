@@ -791,3 +791,76 @@ async fn pm_close_refuses_an_approval_used_before_a_reopening() {
     assert_eq!(status, 201, "a fresh approval closes: {body}");
     running.shutdown().await;
 }
+
+/// conveyor#4616: an approval made under an account that is registered as an agent now closes
+/// nothing, neither as the closure gate nor as the approval `pm.close` names.
+/// @verify=PERSON.3
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn pm_close_needs_a_persons_decision() {
+    let (pg, running, seeded, bindings) = fixture().await;
+    let (project_id, _) = chartered(&running, bindings.pm).await;
+    let first = baselined(&pg, &running, bindings.pm, project_id).await;
+    satisfy_mandatory_set(&pg, &running, &seeded, project_id, first).await;
+    let closure = approved_closure(&pg, &running, &seeded, bindings.pm, project_id, first).await;
+    let input = json!({
+        "job_binding_id": bindings.pm,
+        "project_id": project_id,
+        "closure": "The request is delivered and the project is closed.",
+        "reason": "Delivered",
+    });
+    let approval =
+        support::approved_gate(&pg, seeded.tenant, &running, PM, "pm.close", &input).await;
+    let recorded: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (oidc_subject, display_name, kind)
+         VALUES ('dev:recorded', 'Recorded approver', 'agent') RETURNING id",
+    )
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the recorded approver");
+    let reviewer = support::reviewer_id(&pg).await;
+    let record_under = |gate: Uuid, from: Uuid, to: Uuid| {
+        sqlx::query(
+            "UPDATE approval_decision SET approver_id = $3
+              WHERE approval_id = $1 AND approver_id = $2",
+        )
+        .bind(gate)
+        .bind(from)
+        .bind(to)
+        .execute(&pg.super_pool)
+    };
+
+    record_under(closure, reviewer, recorded)
+        .await
+        .expect("move the closure decision");
+    let (status, body) = running
+        .invoke_approved("pm.close", PM, input.clone(), None, approval)
+        .await;
+    assert_eq!(status, 409, "{body}");
+    assert_eq!(body["type"], "closure_human_decision_required", "{body}");
+
+    record_under(closure, recorded, reviewer)
+        .await
+        .expect("move the closure decision back");
+    record_under(approval, reviewer, recorded)
+        .await
+        .expect("move the named approval's decision");
+    let (status, body) = running
+        .invoke_approved("pm.close", PM, input.clone(), None, approval)
+        .await;
+    assert_eq!(status, 403, "{body}");
+    assert_eq!(body["type"], "closure_person_required", "{body}");
+    assert!(
+        project_events(&pg, seeded.tenant_id, project_id)
+            .await
+            .is_empty(),
+        "a refused pm.close appended a project event"
+    );
+
+    record_under(approval, recorded, reviewer)
+        .await
+        .expect("move the named approval's decision back");
+    let (status, body) = running
+        .invoke_approved("pm.close", PM, input, None, approval)
+        .await;
+    assert_eq!(status, 201, "persons' decisions close: {body}");
+}

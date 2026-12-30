@@ -1072,7 +1072,8 @@ async fn a_participant_records_their_own_response_and_position() {
 }
 
 /// A recorded delegate (`delegated_from` on the delegate's attendance row) may act for the
-/// participant who delegated to them, and for no other seat.
+/// participant who delegated to them, and for no other seat. On an approval a person votes for
+/// themselves (conveyor#4616), so this item is a risk.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_recorded_delegate_can_answer_for_the_delegator() {
     let f = meetings::fixture().await;
@@ -1081,8 +1082,8 @@ async fn a_recorded_delegate_can_answer_for_the_delegator() {
     let meeting = meetings::schedule(&f, "board", Some(meetings::policy()), None).await;
     let meeting_id = meetings::id_of(&meeting);
     meetings::open(&f, &meeting_id).await;
-    let approval = meetings::approval(&f.pg, f.seeded.tenant_id, json!([])).await;
-    let item = meetings::agenda_add(&f, &meeting_id, "approval", approval, json!([])).await;
+    let risk = meetings::register_item(&f.pg, f.seeded.tenant_id, &f.project_id, "risk").await;
+    let item = meetings::agenda_add(&f, &meeting_id, "register_item", risk, json!([])).await;
     let item_id = meetings::id_of(&item);
 
     // Alice (the chair) invites bob as her recorded delegate, and carol as an ordinary seat.
