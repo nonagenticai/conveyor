@@ -750,7 +750,7 @@
             "max_side_effect": "destructive"
           },
           {
-            "op": "architecture.board_open",
+            "op": "architecture.board_decide",
             "max_side_effect": "write"
           },
           {

@@ -1229,33 +1229,6 @@
       }
     },
     {
-      "key": "c-24",
-      "kind": "capability",
-      "name": "C-24 HR staffing",
-      "documentation": "Runs a staffing case from role research through candidate review to an approved hire and seat binding under the HR desk authority boundary.",
-      "meta": {
-        "key": "c-24",
-        "id": "C-24",
-        "domain": "organisation_governance",
-        "domain_label": "Organisation & governance",
-        "owner_role": "accountable seat (R-H12); HR desk owner",
-        "value_streams": [
-          "vs-01"
-        ],
-        "stages": [
-          "st-03"
-        ],
-        "goals": [
-          "go-09"
-        ],
-        "principles": [
-          "AP-01",
-          "AP-03"
-        ],
-        "source": "docs/plans/architecture/capability-model.md §2 (C-24 HR staffing); docs/plans/architecture/a2-trace-matrix.json capabilities.C-24 (objective GO-09; requirement RQ-16; project GEMBA-WALK); docs/plans/architecture/owner-decisions-2026-12-27.md OD-36 (new capability C-24 HR staffing)"
-      }
-    },
-    {
       "key": "vs-01",
       "kind": "value_stream",
       "name": "VS-01 Concept-to-realized-benefit",
@@ -4527,15 +4500,6 @@
       "target": "vs-02",
       "meta": {
         "source": "docs/plans/architecture/capability-model.md §2 (C-23 Research); docs/plans/architecture/a2-trace-matrix.json capabilities.C-23 (objectives GO-03, GO-09); stages ST-06/ST-08 in VS-02"
-      }
-    },
-    {
-      "key": "rel-233",
-      "kind": "serving",
-      "source": "c-24",
-      "target": "vs-01",
-      "meta": {
-        "source": "docs/plans/architecture/capability-model.md §2 (C-24 HR staffing); docs/plans/architecture/a2-trace-matrix.json capabilities.C-24 (objective GO-09); stage ST-03 in VS-01"
       }
     }
   ],

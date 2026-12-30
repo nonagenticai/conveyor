@@ -3699,15 +3699,6 @@
       }
     },
     {
-      "key": "brel-125",
-      "kind": "realization",
-      "source": "bf-08",
-      "target": "c-07",
-      "meta": {
-        "source": "02 §3a; SPEC V2 §0.5, §9.4"
-      }
-    },
-    {
       "key": "brel-126",
       "kind": "realization",
       "source": "bf-09",

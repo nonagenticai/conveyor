@@ -3270,7 +3270,7 @@
       "phase_code": "d",
       "plateau": "hld",
       "title": "Conveyor — Technology Standards Catalog (Phase D, HLD)",
-      "purpose": "The Phase D technology standards catalogue for conveyor's own architecture practice: the applied language, runtime, database, pooler, bus, object storage, UI, modelling, MCP, schema/API, crypto, observability, container, migration, profile and CI standards, each grounded in a repository file.",
+      "purpose": "  ",
       "stakeholders": [
         "Architecture Board",
         "Programme governance seats",
