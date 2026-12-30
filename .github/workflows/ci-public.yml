@@ -179,7 +179,8 @@ jobs:
           if [ -z "${diff_range}" ] || [[ "${diff_range}" == ".."* ]]; then
             exit 0
           fi
-          if ! changed="$(git diff --name-only "$diff_range")"; then
+          # A moved file counts under both its old and its new path.
+          if ! changed="$(git diff --name-only --no-renames "$diff_range")"; then
             exit 0
           fi
           if [ -z "$changed" ]; then
@@ -228,6 +229,11 @@ jobs:
           done <<< "$changed"
           if [ "$generated_only" = "true" ]; then
             while IFS= read -r path; do
+              # A removed or moved file has nothing to parse, so it is not taken as generated.
+              if [ ! -e "$path" ]; then
+                generated_only=false
+                continue
+              fi
               case "$path" in
                 *.json)
                   if ! jq empty "$path"; then
@@ -262,6 +268,19 @@ jobs:
             done <<< "$changed"
             if [ "$non_docs" -eq 0 ]; then
               docs_only=true
+            fi
+          fi
+          # #4588: some docs and generated files are compiled into the binaries (`include_str!`), so
+          # changing one is a Rust change. The list is derived from the sources; no answer means yes.
+          if [ "$docs_only" = "true" ] || [ "$generated_only" = "true" ]; then
+            if ! rust_input="$(python3 scripts/ci/rust_inputs.py --range "$diff_range")"; then
+              echo "::warning title=classify::the Rust inputs could not be derived; running every gate"
+              rust_input=true
+            fi
+            if [ "$rust_input" != "false" ]; then
+              docs_only=false
+              generated_only=false
+              echo "generated_only=false" >> "$GITHUB_OUTPUT"
             fi
           fi
           if [ "$docs_only" = "true" ]; then
@@ -537,6 +556,11 @@ jobs:
       - name: local lane truth fixtures
         run: bash scripts/ci/tests/lane_truth.sh
 
+      - name: the Rust inputs under docs, and the MCP route through the gate (#4588)
+        run: |
+          python3 scripts/ci/tests/rust_inputs.py
+          bash scripts/ci/tests/mcp_gate.sh all
+
       - name: programme structure rules
         run: bash scripts/ci/tests/programme_structure_rules.sh
 
@@ -610,6 +634,10 @@ jobs:
 
       - name: review instrument fixtures
         run: bash scripts/ci/tests/session_review.sh
+
+      # #4615: the live lane count is batched, and a count that fails is reported and logged.
+      - name: lane count fixtures
+        run: bash scripts/ci/tests/lane_count.sh
 
       - name: CI wiring fixtures
         run: bash scripts/ci/tests/ci_wiring.sh
@@ -737,6 +765,10 @@ jobs:
       # #3042: every open closure-review item has an OPEN owner in the issue registry.
       - name: closure-review item owner
         run: bash scripts/ci/tests/closure_item_owner.sh
+
+      # #3120: the live citation check's rules, on built-in examples. The live run needs a database.
+      - name: retired principle citation check self-test
+        run: python3 -I scripts/ci/p_series_live_check.py --self-test
 
       # #3064/#3065/#3066: the T10, T2 and T4 closure P1 findings are carried by their OPEN
       # owner units and the delivered code/test witnesses exist in the tree.
@@ -1047,9 +1079,9 @@ jobs:
       # of the two compiles (#3471).
       # #1354 measures adoption of this gate.
       # #2201: the check is now a WRITER. It regenerates the lock from the built binary through the
-      # one shared command (scripts/ci/served-spec-lock.sh) that gate-affected.sh and gate.sh also
-      # run, and fails when the committed file differs. The regenerated file is uploaded so a lane
-      # whose schema change moved the contract can commit it without a local compile.
+      # one shared command (scripts/ci/served-spec-lock.sh) that gate.sh also runs, and fails when
+      # the committed file differs. The regenerated file is uploaded so a lane whose schema change
+      # moved the contract can commit it without a local compile.
       - name: build the conveyor binary for the served-spec lock
         run: cargo build --locked -q -p conveyor-server --bin conveyor
       - name: served-spec lock (regenerated from the sources; a stale lock must not merge)
@@ -2508,6 +2540,25 @@ jobs:
             done
           fi
           find "$WORK/web-junit" -name '*.xml' -print || true
+      - name: check the record's review list and rules (#4598)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          # A pull request from before #4598 has no such script, so there is nothing to check. One
+          # whose base has it must keep it: otherwise deleting the script would skip the check.
+          script=scripts/ci/scenario_attest_main.py
+          if [ ! -f "$script" ]; then
+            base=$(git merge-base "origin/$BASE_REF" HEAD)
+            if [ -n "$(git ls-tree "$base" -- "$script")" ]; then
+              echo "::error::this pull request removes $script"
+              exit 1
+            fi
+            echo "::notice::$script is not on this branch yet; the review list is not checked"
+            exit 0
+          fi
+          python3 "$script" --check-review "origin/$BASE_REF"
+          bash scripts/ci/tests/scenario_attest_main.sh
       - name: prove every DoD row against the executed tests
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -2519,14 +2570,36 @@ jobs:
         run: |
           set -euo pipefail
           gh pr view "$PR" --repo "$REPO" --json body --jq .body > "$WORK/pr.md"
-          number=$(gh pr view "$PR" --repo "$REPO" --json closingIssuesReferences \
-            --jq '.closingIssuesReferences[0].number // empty')
-          if [ -z "$number" ]; then
+          # Every issue the PR closes is proven, not only the first (#4598).
+          gh pr view "$PR" --repo "$REPO" --json closingIssuesReferences \
+            --jq '.closingIssuesReferences[].url' > "$WORK/closes.txt"
+          if [ ! -s "$WORK/closes.txt" ]; then
             echo "the PR closes no issue: the scenario attestation is not applicable"
             exit 0
           fi
-          gh issue view "$number" --repo "$REPO" --json body --jq .body > "$WORK/issue.md"
-          args=(--issue-body "$WORK/issue.md" --pr-body "$WORK/pr.md" --head-sha "$HEAD_SHA")
+          # The script is the one at the PR head. One from before #4598 keeps only the last
+          # `--issue-body` and knows no `--anchor`, so it can judge a single issue and no more.
+          usage=$(python3 scripts/ci/scenario_attest.py --help)
+          several=no
+          if grep -q -- '--anchor' <<< "$usage"; then several=yes; fi
+          if [ "$several" = no ] && [ "$(wc -l < "$WORK/closes.txt")" -gt 1 ]; then
+            echo "::error::this branch can prove only one closed issue, and the PR closes several: merge main first"
+            exit 1
+          fi
+          args=(--pr-body "$WORK/pr.md" --head-sha "$HEAD_SHA")
+          count=0
+          while IFS= read -r url; do
+            count=$((count + 1))
+            gh issue view "$url" --json body --jq .body < /dev/null > "$WORK/issue-$count.md"
+            args+=(--issue-body "$WORK/issue-$count.md")
+            echo "closed issue $count: $url"
+            # An anchor may declare no scenario itself; any other issue beside it must (#4598).
+            labels=$(gh issue view "$url" --json labels --jq '.labels[].name' < /dev/null)
+            if [ "$several" = yes ] && grep -qx work-package <<< "$labels"; then
+              args+=(--anchor "$count")
+            fi
+          done < "$WORK/closes.txt"
+          echo "proving the scenarios of $count closed issue(s)"
           # The proof routes (#2512): `--run-exec` executes the declared harness and repository
           # script routes bounded from the checkout; the JUnit files below prove `test:rust` and
           # `test:web` rows. A `produced` row needs a record at this head from an allow-listed
@@ -2905,6 +2978,21 @@ jobs:
             echo "::error title=pr-contract::${msg}"
             exit "$rc"
           fi
+      # #4588: a PR opened through an MCP tool never meets the local Bash hooks. This reads the
+      # rules only they carried: a draft, and a body that names no unit issue.
+      - name: the PR meets the rules a local hook would have read
+        if: ${{ !cancelled() && steps.in_flight.outputs.redundant != 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          gh api "repos/${REPO}/pulls/${PR_NUMBER}" > "$RUNNER_TEMP/pr.json"
+          gh api --paginate "repos/${REPO}/pulls/${PR_NUMBER}/commits" --jq '.[]' \
+            | jq -s . > "$RUNNER_TEMP/pr-commits.json"
+          python3 scripts/ci/pr_admission.py \
+            --pr "$RUNNER_TEMP/pr.json" --commits "$RUNNER_TEMP/pr-commits.json"
 
   # The REQUIRED context (classic protection on main; ruleset 27178695 adds the queue). It runs
   # no tests of its own: its job is to name the verdict for the fast gate, the archive build,

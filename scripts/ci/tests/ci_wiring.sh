@@ -147,6 +147,9 @@ bash scripts/ci/tests/conveyor_db_latency.sh || fail=1
 # conveyor#4416 (batch): the slow-pages read harness (@verify WMODES.1/.2, WPROG.1/.2) — runs
 # the walk destination tests, so the scenarios are executed in the PR's CI.
 bash scripts/ci/tests/walk_page_reads.sh || fail=1
+# conveyor#4430: the game and console auth-session harness (its twelve @verify scenarios) — offline,
+# bash + python3 + node only; the browser specs it names run in the web and walk gates.
+bash scripts/ci/tests/walk_auth_session.sh || fail=1
 
 # conveyor#4330 (close plan B5): the evidence checkers run against the real tree — the
 # remediation plan checker and its fixture harness, and the development-project deliveries
@@ -529,7 +532,7 @@ classify_fixture() { # <workflow> <dir> -> the GITHUB_OUTPUT lines for a chained
   classify_script "$wf" "$dir/classify.sh" || return 1
   rm -rf "$dir/repo"
   mkdir -p "$dir/repo/scripts/ci"
-  cp scripts/ci/classify_paths.py scripts/ci/service-images-affected.py "$dir/repo/scripts/ci/"
+  cp scripts/ci/classify_paths.py scripts/ci/rust_inputs.py scripts/ci/service-images-affected.py "$dir/repo/scripts/ci/"
   (
     cd "$dir/repo"
     git init -q
@@ -583,7 +586,7 @@ mq_docs_fixture() { # <dir> <case> -> GITHUB_OUTPUT lines
   classify_script "$workflow" "$dir/classify.sh" || return 1
   rm -rf "$dir/repo"
   mkdir -p "$dir/repo/scripts/ci"
-  cp scripts/ci/classify_paths.py scripts/ci/service-images-affected.py \
+  cp scripts/ci/classify_paths.py scripts/ci/rust_inputs.py scripts/ci/service-images-affected.py \
      scripts/ci/affected.py scripts/ci/shard_packages.py "$dir/repo/scripts/ci/"
   # Match the outer repository's pinned toolchain so cargo metadata works in the minimal env.
   cp rust-toolchain.toml "$dir/repo/rust-toolchain.toml"
@@ -1382,7 +1385,7 @@ def run_classify_fixture(
         shutil.rmtree(work)
     scripts_dir = work / "scripts" / "ci"
     scripts_dir.mkdir(parents=True)
-    for script in ("classify_paths.py", "service-images-affected.py", "affected.py", "shard_packages.py"):
+    for script in ("classify_paths.py", "rust_inputs.py", "service-images-affected.py", "affected.py", "shard_packages.py"):
         shutil.copy2(Path("scripts/ci") / script, scripts_dir / script)
     (work / "classify.sh").write_text(extract_step_script(wftext, "classify"), encoding="utf-8")
     env = {
@@ -2071,7 +2074,13 @@ if not latency_skill_gaps(ci_flow_skill, queue_ops_skill.replace("checks-doc", "
     failures.append("CI-LATENCY.8")
 
 # ── walk-forkguard.1: the live corpus reaches the self-hosted pool only from main ───────────
-OPERATOR_SECRETS = ("WALK_API_TOKEN", "WALK_LOGIN_JSON", "CONVEYOR_SSH_KEY", "CONVEYOR_HOST")
+OPERATOR_SECRETS = (
+    "WALK_API_TOKEN",
+    "WALK_LOGIN_JSON",
+    "CONVEYOR_CI_SSH_KEY",
+    "CONVEYOR_CI_KNOWN_HOSTS",
+    "CONVEYOR_CI_HOST",
+)
 
 
 def walk_live_guard_gaps(live: str, premerge: str) -> list[str]:
@@ -2115,6 +2124,108 @@ for label, old, new in (
     if mutant == walk_live_text or not walk_live_guard_gaps(mutant, walk_text):
         print(f"FAIL: walk-forkguard.1 mutation control did not refuse {label}")
         failures.append("walk-forkguard.1")
+
+
+# ── cikey: CI holds a restricted key, never the operator's (conveyor#4637) ──────────────────
+# @verify=cikey.1 — the corpus job uses the restricted login with a pinned host key.
+# @verify=cikey.2 — no workflow reads the operator key; one that does is refused.
+def uncommented(text: str) -> str:
+    """The text without `#` comments, so a value that only a comment names does not count."""
+    return re.sub(r"(?m)(^|\s)#.*$", r"\1", text)
+
+
+# The one line that may touch the key: into the 0600 file, never to the log.
+KEY_LINE = """if [ -n "$CONVEYOR_CI_SSH_KEY" ]; then printf '%s\\n' "$CONVEYOR_CI_SSH_KEY" > "$key"; fi"""
+
+
+def restricted_key_gaps(live: str) -> list[str]:
+    """cikey.1: the corpus uses the restricted login, with the host key pinned."""
+    raw = "\n".join(job_block(live, "walk-corpus"))
+    block = uncommented(raw)
+    gaps = [
+        f"walk-corpus does not read secrets.{name}"
+        for name in ("CONVEYOR_CI_SSH_KEY", "CONVEYOR_CI_KNOWN_HOSTS", "CONVEYOR_CI_HOST")
+        if f"secrets.{name}" not in block
+    ]
+    for needle in ("StrictHostKeyChecking=yes", "UserKnownHostsFile=$WALK_KNOWN_HOSTS_FILE"):
+        if needle not in block:
+            gaps.append(f"walk-corpus does not set {needle}")
+        # ssh takes the first value it sees, in any letter case and also as `-oName=`, so a second
+        # one is refused.
+        if len(re.findall(rf"{needle.split('=')[0]}\b", raw, re.I)) != 1:
+            gaps.append(f"walk-corpus sets {needle.split('=')[0]} more than once, or not at all")
+    if "ACCEPT_NEW" in raw or re.search(r"ssh-keyscan", raw, re.I):
+        gaps.append("walk-corpus trusts a host key on first contact")
+    uses = [l.strip() for l in block.splitlines() if re.search(r"\$\{?CONVEYOR_CI_SSH_KEY\b", l)]
+    if uses != [KEY_LINE]:
+        gaps.append("walk-corpus uses the key outside the line that writes its file")
+    return gaps
+
+
+def operator_key_gaps(workflows: dict[str, str]) -> list[str]:
+    """cikey.2: no workflow reads the operator key or its login, by name or with all secrets.
+
+    GitHub ignores the case of a secret's name and expands `${{ }}` inside comments of a `run`
+    block too, so comments stay in."""
+    literal = r"\s*\[\s*(?:'\w+'|\"\w+\")\s*\]"
+    forms = (
+        ("the operator's administrator login",
+         r"\bsecrets\s*(?:\.\s*|\[\s*['\"])(?:CONVEYOR_SSH_KEY|CONVEYOR_HOST)\b"),
+        ("every secret at once", r"\btoJSON\s*\(\s*secrets\s*\)|\bsecrets\s*\.\s*\*"),
+        ("every secret of the caller", r"\bsecrets['\"]?\s*:\s*['\"]?inherit\b"),
+        ("a secret whose name is computed", rf"\bsecrets(?!{literal})\s*\["),
+    )
+    return [
+        f"{name} reads {what}"
+        for name, text in sorted(workflows.items())
+        for what, form in forms
+        if re.search(form, text, re.I)
+    ]
+
+
+report("cikey.1", restricted_key_gaps(walk_live_text),
+       "the live corpus uses the restricted login with a pinned host key")
+STRICT = "-o StrictHostKeyChecking=yes"
+CI_HOST = "CONVEYOR_HOST: ${{ secrets.CONVEYOR_CI_HOST }}"
+for old, new in (
+    ("secrets.CONVEYOR_CI_SSH_KEY", "secrets.CONVEYOR_SSH_KEY"),
+    (STRICT, "-o StrictHostKeyChecking=accept-new"),
+    (f'{STRICT}"', '-o StrictHostKeyChecking=no"  # StrictHostKeyChecking=yes'),
+    (STRICT, f"-o StrictHostKeyChecking=no {STRICT}"),
+    (STRICT, f"-o stricthostkeychecking=no {STRICT}"),
+    (STRICT, f"-oStrictHostKeyChecking=no {STRICT}"),
+    (STRICT, f"-oUserKnownHostsFile=/dev/null {STRICT}"),
+    (KEY_LINE, f'{KEY_LINE}\n          ssh-keyscan "$CONVEYOR_HOST" >> "$known_hosts"'),
+    (CI_HOST, "CONVEYOR_HOST: ${{ secrets.OTHER_HOST }}  # secrets.CONVEYOR_CI_HOST"),
+    (KEY_LINE, f'{KEY_LINE}\n          echo "$CONVEYOR_CI_SSH_KEY" | base64'),
+):
+    mutant = walk_live_text.replace(old, new, 1)
+    if mutant == walk_live_text or not restricted_key_gaps(mutant):
+        print(f"FAIL: cikey.1 mutation control accepted {new}")
+        failures.append("cikey.1")
+
+workflow_texts = {
+    str(p): p.read_text(encoding="utf-8")
+    for pattern in ("workflows/*.y*ml", "actions/**/*.y*ml")
+    for p in Path(".github").glob(pattern)
+}
+report("cikey.2", operator_key_gaps(workflow_texts), "no workflow reads the operator key")
+for mutant in (
+    "KEY: ${{ secrets.CONVEYOR_SSH_KEY }}",
+    "KEY: ${{ secrets['CONVEYOR_SSH_KEY'] }}",
+    "KEY: ${{ secrets.conveyor_ssh_key }}",
+    "KEY: ${{ secrets[format('CONVEYOR_{0}', 'SSH_KEY')] }}",
+    "KEY: ${{ secrets[matrix.name] }}",
+    "ALL: ${{ toJSON(secrets) }}",
+    "secrets: inherit",
+):
+    if not operator_key_gaps({"mutant.yml": mutant}):
+        print(f"FAIL: cikey.2 mutation control accepted {mutant}")
+        failures.append("cikey.2")
+for allowed in ("KEY: ${{ secrets.CONVEYOR_CI_SSH_KEY }}", "KEY: ${{ secrets['GITHUB_TOKEN'] }}"):
+    if operator_key_gaps({"allowed.yml": allowed}):
+        print(f"FAIL: cikey.2 refused {allowed}, which names another secret")
+        failures.append("cikey.2")
 
 
 # ── walk-live-fixtures.1: the live-corpus fixtures run on every pull request ────────────────
