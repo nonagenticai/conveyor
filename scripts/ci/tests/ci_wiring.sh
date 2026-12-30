@@ -146,6 +146,9 @@ bash scripts/ci/tests/conveyor_db_latency.sh || fail=1
 # conveyor#4416 (batch): the slow-pages read harness (@verify WMODES.1/.2, WPROG.1/.2) — runs
 # the walk destination tests, so the scenarios are executed in the PR's CI.
 bash scripts/ci/tests/walk_page_reads.sh || fail=1
+# conveyor#4430: the game and console auth-session harness (its twelve @verify scenarios) — offline,
+# bash + python3 + node only; the browser specs it names run in the web and walk gates.
+bash scripts/ci/tests/walk_auth_session.sh || fail=1
 
 # conveyor#4330 (close plan B5): the evidence checkers run against the real tree — the
 # remediation plan checker and its fixture harness, and the development-project deliveries

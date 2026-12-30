@@ -99,8 +99,8 @@ const streams = new Map();
 
 /**
  * `GET` an SSE stream and hand each decoded chunk to `onMessage` as `{"chunk": "…"}`, or the
- * failure as `{"error": "…"}`. Frame parsing is the Rust side's (`platform::sse`): this
- * function only moves bytes, exactly as the response delivered them.
+ * failure as `{"error": "…", "status": <http status | 0>}`. Frame parsing is the Rust side's
+ * (`platform::sse`): this function only moves bytes, exactly as the response delivered them.
  *
  * Returns the stream id synchronously; `sseClose(id)` aborts it.
  */
@@ -118,7 +118,12 @@ export function sse(specJson, onMessage) {
         signal: controller.signal,
       });
       if (!response.ok || !response.body) {
-        throw new Error(`events answered ${response.status}`);
+        // The Rust side needs the HTTP status: a 401 triggers the single-flight refresh and
+        // one reconnect with the Last-Event-ID cursor (#4430).
+        if (!controller.signal.aborted) {
+          onMessage(JSON.stringify({ error: `events answered ${response.status}`, status: response.status }));
+        }
+        return;
       }
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
@@ -127,9 +132,9 @@ export function sse(specJson, onMessage) {
         if (done) break;
         onMessage(JSON.stringify({ chunk: decoder.decode(value, { stream: true }) }));
       }
-      if (!controller.signal.aborted) onMessage(JSON.stringify({ error: "the stream ended" }));
+      if (!controller.signal.aborted) onMessage(JSON.stringify({ error: "the stream ended", status: 0 }));
     } catch (error) {
-      if (!controller.signal.aborted) onMessage(JSON.stringify({ error: String(error) }));
+      if (!controller.signal.aborted) onMessage(JSON.stringify({ error: String(error), status: 0 }));
     } finally {
       streams.delete(id);
     }
