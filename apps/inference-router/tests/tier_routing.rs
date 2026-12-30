@@ -661,6 +661,7 @@ async fn a_stream_that_fails_midway_ends_in_an_error() {
     assert!(answer.text.contains("half"), "{}", answer.text);
     assert!(answer.text.contains("\"error\":{"), "{}", answer.text);
     assert!(!answer.text.contains("[DONE]"), "{}", answer.text);
+    assert!(!answer.text.contains("went away"), "{}", answer.text);
 
     let body = json!({
         "model": "medium",

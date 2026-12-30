@@ -1790,12 +1790,17 @@ impl Stream for RelayStream {
                 // The capture records the hash of what did arrive and the row says
                 // `upstream_error`. The caller is told too: without a frame, half an answer looks
                 // like a whole one. No `[DONE]` follows, because the answer is not complete.
+                // The provider's own words stay out: an error body can echo the token it refused.
+                tracing::warn!(
+                    classification = error.classification(),
+                    "stream failed midway"
+                );
                 this.capture.mark_broken();
                 this.sent_done = true;
                 this.finalise(STREAM_UPSTREAM_ERROR);
                 Poll::Ready(Some(Ok(stream_error_frame(&Refusal::detail(
                     StatusCode::BAD_GATEWAY,
-                    error.describe(),
+                    "the provider failed before the answer was complete",
                     error.classification(),
                 )))))
             }
