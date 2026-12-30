@@ -8,7 +8,7 @@ review_date: 2027-01-15
 category: programme-governance
 programme: conveyor buildout
 related_project: T0
-rationale: the owner's answer of 2026-12-30 that Telegram stays for approvals, recorded with the question and both options; it settles the contradiction between SPEC_V2 D83 on one side and SPEC_V2 §6.8, §10.1 and SPEC D31 on the other.
+rationale: the owner's answer of 2026-12-30 that Telegram stays for approvals, recorded with the question and both options; it settles that approvals through Telegram stand beside SPEC_V2 D83; wider use of Telegram and the webhook connector are not decided here.
 ---
 
 # Owner decision — Telegram stays for approvals (2026-12-30)
@@ -35,10 +35,16 @@ approve things through Telegram. Which applies?"
 
 ## 2. What it means
 
-- Telegram is an approval channel beside the three user surfaces of `docs/SPEC_V2.md` D83. The
-  exception covers approvals only.
-- Any other surface or channel use still needs its own decision, as D83 says.
+- Telegram stays as a channel for approving work, beside the three user surfaces of
+  `docs/SPEC_V2.md` D83.
+- Any other surface still needs its own decision, as D83 says.
 
 ## 3. Not decided
 
-The question did not name the `webhook` connector. `docs/SPEC.md` D31 remains its only basis.
+- **What Telegram does beyond approvals.** The question did not mention it. By default the connector
+  may run 22 actions (`crates/actions/src/channel/mod.rs`), among them `projects.create`,
+  `projects.close` and `process_runs.start`; `docs/SPEC_V2.md` §10.1 calls it a work and approval
+  surface, and `docs/SPEC.md` gives it notifications. This record neither approves nor withdraws that
+  use.
+- **The `webhook` connector.** The question did not name it. `docs/SPEC.md` D31 is the only decision
+  that names it.

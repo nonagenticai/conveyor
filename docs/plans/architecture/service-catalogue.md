@@ -450,5 +450,6 @@ owner; the rest are supporting.
 ## Surfaces
 
 The catalogue is consumed through the three interaction surfaces only (SPEC_V2 §0.3, D83): the
-Leptos web UI (`apps/web`), the Bevy Gemba Walk (`apps/walk`) and MCP (`/mcp`). A service is
+Leptos web UI (`apps/web`), the Bevy Gemba Walk (`apps/walk`) and MCP (`/mcp`). Telegram stays beside
+them for approving work (`TELEGRAM-APPROVALS`, owner, 2026-12-30). A service is
 reached through a surface; no service is a fourth surface.

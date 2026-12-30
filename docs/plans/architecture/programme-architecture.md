@@ -251,7 +251,8 @@ in the roadmap's read model.
 ## 8. Surfaces
 
 There are exactly three ways a user reaches the conveyor; every other client consumes one of them
-(`docs/SPEC_V2.md` §0.3, D83).
+(`docs/SPEC_V2.md` §0.3, D83). Telegram stays beside them for approving work (`TELEGRAM-APPROVALS`,
+owner, 2026-12-30).
 
 | Surface | What it is | Contract |
 |---|---|---|
