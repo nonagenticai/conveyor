@@ -85,14 +85,23 @@ fn database_and_role(
         name: connection.variable(),
         reason: reason.to_owned(),
     };
+    let parsed = reqwest::Url::parse(url).map_err(|_| invalid("it is not a Postgres URL"))?;
+    if !matches!(parsed.scheme(), "postgres" | "postgresql") {
+        return Err(invalid("it is not a Postgres URL"));
+    }
     let options: sqlx::postgres::PgConnectOptions = url
-        .trim()
         .parse()
-        .map_err(|_| invalid("it is not a Postgres URL"))?;
+        .map_err(|_| invalid("it is not a Postgres URL, or a parameter in it is not valid"))?;
     let database = options
         .get_database()
         .filter(|name| !name.is_empty())
         .ok_or_else(|| invalid("it names no database"))?;
+    // sqlx fills an absent role with the name of the operating-system user, so ask the URL itself.
+    let names_role =
+        !parsed.username().is_empty() || parsed.query_pairs().any(|(key, _)| key == "user");
+    if !names_role || options.get_username().is_empty() {
+        return Err(invalid("it names no role"));
+    }
     Ok((database.to_owned(), options.get_username().to_owned()))
 }
 
@@ -738,7 +747,8 @@ impl Config {
     /// role, whose rights bypass the grants that keep the ledgers append-only. A variable the
     /// process was not given is judged only when it is asked for: the migrate container carries one
     /// URL, not three. `scripts/check-database-settings.py` answers the same question for a
-    /// deployment's secret before a rollout; keep the two in step.
+    /// deployment's secret before a rollout; both are held to the same cases
+    /// (`crates/api/tests/fixtures/database_settings_cases.json`).
     pub fn database_url_for(&self, connection: DatabaseConnection) -> Result<&str, ConfigError> {
         let url = self.raw_database_url(connection);
         if !self.is_production() {
@@ -783,12 +793,15 @@ impl Config {
         Ok(url)
     }
 
+    /// Without surrounding white space: a trailing newline from a secret must not make the
+    /// development default look like another URL.
     fn raw_database_url(&self, connection: DatabaseConnection) -> &str {
         match connection {
             DatabaseConnection::Runtime => &self.database_url,
             DatabaseConnection::Migrate => &self.database_migrate_url,
             DatabaseConnection::Listen => &self.database_listen_url,
         }
+        .trim()
     }
 
     /// True unless `APP_ENV` is an explicit development/test value

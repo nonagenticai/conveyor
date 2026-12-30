@@ -1183,6 +1183,11 @@ jobs:
       - name: "lint: gate text"
         id: lint_gate_text
         run: bash scripts/ci/tests/gate_text.sh
+      # The rollout check for the database settings (CON-07) gives the server's own verdict on the
+      # cases both read; the server's half is `database_ownership` in the API tests. Offline.
+      - name: "lint: database settings check answers the shared cases"
+        id: lint_database_settings
+        run: python3 -I scripts/check-database-settings.py --self-test
       # Always-on static gate for the A2 architecture trace matrix, findings register, owner
       # directions and benefit baseline statements. Offline and sub-second; runs in the policy
       # job so a docs-only change (which skips the checks-fast shards) still executes it.
@@ -1291,6 +1296,7 @@ jobs:
           --step lint_gate_text=${{ steps.lint_gate_text.outcome }}
           --step lint_cancel_guard=${{ steps.lint_cancel_guard.outcome }}
           --step lint_a4_rebaseline=${{ steps.lint_a4_rebaseline.outcome }}
+          --step lint_database_settings=${{ steps.lint_database_settings.outcome }}
           --step dco=${{ steps.dco.outcome }}
           --step gov_dataarch=${{ steps.gov_dataarch.outcome }}
           --step lint_ci_theatre_phase4=${{ steps.lint_ci_theatre_phase4.outcome }}

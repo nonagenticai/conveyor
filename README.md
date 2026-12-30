@@ -312,9 +312,9 @@ REPOSP3.1` fails when a code variable is missing here or a row is incomplete.
 | `CONVEYOR_SIGNUP_TELEGRAM_CHAT_ID` | Telegram chat id for signup notifications | — | no |
 | `CONVEYOR_SIGNUP_TELEGRAM_THREAD_ID` | Telegram forum topic id for signup notifications | — | no |
 | `CONVEYOR_WEB_ROOT` | Site root the committed design pack is read from | — (embedded pack) | no |
-| `DATABASE_LISTEN_URL` | Runtime direct Postgres URL for SSE LISTEN and doorbells | postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:5439/conveyor_dev | no |
-| `DATABASE_MIGRATE_URL` | Migration owner direct Postgres URL | postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:5439/conveyor_dev | no |
-| `DATABASE_URL` | Runtime Postgres URL through pgbouncer transaction pooling | postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:6439/conveyor_dev | no |
+| `DATABASE_LISTEN_URL` | Runtime direct Postgres URL for SSE LISTEN and doorbells; outside development it must be set and the default is refused | postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:5439/conveyor_dev | no |
+| `DATABASE_MIGRATE_URL` | Migration owner direct Postgres URL; outside development it must be set and the default is refused | postgres://conveyor_migrate:conveyor_migrate_dev@127.0.0.1:5439/conveyor_dev | no |
+| `DATABASE_URL` | Runtime Postgres URL through pgbouncer transaction pooling; outside development it must be set and the default is refused | postgres://conveyor_runtime:conveyor_runtime_dev@127.0.0.1:6439/conveyor_dev | no |
 | `GITHUB_READ_TOKEN` | Optional read-only GitHub token for non-tenant GitHub reads; not used for issue or CI tenant reads | — | no |
 | `JOB_LEASE_SECS` | Runner job lease seconds (minimum 1) | 60 | no |
 | `KEYCLOAK_ADMIN_CLIENT_ID` | Keycloak admin client id for the conveyor realm | — | no |

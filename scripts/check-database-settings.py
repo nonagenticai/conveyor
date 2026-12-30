@@ -7,6 +7,9 @@ or when the runtime or listen URL uses the migration role. This answers the same
 rollout, from the settings themselves, and never prints a URL, host, database, role or password:
 only equal / different / yes / no.
 
+The self-test reads crates/api/tests/fixtures/database_settings_cases.json. The server's own test
+(crates/api/tests/database_ownership.rs) reads the same file, so the two answers cannot drift apart.
+
 Input on stdin: the JSON of a Kubernetes Secret (`kubectl get secret <name> -o json`). Nothing is
 written and nothing is connected to.
 
@@ -21,13 +24,16 @@ database is the right one.
 from __future__ import annotations
 
 import base64
+import ipaddress
 import json
 import re
 import sys
 from pathlib import Path
 from urllib.parse import parse_qsl, unquote, urlsplit
 
-CONFIG = Path(__file__).resolve().parent.parent / "crates" / "api" / "src" / "config.rs"
+API = Path(__file__).resolve().parent.parent / "crates" / "api"
+CONFIG = API / "src" / "config.rs"
+CASES = API / "tests" / "fixtures" / "database_settings_cases.json"
 RUNTIME, MIGRATE, LISTEN = "DATABASE_URL", "DATABASE_MIGRATE_URL", "DATABASE_LISTEN_URL"
 VARIABLES = (RUNTIME, MIGRATE, LISTEN)
 DEFAULT_CONST = {
@@ -48,21 +54,48 @@ def development_defaults() -> dict[str, str]:
     return found
 
 
+SSL_MODES = ("disable", "allow", "prefer", "require", "verify-ca", "verify-full")
+
+
+def number(text: str, limit: int) -> None:
+    """An unsigned integer as Rust parses one: ASCII digits, an optional plus, no overflow."""
+    if not re.fullmatch(r"\+?[0-9]+", text) or int(text) > limit:
+        raise ValueError("not a number in range")
+
+
+def check_parameters(pairs: list[tuple[str, str]]) -> None:
+    """Refuse the values that make sqlx refuse the whole URL."""
+    for key, value in pairs:
+        if key in ("sslmode", "ssl-mode") and value.lower() not in SSL_MODES:
+            raise ValueError("unknown ssl mode")
+        if key == "port":
+            number(value, 2**16 - 1)
+        if key == "statement-cache-capacity":
+            number(value, 2**64 - 1)
+        if key == "hostaddr":
+            ipaddress.ip_address(value)
+
+
 def identity(url: str) -> dict[str, str | None] | None:
     """Host, database and role the way sqlx reads them: query parameters win over the URL."""
     try:
         parts = urlsplit(url.strip())
         if parts.scheme not in ("postgres", "postgresql"):
             return None
-        query = dict(parse_qsl(parts.query))
-        host = query.get("host") or unquote(parts.hostname or "")
-        port = query.get("port") or str(parts.port or 5432)
+        # A blank value counts: `?dbname=` replaces the database in the path with nothing.
+        pairs = parse_qsl(parts.query, keep_blank_values=True)
+        check_parameters(pairs)
+        query = dict(pairs)
+        host = query.get("host", unquote(parts.hostname or ""))
+        port = int(query.get("port", parts.port or 5432))
+        database = query.get("dbname", unquote(parts.path.lstrip("/"), errors="strict"))
+        role = query.get("user", unquote(parts.username or "", errors="strict"))
     except ValueError:
         return None
     return {
         "host": f"{host}:{port}" if host else None,
-        "database": query.get("dbname") or unquote(parts.path.lstrip("/")) or None,
-        "role": query.get("user") or unquote(parts.username or "") or None,
+        "database": database or None,
+        "role": role or None,
     }
 
 
@@ -76,7 +109,7 @@ def evaluate(settings: dict[str, str], defaults: dict[str, str]) -> tuple[list[s
             accepted = False
             continue
         parsed[variable] = identity(url)
-        default = url == defaults[variable]
+        default = url.strip() == defaults[variable]
         complete = parsed[variable] is not None and all(
             parsed[variable][key] for key in ("database", "role")
         )
@@ -109,33 +142,25 @@ def from_secret(text: str) -> dict[str, str]:
 
 def self_test() -> int:
     defaults = development_defaults()
-    good = {
-        RUNTIME: "postgres://app@pooler:6432/conveyor",
-        MIGRATE: "postgres://owner@primary/conveyor",
-        LISTEN: "postgres://app@primary:5432/conveyor",
-    }
-    cases = [
-        ("the deployed shape", good, True),
-        ("a missing listen URL", {k: v for k, v in good.items() if k != LISTEN}, False),
-        ("the development default", {**good, RUNTIME: defaults[RUNTIME]}, False),
-        ("another database", {**good, LISTEN: "postgres://app@primary/billing"}, False),
-        ("a database set in the query", {**good, LISTEN: good[LISTEN] + "?dbname=billing"}, False),
-        ("the runtime as the owner", {**good, RUNTIME: "postgres://owner@pooler/conveyor"}, False),
-        ("listen as the owner", {**good, LISTEN: "postgres://%6Fwner@primary/conveyor"}, False),
-        ("no role", {**good, RUNTIME: "postgres://pooler/conveyor"}, False),
-        ("not a URL", {**good, RUNTIME: "conveyor"}, False),
-    ]
+    shared = json.loads(CASES.read_text(encoding="utf-8"))
+    # Everything a report may not repeat: each part of the shared URLs.
+    words = ("app@", "owner", "pooler", "primary", "billing", "conveyor", "://")
     failed = 0
-    for name, settings, expected in cases:
+    for case in shared["cases"]:
+        settings = {
+            variable: url.replace("<default>", defaults[variable])
+            for variable, url in {**shared["settings"], **case["change"]}.items()
+            if url is not None
+        }
         encoded = {k: base64.b64encode(v.encode()).decode() for k, v in settings.items()}
         lines, accepted = evaluate(from_secret(json.dumps({"data": encoded})), defaults)
-        words = ("app@", "owner", "pooler", "primary", "billing", "conveyor", "://")
         leaked = [word for word in words if word in "\n".join(lines)]
-        good_case = accepted is expected and not leaked
-        failed += not good_case
-        print(f"{'ok' if good_case else 'FAIL'}: {name}")
-    print(f"check-database-settings self-test: {'FAILED' if failed else 'OK'} ({len(cases)} cases)")
-    return 1 if failed else 0
+        passed = accepted is case["accepted"] and not leaked
+        failed += not passed
+        print(f"{'ok' if passed else 'FAIL'}: {case['name']}")
+    total = len(shared["cases"])
+    print(f"check-database-settings self-test: {'FAILED' if failed else 'OK'} ({total} cases)")
+    return 1 if failed or not total else 0
 
 
 def main(argv: list[str]) -> int:

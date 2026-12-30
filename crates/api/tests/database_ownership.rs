@@ -134,6 +134,59 @@ fn the_listen_connection_never_uses_the_migration_owner() {
     assert_eq!(c.database_url_for(DatabaseConnection::Runtime), Ok(RUNTIME));
 }
 
+/// The server's rule and the rollout check are two programs. Both read this one set of cases, so
+/// neither can change its answer alone; the script's half runs in CI as its `--self-test`.
+// @verify=T13.CON07.7
+#[test]
+fn the_server_answers_every_shared_settings_case() {
+    let shared: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/database_settings_cases.json"))
+            .expect("the shared cases parse");
+    let connections = [
+        (
+            DatabaseConnection::Runtime,
+            "DATABASE_URL",
+            DEFAULT_RUNTIME_URL,
+        ),
+        (
+            DatabaseConnection::Migrate,
+            "DATABASE_MIGRATE_URL",
+            DEFAULT_MIGRATE_URL,
+        ),
+        (
+            DatabaseConnection::Listen,
+            "DATABASE_LISTEN_URL",
+            DEFAULT_LISTEN_URL,
+        ),
+    ];
+    let cases = shared["cases"].as_array().expect("a list of cases");
+    assert!(!cases.is_empty(), "the shared cases are not empty");
+    for case in cases {
+        let name = case["name"].as_str().expect("a case has a name");
+        let accepted = case["accepted"].as_bool().expect("a case has a verdict");
+        let mut vars = vec![("APP_ENV", "production".to_owned())];
+        for (_, variable, default) in connections {
+            let value = case["change"]
+                .get(variable)
+                .unwrap_or(&shared["settings"][variable]);
+            if let Some(url) = value.as_str() {
+                vars.push((variable, url.replace("<default>", default)));
+            }
+        }
+        let vars: Vec<(&str, &str)> = vars
+            .iter()
+            .map(|(variable, url)| (*variable, url.as_str()))
+            .collect();
+        let config = cfg(&vars).expect("the configuration loads");
+        let answers = connections.map(|(connection, ..)| config.database_url_for(connection));
+        assert_eq!(
+            answers.iter().all(Result::is_ok),
+            accepted,
+            "{name}: {answers:?}"
+        );
+    }
+}
+
 // @verify=T13.CON07.4
 #[test]
 fn the_deployed_database_shapes_are_accepted() {
