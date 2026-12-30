@@ -1,0 +1,16 @@
+generated_at 2026-12-29T11:45:22.347708+00:00
+git_sha 8098254717528539a201b79e0de1bae95d448602
+board_problems []
+principles_catalogs_missing_board_decision []
+maturity_groups {"('01a1f2c2-3e8c-730f-906d-cd2baf65722a', 'under development (baseline 2026-11-19)')": 9}
+maturity_rows 9
+maturity_plan_count 4
+  plan 01a2c1cd-5fb1-79f6-8e1d-254358b42f0e 01a29281-ea0a-765f-8ef6-2b5f0d015b7e 0 01a1f2c2-3e8c-730f-906d-cd2baf65722a 2026-11-19 — Baseline recorded: nine dimensions scored in the receipt architectu
+  plan 01a2c1cd-5fcc-7ffe-926d-357548aef7ad 01a29281-ea0a-765f-8ef6-2b5f0d015b7e 1 01a1f2c2-3e8c-730f-906d-cd2baf65722a 2026-12-19 — Baseline adopted: the owner adopted the nine-dimension model and th
+  plan 01a2c1cd-5fe7-7880-8172-631a6b7ce4d1 01a29281-ea0a-765f-8ef6-2b5f0d015b7e 2 01a1f2c2-3e8c-730f-906d-cd2baf65722a 2027-01-15 — Stage 1 target reviewed (Board decision pending; every target above
+  plan 01a2c1cd-6001-7097-9c36-1768b4e61e17 01a29281-ea0a-765f-8ef6-2b5f0d015b7e 3 01a1f2c2-3e8c-730f-906d-cd2baf65722a 2027-01-15 — Stage 2 target reviewed (Board decision pending; every target above
+board_decision 01a2c1cc-9aa6-7f1b-bc33-c363ab22e7f1 present approved artifact
+board_decision 01a2c1cc-b137-7d8f-b328-eed8a548ae64 present approved artifact
+board type list 2
+  board 01a1f2c0-b22a-7e27-a6cc-1a8e48db327e conveyor-architecture-board active
+  board 01a210c8-579b-7808-bc32-aef8899b0b7a t19f-live-gate-board retired

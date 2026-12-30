@@ -5,10 +5,12 @@
 #   bash scripts/ci/tests/business_layer_extension.sh BA1.1
 #   bash scripts/ci/tests/business_layer_extension.sh BA1.2
 #   bash scripts/ci/tests/business_layer_extension.sh BA1.3
-# Reads committed docs, the offline Phase B model and the programme strategy model only: no
+#   bash scripts/ci/tests/business_layer_extension.sh          # runs BA1.1, BA1.2 and BA1.3
+# Reads committed docs, the committed Phase B model and the programme strategy model only: no
 # network, no clock, no database, no cargo compile. BA1.3 (the C-U6/model-binding/DB half: 3
 # artifact_type rows via migration 0282 + the 4 remaining view bindings, 5 bound total) landed
-# locally in WP-14 (#3164).
+# locally in WP-14 (#3164); the CONVEYOR-STRATEGY Business-layer model is published live
+# (live read-back 2026-12-29: revision seq 4, content_hash d3e0d6e8…28c8).
 # BA1.1 asserts the destination: docs/architecture/programme/models/programme_strategy.archimate.json
 # meta.business_layer.model must resolve to the Business-layer model; a missing or wrong reference
 # fails with a clear message (the reference landed in WP-8, #3151 C-U9).
@@ -21,8 +23,11 @@
 #                 c-11/c-23/c-24 active and ST-14 composition/flow-only; the capability_stage_matrix
 #                 in business_layer_raci.json matches §5 and the model stages; the programme
 #                 strategy model meta.business_layer.model points to this Business-layer model; §13
-#                 records BA1.1/BA1.2 landed locally in WP-8 and BA1.3 deferred to WP-14 (#3164),
-#                 prepared-only.
+#                 records BA1.1/BA1.2 landed locally in WP-8, BA1.3 landed locally in WP-14
+#                 (#3164), the live read-back 2026-12-29 with the published revision seq 4
+#                 (01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b, content_hash d3e0d6e8…28c8, Board decision
+#                 01a2c1d3-5330-7088-b654-dd660e51e942, validation 01a2c1d3-44d5-780f-b3c9-a054e94890e1),
+#                 and the RACI baseline live-pending.
 # @verify=BA1.2 the RACI JSON exists (business-layer-raci/v1), has new programme roles with a
 #                 resolvable source, covers all 24 active capabilities with exactly one A and
 #                 >=1 R (R != A), resolves all BR ids to §3.2, assigns A for C-18..C-24, agrees with
@@ -437,7 +442,8 @@ def ba11_errors(root):
             if f"{prefix}-{n:02d}" not in rows:
                 errs.append(f"{start[:7]} is missing {prefix}-{n:02d}")
 
-    # §13 positions: BA1.1/BA1.2 landed locally in WP-8; BA1.3 deferred to WP-14 #3164
+    # §13 positions: BA1.1/BA1.2 landed locally in WP-8; BA1.3 landed locally in WP-14 #3164;
+    # the Business-layer model is published live (live read-back 2026-12-29); RACI stays live-pending
     sec13 = section(doc, "## 13. Phase B positions", "## 14.")
     pos_rows = {}
     for line in sec13.splitlines():
@@ -489,9 +495,14 @@ def ba11_errors(root):
                 errs.append(f"§13 P-BA-08 landing status missing {needle!r}")
     if "WP-8 landing" not in sec13:
         errs.append("§13 has no WP-8 landing paragraph")
-    for needle in ("prepared-only", "live-pending", "BA1.1–BA1.2", "BA1.3", "WP-14", "#3164"):
+    for needle in ("live read-back 2026-12-29", "01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b",
+                   "d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8",
+                   "01a2c1d3-5330-7088-b654-dd660e51e942", "01a2c1d3-44d5-780f-b3c9-a054e94890e1",
+                   "365,882", "published", "live-pending", "BA1.1–BA1.2", "BA1.3", "WP-14", "#3164"):
         if needle not in sec13:
             errs.append(f"§13 landing text does not state {needle!r}")
+    if "prepared-only" in sec13:
+        errs.append("§13 still carries the old 'prepared-only' model wording; the model is published live")
     if "as-authored baseline" in doc or "GAP (not stated)" in doc:
         errs.append("BUSINESS-ARCHITECTURE.md still carries the old RACI baseline/GAP wording")
 
@@ -732,6 +743,19 @@ def ba11_negative_fixtures():
         else:
             doc_dst.write_text(mutated, encoding="utf-8")
             negative_reason(errs, ba11_errors(td), "BR-39", "negative fixture: ba11_errors accepted §3.2/model id drift")
+
+        # 11. §13 loses the live published content_hash
+        reset()
+        doc = doc_dst.read_text(encoding="utf-8")
+        live_hash = "d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8"
+        mutated = doc.replace(live_hash, "0" * 64)
+        if mutated == doc:
+            errs.append("negative fixture could not alter the §13 live content_hash")
+        else:
+            doc_dst.write_text(mutated, encoding="utf-8")
+            negative_reason(
+                errs, ba11_errors(td), live_hash,
+                "negative fixture: ba11_errors accepted §13 without the live published content_hash")
     return errs
 
 
@@ -1253,7 +1277,11 @@ if tag == "BA1.1":
         "ST-14 composition/flow-only; capability_stage_matrix in "
         "business_layer_raci.json matches §5 and the model stages; programme strategy model "
         "meta.business_layer.model points to this Business-layer model; §13 records BA1.1/BA1.2 "
-        "landed locally in WP-8 and BA1.3 landed locally in WP-14 (#3164); negative fixtures refused"
+        "landed locally in WP-8, BA1.3 landed locally in WP-14 (#3164), the live read-back 2026-12-29 "
+        "with the published model revision seq 4 (01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b, "
+        "content_hash d3e0d6e8…28c8, Board decision 01a2c1d3-5330-7088-b654-dd660e51e942, "
+        "validation 01a2c1d3-44d5-780f-b3c9-a054e94890e1) and the RACI baseline live-pending; "
+        "negative fixtures refused"
     )
 elif tag == "BA1.2":
     print(
@@ -1277,9 +1305,10 @@ PY
 }
 
 case "$scenario" in
+  "") for s in BA1.1 BA1.2 BA1.3; do run_check "$s"; done ;;
   BA1.1 | BA1.2 | BA1.3) run_check "$scenario" ;;
   *)
-    echo "usage: bash scripts/ci/tests/business_layer_extension.sh BA1.1|BA1.2|BA1.3" >&2
+    echo "usage: bash scripts/ci/tests/business_layer_extension.sh [BA1.1|BA1.2|BA1.3]" >&2
     exit 2
     ;;
 esac
