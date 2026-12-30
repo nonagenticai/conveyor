@@ -1307,6 +1307,9 @@ mod tests {
                 // `run.started_by` records the run's starter so a run-scoped delivery gate
                 // refuses that person's decision (0338_run_started_by.sql).
                 (338, "run started by".to_owned()),
+                // conveyor#4595: enquiries over a soft limit are held for review
+                // (0339_lead_held_enquiry.sql).
+                (339, "lead held enquiry".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"
