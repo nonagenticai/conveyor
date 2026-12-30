@@ -76,7 +76,7 @@ pub struct BoardOut {
 
 /// `projects.get`: the project, its boards and its repository links.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
-pub struct ProjectGetOut {
+pub struct ProjectDetailOut {
     /// The project and its boards.
     #[serde(flatten)]
     pub view: ProjectView,
@@ -98,7 +98,7 @@ pub struct RepositoryLinkOut {
     pub linked_at: DateTime<Utc>,
 }
 
-/// `projects.close` and its siblings: the project and its boards.
+/// `projects.get` / `projects.close`: the project and its boards.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ProjectView {
     /// The project.
