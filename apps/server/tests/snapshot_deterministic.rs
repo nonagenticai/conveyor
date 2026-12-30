@@ -880,17 +880,6 @@ async fn the_live_view_and_the_cli_write_the_same_bytes() {
     .await
     .expect("the live view");
 
-    let live_page = conveyor_pack::live::output_page_html(
-        &db.runtime,
-        tenant,
-        document_id,
-        git_sha,
-        Some(&view.generated_at),
-    )
-    .await
-    .expect("the live page read")
-    .expect("the live page");
-
     conveyor_server::snapshot::run_with_pool(
         &db.runtime,
         SnapshotArgs {
@@ -934,7 +923,10 @@ async fn the_live_view_and_the_cli_write_the_same_bytes() {
     );
     assert_eq!(
         std::fs::read(dir.join(format!("docs/output-{document_id}.html"))).expect("output page"),
-        live_page.as_bytes(),
+        view.pages
+            .get(&document_id)
+            .expect("the live page")
+            .as_bytes(),
         "the CLI and the live route render one page"
     );
 

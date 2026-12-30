@@ -2778,7 +2778,6 @@ dependencies = [
  "conveyor-render",
  "conveyor-server",
  "conveyor-store",
- "flate2",
  "hyper",
  "hyper-util",
  "metrics",

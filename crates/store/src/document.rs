@@ -511,7 +511,7 @@ async fn public_records_tx(
 /// Every published, active output a public reader can serve, oldest first.
 ///
 /// This is the publish path's read: the filter is the publication decision (`published_at IS NOT
-/// NULL AND status='active'`) and the withholding rule ([`public_records_tx`]), and the row must carry content the pack can present — a text body,
+/// NULL AND status='active'`), and the row must carry content the pack can present — a text body,
 /// or object-stored bytes with the hash the byte route verifies. `publishable` alone is not
 /// publication — a row composed through the bulk path can carry the bit without ever having been
 /// published.
@@ -532,46 +532,6 @@ pub async fn list_published_outputs_tx(
         .fetch_all(&mut *conn)
         .await?;
     public_records_tx(conn, tenant, rows).await
-}
-
-/// The rows of [`list_published_outputs_tx`] without their bodies, for a reader that lists the
-/// outputs and renders none of them (#4600).
-pub async fn list_published_output_rows_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-) -> Result<Vec<DocumentRecord>, DocumentStoreError> {
-    let sql = format!(
-        "SELECT {DOCUMENT_LIST_COLUMNS} FROM document
-          WHERE tenant_id = $1 AND published_at IS NOT NULL AND status = 'active'
-            AND (document.body IS NOT NULL
-                 OR (object_key IS NOT NULL AND content_hash IS NOT NULL))
-          ORDER BY created_at, id"
-    );
-    let rows: Vec<DocumentRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
-        .bind(tenant.as_uuid())
-        .fetch_all(&mut *conn)
-        .await?;
-    public_records_tx(conn, tenant, rows).await
-}
-
-/// One published, active output with its body: the same rule as [`list_published_outputs_tx`].
-pub async fn get_published_output_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    id: Uuid,
-) -> Result<Option<DocumentRecord>, DocumentStoreError> {
-    let sql = format!(
-        "SELECT {DOCUMENT_COLUMNS} FROM document
-          WHERE tenant_id = $1 AND id = $2 AND published_at IS NOT NULL AND status = 'active'
-            AND (body IS NOT NULL OR (object_key IS NOT NULL AND content_hash IS NOT NULL))"
-    );
-    let row: Option<DocumentRow> = sqlx::query_as(sqlx::AssertSqlSafe(sql))
-        .bind(tenant.as_uuid())
-        .bind(id)
-        .fetch_optional(&mut *conn)
-        .await?;
-    let public = public_records_tx(conn, tenant, row.into_iter().collect()).await?;
-    Ok(public.into_iter().next())
 }
 
 /// Update the title and/or metadata of one document, at the caller's version.
@@ -890,8 +850,6 @@ pub async fn card_project_tx(
 ///
 /// The history rows (`revision`) record content, not the public bit; the state change is an
 /// outbox event plus these columns. Published rows therefore keep their content version.
-/// Publishing a published row keeps its first instant and publisher, as an edit does: a new
-/// instant means that the row was withdrawn in between.
 ///
 /// `gate` is the approving approval the publish was decided by (`documents.publish`); `Some`
 /// merges its id into `meta.gate` in the same UPDATE as the public bit, so the row can never be
@@ -915,8 +873,8 @@ pub async fn set_publishable_tx(
     let sql = format!(
         "UPDATE document
             SET publishable = $3,
-                published_at = CASE WHEN $3 THEN COALESCE(published_at, now()) ELSE NULL END,
-                published_by = CASE WHEN $3 THEN COALESCE(published_by, $4) ELSE NULL END,
+                published_at = CASE WHEN $3 THEN now() ELSE NULL END,
+                published_by = CASE WHEN $3 THEN $4 ELSE NULL END,
                 publish_requested_at = NULL,
                 meta = CASE
                          WHEN $5::text IS NULL THEN meta
@@ -1023,7 +981,7 @@ pub async fn request_publish_tx(
 
 // ── attachments ──────────────────────────────────────────────────────────────────────────
 
-/// Every active attachment the public page of one output may show, oldest first.
+/// Every active attachment of one output, oldest first.
 pub async fn list_attachments_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1065,9 +1023,7 @@ pub async fn list_published_attachments_tx(
 
 /// One document whose bytes the public may serve: active, object-backed and hashed, and either
 /// published itself (a published byte-backed output) or an attachment child of an active,
-/// published output. Both shapes resolve through the same route, and both follow the page's
-/// boundary: the project of the row and of its parent, when they have one, is in a programme, and
-/// neither hangs from withheld work.
+/// published output. Both shapes resolve through the same route.
 pub async fn get_public_document_bytes_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1082,12 +1038,7 @@ pub async fn get_public_document_bytes_tx(
             AND a.status = 'active'
             AND a.object_key IS NOT NULL AND a.content_hash IS NOT NULL
             AND (a.published_at IS NOT NULL
-                 OR (a.kind = 'attachment' AND p.status = 'active' AND p.published_at IS NOT NULL))
-            AND NOT EXISTS (
-                SELECT 1 FROM project outside
-                 WHERE outside.tenant_id = a.tenant_id
-                   AND outside.id IN (a.project_id, p.project_id)
-                   AND outside.programme_id IS NULL)",
+                 OR (a.kind = 'attachment' AND p.status = 'active' AND p.published_at IS NOT NULL))",
     )
     .bind(tenant.as_uuid())
     .bind(id)

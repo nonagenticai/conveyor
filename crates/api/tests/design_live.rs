@@ -107,8 +107,6 @@ async fn the_standards_route_serves_the_snapshot_and_its_version_lag() {
         wrapper.starts_with("window.CONVEYOR_STANDARDS = "),
         "{wrapper}"
     );
-    // #4600: the record has its own cache. Reading it neither builds nor waits for the view.
-    assert!(!running.state.design.started());
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -460,7 +458,7 @@ async fn the_live_window_serves_published_rows_and_hides_the_rest() {
         .and_then(|value| value.to_str().ok())
         .unwrap_or_default()
         .to_owned();
-    assert_eq!(cache, "private, no-cache");
+    assert!(cache.contains("must-revalidate"), "{cache}");
     let etag = response
         .headers()
         .get("etag")
@@ -815,7 +813,9 @@ async fn a_published_byte_backed_document_is_a_public_output() {
         )
         .await;
     assert_eq!(status, 200, "{published}");
-    // A page is read from its own row, so it opens as soon as it is published.
+    // The live view is held for 5 s in-process; a page published after the previous build is
+    // served only once that view expires.
+    tokio::time::sleep(std::time::Duration::from_secs(6)).await;
     let page = get(&running, &format!("/design/docs/output-{png_id}.html")).await;
     assert_eq!(page.status(), 200);
     let html = page.text().await.expect("png page");
@@ -890,345 +890,6 @@ async fn an_unknown_public_tenant_is_a_closed_window() {
             .and_then(|value| value.to_str().ok()),
         Some("no-store")
     );
-}
-
-/// @verify=DVIEW.5 — the page goes with the next request; the built files stop naming the
-/// document inside the bound the refresh states (30 s).
-#[tokio::test(flavor = "multi_thread")]
-async fn an_unpublished_document_leaves_every_public_file() {
-    let pg = support::Pg::fresh().await;
-    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
-    let running =
-        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
-    let id = compose(
-        &pg,
-        seeded.tenant,
-        &running,
-        "dev:alice",
-        "Soon withdrawn",
-        "# Soon withdrawn",
-        true,
-    )
-    .await;
-    let page = format!("/design/docs/output-{id}.html");
-    let files = ["/design/data/snapshot.js", "/design/docs/outputs.js"];
-    assert_eq!(get(&running, &page).await.status(), 200);
-    for file in files {
-        let body = get(&running, file).await.text().await.expect("the file");
-        assert!(body.contains(&id), "{file} names the published document");
-    }
-
-    let (status, unpublished) = running
-        .invoke(
-            "documents.publish",
-            "dev:alice",
-            json!({"id": id, "publish": false}),
-            Some("\"1\""),
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 200, "{unpublished}");
-    let withdrawn = std::time::Instant::now();
-    assert_eq!(get(&running, &page).await.status(), 404);
-
-    for file in files {
-        loop {
-            let asked = withdrawn.elapsed();
-            let body = get(&running, file).await.text().await.expect("the file");
-            if !body.contains(&id) {
-                break;
-            }
-            assert!(
-                asked < std::time::Duration::from_secs(30),
-                "{file} still names the document {asked:?} after the unpublish"
-            );
-            tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-        }
-    }
-    // It stays away, and the rebuilt files are complete.
-    for file in files {
-        let response = get(&running, file).await;
-        assert_eq!(response.status(), 200, "{file}");
-        assert!(!response.text().await.expect("the file").contains(&id));
-    }
-}
-
-/// @verify=DVIEW.8 — a fresh view has nothing withdrawn, whatever kind of row it shows, and
-/// each way a row stops being public is counted.
-#[tokio::test(flavor = "multi_thread")]
-async fn the_check_names_every_way_a_shown_row_is_withdrawn() {
-    use conveyor_store::public_rows::{PublicCheck, PublicRows, check_tx};
-
-    let pg = support::Pg::fresh().await;
-    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
-    let tenant = seeded.tenant;
-    let owner = tenant.as_uuid();
-    let programme: Uuid = sqlx::query_scalar(
-        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'checked') RETURNING id",
-    )
-    .bind(owner)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("programme");
-    // A programme project, a standalone project in flight, and a test row in the programme: the
-    // snapshot shows the first two, the index draws from the first and the third.
-    let project = async |key: &str, bound: bool, meta: serde_json::Value| -> Uuid {
-        let project: Uuid = sqlx::query_scalar(
-            "INSERT INTO project (tenant_id, key, name, status, programme_id, meta)
-             VALUES ($1, $2, $2, 'active', $3, $4) RETURNING id",
-        )
-        .bind(owner)
-        .bind(key)
-        .bind(bound.then_some(programme))
-        .bind(meta)
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("project");
-        project
-    };
-    let bound = project("BOUND", true, json!({})).await;
-    let alone = project("ALONE", false, json!({})).await;
-    let test_row = project("TESTROW", true, json!({"test_row": true})).await;
-    let card_type: Uuid = sqlx::query_scalar(
-        "INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'delivery', 'Delivery')
-         ON CONFLICT (tenant_id, code) DO UPDATE SET label = excluded.label
-         RETURNING id",
-    )
-    .bind(owner)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("card type");
-    sqlx::query("INSERT INTO card_type (tenant_id, code, label) VALUES ($1, 'other', 'Other')")
-        .bind(owner)
-        .execute(&pg.super_pool)
-        .await
-        .expect("another card type");
-    let mut cards = Vec::new();
-    for project in [bound, alone] {
-        let board: Uuid = sqlx::query_scalar(
-            "INSERT INTO board (tenant_id, project_id, name) VALUES ($1, $2, 'b') RETURNING id",
-        )
-        .bind(owner)
-        .bind(project)
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("board");
-        let list: Uuid = sqlx::query_scalar(
-            "INSERT INTO list (tenant_id, board_id, name, position, kind)
-             VALUES ($1, $2, 'l', 0, 'active') RETURNING id",
-        )
-        .bind(owner)
-        .bind(board)
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("list");
-        for position in 0..2 {
-            let card: Uuid = sqlx::query_scalar(
-                "INSERT INTO card (tenant_id, board_id, list_id, card_type_id, name, position)
-             VALUES ($1, $2, $3, $4, 'c', $5) RETURNING id",
-            )
-            .bind(owner)
-            .bind(board)
-            .bind(list)
-            .bind(card_type)
-            .bind(position)
-            .fetch_one(&pg.super_pool)
-            .await
-            .expect("card");
-            cards.push(card);
-        }
-    }
-    let document = async |project: Option<Uuid>, parent: Option<Uuid>| -> Uuid {
-        let id: Uuid = sqlx::query_scalar(if parent.is_none() {
-            "INSERT INTO document (tenant_id, project_id, parent_document_id, kind, title, status,
-                                   body, publishable, published_at)
-             VALUES ($1, $2, $3, 'document', 'd', 'active', 'text', true, now()) RETURNING id"
-        } else {
-            "INSERT INTO document (tenant_id, project_id, parent_document_id, kind, title, status,
-                                   object_key)
-             VALUES ($1, $2, $3, 'attachment', 'a', 'active', 'attachments/a') RETURNING id"
-        })
-        .bind(owner)
-        .bind(project)
-        .bind(parent)
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("document");
-        id
-    };
-    let shown = document(Some(bound), None).await;
-    let attachment = document(Some(bound), Some(shown)).await;
-    document(None, None).await;
-    document(Some(alone), None).await;
-    document(Some(test_row), None).await;
-
-    let pool = conveyor_store::connect(&pg.runtime_url)
-        .await
-        .expect("the runtime pool");
-    let view = conveyor_pack::live::site_view(
-        &pool,
-        conveyor_pack::live::SiteArgs {
-            tenant,
-            tenant_slug: "public",
-            issues: json!({"issues": []}),
-            rework: None,
-            feedback_url: "https://example.test/feedback",
-            git_sha: "unknown",
-            build_time: "unknown",
-        },
-    )
-    .await
-    .expect("the view");
-    let rows: PublicRows = view.shown;
-    assert_eq!(rows.documents.len(), 4, "{rows:?}");
-    assert_eq!(rows.attachments, [attachment]);
-    assert_eq!(rows.projects.len(), 2, "{rows:?}");
-    assert_eq!(rows.programme_projects.len(), 2, "{rows:?}");
-    assert!(
-        cards[..2]
-            .iter()
-            .all(|id| rows.cards.iter().any(|card| card.id == *id)),
-        "{rows:?}"
-    );
-
-    // Each change runs in a transaction that is rolled back, so every case starts from the view.
-    let withdrawn = async |change: &'static str, id: Uuid| -> i64 {
-        let mut tx = pg.super_pool.begin().await.expect("begin");
-        let changed = sqlx::query(change)
-            .bind(id)
-            .execute(&mut *tx)
-            .await
-            .expect(change);
-        assert_eq!(changed.rows_affected(), 1, "{change}");
-        let PublicCheck { withdrawn, .. } =
-            check_tx(&mut tx, tenant, &rows).await.expect("the check");
-        tx.rollback().await.expect("rollback");
-        withdrawn
-    };
-    for (edit, id) in [
-        ("UPDATE document SET title = 'renamed' WHERE id = $1", shown),
-        ("UPDATE card SET name = 'renamed' WHERE id = $1", cards[0]),
-    ] {
-        assert_eq!(withdrawn(edit, id).await, 0, "{edit}");
-    }
-    for (change, id) in [
-        (
-            "UPDATE document SET published_at = NULL WHERE id = $1",
-            shown,
-        ),
-        (
-            "UPDATE document SET status = 'deleted' WHERE id = $1",
-            shown,
-        ),
-        // Unpublished and published again: the earlier content is withdrawn.
-        (
-            "UPDATE document SET published_at = published_at + interval '1 second' WHERE id = $1",
-            shown,
-        ),
-        (
-            "UPDATE document SET status = 'deleted' WHERE id = $1",
-            attachment,
-        ),
-        (
-            "UPDATE project SET programme_id = NULL WHERE id = $1",
-            bound,
-        ),
-        ("UPDATE project SET status = 'draft' WHERE id = $1", alone),
-        (
-            "UPDATE project SET meta = '{\"test_row\": true}' WHERE id = $1",
-            bound,
-        ),
-        ("DELETE FROM card WHERE id = $1", cards[0]),
-        // The facts the public rule for card text reads (#4599).
-        (
-            "UPDATE card SET meta = '{\"interrupted_card_id\": \"x\"}' WHERE id = $1",
-            cards[0],
-        ),
-        (
-            "UPDATE card SET parent_card_id =
-                    (SELECT id FROM card other
-                      WHERE other.board_id = card.board_id AND other.id <> card.id)
-              WHERE id = $1",
-            cards[0],
-        ),
-        (
-            "UPDATE card SET card_type_id =
-                    (SELECT id FROM card_type WHERE tenant_id = card.tenant_id AND code = 'other')
-              WHERE id = $1",
-            cards[0],
-        ),
-    ] {
-        assert!(withdrawn(change, id).await > 0, "{change}");
-    }
-}
-
-/// @verify=DVIEW.14 — an attachment's bytes follow the page's project boundary, for its own
-/// project and for its parent's.
-#[tokio::test(flavor = "multi_thread")]
-async fn an_attachment_leaves_with_its_project() {
-    use conveyor_store::document::get_public_document_bytes_tx;
-
-    let pg = support::Pg::fresh().await;
-    let tenant = support::seed(&pg, "public", "alice", "Alice").await.tenant;
-    let owner = tenant.as_uuid();
-    let programme: Uuid = sqlx::query_scalar(
-        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'checked') RETURNING id",
-    )
-    .bind(owner)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("programme");
-    let mut projects = Vec::new();
-    for key in ["PARENT", "CHILD"] {
-        let project: Uuid = sqlx::query_scalar(
-            "INSERT INTO project (tenant_id, key, name, status, programme_id)
-             VALUES ($1, $2, $2, 'active', $3) RETURNING id",
-        )
-        .bind(owner)
-        .bind(key)
-        .bind(programme)
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("project");
-        projects.push(project);
-    }
-    let parent: Uuid = sqlx::query_scalar(
-        "INSERT INTO document (tenant_id, project_id, kind, title, status, body, publishable,
-                               published_at)
-         VALUES ($1, $2, 'document', 'd', 'active', 'text', true, now()) RETURNING id",
-    )
-    .bind(owner)
-    .bind(projects[0])
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("parent");
-    let attachment: Uuid = sqlx::query_scalar(
-        "INSERT INTO document (tenant_id, project_id, parent_document_id, kind, title, status,
-                               object_key, content_hash)
-         VALUES ($1, $2, $3, 'attachment', 'a', 'active', 'attachments/a', repeat('a', 64))
-         RETURNING id",
-    )
-    .bind(owner)
-    .bind(projects[1])
-    .bind(parent)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("attachment");
-
-    for outside in [None, Some(projects[0]), Some(projects[1])] {
-        let mut tx = pg.super_pool.begin().await.expect("begin");
-        sqlx::query("UPDATE project SET programme_id = NULL WHERE id = $1")
-            .bind(outside)
-            .execute(&mut *tx)
-            .await
-            .expect("the project leaves the programme");
-        let public = get_public_document_bytes_tx(&mut tx, tenant, attachment)
-            .await
-            .expect("the read");
-        assert_eq!(public.is_some(), outside.is_none(), "{outside:?} left");
-        tx.rollback().await.expect("rollback");
-    }
 }
 
 /// A programme project and a standalone one, each with a board, a card and a published document
@@ -1340,8 +1001,6 @@ async fn withheld_work_is_not_served_at_its_own_address() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "public", "alice", "Alice").await;
     let work = work(&pg, seeded.tenant).await;
-    let running =
-        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
     let pool = conveyor_store::connect(&pg.runtime_url)
         .await
         .expect("the runtime pool");
@@ -1355,6 +1014,9 @@ async fn withheld_work_is_not_served_at_its_own_address() {
     };
     // The statuses of the two pages and the attachment, and which outputs the export carries.
     let served = async || {
+        // The view is rebuilt after 5 seconds; a new process has none yet.
+        let running =
+            support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
         let mut statuses = Vec::new();
         for path in [
             format!("/design/docs/output-{}.html", work.documents[0]),
@@ -1407,49 +1069,24 @@ async fn built_view(pool: &sqlx::PgPool, tenant: TenantId) -> conveyor_pack::liv
     .expect("the view")
 }
 
-/// @verify=PUBPROJ.11 — a project that becomes customer work, by each tie the rule follows, is a
-/// withdrawal from the view that shows its work; work that was withheld when the view was built
-/// is not one.
+/// @verify=PUBPROJ.11 — a project that becomes customer work, by each tie the rule follows, is
+/// customer work for the next view that is built.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_project_that_becomes_customer_work_is_withdrawn() {
-    use conveyor_store::public_rows::{PublicRows, check_tx};
+    use conveyor_store::public_rows::scope_tx;
 
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "public", "alice", "Alice").await;
     let work = work(&pg, seeded.tenant).await;
-    // Withheld from the start: a lead's output in the programme, and a customer's own project.
-    sqlx::query(TO_LEAD)
-        .bind(work.cards[0])
-        .execute(&pg.super_pool)
-        .await
-        .expect("the lead");
-    let customer: Uuid = sqlx::query_scalar(
+    sqlx::query(
         "INSERT INTO project (tenant_id, key, name, status, project_type_code)
-         VALUES ($1, 'CUSTOMER', 'Customer', 'active', 'crm') RETURNING id",
+         VALUES ($1, 'CUSTOMER', 'Customer', 'active', 'crm')",
     )
     .bind(work.tenant)
-    .fetch_one(&pg.super_pool)
+    .execute(&pg.super_pool)
     .await
     .expect("the customer project");
-    sqlx::query("INSERT INTO board (tenant_id, name, project_id) VALUES ($1, 'b', $2)")
-        .bind(work.tenant)
-        .bind(customer)
-        .execute(&pg.super_pool)
-        .await
-        .expect("the customer board");
-
-    let pool = conveyor_store::connect(&pg.runtime_url)
-        .await
-        .expect("the runtime pool");
-    let rows: PublicRows = built_view(&pool, seeded.tenant).await.shown;
-    assert!(rows.projects.contains(&customer), "{rows:?}");
-    assert!(!rows.described_projects.contains(&customer), "{rows:?}");
-    assert!(rows.described_projects.contains(&work.alone), "{rows:?}");
-    let shown: Vec<Uuid> = rows.documents.iter().map(|(id, _)| *id).collect();
-    assert_eq!(shown, [work.documents[1]], "{rows:?}");
-    assert!(rows.attachments.is_empty(), "{rows:?}");
-
-    let withdrawn = async |change: Option<&'static str>| -> i64 {
+    let withheld = async |change: Option<&'static str>| -> bool {
         let mut tx = pg.super_pool.begin().await.expect("begin");
         if let Some(sql) = change {
             let changed = sqlx::query(sql)
@@ -1459,13 +1096,16 @@ async fn a_project_that_becomes_customer_work_is_withdrawn() {
                 .expect(sql);
             assert_eq!(changed.rows_affected(), 1, "{sql}");
         }
-        let check = check_tx(&mut tx, seeded.tenant, &rows)
-            .await
-            .expect("the check");
+        let scope = scope_tx(&mut tx, seeded.tenant).await.expect("the scope");
         tx.rollback().await.expect("rollback");
-        check.withdrawn
+        assert_eq!(
+            scope.is_customer_project(work.alone),
+            !scope.describes_card(work.cards[1]),
+            "the card follows its project"
+        );
+        scope.is_customer_project(work.alone)
     };
-    assert_eq!(withdrawn(None).await, 0, "the view is steady");
+    assert!(!withheld(None).await, "no tie");
     for change in [
         "UPDATE project SET project_type_code = 'crm' WHERE id = $1",
         "INSERT INTO sales_pipeline (tenant_id, name, board_id)
@@ -1486,7 +1126,7 @@ async fn a_project_that_becomes_customer_work_is_withdrawn() {
                   WHERE other.tenant_id = project.tenant_id AND other.key = 'CUSTOMER')
           WHERE id = $1",
     ] {
-        assert!(withdrawn(Some(change)).await > 0, "{change}");
+        assert!(withheld(Some(change)).await, "{change}");
     }
 }
 
@@ -1500,12 +1140,10 @@ const CAPTURE_LEAD: &str = "INSERT INTO card (tenant_id, name, board_id, list_id
       WHERE b.project_id = $1";
 
 /// PUBPROJ.11 for a captured lead: the standalone project LEADS is shown with an ordinary card, an
-/// output, a register item and an approval. The first lead on its board withdraws that view, and
-/// the next one carries none of it and is steady. Names are invented.
+/// output, a register item and an approval. The first lead on its board takes
+/// all of it out of the next view. Names are invented.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_captured_lead_withdraws_the_view_of_its_project() {
-    use conveyor_store::public_rows::{PublicRows, check_tx};
-
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "public", "alice", "Alice").await;
     let work = work(&pg, seeded.tenant).await;
@@ -1554,151 +1192,19 @@ async fn a_captured_lead_withdraws_the_view_of_its_project() {
     let pool = conveyor_store::connect(&pg.runtime_url)
         .await
         .expect("the runtime pool");
-    let withdrawn = async |rows: &PublicRows| -> i64 {
-        let mut tx = pg.super_pool.begin().await.expect("begin");
-        check_tx(&mut tx, seeded.tenant, rows)
-            .await
-            .expect("the check")
-            .withdrawn
-    };
-
     let before = built_view(&pool, seeded.tenant).await;
-    assert!(before.shown.described_projects.contains(&leads));
     for text in ["Call Quillon", "Notes on Quillon", "for Quillon"] {
         assert!(before.snapshot_js.contains(text), "{text}");
     }
     assert!(before.outputs_js.contains("Notes on Quillon"));
-    assert_eq!(withdrawn(&before.shown).await, 0, "the view is steady");
 
     change(CAPTURE_LEAD).await;
-    // The project, its ordinary card and that card's output.
-    assert_eq!(withdrawn(&before.shown).await, 3);
     let after = built_view(&pool, seeded.tenant).await;
-    assert!(after.shown.projects.contains(&leads));
-    assert!(!after.shown.described_projects.contains(&leads));
-    assert!(after.shown.described_projects.contains(&work.alone));
+    assert!(
+        after.snapshot_js.contains("Output of Alone"),
+        "other work stays"
+    );
     for file in [&after.snapshot_js, &after.outputs_js] {
         assert!(!file.contains("Vastergard"), "the withheld text is served");
     }
-    assert_eq!(withdrawn(&after.shown).await, 0, "the new view is steady");
-}
-
-/// @verify=DVIEW.15 — publishing a published row keeps its instant, so it is no withdrawal; a
-/// publish after an unpublish has a new one.
-#[tokio::test(flavor = "multi_thread")]
-async fn publishing_a_published_row_keeps_its_instant() {
-    use conveyor_store::document::set_publishable_tx;
-
-    let pg = support::Pg::fresh().await;
-    let seeded = support::seed(&pg, "public", "alice", "Alice").await;
-    let (id, first): (Uuid, chrono::DateTime<chrono::Utc>) = sqlx::query_as(
-        "INSERT INTO document (tenant_id, kind, title, status, body, publishable, published_at)
-         VALUES ($1, 'document', 'd', 'active', 'text', true, now() - interval '1 day')
-         RETURNING id, published_at",
-    )
-    .bind(seeded.tenant.as_uuid())
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("document");
-    let set = async |publish: bool| {
-        let mut tx = pg.super_pool.begin().await.expect("begin");
-        let row = set_publishable_tx(
-            &mut tx,
-            seeded.tenant,
-            id,
-            conveyor_domain::Version::INITIAL,
-            publish,
-            seeded.user_id,
-            None,
-        )
-        .await
-        .expect("the change");
-        tx.commit().await.expect("commit");
-        row.published_at
-    };
-    assert_eq!(set(true).await, Some(first), "still the first publication");
-    assert_eq!(set(false).await, None);
-    assert!(set(true).await > Some(first), "a new publication");
-}
-
-/// @verify=DVIEW.16 — a slow transaction commits an event whose number is below the newest one.
-/// The marker moves, so the change does not wait for the view's age.
-#[tokio::test(flavor = "multi_thread")]
-async fn an_event_that_commits_late_moves_the_marker() {
-    use conveyor_store::public_rows::{PublicRows, check_tx};
-
-    const EVENT: &str = "INSERT INTO event (tenant_id, topic, type, aggregate_type, aggregate_id)
-                         VALUES ($1, 'document', 'document.updated', 'document', uuidv7())";
-    let pg = support::Pg::fresh().await;
-    let tenant = support::seed(&pg, "public", "alice", "Alice").await.tenant;
-    let marker = async || {
-        let mut conn = pg.super_pool.acquire().await.expect("connection");
-        check_tx(&mut conn, tenant, &PublicRows::default())
-            .await
-            .expect("the check")
-            .marker()
-    };
-    let mut slow = pg.super_pool.begin().await.expect("begin");
-    sqlx::query(EVENT)
-        .bind(tenant.as_uuid())
-        .execute(&mut *slow)
-        .await
-        .expect("the slow event");
-    sqlx::query(EVENT)
-        .bind(tenant.as_uuid())
-        .execute(&pg.super_pool)
-        .await
-        .expect("the later event");
-    let before = marker().await;
-    assert_eq!(marker().await, before, "nothing changed");
-    slow.commit().await.expect("commit");
-    let after = marker().await;
-    assert_eq!(after.0, before.0, "the newest number is the same");
-    assert_ne!(after, before, "and the marker still moved");
-}
-
-/// @verify=DVIEW.10 — a client that accepts gzip gets the same bytes compressed, and the ETag
-/// revalidates after a proxy weakened it.
-#[tokio::test(flavor = "multi_thread")]
-async fn the_large_files_are_compressed_and_revalidate() {
-    use std::io::Read as _;
-
-    let pg = support::Pg::fresh().await;
-    support::seed(&pg, "public", "alice", "Alice").await;
-    let running =
-        support::Running::start_with_config(config_with_public_tenant(&pg, "public")).await;
-    let url = format!("{}/design/data/snapshot.js", running.base());
-    let read = |name: &'static str, value: String| {
-        reqwest::Client::new()
-            .get(&url)
-            .header("accept-encoding", "br, gzip")
-            .header(name, value)
-            .send()
-    };
-
-    let compressed = read("accept", "*/*".to_owned()).await.expect("the file");
-    assert_eq!(compressed.status(), 200);
-    assert_eq!(compressed.headers()["content-encoding"], "gzip");
-    assert_eq!(compressed.headers()["vary"], "accept-encoding");
-    // A proxy that adds a `max-age` to a script does not undo `no-cache`.
-    assert_eq!(compressed.headers()["cache-control"], "private, no-cache");
-    let etag = compressed.headers()["etag"]
-        .to_str()
-        .expect("the ETag")
-        .to_owned();
-    let bytes = compressed.bytes().await.expect("the bytes");
-    let mut text = String::new();
-    flate2::read::GzDecoder::new(bytes.as_ref())
-        .read_to_string(&mut text)
-        .expect("gzip");
-    let plain = get(&running, "/design/data/snapshot.js").await;
-    assert!(plain.headers().get("content-encoding").is_none());
-    assert_ne!(plain.headers()["etag"], etag.as_str(), "one ETag each");
-    assert_eq!(plain.text().await.expect("the plain file"), text);
-
-    let again = read("if-none-match", format!("W/{etag}"))
-        .await
-        .expect("revalidate");
-    assert_eq!(again.status(), 304);
-    assert_eq!(again.headers()["etag"], etag.as_str());
 }
