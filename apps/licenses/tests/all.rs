@@ -88,6 +88,8 @@ mod tenant_erase;
 mod tenant_offerings;
 #[path = "tenants_crud.rs"]
 mod tenants_crud;
+#[path = "unlimited_plan.rs"]
+mod unlimited_plan;
 #[path = "user_licence_writes.rs"]
 mod user_licence_writes;
 #[path = "user_licences.rs"]
