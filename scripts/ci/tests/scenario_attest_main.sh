@@ -12,12 +12,13 @@
 # @verify=ATMAIN.9 an unproven scenario of a later closed issue fails the PR check
 # @verify=ATMAIN.10 one id bound to two commands is refused
 # @verify=ATMAIN.11 a pull request shows every changed review entry and fails when one is invalid
+# @verify=ATMAIN.12 a row names the live work package it proves, and a plan id is refused
 #
 # Usage: bash scripts/ci/tests/scenario_attest_main.sh [ATMAIN.<n>]
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.." || exit 1
 
-ids=(ATMAIN.{1..11})
+ids=(ATMAIN.{1..12})
 if [ $# -gt 0 ]; then
   case " ${ids[*]} " in
     *" $1 "*) ids=("$1") ;;

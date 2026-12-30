@@ -29,6 +29,21 @@ On every push to `main`, `scenario-attest-main.yml` records which of these ran a
 commit. A row passes only when its evidence class is `executed`. An id may be declared once across
 all manifests. A test that was skipped, or that passed only on a retry, does not pass.
 
+### Which work package it proves
+
+`wp` names the package, as one id or a list: `wp = "01a2c138-0000-7000-8000-000000000001"`.
+
+- It is the id of the live WBS node, the one `wbs.get` finds. It is not the plan's id. The same
+  package has both, and most `wp:<id>` issue labels carry the plan's id.
+- A plan id, or a value that is not a lowercase UUID, makes the row not pass and fails the pull request
+  that adds it.
+- CI has no access to the live record. It writes `existence not checked`, unless a rendered snapshot
+  (`docs/design/data/msp.json`) is present. That never means the package exists.
+- A row may leave `wp` out. The record then says `no package named`, and such a row is meant to be no
+  evidence for any card.
+
+### Checks that need a review
+
 A script, a Python test, and a Rust or browser test that reads files also need an entry in
 `scripts/ci/scenario-evidence-review.json`:
 
@@ -37,6 +52,22 @@ A script, a Python test, and a Rust or browser test that reads files also need a
 | `reason` | How the test runs the feature. A check that only finds text in source files, or reads a saved receipt, does not qualify. |
 | `sha256` | `shasum -a 256` of the whole test file, as reviewed. |
 | `reviewed_by`, `reviewed_at` | Who read the test, and the date (`YYYY-MM-DD`). |
+
+A complete entry, one per test:
+
+```json
+"scripts/ci/tests/test_example.py::ExampleTests": {
+  "reason": "Calls check_example() in scripts/example.py on temporary records and asserts each verdict.",
+  "sha256": "<64 hex digits>",
+  "reviewed_by": "<who read the test; not its author>",
+  "reviewed_at": "2026-12-30"
+}
+```
+
+```bash
+shasum -a 256 scripts/ci/tests/test_example.py | cut -d' ' -f1
+python3 scripts/ci/scenario_attest_main.py --check-review origin/main   # after committing
+```
 
 An entry stops counting when its file changes, when the test it names is gone, or when a field is
 missing. `main` ignores it with a warning; a pull request that causes it fails. To renew it, have the

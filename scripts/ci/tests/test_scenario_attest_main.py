@@ -62,6 +62,7 @@ FILES = {
         fn only_prints() { println!("ok: {}", "R.1"); eprintln!("ok: R.1"); }
         """,
     "crates/demo/tests/support/setup.sql": "CREATE ROLE demo;",
+    main.PLAN_FILE: json.dumps({"wbs_nodes": [{"id": "7a8724d2-b452-567d-8cd7-39facf777633"}]}),
     "crates/demo/src/lib.rs": "",
     "apps/web/e2e/board.spec.ts": 'import { test } from "@playwright/test";',
     "apps/web/e2e/reader.spec.ts": 'import { readFileSync } from "node:fs";',
@@ -205,6 +206,7 @@ class Case(unittest.TestCase):
             text += f'[[scenario]]\nid = "{identifier}"\ndescription = "d"\n'
             text += f'test = "{test}"\n' if test else ""
             text += f'command = "{extra["command"]}"\n' if "command" in extra else ""
+            text += f'wp = {extra["wp"]}\n' if "wp" in extra else ""
         self.write(f"{main.MANIFEST_DIR}/{key}.toml", text)
 
     def build(self, api) -> dict[str, dict]:
@@ -559,6 +561,7 @@ class ATMAIN_11(Case):
 
     def setUp(self) -> None:
         super().setUp()
+        self.manifest({"R.1": ""})
         self.git("init", "-q", "-b", "main")
         self.commit()
         self.git("checkout", "-q", "-b", "pr")
@@ -625,6 +628,14 @@ class ATMAIN_11(Case):
         self.assertEqual(done.returncode, 0, done.stdout)
         self.assertIn(f"::warning file={main.REVIEW_FILE}::{self.KEY} no longer counts", done.stdout)
 
+    def test_a_plan_id_in_a_changed_manifest_fails(self) -> None:
+        for wp, code in ((ATMAIN_12.LIVE, 0), (ATMAIN_12.PLAN, 1)):
+            self.manifest({"R.1": ""}, wp=f'"{wp}"')
+            self.commit()
+            done = self.check()
+            self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+            self.assertEqual("DEMO.toml::R.1: `wp`" in done.stdout, bool(code), done.stdout)
+
     def test_an_unknown_base_is_refused(self) -> None:
         self.assertEqual(self.check("nowhere").returncode, 1)
 
@@ -632,6 +643,69 @@ class ATMAIN_11(Case):
         text = (ROOT / ".github/workflows/ci-public.yml").read_text(encoding="utf-8")
         job = text[text.index("\n  scenario-attest:") :]
         self.assertIn('scenario_attest_main.py --check-review "origin/$BASE_REF"', job)
+
+
+class ATMAIN_12(Case):
+    """A row names the live work package it proves, and a plan id is refused."""
+
+    LIVE, OTHER = "01a2c138-0000-7000-8000-000000000001", "01a2c138-0000-7000-8000-000000000002"
+    PLAN = "7a8724d2-b452-567d-8cd7-39facf777633"
+
+    def row(self, wp: str | None) -> dict:
+        self.manifest({"R.1": f"{RUST}::moves_a_card"}, **({} if wp is None else {"wp": wp}))
+        return self.build(Stub(case("board::moves_a_card")))["R.1"]
+
+    def named(self, wp: str | None) -> tuple:
+        row = self.row(wp)
+        self.assertTrue(row["passed"], row)
+        return row["work_packages"], row["work_package_check"]
+
+    def test_without_a_snapshot_existence_is_not_checked(self) -> None:
+        self.assertEqual(self.named(None), ([], "no package named"))
+        self.assertEqual(self.named(f'"{self.LIVE}"'), ([self.LIVE], "existence not checked"))
+        both = [self.LIVE, self.OTHER]
+        self.assertEqual(self.named(json.dumps(both)), (both, "existence not checked"))
+        self.assertIn("1 existence not checked", main.summary(self.record))
+
+    def test_with_a_snapshot_existence_is_recorded(self) -> None:
+        nodes = [{"id": self.LIVE, "kind": "work_package"}, {"id": self.OTHER, "kind": "deliverable"}]
+        self.write(main.SNAPSHOT_FILE, json.dumps({"wbs_nodes": nodes}))
+        self.assertEqual(self.named(f'"{self.LIVE}"')[1], "in the snapshot")
+        self.assertEqual(self.named(f'"{self.OTHER}"')[1], "not in the snapshot")
+        self.assertEqual(self.named(json.dumps([self.LIVE, self.OTHER]))[1], "not in the snapshot")
+        self.write(main.SNAPSHOT_FILE, "{}")
+        with self.assertRaises(main.Refused):
+            self.row(None)
+
+    def test_a_plan_id_is_refused_with_the_difference(self) -> None:
+        for given in (self.PLAN, f"wp:{self.PLAN}", self.PLAN.upper()):
+            with self.subTest(given):
+                row = self.row(f'"{given}"')
+                self.assertRefused(row, "unbound", "is a plan id, as used in `wp:` issue labels")
+                self.assertIn("the live WBS node id", row["detail"])
+                self.assertEqual((row["work_packages"], row["work_package_check"]), ([], "invalid"))
+
+    def test_a_malformed_value_is_refused(self) -> None:
+        for given in ('""', "[]", "7", "true", '"T0"', f'"{self.LIVE.upper()}"', f'"{self.LIVE} "',
+                      f'"wp:{self.LIVE}"', json.dumps([self.LIVE, self.LIVE]), json.dumps([self.LIVE, "x"])):
+            with self.subTest(given):
+                self.assertRefused(self.row(given), "unbound", "`wp`")
+
+    def test_a_missing_plan_stops_the_record(self) -> None:
+        self.write(main.PLAN_FILE, "{}")
+        with self.assertRaises(main.Refused):
+            self.row(None)
+
+    def test_a_record_cannot_claim_what_was_not_checked(self) -> None:
+        self.row(f'"{self.LIVE}"')
+        for change in (
+            {"work_package_check": None}, {"work_package_check": "exists"}, {"work_packages": []},
+            {"work_package_check": "no package named"}, {"work_package_check": "invalid", "work_packages": []},
+        ):
+            record = copy.deepcopy(self.record)
+            record["scenarios"][0].update(change)
+            with self.subTest(change):
+                self.assertNotEqual(main.problems(record), [])
 
 
 class ATMAIN_6(Case):

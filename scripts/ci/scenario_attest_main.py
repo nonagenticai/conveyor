@@ -53,6 +53,14 @@ import harness_kinds  # noqa: E402
 import scenario_attest as attest  # noqa: E402 — the strict command parser and the minimal env
 
 SCHEMA = "scenario-attestation/v1"
+# `wp` is the live WBS node id, the one `wbs.get` finds. The plan has its own ids for the same
+# packages, and most `wp:` issue labels carry those.
+PLAN_FILE = "docs/plans/architecture/a3-remediation-plan.json"
+SNAPSHOT_FILE = "docs/design/data/msp.json"
+WP_NONE, WP_INVALID = "no package named", "invalid"
+WP_UNCHECKED = "existence not checked"
+WP_IN, WP_NOT_IN = "in the snapshot", "not in the snapshot"
+WP_CHECKS = (WP_NONE, WP_INVALID, WP_UNCHECKED, WP_IN, WP_NOT_IN)
 REVIEW_SCHEMA = "scenario-evidence-review/v1"
 REVIEW_FILE = "scripts/ci/scenario-evidence-review.json"
 MANIFEST_DIR = "acceptance/programme"
@@ -81,6 +89,7 @@ EXEC_TIMEOUT = 120
 EXEC_BUDGET = 480
 
 SHA_RE = re.compile(r"[0-9a-f]{40}")
+UUID_RE = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}")
 ID_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]*")
 RUST_RE = re.compile(r"((?:crates|apps)/[A-Za-z0-9_./-]+\.rs)::((?:\w+::)*\w+)")
 WEB_RE = re.compile(r"(apps/web/e2e/[A-Za-z0-9_./-]+\.spec\.ts)::@verify=(\S+)")
@@ -284,11 +293,55 @@ def read_manifests(root: Path) -> tuple[dict[str, str], list[dict]]:
                     "description_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest(),
                     "test": str(row.get("test") or "").strip(),
                     "command": str(row.get("command") or "").strip(),
+                    "wp": row.get("wp"),
                 }
             )
     if not rows:
         raise Refused(f"no scenario row was found under {MANIFEST_DIR}")
     return digests, rows
+
+
+def plan_ids(root: Path) -> set[str]:
+    """Every WBS id of the tracked plan. None of them is the id of a live WBS node."""
+    try:
+        nodes = json.loads((root / PLAN_FILE).read_text(encoding="utf-8"))["wbs_nodes"]
+        return {str(node["id"]).lower() for node in nodes}
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise Refused(f"{PLAN_FILE} cannot be read, so plan ids cannot be told apart: {error}") from error
+
+
+def snapshot_ids(root: Path) -> set[str] | None:
+    """The live work packages of the rendered snapshot; None when there is none, as in CI."""
+    file = root / SNAPSHOT_FILE
+    if not file.is_file():
+        return None
+    try:
+        nodes = json.loads(file.read_text(encoding="utf-8"))["wbs_nodes"]
+        return {str(node["id"]) for node in nodes if node.get("kind") == "work_package"}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        raise Refused(f"{SNAPSHOT_FILE} cannot be read: {error}") from error
+
+
+def packages(given: object, plan: set[str], snapshot: set[str] | None) -> tuple[list[str], str, str]:
+    """(work packages, what was checked, why it is invalid) of one row's `wp`."""
+    if given is None:
+        return [], WP_NONE, ""
+    named = given if isinstance(given, list) else [given]
+    if not named:
+        return [], WP_INVALID, "`wp` is an empty list; leave it out or name a package"
+    for value in named:
+        if isinstance(value, str) and value.lower().removeprefix("wp:") in plan:
+            return [], WP_INVALID, (
+                f"`wp` {_line(value)} is a plan id, as used in `wp:` issue labels. Use the live WBS "
+                "node id of the same package, the one `wbs.get` finds"
+            )
+        if not isinstance(value, str) or not UUID_RE.fullmatch(value):
+            return [], WP_INVALID, f"`wp` {_line(value)!r} is not a lowercase UUID of a live WBS node"
+    if len(set(named)) != len(named):
+        return [], WP_INVALID, "`wp` names a package twice"
+    if snapshot is None:
+        return named, WP_UNCHECKED, ""
+    return named, WP_IN if set(named) <= snapshot else WP_NOT_IN, ""
 
 
 def read_review(root: Path) -> tuple[dict[str, dict], dict[str, str]]:
@@ -424,6 +477,13 @@ def check_review(root: Path, base: str) -> int:
         caused = caused or moved(key.partition("::")[0])
         failed = failed or caused
         print(f"::{'error' if caused else 'warning'} file={REVIEW_FILE}::{_line(key)} {why}")
+    plan, snapshot = plan_ids(root), snapshot_ids(root)
+    for row in read_manifests(root)[1]:
+        why = packages(row["wp"], plan, snapshot)[2]
+        if why:
+            caused = moved(row["manifest"])
+            failed = failed or caused
+            print(f"::{'error' if caused else 'warning'} file={row['manifest']}::{row['id']}: {why}")
     print(f"{REVIEW_FILE}: {len(good)} of {len(now)} entries count; {len(lines)} changed since {start}")
     if lines and os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
@@ -841,6 +901,13 @@ def problems(record: dict) -> list[str]:
         if row.get("passed") and name in seen:
             out.append(f"{name}: passed although the id is declared more than once")
         seen.add(name)
+        named, check = row.get("work_packages"), row.get("work_package_check")
+        if check not in WP_CHECKS:
+            out.append(f"{name}: work package check {check!r} is missing or unknown")
+        elif not isinstance(named, list) or bool(named) == (check in (WP_NONE, WP_INVALID)):
+            out.append(f"{name}: the work packages do not agree with {check!r}")
+        if row.get("passed") and check == WP_INVALID:
+            out.append(f"{name}: passed although its work package is invalid")
     return out
 
 
@@ -856,6 +923,7 @@ def build(api, root: Path, repo: str, commit: str, producer: dict, wait: int = 0
     review, faults = read_review(root)
     for key, why in faults.items():
         print(f"::warning file={REVIEW_FILE}::{_line(key)} {why}")
+    plan, snapshot = plan_ids(root), snapshot_ids(root)
     source, rust = collect(api, CI_WORKFLOW, r"junit-\d+", commit, repo_id, wait)
     sources = [source]
     web = None
@@ -874,10 +942,15 @@ def build(api, root: Path, repo: str, commit: str, producer: dict, wait: int = 0
             verdict = ("unbound", False, f"the id is declared {count[row['id']]} times")
         else:
             verdict = judge.row(row)
+        named, check, why = packages(row["wp"], plan, snapshot)
+        if why:
+            verdict = ("unbound", False, why)
         scenarios.append(
             {
                 "id": row["id"],
                 "project": row["project"],
+                "work_packages": named,
+                "work_package_check": check,
                 "manifest": row["manifest"],
                 "description_sha256": row["description_sha256"],
                 "test": row["test"],
@@ -907,7 +980,11 @@ def summary(record: dict) -> str:
         f"{sum(row['passed'] for row in rows)} of {len(rows)} scenarios ran and passed on "
         f"{record['commit']}",
         *(f"- {kind}: {number}" for kind, number in sorted(kinds.items())),
-        *(f"- not passed: {r['id']} — {r['detail']}" for r in rows if r["test"] and not r["passed"]),
+        "- work packages: " + ", ".join(
+            f"{sum(r['work_package_check'] == check for r in rows)} {check}" for check in WP_CHECKS
+        ),
+        *(f"- not passed: {r['id']} — {r['detail']}" for r in rows
+          if (r["test"] or r["work_package_check"] == WP_INVALID) and not r["passed"]),
     ]
     return "\n".join(lines)
 
@@ -921,7 +998,7 @@ def main() -> int:
     parser.add_argument("--root", default=str(Path(__file__).resolve().parents[2]))
     parser.add_argument("--wait", type=int, default=0, help="seconds to wait for the queue run")
     parser.add_argument("--out", help="where the record is written")
-    parser.add_argument("--check-review", metavar="BASE", help="only check the review list against BASE")
+    parser.add_argument("--check-review", metavar="BASE", help="only check the review list and `wp` fields against BASE")
     parser.add_argument("--dry-run", action="store_true", help="report only; write no record")
     args = parser.parse_args()
     env = os.environ
