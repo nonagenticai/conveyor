@@ -355,7 +355,7 @@ def classify(head, base, changed):
     out.write_text("", encoding="utf-8")
     done = subprocess.run(["bash", "-c", "set -euo pipefail\ndocs_only=false\n" + body[:end]], capture_output=True, text=True,
                           env={**os.environ, "GITHUB_OUTPUT": str(out), "PR_HEAD_REF": head, "PR_BASE_REF": base,
-                               "changed": changed, "EVENT_NAME": "pull_request", "EVENT_ACTION": "opened"})
+                               "changed": changed, "diff_range": "HEAD...HEAD", "EVENT_NAME": "pull_request", "EVENT_ACTION": "opened"})
     said = out.read_text()
     return done.returncode, "docs_only=true" in said or "generated_only=true" in said, done.stdout + done.stderr + said
 
