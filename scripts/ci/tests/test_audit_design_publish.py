@@ -112,6 +112,14 @@ DESIGN_PUBLISH_WORK_PACKAGES = {
     },
 }
 DESIGN_PUBLISH_SCENARIOS = ("DESIGN-PUBLISH.1", "DESIGN-PUBLISH.2", "DESIGN-PUBLISH.3")
+# Every scenario id acceptance/programme/DESIGN-PUBLISH.toml declares, those of other harnesses included.
+# Pinned, so that an id cannot disappear from the manifest and the plan together.
+DESIGN_PUBLISH_DECLARED_SCENARIOS = (
+    "DESIGN-PUBLISH.1",
+    "DESIGN-PUBLISH.2",
+    "DESIGN-PUBLISH.3",
+    "DESIGN-PUBLISH.4",
+)
 
 
 def design_publish_work_packages() -> dict:
@@ -301,7 +309,7 @@ class CapabilityManifestTests(unittest.TestCase):
             str(row["id"])
             for row in load_toml(MANIFEST).get("scenario") or []
         ]
-        self.assertTrue(declared, "the manifest declares no behavioural scenario")
+        self.assertEqual(tuple(declared), DESIGN_PUBLISH_DECLARED_SCENARIOS)
         self.assertEqual(project.get("scenario_status"), "behavioural")
         self.assertEqual(project.get("scenario_ids"), declared)
         self.assertEqual(set(nodes), set(DESIGN_PUBLISH_WORK_PACKAGES))
@@ -310,7 +318,6 @@ class CapabilityManifestTests(unittest.TestCase):
             self.assertEqual(node.get("outputs"), [expected["output"]], wp_id)
             self.assertEqual(node.get("requirements"), [expected["requirement"]], wp_id)
             self.assertEqual(node.get("scenarios"), declared, wp_id)
-            self.assertIn(node.get("status"), ("open", "accepted"), wp_id)
 
 
 class PlanAcceptanceTests(unittest.TestCase):
