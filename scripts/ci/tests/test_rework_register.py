@@ -1,0 +1,623 @@
+#!/usr/bin/env python3
+"""The rework register is produced for its own snapshot, and nothing passes without it.
+
+@verify=RWR.1 the reader returns the snapshot's own register and the project checks judge it
+@verify=RWR.2 a missing, unreadable, empty or foreign register fails every check that needs it
+@verify=RWR.3 the producer derives a valid register from a snapshot, and a closed gap leaves it
+@verify=RWR.4 the pack build keeps a valid register and replaces a missing or foreign one
+@verify=RWR.5 the producer masks private values and refuses to publish one that is left
+@verify=RWR.8 the producer refuses to run when it cannot read exactly the Rust snapshot's masks
+@verify=RWR.9 the standards generator refuses another snapshot's register, and a changed one
+@verify=RWR.10 a project with no open package passes only when the register names it as covered
+@verify=RWR.11 rework-project.py, rework-batch.py and materialise-rework.py stop without a register
+
+Offline: a small fixture snapshot; no design pack, database or network.
+Run: python3 -I scripts/ci/tests/test_rework_register.py
+"""
+
+from __future__ import annotations
+
+import contextlib
+import copy
+import hashlib
+import importlib.util
+import io
+import json
+import os
+import sys
+import tempfile
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+ROOT = Path(__file__).resolve().parents[3]
+SCRIPTS = ROOT / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+
+SNAPSHOT = {"git_sha": "a" * 40, "generated_at": "2026-12-30T09:00:00+00:00"}
+CHECKS = ("check_product_findings", "check_artefact_standard", "check_rework_resolution")
+
+
+def load(name: str, path: Path) -> types.ModuleType:
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+READER = load("rework_register", SCRIPTS / "rework_register.py")
+VERIFIER = load("verify_project_rwr", SCRIPTS / "verify-project.py")
+
+
+def package(key: str, owner: str, severity: str = "P0") -> dict:
+    return {
+        "key": key, "owner_project": owner, "severity": severity, "status": "open",
+        "standard": "TOGAF", "kind": "RECORD", "mandatory": True, "rule": "mandatory_artefacts",
+        "title": key,
+    }
+
+
+def register(**changes) -> dict:
+    packages = [package("mandatory_artefacts:RED", "RED")]
+    document = {
+        "schema": "conveyor-rework/v1", **SNAPSHOT,
+        "covers": {"projects": ["GREEN", "RED"], "excluded": []},
+        "packages": packages, "summary": {"packages": len(packages), "open": len(packages)},
+    }
+    document.update(changes)
+    document.setdefault("audit", {"ran": True, "found": len(document["packages"])})
+    return sealed(document) if "derivation" not in changes else document
+
+
+def sealed(document: dict, inputs: object = None) -> dict:
+    document["derivation"] = {"inputs": inputs}
+    if hasattr(READER, "content_digest"):
+        document["derivation"]["content"] = READER.content_digest(document)
+    return document
+
+
+# Another snapshot's register, from before RED's gap opened: believing it clears RED.
+OLDER = [package("mandatory_artefacts:GREEN", "GREEN")]
+BROKEN = {
+    "missing": (None, "no register at"),
+    "unreadable": ("{", "is unreadable"),
+    "an empty file": ("", "is empty"),
+    "no package": (
+        register(packages=[], summary={"packages": 0, "open": 0}, audit=None), "is empty"
+    ),
+    "no audit marker": (register(audit=None), "does not say that the audit ran"),
+    "a wrong audit count": (
+        register(audit={"ran": True, "found": 0}), "the audit found 0, the register lists 1"
+    ),
+    # The three shapes of the ARCH-DATA report: each made all project checks pass.
+    "an empty object": ({}, "schema is"),
+    "only an empty package list": ({"packages": []}, "schema is"),
+    "a null package list": ({"packages": None}, "schema is"),
+    "another commit": (register(git_sha="b" * 40, packages=OLDER), "another snapshot"),
+    "another time": (
+        register(generated_at="2026-12-29T09:00:00+00:00", packages=OLDER), "another snapshot"
+    ),
+    "another schema": (register(schema="conveyor-rework/v0"), "schema is"),
+    "a wrong count": (register(summary={"packages": 5}), "the summary counts 5"),
+    "a repeated key": (
+        register(
+            packages=[package("k", "RED"), package("k", "RED")], summary={"packages": 2}
+        ),
+        "repeats a package key",
+    ),
+    # The right identity and a matching count, but not what was derived.
+    "a dropped package": ({**register(packages=[package("k", "RED"), *OLDER],
+                                      summary={"packages": 2}),
+                           "packages": OLDER, "summary": {"packages": 1},
+                           "audit": {"ran": True, "found": 1}}, "content digest"),
+    "a package with only a key": (
+        {**register(), "packages": [{"key": "mandatory_artefacts:RED"}]}, "content digest"
+    ),
+    "every status cleared": (
+        {**register(), "packages": [{**package("mandatory_artefacts:RED", "RED"),
+                                     "status": "cleared"}]},
+        "content digest",
+    ),
+    "no proof of its content": (
+        {name: value for name, value in register().items() if name != "derivation"},
+        "no content digest",
+    ),
+    "no package list": (
+        {name: value for name, value in register().items() if name != "packages"},
+        "has no package list",
+    ),
+    "no covered projects": (register(covers=None), "does not say which projects it covers"),
+    # GREEN has no package here: without its name that is "not judged", never "0 open".
+    "a project left out": (
+        register(covers={"projects": ["RED"]}), "does not cover 1 project"
+    ),
+}
+
+
+class Fixture(unittest.TestCase):
+    def setUp(self) -> None:
+        holder = tempfile.TemporaryDirectory(prefix="rwr-")
+        self.addCleanup(holder.cleanup)
+        self.base = Path(holder.name)
+        self.data = self.base / "data"
+        self.data.mkdir()
+        (self.base / "docs").mkdir()
+        (self.base / "docs" / "outputs.js").write_text('window.CONVEYOR_OUTPUTS = {"outputs": []};')
+        self.ledger = self.base / "ledger.json"
+        for name, document in {
+            "manifest": {"schema": "design-snapshot/v1", "tenant": "fixture", **SNAPSHOT},
+            "programme": {
+                "programme": [{"id": "p-id", "key": "P", "name": "Fixture"}],
+                "projects": [
+                    {"id": "red-id", "key": "RED", "name": "Red", "status": "active", "meta": {}},
+                    {"id": "green-id", "key": "GREEN", "name": "Green", "status": "active",
+                     "meta": {}},
+                ]
+            },
+            "msp": {"tranches": []}, "architecture": {}, "work": {},
+            "artefacts": {"governed_assets": [], "documents": []},
+        }.items():
+            self.write(self.data / f"{name}.json", document)
+        patch = mock.patch.object(READER, "LEDGER", self.ledger, create=True)
+        patch.start()
+        self.addCleanup(patch.stop)
+
+    @staticmethod
+    def write(path: Path, document: object) -> None:
+        path.write_text(
+            document if isinstance(document, str) else json.dumps(document), encoding="utf-8"
+        )
+
+    def judge(self, check: str, project: str) -> tuple[bool, str]:
+        """One project check of the real verifier over this snapshot, with a cold cache."""
+        VERIFIER._REWORK_CACHE = VERIFIER._REWORK_ERROR = None
+        return getattr(VERIFIER, check)(VERIFIER.Snapshot(self.data), project, {})
+
+
+class Reader(Fixture):
+    def test_rwr1_the_checks_judge_the_snapshots_own_register(self) -> None:
+        self.write(self.data / "rework.json", register())
+        self.assertEqual(READER.build(self.data), register())
+        for check in CHECKS:
+            passed, detail = self.judge(check, "RED")
+            self.assertFalse(passed, check)
+            self.assertIn("mandatory_artefacts:RED", detail)
+            passed, detail = self.judge(check, "GREEN")
+            self.assertTrue(passed, f"{check}: {detail}")
+
+    def test_rwr10_an_audit_that_ran_and_found_nothing_passes(self) -> None:
+        clean = register(packages=[], summary={"packages": 0, "open": 0})
+        self.assertEqual(clean["audit"], {"ran": True, "found": 0})
+        self.write(self.data / "rework.json", clean)
+        self.assertEqual(READER.build(self.data), clean)
+        for check in CHECKS:
+            for project in ("RED", "GREEN"):
+                passed, detail = self.judge(check, project)
+                self.assertTrue(passed, f"{check}: {detail}")
+
+    def test_rwr1_the_ledger_copy_of_this_snapshot_is_read(self) -> None:
+        self.write(self.ledger, register())
+        self.assertEqual(READER.build(self.data), register())
+
+    def test_rwr1_an_empty_register_would_pass_every_check(self) -> None:
+        """Why the reader must refuse: the checks cannot tell "none open" from "none read"."""
+        empty = BROKEN["no package"][0]
+        with mock.patch.object(VERIFIER, "build_rework_register", lambda *_: empty):
+            for check in CHECKS:
+                self.assertTrue(self.judge(check, "RED")[0], check)
+
+    def refused(self, needle: str) -> None:
+        with self.assertRaisesRegex(READER.RegisterError, needle) as caught:
+            READER.build(self.data)
+        self.assertIn("scripts/derive_rework_register.py", str(caught.exception))
+        for check in CHECKS:
+            for project in ("RED", "GREEN"):
+                passed, detail = self.judge(check, project)
+                self.assertFalse(passed, f"{check} {project} passed without a register")
+                self.assertIn(needle, detail)
+
+    def test_rwr2_a_broken_register_is_never_replaced_by_the_ledger(self) -> None:
+        self.write(self.data / "rework.json", BROKEN["no package"][0])
+        self.write(self.ledger, register())
+        self.refused("is empty")
+
+    def listed(self, document: dict, sha256: str | None = None) -> None:
+        self.write(self.data / "rework.json", document)
+        raw = (self.data / "rework.json").read_bytes()
+        entry = {"path": "rework.json", "bytes": len(raw),
+                 "sha256": sha256 or hashlib.sha256(raw).hexdigest()}
+        self.write(self.data / "manifest.json", {**SNAPSHOT, "files": [entry]})
+
+    def test_rwr1_a_project_without_open_packages_passes_when_it_is_covered(self) -> None:
+        self.listed(register())
+        self.assertIn("GREEN", READER.build(self.data)["covers"]["projects"])
+        for check in CHECKS:
+            passed, detail = self.judge(check, "GREEN")
+            self.assertTrue(passed, f"{check}: {detail}")
+
+    def test_rwr2_an_older_register_that_its_manifest_lists_is_refused(self) -> None:
+        """The bundle's bytes are proved, but it names no covered project."""
+        self.listed({
+            name: value for name, value in register().items()
+            if name not in ("covers", "derivation")
+        })
+        self.refused("does not say which projects it covers")
+
+    def test_rwr2_a_wrong_manifest_digest_is_refused(self) -> None:
+        self.listed(register(), sha256="0" * 64)
+        self.refused("its sha256 differs")
+
+    def test_rwr2_a_snapshot_without_an_identity_is_refused(self) -> None:
+        self.write(self.data / "rework.json", register())
+        self.write(self.data / "manifest.json", {"schema": "design-snapshot/v1"})
+        self.refused("names no git_sha and generated_at")
+
+
+def broken_test(place: str, document: object, needle: str):
+    def test(self: Reader) -> None:
+        if document is not None:
+            self.write(self.data / "rework.json" if place == "snapshot" else self.ledger, document)
+        self.refused(needle)
+
+    return test
+
+
+for label, (document, needle) in BROKEN.items():
+    for place in ("snapshot", "ledger"):
+        if document is None and place == "ledger":
+            continue
+        setattr(
+            Reader,
+            f"test_rwr2_{label.replace(' ', '_')}_in_the_{place}",
+            broken_test(place, document, needle),
+        )
+
+
+class Producer(Fixture):
+    def setUp(self) -> None:
+        super().setUp()
+        self.producer = load("derive_rework_register", SCRIPTS / "derive_rework_register.py")
+
+    def test_rwr3_a_register_is_derived_and_a_closed_gap_leaves_it(self) -> None:
+        derived, report, known = self.producer.derive(self.data)
+        self.write(self.data / "rework.json", derived)
+        self.assertEqual(READER.build(self.data), derived)
+        self.assertEqual({name: derived[name] for name in SNAPSHOT}, SNAPSHOT)
+        self.assertEqual(derived["audit"], {"ran": True, "found": len(derived["packages"])})
+        self.assertEqual(derived["covers"], {"projects": ["GREEN", "RED"], "excluded": []})
+        keys = {row["key"] for row in derived["packages"]}
+        self.assertLessEqual(keys, known)
+        # The fixture carries no registry: that is reported, never read as zero open PRs.
+        unmeasured = {gap["rule"] for gap in report["gaps"] if gap["disposition"] == "unprovable"}
+        self.assertLessEqual(
+            {"unsequenced_pr", "duplicate_work_package_pr", "task_pr_forbidden",
+             "work_package_pr_missing"},
+            unmeasured,
+        )
+        # With a registry the rule is measured: one task issue that owns a pull request is one
+        # open package, and the package leaves the register when that pull request is gone.
+        self.assertEqual(self.task_packages([{"number": 9204, "state": "OPEN"}]), 1)
+        self.assertEqual(self.task_packages([]), 0)
+
+    def task_packages(self, pulls: list[dict]) -> int:
+        programme = json.loads((self.data / "programme.json").read_text())
+        wp = "wp:33333333-3333-4333-8333-333333333333"
+        programme["issue_registry"] = {
+            "issues": [
+                {"number": 9104, "state": "OPEN", "prs": pulls,
+                 "labels": [{"name": "task"}, {"name": wp}]}
+            ]
+        }
+        self.write(self.data / "programme.json", programme)
+        derived, _, _ = self.producer.derive(self.data)
+        return sum(row["rule"] == "task_pr_forbidden" for row in derived["packages"])
+
+    def test_rwr3_check_reports_open_cleared_and_unknown_keys(self) -> None:
+        result = (register(), {}, {"mandatory_artefacts:RED", "wsjf_inputs:RED"})
+        with mock.patch.object(self.producer, "derive", return_value=result):
+            for key, code in (
+                ("mandatory_artefacts:RED", 1), ("wsjf_inputs:RED", 0), ("no_such_rule:RED", 1)
+            ):
+                self.assertEqual(self.producer.main(["--check", key]), code, key)
+
+    INPUTS = {"repository": "r1", "snapshot": "s1"}
+
+    def ensure(self) -> tuple[str, mock.Mock]:
+        fresh = sealed(
+            register(packages=[package("fresh", "RED")], summary={"packages": 1}), self.INPUTS
+        )
+        derive = mock.Mock(return_value=(copy.deepcopy(fresh), {"gaps": []}, set()))
+        with mock.patch.multiple(
+            self.producer, PACK=self.data, LEDGER=self.ledger,
+            GAP_REPORT=self.base / "gaps.json", derive=derive,
+            input_digests=lambda *_: self.INPUTS,
+        ):
+            return self.producer.ensure(), derive
+
+    def installed(self) -> str:
+        pack = json.loads((self.data / "rework.json").read_text())
+        self.assertEqual(pack, json.loads(self.ledger.read_text()), "the ledger is not its copy")
+        self.assertEqual(READER.build(self.data), pack)
+        return pack["packages"][0]["key"]
+
+    def test_rwr4_a_valid_register_is_kept(self) -> None:
+        self.write(self.data / "rework.json", sealed(register(), self.INPUTS))
+        for _ in range(2):
+            outcome, derive = self.ensure()
+            self.assertTrue(outcome.startswith("kept"), outcome)
+            derive.assert_not_called()
+            self.assertEqual(self.installed(), "mandatory_artefacts:RED")
+
+    def test_rwr4_changed_inputs_replace_a_register_that_is_whole(self) -> None:
+        for label, inputs in (
+            ("changed rules or seed", {**self.INPUTS, "repository": "r0"}),
+            ("changed rows", {**self.INPUTS, "snapshot": "s0"}),
+            ("no inputs recorded", None),
+        ):
+            with self.subTest(label):
+                self.write(self.data / "rework.json", sealed(register(), inputs))
+                outcome, _ = self.ensure()
+                self.assertTrue(outcome.startswith("derived"), outcome)
+                self.assertEqual(self.installed(), "fresh")
+                self.assertTrue(self.ensure()[0].startswith("kept"))
+
+    def test_rwr4_a_listed_register_is_replaced_with_its_manifest_entry(self) -> None:
+        entry = {"path": "rework.json", "bytes": 1, "sha256": "0" * 64}
+        self.write(self.data / "manifest.json", {**SNAPSHOT, "files": [entry]})
+        self.write(self.data / "rework.json", register())
+        self.ensure()
+        self.assertEqual(self.installed(), "fresh")
+
+    def test_rwr4_the_input_digest_follows_rows_and_not_build_outputs(self) -> None:
+        def digests() -> dict:
+            return self.producer.input_digests(self.data, self.base / "docs")
+
+        first = digests()
+        for name in ("rework.json", "standards.json", "standards.js"):
+            self.write(self.data / name, {"written": "by the build"})
+        self.assertEqual(digests(), first)
+        self.write(self.data / "work.json", {"cards": []})
+        self.assertEqual(digests()["repository"], first["repository"])
+        self.assertNotEqual(digests()["snapshot"], first["snapshot"])
+
+    def test_rwr4_every_repository_file_the_rules_open_is_an_input(self) -> None:
+        opened: set[str] = set()
+        active = True
+
+        def record(event: str, args: tuple) -> None:
+            if active and event == "open" and isinstance(args[0], (str, Path)):
+                opened.add(os.path.realpath(args[0]))
+
+        sys.addaudithook(record)
+        self.producer.derive(self.data)
+        active = False
+        root = self.producer.ROOT.resolve()
+        named = {
+            str(path.resolve())
+            for pattern in self.producer.REPOSITORY_INPUTS for path in root.glob(pattern)
+        }
+        repository = {
+            path for path in opened
+            if path.startswith(f"{root}/") and "__pycache__" not in path and Path(path).is_file()
+            # The tracked action registry is hashed with the snapshot's rows.
+            and not path.startswith(f"{root}/docs/design/data/")
+        }
+        self.assertIn(str(root / "governance/conformance.json"), repository)
+        self.assertEqual(repository - named, set())
+
+    def test_rwr4_every_broken_register_is_replaced(self) -> None:
+        for label, (document, _) in BROKEN.items():
+            with self.subTest(label):
+                (self.data / "rework.json").unlink(missing_ok=True)
+                self.ledger.unlink(missing_ok=True)
+                if document is not None:
+                    self.write(self.data / "rework.json", document)
+                outcome, derive = self.ensure()
+                self.assertTrue(outcome.startswith("derived"), outcome)
+                derive.assert_called_once()
+                self.assertEqual(self.installed(), "fresh")
+
+    def test_rwr5_private_values_are_masked(self) -> None:
+        host = "db.inter" + "nal"
+        mail = "someone" + "@example.org"
+        text = self.producer.published({"note": f"{host} {mail} /Users/" + "someone/x"})
+        for value in (host, mail, "/Users/" + "someone"):
+            self.assertNotIn(value, text)
+
+    def test_rwr5_every_rust_mask_is_applied(self) -> None:
+        patterns = self.producer.snapshot_patterns()
+        self.assertEqual(len(patterns), 13)
+        for text, masked in (
+            ("host.inter" + "nal", "host.example.com"), ("h" + "p1", "compute-1"),
+            ("stra" + "to-server", "deploy-host"), ("10.1" + ".2.3", "[redacted-ip]"),
+        ):
+            self.assertEqual(self.producer.mask(text, patterns), masked)
+
+    def test_rwr8_a_mask_that_cannot_be_read_exactly_stops_the_producer(self) -> None:
+        source = self.producer.SNAPSHOT_SOURCE.read_text(encoding="utf-8")
+        email = 'regex::Regex::new(r"[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}")'
+        phone = email.replace(email[20:-2], "[+]31[0-9]{9}")
+        static = "static PHONE_PATTERN: std::sync::LazyLock<regex::Regex> = " \
+            "std::sync::LazyLock::new(|| {\n    " + phone + '.expect("x")\n});\n'
+        step = '    let masked = TAILNET_PATTERN.replace_all(&masked, "tailnet");\n'
+        new_step = '    let masked = PHONE_PATTERN.replace_all(&masked, "[phone]");\n'
+        bearer = '    let masked = BEARER_PATTERN.replace_all(&masked, "Bearer [redacted-token]");\n'
+        mail_step = '    let masked = EMAIL_PATTERN.replace_all(&masked, "***@redacted");\n'
+        changes = {
+            # The two a review measured: EMAIL read TOKEN's text and IP read HOME_PATH's.
+            "a named constant": (email, "regex::Regex::new(EMAIL_SOURCE)", "EMAIL_PATTERN is not"),
+            "a builder": (
+                'regex::Regex::new(r"\\b(?:\\d{1,3}\\.)', 'regex::RegexBuilder::new(r"\\b(?:\\d{1,3}\\.)',
+                "IP_PATTERN is not",
+            ),
+            "a joined string": (email, email[:-1] + '.to_owned() + "x")', "EMAIL_PATTERN is not"),
+            "a plain string": ('Regex::new(r"nonagenticai/git', 'Regex::new("nonagenticai/git',
+                               "PRIVATE_REPO_PATTERN is not"),
+            "a Rust-only class": ("[A-Z ]*PRIVATE", "[[:upper:] ]*PRIVATE", "PRIVATE_KEY_PATTERN"),
+            "a new pattern": ("/// Mask one free-text", static + "/// Mask one free-text", "PHONE"),
+            "a new pattern in use": (step, step + new_step, "PHONE"),
+            "a renamed pattern": ("static EMAIL_PATTERN", "static MAIL_PATTERN", "'MAIL'"),
+            "a dropped step": (step, "", "redact_string applies"),
+            "another order": (bearer + mail_step, mail_step + bearer, "redact_string applies"),
+            "another replacement": ('(&masked, "***@redacted")', '(&masked, "[mail]")', "redact_string applies"),
+            "another node name": ('"gpu-1"', '"gpu-2"', "redact_string applies"),
+            "an unreadable step": (step, step + "    let masked = masked.replace('a', \"b\");\n",
+                                   "cannot be read"),
+        }
+        variant = self.base / "snapshot.rs"
+        with mock.patch.object(self.producer, "SNAPSHOT_SOURCE", variant):
+            variant.write_text(source, encoding="utf-8")
+            self.producer.snapshot_patterns()
+            for label, (old, new, needle) in changes.items():
+                with self.subTest(label):
+                    self.assertEqual(source.count(old), 1, "the control no longer matches")
+                    variant.write_text(source.replace(old, new), encoding="utf-8")
+                    with self.assertRaisesRegex(READER.RegisterError, needle):
+                        self.producer.snapshot_patterns()
+
+    def test_rwr5_a_value_the_mask_misses_stops_the_publish(self) -> None:
+        with mock.patch.object(self.producer, "mask", lambda value, _: value):
+            with self.assertRaisesRegex(READER.RegisterError, "private values are left"):
+                self.producer.published({"note": "someone" + "@example.org"})
+
+
+class Factories(Fixture):
+    """The two scripts that write to the record or its receipts from the register."""
+
+    def discharge(self) -> list[str]:
+        """The cards the project factory clears over this snapshot."""
+        factory = load("rework_project_rwr", SCRIPTS / "rework-project.py")
+        cleared: list[str] = []
+        runner = object.__new__(factory.Runner)
+        runner.project, runner.dry_run = "RED", False
+        runner.owned_rework_cards = lambda: [
+            {"card": key, "key": key, "active": "a", "done": "d"}
+            for key in ("mandatory_artefacts:RED", "wsjf_inputs:RED")
+        ]
+        runner.snapshot_now = lambda _: str(self.data)
+        runner.discharge_card = lambda card, *_: cleared.append(card)
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                runner.discharge_rework_cards()
+        except SystemExit:
+            self.stopped = True
+        return cleared
+
+    def test_rwr11_the_project_factory_clears_only_what_a_whole_register_closed(self) -> None:
+        self.write(self.data / "rework.json", register())
+        self.assertEqual(self.discharge(), ["wsjf_inputs:RED"])
+
+    def test_rwr11_the_project_factory_clears_no_card_without_a_register(self) -> None:
+        for label, (document, _) in BROKEN.items():
+            with self.subTest(label):
+                self.stopped = False
+                (self.data / "rework.json").unlink(missing_ok=True)
+                if document is not None:
+                    self.write(self.data / "rework.json", document)
+                self.assertEqual(self.discharge(), [])
+                self.assertTrue(self.stopped, "the factory went on")
+
+    def test_rwr11_the_project_factory_never_clears_every_card_at_once(self) -> None:
+        """Also when the audit truly found 0: the control is one open package of another project."""
+        self.stopped = False
+        self.write(self.data / "rework.json", register(
+            packages=[], summary={"packages": 0, "open": 0}))
+        self.assertEqual(self.discharge(), [])
+        self.assertTrue(self.stopped)
+        self.write(self.data / "rework.json", register(packages=OLDER))
+        self.assertEqual(self.discharge(), ["mandatory_artefacts:RED", "wsjf_inputs:RED"])
+
+    def test_rwr11_no_card_is_reported_cleared_without_a_register(self) -> None:
+        cards = load("materialise_rework_rwr", SCRIPTS / "materialise-rework.py")
+        path = self.data / "rework.json"
+        for label, (document, needle) in {"valid": (register(), ""), **BROKEN}.items():
+            with self.subTest(label):
+                path.unlink(missing_ok=True)
+                if document is not None:
+                    self.write(path, document)
+                errors = io.StringIO()
+                with contextlib.redirect_stderr(errors), \
+                        contextlib.redirect_stdout(io.StringIO()), \
+                        mock.patch.object(cards, "Snapshot", mock.Mock()), \
+                        mock.patch.object(cards, "select", return_value=[]) as select:
+                    code = cards.main([
+                        "--register", str(path), "--data", str(self.data),
+                        "--receipt", str(self.base / "receipt.json"),
+                    ])
+                self.assertEqual((code, select.called), (0, True) if label == "valid" else (2, False))
+                if document is not None:
+                    self.assertIn(needle, errors.getvalue())
+
+    def test_rwr11_the_batch_hands_out_no_snapshot_without_a_register(self) -> None:
+        batch = load("rework_batch_rwr", SCRIPTS / "rework-batch.py")
+        done = types.SimpleNamespace(returncode=0, stdout="", stderr="")
+        for name, error in (("a", None), ("b", READER.RegisterError("no register"))):
+            (self.base / name).mkdir()
+            with self.subTest(str(error)), \
+                    mock.patch.object(batch.tempfile, "mkdtemp", return_value=self.base / name), \
+                    mock.patch.object(batch, "publish_beside", side_effect=error), \
+                    mock.patch.object(batch, "RegisterError", READER.RegisterError), \
+                    mock.patch.object(batch.subprocess, "run", return_value=done), \
+                    mock.patch.dict(os.environ, {
+                        "PROGRAMME_RECORD_BIN": sys.executable, "SNAPSHOT_DATABASE_URL": "fixture"}):
+                path, reason = batch.fresh_snapshot("a" * 40, "fixture")
+                self.assertEqual(path is None, error is not None, reason)
+                if error:
+                    self.assertIn("rework register failed: no register", reason)
+
+
+class Standards(Fixture):
+    """`generate-standards.py` names packages in the published record."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.generator = load("generate_standards_rwr", SCRIPTS / "generate-standards.py")
+
+    def place(self, name: str, document: dict) -> None:
+        text = json.dumps(document)
+        self.write(
+            self.data / name,
+            text if name.endswith("json") else f"window.CONVEYOR_REWORK = {text};\n",
+        )
+
+    def test_rwr9_the_snapshots_own_register_is_read(self) -> None:
+        self.assertIsNone(self.generator.load_register(self.data))
+        self.place("rework.js", register())
+        self.assertEqual(self.generator.load_register(self.data), register())
+        (self.data / "rework.js").unlink()
+        self.place("rework.json", register())
+        self.assertEqual(self.generator.load_register(self.data), register())
+
+    def test_rwr9_a_foreign_or_changed_register_is_refused(self) -> None:
+        output = self.base / "out"
+        for name in ("rework.json", "rework.js"):
+            for label, (document, needle) in BROKEN.items():
+                if not isinstance(document, dict):
+                    continue
+                with self.subTest(f"{label} in {name}"):
+                    self.place(name, document)
+                    with self.assertRaisesRegex(READER.RegisterError, needle):
+                        self.generator.load_register(self.data)
+                    if name == "rework.js":
+                        continue
+                    # The same file named with --register, as both publish scripts do.
+                    errors = io.StringIO()
+                    command = [
+                        "generate-standards.py", "--snapshot", str(self.data),
+                        "--outputs-dir", str(self.base / "docs"), "--data-out", str(output),
+                        "--register", str(self.data / name),
+                    ]
+                    with mock.patch.object(sys, "argv", command), \
+                            contextlib.redirect_stderr(errors), \
+                            contextlib.redirect_stdout(io.StringIO()):
+                        self.assertEqual(self.generator.main(), 1)
+                    self.assertIn(needle, errors.getvalue())
+                    self.assertFalse(output.exists(), "a record was written")
+            (self.data / name).unlink()
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

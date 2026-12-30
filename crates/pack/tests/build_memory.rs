@@ -167,7 +167,14 @@ async fn the_published_wrapper_masks_private_text_and_hashes_its_redacted_payloa
             {"number": 2, "title": format!("token {token}"), "state": "CLOSED", "labels": [], "url": "https://example.test/issues/2"}
         ]
     });
-    let rework = json!({"schema": "conveyor-rework/v1", "note": format!("owner said {token}")});
+    let git_sha = "0123456789abcdef0123456789abcdef01234567";
+    // The register of this very snapshot: the tenant is empty, so its time is the empty clock.
+    let rework = json!({
+        "schema": "conveyor-rework/v1",
+        "git_sha": git_sha,
+        "generated_at": conveyor_pack::live::EMPTY_GENERATED_AT,
+        "note": format!("owner said {token}"),
+    });
 
     let db = common::TestDb::fresh().await;
     let tenant_uuid: Uuid = sqlx::query_scalar(
@@ -185,7 +192,7 @@ async fn the_published_wrapper_masks_private_text_and_hashes_its_redacted_payloa
             issues,
             rework: Some(rework),
             feedback_url: "https://example.test/feedback",
-            git_sha: "0123456789abcdef0123456789abcdef01234567",
+            git_sha,
             build_time: "2026-12-29T06:00:00Z",
         },
     )
@@ -193,6 +200,7 @@ async fn the_published_wrapper_masks_private_text_and_hashes_its_redacted_payloa
     .expect("the live view");
 
     let js = &view.snapshot_js;
+    assert!(js.contains("owner said"), "the register is in the wrapper");
     assert!(!js.contains(&email), "the wrapper leaks the email");
     assert!(!js.contains(&token), "the wrapper leaks the token");
     assert!(js.contains("***@redacted"), "the email is visibly masked");

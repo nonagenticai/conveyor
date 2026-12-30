@@ -526,6 +526,18 @@ make_repo "$pub"
 mkdir -p "$pub/docs/design/scripts" "$pub/docs/design/data"
 cp "$root/docs/design/scripts/publish-data.sh" "$pub/docs/design/scripts/publish-data.sh"
 printf 'tracked actions\n' >"$pub/docs/design/data/actions.json"
+# A stub producer: test_rework_register.py proves the derivation; this scenario proves that the
+# publish calls it with the fresh rows and pages and ships what it wrote.
+mkdir -p "$pub/scripts"
+cat >"$pub/scripts/derive_rework_register.py" <<'PY'
+import sys
+from pathlib import Path
+
+args = dict(zip(sys.argv[1::2], sys.argv[2::2]))
+assert (Path(args["--snapshot"]) / "msp.json").is_file(), "the producer ran before the snapshot"
+assert (Path(args["--outputs-dir"]) / "output-fixture.html").is_file(), "the pages are not passed"
+Path(args["--out"]).write_text('{"register":"fresh"}\n')
+PY
 commit_all "$pub" "publish fixture"
 git init -q --bare "$tmp/pub-origin.git"
 git -C "$pub" remote add origin "$tmp/pub-origin.git"
@@ -652,6 +664,7 @@ for path in (
     "snapshot.json",
     "msp.json",
     "actions.json",
+    "rework.json",
     "../docs/output-fixture.html",
 ):
     assert path in paths, f"the bundle manifest does not name {path}"
