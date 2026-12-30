@@ -28,9 +28,11 @@ Provider: `apps/server` (R-A01), `crates/actions` (R-A05). Source:
 
 | Effect | Actions |
 |---|---|
-| `read` | `tool_bindings.list`, `tool_calls.list`, `toolkits.list`, `tools.caller_matrix`, `tools.contract_check`, `tools.drop_register`, `tools.get`, `tools.list`, `tools.probe`, `tools.progress`, `tools.usage` |
+| `read` | `tool_bindings.list`, `tool_calls.list`, `toolkits.list`, `tools.call`, `tools.caller_matrix`, `tools.contract_check`, `tools.dispatch`, `tools.drop_register`, `tools.get`, `tools.list`, `tools.probe`, `tools.progress`, `tools.resume`, `tools.usage` |
 | `write` | `tool_bindings.create`, `tool_bindings.retire`, `tool_bindings.update`, `toolkits.discover_mcp`, `toolkits.import_openapi`, `toolkits.publish`, `toolkits.register_mcp`, `tools.absence_probe`, `tools.drop_sign`, `tools.publish`, `tools.retire` |
-| the bound tool's own | `tools.call`, `tools.dispatch`, `tools.resume` |
+
+`tools.call`, `tools.dispatch` and `tools.resume` forward to a bound tool. The registry lists the
+forwarder as `read`; the bound tool's own effect is checked against the binding's ceiling per call.
 
 ## User story
 
