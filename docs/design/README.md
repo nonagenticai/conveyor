@@ -5,11 +5,13 @@ mock UI (its HTML/CSS/JS bundles and Playwright surface checkers) was removed; t
 app and standards pages read stays.
 
 **The pack's generated half is a build output (#1215).** A fresh checkout carries source only.
-Before serving the pack or running the design-pack gate, run `bash scripts/ci/build-design-pack.sh`:
-it materialises the published ref `refs/heads/design-pack-live`, installs the database-derived
-bundle and regenerates the source-derived data (coverage, standards record, manifest). The gate,
-the image build and the publish workflow run it for you; the files it writes are gitignored, so a
-branch never carries them.
+Before serving the pack, run `bash scripts/ci/build-design-pack.sh`: it materialises the
+published ref `refs/heads/design-pack-live`, installs the database-derived bundle and regenerates
+the source-derived data (coverage, standards record, manifest). The image build and the publisher
+(`.github/workflows/publish-pack.yml`) run it for you;
+the files it writes are gitignored, so a branch never carries them. The cheap core invariants
+(coverage schema, standards generation, registry consistency) run offline with
+`bash scripts/ci/design-pack.sh --core`.
 
 ## What lives here
 
@@ -58,7 +60,7 @@ CI-theatre cut: when the repository cannot be read the snapshot publishes no iss
 - `scripts/check-data-architecture.py` validates the data-architecture catalogue and the canonical
   ERD; `scripts/check-architecture-diagram-renders.py` validates the diagram renders.
 - `scripts/check-standards-served.py` holds the standards record and its served pages to one set.
-- `scripts/ci/design-pack.sh` is the one CI/local command list (`--data`, `--precheck`).
+- `scripts/ci/design-pack.sh` exposes the core invariants (`--core`) and `build_pack`.
 
 The operator UI is the app in `apps/web`; SPEC_V2 §10.5 is its normative specification and
 `docs/plans/T18-real-v2-ui.md` is the delivery plan. A design-page record is evidence of intent,
@@ -83,5 +85,7 @@ UI under `archive/ci-theatre/docs/design/`.
 
 The design pack itself (the live snapshot the app reads from `docs/design/data/`) is a build
 output: `docs/design/scripts/publish-data.sh --data-only` writes the bundle, it is pushed to
-`refs/heads/design-pack-data`, and `.github/workflows/design-pack-publish.yml` installs it,
-rebuilds the source-derived half and force-updates `refs/heads/design-pack-live`.
+`refs/heads/design-pack-data`, and `.github/workflows/publish-pack.yml` installs it, rebuilds the
+source-derived half and force-updates `refs/heads/design-pack-live`, the ref the production pods
+sync. `.github/workflows/publish-record.yml` installs the same bundle and force-updates
+`refs/heads/record-live`.
