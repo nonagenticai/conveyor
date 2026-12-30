@@ -26,7 +26,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-SPEC_RE = re.compile(r"^([a-z0-9_-]+)/([a-z0-9_]+)/([A-Za-z0-9_:]+)$")
+#: ASCII letters, digits, `_`, `-` (never first) and `::`. Nothing a shell, cargo or libtest would
+#: read as anything but a name, so a word can become neither an option nor a second command.
+SPEC_RE = re.compile(r"([a-z0-9][a-z0-9_-]*)/([a-z0-9][a-z0-9_]*)/([A-Za-z0-9_]+(?:::[A-Za-z0-9_]+)*)")
 RESULT_RE = re.compile(r"^test (?P<name>\S+)(?: - should panic)? \.\.\. (?P<result>ok|FAILED|ignored)", re.M)
 
 
@@ -34,7 +36,7 @@ def parse_specs(raw: str) -> dict[tuple[str, str], list[str]]:
     """`package/target/test` words grouped by the one cargo call that runs them."""
     groups: dict[tuple[str, str], list[str]] = {}
     for word in raw.split():
-        match = SPEC_RE.match(word)
+        match = SPEC_RE.fullmatch(word)
         if match is None:
             raise ValueError(f"{word!r} is not <package>/<target>/<test path>")
         package, target, test = match.groups()
@@ -65,7 +67,14 @@ def self_test() -> int:
     want = {"a::passes": "ok", "a::breaks": "FAILED", "a::skips": "ignored", "a::typo": "absent"}
     assert got == want, got
     assert parse_specs("p/lib/a::b p/lib/c p/integration/d") == {("p", "lib"): ["a::b", "c"], ("p", "integration"): ["d"]}
-    for bad in ("", "p/lib", "p/lib/a;rm", "p/lib/$(x)"):
+    hostile = [
+        "", "p/lib", "p/lib/a/b", "p/lib/a;rm", "p/lib/$(x)", "p/lib/`x`", "p/lib/a&&b", "p/lib/a|b",
+        "p/lib/a>b", "p/lib/'a'", 'p/lib/"a"', "p/lib/a\\", "p/lib/*", "p/lib/--ignored", "p/lib/a:",
+        "--config/lib/a", "-p/lib/a", "p/--bin/a", "../lib/a", "p/lib/${IFS}a", "p/lib/caf\u00e9",
+        # One hostile word refuses the whole request, wherever it stands and however it is separated.
+        "p/lib/a ;rm", "p/lib/a\n--ignored", "p/lib/a\tp/lib/$(x)",
+    ]
+    for bad in hostile:
         try:
             parse_specs(bad)
         except ValueError:
