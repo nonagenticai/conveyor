@@ -229,7 +229,10 @@ impl Worker {
     /// Connect. `licence.sync` is unavailable (and its jobs dead-letter) without
     /// `LICENCES_BASE_URL`; every other kind runs unaffected.
     pub async fn connect(config: Config) -> Result<Self, WorkerError> {
-        let pool = store::connect(&config.database_url).await?;
+        let pool = store::connect(
+            config.database_url_for(conveyor_api::config::DatabaseConnection::Runtime)?,
+        )
+        .await?;
         // `/licenses/active` is protected: without the secure-apps bearer the sync 401s. The
         // credential is optional here only because a local licences instance may have auth
         // off — in the cluster it is always configured.

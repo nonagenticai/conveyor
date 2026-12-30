@@ -2,9 +2,10 @@
 //! environment.
 //!
 //! ⚠️ The `DATABASE_*` defaults point at the compose stack (CONTRACT §10) and carry the
-//! LOCAL DEVELOPMENT passwords from `scripts/db-roles.sql`. A deployed process sets them
-//! explicitly; the default exists so `cargo run -p conveyor-server -- migrate` works on a
-//! fresh checkout without a shell full of exports.
+//! LOCAL DEVELOPMENT passwords from `scripts/db-roles.sql`. The default exists so
+//! `cargo run -p conveyor-server -- migrate` works on a fresh checkout without a shell full of
+//! exports. Outside development [`Config::database_url_for`] refuses it: a deployed process that
+//! lost a variable stops instead of dialling a database it was never given.
 
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
@@ -37,6 +38,62 @@ pub enum ConfigError {
     /// A variable is present but malformed.
     #[error("{name} is invalid: {reason}")]
     Invalid { name: &'static str, reason: String },
+    /// A deployed process was not given this variable.
+    #[error("{name} is not set: outside development there is no default database")]
+    Missing { name: &'static str },
+}
+
+/// The connections one conveyor process opens. All of them reach the service's ONE database;
+/// they differ in the role and in whether the pooler sits between.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DatabaseConnection {
+    /// `DATABASE_URL` — the runtime role through pgbouncer.
+    Runtime,
+    /// `DATABASE_MIGRATE_URL` — the owner, direct.
+    Migrate,
+    /// `DATABASE_LISTEN_URL` — the runtime role, direct.
+    Listen,
+}
+
+impl DatabaseConnection {
+    const ALL: [Self; 3] = [Self::Runtime, Self::Migrate, Self::Listen];
+
+    fn variable(self) -> &'static str {
+        match self {
+            Self::Runtime => "DATABASE_URL",
+            Self::Migrate => "DATABASE_MIGRATE_URL",
+            Self::Listen => "DATABASE_LISTEN_URL",
+        }
+    }
+
+    fn development_default(self) -> &'static str {
+        match self {
+            Self::Runtime => DEFAULT_RUNTIME_URL,
+            Self::Migrate => DEFAULT_MIGRATE_URL,
+            Self::Listen => DEFAULT_LISTEN_URL,
+        }
+    }
+}
+
+/// The database and role a URL names. The URL itself carries a password, so a parse failure
+/// reports the variable and never the value.
+fn database_and_role(
+    connection: DatabaseConnection,
+    url: &str,
+) -> Result<(String, String), ConfigError> {
+    let invalid = |reason: &str| ConfigError::Invalid {
+        name: connection.variable(),
+        reason: reason.to_owned(),
+    };
+    let options: sqlx::postgres::PgConnectOptions = url
+        .trim()
+        .parse()
+        .map_err(|_| invalid("it is not a Postgres URL"))?;
+    let database = options
+        .get_database()
+        .filter(|name| !name.is_empty())
+        .ok_or_else(|| invalid("it names no database"))?;
+    Ok((database.to_owned(), options.get_username().to_owned()))
 }
 
 /// A configuration value that must never reach a log line.
@@ -672,6 +729,68 @@ impl Config {
         self.auth.oidc_game_client_id.as_deref()
     }
 
+    /// The URL for one connection, refused unless it is this service's own (CON-07: one service =
+    /// one database = one database user).
+    ///
+    /// Outside development: the variable must be set (the compose default is a refusal, whether
+    /// it was inherited or typed), every connection this process was given must name the same
+    /// database, and the runtime must not run as the migration owner, whose rights bypass the
+    /// grants that keep the ledgers append-only. A variable the process was not given is judged
+    /// only when it is asked for: the migrate container carries one URL, not three.
+    pub fn database_url_for(&self, connection: DatabaseConnection) -> Result<&str, ConfigError> {
+        let url = self.raw_database_url(connection);
+        if !self.is_production() {
+            return Ok(url);
+        }
+        if url == connection.development_default() {
+            return Err(ConfigError::Missing {
+                name: connection.variable(),
+            });
+        }
+        let (database, role) = database_and_role(connection, url)?;
+        for other in DatabaseConnection::ALL {
+            let other_url = self.raw_database_url(other);
+            if other == connection || other_url == other.development_default() {
+                continue;
+            }
+            let (other_database, other_role) = database_and_role(other, other_url)?;
+            if other_database != database {
+                return Err(ConfigError::Invalid {
+                    name: connection.variable(),
+                    reason: format!(
+                        "it names database {database:?} and {} names {other_database:?}; one \
+                         service has one database",
+                        other.variable()
+                    ),
+                });
+            }
+            let owner_and_runtime = matches!(
+                (connection, other),
+                (DatabaseConnection::Runtime, DatabaseConnection::Migrate)
+                    | (DatabaseConnection::Migrate, DatabaseConnection::Runtime)
+            );
+            if owner_and_runtime && other_role == role {
+                return Err(ConfigError::Invalid {
+                    name: connection.variable(),
+                    reason: format!(
+                        "it connects as {role:?}, the role {} uses; the runtime never runs as \
+                         the migration owner",
+                        other.variable()
+                    ),
+                });
+            }
+        }
+        Ok(url)
+    }
+
+    fn raw_database_url(&self, connection: DatabaseConnection) -> &str {
+        match connection {
+            DatabaseConnection::Runtime => &self.database_url,
+            DatabaseConnection::Migrate => &self.database_migrate_url,
+            DatabaseConnection::Listen => &self.database_listen_url,
+        }
+    }
+
     /// True unless `APP_ENV` is an explicit development/test value
     /// (`development`, `dev`, `test`, `local`).
     ///
@@ -923,6 +1042,125 @@ mod tests {
         assert!(c.database_url.contains(":6439/"));
         assert!(c.database_migrate_url.contains(":5439/"));
         assert!(c.database_listen_url.contains(":5439/"));
+    }
+
+    const RUNTIME: &str = "postgres://conveyor_runtime:s3cret@pooler:6432/conveyor";
+    const MIGRATE: &str = "postgres://conveyor_owner:s3cret@primary:5432/conveyor";
+    const LISTEN: &str = "postgres://conveyor_runtime:s3cret@primary:5432/conveyor";
+
+    // @verify=T13.CON07.1
+    #[test]
+    fn a_deployed_process_without_its_own_database_url_is_refused() {
+        for app_env in ["production", "staging", "Production"] {
+            for (connection, name) in [
+                (DatabaseConnection::Runtime, "DATABASE_URL"),
+                (DatabaseConnection::Migrate, "DATABASE_MIGRATE_URL"),
+                (DatabaseConnection::Listen, "DATABASE_LISTEN_URL"),
+            ] {
+                let unset = cfg(&[("APP_ENV", app_env)]).unwrap();
+                assert_eq!(
+                    unset.database_url_for(connection).unwrap_err(),
+                    ConfigError::Missing { name },
+                    "{app_env}: no deployed process dials the development database"
+                );
+                let typed = cfg(&[
+                    ("APP_ENV", app_env),
+                    (name, connection.development_default()),
+                ])
+                .unwrap();
+                assert_eq!(
+                    typed.database_url_for(connection).unwrap_err(),
+                    ConfigError::Missing { name },
+                    "{app_env}: the development credential is refused when typed too"
+                );
+            }
+        }
+        // A fresh checkout still works: development keeps the compose defaults.
+        let development = cfg(&[]).unwrap();
+        assert_eq!(
+            development.database_url_for(DatabaseConnection::Runtime),
+            Ok(DEFAULT_RUNTIME_URL)
+        );
+    }
+
+    // @verify=T13.CON07.2
+    #[test]
+    fn a_connection_to_another_services_database_is_refused_without_leaking_the_url() {
+        let borrowed = "postgres://conveyor_runtime:s3cret@primary:5432/billing";
+        let c = cfg(&[
+            ("APP_ENV", "production"),
+            ("DATABASE_URL", RUNTIME),
+            ("DATABASE_MIGRATE_URL", MIGRATE),
+            ("DATABASE_LISTEN_URL", borrowed),
+        ])
+        .unwrap();
+        for connection in DatabaseConnection::ALL {
+            let refused = c.database_url_for(connection).unwrap_err().to_string();
+            assert!(
+                refused.contains("\"billing\"") && refused.contains("\"conveyor\""),
+                "the refusal names both databases: {refused}"
+            );
+            assert!(!refused.contains("s3cret"), "no password: {refused}");
+        }
+        let malformed = cfg(&[("APP_ENV", "production"), ("DATABASE_URL", "s3cret")]).unwrap();
+        let refused = malformed
+            .database_url_for(DatabaseConnection::Runtime)
+            .unwrap_err()
+            .to_string();
+        assert!(
+            refused.contains("DATABASE_URL") && !refused.contains("s3cret"),
+            "{refused}"
+        );
+    }
+
+    // @verify=T13.CON07.3
+    #[test]
+    fn the_runtime_never_connects_as_the_migration_owner() {
+        let c = cfg(&[
+            ("APP_ENV", "production"),
+            (
+                "DATABASE_URL",
+                "postgres://conveyor_owner:s3cret@pooler:6432/conveyor",
+            ),
+            ("DATABASE_MIGRATE_URL", MIGRATE),
+        ])
+        .unwrap();
+        for connection in [DatabaseConnection::Runtime, DatabaseConnection::Migrate] {
+            let refused = c.database_url_for(connection).unwrap_err().to_string();
+            assert!(refused.contains("\"conveyor_owner\""), "{refused}");
+            assert!(!refused.contains("s3cret"), "no password: {refused}");
+        }
+    }
+
+    // @verify=T13.CON07.4
+    #[test]
+    fn the_deployed_shapes_are_accepted() {
+        // serve and worker: all three, one database, two roles.
+        let full = cfg(&[
+            ("APP_ENV", "production"),
+            ("DATABASE_URL", RUNTIME),
+            ("DATABASE_MIGRATE_URL", MIGRATE),
+            ("DATABASE_LISTEN_URL", LISTEN),
+        ])
+        .unwrap();
+        for (connection, url) in [
+            (DatabaseConnection::Runtime, RUNTIME),
+            (DatabaseConnection::Migrate, MIGRATE),
+            (DatabaseConnection::Listen, LISTEN),
+        ] {
+            assert_eq!(full.database_url_for(connection), Ok(url));
+        }
+        // The migrate init container and the record worker carry one URL each.
+        let migrate = cfg(&[("APP_ENV", "production"), ("DATABASE_MIGRATE_URL", MIGRATE)]).unwrap();
+        assert_eq!(
+            migrate.database_url_for(DatabaseConnection::Migrate),
+            Ok(MIGRATE)
+        );
+        let record = cfg(&[("APP_ENV", "production"), ("DATABASE_URL", RUNTIME)]).unwrap();
+        assert_eq!(
+            record.database_url_for(DatabaseConnection::Runtime),
+            Ok(RUNTIME)
+        );
     }
 
     #[test]
