@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """The T16 work packages' own requirements, executed offline.
 
+@verify=T16ARCH.1 — the architecture design names exactly the actions and refusals the code has
+@verify=T16ARCH.2 — an approved contract is reviewed and the scope baseline covers the live WBS
 @verify=T16CON07.2 — the ingestion code can open no database session, its own or another service's
 @verify=T16CON08.1 — the T16 gate refuses to compile Rust off a GitHub-hosted runner
 @verify=T16CON08.2 — on a GitHub-hosted runner the gate compiles and records which run did
@@ -10,7 +12,11 @@ No Rust is compiled here: the gate runs with a recording `cargo` stand-in on PAT
 
     python3 -I scripts/ci/tests/test_t16_requirements.py [-k CON08]
 
-T16CON07.1 is the Rust test the T16 gate runs (`REQUIREMENTS` in check-t16-sop-gate.py).
+T16CON07.1 and T16RQ07.1-3 are the Rust tests the T16 gate runs (`REQUIREMENTS` in
+check-t16-sop-gate.py). T16ARCH.2 judges the live record, so its rule is tested here on fixtures
+and applied to a directory of read-backs (contracts.json, reviews.json, baselines.json, wbs.json):
+
+    python3 -I scripts/ci/tests/test_t16_requirements.py --record <dir>
 """
 
 from __future__ import annotations
@@ -36,6 +42,133 @@ def load_gate(path: Path = GATE):
     sys.dont_write_bytecode = True
     spec.loader.exec_module(module)
     return module
+
+
+DESIGN = ROOT / "docs" / "plans" / "T16" / "architecture-design.md"
+INGEST = ROOT / "crates" / "actions" / "src" / "procedure" / "ingest.rs"
+
+
+def table_rows(text: str, heading: str) -> list[list[str]]:
+    """The cells of the first table under `## heading`, without its header and rule."""
+    section = re.split(r"(?m)^## ", text.split(f"\n## {heading}\n", 1)[1], maxsplit=1)[0]
+    lines = [line for line in section.splitlines() if line.startswith("|")]
+    return [[cell.strip().strip("`") for cell in line.strip("|").split("|")] for line in lines[2:]]
+
+
+def design_problems(design: str, source: str) -> list[str]:
+    """Each action or refusal that only the design, or only the code, has."""
+    actions = set(re.findall(r'(?m)^    name = "(procedures\.[a-z_]+)"', source))
+    refusals = {
+        (code, status)
+        for status, code in re.findall(r'(\d{3}),\s*"((?:source|converter)\.[a-z_]+)"', source)
+    }
+    named = {row[0] for row in table_rows(design, "Actions")}
+    refused = {(row[0], row[1]) for row in table_rows(design, "Refusals")}
+    return (
+        [f"the design omits {name}" for name in sorted(actions - named)]
+        + [f"the code has no {name}" for name in sorted(named - actions)]
+        + [f"the design omits {code} {status}" for code, status in sorted(refusals - refused)]
+        + [f"the code has no {code} {status}" for code, status in sorted(refused - refusals)]
+    )
+
+
+def record_problems(contracts: list, reviews: list, baselines: list, wbs: list) -> list[str]:
+    """Why the recorded contract and scope baseline do not cover the project as it stands."""
+    problems: list[str] = []
+    live = [
+        row for row in contracts if row["kind"] == "delivery_contract" and row["status"] == "live"
+    ]
+    if len(live) != 1:
+        problems.append(f"{len(live)} delivery contracts are live, not one")
+    for row in live:
+        if not row.get("approval_id") or not row.get("approved_by"):
+            problems.append(f"contract {row['id']} carries no approval")
+        elif row["approved_by"] == row.get("requested_by"):
+            problems.append(f"contract {row['id']} was approved by its requester")
+        if not any(
+            review["contract_id"] == row["id"] and review["level"] in ("consistent", "conformant")
+            for review in reviews
+        ):
+            problems.append(f"contract {row['id']} has no passing Phase-G review")
+    scopes = [row for row in baselines if row["kind"] == "scope" and row.get("approved_by")]
+    if not scopes:
+        return [*problems, "no scope baseline is approved"]
+    latest = max(scopes, key=lambda row: row["taken_at"])
+    covered = {node["id"] for node in latest["snapshot"]["wbs"]}
+    problems += [
+        f"the scope baseline omits {node['kind']} {node['id']}: {node['title']}"
+        for node in wbs
+        if node["kind"] in ("work_package", "deliverable") and node["id"] not in covered
+    ]
+    return problems
+
+
+class ArchitectureContractAndScope(unittest.TestCase):
+    """WP0 — the architecture contract and the scope baseline of T16."""
+
+    def test_the_design_names_what_the_code_has(self) -> None:
+        """@verify=T16ARCH.1"""
+        design, source = DESIGN.read_text(encoding="utf-8"), INGEST.read_text(encoding="utf-8")
+        self.assertGreaterEqual(len(table_rows(design, "Actions")), 7)
+        self.assertEqual(design_problems(design, source), [])
+        # Negative controls: drift on either side, in an action, a refusal and its status.
+        for drifted_design, drifted_source in (
+            (design.replace("| `procedures.ingest_rdf` |", "| `procedures.ingest_owl` |"), source),
+            (design, source.replace('"source.not_sop"', '"source.wrong_kind"')),
+            (design.replace("`source.strata_failed` | 502", "`source.strata_failed` | 500"), source),
+        ):
+            self.assertNotEqual(design_problems(drifted_design, drifted_source), [])
+
+    def test_the_contract_and_baseline_rule(self) -> None:
+        """@verify=T16ARCH.2 — the rule itself, on a covered project and on each way to fail it."""
+
+        def record() -> dict:
+            return {
+                "contracts": [{
+                    "id": "c", "kind": "delivery_contract", "status": "live",
+                    "approval_id": "a", "requested_by": "u1", "approved_by": "u2",
+                }],
+                "reviews": [{"contract_id": "c", "level": "consistent"}],
+                "baselines": [{
+                    "kind": "scope", "approved_by": "u2", "taken_at": "2026-01-01",
+                    "snapshot": {"wbs": [{"id": "w"}]},
+                }],
+                "wbs": [
+                    {"id": "p", "kind": "phase", "title": "a phase needs no baseline entry"},
+                    {"id": "w", "kind": "work_package", "title": "covered"},
+                ],
+            }
+
+        self.assertEqual(record_problems(**record()), [])
+        breaks = {
+            "self-approved": lambda r: r["contracts"][0].update(approved_by="u1"),
+            "unapproved": lambda r: r["contracts"][0].update(approval_id=None),
+            "superseded": lambda r: r["contracts"][0].update(status="superseded"),
+            "unreviewed": lambda r: r["reviews"].clear(),
+            "no baseline": lambda r: r["baselines"].clear(),
+            "scope added later": lambda r: r["wbs"].append(
+                {"id": "n", "kind": "work_package", "title": "new"}
+            ),
+        }
+        for label, change in breaks.items():
+            with self.subTest(label):
+                broken = record()
+                change(broken)
+                self.assertNotEqual(record_problems(**broken), [])
+
+
+def judge_record(directory: Path) -> int:
+    """@verify=T16ARCH.2 on the live read-backs in `directory`."""
+    rows = {
+        name: json.loads((directory / f"{name}.json").read_text(encoding="utf-8"))["items"]
+        for name in ("contracts", "reviews", "baselines", "wbs")
+    }
+    problems = record_problems(**rows)
+    for problem in problems:
+        print(f"T16ARCH.2: {problem}", file=sys.stderr)
+    if not problems:
+        print("T16ARCH.2: the contract is approved and reviewed, and the baseline covers the WBS")
+    return 1 if problems else 0
 
 
 #: what opens a PostgreSQL session or names one in Rust source.
@@ -196,4 +329,6 @@ class NoLocalRustCompilationCON08(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) == 3 and sys.argv[1] == "--record":
+        raise SystemExit(judge_record(Path(sys.argv[2])))
     unittest.main(verbosity=2)
