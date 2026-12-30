@@ -484,6 +484,82 @@ def _load_verify_project():
     return module
 
 
+def _closure_gate_problem(ct: Any, project: dict, approvals: list[dict]) -> str | None:
+    """The engine reads the newest closure gate since the last reopening, whatever its status."""
+    since = (project.get("meta") or {}).get("reopened_at")
+    gates = [
+        gate
+        for gate in approvals
+        if str(gate.get("gate")) == "closure"
+        and str(gate.get("project_id")) == str(project.get("id"))
+        and (not since or ct._time_key(gate.get("created_at")) > ct._time_key(since))
+    ]
+    if not gates:
+        return "no closure gate" + (" since the project was reopened" if since else " for the project")
+    newest = max(gates, key=lambda gate: (ct._time_key(gate.get("created_at")), str(gate.get("id"))))
+    if str(newest.get("status")) != "approved":
+        return f"the latest closure gate {newest.get('id')} is {newest.get('status')}, not approved"
+    return None
+
+
+def _closure_decision_problems(
+    ct: Any,
+    project: dict,
+    gate: dict,
+    gate_decisions: list[dict],
+    persons: set[str],
+    approvals: list[dict],
+    decisions: list[dict],
+    baselines: list[dict],
+) -> list[str]:
+    """What else the engine refuses in an approved closure gate: its requester decided it first, or
+    a person decided it before the current scope baseline was approved.
+
+    A closed project is already decided, so a later baseline does not make its closure outdated.
+    The snapshot does not publish when a baseline without an approval gate was last written; its
+    `taken_at` stands in for that.
+    """
+    found: list[str] = []
+
+    def at(item: dict) -> tuple:
+        return ct._time_key(item.get("created_at"))
+
+    approving = sorted(
+        (d for d in gate_decisions if str(d.get("decision") or "").lower() == "approve"),
+        key=lambda d: (at(d), str(d.get("approver_id"))),
+    )
+    requester = str(gate.get("requested_by") or "")
+    if approving and requester and str(approving[0].get("approver_id")) == requester:
+        found.append(f"the closure gate {gate.get('id')} was decided by its requester")
+    scope = [b for b in baselines if str(b.get("kind")) == "scope" and b.get("approved_by")]
+    by_person = [d for d in approving if str(d.get("approver_id") or "").lower() in persons]
+    if str(project.get("status")) in ("closed", "archived") or not scope or not by_person:
+        return found
+    baseline = max(scope, key=lambda b: (ct._time_key(b.get("taken_at")), str(b.get("id"))))
+    gates = {
+        str(a.get("id"))
+        for a in approvals
+        if str(a.get("gate")) == "baseline"
+        and str(a.get("status")) == "approved"
+        and str((a.get("meta") or {}).get("baseline_id")) == str(baseline.get("id"))
+    }
+    approved_at = max(
+        (
+            at(d)
+            for d in decisions
+            if str(d.get("approval_id")) in gates
+            and str(d.get("decision") or "").lower() == "approve"
+        ),
+        default=ct._time_key(baseline.get("taken_at")),
+    )
+    if at(by_person[0]) < approved_at:
+        found.append(
+            f"the closure gate {gate.get('id')} was decided before the scope baseline "
+            f"{baseline.get('id')} was approved"
+        )
+    return found
+
+
 def _load_decider_kind():
     """Load the shared decision check (`scripts/ci/decider_kind.py`) by path (#4616)."""
     import importlib.util
@@ -589,9 +665,19 @@ def _closure_engine_composition(
             if text not in problems:
                 problems.append(text)
 
+    # the project's baselines, for the closure decision's age and for 6-8
+    baselines = [
+        b
+        for b in (msp.get("project_baselines") or [])
+        if isinstance(b, dict) and str(b.get("project_id")) == project_id
+    ]
+
     # 3. closure gate: distinct approver, a person's decision, approved closure asset, delegation
     gate = ct.closure_gate_result(project_id, approvals, decisions)
-    if not gate.ok:
+    current = _closure_gate_problem(ct, row, approvals)
+    if current:
+        problems.append(current)
+    elif not gate.ok:
         problems.append(gate.problem or "no approved closure gate for the project")
     else:
         gate_id = str(gate.gate_id or "")
@@ -621,6 +707,11 @@ def _closure_engine_composition(
                 f"the closure gate {gate_id} carries {len(persons)} of {required} "
                 f"approvals by a person (decisions recorded: {', '.join(recorded)})"
             )
+        problems.extend(
+            _closure_decision_problems(
+                ct, row, gate_row, gate_decisions, persons, approvals, decisions, baselines
+            )
+        )
         asset_id = str(gate_meta.get("closure_asset_id") or "")
         assets = snap.artefacts.get("governed_assets") if isinstance(snap.artefacts, dict) else []
         asset = (
@@ -679,12 +770,6 @@ def _closure_engine_composition(
         problems.append("the project has no approved charter gate")
 
     # 6-8. baselines, accepted deliverable, registers
-    baselines = [
-        b
-        for b in (msp.get("project_baselines") or [])
-        if isinstance(b, dict) and str(b.get("project_id")) == project_id
-    ]
-
     def approved_baseline(kind: str) -> bool:
         return any(str(b.get("kind")) == kind and b.get("approved_by") for b in baselines)
 

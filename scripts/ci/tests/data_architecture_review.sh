@@ -52,7 +52,7 @@ if missing:
     sys.exit(1)
 # The measured full-scope landscape: record DB, external service stores, strata, MinIO, served record, execution.
 for token in [
-    "423 tables", "13 bounded contexts", "334 migration files", "28 of them core",
+    "423 tables", "13 bounded contexts", "335 migration files", "28 of them core",
     "24 migration files", "88 `CREATE TABLE` statements", "strata", "MinIO",
     "record_snapshot", "record_page", "GitHub", "Kubernetes",
     "check-data-architecture.py --check", "ls migrations/*.sql",
@@ -194,7 +194,7 @@ import pathlib, sys
 p = pathlib.Path("docs/plans/architecture/current-state.md")
 text = p.read_text()
 for token in [
-    "334 migration files", "423 tables", "13 bounded contexts", "28 core",
+    "335 migration files", "423 tables", "13 bounded contexts", "28 core",
     "410 force-RLS tables and 13 globally allowlisted tables",
     "data-architecture-review.md", "data-maturity-roadmap.md",
     "strata", "MinIO", "record_snapshot",

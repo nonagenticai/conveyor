@@ -30,7 +30,9 @@
 #
 # @verify=NINEGATE.7 G6 is PASS only when a person decided the closure: the approval of an account
 #   registered as an agent's, a service's or an account the record does not know FAILs it, whether
-#   the stored label says human or has been corrected, and a two-person gate needs two persons.
+#   the stored label says human or has been corrected, and a two-person gate needs two persons. A
+#   rejected, superseded or outdated closure and one its requester decided FAIL it too. The cases
+#   are the engine test's own (crates/actions/tests/fixtures/closure_decision_cases.json).
 #   (@verify=PERSON.7, conveyor#4616)
 #
 # Offline: builds temporary snapshots, manifests, receipts and a pin; runs the real evaluator,
@@ -878,46 +880,76 @@ def scenario_6() -> None:
         ok("NINEGATE.6", "G7 FAILs with the reason while the merge SHA is not proven live, although every CI pin passes")
 
 
+def record_closure(fixture: dict, case: dict, accounts: dict[str, dict | None], agent_id: str = "") -> None:
+    """Write one case of closure_decision_cases.json into the fixture's snapshot."""
+    later = "2026-12-28T00:00:00Z"
+    path = fixture["data"] / "work.json"
+    work = json.loads(path.read_text(encoding="utf-8"))
+    closure = next(item for item in work["approvals"] if item["gate"] == "closure")
+    closure.update(required_decisions=case["required"], status=case["status"])
+    work["approval_decisions"] = []
+    for number, decision in enumerate(case["decisions"]):
+        account = agent_id or f"00000000-0000-7000-8000-00000000010{number}"
+        kind = decision["account"]
+        if kind == "requester":
+            closure["requested_by"] = account
+            kind = "human"
+        if accounts.get(kind, {}) is not None:
+            work["people"].append({"id": account, "display_name": kind, "kind": kind, "status": "active"})
+        work["approval_decisions"].append({
+            "id": f"dec-closure-{number}", "approval_id": closure["id"], "decision": decision["decision"],
+            "decided_by_kind": decision["label"], "approver_id": account, "created_at": "2026-12-27T00:00:00Z",
+            "via": {"delegation_ref": "00000000-0000-7000-8000-0000000000d1"} if decision["delegation"] else {},
+        })
+    event = case["event"] or ""
+    if event.startswith("newer_gate_"):
+        work["approvals"].append({**closure, "id": "gate-closure-2", "status": event.removeprefix("newer_gate_"), "created_at": later})
+    elif event == "later_baseline":
+        work["approvals"].append({"id": "gate-baseline-1", "gate": "baseline", "project_id": "project-1", "status": "approved",
+                                  "created_at": later, "meta": {"baseline_id": "baseline-scope"}})
+        work["approval_decisions"].append({"id": "dec-baseline-1", "approval_id": "gate-baseline-1", "decision": "approve",
+                                           "decided_by_kind": "human", "approver_id": PERSON, "created_at": later})
+    elif event == "reopened":
+        programme = fixture["data"] / "programme.json"
+        doc = json.loads(programme.read_text(encoding="utf-8"))
+        doc["projects"][0]["meta"]["reopened_at"] = later
+        write_json(programme, doc)
+    elif event:
+        fail(f"NINEGATE.7 {case['case']}: unknown event {event}")
+    write_json(path, work)
+
+
 def scenario_7() -> None:
     sys.path.insert(0, str(ROOT / "scripts" / "ci"))
     from decider_kind import registered_agents
 
-    registered = sorted(registered_agents(ROOT))[0]
-    person = {"id": OTHER, "display_name": "another person", "kind": "human", "status": "active"}
-    # (what, account, its row in the record, the stored label, required decisions, the verdict)
-    cases = [
-        ("a person", OTHER, person, "human", 1, "PASS"),
-        ("an agent under a corrected label", OTHER, {**person, "kind": "agent"}, "rule", 1, "FAIL"),
-        ("an account the record does not know", OTHER, None, "human", 1, "FAIL"),
-        ("a person where two are needed", OTHER, person, "human", 2, "FAIL"),
-    ]
-    for kind in ("agent", "service"):
-        cases.append((f"a {kind} account under the label human", OTHER, {**person, "kind": kind}, "human", 1, "FAIL"))
-    # A snapshot published before the registration still calls the account human.
-    cases.append(("a registered agent account in an older snapshot", registered, {**person, "id": registered}, "human", 1, "FAIL"))
-    for label, account, row, stored, required, expected in cases:
+    # The engine's test reads the same file (crates/actions/tests/person_decides.rs).
+    shared = ROOT / "crates" / "actions" / "tests" / "fixtures" / "closure_decision_cases.json"
+    runs = [(case, {}, "") for case in json.loads(shared.read_text(encoding="utf-8"))["cases"]]
+    if len(runs) < 16:
+        fail(f"NINEGATE.7 {shared.name} carries {len(runs)} cases")
+    # Two cases only a snapshot can show: an account it does not name, and one published before the
+    # account was registered.
+    person = {"required": 1, "status": "approved", "event": None, "closes": False, "evaluator": "approvals by a person",
+              "decisions": [{"account": "human", "label": "human", "decision": "approve", "delegation": False}]}
+    runs.append(({**person, "case": "an account the record does not know"}, {"human": None}, ""))
+    runs.append(({**person, "case": "a registered agent account in an older snapshot"}, {}, sorted(registered_agents(ROOT))[0]))
+    for case, accounts, agent_id in runs:
         with tempfile.TemporaryDirectory(prefix="nine-gate-7-") as tmp:
             fixture = build(pathlib.Path(tmp), "green")
-            path = fixture["data"] / "work.json"
-            work = json.loads(path.read_text(encoding="utf-8"))
-            work["people"] += [row] if row else []
-            for item in work["approvals"]:
-                if item["gate"] == "closure":
-                    item["required_decisions"] = required
-            for item in work["approval_decisions"]:
-                item.update(approver_id=account, decided_by_kind=stored)
-            write_json(path, work)
+            record_closure(fixture, case, accounts, agent_id)
             doc = parse_doc(run_eval(fixture))
             if doc is None:
                 return
             g6 = gate(doc, "G6")
+            expected = "PASS" if case["closes"] else "FAIL"
             if g6.get("verdict") != expected:
-                fail(f"NINEGATE.7 {label}: G6 is {g6.get('verdict')}, expected {expected}: {g6.get('detail')}")
-            elif expected == "FAIL" and "approvals by a person" not in str(g6.get("detail")):
-                fail(f"NINEGATE.7 {label}: the G6 detail does not say why: {g6.get('detail')!r}")
+                fail(f"NINEGATE.7 {case['case']}: G6 is {g6.get('verdict')}, expected {expected}: {g6.get('detail')}")
+            elif expected == "FAIL" and case["evaluator"] not in str(g6.get("detail")):
+                fail(f"NINEGATE.7 {case['case']}: the G6 detail does not say why: {g6.get('detail')!r}")
     if FAILURES:
         return
-    ok("NINEGATE.7", "G6 passes on a person's closure decision only; an agent's, a service's and an unknown account's FAIL it under either label")
+    ok("NINEGATE.7", f"G6 gives the engine's answer in {len(runs) - 2} shared cases, and refuses an account the record does not know or knows from before its registration")
 
 
 SCENARIOS = {

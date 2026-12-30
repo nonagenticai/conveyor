@@ -498,6 +498,11 @@ async fn one_licence_principal_task_creates_reads_decides_and_closes() {
         )
         .await;
     assert_eq!(refused["isError"], true, "{refused}");
+    // A call over `/mcp` names no approval, so the gate asks for one.
+    assert_eq!(
+        refused["structuredContent"]["type"], "approval_required",
+        "{refused}"
+    );
     let after = mcp
         .call("projects_get", json!({"id": project_id}), None)
         .await;

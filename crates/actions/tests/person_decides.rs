@@ -404,6 +404,216 @@ async fn closed_projects_and_stored_decisions_are_unchanged() {
     assert_eq!(decision_rows(&pg, gate).await, before);
 }
 
+/// What an account approved before it was registered as an agent stays approved: the charter, the
+/// baselines and the contract still carry a close that a person decides.
+/// @verify=PERSON.4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn earlier_baselines_and_contracts_still_carry_a_close() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let gates: Vec<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM approval
+          WHERE project_id = $1::uuid AND gate IN ('charter', 'baseline') AND status = 'approved'",
+    )
+    .bind(&project)
+    .fetch_all(&pg.super_pool)
+    .await
+    .expect("the charter and baseline gates");
+    assert_eq!(gates.len(), 4, "a charter and three baselines");
+    for gate in &gates {
+        decided_by_a_later_agent(&pg, *gate).await;
+    }
+    let agent: Uuid =
+        sqlx::query_scalar("SELECT approver_id FROM approval_decision WHERE approval_id = $1")
+            .bind(gates[0])
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the account that decided");
+    for sql in [
+        "UPDATE project_baseline SET approved_by = $2 WHERE project_id = $1::uuid",
+        "UPDATE architecture_contract SET approved_by = $2
+          WHERE project_id = $1::uuid AND status = 'live'",
+        // The board decided the contract as a rule under the delegation it cites.
+        "UPDATE approval_decision SET approver_id = $2, decided_by_kind = 'rule'
+          WHERE approval_id IN (SELECT approval_id FROM architecture_contract
+                                 WHERE project_id = $1::uuid AND status = 'live')",
+    ] {
+        let done = sqlx::query(sql)
+            .bind(&project)
+            .bind(agent)
+            .execute(&pg.super_pool)
+            .await
+            .expect("record the approvals under that account");
+        assert!(done.rows_affected() > 0, "{sql}");
+    }
+    let mut before = Vec::new();
+    for gate in &gates {
+        before.push(decision_rows(&pg, *gate).await);
+    }
+
+    // The closure was decided by a person, about the same baselines.
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "{body}");
+    for (gate, rows) in gates.iter().zip(&before) {
+        assert_eq!(&decision_rows(&pg, *gate).await, rows);
+    }
+}
+
+/// An account registered as an agent approves a scope baseline and a change request under the
+/// published delegation, and the work goes on under them.
+/// @verify=PERSON.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_account_approves_a_baseline_and_a_change_under_a_delegation() {
+    let (pg, running, seeded) = fixture().await;
+    let delegation = support::delegation_ref(&running, TOKEN).await;
+    let project = programme_project(&pg, &running, &seeded).await;
+    register(&pg, support::REVIEWER, "agent").await;
+
+    let (status, body) = running
+        .invoke(
+            "projects.baseline",
+            TOKEN,
+            json!({"project_id": project, "baseline_kind": "scope", "wbs": [{
+                "kind": "deliverable", "title": "Deliver the project", "business_value": 1,
+                "time_criticality": 1, "risk_reduction": 1, "job_size": 1,
+            }]}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let gate: Uuid = text(output(&body), "approval_id").parse().expect("a gate");
+    let (status, body) = decide(&running, gate, None).await;
+    assert_eq!(status, 403, "no delegation is named: {body}");
+    let (status, body) = decide(&running, gate, Some(&delegation)).await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(
+        gate_state(&pg, gate).await,
+        ("approved".to_owned(), vec!["rule".to_owned()])
+    );
+    let baseline: Uuid = sqlx::query_scalar(
+        "SELECT id FROM project_baseline
+          WHERE project_id = $1::uuid AND kind = 'scope' AND approved_by = $2",
+    )
+    .bind(&project)
+    .bind(support::reviewer_id(&pg).await)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the scope baseline is approved");
+
+    let (status, body) = running
+        .invoke(
+            "changes.request",
+            TOKEN,
+            json!({"project_id": project, "baseline_id": baseline, "title": "Move the scope",
+                   "body": "a deliverable is added", "impact": {"scope": "one more deliverable"}}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let change = text(output(&body), "change_id");
+    let gate: Uuid = text(output(&body), "approval_id").parse().expect("a gate");
+    let (status, body) = decide(&running, gate, Some(&delegation)).await;
+    assert_eq!(status, 200, "{body}");
+
+    let (status, body) = running
+        .invoke(
+            "wbs.create",
+            TOKEN,
+            json!({"project_id": project, "kind": "deliverable", "title": "Under the change",
+                   "change_id": change}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+}
+
+/// The same route for a contract: the requester cannot approve it, and an account registered as an
+/// agent decides and approves it under the delegation it names.
+/// @verify=PERSON.1
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_account_approves_a_contract_under_a_delegation() {
+    let (pg, running, seeded) = fixture().await;
+    let delegation = support::delegation_ref(&running, TOKEN).await;
+    let project = programme_project(&pg, &running, &seeded).await;
+    register(&pg, support::REVIEWER, "agent").await;
+
+    let (status, body) = running
+        .invoke(
+            "architecture.contracts_request",
+            TOKEN,
+            json!({
+                "project_id": project, "kind": "delivery_contract", "phase_code": "f",
+                "title": "Delivery contract", "purpose": "govern the delivery",
+                "scope": "the phase's acceptance", "review_date": "2027-01-15",
+                "body": {"compliance": "the acceptance manifest at the published SHA",
+                         "enacting_actions": ["architecture.contracts_approve"]},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let contract = text(output(&body), "id");
+    let version = format!("\"{}\"", output(&body)["version"]);
+    let mut decision = json!({
+        "body_id": board(&pg, seeded.tenant_id).await, "decision": "approved",
+        "subject_kind": "contract", "subject_id": contract,
+    });
+    let (status, body) = running
+        .invoke(
+            "architecture.board_decide",
+            support::REVIEWER,
+            decision.clone(),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 403, "no delegation is named: {body}");
+    decision["delegation_ref"] = json!(delegation);
+    let (status, body) = running
+        .invoke(
+            "architecture.board_decide",
+            support::REVIEWER,
+            decision,
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let approval = text(output(&body), "approval_id");
+    let rows = decision_rows(&pg, approval.parse().expect("an approval")).await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_ne!(rows[0]["decided_by_kind"], "human", "{rows:?}");
+    assert_eq!(rows[0]["via"]["delegation_ref"], json!(delegation));
+
+    let input = json!({"id": contract, "approval_id": approval, "delegation_ref": delegation});
+    for (caller, expected) in [(TOKEN, 409), (support::REVIEWER, 200)] {
+        let (status, body) = running
+            .invoke(
+                "architecture.contracts_approve",
+                caller,
+                input.clone(),
+                Some(&version),
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, expected, "{caller}: {body}");
+        if status == 409 {
+            assert_eq!(body["type"], "requester_is_approver", "{body}");
+        }
+    }
+}
+
 /// The migration registers the accounts it lists, and changes nothing else.
 /// @verify=PERSON.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -447,6 +657,173 @@ async fn the_migration_registers_the_listed_accounts() {
         assert_eq!(read(*id).await.expect("read"), ("agent".to_owned(), 2));
     }
     assert_eq!(read(other).await.expect("read"), ("human".to_owned(), 1));
+}
+
+/// One stored closure, as `fixtures/closure_decision_cases.json` describes it.
+#[derive(serde::Deserialize)]
+struct ClosureCase {
+    case: String,
+    required: i32,
+    status: String,
+    event: Option<String>,
+    decisions: Vec<CaseDecision>,
+    closes: bool,
+    /// The refusal, when it does not close.
+    engine: Option<String>,
+}
+
+#[derive(serde::Deserialize)]
+struct CaseDecision {
+    account: String,
+    label: String,
+    decision: String,
+    delegation: bool,
+}
+
+/// Store `case` on the project's closure gate. A case about something that happened since is
+/// stored as if it were two days old.
+async fn record_closure(pg: &support::Pg, project: &str, gate: Uuid, case: &ClosureCase) {
+    let event = case.event.as_deref().unwrap_or_default();
+    let age = if matches!(event, "later_baseline" | "reopened") {
+        2
+    } else {
+        0
+    };
+    // Undo the case before this one.
+    for sql in [
+        "DELETE FROM approval_decision WHERE approval_id = $1",
+        "DELETE FROM approval WHERE meta->>'newer_than' = $1::uuid::text",
+        "UPDATE project SET meta = meta - 'reopened_at'
+          WHERE id = (SELECT project_id FROM approval WHERE id = $1)",
+    ] {
+        sqlx::query(sql)
+            .bind(gate)
+            .execute(&pg.super_pool)
+            .await
+            .unwrap_or_else(|error| panic!("{}: {error}: {sql}", case.case));
+    }
+    sqlx::query(
+        "UPDATE approval SET required_decisions = $2, status = $3,
+                created_at = now() - make_interval(days => $4) WHERE id = $1",
+    )
+    .bind(gate)
+    .bind(case.required)
+    .bind(&case.status)
+    .bind(age)
+    .execute(&pg.super_pool)
+    .await
+    .expect("set the closure gate");
+    for decision in &case.decisions {
+        let account: Uuid = if decision.account == "requester" {
+            sqlx::query_scalar("SELECT requested_by FROM approval WHERE id = $1")
+                .bind(gate)
+                .fetch_one(&pg.super_pool)
+                .await
+                .expect("the requester")
+        } else {
+            sqlx::query_scalar(
+                "INSERT INTO app_user (display_name, kind) VALUES ('Recorded approver', $1)
+                 RETURNING id",
+            )
+            .bind(&decision.account)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("insert the account")
+        };
+        let via = if decision.delegation {
+            json!({"channel": "internal", "delegation_ref": Uuid::now_v7()})
+        } else {
+            json!({"channel": "web"})
+        };
+        sqlx::query(
+            "INSERT INTO approval_decision
+                 (tenant_id, approval_id, approver_id, decision, decided_by_kind, via, created_at)
+             SELECT tenant_id, id, $2, $3, $4, $5, now() - make_interval(days => $6)
+               FROM approval WHERE id = $1",
+        )
+        .bind(gate)
+        .bind(account)
+        .bind(&decision.decision)
+        .bind(&decision.label)
+        .bind(via)
+        .bind(age)
+        .execute(&pg.super_pool)
+        .await
+        .expect("store the decision");
+    }
+    match event {
+        // The fixture approved the scope baseline today; the decision is two days old.
+        "" | "later_baseline" => {}
+        "reopened" => {
+            let reopened = sqlx::query(
+                "UPDATE project SET meta = meta || jsonb_build_object(
+                     'reopened_at', now() - interval '1 day') WHERE id = $1::uuid",
+            )
+            .bind(project)
+            .execute(&pg.super_pool)
+            .await
+            .expect("reopen the project");
+            assert_eq!(reopened.rows_affected(), 1);
+        }
+        "newer_gate_rejected" | "newer_gate_pending" => {
+            sqlx::query(
+                "INSERT INTO approval
+                     (tenant_id, project_id, gate, kind, status, requested_by, meta, created_at)
+                 SELECT tenant_id, project_id, gate, kind, $2, requested_by,
+                        meta || jsonb_build_object('newer_than', id), now()
+                   FROM approval WHERE id = $1",
+            )
+            .bind(gate)
+            .bind(event.trim_start_matches("newer_gate_"))
+            .execute(&pg.super_pool)
+            .await
+            .expect("a newer closure gate");
+        }
+        other => panic!("{}: unknown event {other}", case.case),
+    }
+}
+
+/// The engine and the nine-gate evaluator answer the same stored closures the same way: both read
+/// `fixtures/closure_decision_cases.json` (`scripts/ci/tests/nine_gate_evaluator.sh` NINEGATE.7).
+/// @verify=PERSON.7
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_engine_answers_the_shared_closure_cases() {
+    #[derive(serde::Deserialize)]
+    struct Shared {
+        cases: Vec<ClosureCase>,
+    }
+    let shared: Shared = serde_json::from_str(include_str!("fixtures/closure_decision_cases.json"))
+        .expect("the shared cases");
+    let (closing, refused): (Vec<_>, Vec<_>) = shared.cases.iter().partition(|case| case.closes);
+    assert!(
+        closing.len() >= 2 && refused.len() >= 14,
+        "the shared cases"
+    );
+
+    // One project per closing case. The refused cases run first on the first project, so its close
+    // afterwards shows that nothing but the stored closure stood in the way.
+    for (index, last) in closing.iter().enumerate() {
+        let (pg, running, seeded) = fixture().await;
+        let project = closable_project(&pg, &running, &seeded).await;
+        let gate = closure_gate(&pg, &project).await;
+        let approval = close_approval(&pg, &running, &seeded, &project).await;
+        for case in refused.iter().filter(|_| index == 0) {
+            record_closure(&pg, &project, gate, case).await;
+            let (status, body) = close_with(&running, &project, approval).await;
+            assert_eq!(status, 409, "{}: {body}", case.case);
+            assert_eq!(
+                body["type"].as_str(),
+                case.engine.as_deref(),
+                "{}: {body}",
+                case.case
+            );
+            assert_eq!(project_status(&running, &project).await, "active");
+        }
+        record_closure(&pg, &project, gate, last).await;
+        let (status, body) = close_with(&running, &project, approval).await;
+        assert_eq!(status, 200, "{}: {body}", last.case);
+        assert_eq!(project_status(&running, &project).await, "closed");
+    }
 }
 
 /// An approved governed asset names its approver, the time and the kind.
