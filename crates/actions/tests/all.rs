@@ -1065,6 +1065,8 @@ mod tool_promotion;
 mod tool_provenance;
 #[path = "tool_publish_idempotency.rs"]
 mod tool_publish_idempotency;
+#[path = "tool_scope_baseline.rs"]
+mod tool_scope_baseline;
 #[path = "tool_spend_budget.rs"]
 mod tool_spend_budget;
 #[path = "tool_store.rs"]

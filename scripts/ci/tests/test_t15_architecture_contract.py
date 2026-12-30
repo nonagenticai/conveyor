@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""T15 WP0 (#4080): the design's "Scope baseline as built" section agrees with the tree.
+"""T15 WP0 (#4080): a source-text guard over the design's "Scope baseline as built" section.
+
+It proves no scenario; t15-wp0.1 is crates/actions/tests/tool_scope_baseline.rs.
 
 The section names what was built as typed tokens (`table:`, `column:`, `action:`, `test:`) and what
 was not as `absent:`. Each token is resolved against the migrations, the action registry source and
@@ -115,10 +117,11 @@ def main() -> int:
     vacuous = [name for name, found in controls.items() if not found]
     found = problems(design, tables, actions, ROOT)
     for line in [f"control accepted {name}" for name in vacuous] + found:
-        print(f"FAIL: t15-wp0.1 — {line}")
+        print(f"FAIL: T15 baseline text guard — {line}")
     if vacuous or found:
         return 1
-    print(f"ok: t15-wp0.1 ({len(TOKEN.findall(design))} baseline tokens, {len(controls)} controls)")
+    count = len(TOKEN.findall(design))
+    print(f"ok: T15 baseline text guard ({count} tokens, {len(controls)} controls)")
     return 0
 
 

@@ -199,5 +199,7 @@ Acceptance | Test
 7 | `test:crates/actions/tests/tool_authoring.rs::promotion_is_not_an_admin_toggle`
 8 | `test:crates/actions/tests/openapi31.rs::an_openapi31_typed_ref_is_refused` · `test:crates/actions/tests/openapi31.rs::an_openapi31_document_imports_whole_or_leaves_no_draft`
 
-`bash scripts/ci/tests/t15_architecture_contract.sh` checks this section against the migrations,
-the action registry source and the tests.
+`crates/actions/tests/tool_scope_baseline.rs::the_tool_authoring_scope_baseline_is_the_running_system`
+(`t15-wp0.1`) puts this section to a migrated database and the running server.
+`bash scripts/ci/tests/t15_architecture_contract.sh` is a supporting guard: it matches source text
+only and proves no behaviour.

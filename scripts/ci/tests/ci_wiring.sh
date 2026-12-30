@@ -49,7 +49,7 @@ bash scripts/ci/tests/design_pack_publish_guard.sh || fail=1
 bash scripts/ci/tests/preflight_affected_tests.sh || fail=1
 # #3261: the static currency check for the preflight reusable-workflow SHA pin.
 bash scripts/ci/tests/preflight_pin_currency.sh || fail=1
-bash scripts/ci/tests/t15_architecture_contract.sh || fail=1 # #4080: T15 scope baseline as built (t15-wp0.1)
+bash scripts/ci/tests/t15_architecture_contract.sh || fail=1 # #4080: T15 scope baseline text guard
 # conveyor#4289: the scenario-runs/v1 receipt producer fixture (scripts/ci/scenario_runs.py) —
 # the runner executes a manifest's @verify scenarios at HEAD and writes the receipt the verifier
 # reads; wired through this roll-up because the design-pack DATA list is a design input.
