@@ -445,6 +445,9 @@ fn egress_fault(egress: &[String], host: Option<&str>) -> Option<(&'static str, 
     })
 }
 
+/// The methods an OpenAPI operation can name, exactly as a call sends them.
+const OPENAPI_METHODS: [&str; 5] = ["GET", "POST", "PUT", "PATCH", "DELETE"];
+
 /// Validate every operation and the source. Publication refuses on any finding; the
 /// `tool_authoring.validate` action reports the same list.
 fn validate_draft(toolkit: &DraftToolkit) -> (Vec<(String, Effect, String)>, Vec<Finding>) {
@@ -509,6 +512,19 @@ fn validate_draft(toolkit: &DraftToolkit) -> (Vec<(String, Effect, String)>, Vec
                         field: "operation".to_owned(),
                         code: "operation_incomplete".to_owned(),
                         detail: "an OpenAPI operation names a method and a path".to_owned(),
+                    });
+                }
+                if let Some(method) = operation.method.as_deref()
+                    && !OPENAPI_METHODS.contains(&method)
+                {
+                    findings.push(Finding {
+                        operation: Some(operation.key.clone()),
+                        field: "method".to_owned(),
+                        code: "method_invalid".to_owned(),
+                        detail: format!(
+                            "{method:?} is not one of {}, in capitals",
+                            OPENAPI_METHODS.join(", ")
+                        ),
                     });
                 }
                 if let Some(fault) = operation
@@ -2279,7 +2295,8 @@ impl PublicationContent<'_> {
     }
 }
 
-/// The HTTP method an operation calls, or `MCP` for a tool of an MCP server.
+/// The HTTP method an operation calls, or `MCP` for a tool of an MCP server. A gate describes
+/// a draft without findings, so the method is one of [`OPENAPI_METHODS`].
 fn called_method(operation: &DraftOperation) -> &str {
     if operation.mcp_tool.is_some() {
         return "MCP";

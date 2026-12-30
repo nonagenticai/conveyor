@@ -1352,6 +1352,96 @@ impl ServerHandler for TenantMcp {
     }
 }
 
+// @verify=PUBAP.21
+#[tokio::test]
+async fn an_openapi_operation_names_a_known_method() {
+    let fixture = Fixture::new().await;
+    let draft = |key: &'static str, method: &'static str| {
+        fixture.invoke(
+            "tool_authoring.draft",
+            "dev:alice",
+            json!({
+                "key": key,
+                "title": key,
+                "source": {"kind": "openapi", "key": key, "base_url": BASE_URL},
+                "operations": [{
+                    "key": "call",
+                    "method": method,
+                    "path": "/widgets",
+                    "input_schema": {
+                        "type": "object", "properties": {}, "additionalProperties": false
+                    }
+                }]
+            }),
+        )
+    };
+    // The draft is stored and readable, its one finding names the method, and publishing it is
+    // refused with that finding.
+    let assert_method_refused = async |draft_id: &str| {
+        let (status, report) = fixture
+            .invoke(
+                "tool_authoring.validate",
+                "dev:alice",
+                json!({"draft_id": draft_id}),
+            )
+            .await;
+        assert_eq!(status, 200, "{report}");
+        assert_eq!(report["valid"], false, "{report}");
+        let findings = report["findings"].as_array().expect("the findings");
+        assert_eq!(findings.len(), 1, "{report}");
+        assert_eq!(findings[0]["operation"], "call", "{report}");
+        assert_eq!(findings[0]["field"], "method", "{report}");
+        assert_eq!(findings[0]["code"], "method_invalid", "{report}");
+
+        let (status, refused) = fixture.publish(draft_id, None).await;
+        assert_eq!(status, 422, "{refused}");
+        assert_eq!(refused["type"], "draft_invalid", "{refused}");
+        assert_eq!(
+            refused["errors"][0]["field"], "operations.call.method",
+            "{refused}"
+        );
+        assert_eq!(refused["errors"][0]["code"], "method_invalid", "{refused}");
+        assert!(fixture.gates(draft_id).await.is_empty(), "no gate opens");
+    };
+
+    for (key, method) in [
+        ("known_get", "GET"),
+        ("known_post", "POST"),
+        ("known_put", "PUT"),
+        ("known_patch", "PATCH"),
+        ("known_delete", "DELETE"),
+    ] {
+        let (status, drafted) = draft(key, method).await;
+        assert_eq!(status, 201, "{drafted}");
+        assert_eq!(drafted["valid"], true, "{method}: {drafted}");
+    }
+    for (key, method) in [
+        ("lower_case", "get"),
+        ("other_text", "POST 1; content none. \"GET\""),
+        ("unknown", "HEAD"),
+        ("empty", ""),
+    ] {
+        let (status, drafted) = draft(key, method).await;
+        assert_eq!(status, 201, "{drafted}");
+        assert_method_refused(drafted["draft_id"].as_str().expect("draft id")).await;
+    }
+
+    // A draft an earlier version stored.
+    let (status, earlier) = draft("earlier", "GET").await;
+    assert_eq!(status, 201, "{earlier}");
+    let earlier = earlier["draft_id"].as_str().expect("draft id");
+    let changed = sqlx::query(
+        "UPDATE governed_asset SET meta = jsonb_set(meta, '{operations,0,method}', '\"delete\"')
+          WHERE id = $1 AND kind = 'tool_draft'",
+    )
+    .bind(Uuid::parse_str(earlier).expect("uuid"))
+    .execute(&fixture.pg.super_pool)
+    .await
+    .expect("store the method");
+    assert_eq!(changed.rows_affected(), 1);
+    assert_method_refused(earlier).await;
+}
+
 // @verify=PUBAP.9
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_discovered_mcp_toolkit_follows_the_same_rule() {
