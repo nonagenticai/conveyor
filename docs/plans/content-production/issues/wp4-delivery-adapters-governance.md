@@ -11,7 +11,7 @@ Deliver checked content through the governed channel adapters — a repo-native 
 ## Programme
 | Field | Value |
 |---|---|
-| Tranche | 15 (design #2914 / PR #2927; WP1 registers the CONTENT row) |
+| Tranche | 0 (registered in tranche 0; design #2914 / PR #2927) |
 | Brief | `docs/plans/inception/CONTENT/00-project-brief.md` and `docs/plans/content-production.md` |
 | ADM phase/plateau | A · PSA/HLD — adds homepage_manifest_v1, content.page_render/commit/open_pr/status, public link check, newsletter gate and video-input pack (AD3, AD4, AD5, AD10) |
 | Benefits | enabling — closes the gap that no governed channel delivery path exists beside W1's seam; enables CONTENT.7–CONTENT.10 |

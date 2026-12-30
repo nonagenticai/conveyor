@@ -10,7 +10,7 @@
 # @verify=EVPIN.1 the committed pins docs/evidence/rework/{CONTENT,M4,M8,W1,M5A,M5B,M5T,M5V}/
 #               ci-evidence.json validate at the pinned snapshot merge SHA
 #               0233ef455da561b144e34d4ec137709d4d5d0cf8 for every --ci-evidence-pin invocation
-#               their manifests declare (34 invocations), the two web-e2e spec filters
+#               their manifests declare (43 invocations; CONTENT at its own merge run), the two web-e2e spec filters
 #               (M5V.3 apps/web/e2e/studio.spec.ts, M5V.10 apps/web/e2e/studio-end-to-end.spec.ts)
 #               stay unpinned because the merge-group run has no web e2e job, and a mutated pin
 #               (another head SHA, a dropped filter) is refused by
@@ -52,7 +52,9 @@ ONLY = sys.argv[1] if len(sys.argv) > 1 else ""
 MERGE_SHA = "0233ef455da561b144e34d4ec137709d4d5d0cf8"
 RUN_ID = "52213701463"
 KEYS = ("CONTENT", "M4", "M8", "W1", "M5A", "M5B", "M5T", "M5V")
-EXPECTED_VALID = 34
+# CONTENT is pinned at the merge run whose tree matches its current sources.
+PIN_RUNS = {"CONTENT": ("ccadabac0b9fcf760b311d175358786bdd0d6c0a", "52672690626")}
+EXPECTED_VALID = 43
 EXPECTED_UNPINNED = 2
 STALE_ROWS = ("WEBSITE-PROSPECTS", "CODING-DRILL", "M0")
 INVOCATION_RE = re.compile(
@@ -97,6 +99,7 @@ def scenario_evpin_1() -> None:
     valid = 0
     unpinned = 0
     for key in KEYS:
+        merge_sha, run_id = PIN_RUNS.get(key, (MERGE_SHA, RUN_ID))
         pin_path = ROOT / "docs" / "evidence" / "rework" / key / "ci-evidence.json"
         if not pin_path.is_file():
             fail("EVPIN.1", f"{key}: {pin_path.relative_to(ROOT)} is missing")
@@ -109,14 +112,14 @@ def scenario_evpin_1() -> None:
         if pin.get("schema") != "gate-evidence/v1":
             fail("EVPIN.1", f"{key}: pin schema is {pin.get('schema')!r}")
             return
-        if pin.get("commit") != MERGE_SHA or pin.get("head_sha") != MERGE_SHA:
+        if pin.get("commit") != merge_sha or pin.get("head_sha") != merge_sha:
             fail(
                 "EVPIN.1",
-                f"{key}: pin head {pin.get('commit')!r}/{pin.get('head_sha')!r} is not the merge SHA {MERGE_SHA}",
+                f"{key}: pin head {pin.get('commit')!r}/{pin.get('head_sha')!r} is not the merge SHA {merge_sha}",
             )
             return
-        if str(pin.get("run_id")) != RUN_ID:
-            fail("EVPIN.1", f"{key}: pin run_id is {pin.get('run_id')!r}, not {RUN_ID}")
+        if str(pin.get("run_id")) != run_id:
+            fail("EVPIN.1", f"{key}: pin run_id is {pin.get('run_id')!r}, not {run_id}")
             return
         invocations = pin_invocations(key)
         if not invocations:
@@ -134,7 +137,7 @@ def scenario_evpin_1() -> None:
                 "--check-id",
                 check_id,
                 "--merge-sha",
-                MERGE_SHA,
+                merge_sha,
             ]
             for target in filters:
                 argv += ["--filter", target]
@@ -205,7 +208,7 @@ def scenario_evpin_1() -> None:
     ok(
         "EVPIN.1",
         f"{valid} --ci-evidence-pin invocations of CONTENT, M4, M8, W1, M5A, M5B, M5T and M5V "
-        f"validate their pins at the merge SHA {MERGE_SHA[:12]}; {unpinned} web-e2e spec "
+        f"validate their pins at their merge SHAs; {unpinned} web-e2e spec "
         "filters stay unpinned; a pin at another head or missing a filter is refused",
     )
 
