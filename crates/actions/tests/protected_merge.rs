@@ -608,6 +608,33 @@ async fn own_and_rule_approvals_do_not_count() {
     assert_eq!(f.stub.take_writes().len(), 1);
 }
 
+/// @verify=PROTMERGE.21 — the account behind the approval is registered as a person (#4616).
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_approval_by_an_agent_account_does_not_count() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file("migrations/9.sql")]).await;
+    let reviewer = support::reviewer_id(&f.pg).await;
+    let register = async |kind: &str| {
+        let changed = sqlx::query("UPDATE app_user SET kind = $2 WHERE id = $1")
+            .bind(reviewer)
+            .bind(kind)
+            .execute(&f.pg.super_pool)
+            .await
+            .expect("register the account's kind");
+        assert_eq!(changed.rows_affected(), 1, "one account");
+    };
+
+    // The decision is stored as a person's; the account became an agent afterwards.
+    f.approve_as(support::REVIEWER, &target(HEAD)).await;
+    register("agent").await;
+    f.expect_protected(&f.merge_as(ALICE, Some(HEAD)).await, &["migrations/9.sql"]);
+
+    register("human").await;
+    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 200, "a person's approval counts: {merged}");
+    assert_eq!(f.stub.take_writes().len(), 1);
+}
+
 /// @verify=PROTMERGE.10
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn renames_deletions_and_later_pages_count() {
