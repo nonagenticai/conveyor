@@ -31,7 +31,7 @@ use utoipa::ToSchema;
 use uuid::Uuid;
 
 use crate::error::{ApiError, ProblemDetail};
-use crate::memory::{Claim, Unparsed};
+use crate::memory::{Claim, Holder, Unparsed};
 use crate::state::AppState;
 
 /// The transport limit of an update, the same as the router's own. A gateway's
@@ -130,6 +130,7 @@ pub async fn channel_inbound(
     }
 
     // Read only now that the caller is known.
+    claim.attribute(Holder::Tenant(tenant.as_uuid()));
     let body = Bytes::from_request(request, &state)
         .await
         .map_err(unreadable)?;

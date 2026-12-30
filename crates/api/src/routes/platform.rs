@@ -47,7 +47,7 @@ use uuid::Uuid;
 
 use crate::error::ApiError;
 use crate::extract::CallerIdentity;
-use crate::memory::Bounded;
+use crate::memory::{Bounded, Holder, attribute};
 use crate::provisioning::{ProvisionInput, platform_error, provision_tenant, service_error};
 use crate::request_id::RequestId;
 use crate::state::AppState;
@@ -99,6 +99,7 @@ impl FromRequestParts<AppState> for PlatformOperator {
         // unconfigured. A conveyor session never sends it.
         if parts.headers.contains_key(USER_HEADER) {
             let principal = state.tenant_services.authenticate(&parts.headers).await?;
+            attribute(&parts.extensions, Holder::Platform);
             return Ok(Self::Portal {
                 actor_ref: principal.actor_ref,
             });
@@ -106,6 +107,7 @@ impl FromRequestParts<AppState> for PlatformOperator {
         let CallerIdentity(identity, _active) =
             CallerIdentity::from_request_parts(parts, state).await?;
         require_super_admin(&identity)?;
+        attribute(&parts.extensions, Holder::Platform);
         Ok(Self::Session {
             actor: identity.principal.user_id.as_uuid(),
         })

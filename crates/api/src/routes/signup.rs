@@ -52,6 +52,7 @@ use uuid::Uuid;
 use crate::config::{Config, SignupTelegramConfig};
 use crate::error::ApiError;
 use crate::extract::CallerIdentity;
+use crate::memory::{Holder, attribute};
 use crate::provisioning::{
     LicenceTokenState, ProvisionInput, Provisioned, platform_error, provision_tenant,
 };
@@ -430,9 +431,9 @@ impl FromRequestParts<AppState> for IntakeCaller {
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
         ensure_signup_enabled(&state.config)?;
-        verify_door(state, &parts.headers, SignupDoor::Intake)
-            .await
-            .map(Self)
+        let caller = verify_door(state, &parts.headers, SignupDoor::Intake).await?;
+        attribute(&parts.extensions, Holder::Platform);
+        Ok(Self(caller))
     }
 }
 
@@ -447,9 +448,9 @@ impl FromRequestParts<AppState> for DeciderCaller {
         state: &AppState,
     ) -> Result<Self, Self::Rejection> {
         ensure_signup_enabled(&state.config)?;
-        verify_door(state, &parts.headers, SignupDoor::Decider)
-            .await
-            .map(Self)
+        let caller = verify_door(state, &parts.headers, SignupDoor::Decider).await?;
+        attribute(&parts.extensions, Holder::Platform);
+        Ok(Self(caller))
     }
 }
 
@@ -651,6 +652,7 @@ impl FromRequestParts<AppState> for SignupOperator {
     ) -> Result<Self, Self::Rejection> {
         if parts.headers.contains_key(USER_HEADER) {
             let principal = state.tenant_services.authenticate(&parts.headers).await?;
+            attribute(&parts.extensions, Holder::Platform);
             return Ok(Self::Portal {
                 actor_ref: principal.actor_ref,
             });
@@ -658,6 +660,7 @@ impl FromRequestParts<AppState> for SignupOperator {
         let CallerIdentity(identity, _active) =
             CallerIdentity::from_request_parts(parts, state).await?;
         require_super_admin(&identity)?;
+        attribute(&parts.extensions, Holder::Platform);
         Ok(Self::Session {
             actor: identity.principal.user_id.as_uuid(),
         })

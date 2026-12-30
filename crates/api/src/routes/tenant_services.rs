@@ -32,7 +32,7 @@ use uuid::Uuid;
 
 use crate::config::Config;
 use crate::error::{ApiError, FieldError};
-use crate::memory::{Bounded, BoundedRejection};
+use crate::memory::{Bounded, BoundedRejection, Holder, attribute};
 use crate::state::AppState;
 
 /// Builds the portal-admin service door verifier from process configuration.
@@ -177,6 +177,7 @@ impl FromRequestParts<AppState> for PortalAdmin {
             .tenant_services
             .authenticate_service_admin(&parts.headers)
             .await?;
+        attribute(&parts.extensions, Holder::Platform);
         Ok(Self(principal))
     }
 }

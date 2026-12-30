@@ -49,7 +49,7 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::error::ApiError;
-use crate::memory::{Bounded, BoundedRejection};
+use crate::memory::{Bounded, BoundedRejection, Holder, attribute};
 use crate::state::AppState;
 
 /// The longest progress document a run may post. Progress is a status line, not a data channel.
@@ -98,6 +98,10 @@ impl FromRequest<AppState> for ProgressBody {
     }
 }
 
+/// The most memory the parsed values of a result may take. With its text it stays within the
+/// share of one tenant in the pool for results.
+const MAX_RESULT_VALUES_BYTES: usize = 16 * 1024 * 1024;
+
 /// A `runner/v1` result, deserialized on the original request so the router's limit applies.
 pub struct ResultBody(RunResult);
 
@@ -109,7 +113,7 @@ impl FromRequest<AppState> for ResultBody {
             header::CONTENT_TYPE,
             HeaderValue::from_static("application/json"),
         );
-        match Bounded::<RunResult>::from_request(request, state).await {
+        match Bounded::<RunResult>::within(request, state, MAX_RESULT_VALUES_BYTES).await {
             Ok(Bounded(value)) => Ok(ResultBody(value)),
             Err(BoundedRejection::Unparsed(unparsed)) => Err(unparsed.into()),
             Err(BoundedRejection::Json(rejection)) => Err(ApiError::unprocessable(format!(
@@ -148,7 +152,10 @@ impl FromRequestParts<AppState> for Fenced {
         let Path(id) = Path::<Uuid>::from_request_parts(parts, state)
             .await
             .map_err(|rejection| ApiError::bad_request(rejection.body_text()))?;
-        fence(state, &parts.headers, id).await
+        let fenced = fence(state, &parts.headers, id).await?;
+        let tenant = fenced.claims.tenant.as_uuid();
+        attribute(&parts.extensions, Holder::Tenant(tenant));
+        Ok(fenced)
     }
 }
 
@@ -166,7 +173,9 @@ impl FromRequestParts<AppState> for OutputFence {
         let Path((id, _name)) = Path::<(Uuid, String)>::from_request_parts(parts, state)
             .await
             .map_err(|rejection| ApiError::bad_request(rejection.body_text()))?;
-        fence(state, &parts.headers, id).await?;
+        let fenced = fence(state, &parts.headers, id).await?;
+        let tenant = fenced.claims.tenant.as_uuid();
+        attribute(&parts.extensions, Holder::Tenant(tenant));
         Ok(Self)
     }
 }

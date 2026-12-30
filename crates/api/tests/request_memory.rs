@@ -2,13 +2,18 @@
 //! before it is parsed, all of them together stay inside the pools of
 //! `conveyor_api::memory`, and what a request claimed is free again once it has ended.
 
-use crate::support;
+use crate::{support, watched_body};
 
+use std::convert::Infallible;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use conveyor_api::memory::{Claim, Pool};
+use axum::body::{Body, Bytes};
+use conveyor_api::memory::{Claim, Holder, Pool, RequestMemory};
 use serde_json::{Value, json};
 use tokio::io::AsyncWriteExt as _;
+use tokio_stream::StreamExt as _;
 use uuid::Uuid;
 
 const MIB: usize = 1024 * 1024;
@@ -17,6 +22,25 @@ const MIB: usize = 1024 * 1024;
 const FLOOR: usize = 64 * 1024;
 
 const INVOKE: &str = "/api/actions/departments.create/invocations";
+
+const POOLS: [Pool; 4] = [Pool::General, Pool::Spare, Pool::Jobs, Pool::Control];
+
+const ALICE: [(&str, &str); 2] = [
+    ("authorization", "Bearer dev:alice"),
+    ("content-type", "application/json"),
+];
+
+/// A body of `parts` parts of one byte that then stays open, and whether it was asked for.
+fn unfinished(parts: usize) -> (Body, Arc<AtomicBool>) {
+    let polled = Arc::new(AtomicBool::new(false));
+    let seen = Arc::clone(&polled);
+    let parts = (0..parts).map(move |_| {
+        seen.store(true, Ordering::SeqCst);
+        Ok::<_, Infallible>(Bytes::from_static(b" "))
+    });
+    let body = tokio_stream::iter(parts).chain(tokio_stream::pending());
+    (Body::from_stream(body), polled)
+}
 
 struct Fixture {
     pg: support::Pg,
@@ -69,10 +93,51 @@ impl Fixture {
             .iter()
             .map(|(pool, tenant, mib)| {
                 memory
-                    .hold(*pool, Some(Uuid::from_u128(*tenant)), mib * MIB)
+                    .hold(*pool, Holder::Tenant(Uuid::from_u128(*tenant)), mib * MIB)
                     .expect("there is room")
             })
             .collect()
+    }
+
+    /// A bound telegram route whose caller presents `gateway`.
+    async fn channel_binding(&self) -> Uuid {
+        let tenant = self.seeded.tenant;
+        let mut tx = conveyor_store::begin_scoped(&self.pg.owner, tenant)
+            .await
+            .expect("scope");
+        for (name, value) in [("bot", "123:token"), ("incoming", "gateway")] {
+            conveyor_store::secret::create_secret_tx(
+                &mut tx,
+                tenant,
+                name,
+                value.as_bytes(),
+                "tenant",
+            )
+            .await
+            .expect("a secret");
+        }
+        let binding = conveyor_store::channel::upsert_binding_tx(
+            &mut tx,
+            tenant,
+            &conveyor_store::channel::NewChannelBinding {
+                channel_kind: "telegram".to_owned(),
+                route_key: "default".to_owned(),
+                config: json!({
+                    "chat_id": "1",
+                    "bot_token_secret": "bot",
+                    "incoming_secret": "incoming",
+                    "senders": {},
+                }),
+                active: true,
+            },
+        )
+        .await
+        .expect("bind the telegram route");
+        conveyor_store::channel::ensure_service_account_tx(&mut tx, tenant, "telegram")
+            .await
+            .expect("provision the connector identity");
+        tx.commit().await.expect("commit");
+        binding.id
     }
 
     /// Wait until `done` accepts what is claimed. A claim ends with its request, which can be
@@ -290,7 +355,7 @@ async fn one_tenant_at_its_share_leaves_room_for_another() {
         .running
         .state
         .memory
-        .hold(Pool::General, Some(other.tenant_id), 512 * MIB)
+        .hold(Pool::General, Holder::Tenant(other.tenant_id), 512 * MIB)
         .expect("there is room");
     assert_overloaded(fixture.post(INVOKE, "dev:bob", medium_invocation()).await).await;
     let response = fixture.post(INVOKE, "dev:alice", medium_invocation()).await;
@@ -352,43 +417,14 @@ async fn a_broken_connection_releases_its_claim() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_channel_update_without_room_is_refused_for_a_retry() {
     let fixture = fixture().await;
-    let tenant = fixture.seeded.tenant;
-    let mut tx = conveyor_store::begin_scoped(&fixture.pg.owner, tenant)
-        .await
-        .expect("scope");
-    for (name, value) in [("bot", "123:token"), ("incoming", "gateway")] {
-        conveyor_store::secret::create_secret_tx(&mut tx, tenant, name, value.as_bytes(), "tenant")
-            .await
-            .expect("a secret");
-    }
-    let binding = conveyor_store::channel::upsert_binding_tx(
-        &mut tx,
-        tenant,
-        &conveyor_store::channel::NewChannelBinding {
-            channel_kind: "telegram".to_owned(),
-            route_key: "default".to_owned(),
-            config: json!({
-                "chat_id": "1",
-                "bot_token_secret": "bot",
-                "incoming_secret": "incoming",
-                "senders": {},
-            }),
-            active: true,
-        },
-    )
-    .await
-    .expect("bind the telegram route");
-    conveyor_store::channel::ensure_service_account_tx(&mut tx, tenant, "telegram")
-        .await
-        .expect("provision the connector identity");
-    tx.commit().await.expect("commit");
+    let binding = fixture.channel_binding().await;
 
     let send = |body: String| {
         reqwest::Client::new()
             .post(format!(
                 "{}/api/channels/{}/inbound",
                 fixture.running.base(),
-                binding.id
+                binding
             ))
             .header("x-telegram-bot-api-secret-token", "gateway")
             .body(body)
@@ -424,4 +460,109 @@ async fn a_request_is_answered_while_a_large_validation_runs() {
     let errors = validation.await.expect("the validation ends");
     assert_eq!(errors.len(), 1);
     assert_eq!(errors[0].field, "body");
+}
+
+/// Every received part is claimed with what keeping it takes, on top of its bytes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_body_in_small_parts_is_claimed_by_its_parts() {
+    const PARTS: usize = 5_000;
+    let fixture = fixture().await;
+    let state = fixture.running.state.clone();
+    let request = tokio::spawn(async move {
+        let (body, _) = unfinished(PARTS);
+        watched_body::post(&state, INVOKE, &ALICE, body).await
+    });
+    fixture
+        .wait_for("while the body is open", |used| used == PARTS * 97)
+        .await;
+    request.abort();
+    fixture
+        .wait_for("after the request", |used| used == 0)
+        .await;
+
+    // Within the byte limit of the andon cord, and past its share of memory.
+    let parts = vec![Ok::<_, Infallible>(Bytes::from_static(b" ")); 12_000];
+    let (status, answer) = watched_body::post(
+        &fixture.running.state,
+        "/api/actions/andon.engage/invocations",
+        &ALICE,
+        Body::from_stream(tokio_stream::iter(parts)),
+    )
+    .await;
+    assert_eq!(status, 422, "{answer}");
+    assert_eq!(
+        answer["detail"], "the request takes more memory than one request may take",
+        "{answer}"
+    );
+    assert_eq!(fixture.running.state.memory.used(Pool::Control), 0);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_caller_without_a_credential_is_refused_while_its_body_is_open() {
+    let fixture = fixture().await;
+    let binding = fixture.channel_binding().await;
+    let runtime_url = fixture.pg.runtime_url.clone();
+    let owner_url = fixture.pg.owner_url.clone();
+    let config = conveyor_api::Config::from_lookup(move |key| match key {
+        "DATABASE_URL" | "DATABASE_LISTEN_URL" => Some(runtime_url.clone()),
+        "DATABASE_MIGRATE_URL" => Some(owner_url.clone()),
+        "CONVEYOR_DEV_AUTH" | "CONVEYOR_SIGNUP_ENABLED" => Some("1".into()),
+        "CONVEYOR_SIGNUP_APPROVER_IDS" => Some("4242".into()),
+        "CONVEYOR_SIGNUP_INTAKE_ISSUER" | "CONVEYOR_SIGNUP_DECIDER_ISSUER" => {
+            Some("https://auth.example/realms/secure-apps".into())
+        }
+        "CONVEYOR_JOB_TOKEN_KEY" => Some("07".repeat(32)),
+        "BIND_ADDR" => Some("127.0.0.1:0".into()),
+        "APP_KEY" => Some("conveyor".into()),
+        _ => None,
+    })
+    .expect("test config");
+    let state = conveyor_api::AppState::connect(config)
+        .await
+        .expect("the app state");
+    let id = Uuid::from_u128(7);
+    for (path, expected) in [
+        (format!("/api/jobs/{id}/outputs/report.txt"), 403),
+        (format!("/api/channels/{binding}/inbound"), 401),
+        ("/api/signup-approvals/intake".to_owned(), 401),
+        (format!("/api/signup-approvals/{id}/telegram-decision"), 401),
+    ] {
+        let (body, polled) = unfinished(1_000);
+        let answer = tokio::time::timeout(
+            Duration::from_secs(20),
+            watched_body::post(&state, &path, &[], body),
+        );
+        let (status, answer) = answer.await.expect("answered while the body is open");
+        assert_eq!(status, expected, "{path}: {answer}");
+        assert!(!polled.load(Ordering::SeqCst), "{path}: the body was read");
+        for pool in POOLS {
+            assert_eq!(state.memory.used(pool), 0, "{path}: {pool:?}");
+        }
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_body_that_arrives_too_slowly_is_answered_with_408() {
+    let fixture = fixture().await;
+    let mut state = fixture.running.state.clone();
+    let long = Duration::from_secs(60);
+
+    // Silent after its first part.
+    state.memory = Arc::new(RequestMemory::with_times(Duration::from_millis(200), long));
+    let (silent, polled) = unfinished(1);
+    let (status, answer) = watched_body::post(&state, INVOKE, &ALICE, silent).await;
+    assert_eq!(status, 408, "{answer}");
+    assert_eq!(answer["type"], "request_timeout", "{answer}");
+    assert!(polled.load(Ordering::SeqCst));
+    assert_eq!(state.memory.used(Pool::General), 0);
+
+    // Never silent for long, but one byte at a time.
+    state.memory = Arc::new(RequestMemory::with_times(long, Duration::from_millis(200)));
+    let parts = std::iter::repeat_with(|| Ok::<_, Infallible>(Bytes::from_static(b" ")));
+    let slow = tokio_stream::iter(parts).throttle(Duration::from_millis(20));
+    let (status, answer) =
+        watched_body::post(&state, INVOKE, &ALICE, Body::from_stream(slow)).await;
+    assert_eq!(status, 408, "{answer}");
+    assert_eq!(answer["type"], "request_timeout", "{answer}");
+    assert_eq!(state.memory.used(Pool::General), 0);
 }
