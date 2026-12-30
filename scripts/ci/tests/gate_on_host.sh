@@ -197,7 +197,7 @@ exit_codes() {
     check "gate exits $code" "$RC/$(ran_on)/$(stamped)" "$code/alpha /"; has "says it is the gate's" "the gate itself exited $code"
   done
   fresh; run; check "gate exits 0" "$RC" 0
-  fresh; echo "sleep 60" | on alpha; run GATE_HOST_MAX_SECONDS=1
+  fresh; echo "sleep 60" | on alpha; run GATE_HOST_MAX_SECONDS=5
   check "a gate that never ends" "$RC/$(ran_on)/$(stamped)" "69/alpha /"; clean alpha
 }
 exact_commit() {

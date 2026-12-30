@@ -210,7 +210,7 @@ start_services() {
 }
 
 run_gate() {
-  local checkout record real_cargo rc=0 started=$SECONDS stamped=no refused=0 stamp
+  local checkout record real_cargo rc=0 started stamped=no refused=0 stamp
   trap cleanup EXIT
   trap 'exit' HUP INT TERM PIPE
   # Under `set -m` a background job keeps stdin. (A copy on another descriptor makes bash 3.2 crash in
@@ -241,7 +241,7 @@ run_gate() {
   cd "$checkout" || unusable "cannot enter the checkout"
 
   say "judging $HEAD_SHA against base $BASE_SHA"
-  rc=0
+  rc=0 started=$SECONDS
   set -m
   bash scripts/ci/gate-affected.sh --no-fetch </dev/null &
   GATE_PID=$!
