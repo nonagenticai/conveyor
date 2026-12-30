@@ -19,7 +19,9 @@
 //! - a channel route outside the connector registry, when its family is listed;
 //! - a file inside a directory the image copies;
 //! - another `apps/*` server, or the hostnames a deployment routes here;
-//! - a host setting read outside `Config`, or one named without `HOST` or `ORIGIN`.
+//! - a host setting read outside `Config`, or one named without `HOST` or `ORIGIN`;
+//! - a setting `Config` asks for only when another setting is present, because only development
+//!   auth is set.
 //!
 //! `surface_sources.rs` checks some of these in the source text; that is not proof.
 
@@ -181,7 +183,7 @@ fn route_families(paths: &BTreeSet<String>) -> BTreeSet<String> {
 
 // @verify=SF-3
 #[tokio::test]
-async fn a_fourth_surface_cannot_be_added_unnoticed() {
+async fn the_built_surfaces_match_the_approved_lists() {
     let pg = Pg::fresh().await;
     let state = conveyor_api::AppState::connect(support::config(&pg))
         .await

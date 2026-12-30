@@ -8,7 +8,9 @@
 //! What it does not see:
 //!
 //! - In the Dockerfile: the files inside a directory it copies, a `RUN` whose path is held in a
-//!   variable (`cp x "$ROOT"`), a path a script writes, and what the web UI's own build emits.
+//!   variable (`cp x "$ROOT"`), a path a script writes, what the web UI's own build emits,
+//!   a `RUN` that unpacks an archive at a path without a site marker, and a runtime `FROM` image
+//!   that already carries site files.
 //! - In the sources: a name that is not one whole upper-case string literal, a setting named
 //!   otherwise (`BIND_ADDR`, `*_URL`), and a host written in the code.
 
@@ -165,8 +167,8 @@ fn specified_surfaces(spec: &str) -> BTreeSet<String> {
 }
 
 /// Whether a command can write to the served site: it carries a [`SITE_MARKERS`] text, or it is a
-/// `COPY`, `ADD` or `WORKDIR` whose target is relative or holds a variable, so that its text does
-/// not say where it lands.
+/// `COPY`, `ADD` or `WORKDIR` whose target is relative, is the root, or holds `..` or a variable,
+/// so that its text does not say where the files land.
 fn touches_the_site(command: &str) -> bool {
     let command = command.to_lowercase();
     let served = command.replace(UNSERVED_ROOT, "");
@@ -177,7 +179,11 @@ fn touches_the_site(command: &str) -> bool {
     let mut words = instruction.split(' ');
     let places_files = matches!(words.next(), Some("copy" | "add" | "workdir"));
     let target = words.next_back().unwrap_or_default();
-    places_files && (!target.starts_with('/') || target.contains('$'))
+    places_files
+        && (!target.starts_with('/')
+            || target.trim_matches(['/', '.']).is_empty()
+            || target.contains("..")
+            || target.contains('$'))
 }
 
 /// The Dockerfile commands that can write to the served site, one entry per copy. Comment lines
@@ -305,6 +311,10 @@ fn a_planted_site_command_is_reported() {
         "ADD apps/kiosk $ROOT/kiosk",
         "ADD apps/kiosk /$ROOT/kiosk",
         "COPY apps/kiosk ./kiosk",
+        "COPY rootfs/ /",
+        "ADD kiosk.tar /",
+        "COPY rootfs/ /var/..",
+        "ADD kiosk.tar /var/..",
         "copy [\"apps/kiosk\", \"kiosk\"]",
         // A second copy of a listed command.
         "COPY . .",
