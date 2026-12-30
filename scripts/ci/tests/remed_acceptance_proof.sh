@@ -7,7 +7,7 @@
 # filter, a committed unittest run by its test method, or a committed check run and its success
 # marker. Offline: no network, no clock, no database, no compile.
 #
-# @verify=REMED.1 WP0 — a branch ref resolves to its level and an unknown or task branch is refused
+# @verify=REMED.1 WP0 — a branch ref parses to its level, a task branch parses as kind task and an unknown shape is refused
 # @verify=REMED.2 WP1 — one PR per work package; a second PR or a task-owned PR/branch is refused
 # @verify=REMED.3 WP2 — one conveyor project projects to one board with the required fields and lineage states
 # @verify=REMED.4 WP3 — the anchor title carries the tranche, project, work-package name and wp8
@@ -34,7 +34,7 @@ bad() { echo "FAIL: $1 ${2:-}"; fail=1; }
 #   cmd     spec = <success-marker>::<command> (runs the committed offline check)
 #   py      spec = <file>::<Class[.method]>     (runs the committed unittest by its selector)
 ROWS=(
-  "REMED.1|harness|branch_model.sh:BM.1|WP0 — a branch ref resolves to its level and an unknown or task branch is refused"
+  "REMED.1|harness|branch_model.sh:BM.1|WP0 — a branch ref parses to its level, a task branch parses as kind task and an unknown shape is refused"
   "REMED.2|harness|work_package_lineage.sh:WPPR.3|WP1 — one PR per work package; a second PR or a task-owned PR/branch is refused"
   "REMED.3|harness|project_board.sh:PB.1|WP2 — one conveyor project projects to one board with the required fields and lineage states"
   "REMED.4|harness|wp_titles.sh:WPT.1|WP3 — the anchor title carries the tranche, project, work-package name and wp8"

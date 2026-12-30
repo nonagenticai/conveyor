@@ -71,6 +71,19 @@ Feature: the blog production seam publishes a commissioned article end to end
 
 ## Scope map
 
-Requirements CON-01, RQ-08, RQ-13, the deliverable node `a84b6841-10c7-5f67-81c2-cefe3840fe26` and each of the 18
-declared outputs map to all seven scenarios in the manifest's `[[scope]]` entries (22 rows). The
-A3 plan scenario inventory names exactly these seven ids; no prior id was dropped.
+No scope item is mapped: `acceptance/programme/BLOG-PROGRAMME.toml` has no `[[scope]]` row, because no
+scenario tests the whole subject of a scope item. `BLOG-PROGRAMME-scope-coverage` stays red. The open gaps:
+
+- CON-01 (video/render deferred): no scenario asserts that nothing is rendered.
+- RQ-08 (every model call ledgered and budgeted): no scenario reads a ledger row or a budget refusal
+  for a model call.
+- RQ-13 (campaign is a regular MSP programme with SAFe projects): tested for M4 only, by no scenario
+  of this project.
+- Deliverable `a84b6841-10c7-5f67-81c2-cefe3840fe26`: all seven scenarios pass when no article is
+  published.
+- The 18 declared outputs: no scenario reads their content; BLOG-PROGRAMME.2 only
+  records that their provenance gap is open.
+
+The manifest's `OPEN GAP` list names every item, the live WBS nodes included, and BCMC.1 refuses a
+scope row for any of them. The A3 plan scenario inventory names exactly these seven ids; no prior id
+was dropped.

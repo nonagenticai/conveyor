@@ -11,7 +11,7 @@ Add the browser QA runner that records a plan-bound `content.qa_report/1` and th
 ## Programme
 | Field | Value |
 |---|---|
-| Tranche | 15 (design #2914 / PR #2927; WP1 registers the CONTENT row) |
+| Tranche | 0 (registered in tranche 0; design #2914 / PR #2927) |
 | Brief | `docs/plans/inception/CONTENT/00-project-brief.md` and `docs/plans/content-production.md` |
 | ADM phase/plateau | A · PSA/HLD — adds media.qa_page, content.qa_record and content.build_verify runner kinds and schemas (AD5, AD7, AD11) |
 | Benefits | enabling — closes the gap that no browser QA runner, QA report gate or sandboxed build/verify runner exists; enables CONTENT.6 and CONTENT.7 |

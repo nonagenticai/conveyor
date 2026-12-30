@@ -37,7 +37,7 @@ family (`41f966f24e`, #2577). BLOG-PROGRAMME runs a conveyor-native article pipe
 `seed/programme.json`; D12 ruling 5 says conveyor authors websites and the `websites` repository
 (private, conveyor-maintained; created 2026-12-13 per the design assignment) renders them; D10/D11
 bring video into v1 through tenant providers and the M5V studio, which sits beside SPEC_V2 D84's
-deferred-video ruling (recorded as an open question, not silently resolved).
+deferred-video ruling (settled for M5V by the owner on 2026-12-30, `M5V-VIDEO`; see D19).
 
 The source page-production plan (grounded at
 `origin/main 43f14cab3e`, 2026-12-16 06:42 UTC) proposed page-production capabilities from
@@ -378,7 +378,7 @@ inputs a video production consumes: brief/spec, script, storyboard reference (ad
 to M5V's revisioned timeline document (D11). It references existing `produce.*`, `storyboards.*`,
 `narration.*`, `media.*` and `decks.*` actions and adopts #2433, #2738, #2746, #2711 (#2484 and
 #2439 referenced). It exposes no video-rendering action and produces no render output; M5V owns
-rendering, and the SPEC_V2 D84 tension is recorded in D19 and the open questions.
+rendering, and D19 records the owner's decision of 2026-12-30 on SPEC_V2 D84.
 
 **Other multimedia.** Stills, audio and decks use the shared `content.figure_plan/1` and checks:
 existing `produce.still`, `media.generate_image`, `media.generate_svg`, `produce.speech`, the
@@ -466,7 +466,7 @@ channel-generalisation and governance decisions.
 | D16 | Website target | Conveyor authors; the `websites` repository (private) renders per D12 ruling 5; versioned repo-native adapter emits manifest/body/assets; homepage manifest contract is the fixture precedent; W1 HTTP seam kept | only W1 HTTP harness; conveyor renders | renderer stays external; both seams share one spec | D12 rulings 5, 13; D82; assignment plan |
 | D17 | Shared contract | One channel-neutral spec extending `site.page_spec/1` to `/2` in `documents.meta.page_spec`; new neutral documents use `content.*` formats; document-first, at most one proposed delivery ledger if measured | per-channel specs; a table per document | one record per fact; no speculative tables; `/1` legacy | W1 D1/P10; source plan; assignment plan |
 | D18 | Newsletter | Compose `email.send` + `email_suppression` + M4 consent + distinct approval; issue spec/preview/QA; no new transport; no auto-send | new newsletter transport; auto-send; campaign fork | delivery stays governed; suppression enforced | D12 ruling 11; `crates/actions/src/email.rs`; M4 |
-| D19 | Video authority | Record D84 vs merqi D10/D11 tension; CONTENT supplies video-input packs and hand-off only; M5V owns rendering; owner/SRO records a dated reconciling decision | render in CONTENT; ignore video | no render action here; tension is explicit | SPEC_V2 D84; merqi D10, D11, D12 |
+| D19 | Video authority | Decided by the owner on 2026-12-30 (`M5V-VIDEO`): M5V renders; CONTENT supplies video-input packs and hand-off only; D84 stays in force for every other project; which provider generates new footage stays open | render in CONTENT; ignore video | no render action here | `docs/plans/architecture/owner-decisions-2026-12-30-m5v-video.md`; SPEC_V2 D84; merqi D10, D11, D12 |
 | D20 | Gates and duties | Deterministic checks always block; corrections supersede brief; fresh-agent verdicts quote findings; max 3 bounded rewrites on failing parts only; builder ≠ certifier; distinct approver; no auto-merge/auto-send; public-safe redaction; link/licence check | self-review; auto-merge/send; prose override | enforceable gates with human and distinct-principal duties | input plan §3.5; W1 D4; P4/P8 |
 | D21 | Milestones | M1 deterministic vertical slice (website page end to end, no LLM workflow); M2 orchestration and depth; M3 optional (i18n catalogs, vision review, parallel branches) | workflow first; all channels in M1 | proves seams before orchestration; bounded M1 exit | source plan §5; assignment plan |
 
@@ -500,8 +500,8 @@ without rendering; the UI renders status from actions only.
 **M3 — optional depth.** i18n catalog mode (`catalogs` with key-complete gating), optional
 vision-based legibility review (`content.visual_review`) only if `inference.chat` image input is
 verified supported, and bounded parallel workflow branches only if measurement shows the serial
-engine is the blocker. Each M3 item requires its own measured need and, for any video capability,
-the owner's reconciling decision under D19.
+engine is the blocker. Each M3 item requires its own measured need. A video capability in CONTENT
+would need a new owner decision: D19 leaves rendering to M5V.
 
 ## Acceptance criteria
 
@@ -708,8 +708,8 @@ questions and defaults, not as invented blockers.
   services or the cluster; owning any renderer, hosting, TLS, DNS or site build.
 - Rewriting the blog programme, its contract, its five typed tables, its paths or its publish
   pattern; a generic template engine, CMS or raw HTML authoring.
-- Video rendering, video editing or a new video service (M5V owns rendering under D11; D84
-  tension recorded in D19); auto-merge, auto-send or auto-publish; official leaderboard rank or
+- Video rendering, video editing or a new video service (M5V owns rendering under D11 and the
+  owner decision in D19); auto-merge, auto-send or auto-publish; official leaderboard rank or
   submission automation; translation generation; new product runtimes.
 - No content tables beyond the single proposed `content_delivery` ledger (and only if measured);
   the brief, ledger, figure plan, QA report and audit are documents.
@@ -722,7 +722,7 @@ questions and defaults, not as invented blockers.
 
 | # | Question | Owner | Default |
 |---|---|---|---|
-| 1 | Video authority: SPEC_V2 D84 (video/render deferred; a video capability needs a new owner decision) sits beside merqi D10/D11 (video in v1 via M5V and tenant providers). Which governs, or what reconciling record is needed? | SRO / owner | CONTENT produces video-input packs and hand-off only, exposes no render action; M5V renders under D11; record a dated reconciling decision on D84 vs D10/D11 |
+| 1 | Video authority: SPEC_V2 D84 (video/render deferred; a video capability needs a new owner decision) sits beside merqi D10/D11 (video in v1 via M5V and tenant providers). Which governs, or what reconciling record is needed? | SRO / owner | **Answered 2026-12-30** (`M5V-VIDEO`, `docs/plans/architecture/owner-decisions-2026-12-30-m5v-video.md`): D11 governs for M5V, which renders; D84 stays in force for every other project; CONTENT produces video-input packs and hand-off only, exposes no render action. Still open: which provider generates new footage, including D11's tenant providers, because there is no local GPU service for it |
 | 2 | Website renderer target contract: the `websites` repository (D12 ruling 5), the homepage manifest contract, or both beside W1's `site.publish_page` seam? | solution-architect / SRO | Versioned adapter interface; v1 concrete adapter targets the `websites` repository per D12 ruling 5; homepage manifest contract kept as the fixture precedent; W1 seam unchanged |
 | 3 | Ownership confirmation: is the proposed new row `CONTENT` accepted, and at which tranche/track (default tranche 15, following M8)? | SRO / owner | Proposed project row `CONTENT`, registered by the first build unit at tranche 15; channel specifics stay on existing rows; no umbrella merqi row |
 | 4 | Live operator path and distinct approver availability during the design lane (`programme-record.py`, artefact/contract/document approval gates) | programme office | Record live rows, contracts, artefacts and approvals as pending if unavailable; never invent live ids or approvals |

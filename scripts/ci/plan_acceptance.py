@@ -21,7 +21,9 @@ project than the list says, or has a row by id or title is reported until it is 
 list, and `test_audit_t0.py` refuses an entry that is not in its own copy of the list.
 
 A live row supports one plan node: two accepted nodes matched by id or title to the same row are
-refused.
+refused, also when they share an id. A peers match names no row, so it cannot show that its row is
+not also another node's: that is part of why those nodes are matched, not proven. PEER_MATCHED
+holds work packages only.
 
 The status check is one-directional: a plan node left `open` while the record is accepted is not
 a false claim. Without a snapshot no acceptance can be shown, so every accepted node is refused.
@@ -132,7 +134,7 @@ def match_accepted(
     key_of = {str(row.get("id")): row.get("key") for row in snapshot["programme"].get("projects") or []}
     rows = snapshot["msp"].get("wbs_nodes") or []
     all_ids = {str(row.get("id")) for row in rows}
-    used: dict[str, str] = {}
+    used: dict[str, dict] = {}
     for node in accepted:
         key, kind = node.get("project_key"), node.get("kind")
         peers = [r for r in rows if r.get("kind") == kind and key_of.get(str(r.get("project_id"))) == key]
@@ -146,7 +148,7 @@ def match_accepted(
             named.add(str(node.get("id")))
         foreign = sorted(named - peer_by_id.keys())
         titled = [row for row in peers if row.get("title") == node.get("title")]
-        listed = peer_matched.get(str(node.get("id"))) == key
+        listed = kind == "work_package" and peer_matched.get(str(node.get("id"))) == key
         if listed and (named or titled):
             problems.append(
                 f"{label(node)} is in PEER_MATCHED but the snapshot has a row for its "
@@ -167,11 +169,11 @@ def match_accepted(
             still_open = [row for row in candidates if not is_accepted(row)]
             if candidates and not still_open:
                 for row in candidates if how != "peers" else []:
-                    first = used.setdefault(str(row.get("id")), label(node))
-                    if first != label(node):
+                    first = used.setdefault(str(row.get("id")), node)
+                    if first is not node:
                         problems.append(
                             f"{label(node)} is accepted in the A3 plan, but live row {row.get('id')} "
-                            f"already supports {first}"
+                            f"already supports {label(first)}"
                         )
                 matched[how] += 1
                 continue

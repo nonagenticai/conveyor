@@ -489,7 +489,7 @@ class PlanAcceptanceTests(unittest.TestCase):
         rule = load_by_path("plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py")
         added = set(rule.PEER_MATCHED.items()) - set(PEER_MATCHED_MAXIMUM.items())
         self.assertEqual(added, set(), "an entry was added to PEER_MATCHED")
-        self.assertEqual(len(PEER_MATCHED_MAXIMUM), 15)
+        self.assertLessEqual(len(PEER_MATCHED_MAXIMUM), 15)
 
     def test_a_moved_node_and_a_shared_row_are_refused(self):
         rule = load_by_path("plan_acceptance", ROOT / "scripts" / "ci" / "plan_acceptance.py")
@@ -509,6 +509,12 @@ class PlanAcceptanceTests(unittest.TestCase):
         _, found = rule.match_accepted({"wbs_nodes": [by_title, by_id]}, snapshot, {"K"}, {})
         self.assertEqual(len(found), 1)
         self.assertIn("live row l1 already supports K work_package p1", found[0])
+        _, found = rule.match_accepted({"wbs_nodes": [by_title, dict(by_title)]}, snapshot, {"K"}, {})
+        self.assertEqual(len(found), 1, "two nodes with one id share a row")
+        deliverable = {**node, "kind": "deliverable"}
+        live = {**snapshot, "msp": {"wbs_nodes": [{**row, "kind": "deliverable"}]}}
+        _, found = rule.match_accepted({"wbs_nodes": [deliverable]}, live, {"K"}, {"p1": "K"})
+        self.assertEqual(len(found), 1, "a listed node became a deliverable")
 
     def test_accepted_nodes_need_an_accepted_snapshot_row(self):
         """The rule itself, on fixtures: each accepted node is admitted or refused for its reason."""

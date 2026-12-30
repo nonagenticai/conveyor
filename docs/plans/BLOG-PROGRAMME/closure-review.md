@@ -35,7 +35,7 @@ asserted that the record does not carry.
 
 | Gate | State | Evidence |
 |---|---|---|
-| Acceptance manifest | **met** | `acceptance/programme/BLOG-PROGRAMME.toml` (13 checks, 7 scenarios, 22 scope rows) |
+| Acceptance manifest | **met** | `acceptance/programme/BLOG-PROGRAMME.toml` (13 checks, 7 scenarios, no scope row) |
 | Acceptance scenarios | **met (receipt)** | 7/7 passed, exit 0, `docs/evidence/rework/BLOG-PROGRAMME/scenario-runs.json`; proof harness 7/7 ok at HEAD |
 | Capability gate | **met** | `BLOG-PROGRAMME-capability-gate` PASS (`scripts/check-blog-programme-gate.py --self-test`) |
 | Closure package | **met (draft)** | `docs/plans/BLOG-PROGRAMME/` 16 documents covering the 18 declared outputs |
@@ -47,7 +47,7 @@ asserted that the record does not carry.
 | WBS accepted | **NOT met** | 11 live nodes open; the A3 work packages are the T0 anchors below |
 | WSJF inputs | **NOT met** | `BLOG-PROGRAMME-wsjf` FAIL — 11 nodes with zero value inputs |
 | Demo credit | **NOT met** | `BLOG-PROGRAMME-demo-credits` FAIL — no accepted deliverable |
-| Scope coverage | **NOT met** | `BLOG-PROGRAMME-scope-coverage` FAIL — no approved frozen scope baseline on the live record |
+| Scope coverage | **NOT met** | `BLOG-PROGRAMME-scope-coverage` FAIL — no approved frozen scope baseline on the live record, and no scope item is mapped: no scenario tests the whole subject of one |
 | Output commit provenance (P2) | **NOT met** | `p2-provenance-gap.json` state OPEN, owned by #2918 |
 
 ## Open items

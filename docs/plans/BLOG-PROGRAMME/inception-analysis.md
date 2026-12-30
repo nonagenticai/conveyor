@@ -27,7 +27,7 @@ snapshot: `docs/design/data/manifest.json` git_sha `0233ef455da561b144e34d4ec137
 | Typed evidence tables | DONE | `migrations/0167_blog_evidence.sql`: `blog_claim`, `blog_artefact`, `blog_open_question`, `blog_article_evidence`, `blog_review` |
 | Named workflows | DONE | `seed/processes/workflows/catalogue.yaml`: `blog.research`, `blog.divergent_authoring`, `blog.review` |
 | Production seam tests | DONE (pinned) | `crates/actions/tests/blog_seam.rs`, `blog_seam_variable.rs`, `blog_verify_retrieval.rs`; six named tests sha256-pinned in `docs/evidence/rework/BLOG-PROGRAMME/test-pins.json` |
-| Acceptance manifest | DONE (this delivery) | `acceptance/programme/BLOG-PROGRAMME.toml`: 13 checks, 7 scenarios, 22 scope rows |
+| Acceptance manifest | DONE (this delivery) | `acceptance/programme/BLOG-PROGRAMME.toml`: 13 checks, 7 scenarios, no scope row (open gaps listed) |
 | Scenario-run receipt | DONE (this delivery) | `docs/evidence/rework/BLOG-PROGRAMME/scenario-runs.json` |
 | Closure package | DONE (this delivery) | `docs/plans/BLOG-PROGRAMME/` (16 documents covering the 18 declared outputs) |
 | Output commit provenance (P2) | OPEN | `docs/evidence/rework/BLOG-PROGRAMME/p2-provenance-gap.json`: 53 outputs, gate_recorded 53, commit_recorded 0, owner_recorded 53, placeholder 0, thin 0; owned by #2918 |

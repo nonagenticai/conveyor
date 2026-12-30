@@ -44,7 +44,8 @@ dependencies; and the open labelled units with the next unit.
 
 **Surfaces.** The only three surfaces are the Leptos web UI (`apps/web`), the Bevy Gemba Walk
 (`apps/walk`) and MCP (`/mcp`) (SPEC_V2 §0.3, D83); every destination in this dossier is reached
-through one of them.
+through one of them. Telegram stays beside them for approvals only (`TELEGRAM-APPROVALS`, owner,
+2026-12-30).
 
 **Reference inputs.** The owner's private development fleet is analysed as a reference source, never
 a dependency: its delivery machinery is the model behind the unit protocol and gate evidence, and

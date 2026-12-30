@@ -97,8 +97,10 @@ use super::render;
 /// and closed prompt improvement loop (§7.7/§9.4, ADR 0041, #3471) plus #3508's FR retirement
 /// wording. Re-pinned again for #4146 (the five lineage-migration branches batched): §5.8 and
 /// §9.1 now state the 2026-12-27 work-package PR lineage (ADR 0043) beside the legacy unit
-/// protocol. The model is unchanged, so this is a spec re-pin, not a model edit.
-pub const SPEC_V2_SHA256: &str = "b633be6040895ff62e77ed487f572f59b45f449274ec83281b6c05e46fc1d7e4";
+/// protocol. The model is unchanged, so this is a spec re-pin, not a model edit. Re-pinned again
+/// for #4451: §0.6 and D84 carry the owner decision M5V-VIDEO, §0.3 and D83 carry
+/// TELEGRAM-APPROVALS (both 2026-12-30). The model is unchanged.
+pub const SPEC_V2_SHA256: &str = "a7dfc55211168876d3b4a237e33862b6268782b161485bdd09181253d6f28057";
 /// The slices the programme is delivered as, per `docs/SPEC_V2.md` §12.
 ///
 /// Every slice in the table except the ones not yet built: `T18` (the real V2 UI), which is

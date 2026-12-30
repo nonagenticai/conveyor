@@ -109,6 +109,18 @@ required), `CONTENT-contract`, `CONTENT-review`, `CONTENT-waivers`, `CONTENT-pi-
 
 ## Scope map
 
-Requirements CON-01, RQ-08, the deliverable node `724327ce-b3e2-56ed-83fc-be2c8f937d8f` and each of the 18
-declared outputs map to all thirteen scenarios in the manifest's `[[scope]]` entries (21 rows).
-The A3 plan scenario inventory names exactly these thirteen ids; no prior id was dropped.
+No scope item is mapped: `acceptance/programme/CONTENT.toml` has no `[[scope]]` row, because no
+scenario tests the whole subject of a scope item. `CONTENT-scope-coverage` stays red. The open gaps:
+
+- CON-01 (video/render deferred): CONTENT.10 proves only that one video-input pack creates no render
+  output and that no other `content.*` action has "video" in its name. The media scope, the
+  owner-decision rule and rendering elsewhere (`studio.render_start`) are not tested.
+- RQ-08 (every model call ledgered and budgeted): no scenario reads a ledger row or a budget refusal
+  for a model call.
+- Deliverable `724327ce-b3e2-56ed-83fc-be2c8f937d8f`: all thirteen scenarios pass in tests when no
+  content package is delivered to its channel.
+- The 18 declared outputs: no scenario reads their content.
+
+The manifest's `OPEN GAP` list names every item, the live WBS nodes included, and BCMC.1 refuses a
+scope row for any of them. The A3 plan scenario inventory names exactly these thirteen ids; no prior id
+was dropped.

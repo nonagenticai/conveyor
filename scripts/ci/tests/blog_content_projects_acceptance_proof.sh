@@ -5,8 +5,16 @@
 # acceptance/programme/CONTENT.toml (13). Each scenario either runs the committed offline harness
 # (with its scenario filter(s)) that proves the project's declared behaviour, runs the named
 # unit-test class, runs a committed checker script, or asserts the named Rust test(s) are defined
-# and are not #[ignore]d. The Rust proofs themselves run in preflight.yml / ci-public; this
-# harness never compiles, never touches the network or a database.
+# and are not #[ignore]d. The Rust proofs themselves run in ci-public; this harness never
+# compiles, never touches the network or a database.
+#
+# CONTENT.1–11 and CONTENT.13 are `pin` rows: naming a test proves nothing about its result, so
+# the row also requires the recorded CI evidence pin (docs/evidence/rework/CONTENT/
+# ci-evidence.json) to show that every named test PASSED in the successful merge_group run at
+# CONTENT_PIN_MERGE_SHA and that the files the pin lists still have the digests that run
+# compiled. Only those listed files (the pin's test_files and source_files) are bound: a change to
+# one makes the scenarios fail until the pin is re-recorded from a run that executed the change.
+# A change to any other file the tests depend on is not detected here.
 #
 # The BLOG-PROGRAMME.1–3 ids are bound to scripts/ci/tests/test_audit_blog_programme.py (their
 # @verify tags live there, one file per id); the proof harness executes those tests by name.
@@ -44,8 +52,11 @@ bad() { echo "FAIL: $1 ${2:-}"; fail=1; }
 #                   (runs the committed offline harness with each scenario filter)
 #   rust     spec = <rust-test-file>::<fn-name>[,<rust-test-file>::<fn-name>...]
 #                   (asserts each named test is defined and not #[ignore]d)
+#   pin      spec = [<harness spec>];<rust-test-file>::<fn-name>[,...]
+#                   (the harness filters, then the rust check, then the CI evidence pin)
 #   unittest spec = <python-test-file>::<Class.method>  (runs the named test by name)
 #   script   spec = <repository command>                 (runs the committed checker script)
+CONTENT_PIN_MERGE_SHA="ccadabac0b9fcf760b311d175358786bdd0d6c0a"
 ROWS=(
   "BLOG-PROGRAMME.1|unittest|scripts/ci/tests/test_audit_blog_programme.py::CapabilityManifestTests.test_manifest_discharges_the_gate|the declared gate is discharged by an executable capability check"
   "BLOG-PROGRAMME.2|unittest|scripts/ci/tests/test_audit_blog_programme.py::ProvenanceGapTests.test_p2_provenance_gap_is_recorded_open|every closure output names its real gate and commit (OPEN: recorded, not claimed)"
@@ -54,19 +65,19 @@ ROWS=(
   "svc-32.2|rust|crates/actions/tests/blog_render.rs::seven_beats_render_into_the_article_shape,crates/actions/tests/blog_render.rs::unregistered_citation_refused|a draft renders into the article shape and refuses an unregistered citation"
   "svc-32.3|rust|crates/actions/tests/blog_publish.rs::one_pr_no_merge|publication opens one branch, one commit and one pull request, never a merge"
   "svc-32.4|rust|crates/actions/tests/blog_verify_retrieval.rs::unmerged_refused_queued_unverified,crates/actions/tests/blog_verify_retrieval.rs::reads_merge_sha|retrieval verification refuses an unmerged pull request"
-  "CONTENT.1|rust|crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1|a content spec is valid at /2 and legacy /1 stays accepted"
-  "CONTENT.2|rust|crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes|claims trace to pinned evidence and corrections supersede"
-  "CONTENT.3|rust|crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability,crates/actions/tests/content_benchmarks.rs::leaderboard_snapshot_official_rank_false|benchmarks and leaderboards carry caveats and never an official rank"
-  "CONTENT.4|harness|content_wp2.sh:contentwp2.1,contentwp2.2,contentwp2.3|figures carry source-to-render provenance and freshness"
-  "CONTENT.5|harness|content_wp2.sh:contentwp2.4,contentwp2.5|deterministic checks gate copy, evidence, SEO/a11y and links"
-  "CONTENT.6|harness|content_wp3.sh:contentwp3.1,contentwp3.2,contentwp3.3|browser QA produces a report that gates delivery"
-  "CONTENT.7|harness|content_wp3.sh:contentwp3.4,contentwp3.5+content_wp4.sh:contentwp4.4,contentwp4.5,contentwp4.6|build/verify runs in a sandbox and delivery opens exactly one PR and never merges"
-  "CONTENT.8|harness|content_wp4.sh:contentwp4.1,contentwp4.2,contentwp4.3|the website adapter emits the renderer contract and keeps the W1 seam"
-  "CONTENT.9|harness|content_wp4.sh:contentwp4.8,contentwp4.9|a newsletter issue sends only behind a distinct approval and suppression"
-  "CONTENT.10|harness|content_wp4.sh:contentwp4.10|a video-input pack hands off to the video studio without rendering"
-  "CONTENT.11|harness|content_wp2.sh:contentwp2.6,contentwp2.7,contentwp2.8|the blog programme is reused unchanged and other multimedia shares the asset plan"
+  "CONTENT.1|pin|;crates/actions/tests/content_spec.rs::spec_v2_and_legacy_v1|a content spec is valid at /2 and legacy /1 stays accepted"
+  "CONTENT.2|pin|;crates/actions/tests/content_evidence.rs::ledger_trace_and_supersedes|claims trace to pinned evidence and corrections supersede"
+  "CONTENT.3|pin|;crates/actions/tests/content_benchmarks.rs::benchmark_record_paired_and_comparability,crates/actions/tests/content_benchmarks.rs::leaderboard_snapshot_official_rank_false|benchmarks and leaderboards carry caveats and never an official rank"
+  "CONTENT.4|pin|content_wp2.sh:contentwp2.1,contentwp2.2,contentwp2.3;crates/actions/tests/media_content_render.rs::mermaid_and_html_render_extensions,crates/actions/tests/content_figures.rs::chart_from_ledger_records_plan,crates/actions/tests/content_figures.rs::provenance_freshness_svg_safety|figures carry source-to-render provenance and freshness"
+  "CONTENT.5|pin|content_wp2.sh:contentwp2.4,contentwp2.5;crates/actions/tests/content_checks.rs::copy_evidence_seo_link,crates/actions/tests/content_checks.rs::clean_content_passes_with_checklist_version|deterministic checks gate copy, evidence, SEO/a11y and links"
+  "CONTENT.6|pin|content_wp3.sh:contentwp3.1,contentwp3.2,contentwp3.3;crates/actions/tests/content_qa.rs::qa_page_runner_viewport_matrix,crates/actions/tests/content_qa.rs::qa_report_and_gate,crates/actions/tests/content_qa.rs::qa_plan_sha_gate|browser QA produces a report that gates delivery"
+  "CONTENT.7|pin|content_wp3.sh:contentwp3.4,contentwp3.5+content_wp4.sh:contentwp4.4,contentwp4.5,contentwp4.6;crates/actions/tests/content_build_verify.rs::sandbox_profile_only,crates/actions/tests/content_build_verify.rs::report_and_changed_outputs,crates/actions/tests/content_delivery.rs::commit_adopts_plan_bounded_retry,crates/actions/tests/content_delivery.rs::build_verify_one_pr_no_merge,crates/actions/tests/content_delivery.rs::status_approval_merge_cleanup|build/verify runs in a sandbox and delivery opens exactly one PR and never merges"
+  "CONTENT.8|pin|content_wp4.sh:contentwp4.1,contentwp4.2,contentwp4.3;crates/actions/tests/content_website_adapter.rs::manifest_body_assets_handoff,crates/actions/tests/content_website_adapter.rs::w1_publish_seam_stays_unchanged,crates/actions/tests/content_website_adapter.rs::contract_fixture_pinned_commit|the website adapter emits the renderer contract and keeps the W1 seam"
+  "CONTENT.9|pin|content_wp4.sh:contentwp4.8,contentwp4.9;crates/actions/tests/content_newsletter.rs::issue_preview_and_qa,crates/actions/tests/content_newsletter.rs::approval_gated_send_no_transport|a newsletter issue sends only behind a distinct approval and suppression"
+  "CONTENT.10|pin|content_wp4.sh:contentwp4.10;crates/actions/tests/content_video_inputs.rs::pack_handoff_without_render|a video-input pack hands off to the video studio without rendering"
+  "CONTENT.11|pin|content_wp2.sh:contentwp2.6,contentwp2.7,contentwp2.8;crates/actions/tests/content_multimedia_assets.rs::shared_asset_plan_and_checks|the blog programme is reused unchanged and other multimedia shares the asset plan"
   "CONTENT.12|script|python3 -I scripts/ci/check-content-plan.py --continuity|the CONTENT row is registered without duplicating a row or unit"
-  "CONTENT.13|harness|content_wp5.sh:contentwp5.6,contentwp5.7|a deterministic vertical slice proves the pipeline end to end"
+  "CONTENT.13|pin|content_wp5.sh:contentwp5.6,contentwp5.7;crates/actions/tests/content_e2e.rs::deterministic_vertical_slice,crates/actions/tests/content_e2e.rs::orchestration_slice_proof|a deterministic vertical slice proves the pipeline end to end"
 )
 
 not_ignored() { # <file> <fn-name>: exit 0 when the test is not #[ignore]d
@@ -143,6 +154,36 @@ run_rust() { # <id> <spec> <desc>
   ok "$id" "$desc — $names defined and un-ignored"
 }
 
+run_pin() { # <id> <spec> <desc>
+  local id="$1" spec="$2" desc="$3"
+  local harness="${spec%%;*}" tests="${spec#*;}"
+  local quiet="" out rc entry
+  local -a argv entries
+  if [ -n "$harness" ]; then
+    quiet="$(run_harness "$id" "$harness" "$desc")"
+    if [ "${quiet#ok: }" = "$quiet" ]; then
+      bad "$id" "${quiet#FAIL: "$id" }"
+      return
+    fi
+  fi
+  quiet="$(run_rust "$id" "$tests" "$desc")"
+  if [ "${quiet#ok: }" = "$quiet" ]; then
+    bad "$id" "${quiet#FAIL: "$id" }"
+    return
+  fi
+  argv=(python3 -I scripts/verify-project.py --ci-evidence-pin CONTENT --check-id "$id"
+    --merge-sha "$CONTENT_PIN_MERGE_SHA")
+  IFS=',' read -r -a entries <<<"$tests"
+  for entry in "${entries[@]}"; do argv+=(--filter "$entry"); done
+  out="$("${argv[@]}" 2>&1)"
+  rc=$?
+  if [ "$rc" -ne 0 ]; then
+    bad "$id" "CI evidence pin exited $rc: $(printf '%s' "$out" | tail -1)"
+    return
+  fi
+  ok "$id" "$desc — ${#entries[@]} test(s) passed in the CI run pinned at $CONTENT_PIN_MERGE_SHA"
+}
+
 run_unittest() { # <id> <spec> <desc>
   local id="$1" spec="$2" desc="$3"
   local file="${spec%%::*}" test_name="${spec#*::}"
@@ -181,6 +222,7 @@ for row in "${ROWS[@]}"; do
     matched=1
     case "$kind" in
       harness) run_harness "$id" "$spec" "$desc" ;;
+      pin) run_pin "$id" "$spec" "$desc" ;;
       rust) run_rust "$id" "$spec" "$desc" ;;
       unittest) run_unittest "$id" "$spec" "$desc" ;;
       script) run_script "$id" "$spec" "$desc" ;;
