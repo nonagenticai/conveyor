@@ -1,0 +1,5346 @@
+{
+  "counts": {
+    "P0": 31,
+    "P1": 121,
+    "P2": 514,
+    "P3": 0
+  },
+  "excluded_test_projects": [],
+  "gaps": [
+    {
+      "detail": "tranche 0 exit unmet: ARCH-BIZ: stale \u2014 receipt is at 01b1dd7993fc49a4d125b12f2fc19f737469fded, the snapshot is at 0233ef455da561b144e34d4ec137709d4d5d0cf8; ARCH-DATA: stale \u2014 receipt is at 01b1dd7993fc49a4d125b12f2fc19f737469fded, the snapshot is at 0233ef455da561b144e34d4ec137709d4d5d0cf8; ARCH-MODEL: stale \u2014 receipt is at 01b1dd7993fc49a4d125b12f2fc19f737469fded, the snapshot is at 0233ef455da561b144e34d4ec137709d4d5d0cf8; ARCH-PRELIM: stale \u2014 receipt is at 01b1dd7993fc49a4d125b12f2fc19f737469fded, the snapshot is at 0233ef455da561b144e34d4ec137709d4d5d0cf8; ARCH-PRINCIPLES: stale \u2014 receipt is at 01b1dd7993fc49a4d125b12f2fc19f737469fded, the snapshot is at 0233ef455da561b144e34d4ec137709d4d5d0cf8; CODING-DRILL: red \u2014 verdict 'red'; CONTENT: red \u2014 verdict 'red'; DESIGN-PUBLISH: red \u2014 verdict 'red'; GEMBA-WALK: red \u2014 verdict 'red'; M0: red \u2014 verdict 'red'; P0: red \u2014 verdict 'red'; PLATFORM: red \u2014 verdict 'red'; S00: red \u2014 verdict 'red'; S01: red \u2014 verdict 'red'; SPEC-V2: red \u2014 verdict 'red'; T0: red \u2014 verdict 'red'; WEBSITE-PROSPECTS: red \u2014 verdict 'red'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_exit_unmet",
+      "severity": "P0",
+      "subject": "tranche 0 review"
+    },
+    {
+      "detail": "tranche 1 exit unmet: M1: red \u2014 verdict 'red'; M2: red \u2014 verdict 'red'; M5T: red \u2014 verdict 'red'; M5V: red \u2014 verdict 'red'; S02: red \u2014 verdict 'red'; T1: red \u2014 verdict 'red'; T11: red \u2014 verdict 'red'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_exit_unmet",
+      "severity": "P0",
+      "subject": "tranche 1 review"
+    },
+    {
+      "detail": "tranche 10 exit unmet: S12: red \u2014 verdict 'red'; T5: red \u2014 verdict 'red'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_exit_unmet",
+      "severity": "P0",
+      "subject": "tranche 10 review"
+    },
+    {
+      "detail": "tranche 11 exit unmet: S14: red \u2014 verdict 'red'; T6: red \u2014 verdict 'red'; T8: red \u2014 verdict 'red'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_exit_unmet",
+      "severity": "P0",
+      "subject": "tranche 11 review"
+    },
+    {
+      "detail": "tranche 12 exit unmet: T15: red \u2014 verdict 'red'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_exit_unmet",
+      "severity": "P0",
+      "subject": "tranche 12 review"
+    },
+    {
+      "detail": "tranche 13 exit unmet: T12: red \u2014 verdict 'red'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_exit_unmet",
+      "severity": "P0",
+      "subject": "tranche 13 review"
+    },
+    {
+      "detail": "tranche 14 exit unmet: the tranche has no members in the snapshot",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_exit_unmet",
+      "severity": "P0",
+      "subject": "tranche 14 review"
+    },
+    {
+      "detail": "tranche 16 exit unmet: the tranche has no members in the snapshot",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_exit_unmet",
+      "severity": "P0",
+      "subject": "tranche 16 review"
+    },
+    {
+      "detail": "tranche 2 exit unmet: C1: red \u2014 verdict 'red'; M3: red \u2014 verdict 'red'; M4: red \u2014 verdict 'red'; M5A: red \u2014 verdict 'red'; M5B: red \u2014 verdict 'red'; M5C: red \u2014 verdict 'red'; S03: red \u2014 verdict 'red'; T2: red \u2014 verdict 'red'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_exit_unmet",
+      "severity": "P0",
+      "subject": "tranche 2 review"
+    },
+    {
+      "detail": "tranche 3 exit unmet: M6: red \u2014 verdict 'red'; M7: red \u2014 verdict 'red'; M8: red \u2014 verdict 'red'; S04: red \u2014 verdict 'red'; T13: red \u2014 verdict 'red'; T3: red \u2014 verdict 'red'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_exit_unmet",
+      "severity": "P0",
+      "subject": "tranche 3 review"
+    },
+    {
+      "detail": "tranche 4 exit unmet: A1: red \u2014 verdict 'red'; S05: red \u2014 verdict 'red'; S07: red \u2014 verdict 'red'; S09: red \u2014 verdict 'red'; T10: red \u2014 verdict 'red'; T14: red \u2014 verdict 'red'; T16: red \u2014 verdict 'red'; T18: red \u2014 verdict 'red'; T19: red \u2014 verdict 'red'; T4: red \u2014 verdict 'red'; T9: red \u2014 verdict 'red'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_exit_unmet",
+      "severity": "P0",
+      "subject": "tranche 4 review"
+    },
+    {
+      "detail": "tranche 5 exit unmet: C2: red \u2014 verdict 'red'; S06: red \u2014 verdict 'red'; S08: red \u2014 verdict 'red'; S17: red \u2014 verdict 'red'; T17: red \u2014 verdict 'red'; T7: red \u2014 verdict 'red'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_exit_unmet",
+      "severity": "P0",
+      "subject": "tranche 5 review"
+    },
+    {
+      "detail": "tranche 6 exit unmet: ASSET: red \u2014 verdict 'red'; S06a: red \u2014 verdict 'red'; S06b: red \u2014 verdict 'red'; S10: red \u2014 verdict 'red'; S11: red \u2014 verdict 'red'; T19F: red \u2014 verdict 'red'; W1: red \u2014 verdict 'red'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_exit_unmet",
+      "severity": "P0",
+      "subject": "tranche 6 review"
+    },
+    {
+      "detail": "tranche 7 exit unmet: S06c: red \u2014 verdict 'red'; S15: red \u2014 verdict 'red'; S16: red \u2014 verdict 'red'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_exit_unmet",
+      "severity": "P0",
+      "subject": "tranche 7 review"
+    },
+    {
+      "detail": "tranche 8 exit unmet: S06d: red \u2014 verdict 'red'; S13: red \u2014 verdict 'red'; S19: red \u2014 verdict 'red'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_exit_unmet",
+      "severity": "P0",
+      "subject": "tranche 8 review"
+    },
+    {
+      "detail": "tranche 9 exit unmet: S18: red \u2014 verdict 'red'; S20: red \u2014 verdict 'red'; S21: red \u2014 verdict 'red'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_exit_unmet",
+      "severity": "P0",
+      "subject": "tranche 9 review"
+    },
+    {
+      "detail": "continue did not authorise tranche 1: state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_review_without_authorisation",
+      "severity": "P0",
+      "subject": "tranche 0 review"
+    },
+    {
+      "detail": "continue did not authorise tranche 2: state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_review_without_authorisation",
+      "severity": "P0",
+      "subject": "tranche 1 review"
+    },
+    {
+      "detail": "continue did not authorise tranche 11: state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_review_without_authorisation",
+      "severity": "P0",
+      "subject": "tranche 10 review"
+    },
+    {
+      "detail": "continue did not authorise tranche 12: state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_review_without_authorisation",
+      "severity": "P0",
+      "subject": "tranche 11 review"
+    },
+    {
+      "detail": "continue did not authorise tranche 13: state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_review_without_authorisation",
+      "severity": "P0",
+      "subject": "tranche 12 review"
+    },
+    {
+      "detail": "continue did not authorise tranche 15: state is 'retired'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_review_without_authorisation",
+      "severity": "P0",
+      "subject": "tranche 14 review"
+    },
+    {
+      "detail": "continue did not authorise tranche 17: state is 'retired'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_review_without_authorisation",
+      "severity": "P0",
+      "subject": "tranche 16 review"
+    },
+    {
+      "detail": "continue did not authorise tranche 3: state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_review_without_authorisation",
+      "severity": "P0",
+      "subject": "tranche 2 review"
+    },
+    {
+      "detail": "continue did not authorise tranche 4: state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_review_without_authorisation",
+      "severity": "P0",
+      "subject": "tranche 3 review"
+    },
+    {
+      "detail": "continue did not authorise tranche 5: state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_review_without_authorisation",
+      "severity": "P0",
+      "subject": "tranche 4 review"
+    },
+    {
+      "detail": "continue did not authorise tranche 6: state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_review_without_authorisation",
+      "severity": "P0",
+      "subject": "tranche 5 review"
+    },
+    {
+      "detail": "continue did not authorise tranche 7: state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_review_without_authorisation",
+      "severity": "P0",
+      "subject": "tranche 6 review"
+    },
+    {
+      "detail": "continue did not authorise tranche 8: state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_review_without_authorisation",
+      "severity": "P0",
+      "subject": "tranche 7 review"
+    },
+    {
+      "detail": "continue did not authorise tranche 9: state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_review_without_authorisation",
+      "severity": "P0",
+      "subject": "tranche 8 review"
+    },
+    {
+      "detail": "continue did not authorise tranche 10: state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "tranche_review_without_authorisation",
+      "severity": "P0",
+      "subject": "tranche 9 review"
+    },
+    {
+      "detail": "missing benefits-map edge",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "benefit_profile_incomplete",
+      "severity": "P1",
+      "subject": "B10"
+    },
+    {
+      "detail": "missing benefits-map edge",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "benefit_profile_incomplete",
+      "severity": "P1",
+      "subject": "B11"
+    },
+    {
+      "detail": "missing benefits-map edge",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "benefit_profile_incomplete",
+      "severity": "P1",
+      "subject": "B12"
+    },
+    {
+      "detail": "missing benefits-map edge",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "benefit_profile_incomplete",
+      "severity": "P1",
+      "subject": "B8-LIVE-GEMBA"
+    },
+    {
+      "detail": "missing benefits-map edge",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "benefit_profile_incomplete",
+      "severity": "P1",
+      "subject": "B9"
+    },
+    {
+      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "A1"
+    },
+    {
+      "detail": "missing approved artefacts: driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "ARCH-BIZ"
+    },
+    {
+      "detail": "missing approved artefacts: business_capability_map, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "ARCH-DATA"
+    },
+    {
+      "detail": "missing approved artefacts: driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "ARCH-MODEL"
+    },
+    {
+      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "ASSET"
+    },
+    {
+      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING"
+    },
+    {
+      "detail": "missing approved artefacts: data_entity_catalog, driver_goal_objective, requirements_catalog, stakeholder_map, technology_standards",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "BLOG-PROGRAMME"
+    },
+    {
+      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "C1"
+    },
+    {
+      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "C2"
+    },
+    {
+      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "CODING-DRILL"
+    },
+    {
+      "detail": "missing approved artefacts: driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "CONTENT"
+    },
+    {
+      "detail": "missing approved artefacts: driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "M1"
+    },
+    {
+      "detail": "missing approved artefacts: driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "M3"
+    },
+    {
+      "detail": "missing approved artefacts: driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "M4"
+    },
+    {
+      "detail": "missing approved artefacts: driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "M5A"
+    },
+    {
+      "detail": "missing approved artefacts: driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "M5B"
+    },
+    {
+      "detail": "missing approved artefacts: driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "M5C"
+    },
+    {
+      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "M5T"
+    },
+    {
+      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "M5V"
+    },
+    {
+      "detail": "missing approved artefacts: driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "M6"
+    },
+    {
+      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "M7"
+    },
+    {
+      "detail": "missing approved artefacts: driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "M8"
+    },
+    {
+      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE"
+    },
+    {
+      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "PROCESS-FLOW-PROBE-2026-12-24"
+    },
+    {
+      "detail": "missing approved artefacts: driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "W1"
+    },
+    {
+      "detail": "missing approved artefacts: business_capability_map, data_entity_catalog, driver_goal_objective, requirements_catalog, solution_concept, stakeholder_map, technology_standards",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "mandatory_artefacts",
+      "severity": "P1",
+      "subject": "WEBSITE-PROSPECTS"
+    },
+    {
+      "detail": "project is active in tranche 4 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "A1"
+    },
+    {
+      "detail": "project is active in tranche 0 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "ARCH-BIZ"
+    },
+    {
+      "detail": "project is active in tranche 0 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "ARCH-DATA"
+    },
+    {
+      "detail": "project is active in tranche 0 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "ARCH-MODEL"
+    },
+    {
+      "detail": "project is active in tranche 0 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "ARCH-PRELIM"
+    },
+    {
+      "detail": "project is active in tranche 0 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "ARCH-PRINCIPLES"
+    },
+    {
+      "detail": "project is active in tranche 6 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "ASSET"
+    },
+    {
+      "detail": "project is active in tranche 2 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "C1"
+    },
+    {
+      "detail": "project is active in tranche 5 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "C2"
+    },
+    {
+      "detail": "project is active in tranche 0 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "CODING-DRILL"
+    },
+    {
+      "detail": "project is active in tranche 0 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "CONTENT"
+    },
+    {
+      "detail": "project is active in tranche 0 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "DESIGN-PUBLISH"
+    },
+    {
+      "detail": "project is active in tranche 0 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "GEMBA-WALK"
+    },
+    {
+      "detail": "project is active in tranche 0 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "M0"
+    },
+    {
+      "detail": "project is active in tranche 1 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "M1"
+    },
+    {
+      "detail": "project is active in tranche 2 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "M3"
+    },
+    {
+      "detail": "project is active in tranche 2 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "M4"
+    },
+    {
+      "detail": "project is active in tranche 2 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "M5A"
+    },
+    {
+      "detail": "project is active in tranche 2 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "M5B"
+    },
+    {
+      "detail": "project is active in tranche 2 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "M5C"
+    },
+    {
+      "detail": "project is active in tranche 1 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "M5T"
+    },
+    {
+      "detail": "project is active in tranche 1 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "M5V"
+    },
+    {
+      "detail": "project is active in tranche 3 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "M8"
+    },
+    {
+      "detail": "project is active in tranche 0 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "P0"
+    },
+    {
+      "detail": "project is active in tranche 0 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "PLATFORM"
+    },
+    {
+      "detail": "project is active in tranche 0 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S00"
+    },
+    {
+      "detail": "project is active in tranche 0 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S01"
+    },
+    {
+      "detail": "project is active in tranche 1 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S02"
+    },
+    {
+      "detail": "project is active in tranche 2 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S03"
+    },
+    {
+      "detail": "project is active in tranche 3 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S04"
+    },
+    {
+      "detail": "project is active in tranche 4 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S05"
+    },
+    {
+      "detail": "project is active in tranche 5 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S06"
+    },
+    {
+      "detail": "project is active in tranche 6 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S06b"
+    },
+    {
+      "detail": "project is active in tranche 7 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S06c"
+    },
+    {
+      "detail": "project is active in tranche 8 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S06d"
+    },
+    {
+      "detail": "project is active in tranche 4 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S07"
+    },
+    {
+      "detail": "project is active in tranche 5 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S08"
+    },
+    {
+      "detail": "project is active in tranche 4 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S09"
+    },
+    {
+      "detail": "project is active in tranche 6 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S10"
+    },
+    {
+      "detail": "project is active in tranche 6 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S11"
+    },
+    {
+      "detail": "project is active in tranche 10 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S12"
+    },
+    {
+      "detail": "project is active in tranche 8 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S13"
+    },
+    {
+      "detail": "project is active in tranche 11 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S14"
+    },
+    {
+      "detail": "project is active in tranche 7 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S15"
+    },
+    {
+      "detail": "project is active in tranche 7 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S16"
+    },
+    {
+      "detail": "project is active in tranche 5 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S17"
+    },
+    {
+      "detail": "project is active in tranche 9 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S18"
+    },
+    {
+      "detail": "project is active in tranche 8 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S19"
+    },
+    {
+      "detail": "project is active in tranche 9 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S20"
+    },
+    {
+      "detail": "project is active in tranche 9 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "S21"
+    },
+    {
+      "detail": "project is active in tranche 0 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "SPEC-V2"
+    },
+    {
+      "detail": "project is active in tranche 0 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T0"
+    },
+    {
+      "detail": "project is active in tranche 1 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T1"
+    },
+    {
+      "detail": "project is active in tranche 4 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T10"
+    },
+    {
+      "detail": "project is active in tranche 1 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T11"
+    },
+    {
+      "detail": "project is active in tranche 13 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T12"
+    },
+    {
+      "detail": "project is active in tranche 3 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T13"
+    },
+    {
+      "detail": "project is active in tranche 4 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T14"
+    },
+    {
+      "detail": "project is active in tranche 12 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T15"
+    },
+    {
+      "detail": "project is active in tranche 4 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T16"
+    },
+    {
+      "detail": "project is active in tranche 5 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T17"
+    },
+    {
+      "detail": "project is active in tranche 4 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T18"
+    },
+    {
+      "detail": "project is active in tranche 4 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T19"
+    },
+    {
+      "detail": "project is active in tranche 6 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T19F"
+    },
+    {
+      "detail": "project is active in tranche 2 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T2"
+    },
+    {
+      "detail": "project is active in tranche 5 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T20"
+    },
+    {
+      "detail": "project is active in tranche 3 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T3"
+    },
+    {
+      "detail": "project is active in tranche 4 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T4"
+    },
+    {
+      "detail": "project is active in tranche 10 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T5"
+    },
+    {
+      "detail": "project is active in tranche 11 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T6"
+    },
+    {
+      "detail": "project is active in tranche 5 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T7"
+    },
+    {
+      "detail": "project is active in tranche 11 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T8"
+    },
+    {
+      "detail": "project is active in tranche 4 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "T9"
+    },
+    {
+      "detail": "project is active in tranche 6 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "W1"
+    },
+    {
+      "detail": "project is active in tranche 0 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P1",
+      "subject": "WEBSITE-PROSPECTS"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P1",
+      "subject": "A1"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P1",
+      "subject": "ASSET"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P1",
+      "subject": "C1"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P1",
+      "subject": "C2"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P1",
+      "subject": "CONTENT"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, evidence, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P1",
+      "subject": "M1"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P1",
+      "subject": "M3"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P1",
+      "subject": "M4"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P1",
+      "subject": "M5A"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P1",
+      "subject": "M5B"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P1",
+      "subject": "M5C"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P1",
+      "subject": "M5T"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P1",
+      "subject": "M5V"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P1",
+      "subject": "M8"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P1",
+      "subject": "W1"
+    },
+    {
+      "detail": "no output-standard class matches the project's facts",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "A1"
+    },
+    {
+      "detail": "no output-standard class matches the project's facts",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ARCH-BIZ"
+    },
+    {
+      "detail": "no output-standard class matches the project's facts",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ARCH-DATA"
+    },
+    {
+      "detail": "no output-standard class matches the project's facts",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ARCH-MODEL"
+    },
+    {
+      "detail": "no output-standard class matches the project's facts",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ARCH-PRELIM"
+    },
+    {
+      "detail": "no output-standard class matches the project's facts",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ARCH-PRINCIPLES"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ASSET:acceptance-criteria"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ASSET:architecture-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ASSET:architecture-artifact"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ASSET:architecture-design"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ASSET:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ASSET:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ASSET:definition-of-done"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ASSET:definition-of-ready"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ASSET:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ASSET:evidence"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ASSET:inception-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ASSET:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ASSET:project-brief"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ASSET:project-registers"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ASSET:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ASSET:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "ASSET:user-stories"
+    },
+    {
+      "detail": "no output-standard class matches the project's facts",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING"
+    },
+    {
+      "detail": "no output-standard class matches the project's facts",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "C1"
+    },
+    {
+      "detail": "no output-standard class matches the project's facts",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "C2"
+    },
+    {
+      "detail": "no output-standard class matches the project's facts",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "CONTENT"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M1:acceptance-criteria"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M1:architecture-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M1:architecture-artifact"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M1:architecture-design"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M1:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M1:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M1:definition-of-done"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M1:definition-of-ready"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M1:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M1:evidence"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M1:inception-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M1:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M1:project-brief"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M1:project-registers"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M1:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M1:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M1:user-stories"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M2:evidence"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M3:acceptance-criteria"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M3:architecture-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M3:architecture-artifact"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M3:architecture-design"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M3:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M3:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M3:definition-of-done"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M3:definition-of-ready"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M3:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M3:inception-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M3:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M3:project-brief"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M3:project-registers"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M3:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M3:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M3:user-stories"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M4:acceptance-criteria"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M4:architecture-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M4:architecture-artifact"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M4:architecture-design"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M4:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M4:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M4:definition-of-done"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M4:definition-of-ready"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M4:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M4:inception-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M4:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M4:project-brief"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M4:project-registers"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M4:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M4:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M4:user-stories"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5A:acceptance-criteria"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5A:architecture-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5A:architecture-artifact"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5A:architecture-design"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5A:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5A:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5A:definition-of-done"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5A:definition-of-ready"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5A:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5A:inception-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5A:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5A:project-brief"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5A:project-registers"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5A:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5A:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5A:user-stories"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5B:acceptance-criteria"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5B:architecture-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5B:architecture-artifact"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5B:architecture-design"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5B:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5B:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5B:definition-of-done"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5B:definition-of-ready"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5B:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5B:inception-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5B:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5B:project-brief"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5B:project-registers"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5B:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5B:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5B:user-stories"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5C:acceptance-criteria"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5C:architecture-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5C:architecture-artifact"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5C:architecture-design"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5C:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5C:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5C:definition-of-done"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5C:definition-of-ready"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5C:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5C:inception-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5C:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5C:project-brief"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5C:project-registers"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5C:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5C:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5C:user-stories"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5T:acceptance-criteria"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5T:architecture-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5T:architecture-artifact"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5T:architecture-design"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5T:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5T:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5T:definition-of-done"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5T:definition-of-ready"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5T:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5T:inception-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5T:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5T:project-brief"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5T:project-registers"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5T:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5T:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5T:user-stories"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5V:acceptance-criteria"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5V:architecture-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5V:architecture-artifact"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5V:architecture-design"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5V:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5V:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5V:definition-of-done"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5V:definition-of-ready"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5V:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5V:inception-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5V:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5V:project-brief"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5V:project-registers"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5V:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5V:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M5V:user-stories"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M6:acceptance-criteria"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M6:architecture-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M6:architecture-artifact"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M6:architecture-design"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M6:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M6:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M6:definition-of-done"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M6:definition-of-ready"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M6:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M6:inception-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M6:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M6:project-brief"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M6:project-registers"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M6:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M6:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M6:user-stories"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M7:acceptance-criteria"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M7:architecture-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M7:architecture-artifact"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M7:architecture-design"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M7:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M7:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M7:definition-of-done"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M7:definition-of-ready"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M7:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M7:inception-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M7:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M7:project-brief"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M7:project-registers"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M7:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M7:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M7:user-stories"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M8:acceptance-criteria"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M8:architecture-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M8:architecture-artifact"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M8:architecture-design"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M8:change-control"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M8:compliance-review"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M8:definition-of-done"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M8:definition-of-ready"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M8:delivery-contract"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M8:evidence"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M8:inception-analysis"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M8:project-baseline"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M8:project-brief"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M8:project-registers"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M8:project-wbs"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M8:statement-of-architecture-work"
+    },
+    {
+      "detail": "the project's output-standard class requires this category and it is not published",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "M8:user-stories"
+    },
+    {
+      "detail": "no output-standard class matches the project's facts",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE"
+    },
+    {
+      "detail": "no output-standard class matches the project's facts",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2"
+    },
+    {
+      "detail": "no output-standard class matches the project's facts",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "PROCESS-FLOW-PROBE-2026-12-24"
+    },
+    {
+      "detail": "no output-standard class matches the project's facts",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_class_outputs",
+      "severity": "P2",
+      "subject": "W1"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "A1"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "ARCH-BIZ"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "ARCH-DATA"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "ARCH-MODEL"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "ARCH-PRELIM"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "ARCH-PRINCIPLES"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "ASSET"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "C1"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "C2"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "CONTENT"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "M1"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "M3"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "M4"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "M5A"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "M5B"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "M5C"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "M5T"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "M5V"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "M6"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "M7"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "M8"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "PROCESS-FLOW-PROBE-2026-12-24"
+    },
+    {
+      "detail": "no approved decision row names this project and no decision_record determination is recorded",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_decision_record",
+      "severity": "P2",
+      "subject": "W1"
+    },
+    {
+      "detail": "no tranche is declared",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P2",
+      "subject": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING"
+    },
+    {
+      "detail": "no tranche is declared",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P2",
+      "subject": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE"
+    },
+    {
+      "detail": "no tranche is declared",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P2",
+      "subject": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2"
+    },
+    {
+      "detail": "no tranche is declared",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P2",
+      "subject": "PROCESS-FLOW-PROBE-2026-12-24"
+    },
+    {
+      "detail": "project is archived in tranche 6 whose state is 'planned'",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "project_in_unauthorised_tranche",
+      "severity": "P2",
+      "subject": "S06a"
+    },
+    {
+      "detail": "declared outputs are not published: evidence",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P2",
+      "subject": "M2"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P2",
+      "subject": "M6"
+    },
+    {
+      "detail": "declared outputs are not published: acceptance-criteria, architecture-analysis, architecture-artifact, architecture-design, change-control, compliance-review, definition-of-done, definition-of-ready, delivery-contract, inception-analysis, project-baseline, project-brief, project-registers, project-wbs, statement-of-architecture-work, user-stories",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "unpublished_declared_output",
+      "severity": "P2",
+      "subject": "M7"
+    },
+    {
+      "detail": "no WBS node is published for the active project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "wbs_absent",
+      "severity": "P2",
+      "subject": "BLOG-B-023-VISUAL-MANAGEMENT-VISIBLE-WITHOUT-ASKING"
+    },
+    {
+      "detail": "no WBS node is published for the active project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "wbs_absent",
+      "severity": "P2",
+      "subject": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE"
+    },
+    {
+      "detail": "no WBS node is published for the active project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "wbs_absent",
+      "severity": "P2",
+      "subject": "OPENPLANNER-V2-DEMO-PACKAGE-ASSE-2"
+    },
+    {
+      "detail": "no WBS node is published for the active project",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "wbs_absent",
+      "severity": "P2",
+      "subject": "PROCESS-FLOW-PROBE-2026-12-24"
+    },
+    {
+      "detail": "work package 011f183b-6ceb-5283-95e6-c4c1b5dbf304 has issue(s) #4250 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "011f183b-6ceb-5283-95e6-c4c1b5dbf304"
+    },
+    {
+      "detail": "work package 0193e563-e6da-5f73-851e-95736936b8f8 has issue(s) #4007 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "0193e563-e6da-5f73-851e-95736936b8f8"
+    },
+    {
+      "detail": "work package 03e5cd8e-7c97-5b37-8761-e9225f77fea0 has issue(s) #3901 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "03e5cd8e-7c97-5b37-8761-e9225f77fea0"
+    },
+    {
+      "detail": "work package 0428d1f5-cbaf-5a04-bf73-7fb4e0c2a1de has issue(s) #3929 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "0428d1f5-cbaf-5a04-bf73-7fb4e0c2a1de"
+    },
+    {
+      "detail": "work package 0433984e-b008-5364-ba44-689d1d301d23 has issue(s) #3943 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "0433984e-b008-5364-ba44-689d1d301d23"
+    },
+    {
+      "detail": "work package 044139b5-e3d3-587e-a53e-15b98bc9f80c has issue(s) #3956 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "044139b5-e3d3-587e-a53e-15b98bc9f80c"
+    },
+    {
+      "detail": "work package 05b2310f-77ea-525f-b7c8-61025c150c40 has issue(s) #3960 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "05b2310f-77ea-525f-b7c8-61025c150c40"
+    },
+    {
+      "detail": "work package 071a819b-1927-5011-8d77-a80a7279a4ab has issue(s) #3888 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "071a819b-1927-5011-8d77-a80a7279a4ab"
+    },
+    {
+      "detail": "work package 0a3eb19e-8e5d-5459-abaf-05a6dc6bc7bf has issue(s) #3930 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "0a3eb19e-8e5d-5459-abaf-05a6dc6bc7bf"
+    },
+    {
+      "detail": "work package 0b7a7a41-df6f-55e2-b745-57f1fd98c76e has issue(s) #3917 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "0b7a7a41-df6f-55e2-b745-57f1fd98c76e"
+    },
+    {
+      "detail": "work package 0d672fb8-274a-58a6-81dd-5b1c54400b51 has issue(s) #3989 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "0d672fb8-274a-58a6-81dd-5b1c54400b51"
+    },
+    {
+      "detail": "work package 0f0df3f4-8283-598f-b18f-edad3e0e2b50 has issue(s) #4261 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "0f0df3f4-8283-598f-b18f-edad3e0e2b50"
+    },
+    {
+      "detail": "work package 111975e4-b49e-5efb-8c33-2fb864731c29 has issue(s) #3933 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "111975e4-b49e-5efb-8c33-2fb864731c29"
+    },
+    {
+      "detail": "work package 1136bd45-c9d2-5a8b-95e9-3c42d3d554a1 has issue(s) #3985 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "1136bd45-c9d2-5a8b-95e9-3c42d3d554a1"
+    },
+    {
+      "detail": "work package 12f66bbe-294d-57e9-b85a-05e48e2dfcd0 has issue(s) #4248 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "12f66bbe-294d-57e9-b85a-05e48e2dfcd0"
+    },
+    {
+      "detail": "work package 1327bfd7-b9fb-59c3-bd07-19cd7a4df203 has issue(s) #4263 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "1327bfd7-b9fb-59c3-bd07-19cd7a4df203"
+    },
+    {
+      "detail": "work package 13cf2d1c-802b-5eb4-b697-efebbc6e74e7 has issue(s) #4050 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "13cf2d1c-802b-5eb4-b697-efebbc6e74e7"
+    },
+    {
+      "detail": "work package 13fddb01-67d0-5d3b-bf00-8166c4f50ef0 has issue(s) #3980 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "13fddb01-67d0-5d3b-bf00-8166c4f50ef0"
+    },
+    {
+      "detail": "work package 1500ac5a-19a5-559e-9bdd-91baa11642a3 has issue(s) #4012 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "1500ac5a-19a5-559e-9bdd-91baa11642a3"
+    },
+    {
+      "detail": "work package 16ae89b1-cff1-5cb9-a959-e5c725339ffd has issue(s) #3981 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "16ae89b1-cff1-5cb9-a959-e5c725339ffd"
+    },
+    {
+      "detail": "work package 19b121f9-cd59-55e1-9c37-3bbdedb69ef6 has issue(s) #3978 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "19b121f9-cd59-55e1-9c37-3bbdedb69ef6"
+    },
+    {
+      "detail": "work package 1b323fad-b426-5156-8d43-ec25e2c9ae55 has issue(s) #4018 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "1b323fad-b426-5156-8d43-ec25e2c9ae55"
+    },
+    {
+      "detail": "work package 1ccdb961-c101-549d-9ca8-594d042d605e has issue(s) #4008 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "1ccdb961-c101-549d-9ca8-594d042d605e"
+    },
+    {
+      "detail": "work package 1d49e862-daea-5f89-9817-7e0b8e4ea0a1 has issue(s) #3920 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "1d49e862-daea-5f89-9817-7e0b8e4ea0a1"
+    },
+    {
+      "detail": "work package 1d51c3b3-f95f-5a22-a9a2-41002ad5d4a8 has issue(s) #4092 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "1d51c3b3-f95f-5a22-a9a2-41002ad5d4a8"
+    },
+    {
+      "detail": "work package 1db06dbc-495e-5d49-8386-fb9ed7856c06 has issue(s) #4056 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "1db06dbc-495e-5d49-8386-fb9ed7856c06"
+    },
+    {
+      "detail": "work package 1e8a295b-4add-5686-97b3-6d9fd805f3e6 has issue(s) #3997 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "1e8a295b-4add-5686-97b3-6d9fd805f3e6"
+    },
+    {
+      "detail": "work package 1fcb32cc-25fd-5e5d-ba84-e846ad7fa921 has issue(s) #4112 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "1fcb32cc-25fd-5e5d-ba84-e846ad7fa921"
+    },
+    {
+      "detail": "work package 204de2f0-8fd5-551c-82ee-5dbf4aef2732 has issue(s) #4120 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "204de2f0-8fd5-551c-82ee-5dbf4aef2732"
+    },
+    {
+      "detail": "work package 20896738-b1b0-5b46-8af5-7103ec82a735 has issue(s) #4087 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "20896738-b1b0-5b46-8af5-7103ec82a735"
+    },
+    {
+      "detail": "work package 209e01e2-6ce9-51ae-bb71-74515dd776db has issue(s) #3876 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "209e01e2-6ce9-51ae-bb71-74515dd776db"
+    },
+    {
+      "detail": "work package 20f3bda2-fa0a-5168-a3ca-5d5406cb3c57 has issue(s) #3915 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "20f3bda2-fa0a-5168-a3ca-5d5406cb3c57"
+    },
+    {
+      "detail": "work package 22d9890a-2ef2-5640-b17b-b4dbac47b6f2 has issue(s) #3954 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "22d9890a-2ef2-5640-b17b-b4dbac47b6f2"
+    },
+    {
+      "detail": "work package 23853636-66f6-56a4-93a6-73933a85211e has issue(s) #4241 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "23853636-66f6-56a4-93a6-73933a85211e"
+    },
+    {
+      "detail": "work package 25b87376-57ed-50c1-a338-1439f9a8c904 has issue(s) #4245 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "25b87376-57ed-50c1-a338-1439f9a8c904"
+    },
+    {
+      "detail": "work package 25d8d84d-7bae-5275-b248-f6005e819fb5 has issue(s) #4237 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "25d8d84d-7bae-5275-b248-f6005e819fb5"
+    },
+    {
+      "detail": "work package 278211de-5338-5c97-9af9-9fa4ee894dfb has issue(s) #4058 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "278211de-5338-5c97-9af9-9fa4ee894dfb"
+    },
+    {
+      "detail": "work package 288a2caa-7c1d-508c-904c-acb20eff8f50 has issue(s) #3877 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "288a2caa-7c1d-508c-904c-acb20eff8f50"
+    },
+    {
+      "detail": "work package 2935cc38-9599-5739-ab48-b175cef77199 has issue(s) #3934 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "2935cc38-9599-5739-ab48-b175cef77199"
+    },
+    {
+      "detail": "work package 2936028a-c2f0-5b5e-8c35-057efc4c5355 has issue(s) #3971 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "2936028a-c2f0-5b5e-8c35-057efc4c5355"
+    },
+    {
+      "detail": "work package 2a825628-cdd9-5dfa-ae0d-77fcb40a937b has issue(s) #3890 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "2a825628-cdd9-5dfa-ae0d-77fcb40a937b"
+    },
+    {
+      "detail": "work package 2d93498a-df03-5d13-8354-480c1f8bec6f has issue(s) #4104 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "2d93498a-df03-5d13-8354-480c1f8bec6f"
+    },
+    {
+      "detail": "work package 2dbabb19-1e00-5cef-9f63-18e1d59c9ed4 has issue(s) #3912 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "2dbabb19-1e00-5cef-9f63-18e1d59c9ed4"
+    },
+    {
+      "detail": "work package 2e46992d-5ad2-507f-8d49-caafc4c41e45 has issue(s) #3988 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "2e46992d-5ad2-507f-8d49-caafc4c41e45"
+    },
+    {
+      "detail": "work package 3082b7a6-f005-5e78-bac2-c1a1f257bf44 has issue(s) #4075 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "3082b7a6-f005-5e78-bac2-c1a1f257bf44"
+    },
+    {
+      "detail": "work package 35d21200-5a37-5260-894e-6b796187cfa9 has issue(s) #4128 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "35d21200-5a37-5260-894e-6b796187cfa9"
+    },
+    {
+      "detail": "work package 35fcc6f3-294d-5ecb-934b-c0997c730cab has issue(s) #4252 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "35fcc6f3-294d-5ecb-934b-c0997c730cab"
+    },
+    {
+      "detail": "work package 37b2c638-9528-51d0-88f9-616b384474f1 has issue(s) #4115 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "37b2c638-9528-51d0-88f9-616b384474f1"
+    },
+    {
+      "detail": "work package 37e3d3ed-a343-52bf-a28c-0ac360387d67 has issue(s) #3969 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "37e3d3ed-a343-52bf-a28c-0ac360387d67"
+    },
+    {
+      "detail": "work package 388d0a91-e55f-5244-8485-007acfa5f50b has issue(s) #4109 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "388d0a91-e55f-5244-8485-007acfa5f50b"
+    },
+    {
+      "detail": "work package 3ba30e03-b4f4-5461-b472-80441f22528e has issue(s) #3914 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "3ba30e03-b4f4-5461-b472-80441f22528e"
+    },
+    {
+      "detail": "work package 3c6dfbfa-c69d-5f92-b16a-2595d946b023 has issue(s) #3995 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "3c6dfbfa-c69d-5f92-b16a-2595d946b023"
+    },
+    {
+      "detail": "work package 3e5cf5bd-f613-5581-8ed5-5fe9c5a93231 has issue(s) #4103 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "3e5cf5bd-f613-5581-8ed5-5fe9c5a93231"
+    },
+    {
+      "detail": "work package 4074bdbd-a74d-50be-a238-40fc486c250f has issue(s) #4037 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "4074bdbd-a74d-50be-a238-40fc486c250f"
+    },
+    {
+      "detail": "work package 42482e6b-3263-5edd-a763-87e581b4c9e4 has issue(s) #4117 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "42482e6b-3263-5edd-a763-87e581b4c9e4"
+    },
+    {
+      "detail": "work package 4280c919-aa09-5259-bea4-183a7b311489 has issue(s) #4102 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "4280c919-aa09-5259-bea4-183a7b311489"
+    },
+    {
+      "detail": "work package 43873513-5cd2-5bf1-8c80-bf9f6b0dceca has issue(s) #4262 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "43873513-5cd2-5bf1-8c80-bf9f6b0dceca"
+    },
+    {
+      "detail": "work package 45831dcb-d385-504d-b1de-b23b04e012b2 has issue(s) #4013 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "45831dcb-d385-504d-b1de-b23b04e012b2"
+    },
+    {
+      "detail": "work package 46545861-92f1-5b52-8a0f-0f17f2709b21 has issue(s) #3931 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "46545861-92f1-5b52-8a0f-0f17f2709b21"
+    },
+    {
+      "detail": "work package 46bb5a83-cd9d-5f26-bddb-61c5c03bad17 has issue(s) #4071 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "46bb5a83-cd9d-5f26-bddb-61c5c03bad17"
+    },
+    {
+      "detail": "work package 493b48b9-f411-5415-8745-4d9468d0570f has issue(s) #3932 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "493b48b9-f411-5415-8745-4d9468d0570f"
+    },
+    {
+      "detail": "work package 49f3a2b4-92e3-5fec-9398-67226f741a0b has issue(s) #3947 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "49f3a2b4-92e3-5fec-9398-67226f741a0b"
+    },
+    {
+      "detail": "work package 4b209b08-3b59-5a59-9816-dc372b448183 has issue(s) #4067, #3326 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "4b209b08-3b59-5a59-9816-dc372b448183"
+    },
+    {
+      "detail": "work package 4c2a7818-9cd2-5fc4-95f8-19d08b97774e has issue(s) #4055 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "4c2a7818-9cd2-5fc4-95f8-19d08b97774e"
+    },
+    {
+      "detail": "work package 4c822d9e-7696-515c-932a-3b0634e21e25 has issue(s) #4021 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "4c822d9e-7696-515c-932a-3b0634e21e25"
+    },
+    {
+      "detail": "work package 4cf5c8ab-a517-5538-a46a-68571c475fc8 has issue(s) #4002 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "4cf5c8ab-a517-5538-a46a-68571c475fc8"
+    },
+    {
+      "detail": "work package 4d0bca56-0928-5eff-9a44-7c516cc4f098 has issue(s) #3982 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "4d0bca56-0928-5eff-9a44-7c516cc4f098"
+    },
+    {
+      "detail": "work package 4db643db-8da2-5fbf-970b-67a2609df3ab has issue(s) #3904 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "4db643db-8da2-5fbf-970b-67a2609df3ab"
+    },
+    {
+      "detail": "work package 4e755218-e0cb-586d-99f5-3159a84079f7 has issue(s) #3892 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "4e755218-e0cb-586d-99f5-3159a84079f7"
+    },
+    {
+      "detail": "work package 4f59cbcf-c114-5ef3-b206-3e392672dd0a has issue(s) #3976 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "4f59cbcf-c114-5ef3-b206-3e392672dd0a"
+    },
+    {
+      "detail": "work package 52b200e0-cbd3-5e76-890c-5cef28baeb9f has issue(s) #3958 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "52b200e0-cbd3-5e76-890c-5cef28baeb9f"
+    },
+    {
+      "detail": "work package 531f5cb6-224d-5b79-a577-c034bbb3129c has issue(s) #3952 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "531f5cb6-224d-5b79-a577-c034bbb3129c"
+    },
+    {
+      "detail": "work package 53899842-68ad-51f1-aaf3-16c4406eb454 has issue(s) #4091 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "53899842-68ad-51f1-aaf3-16c4406eb454"
+    },
+    {
+      "detail": "work package 5395584f-a06e-5ada-a2e7-c60145a8a5d5 has issue(s) #4019 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "5395584f-a06e-5ada-a2e7-c60145a8a5d5"
+    },
+    {
+      "detail": "work package 53bfb8bc-7fad-51ce-b891-7c6a2e80183b has issue(s) #3885 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "53bfb8bc-7fad-51ce-b891-7c6a2e80183b"
+    },
+    {
+      "detail": "work package 53cf0b2d-632f-58b8-a9ac-58f4da05ed78 has issue(s) #3984 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "53cf0b2d-632f-58b8-a9ac-58f4da05ed78"
+    },
+    {
+      "detail": "work package 54bb221f-8c7e-5a0b-b604-3a6fdeb6bdca has issue(s) #4239 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "54bb221f-8c7e-5a0b-b604-3a6fdeb6bdca"
+    },
+    {
+      "detail": "work package 55759b19-9fe8-5de4-b71f-b0a74d4903e0 has issue(s) #3970 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "55759b19-9fe8-5de4-b71f-b0a74d4903e0"
+    },
+    {
+      "detail": "work package 5725a0d6-ee49-548f-8f09-d010cc8e01e2 has issue(s) #4142 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "5725a0d6-ee49-548f-8f09-d010cc8e01e2"
+    },
+    {
+      "detail": "work package 5775c436-8496-5c08-bcc4-0163d26924a4 has issue(s) #3986 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "5775c436-8496-5c08-bcc4-0163d26924a4"
+    },
+    {
+      "detail": "work package 57785091-e93e-5ecf-83f0-44f5239f76f3 has issue(s) #4264 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "57785091-e93e-5ecf-83f0-44f5239f76f3"
+    },
+    {
+      "detail": "work package 59132780-010c-588e-a2c1-71d05ec74b62 has issue(s) #3858 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "59132780-010c-588e-a2c1-71d05ec74b62"
+    },
+    {
+      "detail": "work package 59f30bd6-2e21-5ed0-9d05-ed5b770e4024 has issue(s) #4016 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "59f30bd6-2e21-5ed0-9d05-ed5b770e4024"
+    },
+    {
+      "detail": "work package 5a9177b6-7c78-55c5-92b6-cf0219f2df7b has issue(s) #3907 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "5a9177b6-7c78-55c5-92b6-cf0219f2df7b"
+    },
+    {
+      "detail": "work package 5b18b775-d86d-5b85-bf36-c7312cd0cc6e has issue(s) #3883 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "5b18b775-d86d-5b85-bf36-c7312cd0cc6e"
+    },
+    {
+      "detail": "work package 5be1e003-e5f3-5740-844c-7aec7dc49b82 has issue(s) #4088 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "5be1e003-e5f3-5740-844c-7aec7dc49b82"
+    },
+    {
+      "detail": "work package 5d30feda-bc5f-5cbc-bdd3-3db715ddbc50 has issue(s) #3887 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "5d30feda-bc5f-5cbc-bdd3-3db715ddbc50"
+    },
+    {
+      "detail": "work package 5e2c9097-763a-5546-b804-fadf701d430b has issue(s) #4030 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "5e2c9097-763a-5546-b804-fadf701d430b"
+    },
+    {
+      "detail": "work package 6073dd47-b2a7-51ff-b75a-8156e1a1fd7c has issue(s) #4051 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "6073dd47-b2a7-51ff-b75a-8156e1a1fd7c"
+    },
+    {
+      "detail": "work package 62549143-148f-5b80-8791-1761e344ebfc has issue(s) #3950 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "62549143-148f-5b80-8791-1761e344ebfc"
+    },
+    {
+      "detail": "work package 6305d404-3a70-56ba-8e84-1d6761ee62ba has issue(s) #4014 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "6305d404-3a70-56ba-8e84-1d6761ee62ba"
+    },
+    {
+      "detail": "work package 6376f6d0-cea6-5a52-8036-854d7902684e has issue(s) #4099 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "6376f6d0-cea6-5a52-8036-854d7902684e"
+    },
+    {
+      "detail": "work package 63a132a2-303a-5252-812a-756b9e111440 has issue(s) #4113 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "63a132a2-303a-5252-812a-756b9e111440"
+    },
+    {
+      "detail": "work package 63cd9906-50b2-514f-a8a5-135159be752e has issue(s) #3996 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "63cd9906-50b2-514f-a8a5-135159be752e"
+    },
+    {
+      "detail": "work package 6425f3f8-2595-5c9d-8a1e-3dc97e25ac74 has issue(s) #3859 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "6425f3f8-2595-5c9d-8a1e-3dc97e25ac74"
+    },
+    {
+      "detail": "work package 65761c07-7d5b-547e-ba17-849b508c9c29 has issue(s) #3936 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "65761c07-7d5b-547e-ba17-849b508c9c29"
+    },
+    {
+      "detail": "work package 6a55c8aa-7837-50af-a9b0-6d8a64aa6c64 has issue(s) #3924 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "6a55c8aa-7837-50af-a9b0-6d8a64aa6c64"
+    },
+    {
+      "detail": "work package 6b56d2a4-d18f-55ab-9cac-0dfad2d2674b has issue(s) #3966 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "6b56d2a4-d18f-55ab-9cac-0dfad2d2674b"
+    },
+    {
+      "detail": "work package 6b8f4eb6-c720-5c79-8bc6-014995143094 has issue(s) #4033 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "6b8f4eb6-c720-5c79-8bc6-014995143094"
+    },
+    {
+      "detail": "work package 6e213ea8-bcdc-565e-a441-400cbc5a42ce has issue(s) #4060 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "6e213ea8-bcdc-565e-a441-400cbc5a42ce"
+    },
+    {
+      "detail": "work package 713027a5-b806-5284-aa3c-3578209a03f8 has issue(s) #3884 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "713027a5-b806-5284-aa3c-3578209a03f8"
+    },
+    {
+      "detail": "work package 7302c7bb-5e42-58c9-93d9-34743a273a92 has issue(s) #3948 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7302c7bb-5e42-58c9-93d9-34743a273a92"
+    },
+    {
+      "detail": "work package 7386d18a-88db-52b3-848f-fc9b2f94b4d5 has issue(s) #4242 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7386d18a-88db-52b3-848f-fc9b2f94b4d5"
+    },
+    {
+      "detail": "work package 73b28e9b-9740-5246-971e-34b84a695a86 has issue(s) #4270 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "73b28e9b-9740-5246-971e-34b84a695a86"
+    },
+    {
+      "detail": "work package 74ae4435-5d97-5242-b492-c36d07e316d9 has issue(s) #4028 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "74ae4435-5d97-5242-b492-c36d07e316d9"
+    },
+    {
+      "detail": "work package 74f2d3f2-3104-50e2-b8cd-d6b2351b595e has issue(s) #4062 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "74f2d3f2-3104-50e2-b8cd-d6b2351b595e"
+    },
+    {
+      "detail": "work package 7507802e-3508-507d-9b15-f249806a1e60 has issue(s) #3962 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7507802e-3508-507d-9b15-f249806a1e60"
+    },
+    {
+      "detail": "work package 757e9287-a3ab-5024-ba55-cbe859b7e2a7 has issue(s) #4123 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "757e9287-a3ab-5024-ba55-cbe859b7e2a7"
+    },
+    {
+      "detail": "work package 7594cc4f-7ba9-5653-bcce-b3a37c155c72 has issue(s) #3860 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7594cc4f-7ba9-5653-bcce-b3a37c155c72"
+    },
+    {
+      "detail": "work package 7675eef3-0f8f-59a2-bd5e-ee4db124686d has issue(s) #3925 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7675eef3-0f8f-59a2-bd5e-ee4db124686d"
+    },
+    {
+      "detail": "work package 767fc8e5-a95e-53ea-87ef-36710acf273b has issue(s) #4098 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "767fc8e5-a95e-53ea-87ef-36710acf273b"
+    },
+    {
+      "detail": "work package 76c55cef-34fe-59c3-842d-4a994bd85c92 has issue(s) #3949 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "76c55cef-34fe-59c3-842d-4a994bd85c92"
+    },
+    {
+      "detail": "work package 7803182c-a9e1-51c6-a1f7-0814bf0e3957 has issue(s) #3916 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7803182c-a9e1-51c6-a1f7-0814bf0e3957"
+    },
+    {
+      "detail": "work package 7834e964-76d1-5466-a307-3dc6f0f6bcf3 has issue(s) #4064 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7834e964-76d1-5466-a307-3dc6f0f6bcf3"
+    },
+    {
+      "detail": "work package 78fa5512-af4f-5e81-9731-f924aa816d21 has issue(s) #3922 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "78fa5512-af4f-5e81-9731-f924aa816d21"
+    },
+    {
+      "detail": "work package 798a3039-7ad5-5e76-9c1a-3ad6eadc8e93 has issue(s) #4004 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "798a3039-7ad5-5e76-9c1a-3ad6eadc8e93"
+    },
+    {
+      "detail": "work package 7a2e0959-2dec-5439-8412-55a1f661280b has issue(s) #3951 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7a2e0959-2dec-5439-8412-55a1f661280b"
+    },
+    {
+      "detail": "work package 7a8724d2-b452-567d-8cd7-39facf777633 has issue(s) #3856 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7a8724d2-b452-567d-8cd7-39facf777633"
+    },
+    {
+      "detail": "work package 7abb09de-74b6-5d09-9254-966d887a9967 has issue(s) #3891 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7abb09de-74b6-5d09-9254-966d887a9967"
+    },
+    {
+      "detail": "work package 7af7f607-1bf3-50c2-8c3a-b0049335d775 has issue(s) #3983 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7af7f607-1bf3-50c2-8c3a-b0049335d775"
+    },
+    {
+      "detail": "work package 7beec259-317d-5fe7-9b93-152250ad138a has issue(s) #4011 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7beec259-317d-5fe7-9b93-152250ad138a"
+    },
+    {
+      "detail": "work package 7cfbc664-a8a6-586f-b811-cc8edaa5c8ff has issue(s) #4010 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7cfbc664-a8a6-586f-b811-cc8edaa5c8ff"
+    },
+    {
+      "detail": "work package 7daeb977-19be-5c09-ab8f-1025402a9fd8 has issue(s) #4066 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7daeb977-19be-5c09-ab8f-1025402a9fd8"
+    },
+    {
+      "detail": "work package 7e751f67-a194-5f29-9c0e-de3ee0b17686 has issue(s) #4070 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7e751f67-a194-5f29-9c0e-de3ee0b17686"
+    },
+    {
+      "detail": "work package 7e98938d-68a1-51e3-a0a6-5e0ad2b61e85 has issue(s) #3963 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7e98938d-68a1-51e3-a0a6-5e0ad2b61e85"
+    },
+    {
+      "detail": "work package 7f0d18c3-23aa-55d7-bb2c-ba634f0b248f has issue(s) #4111 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7f0d18c3-23aa-55d7-bb2c-ba634f0b248f"
+    },
+    {
+      "detail": "work package 7f4aeeb1-1b60-5366-af79-a9139d9b045c has issue(s) #4090 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7f4aeeb1-1b60-5366-af79-a9139d9b045c"
+    },
+    {
+      "detail": "work package 7f8114db-7ca7-525c-bb45-e0d0d909bd62 has issue(s) #3979 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "7f8114db-7ca7-525c-bb45-e0d0d909bd62"
+    },
+    {
+      "detail": "work package 80fc50de-b9d6-5e2f-84b2-c87edf70c53b has issue(s) #4247 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "80fc50de-b9d6-5e2f-84b2-c87edf70c53b"
+    },
+    {
+      "detail": "work package 83b7a976-81f1-5028-a69d-d2914e602187 has issue(s) #4143 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "83b7a976-81f1-5028-a69d-d2914e602187"
+    },
+    {
+      "detail": "work package 84139457-47ab-5ce6-9025-16c1afe6ad05 has issue(s) #4267 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "84139457-47ab-5ce6-9025-16c1afe6ad05"
+    },
+    {
+      "detail": "work package 850f95a8-6ac2-5a46-a3ea-d55bcf569853 has issue(s) #3999 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "850f95a8-6ac2-5a46-a3ea-d55bcf569853"
+    },
+    {
+      "detail": "work package 85c5c42d-f237-50a6-86e1-04b5b783a42e has issue(s) #3928 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "85c5c42d-f237-50a6-86e1-04b5b783a42e"
+    },
+    {
+      "detail": "work package 8706a81c-cdc3-5fb2-9127-e0f1bfc3c966 has issue(s) #3895 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "8706a81c-cdc3-5fb2-9127-e0f1bfc3c966"
+    },
+    {
+      "detail": "work package 87cca2a4-b636-5ccc-8fa0-e0a2ac9e6f06 has issue(s) #4126 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "87cca2a4-b636-5ccc-8fa0-e0a2ac9e6f06"
+    },
+    {
+      "detail": "work package 88e3dd3b-4eb5-5bad-a027-3682a6b344cf has issue(s) #4081 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "88e3dd3b-4eb5-5bad-a027-3682a6b344cf"
+    },
+    {
+      "detail": "work package 89a96d91-4460-5708-8e57-fb36c03ba9c7 has issue(s) #4059 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "89a96d91-4460-5708-8e57-fb36c03ba9c7"
+    },
+    {
+      "detail": "work package 89cc3318-1c22-5ebc-87d2-a5de5be06dc2 has issue(s) #3919 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "89cc3318-1c22-5ebc-87d2-a5de5be06dc2"
+    },
+    {
+      "detail": "work package 8a16e632-90b4-5142-a6a2-f2d8afaea1d5 has issue(s) #4114 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "8a16e632-90b4-5142-a6a2-f2d8afaea1d5"
+    },
+    {
+      "detail": "work package 8a2c0cf9-d193-5f7e-8d55-e159d8c7d70b has issue(s) #3886 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "8a2c0cf9-d193-5f7e-8d55-e159d8c7d70b"
+    },
+    {
+      "detail": "work package 8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c has issue(s) #4049 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "8a2d7310-c5b0-5e7d-85e6-2adf29e8cc0c"
+    },
+    {
+      "detail": "work package 8a8c5df2-fe8d-52b2-850f-22b8bf6a50af has issue(s) #4069 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "8a8c5df2-fe8d-52b2-850f-22b8bf6a50af"
+    },
+    {
+      "detail": "work package 8b3c9cf3-e10e-5c87-8fa4-842c60533a99 has issue(s) #3993 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "8b3c9cf3-e10e-5c87-8fa4-842c60533a99"
+    },
+    {
+      "detail": "work package 8b5cf4d2-c4ce-5217-b298-5d3e51561959 has issue(s) #4097 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "8b5cf4d2-c4ce-5217-b298-5d3e51561959"
+    },
+    {
+      "detail": "work package 900339cf-2a70-54c0-bc9a-877ce29db1b2 has issue(s) #3972 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "900339cf-2a70-54c0-bc9a-877ce29db1b2"
+    },
+    {
+      "detail": "work package 933d6b98-f5ff-5b26-9ade-486391e04516 has issue(s) #3913 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "933d6b98-f5ff-5b26-9ade-486391e04516"
+    },
+    {
+      "detail": "work package 937ce3a3-923a-5591-b12e-58e804089146 has issue(s) #4124 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "937ce3a3-923a-5591-b12e-58e804089146"
+    },
+    {
+      "detail": "work package 93fe0ce5-d95b-5b06-bf8a-4b14ce977d3f has issue(s) #3909 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "93fe0ce5-d95b-5b06-bf8a-4b14ce977d3f"
+    },
+    {
+      "detail": "work package 9482630c-d467-591d-ba39-0923c54b8c19 has issue(s) #3953 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "9482630c-d467-591d-ba39-0923c54b8c19"
+    },
+    {
+      "detail": "work package 96658fb0-2000-513b-ad22-3ee2ce01ffc4 has issue(s) #3944 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "96658fb0-2000-513b-ad22-3ee2ce01ffc4"
+    },
+    {
+      "detail": "work package 9721ff81-569c-5c35-a650-fbf9c0a6ca46 has issue(s) #4040 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "9721ff81-569c-5c35-a650-fbf9c0a6ca46"
+    },
+    {
+      "detail": "work package 97223ad5-2ef0-5398-8455-0e60c4fe852b has issue(s) #4078 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "97223ad5-2ef0-5398-8455-0e60c4fe852b"
+    },
+    {
+      "detail": "work package 974b539a-2315-51ec-86c4-58810e24c98a has issue(s) #4077 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "974b539a-2315-51ec-86c4-58810e24c98a"
+    },
+    {
+      "detail": "work package 977ae81a-28f1-5e40-b45f-eb43311ecf13 has issue(s) #4119 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "977ae81a-28f1-5e40-b45f-eb43311ecf13"
+    },
+    {
+      "detail": "work package 97a276a1-9e20-5a05-b2e5-566be6dd5d3e has issue(s) #3923 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "97a276a1-9e20-5a05-b2e5-566be6dd5d3e"
+    },
+    {
+      "detail": "work package 97c1d609-a145-59cb-93e6-701265afe6cd has issue(s) #4106 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "97c1d609-a145-59cb-93e6-701265afe6cd"
+    },
+    {
+      "detail": "work package 98c77035-f512-550e-9024-4aa71a317d2c has issue(s) #3959 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "98c77035-f512-550e-9024-4aa71a317d2c"
+    },
+    {
+      "detail": "work package 990f74ee-b93c-5b74-9f4b-0ba5c40372f6 has issue(s) #4240 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "990f74ee-b93c-5b74-9f4b-0ba5c40372f6"
+    },
+    {
+      "detail": "work package 99b6d426-d781-55ee-b929-28c4ec48ac5e has issue(s) #3961 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "99b6d426-d781-55ee-b929-28c4ec48ac5e"
+    },
+    {
+      "detail": "work package 9a034f8d-d43e-5125-acdd-a8a2660b18b3 has issue(s) #4080 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "9a034f8d-d43e-5125-acdd-a8a2660b18b3"
+    },
+    {
+      "detail": "work package 9a6b68c4-efcc-5aae-b4a6-7da0eb480336 has issue(s) #3903 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "9a6b68c4-efcc-5aae-b4a6-7da0eb480336"
+    },
+    {
+      "detail": "work package 9d873f84-0c15-5494-82c4-7d40d684291f has issue(s) #4100 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "9d873f84-0c15-5494-82c4-7d40d684291f"
+    },
+    {
+      "detail": "work package 9e381513-954b-5272-ae74-92a28a6927a6 has issue(s) #3937 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "9e381513-954b-5272-ae74-92a28a6927a6"
+    },
+    {
+      "detail": "work package 9e3ab932-3296-5f0e-b528-5b5763cc4c93 has issue(s) #4035 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "9e3ab932-3296-5f0e-b528-5b5763cc4c93"
+    },
+    {
+      "detail": "work package 9f854264-bc18-58b7-8770-57c93f291c10 has issue(s) #3946 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "9f854264-bc18-58b7-8770-57c93f291c10"
+    },
+    {
+      "detail": "work package a05466ef-6f52-5c0f-a833-7fbb66120d78 has issue(s) #4052 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "a05466ef-6f52-5c0f-a833-7fbb66120d78"
+    },
+    {
+      "detail": "work package a138001e-6031-5a76-a5e2-aeb1604700b8 has issue(s) #3964 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "a138001e-6031-5a76-a5e2-aeb1604700b8"
+    },
+    {
+      "detail": "work package a1fbd666-fe7b-51cc-9408-9f396d47267a has issue(s) #4265 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "a1fbd666-fe7b-51cc-9408-9f396d47267a"
+    },
+    {
+      "detail": "work package a22d5170-0109-5519-816a-24edb8b8d274 has issue(s) #4053 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "a22d5170-0109-5519-816a-24edb8b8d274"
+    },
+    {
+      "detail": "work package a3fb5686-1996-584d-9d9f-f6256651e2e6 has issue(s) #3965 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "a3fb5686-1996-584d-9d9f-f6256651e2e6"
+    },
+    {
+      "detail": "work package a4847119-9a51-591e-a3be-653d1e5f1ba9 has issue(s) #4038 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "a4847119-9a51-591e-a3be-653d1e5f1ba9"
+    },
+    {
+      "detail": "work package a4cca478-bfce-5508-8ea9-ef4780cdfdd2 has issue(s) #4027 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "a4cca478-bfce-5508-8ea9-ef4780cdfdd2"
+    },
+    {
+      "detail": "work package a4ce6467-201b-569f-8cbd-e17047c22f88 has issue(s) #4243 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "a4ce6467-201b-569f-8cbd-e17047c22f88"
+    },
+    {
+      "detail": "work package a65ced33-535c-5b5d-b29b-a3d90bcdbb6f has issue(s) #3878 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "a65ced33-535c-5b5d-b29b-a3d90bcdbb6f"
+    },
+    {
+      "detail": "work package a90275f4-b8b2-51b4-8f4f-efeff63217c3 has issue(s) #4068 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "a90275f4-b8b2-51b4-8f4f-efeff63217c3"
+    },
+    {
+      "detail": "work package aa637b4a-1779-5a74-8d2d-56605938577f has issue(s) #4110 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "aa637b4a-1779-5a74-8d2d-56605938577f"
+    },
+    {
+      "detail": "work package ac4d4a16-fe3c-58be-a861-213b5f78a0de has issue(s) #4031 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "ac4d4a16-fe3c-58be-a861-213b5f78a0de"
+    },
+    {
+      "detail": "work package ad8042e6-fd68-5d2a-8259-959b4dd8cc11 has issue(s) #4039 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "ad8042e6-fd68-5d2a-8259-959b4dd8cc11"
+    },
+    {
+      "detail": "work package add7f554-1be2-5986-ad2c-a2fbd1d08a79 has issue(s) #4034 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "add7f554-1be2-5986-ad2c-a2fbd1d08a79"
+    },
+    {
+      "detail": "work package af1437dc-872a-5ef9-8a30-485bd42939db has issue(s) #3910 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "af1437dc-872a-5ef9-8a30-485bd42939db"
+    },
+    {
+      "detail": "work package af5c6e07-f373-5de9-9731-066a14635dea has issue(s) #4082 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "af5c6e07-f373-5de9-9731-066a14635dea"
+    },
+    {
+      "detail": "work package b0c8b358-e1df-5f90-83aa-28656f7dccea has issue(s) #3945 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "b0c8b358-e1df-5f90-83aa-28656f7dccea"
+    },
+    {
+      "detail": "work package b5f83d9f-379d-59c7-8a36-043ffe9c79eb has issue(s) #4001 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "b5f83d9f-379d-59c7-8a36-043ffe9c79eb"
+    },
+    {
+      "detail": "work package b66ac71a-6dfe-5d3b-8a54-f368a43fee58 has issue(s) #3908 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "b66ac71a-6dfe-5d3b-8a54-f368a43fee58"
+    },
+    {
+      "detail": "work package b855385d-24b0-5f07-91d3-d8112fe7142c has issue(s) #4023 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "b855385d-24b0-5f07-91d3-d8112fe7142c"
+    },
+    {
+      "detail": "work package b8e14535-8eb0-5a74-9734-721d836e60bf has issue(s) #3942 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "b8e14535-8eb0-5a74-9734-721d836e60bf"
+    },
+    {
+      "detail": "work package ba587002-9ad1-529e-b72b-ef6368d8a69d has issue(s) #4006 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "ba587002-9ad1-529e-b72b-ef6368d8a69d"
+    },
+    {
+      "detail": "work package bb827093-827f-5f8f-8035-dac76775af53 has issue(s) #4246 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "bb827093-827f-5f8f-8035-dac76775af53"
+    },
+    {
+      "detail": "work package bb9c1638-ab16-50e1-ae8a-a80380884adf has issue(s) #3975 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "bb9c1638-ab16-50e1-ae8a-a80380884adf"
+    },
+    {
+      "detail": "work package be3e6922-beb3-573e-98bb-7a2db27207d6 has issue(s) #3990 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "be3e6922-beb3-573e-98bb-7a2db27207d6"
+    },
+    {
+      "detail": "work package c1554c45-b15f-5799-a62f-12e482b31dbd has issue(s) #4025 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "c1554c45-b15f-5799-a62f-12e482b31dbd"
+    },
+    {
+      "detail": "work package c187ca5b-82b7-5be7-b267-99588868c5ae has issue(s) #3935 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "c187ca5b-82b7-5be7-b267-99588868c5ae"
+    },
+    {
+      "detail": "work package c33b3135-e0bf-5940-98fe-70ae289e99eb has issue(s) #4005 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "c33b3135-e0bf-5940-98fe-70ae289e99eb"
+    },
+    {
+      "detail": "work package c4673425-d9ec-53fc-b1f8-b4f2c227bb94 has issue(s) #4101 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "c4673425-d9ec-53fc-b1f8-b4f2c227bb94"
+    },
+    {
+      "detail": "work package c4a77970-46c7-586b-bf03-9e7747136daa has issue(s) #3987 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "c4a77970-46c7-586b-bf03-9e7747136daa"
+    },
+    {
+      "detail": "work package c6b5e8f5-05e9-5ebf-a9dc-868ab2668c2e has issue(s) #4269 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "c6b5e8f5-05e9-5ebf-a9dc-868ab2668c2e"
+    },
+    {
+      "detail": "work package c8eaedea-24f5-550c-8472-0c5c80dd3270 has issue(s) #4253 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "c8eaedea-24f5-550c-8472-0c5c80dd3270"
+    },
+    {
+      "detail": "work package ca45e355-01d6-549b-bb61-4b08f6c483c9 has issue(s) #4026 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "ca45e355-01d6-549b-bb61-4b08f6c483c9"
+    },
+    {
+      "detail": "work package ccb0277f-4657-508a-ae8d-15cd3fac6dc3 has issue(s) #3968 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "ccb0277f-4657-508a-ae8d-15cd3fac6dc3"
+    },
+    {
+      "detail": "work package cff67af0-de81-5c15-83fc-57a4da654320 has issue(s) #4000 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "cff67af0-de81-5c15-83fc-57a4da654320"
+    },
+    {
+      "detail": "work package d04c60e8-7bfc-5b06-992b-280934bd4f54 has issue(s) #3998 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "d04c60e8-7bfc-5b06-992b-280934bd4f54"
+    },
+    {
+      "detail": "work package d06c9699-d425-5794-9c9e-9e123bf29cc0 has issue(s) #4129 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "d06c9699-d425-5794-9c9e-9e123bf29cc0"
+    },
+    {
+      "detail": "work package d0c4e681-9bd6-5e43-aaac-8cf04b4b49a7 has issue(s) #3967 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "d0c4e681-9bd6-5e43-aaac-8cf04b4b49a7"
+    },
+    {
+      "detail": "work package d1afa6fb-ebde-5a6d-81b8-165a595235cc has issue(s) #4094 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "d1afa6fb-ebde-5a6d-81b8-165a595235cc"
+    },
+    {
+      "detail": "work package d1e69459-f94e-5cf6-99b9-147d7bd80b7d has issue(s) #3906 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "d1e69459-f94e-5cf6-99b9-147d7bd80b7d"
+    },
+    {
+      "detail": "work package d34d5c59-c539-53f9-bede-101ad1b1afe1 has issue(s) #4076 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "d34d5c59-c539-53f9-bede-101ad1b1afe1"
+    },
+    {
+      "detail": "work package d39917c8-7e44-5770-850f-aa6a8d93bf08 has issue(s) #4061 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "d39917c8-7e44-5770-850f-aa6a8d93bf08"
+    },
+    {
+      "detail": "work package d52d9537-ca8d-54bd-950d-5a09ea932168 has issue(s) #3905 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "d52d9537-ca8d-54bd-950d-5a09ea932168"
+    },
+    {
+      "detail": "work package d55a67ae-a549-5075-87e8-8a6dcc2bda19 has issue(s) #3991 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "d55a67ae-a549-5075-87e8-8a6dcc2bda19"
+    },
+    {
+      "detail": "work package d5a7ddb4-d560-5d77-968b-9803d55cade5 has issue(s) #4118 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "d5a7ddb4-d560-5d77-968b-9803d55cade5"
+    },
+    {
+      "detail": "work package d618ad8b-3c18-5b0f-ac52-6b7fb17213b1 has issue(s) #4072 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "d618ad8b-3c18-5b0f-ac52-6b7fb17213b1"
+    },
+    {
+      "detail": "work package d82cf846-05ed-546d-bcd6-a22e838da110 has issue(s) #4022 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "d82cf846-05ed-546d-bcd6-a22e838da110"
+    },
+    {
+      "detail": "work package da2e5fc8-b865-5e98-8513-10c5f2064dee has issue(s) #4116 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "da2e5fc8-b865-5e98-8513-10c5f2064dee"
+    },
+    {
+      "detail": "work package dd061e06-db7c-570a-aa3f-176e39e90c14 has issue(s) #3927 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "dd061e06-db7c-570a-aa3f-176e39e90c14"
+    },
+    {
+      "detail": "work package ddc0d521-c2a4-512c-a10f-b70aed7d63a0 has issue(s) #4017 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "ddc0d521-c2a4-512c-a10f-b70aed7d63a0"
+    },
+    {
+      "detail": "work package def622d1-637e-56a7-ad51-ba8d3e0ba093 has issue(s) #3957 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "def622d1-637e-56a7-ad51-ba8d3e0ba093"
+    },
+    {
+      "detail": "work package defdde1b-3749-575e-b6e8-8f49a3a9da60 has issue(s) #4105 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "defdde1b-3749-575e-b6e8-8f49a3a9da60"
+    },
+    {
+      "detail": "work package df0dfbbf-cdcb-527e-9444-c6ddd9db5bf1 has issue(s) #3955 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "df0dfbbf-cdcb-527e-9444-c6ddd9db5bf1"
+    },
+    {
+      "detail": "work package df598c32-7eb7-5ff5-8938-770148e88b4f has issue(s) #3911 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "df598c32-7eb7-5ff5-8938-770148e88b4f"
+    },
+    {
+      "detail": "work package df74a52a-0ebc-50bf-92a3-a15f10dad596 has issue(s) #4032 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "df74a52a-0ebc-50bf-92a3-a15f10dad596"
+    },
+    {
+      "detail": "work package e0fa255a-d91c-5c8d-9d61-48bd2bdc80bc has issue(s) #4095 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "e0fa255a-d91c-5c8d-9d61-48bd2bdc80bc"
+    },
+    {
+      "detail": "work package e2057f8d-c9c7-5d33-838b-1e5e4c040793 has issue(s) #4244 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "e2057f8d-c9c7-5d33-838b-1e5e4c040793"
+    },
+    {
+      "detail": "work package e2e99279-0e08-562c-8e2f-646818834da9 has issue(s) #3992 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "e2e99279-0e08-562c-8e2f-646818834da9"
+    },
+    {
+      "detail": "work package e2fc05bb-da6b-585c-9625-8334edc5ae75 has issue(s) #3893 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "e2fc05bb-da6b-585c-9625-8334edc5ae75"
+    },
+    {
+      "detail": "work package e3fa2fbc-bd39-5b36-b562-698fb365af95 has issue(s) #4009 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "e3fa2fbc-bd39-5b36-b562-698fb365af95"
+    },
+    {
+      "detail": "work package e4069ae1-6434-5999-b305-827a5d74a805 has issue(s) #4249 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "e4069ae1-6434-5999-b305-827a5d74a805"
+    },
+    {
+      "detail": "work package e42b30f4-3a84-5bc8-a448-593120f0cd20 has issue(s) #4085 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "e42b30f4-3a84-5bc8-a448-593120f0cd20"
+    },
+    {
+      "detail": "work package e4464d8e-b60d-5338-a81b-ccfd0db7b27f has issue(s) #4083 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "e4464d8e-b60d-5338-a81b-ccfd0db7b27f"
+    },
+    {
+      "detail": "work package e4b782b2-0fd3-57fd-8819-797c23d48fd0 has issue(s) #3902 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "e4b782b2-0fd3-57fd-8819-797c23d48fd0"
+    },
+    {
+      "detail": "work package e5b0d8d0-e968-5d27-854b-fc3a2ac07bce has issue(s) #4140 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "e5b0d8d0-e968-5d27-854b-fc3a2ac07bce"
+    },
+    {
+      "detail": "work package e80aabe7-a1ad-5fde-ba09-3851b0327306 has issue(s) #4074 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "e80aabe7-a1ad-5fde-ba09-3851b0327306"
+    },
+    {
+      "detail": "work package e8580f6c-6063-5b00-b4b8-a3cfe1925c4d has issue(s) #3857 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "e8580f6c-6063-5b00-b4b8-a3cfe1925c4d"
+    },
+    {
+      "detail": "work package ea1d18f7-fb42-56fb-9d86-92784d88d5db has issue(s) #3921 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "ea1d18f7-fb42-56fb-9d86-92784d88d5db"
+    },
+    {
+      "detail": "work package eb9ed496-9f8b-5215-a599-98804fd9e7c5 has issue(s) #3973 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "eb9ed496-9f8b-5215-a599-98804fd9e7c5"
+    },
+    {
+      "detail": "work package eba21c6b-e9b8-596a-8205-58ba2f7fb172 has issue(s) #4238 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "eba21c6b-e9b8-596a-8205-58ba2f7fb172"
+    },
+    {
+      "detail": "work package ede94070-f9d2-5cad-b971-c844b8927001 has issue(s) #4029 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "ede94070-f9d2-5cad-b971-c844b8927001"
+    },
+    {
+      "detail": "work package ee8087e1-1d53-5c1b-8952-05d7ad7de132 has issue(s) #4125 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "ee8087e1-1d53-5c1b-8952-05d7ad7de132"
+    },
+    {
+      "detail": "work package ee98baab-546d-5724-ab1b-c6732684f960 has issue(s) #4096 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "ee98baab-546d-5724-ab1b-c6732684f960"
+    },
+    {
+      "detail": "work package eeefd4a4-e6eb-5e5c-874b-776a6545ff9e has issue(s) #3855 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "eeefd4a4-e6eb-5e5c-874b-776a6545ff9e"
+    },
+    {
+      "detail": "work package ef4fd371-caba-5a53-a0d3-a4d442a87100 has issue(s) #4054 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "ef4fd371-caba-5a53-a0d3-a4d442a87100"
+    },
+    {
+      "detail": "work package efaf4e29-f463-5ba2-91e2-ea71be937260 has issue(s) #4108 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "efaf4e29-f463-5ba2-91e2-ea71be937260"
+    },
+    {
+      "detail": "work package efc8c784-5a29-50e7-9de5-c9efa8b6a1d4 has issue(s) #3977 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "efc8c784-5a29-50e7-9de5-c9efa8b6a1d4"
+    },
+    {
+      "detail": "work package efcca7b7-9187-555a-a013-3797f5ad08cf has issue(s) #4122 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "efcca7b7-9187-555a-a013-3797f5ad08cf"
+    },
+    {
+      "detail": "work package efd40495-89fd-5b8c-8ba5-ad6cee9b6aff has issue(s) #3994 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "efd40495-89fd-5b8c-8ba5-ad6cee9b6aff"
+    },
+    {
+      "detail": "work package efe06694-7125-5c50-a430-2bb3cb42d5a4 has issue(s) #4020 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "efe06694-7125-5c50-a430-2bb3cb42d5a4"
+    },
+    {
+      "detail": "work package efe22347-fe99-5b1f-843c-3f4e0487da91 has issue(s) #4121 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "efe22347-fe99-5b1f-843c-3f4e0487da91"
+    },
+    {
+      "detail": "work package f1f54e46-d8bf-5b83-9cfd-54ba5493d37c has issue(s) #3918 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "f1f54e46-d8bf-5b83-9cfd-54ba5493d37c"
+    },
+    {
+      "detail": "work package f23cf839-0e8b-54cd-b090-c4856325cafb has issue(s) #4089 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "f23cf839-0e8b-54cd-b090-c4856325cafb"
+    },
+    {
+      "detail": "work package f34a319c-e5c9-5f26-ae16-c0427bcf6bfc has issue(s) #4086 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "f34a319c-e5c9-5f26-ae16-c0427bcf6bfc"
+    },
+    {
+      "detail": "work package f3bca681-f5f1-5da4-bd01-3cb823a04cc8 has issue(s) #4073 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "f3bca681-f5f1-5da4-bd01-3cb823a04cc8"
+    },
+    {
+      "detail": "work package f414b2ba-2347-5872-93a8-29230bacd6eb has issue(s) #4141 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "f414b2ba-2347-5872-93a8-29230bacd6eb"
+    },
+    {
+      "detail": "work package f4bf0a0d-02e2-5a84-8e11-522344c874ce has issue(s) #4266 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "f4bf0a0d-02e2-5a84-8e11-522344c874ce"
+    },
+    {
+      "detail": "work package f639bea9-6e22-5269-b4fc-1ee62dc06e42 has issue(s) #4127 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "f639bea9-6e22-5269-b4fc-1ee62dc06e42"
+    },
+    {
+      "detail": "work package f64958e9-0d2e-5100-8181-8b0fb287c17f has issue(s) #4079 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "f64958e9-0d2e-5100-8181-8b0fb287c17f"
+    },
+    {
+      "detail": "work package f6f552ec-d86b-5ed2-a657-5bfb1903216d has issue(s) #4093 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "f6f552ec-d86b-5ed2-a657-5bfb1903216d"
+    },
+    {
+      "detail": "work package f7daa35f-156b-5c1a-ae5b-9893143f19d0 has issue(s) #4268 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "f7daa35f-156b-5c1a-ae5b-9893143f19d0"
+    },
+    {
+      "detail": "work package f8087cc3-6804-5747-9b09-a1398b250bf6 has issue(s) #4048 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "f8087cc3-6804-5747-9b09-a1398b250bf6"
+    },
+    {
+      "detail": "work package f9a34bf9-3766-5c73-93d4-4bcce83eed0d has issue(s) #3889 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "f9a34bf9-3766-5c73-93d4-4bcce83eed0d"
+    },
+    {
+      "detail": "work package f9cd1942-ee6c-5d78-85f8-665d7f860f13 has issue(s) #3974 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "f9cd1942-ee6c-5d78-85f8-665d7f860f13"
+    },
+    {
+      "detail": "work package faa33b87-f151-5235-aff4-8ccf226961ae has issue(s) #4063 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "faa33b87-f151-5235-aff4-8ccf226961ae"
+    },
+    {
+      "detail": "work package fb082af4-71fd-59fe-9126-ae7ef2e69e0e has issue(s) #3941 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "fb082af4-71fd-59fe-9126-ae7ef2e69e0e"
+    },
+    {
+      "detail": "work package fe8bf82a-9c6c-5f1b-80ec-66406844dcd5 has issue(s) #4065 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "fe8bf82a-9c6c-5f1b-80ec-66406844dcd5"
+    },
+    {
+      "detail": "work package fe8bfcf8-0df0-594d-8431-36e287d5f695 has issue(s) #4003 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "fe8bfcf8-0df0-594d-8431-36e287d5f695"
+    },
+    {
+      "detail": "work package ff02d44c-9e51-521f-abc9-17a662def0dc has issue(s) #4107 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "ff02d44c-9e51-521f-abc9-17a662def0dc"
+    },
+    {
+      "detail": "work package ff398663-0b75-5b7a-bf41-e599aa283901 has issue(s) #4084 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "ff398663-0b75-5b7a-bf41-e599aa283901"
+    },
+    {
+      "detail": "work package ff7412c4-441e-5483-8368-20aecfb832ec has issue(s) #3894 but no delivery PR",
+      "disposition": "rework",
+      "evidence": null,
+      "rule": "work_package_pr_missing",
+      "severity": "P2",
+      "subject": "ff7412c4-441e-5483-8368-20aecfb832ec"
+    }
+  ],
+  "snapshot": {
+    "generated_at": "2026-12-27T08:55:44.640130+00:00",
+    "git_sha": "0233ef455da561b144e34d4ec137709d4d5d0cf8",
+    "path": "docs/design/data",
+    "tenant": "nonagentic"
+  },
+  "version": 1
+}
