@@ -118,7 +118,8 @@ command = "bash scripts/ci/tests/spec_v2_proof.sh SPEC-V2.3"
 # The 12 named Rust tests the declared gate binds (scripts/check-spec-v2-acceptance-gate.py):
 # the closure review and declared outputs gate the close, and the project re-closes through the
 # one gate. Each command asserts the named test is defined and not #[ignore]d; the Rust proof
-# itself runs in preflight.yml / ci-public.
+# itself runs in preflight.yml / ci-public. No CI-evidence pin binds those runs yet
+# (SPEC-V2-ci-evidence-pin covers the UML model harness only).
 [[scenario]]
 id = "SPEC-V2.4"
 surface = "code"
@@ -227,7 +228,7 @@ scenarios = ["SPEC-V2.1", "SPEC-V2.2", "SPEC-V2.3"]
 id = "SPEC-V2-scenario-proof"
 kind = "command"
 severity = "P0"
-description = "the SPEC-V2 behavioural scenarios execute at HEAD through the offline proof harness (SPEC-V2.1-SPEC-V2.15: the 3 audit scenarios and the 12 gate-bound Rust tests)"
+description = "the offline proof harness runs the 3 audit scenarios (SPEC-V2.1-SPEC-V2.3) at HEAD and asserts that the 12 gate-bound Rust tests (SPEC-V2.4-SPEC-V2.15) are defined and not #[ignore]d; it does not run the Rust tests, so a pass here does not prove their behaviour"
 command = "bash scripts/ci/tests/spec_v2_acceptance_proof.sh"
 
 [[check]]

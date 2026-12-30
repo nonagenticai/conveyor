@@ -10,20 +10,25 @@
 #   main merge SHA ccadabac0b9fcf760b311d175358786bdd0d6c0a, records a
 #   gate-evidence/v1 pin whose head is that merge SHA and whose tests_passed names every filter,
 #   and `verify-project.py --ci-evidence-pin` exits 0 at that SHA and 1 at another SHA.
-# @verify=NGG79.2 the nine-gate evaluator reads G7 PASS for the seven projects at
-#   `--merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a` and FAIL at another merge SHA.
+# @verify=NGG79.2 with every CI pin green at `--merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a`
+#   the nine-gate evaluator reads G7 PASS for the seven projects only when the published live
+#   proof contains that SHA (walk_live.py proof, owner rule 2026-12-28); it reads FAIL, with the
+#   reason, when the live version does not contain it or no proof is published, and FAIL from the
+#   pin itself at another merge SHA.
 # @verify=NGG79.3 the evaluator reads the per-project `benefit_measurement` receipt row (a
 #   measured transition PASS, a post value re-claiming the baseline without the D9
 #   maintained-benefit declaration FAIL, a fresh maintained reading with the declaration PASS)
-#   and keeps the `benefit_baseline` fallback (the nine_gate_evaluator.sh NINEGATE.6 fixture).
+#   and reads UNKNOWN when the manifest declares only `benefit_baseline` (the
+#   nine_gate_evaluator.sh NINEGATE.7 fixture).
 # @verify=NGG79.4 the tranche-0 manifests (ARCH-*, P0, T0) declare the per-project
 #   `<KEY>-benefit-measurement` check (check = "benefit_measurement", severity P1) and P0/T0
-#   keep their benefit_baseline fallback: with a bound benefit profile and a recorded transition
+#   keep their own benefit_baseline check: with a bound benefit profile and a recorded transition
 #   the evaluator reads G9 PASS via benefit_measurement; with the check declared and no bound
 #   profile G9 is FAIL naming the missing profile (never UNKNOWN); a manifest declaring only
-#   benefit_baseline still reads G9 PASS via the fallback.
+#   benefit_baseline reads G9 UNKNOWN although that check passes (owner ruling D1).
 #
-# Offline: temp fixture snapshots and manifests only; no network, no database, no compile.
+# Offline: temp fixture snapshots and manifests only; `gh` is a stub that serves the published
+# live proof, so the verdict never depends on the live service. No network, database or compile.
 # Each scenario prints one `ok: <id>` / `FAIL: <id>` line and exits non-zero on failure;
 # unknown scenario exits 2.
 set -uo pipefail
@@ -41,6 +46,7 @@ python3 -I - "$scenario" <<'PY'
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import shlex
 import subprocess
@@ -255,7 +261,54 @@ def write_fixture_manifest(fixture: dict, key: str, check_rows_text: str, gate_c
     (fixture["manifests"] / f"{key}.toml").write_text(text, encoding="utf-8")
 
 
-def run_evaluator(fixture: dict, keys: list[str], merge_sha: str | None) -> dict | None:
+def live_record() -> dict:
+    """What walk-live.yml publishes after a complete live pass on MERGE_SHA."""
+    key = "apps/walk/features/x.feature::/x opens"
+    row = {"status": "verified", "grounded_scenario": key, "run_id": "job-1", "result": "passed"}
+    summary: dict[str, int] = {}
+    for kind in ("routes", "actions"):
+        summary.update({f"{kind}_total": 1, f"{kind}_verified": 1, f"{kind}_verified_or_excluded": 1})
+        summary.update({f"{kind}_{name}": 0 for name in ("absent", "ungrounded", "registered", "excluded")})
+    return {
+        "schema": 1, "baseline": {"git_sha": MERGE_SHA}, "summary": summary,
+        "routes": [{"pattern": "/x", "walk": "/x", **row}], "actions": [{"name": "x.read", **row}],
+        "evidence": {
+            "mode": "job", "complete": True, "baseline_sha": MERGE_SHA,
+            "target": {"deployed_sha": MERGE_SHA, "deployed_sha_after": MERGE_SHA, "run_id": 4100},
+            "counts": {"scenarios_total": 1, "scenarios_passed": 1, "scenarios_failed": 0,
+                       "scenarios_unavailable": 0, "scenarios_without_run": 0},
+            "run_ids": {key: "job-1"},
+        },
+    }
+
+
+def stub_gh(base: pathlib.Path, record: dict | None, compare: str = "identical") -> str:
+    """A PATH whose `gh` answers the reads of walk_live.py proof (the nine_gate_evaluator.sh
+    NINEGATE.6 stub); without a record it fails like an unpublished one."""
+    tools = base / "bin"
+    tools.mkdir(exist_ok=True)
+    write_json(base / "live-record.json", record)
+    write_json(base / "live-run.json", {"path": ".github/workflows/walk-live.yml", "head_branch": "main",
+                                        "event": "push", "conclusion": "success"})
+    write_json(base / "live-corpus.json", {"data": {"repository": {"object": {"entries": [
+        {"name": "x.feature", "object": {"text": "Feature: x\n  Scenario: /x opens\n    Given x\n"}}]}}}})
+    script = tools / "gh"
+    script.write_text(
+        "#!/bin/sh\n"
+        + ("echo 'HTTP 404' >&2; exit 1\n" if record is None else
+           f'case "$*" in\n  *"/compare/"*) echo {compare} ;;\n'
+           f"  *\"/actions/runs/4100/jobs\"*) echo walk-corpus; echo 'publish {MERGE_SHA}' ;;\n"
+           f"  *\"/actions/runs/4100\"*) cat '{base / 'live-run.json'}' ;;\n"
+           f"  *\"graphql\"*) cat '{base / 'live-corpus.json'}' ;;\n"
+           f"  *\"/contents/\"*) cat '{base / 'live-record.json'}' ;;\n  *) exit 9 ;;\nesac\n"),
+        encoding="utf-8",
+    )
+    script.chmod(0o755)
+    return f"{tools}{os.pathsep}{os.environ['PATH']}"
+
+
+def run_evaluator(fixture: dict, keys: list[str], merge_sha: str | None,
+                  path: str | None = None) -> dict | None:
     argv = [
         sys.executable, "-I", str(EVAL),
         "--snapshot", str(fixture["data"]),
@@ -279,7 +332,8 @@ def run_evaluator(fixture: dict, keys: list[str], merge_sha: str | None) -> dict
         argv += ["--project", key]
     if merge_sha:
         argv += ["--merge-sha", merge_sha]
-    proc = subprocess.run(argv, cwd=str(ROOT), capture_output=True, text=True, timeout=600)
+    env = {**os.environ, "PATH": path} if path else None
+    proc = subprocess.run(argv, cwd=str(ROOT), capture_output=True, text=True, timeout=600, env=env)
     if proc.returncode != 0:
         fail(f"the evaluator exited {proc.returncode}: {proc.stderr[:300]}")
         return None
@@ -311,41 +365,59 @@ def scenario_2() -> None:
                 f"command = {json.dumps(str(row.get('command') or ''))}\n"
             )
             write_fixture_manifest(fixture, key, check_text, [check_id])
-        doc = run_evaluator(fixture, KEYS, MERGE_SHA)
+        proven = stub_gh(fixture["base"], live_record())
+        doc = run_evaluator(fixture, KEYS, MERGE_SHA, proven)
         if doc is None:
             return
         for key in KEYS:
             row = gate(doc, key, "G7")
             if row.get("verdict") != "PASS":
-                fail(f"NGG79.2 {key} G7 is {row.get('verdict')}, expected PASS at merge SHA {MERGE_SHA[:12]}: {row.get('detail')}")
+                fail(f"NGG79.2 {key} G7 is {row.get('verdict')}, expected PASS at the live-proven merge SHA {MERGE_SHA[:12]}: {row.get('detail')}")
             elif MERGE_SHA not in str(row.get("detail") or ""):
                 fail(f"NGG79.2 {key} G7 detail does not name the merge SHA: {row.get('detail')!r}")
-        wrong = run_evaluator(fixture, KEYS, "0" * 40)
+        # Another merge SHA is refused by the pin, before the live proof is read.
+        wrong = run_evaluator(fixture, KEYS, "0" * 40, proven)
         if wrong is None:
             return
         for key in KEYS:
             row = gate(wrong, key, "G7")
-            if row.get("verdict") != "FAIL":
-                fail(f"NGG79.2 {key} G7 is {row.get('verdict')} at a wrong merge SHA, expected FAIL")
+            if row.get("verdict") != "FAIL" or row.get("checker") != "verify-project.py --ci-evidence-pin":
+                fail(f"NGG79.2 {key} G7 is {row.get('verdict')} from {row.get('checker')!r} at a wrong merge SHA, expected FAIL from the pin")
+        # Green pins alone never pass: the merge SHA must be proven live.
+        for label, record, compare, needle in (
+            ("a merge after the last green live version", live_record(), "diverged", "does not contain"),
+            ("an unpublished proof", None, "identical", "could not be read"),
+        ):
+            unproven = run_evaluator(fixture, KEYS, MERGE_SHA, stub_gh(fixture["base"], record, compare))
+            if unproven is None:
+                return
+            for key in KEYS:
+                row = gate(unproven, key, "G7")
+                detail = str(row.get("detail") or "")
+                if row.get("verdict") != "FAIL" or row.get("checker") != "walk_live.py proof":
+                    fail(f"NGG79.2 {key} {label}: G7 is {row.get('verdict')} from {row.get('checker')!r}: {detail!r}")
+                elif "NOT PROVEN LIVE" not in detail or needle not in detail:
+                    fail(f"NGG79.2 {key} {label}: the G7 detail does not say why: {detail!r}")
     if FAILURES:
         return
     ok("NGG79.2",
-       "the nine-gate evaluator reads G7 PASS for the seven projects at "
-       f"--merge-sha {MERGE_SHA[:12]} and FAIL at another merge SHA")
+       "with green CI pins the nine-gate evaluator reads G7 PASS for the seven projects at "
+       f"--merge-sha {MERGE_SHA[:12]} only when that SHA is proven live, and FAIL when it is not "
+       "or at another merge SHA")
 
 
 def scenario_3() -> None:
     proc = subprocess.run(
-        ["bash", "scripts/ci/tests/nine_gate_evaluator.sh", "NINEGATE.6"],
+        ["bash", "scripts/ci/tests/nine_gate_evaluator.sh", "NINEGATE.7"],
         cwd=str(ROOT), capture_output=True, text=True, timeout=600,
     )
-    if proc.returncode != 0 or "ok: NINEGATE.6" not in proc.stdout:
+    if proc.returncode != 0 or "ok: NINEGATE.7" not in proc.stdout:
         fail(f"NGG79.3 the evaluator G9 fixture failed (exit {proc.returncode}): "
              f"{(proc.stdout + proc.stderr).strip()[-400:]}")
         return
     ok("NGG79.3",
        "the evaluator reads the per-project benefit_measurement row (measured transition PASS, "
-       "re-claimed baseline FAIL) and keeps the benefit_baseline fallback PASS")
+       "re-claimed baseline FAIL) and reads UNKNOWN on a benefit_baseline-only manifest")
 
 
 def benefit_check_text(manifest: dict) -> tuple[str, list[str]]:
@@ -368,7 +440,8 @@ def benefit_check_text(manifest: dict) -> tuple[str, list[str]]:
 
 def scenario_4() -> None:
     # D1 owner ruling (2026-12-29): the tranche 0-2 manifests declare the per-project
-    # benefit_measurement check; P0 and T0 keep benefit_baseline as the fallback.
+    # benefit_measurement check; P0 and T0 also keep their programme-wide benefit_baseline check,
+    # which does not decide G9.
     for key in KEYS:
         manifest = load_manifest(key)
         checks = check_rows(manifest)
@@ -384,7 +457,7 @@ def scenario_4() -> None:
         manifest = load_manifest(key)
         rows = check_rows(manifest)
         if not any(r.get("check") == "benefit_baseline" for r in rows.values()):
-            fail(f"NGG79.4 {key} lost its benefit_baseline fallback check")
+            fail(f"NGG79.4 {key} lost its benefit_baseline check")
         if f"{key}-benefit-baseline" not in ((manifest.get("project") or {}).get("gate_checks") or []):
             fail(f"NGG79.4 {key} gate_checks lost {key}-benefit-baseline")
 
@@ -433,13 +506,13 @@ def scenario_4() -> None:
             elif "no benefit profile bound to it" not in str(row.get("detail") or ""):
                 fail(f"NGG79.4 {key} G9 detail does not name the missing profile: {row.get('detail')!r}")
 
-    # Where the per-project row is absent, P0/T0's benefit_baseline fallback still reads G9 PASS.
-    with tempfile.TemporaryDirectory(prefix="ngg79-4-fallback-") as tmp:
+    # Where the per-project row is absent, a passing benefit_baseline check leaves G9 UNKNOWN.
+    with tempfile.TemporaryDirectory(prefix="ngg79-4-baseline-only-") as tmp:
         fixture = build_fixture(pathlib.Path(tmp), ["P0", "T0"])
         msp_path = fixture["data"] / "msp.json"
         msp_doc = json.loads(msp_path.read_text(encoding="utf-8"))
         msp_doc["benefit_profiles"] = [{
-            "id": "bp-fallback",
+            "id": "bp-baseline-only",
             "project_id": "project-1",
             "baseline": {
                 "value": 28.0, "unit": "open findings",
@@ -463,18 +536,18 @@ def scenario_4() -> None:
             return
         for key in ("P0", "T0"):
             row = gate(doc, key, "G9")
-            if row.get("verdict") != "PASS":
-                fail(f"NGG79.4 {key} G9 is {row.get('verdict')}, expected PASS on benefit_baseline fallback: {row.get('detail')}")
-            elif "benefit_baseline" not in str(row.get("checker") or ""):
-                fail(f"NGG79.4 {key} G9 checker is {row.get('checker')!r}, expected benefit_baseline")
+            if row.get("verdict") != "UNKNOWN":
+                fail(f"NGG79.4 {key} G9 is {row.get('verdict')}, expected UNKNOWN on a benefit_baseline-only manifest: {row.get('detail')}")
+            elif "no per-project benefit measurement checker" not in str(row.get("detail") or ""):
+                fail(f"NGG79.4 {key} G9 detail does not name the missing per-project checker: {row.get('detail')!r}")
 
     if FAILURES:
         return
     ok("NGG79.4",
        "the tranche-0 manifests declare the per-project benefit_measurement check; a bound "
        "profile with a recorded transition reads G9 PASS via benefit_measurement, no bound "
-       "profile reads G9 FAIL naming the missing profile (never UNKNOWN), and P0/T0's "
-       "benefit_baseline fallback still reads G9 PASS where the per-project row is absent")
+       "profile reads G9 FAIL naming the missing profile (never UNKNOWN), and a manifest with "
+       "only the benefit_baseline check reads G9 UNKNOWN")
 
 
 SCENARIOS = {

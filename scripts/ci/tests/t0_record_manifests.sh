@@ -4,9 +4,10 @@
 # @verify=RECP1.1 — every one of the 15 manifests declares [project] key, name, gate and
 #   non-empty gate_checks resolving to [[check]] rows; each has an executable check; no [[allow]];
 #   verify-project.py --self-test exits 0.
-# @verify=RECP1.2 — A1 and M1 pin the measured closed status and bind the project row, closure
-#   outputs, review, closure gate and waivers checks; their receipts record a measured verdict,
-#   and their claims rows are no longer HONEST-EMPTY and are PROVEN only on a green receipt.
+# @verify=RECP1.2 — A1 and M1 pin the measured status (active: the 2026-12-27 record reset
+#   reopened both), bind the project row, review and waivers checks and gate on no closure check
+#   while active; their receipts record a measured verdict, and their claims rows are no longer
+#   HONEST-EMPTY and are PROVEN only on a green receipt.
 # @verify=RECP1.3 — M8 carries a manifest and receipt; the claims row names both and its verdict
 #   follows the receipt (PROVEN only on a green in-window receipt, else UNPROVEN naming the first
 #   failing check).
@@ -47,19 +48,27 @@ import tomllib
 root = pathlib.Path(sys.argv[1])
 sid = sys.argv[2]
 KEYS = ["A1", "M1", "M8", "ASSET", "C1", "C2", "CONTENT", "M3", "M4", "M5A", "M5B", "M5C", "M6", "M7", "W1"]
+# The measured status of each row after the 2026-12-27 record reset (A1 and M1 were reopened);
+# check_p1_1 holds the pin to the seed row as well, so this table cannot drift from the record.
 STATUS = {
-    "A1": "closed", "M1": "closed", "M8": "active", "ASSET": "active", "C1": "active",
+    "A1": "active", "M1": "active", "M8": "active", "ASSET": "active", "C1": "active",
     "C2": "active", "CONTENT": "active", "M3": "active", "M4": "active", "M5A": "active",
     "M5B": "active", "M5C": "active", "M6": "paused", "M7": "draft", "W1": "active",
 }
 REMAINING = [k for k in KEYS if k not in ("A1", "M1", "M8")]
-SHARED = {
-    "project", "project_baseline", "closure_outputs", "contract", "review", "closure_gate",
-    "waivers", "benefit_baseline", "benefit_measurement", "pi_cadence", "pi_plan", "pi_objectives", "wsjf",
-    "demo_credits", "lessons", "product_findings", "artefact_standard", "rework_resolution",
-    "delegation_provenance", "published_proof",
-}
 SHA40 = re.compile(r"^[0-9a-f]{40}$")
+
+
+def verify_project_module():
+    spec = importlib.util.spec_from_file_location("verify_project_3143", root / "scripts" / "verify-project.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# The verifier's own registry: a copied list went stale when scope_coverage, scenario_runs and
+# live_probe were added, and refused a manifest verify-project.py accepts.
+SHARED = frozenset(verify_project_module().CHECKS)
 
 
 def load_manifest(key):
@@ -157,13 +166,6 @@ def verify_claims_module():
     return module
 
 
-def verify_project_module():
-    spec = importlib.util.spec_from_file_location("verify_project_3143", root / "scripts" / "verify-project.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
 def live_compare(keys, receipts):
     """Re-run verify-project on the materialised snapshot when it is the receipts' snapshot."""
     manifest_path = root / "docs" / "design" / "data" / "manifest.json"
@@ -195,9 +197,12 @@ def live_compare(keys, receipts):
 
 
 def check_p1_1():
+    seed = json.loads((root / "seed" / "programme.json").read_text(encoding="utf-8"))
+    seeded = {str(p.get("key")): str(p.get("status") or "") for p in seed.get("projects", [])}
     for key in KEYS:
         d = manifest_contract(key)
         assert expected_status(key, d) == STATUS[key], f"{key}: status pin {expected_status(key, d)!r} != measured {STATUS[key]!r}"
+        assert seeded.get(key) == STATUS[key], f"{key}: seed status {seeded.get(key)!r} != measured {STATUS[key]!r}"
     proc = subprocess.run([sys.executable, str(root / "scripts" / "verify-project.py"), "--self-test"],
                           cwd=root, capture_output=True, text=True)
     assert proc.returncode == 0, f"verify-project --self-test exited {proc.returncode}: {(proc.stderr or proc.stdout)[-400:]}"
@@ -219,11 +224,14 @@ def check_p1_2():
     for key in ("A1", "M1"):
         d = manifest_contract(key)
         pairs = {str(c.get("check")): str(c.get("id")) for c in d.get("check", [])}
-        for name in ("project", "closure_outputs", "review", "closure_gate", "waivers"):
+        for name in ("project", "review", "waivers"):
             assert name in pairs, f"{key}: manifest binds no {name} check"
             assert pairs[name] in d["project"]["gate_checks"], f"{key}: gate_checks lacks {pairs[name]}"
         proj = next(c for c in d["check"] if str(c.get("check")) == "project")
-        assert proj.get("status") == "closed", f"{key}: project status pin is {proj.get('status')!r}, expected 'closed'"
+        assert proj.get("status") == "active", f"{key}: project status pin is {proj.get('status')!r}, expected 'active'"
+        # An active project cannot satisfy a closure check before it closes, so its gate names none.
+        for name in ("closure_outputs", "closure_gate"):
+            assert name not in pairs, f"{key}: active manifest gates on the closure check {name}"
         receipt = check_receipt(key)
         receipts[key] = receipt
         gate_ids = {str(c.get("id")) for c in d.get("check", [])}
@@ -244,7 +252,7 @@ def check_p1_2():
         if receipts[key].get("verdict") != "green":
             assert problem is not None, f"{key}: a red receipt must not prove the project"
     note = live_compare(("A1", "M1"), receipts)
-    print(f"RECP1.2: A1 and M1 pin closed, bind the five closure checks and disclose measured verdicts ({note})")
+    print(f"RECP1.2: A1 and M1 pin active, gate on no closure check and disclose measured verdicts ({note})")
 
 
 def check_p1_3():
@@ -355,7 +363,7 @@ case "$only" in
 esac
 
 run_scenario RECP1.1 "the 15 manifests declare executable gate checks and verify-project --self-test exits 0"
-run_scenario RECP1.2 "A1 and M1 pin closed, bind the closure checks and disclose measured verdicts"
+run_scenario RECP1.2 "A1 and M1 pin active, gate on no closure check and disclose measured verdicts"
 run_scenario RECP1.3 "M8 names manifest and receipt and its claims verdict follows the receipt"
 run_scenario RECP1.4 "the remaining 12 manifests, the 15 claims rows and the existing ledger gates"
 

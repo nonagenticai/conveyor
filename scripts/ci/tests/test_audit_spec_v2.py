@@ -365,20 +365,26 @@ class DeclaredGateTests(unittest.TestCase):
         by_id = {check.get("id"): check for check in receipt.get("checks", [])}
         self.assertEqual(by_id["SPEC-V2-acceptance-gate"].get("result"), "pass")
 
-        # The three SPEC-V2 work packages are declared by the A3 plan with their requirement,
-        # their declared output and the project is declared `no behavioural scenario yet` (its scenario rows are administrative audit rows), so its work packages carry no behavioural scenario trace — the delivery identity of
-        # the project board (ADR 0043).
+        # The three SPEC-V2 work packages are declared by the A3 plan with their requirement, their
+        # declared output and the behavioural scenarios acceptance/programme/SPEC-V2.toml declares.
+        # The manifest is the source of the ids: a plan row or a work package that drops,
+        # invents or reorders a scenario is refused (project board identity, ADR 0043).
         nodes = spec_v2_work_packages()
         plan = json.loads(PLAN.read_text(encoding="utf-8"))
         project = next(p for p in plan["projects"] if p["key"] == "SPEC-V2")
-        self.assertEqual(project.get("scenario_status"), "no behavioural scenario yet")
-        self.assertEqual(project.get("scenario_ids"), [])
+        declared = [
+            str(row["id"])
+            for row in tomllib.loads(MANIFEST.read_text(encoding="utf-8")).get("scenario") or []
+        ]
+        self.assertTrue(declared, "the manifest declares no behavioural scenario")
+        self.assertEqual(project.get("scenario_status"), "behavioural")
+        self.assertEqual(project.get("scenario_ids"), declared)
         self.assertEqual(set(nodes), set(SPEC_V2_WORK_PACKAGES))
         for wp_id, expected in SPEC_V2_WORK_PACKAGES.items():
             node = nodes[wp_id]
             self.assertEqual(node.get("outputs"), [expected["output"]], wp_id)
             self.assertEqual(node.get("requirements"), [expected["requirement"]], wp_id)
-            self.assertEqual(node.get("scenarios"), [], wp_id)
+            self.assertEqual(node.get("scenarios"), declared, wp_id)
             self.assertIn(node.get("status"), ("open", "accepted"), wp_id)
 
 
