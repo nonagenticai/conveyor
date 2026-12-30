@@ -383,6 +383,9 @@ test("@verify=LEADLIM.11 held enquiries are paged, ordered and decided in bulk",
   await expect(table).toContainText("Message 1");
   await expect(table).toContainText("Many from this source");
   await expect(page.getByTestId("sales-held-total")).toContainText("3 waiting");
+  const limitsNote = page.getByTestId("sales-held-limits");
+  await expect(limitsNote).toContainText("5 per address, 100 per source, 200 in total");
+  await expect(limitsNote).toContainText("The default numbers are estimates");
   await expect(page.getByTestId("sales-held-release")).toBeDisabled();
 
   // The third enquiry is reachable on the next page, and first when the order is reversed.

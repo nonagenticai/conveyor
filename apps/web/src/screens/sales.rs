@@ -190,6 +190,23 @@ fn held_reason(row: &Value) -> &'static str {
     }
 }
 
+/// The daily limits in force, and that the shipped numbers are estimates. This is the only screen
+/// that names them; they are edited in the tenant settings.
+fn limits_note(output: &Value) -> String {
+    let limit = |key: &str| {
+        output
+            .pointer(&format!("/limits/{key}"))
+            .and_then(Value::as_u64)
+            .map_or_else(|| "—".to_owned(), |number| number.to_string())
+    };
+    format!(
+        "Limits in 24 hours: {} per address, {} per source, {} in total. The default numbers are estimates, not measurements; an administrator can change them under lead_intake in the tenant settings. Held enquiries stay here until somebody decides.",
+        limit("per_address_daily"),
+        limit("per_source_daily"),
+        limit("per_tenant_daily"),
+    )
+}
+
 /// Enquiries that arrived over a limit. Nothing runs for them until a person decides.
 #[component]
 fn HeldEnquiriesPanel() -> impl IntoView {
@@ -289,6 +306,7 @@ fn HeldEnquiriesPanel() -> impl IntoView {
                     return view! {
                         <div data-testid="sales-held-empty">
                             <Empty message="No enquiry is waiting for review.".to_owned()/>
+                            <p class="muted" data-testid="sales-held-limits">{limits_note(&output)}</p>
                         </div>
                     }
                     .into_any();
@@ -309,6 +327,7 @@ fn HeldEnquiriesPanel() -> impl IntoView {
                             field_text(&output, "held_total"),
                         )}
                     </p>
+                    <p class="muted" data-testid="sales-held-limits">{limits_note(&output)}</p>
                     <div class="formrow" style="flex-wrap:wrap;align-items:flex-end">
                         <label class="filter">
                             <span>"Order"</span>

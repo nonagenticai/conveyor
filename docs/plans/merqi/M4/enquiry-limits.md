@@ -40,6 +40,8 @@ whole number from 1 to 1,000. A wrong value or an unknown name is refused when i
 value stored earlier is read as the default. `tenants.update_settings` replaces the whole settings
 document, so send the other keys too. Raise `per_source_daily` before a campaign.
 
+All three defaults are estimates. The Sales screen shows the numbers in force and says so.
+
 ## Reviewing held enquiries
 
 The Sales screen lists them 50 at a time, oldest or newest first, with a selection that is released
@@ -69,8 +71,9 @@ restrict it further.
 carry the text, so it always answers directly (never through a stored asynchronous reply), and each
 decision deletes the tenant's stored replies of that list.
 
-**Retention: open owner question.** Nothing held is deleted automatically today. Proposed default:
-dismiss an undecided enquiry after 90 days, with a notice on the screen from day 60.
+**Retention: open owner question.** An undecided enquiry, with its personal data, is kept without a
+time limit today; the Sales screen says so. Proposed: delete it after 90 days, with a notice on the
+screen from day 60. Nothing is built until the owner decides.
 
 ## What the sender's website learns
 
@@ -86,9 +89,18 @@ remain:
 
 - Set `source` itself; never take it from the visitor.
 - Show the sender "received" for any success, and the `enquiry_not_recorded` text as it is.
-- Put a per-visitor check (for example a challenge page) in front of the form. The server sees no
-  visitor identity, so one hostile sender with many addresses can still fill the review list, after
-  which every enquiry over a daily limit is refused until a person clears it.
+- Keep only `capture_id` from the reply. There is no card id to add notes, fields or links to: send
+  everything, such as the conversation id and company, in the one call (`message`, `meta`).
 
-Enquiries created with `cards.create`, as the connector in #2125 does today, pass none of these
-limits.
+**#2125 depends on this.** The website capture connector must call `lead.capture`. Its code today
+creates cards with `cards.create`, so it passes none of these limits:
+`nonagenticai_mcp_server/src/builtin/carebus/capture.rs`, lines 469 (linked contact and company),
+525 (the lead) and 1193 (chat handover), read at `8b183ee322`.
+
+## Known limit and possible follow-up
+
+The server sees no visitor identity. One hostile sender with many addresses can still fill the
+review list, after which every enquiry over a daily limit is refused until a person clears it. A
+per-visitor check in front of the form, for example a challenge page, would close that. It is not
+part of this change. The trigger to build it: the review list fills up, or repeatedly holds
+enquiries from many different addresses that people dismiss.
