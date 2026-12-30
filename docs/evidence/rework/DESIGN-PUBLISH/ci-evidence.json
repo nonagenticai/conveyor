@@ -1,6 +1,6 @@
 {
   "check_id": "DESIGN-PUBLISH-ci-evidence-pin",
-  "commit": "bded11bbf2ad623bb4795051c840d6cbc58665a5",
+  "commit": "ccadabac0b9fcf760b311d175358786bdd0d6c0a",
   "exit": 0,
   "filters": [
     "crates/actions/tests/closure_gate.rs::all_outputs_published_close_proceeds",
@@ -10,11 +10,11 @@
     "crates/actions/tests/close_gate.rs::a_rule_only_approved_closure_gate_is_superseded",
     "crates/actions/tests/close_gate.rs::a_human_decision_on_the_superseding_gate_closes"
   ],
-  "head_sha": "bded11bbf2ad623bb4795051c840d6cbc58665a5",
-  "output_digest": "sha256:192ca2156bbbfde05f3379b3115751c10ca1a9b58022d5ac8c5dd808fce2478b",
+  "head_sha": "ccadabac0b9fcf760b311d175358786bdd0d6c0a",
+  "output_digest": "sha256:b972a104b50d5cef69c3f0dffa7392134dc5932f6b0bda78518050a36ef7adfd",
   "project": "DESIGN-PUBLISH",
-  "ran_at": "2026-12-29T13:34:29Z",
-  "run_id": "52526366282",
+  "ran_at": "2026-12-30T04:02:36Z",
+  "run_id": "52672690626",
   "schema": "gate-evidence/v1",
   "source_files": {
     "crates/actions/src/board/projects.rs": "sha256:2a35d5eea7d9b1ce9885de64c7935f1a8b06a89bc9c57fe1e974b9bd72e0826a",
@@ -26,10 +26,10 @@
     "crates/actions/src/documents/revisions.rs": "sha256:3ee8eb06dfd2b55cc34fc6d78bb2ad6eeff8ccfe5455aad22f067c431ffa6d39",
     "crates/actions/src/documents/secrets.rs": "sha256:850806b3dc3dd5d007d94aeb4a2810509abdd2b449b28e3dd6c26e54852bb5af",
     "crates/actions/src/pm/mod.rs": "sha256:1100852ab0707322a4287ca3f1c3b44afd75b69b8e7dc6ca590b747d2da43b59",
-    "crates/actions/src/programme.rs": "sha256:c34a42c2484f8d45cebfca81dfb1cfc195b87a8297d67372d79ba82bcac8e36d"
+    "crates/actions/src/programme.rs": "sha256:d4e481ff99874c2642b02218495e4aed87c922473f8e745da0badd2f988b9bed"
   },
   "stderr": "",
-  "stdout": "2026-12-29T13:20:29.7385724Z         PASS [   3.292s] ( 187/1268) conveyor-actions::integration closure_gate::an_expected_output_blocks_close\n2026-12-29T13:21:33.6515404Z         PASS [  10.448s] ( 190/1270) conveyor-actions::integration close_gate::a_rule_only_approved_closure_gate_is_superseded\n2026-12-29T13:21:11.9052410Z         PASS [   4.804s] ( 185/1258) conveyor-actions::integration closure_gate::all_outputs_published_close_proceeds\n2026-12-29T13:21:27.1301252Z         PASS [   8.547s] ( 188/1270) conveyor-actions::integration close_gate::a_human_decision_on_the_superseding_gate_closes\n2026-12-29T13:24:41.7540280Z         PASS [   8.169s] ( 391/1270) conveyor-actions::integration programme_close::a_programme_project_closes_through_the_one_gate\n2026-12-29T13:20:11.6916014Z         PASS [   3.414s] ( 185/1269) conveyor-actions::integration closure_gate::a_missing_closure_review_blocks_close\n",
+  "stdout": "checks-shard (4)\tnextest run (0.9.150 pinned, sha256-verified; shard 4 of 8)\t2026-12-30T03:53:03.8781800Z         PASS [   1.634s] ( 187/1272) conveyor-actions::integration closure_gate::all_outputs_published_close_proceeds\nchecks-shard (5)\tnextest run (0.9.150 pinned, sha256-verified; shard 5 of 8)\t2026-12-30T03:53:06.0865924Z         PASS [   1.580s] ( 187/1271) conveyor-actions::integration closure_gate::an_expected_output_blocks_close\nchecks-shard (8)\tnextest run (0.9.150 pinned, sha256-verified; shard 8 of 8)\t2026-12-30T03:53:32.4303467Z         PASS [   2.806s] ( 192/1273) conveyor-actions::integration closure_gate::a_missing_closure_review_blocks_close\nchecks-shard (5)\tnextest run (0.9.150 pinned, sha256-verified; shard 5 of 8)\t2026-12-30T03:54:22.7125248Z         PASS [   4.772s] ( 391/1271) conveyor-actions::integration programme_close::a_programme_project_closes_through_the_one_gate\nchecks-shard (5)\tnextest run (0.9.150 pinned, sha256-verified; shard 5 of 8)\t2026-12-30T03:53:07.6061976Z         PASS [   4.344s] ( 188/1271) conveyor-actions::integration close_gate::a_rule_only_approved_closure_gate_is_superseded\nchecks-shard (6)\tnextest run (0.9.150 pinned, sha256-verified; shard 6 of 8)\t2026-12-30T03:53:17.8578334Z         PASS [   4.943s] ( 188/1272) conveyor-actions::integration close_gate::a_human_decision_on_the_superseding_gate_closes\n",
   "test_files": {
     "crates/actions/tests/close_gate.rs": "sha256:a6f55f8fb62ec8cb36e42f1c217390ace09217a932fc6bbdd7ab8fac3766f30a",
     "crates/actions/tests/closure_gate.rs": "sha256:b5a938ab7a41753e87487d2e95da163a0fa20197c87699215786126aff1eebb4",

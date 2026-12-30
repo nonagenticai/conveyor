@@ -1,24 +1,24 @@
 {
   "check_id": "M0-ci-evidence-pin",
-  "commit": "bded11bbf2ad623bb4795051c840d6cbc58665a5",
+  "commit": "ccadabac0b9fcf760b311d175358786bdd0d6c0a",
   "exit": 0,
   "filters": [
     "crates/store/tests/seed_programme.rs::the_frozen_seed_matches_the_live_rows_and_a_unit_never_rewrites_it"
   ],
-  "head_sha": "bded11bbf2ad623bb4795051c840d6cbc58665a5",
-  "output_digest": "sha256:f93ad9bb45f0f7989d2026bfc2b20cf634ca97a5c04b93aef73d3b0e95ba63cd",
+  "head_sha": "ccadabac0b9fcf760b311d175358786bdd0d6c0a",
+  "output_digest": "sha256:6a4d111cb44fccf972900a4307504dd7c60f885cc2cad8a2bf040a8979744bfe",
   "project": "M0",
-  "ran_at": "2026-12-29T13:34:29Z",
-  "run_id": "52526366282",
+  "ran_at": "2026-12-30T04:02:36Z",
+  "run_id": "52672690626",
   "schema": "gate-evidence/v1",
   "source_files": {
     "crates/store/src/seed_programme.rs": "sha256:b8a379d8bc0d2fbc81fea535840933270de4c6ac931e269af21c02833a39091f",
     "seed/programme.json": "sha256:d9921c6699f2342614d2875982fa714ae9b103d2c02de6a235cebe06fcb57b0b"
   },
   "stderr": "",
-  "stdout": "2026-12-29T13:30:22.0935155Z         PASS [   3.587s] (1161/1270) conveyor-store::integration seed_programme::the_frozen_seed_matches_the_live_rows_and_a_unit_never_rewrites_it\n",
+  "stdout": "checks-shard (4)\tnextest run (0.9.150 pinned, sha256-verified; shard 4 of 8)\t2026-12-30T03:57:17.1667345Z         PASS [   3.147s] (1162/1272) conveyor-store::integration seed_programme::the_frozen_seed_matches_the_live_rows_and_a_unit_never_rewrites_it\n",
   "test_files": {
-    "crates/store/tests/seed_programme.rs": "sha256:0e3c3ac5f9daba245ae1c4f3a67252f6200a9c62824a0c29d8748678718cb3de"
+    "crates/store/tests/seed_programme.rs": "sha256:a9abbc9ba82f86ce6133195f300ffeb8e40e175aee9b55e533196bd7fdb249d7"
   },
   "tests_passed": [
     "crates/store/tests/seed_programme.rs::the_frozen_seed_matches_the_live_rows_and_a_unit_never_rewrites_it"

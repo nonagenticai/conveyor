@@ -7,11 +7,11 @@
 #
 # @verify=NGG79.1 each of ARCH-BIZ, ARCH-DATA, ARCH-MODEL, ARCH-PRELIM, ARCH-PRINCIPLES, P0 and
 #   T0 declares a `--ci-evidence-pin <KEY>` command check over its behavioural filters at the
-#   implementation merge SHA 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5, records a
+#   main merge SHA ccadabac0b9fcf760b311d175358786bdd0d6c0a, records a
 #   gate-evidence/v1 pin whose head is that merge SHA and whose tests_passed names every filter,
 #   and `verify-project.py --ci-evidence-pin` exits 0 at that SHA and 1 at another SHA.
 # @verify=NGG79.2 the nine-gate evaluator reads G7 PASS for the seven projects at
-#   `--merge-sha 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5` and FAIL at another merge SHA.
+#   `--merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a` and FAIL at another merge SHA.
 # @verify=NGG79.3 the evaluator reads the per-project `benefit_measurement` receipt row (a
 #   measured transition PASS, a post value re-claiming the baseline without the D9
 #   maintained-benefit declaration FAIL, a fresh maintained reading with the declaration PASS)
@@ -54,7 +54,7 @@ EVAL = ROOT / "scripts" / "ci" / "nine_gate_evaluator.py"
 VERIFY = ROOT / "scripts" / "verify-project.py"
 KEYS = ["ARCH-BIZ", "ARCH-DATA", "ARCH-MODEL", "ARCH-PRELIM", "ARCH-PRINCIPLES", "P0", "T0"]
 ARCH_KEYS = ["ARCH-BIZ", "ARCH-DATA", "ARCH-MODEL", "ARCH-PRELIM", "ARCH-PRINCIPLES"]
-MERGE_SHA = "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+MERGE_SHA = "ccadabac0b9fcf760b311d175358786bdd0d6c0a"
 SNAPSHOT_SHA = "a" * 40
 CHECK_SUFFIX = "-ci-evidence-pin"
 FAILURES: list[str] = []
@@ -175,7 +175,7 @@ def scenario_1() -> None:
     if FAILURES:
         return
     ok("NGG79.1",
-       "the seven manifests declare their --ci-evidence-pin check at the implementation merge SHA "
+       "the seven manifests declare their --ci-evidence-pin check at the main merge SHA "
        f"{MERGE_SHA[:12]}, their recorded gate-evidence/v1 pins bind that head and every filter, "
        "verify-project --ci-evidence-pin exits 0 at the merge SHA and 1 at another SHA")
 

@@ -183,15 +183,20 @@ check = "scope_coverage"
 severity = "P0"
 description = "every P0 baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
 
-# G7 merge-SHA CI (close plan R2): the project's behavioural scenarios ran green in CI at
-# the implementation merge SHA 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 (#4338); the recorded gate-evidence/v1
+# G7 merge-SHA CI (close plan R2): the filters named below ran green in CI at
+# the main merge SHA ccadabac0b9fcf760b311d175358786bdd0d6c0a (#4548); the recorded gate-evidence/v1
 # pin binds the test and source digests and verify-project --ci-evidence-pin validates it.
+# Recorded gap (2026-12-30): the pin does not cover P0.1-P0.4. The earlier filters
+# test_audit_p0.py::DeclaredGateTests/OutputProvenanceTests/StatusTruthTests were only evidenced
+# by the aggregate T9CL.2 line, which names neither P0 nor those classes, and they read
+# a3-remediation-plan.json and P0.toml, whose content here differs from the pinned run's head.
+# Re-add them from a CI run whose head carries this content and whose log names them.
 [[check]]
 id = "P0-ci-evidence-pin"
 kind = "command"
 severity = "P0"
-description = "the P0 behavioural scenarios ran green in CI at the implementation merge SHA 5271e6eaa0fe (run 52435051886) and the recorded gate-evidence/v1 pin binds their test and source digests"
-command = "python3 -I scripts/verify-project.py --ci-evidence-pin P0 --check-id P0-ci-evidence-pin --filter 'scripts/ci/tests/test_audit_p0.py::DeclaredGateTests' --filter 'scripts/ci/tests/test_audit_p0.py::OutputProvenanceTests' --filter 'scripts/ci/tests/test_audit_p0.py::StatusTruthTests' --merge-sha 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+description = "the named Rust tests that P0-definition-set-gate pins for the P0 gate clauses (seed_programme_definition, spine_gates, closure_gate) ran green in CI at the main merge SHA ccadabac0b9f (run 52672690626) and the recorded gate-evidence/v1 pin binds their test and source digests; the P0.1 to P0.4 audit scenarios are not proven by this pin"
+command = "python3 -I scripts/verify-project.py --ci-evidence-pin P0 --check-id P0-ci-evidence-pin --filter 'crates/store/tests/seed_programme_definition.rs::a_fresh_tenant_seeds_its_msp_definition' --filter 'crates/actions/tests/spine_gates.rs::a_gate_with_evidence_opens' --filter 'crates/actions/tests/spine_gates.rs::an_evidence_less_gate_is_refused' --filter 'crates/actions/tests/closure_gate.rs::all_outputs_published_close_proceeds' --filter 'crates/actions/tests/closure_gate.rs::a_missing_closure_review_blocks_close' --filter 'crates/actions/tests/closure_gate.rs::the_p0_class_without_the_tranche_review_is_refused' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a"
 
 [[check]]
 id = "P0-benefit-measurement"

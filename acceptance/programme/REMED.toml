@@ -190,12 +190,17 @@ check = "benefit_measurement"
 severity = "P1"
 description = "the project's own benefit is measured through a recorded benefit transition (baseline, enactment and post-measurement with evidence; post value distinct from baseline), per the G9 per-project benefit_measurement checker"
 
-# G7 merge-SHA CI (close plan R2): the project's behavioural scenarios ran green in CI at
-# the implementation merge SHA bded11bbf2ad623bb4795051c840d6cbc58665a5 (#4392); the recorded gate-evidence/v1
+# G7 merge-SHA CI (close plan R2): the filters named below ran green in CI at
+# the main merge SHA ccadabac0b9fcf760b311d175358786bdd0d6c0a (#4548); the recorded gate-evidence/v1
 # pin binds the test and source digests and verify-project --ci-evidence-pin validates it.
+# Recorded gap (2026-12-30): the pin does not cover REMED.6 or REMED.10. STUDIOPLAN.1 was
+# archived by #4533 and its replacement programme_plan_ready.py has no line of its own in the CI
+# log; W2BEH.4 passed at the merge SHA, but it exercises scripts/verify-project.py and
+# verify_project_behavioural_checks.sh, whose content here differs from that run's head. Re-add
+# W2BEH.4 from a CI run whose head carries this content.
 [[check]]
 id = "REMED-ci-evidence-pin"
 kind = "command"
 severity = "P0"
-description = "the REMED behavioural scenarios REMED.1, REMED.6 and REMED.10 (branch_model.sh BM.1, studio_programme_plan.sh STUDIOPLAN.1, wave2_acceptance_truth.sh W2BEH.4) ran green in CI at the implementation merge SHA bded11bbf2ad (run 52526366282) and the recorded gate-evidence/v1 pin binds their test and source digests"
-command = "python3 -I scripts/verify-project.py --ci-evidence-pin REMED --check-id REMED-ci-evidence-pin --filter 'scripts/ci/tests/branch_model.sh::BM.1' --filter 'scripts/ci/tests/studio_programme_plan.sh::STUDIOPLAN.1' --filter 'scripts/ci/tests/wave2_acceptance_truth.sh::W2BEH.4' --merge-sha bded11bbf2ad623bb4795051c840d6cbc58665a5"
+description = "the REMED behavioural scenario REMED.1 (branch_model.sh BM.1) and the CODET.8 repo-read test behind REMED.11 (keybind_gap_coding_toolkit) ran green in CI at the main merge SHA ccadabac0b9f (run 52672690626) and the recorded gate-evidence/v1 pin binds their test and source digests; REMED.2 to REMED.10 are not proven by this pin"
+command = "python3 -I scripts/verify-project.py --ci-evidence-pin REMED --check-id REMED-ci-evidence-pin --filter 'scripts/ci/tests/branch_model.sh::BM.1' --filter 'crates/actions/tests/keybind_gap_coding_toolkit.rs::codet_8_fresh_agent_reads_a_repo_file_and_answers_from_it' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a"

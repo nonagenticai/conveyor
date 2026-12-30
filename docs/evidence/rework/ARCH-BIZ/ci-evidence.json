@@ -1,6 +1,6 @@
 {
   "check_id": "ARCH-BIZ-ci-evidence-pin",
-  "commit": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+  "commit": "ccadabac0b9fcf760b311d175358786bdd0d6c0a",
   "exit": 0,
   "filters": [
     "scripts/ci/tests/business_layer_extension.sh::BA1.1",
@@ -8,11 +8,11 @@
     "scripts/ci/tests/arch_capability_catalogue.sh::CU1.1",
     "scripts/ci/tests/adm_phase_coverage.sh::ADMC.1"
   ],
-  "head_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-  "output_digest": "sha256:e9fdf24e4f7a918187e7c47da259defad520f821449da7b863e9f0a9ea54a391",
+  "head_sha": "ccadabac0b9fcf760b311d175358786bdd0d6c0a",
+  "output_digest": "sha256:3f544be4900a52cdb9c306479fc913eedfb6f35fdaf6b4031d81d33ff060e36a",
   "project": "ARCH-BIZ",
-  "ran_at": "2026-12-29T03:12:14Z",
-  "run_id": "52435051886",
+  "ran_at": "2026-12-30T04:02:36Z",
+  "run_id": "52672690626",
   "schema": "gate-evidence/v1",
   "source_files": {
     "crates/actions/src/architecture.rs": "sha256:dc14877274ebc7aa4130ed65ecd18b2ee878387f4091793e07485d57af8dda51",
@@ -21,7 +21,7 @@
     "docs/architecture/programme/models/programme_strategy.archimate.json": "sha256:e7eedc1452c0bd5c6cea9f2e0bef538ebded3319fc4579577284868c9403a445"
   },
   "stderr": "",
-  "stdout": "2026-12-29T02:45:54.4271391Z ==> bash scripts/ci/tests/business_layer_extension.sh BA1.1\n2026-12-29T02:45:54.5599845Z ok: BA1.1 BUSINESS-ARCHITECTURE.md catalogues and \u00a75 matrix match the Phase B model by id/key/kind both directions (BA 11, BR >= 43 incl. br-39\u2026br-43, BF 14, BP 19, BS 24 active, BO 21); model >= 173/336/5 with Business layer kinds, c-11/c-23/c-24 active, ST-14 composition/flow-only; capability_stage_matrix in business_layer_raci.json matches \u00a75 and the model stages; programme strategy model meta.business_layer.model points to this Business-layer model; \u00a713 records BA1.1/BA1.2 landed locally in WP-8 and BA1.3 landed locally in WP-14 (#3164); negative fixtures refused\n2026-12-29T02:45:54.5656524Z ==> [0s] bash scripts/ci/tests/business_layer_extension.sh BA1.1\n2026-12-29T02:45:55.2314391Z ==> bash scripts/ci/tests/arch_model_artefacts.sh CU3.2\n2026-12-29T02:45:55.2572230Z ok: CU3.2 verified from committed source and tests\n2026-12-29T02:45:55.2610269Z ==> [0s] bash scripts/ci/tests/arch_model_artefacts.sh CU3.2\n2026-12-29T02:46:11.7124814Z ==> bash scripts/ci/tests/arch_capability_catalogue.sh CU1.1\n2026-12-29T02:46:11.7441166Z ok: CU1.1 \u2014 arch_capability_catalogue\n2026-12-29T02:46:11.7487943Z ==> [0s] bash scripts/ci/tests/arch_capability_catalogue.sh CU1.1\n2026-12-29T02:46:12.3579569Z ==> bash scripts/ci/tests/arch_capability_catalogue.sh CU1.10\n2026-12-29T02:47:26.6474183Z ==> bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1\n2026-12-29T02:47:32.4300185Z ok: ADMC.1 Phase D carries a populated technology baseline, technology target and technology_standards catalogue (seeded type catalog/d/hld, each entry source-grounded in its cited files) and records its gaps explicitly\n2026-12-29T02:47:32.4388639Z ==> [6s] bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1\n",
+  "stdout": "design-data (3)\tthe pack's data and claims (group 3)\t2026-12-30T03:42:01.0944597Z ==> bash scripts/ci/tests/business_layer_extension.sh BA1.1\ndesign-data (3)\tthe pack's data and claims (group 3)\t2026-12-30T03:42:01.2291976Z ok: BA1.1 BUSINESS-ARCHITECTURE.md catalogues and \u00a75 matrix match the Phase B model by id/key/kind both directions (BA 11, BR >= 43 incl. br-39\u2026br-43, BF 14, BP 19, BS 24 active, BO 21); model >= 173/336/5 with Business layer kinds, c-11/c-23/c-24 active, ST-14 composition/flow-only; capability_stage_matrix in business_layer_raci.json matches \u00a75 and the model stages; programme strategy model meta.business_layer.model points to this Business-layer model; \u00a713 records BA1.1/BA1.2 landed locally in WP-8 and BA1.3 landed locally in WP-14 (#3164); negative fixtures refused\ndesign-data (3)\tthe pack's data and claims (group 3)\t2026-12-30T03:42:01.2349549Z ==> [0s] bash scripts/ci/tests/business_layer_extension.sh BA1.1\ndesign-data (3)\tthe pack's data and claims (group 3)\t2026-12-30T03:42:01.9091549Z ==> bash scripts/ci/tests/arch_model_artefacts.sh CU3.2\ndesign-data (3)\tthe pack's data and claims (group 3)\t2026-12-30T03:42:01.9358446Z ok: CU3.2 verified from committed source and tests\ndesign-data (3)\tthe pack's data and claims (group 3)\t2026-12-30T03:42:01.9397871Z ==> [0s] bash scripts/ci/tests/arch_model_artefacts.sh CU3.2\ndesign-data (3)\tthe pack's data and claims (group 3)\t2026-12-30T03:42:15.6333951Z ==> bash scripts/ci/tests/arch_capability_catalogue.sh CU1.1\ndesign-data (3)\tthe pack's data and claims (group 3)\t2026-12-30T03:42:15.6654756Z ok: CU1.1 \u2014 arch_capability_catalogue\ndesign-data (3)\tthe pack's data and claims (group 3)\t2026-12-30T03:42:15.6701402Z ==> [0s] bash scripts/ci/tests/arch_capability_catalogue.sh CU1.1\ndesign-data (2)\tthe pack's data and claims (group 2)\t2026-12-30T03:43:00.9163887Z ==> bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1\ndesign-data (2)\tthe pack's data and claims (group 2)\t2026-12-30T03:43:06.5945194Z ok: ADMC.1 Phase D carries a populated technology baseline, technology target and technology_standards catalogue (seeded type catalog/d/hld, each entry source-grounded in its cited files) and records its gaps explicitly\ndesign-data (2)\tthe pack's data and claims (group 2)\t2026-12-30T03:43:06.6027238Z ==> [6s] bash scripts/ci/tests/adm_phase_coverage.sh ADMC.1\n",
   "test_files": {
     "scripts/ci/tests/adm_phase_coverage.sh": "sha256:bbe88ea54e9f43b4c0b7c879c5f9dc9b05d23ec6aceddb7494bfe6ad92a00d28",
     "scripts/ci/tests/arch_capability_catalogue.sh": "sha256:36f6f80a5c0b6d0fd8510b1a604b7fcd92ef41aa0c50b2dc761823058c4b0ac8",

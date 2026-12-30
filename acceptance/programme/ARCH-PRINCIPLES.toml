@@ -99,14 +99,14 @@ severity = "P0"
 description = "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
 
 # G7 merge-SHA CI (close plan R2): the project's behavioural scenarios ran green in CI at
-# the implementation merge SHA 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 (#4338); the recorded gate-evidence/v1
+# the main merge SHA ccadabac0b9fcf760b311d175358786bdd0d6c0a (#4548); the recorded gate-evidence/v1
 # pin binds the test and source digests and verify-project --ci-evidence-pin validates it.
 [[check]]
 id = "ARCH-PRINCIPLES-ci-evidence-pin"
 kind = "command"
 severity = "P0"
-description = "the ARCH-PRINCIPLES behavioural scenarios ran green in CI at the implementation merge SHA 5271e6eaa0fe (run 52435051886) and the recorded gate-evidence/v1 pin binds their test and source digests"
-command = "python3 -I scripts/verify-project.py --ci-evidence-pin ARCH-PRINCIPLES --check-id ARCH-PRINCIPLES-ci-evidence-pin --filter 'scripts/ci/tests/arch_pf1_v5.sh::PU1.1' --filter 'scripts/ci/tests/arch_principles_derivation.sh::PU3.1' --filter 'crates/actions/tests/architecture_artifact_approval.rs::a_distinct_approver_approves_the_artefact' --filter 'scripts/ci/tests/arch_trace_ends.sh::CU2.1' --merge-sha 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+description = "the ARCH-PRINCIPLES behavioural scenarios ran green in CI at the main merge SHA ccadabac0b9f (run 52672690626) and the recorded gate-evidence/v1 pin binds their test and source digests"
+command = "python3 -I scripts/verify-project.py --ci-evidence-pin ARCH-PRINCIPLES --check-id ARCH-PRINCIPLES-ci-evidence-pin --filter 'scripts/ci/tests/arch_pf1_v5.sh::PU1.1' --filter 'scripts/ci/tests/arch_principles_derivation.sh::PU3.1' --filter 'crates/actions/tests/architecture_artifact_approval.rs::a_distinct_approver_approves_the_artefact' --filter 'scripts/ci/tests/arch_trace_ends.sh::CU2.1' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a"
 
 [[scenario]]
 id = "ARCHPRINCIPLES.1"

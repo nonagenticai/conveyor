@@ -99,14 +99,14 @@ severity = "P0"
 description = "every baseline requirement and declared output maps to declared @verify scenarios and every scenario has a passing keyed run at the snapshot SHA"
 
 # G7 merge-SHA CI (close plan R2): the project's behavioural scenarios ran green in CI at
-# the implementation merge SHA 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5 (#4338); the recorded gate-evidence/v1
+# the main merge SHA ccadabac0b9fcf760b311d175358786bdd0d6c0a (#4548); the recorded gate-evidence/v1
 # pin binds the test and source digests and verify-project --ci-evidence-pin validates it.
 [[check]]
 id = "ARCH-MODEL-ci-evidence-pin"
 kind = "command"
 severity = "P0"
-description = "the ARCH-MODEL behavioural scenarios ran green in CI at the implementation merge SHA 5271e6eaa0fe (run 52435051886) and the recorded gate-evidence/v1 pin binds their test and source digests"
-command = "python3 -I scripts/verify-project.py --ci-evidence-pin ARCH-MODEL --check-id ARCH-MODEL-ci-evidence-pin --filter 'scripts/ci/tests/arch_programme_model_core.sh::CU9.1' --filter 'scripts/ci/tests/arch_programme_model_bindings.sh::CU6.1' --filter 'scripts/ci/tests/arch_strategy_join.sh::CU4.1' --filter 'scripts/ci/tests/arch_benefits_trace.sh::CU5.1' --filter 'scripts/ci/tests/arch_strategy_architect.sh::CU7.1' --filter 'scripts/ci/tests/arch_trace_ends.sh::CU2.1' --merge-sha 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5"
+description = "the ARCH-MODEL behavioural scenarios ran green in CI at the main merge SHA ccadabac0b9f (run 52672690626) and the recorded gate-evidence/v1 pin binds their test and source digests"
+command = "python3 -I scripts/verify-project.py --ci-evidence-pin ARCH-MODEL --check-id ARCH-MODEL-ci-evidence-pin --filter 'scripts/ci/tests/arch_programme_model_core.sh::CU9.1' --filter 'scripts/ci/tests/arch_programme_model_bindings.sh::CU6.1' --filter 'scripts/ci/tests/arch_strategy_join.sh::CU4.1' --filter 'scripts/ci/tests/arch_benefits_trace.sh::CU5.1' --filter 'scripts/ci/tests/arch_strategy_architect.sh::CU7.1' --filter 'scripts/ci/tests/arch_trace_ends.sh::CU2.1' --merge-sha ccadabac0b9fcf760b311d175358786bdd0d6c0a"
 
 [[scenario]]
 id = "ARCHMODEL.1"

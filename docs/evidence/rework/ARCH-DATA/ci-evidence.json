@@ -1,19 +1,19 @@
 {
   "check_id": "ARCH-DATA-ci-evidence-pin",
-  "commit": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+  "commit": "ccadabac0b9fcf760b311d175358786bdd0d6c0a",
   "exit": 0,
   "filters": [
     "scripts/ci/tests/data_architecture_review.sh::DATA-REV.1",
-    "scripts/ci/tests/data_governance.sh::DATA-GOV.1",
+    "crates/actions/tests/data_governance.rs::governance_rows_roundtrip_and_coverage_names_an_ungoverned_table",
     "scripts/ci/tests/arch_capability_catalogue.sh::CU1.2",
     "crates/api/tests/tenant_rollup.rs::rup_tenant_4_approved_request_provisions_tenant_first_user_and_once_token",
     "crates/actions/tests/c1.rs::c1_baseline_names_instrument_and_band"
   ],
-  "head_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-  "output_digest": "sha256:537f28369292f952d82886e1c702be3037489038bcb680d8d8e6a5319a0e44ae",
+  "head_sha": "ccadabac0b9fcf760b311d175358786bdd0d6c0a",
+  "output_digest": "sha256:2bc5173cf72abc9e4f396b83a964608eb504016b3477ab6580de6d71ff1f5364",
   "project": "ARCH-DATA",
-  "ran_at": "2026-12-29T03:12:14Z",
-  "run_id": "52435051886",
+  "ran_at": "2026-12-30T04:02:36Z",
+  "run_id": "52672690626",
   "schema": "gate-evidence/v1",
   "source_files": {
     "crates/actions/src/data_governance.rs": "sha256:f89d11551d96744abd26e4b7fd180fdac3feae4ac78ef773bde1137eb979dae9",
@@ -22,17 +22,17 @@
     "docs/design/architecture/data-governance.json": "sha256:c12fe337ed34b345f8fe2fa8f4eb0a422b039d0c9ef65d950e249a847db92809"
   },
   "stderr": "",
-  "stdout": "2026-12-29T02:47:58.1076036Z ok: DATA-REV.1 the review names the measured full-scope landscape\n2026-12-29T02:48:02.2546862Z ok: DATA-GOV.1 the governance coverage read model counts governed tables and names every missing table\n2026-12-29T02:46:32.3320450Z ok: DATA-GOV.1 the governance coverage read model counts governed tables and names every missing table\n2026-12-29T02:43:29.5667966Z ok: DATA-GOV.1 the governance coverage read model counts governed tables and names every missing table\n2026-12-29T02:46:11.7488711Z ==> bash scripts/ci/tests/arch_capability_catalogue.sh CU1.2\n2026-12-29T02:46:11.7803891Z ok: CU1.2 \u2014 arch_capability_catalogue\n2026-12-29T02:46:11.7849105Z ==> [0s] bash scripts/ci/tests/arch_capability_catalogue.sh CU1.2\n2026-12-29T03:07:34.7973249Z         PASS [  11.948s] ( 793/1250) conveyor-api::integration tenant_rollup::rup_tenant_4_approved_request_provisions_tenant_first_user_and_once_token\n2026-12-29T02:58:16.1473740Z         PASS [   3.981s] ( 166/1248) conveyor-actions::integration c1::c1_baseline_names_instrument_and_band\n",
+  "stdout": "design-data (1)\tthe pack's data and claims (group 1)\t2026-12-30T03:44:07.6833966Z ==> bash scripts/ci/tests/data_architecture_review.sh\ndesign-data (1)\tthe pack's data and claims (group 1)\t2026-12-30T03:44:07.7059402Z ok: DATA-REV.1 the review names the measured full-scope landscape\ndesign-data (1)\tthe pack's data and claims (group 1)\t2026-12-30T03:44:07.9622652Z ==> [0s] bash scripts/ci/tests/data_architecture_review.sh\nchecks-shard (6)\tnextest run (0.9.150 pinned, sha256-verified; shard 6 of 8)\t2026-12-30T03:53:30.1330757Z         PASS [   1.835s] ( 214/1272) conveyor-actions::integration data_governance::governance_rows_roundtrip_and_coverage_names_an_ungoverned_table\ndesign-data (3)\tthe pack's data and claims (group 3)\t2026-12-30T03:42:15.6702433Z ==> bash scripts/ci/tests/arch_capability_catalogue.sh CU1.2\ndesign-data (3)\tthe pack's data and claims (group 3)\t2026-12-30T03:42:15.7024825Z ok: CU1.2 \u2014 arch_capability_catalogue\ndesign-data (3)\tthe pack's data and claims (group 3)\t2026-12-30T03:42:15.7073707Z ==> [0s] bash scripts/ci/tests/arch_capability_catalogue.sh CU1.2\nchecks-shard (3)\tnextest run (0.9.150 pinned, sha256-verified; shard 3 of 8)\t2026-12-30T03:56:57.2346670Z         PASS [   6.660s] ( 805/1271) conveyor-api::integration tenant_rollup::rup_tenant_4_approved_request_provisions_tenant_first_user_and_once_token\nchecks-shard (6)\tnextest run (0.9.150 pinned, sha256-verified; shard 6 of 8)\t2026-12-30T03:53:06.2242063Z         PASS [   1.269s] ( 166/1272) conveyor-actions::integration c1::c1_baseline_names_instrument_and_band\n",
   "test_files": {
     "crates/actions/tests/c1.rs": "sha256:b5e0f7c5e647340cea79992c3cf2af464a2145d7cffdb4d94a66568792f393bc",
+    "crates/actions/tests/data_governance.rs": "sha256:fb3e424a585fd2321cd0c85426c49168488906b52958886ca7837ecf918b4a7c",
     "crates/api/tests/tenant_rollup.rs": "sha256:e6527c7fa449cfc3e604fec3dbcdcc19655a8dd474b3ed18724f7cf06c6be01a",
     "scripts/ci/tests/arch_capability_catalogue.sh": "sha256:36f6f80a5c0b6d0fd8510b1a604b7fcd92ef41aa0c50b2dc761823058c4b0ac8",
-    "scripts/ci/tests/data_architecture_review.sh": "sha256:af294f40055234645463facc21fac71b639ab8ac1cdb3b51b9f26b98f08ec9cb",
-    "scripts/ci/tests/data_governance.sh": "sha256:7e74c4c5cd3516628044be2d1b6b9802f35bf1e7037620e44ffbc1f75e72051d"
+    "scripts/ci/tests/data_architecture_review.sh": "sha256:6c8c9202c1a92de0d9d4861ad66c4c9f14152f5993a673d88d5335186bbdd28b"
   },
   "tests_passed": [
     "scripts/ci/tests/data_architecture_review.sh::DATA-REV.1",
-    "scripts/ci/tests/data_governance.sh::DATA-GOV.1",
+    "crates/actions/tests/data_governance.rs::governance_rows_roundtrip_and_coverage_names_an_ungoverned_table",
     "scripts/ci/tests/arch_capability_catalogue.sh::CU1.2",
     "crates/api/tests/tenant_rollup.rs::rup_tenant_4_approved_request_provisions_tenant_first_user_and_once_token",
     "crates/actions/tests/c1.rs::c1_baseline_names_instrument_and_band"

@@ -1,34 +1,29 @@
 {
   "check_id": "REMED-ci-evidence-pin",
-  "commit": "bded11bbf2ad623bb4795051c840d6cbc58665a5",
+  "commit": "ccadabac0b9fcf760b311d175358786bdd0d6c0a",
   "exit": 0,
   "filters": [
     "scripts/ci/tests/branch_model.sh::BM.1",
-    "scripts/ci/tests/studio_programme_plan.sh::STUDIOPLAN.1",
-    "scripts/ci/tests/wave2_acceptance_truth.sh::W2BEH.4"
+    "crates/actions/tests/keybind_gap_coding_toolkit.rs::codet_8_fresh_agent_reads_a_repo_file_and_answers_from_it"
   ],
-  "head_sha": "bded11bbf2ad623bb4795051c840d6cbc58665a5",
-  "output_digest": "sha256:bb07f6ecdf345600f6c087889d10454d6d5b135e444948d3e415ac35d20bbc9e",
+  "head_sha": "ccadabac0b9fcf760b311d175358786bdd0d6c0a",
+  "output_digest": "sha256:388d9f22149fe21a8135de5e07bb658b73c1aaf8a372587d2364621e228aad64",
   "project": "REMED",
-  "ran_at": "2026-12-29T13:34:29Z",
-  "run_id": "52526366282",
+  "ran_at": "2026-12-30T04:02:36Z",
+  "run_id": "52672690626",
   "schema": "gate-evidence/v1",
   "source_files": {
-    "scripts/ci/branch_model.py": "sha256:59674eb7513bd0a67eedd68047b9dd53a7ff203eaed390c7c00dac7555d981b2",
-    "scripts/ci/tests/studio_programme_plan.py": "sha256:648866032107979d577628460e14e60abbad9e5f01abe55146e340f5cccc700a",
-    "scripts/ci/tests/verify_project_behavioural_checks.sh": "sha256:72c341f78ea76af088f7f3efa3d66335310efcae8df2d982df600a9a8fcba785",
-    "scripts/verify-project.py": "sha256:55fde49a77b140745696d6e091268f5cfdd0ffc18faec7ef2edda1cd3ab260ed"
+    "crates/actions/src/broker.rs": "sha256:427b47eeb75af19ddf1f6a886d77fbd5ffb1a9c393820df29f0fa8fcb6ccf757",
+    "scripts/ci/branch_model.py": "sha256:59674eb7513bd0a67eedd68047b9dd53a7ff203eaed390c7c00dac7555d981b2"
   },
   "stderr": "",
-  "stdout": "2026-12-29T13:08:40.1553090Z ##[group]Run bash scripts/ci/tests/branch_model.sh\n2026-12-29T13:08:40.6588380Z ok: BM.1 branch refs resolve to their level; unknown and task shapes are named\n2026-12-29T13:08:50.2182037Z ==> bash scripts/ci/tests/studio_programme_plan.sh STUDIOPLAN.1\n2026-12-29T13:08:50.3094767Z ok: STUDIOPLAN.1 fixture: accepted/ready/blocked states, needs-only edge count, retired tranches, anchor title and decisions\n2026-12-29T13:09:08.3418847Z ==> bash scripts/ci/tests/wave2_acceptance_truth.sh W2BEH.4\n2026-12-29T13:09:10.2093967Z ok: W2BEH.4 verify-project evidence root + source_sha/scenario_files refusals (VPB.1-5, self-test)\n",
+  "stdout": "checks-fast\thierarchical branch/merge model fixtures\t2026-12-30T03:44:04.3004970Z ##[group]Run bash scripts/ci/tests/branch_model.sh\nchecks-fast\thierarchical branch/merge model fixtures\t2026-12-30T03:44:04.7487387Z ok: BM.1 branch refs resolve to their level; unknown and task shapes are named\nchecks-shard (7)\tnextest run (0.9.150 pinned, sha256-verified; shard 7 of 8)\t2026-12-30T03:54:31.0482137Z         PASS [   2.357s] ( 295/1272) conveyor-actions::integration keybind_gap_coding_toolkit::codet_8_fresh_agent_reads_a_repo_file_and_answers_from_it\n",
   "test_files": {
-    "scripts/ci/tests/branch_model.sh": "sha256:b3944237538edd0891b5d583aee89982e0c3bde70e46b65e7f3b6f5dfe81f339",
-    "scripts/ci/tests/studio_programme_plan.sh": "sha256:3777f3384f8d3ce139584dc5a84461daeb8fbd7363c7d91bd19612f6d38ef418",
-    "scripts/ci/tests/wave2_acceptance_truth.sh": "sha256:87269e4f9eaad9e5a2461f7f8d8d391f011ac80107dfb9b074cf1bc1a5b43e7d"
+    "crates/actions/tests/keybind_gap_coding_toolkit.rs": "sha256:4308cfd098d48443bf1e87677197757332378b3a4be2e401273e67e523b62f9c",
+    "scripts/ci/tests/branch_model.sh": "sha256:b3944237538edd0891b5d583aee89982e0c3bde70e46b65e7f3b6f5dfe81f339"
   },
   "tests_passed": [
     "scripts/ci/tests/branch_model.sh::BM.1",
-    "scripts/ci/tests/studio_programme_plan.sh::STUDIOPLAN.1",
-    "scripts/ci/tests/wave2_acceptance_truth.sh::W2BEH.4"
+    "crates/actions/tests/keybind_gap_coding_toolkit.rs::codet_8_fresh_agent_reads_a_repo_file_and_answers_from_it"
   ]
 }

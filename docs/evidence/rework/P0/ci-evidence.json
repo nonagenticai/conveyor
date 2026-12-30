@@ -1,31 +1,42 @@
 {
   "check_id": "P0-ci-evidence-pin",
-  "commit": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+  "commit": "ccadabac0b9fcf760b311d175358786bdd0d6c0a",
   "exit": 0,
   "filters": [
-    "scripts/ci/tests/test_audit_p0.py::DeclaredGateTests",
-    "scripts/ci/tests/test_audit_p0.py::OutputProvenanceTests",
-    "scripts/ci/tests/test_audit_p0.py::StatusTruthTests"
+    "crates/store/tests/seed_programme_definition.rs::a_fresh_tenant_seeds_its_msp_definition",
+    "crates/actions/tests/spine_gates.rs::a_gate_with_evidence_opens",
+    "crates/actions/tests/spine_gates.rs::an_evidence_less_gate_is_refused",
+    "crates/actions/tests/closure_gate.rs::all_outputs_published_close_proceeds",
+    "crates/actions/tests/closure_gate.rs::a_missing_closure_review_blocks_close",
+    "crates/actions/tests/closure_gate.rs::the_p0_class_without_the_tranche_review_is_refused"
   ],
-  "head_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-  "output_digest": "sha256:c80692e57c97dfe53f80c6230ae86e0352dbf1f83d736dead36d64e71833a499",
+  "head_sha": "ccadabac0b9fcf760b311d175358786bdd0d6c0a",
+  "output_digest": "sha256:7fa46803cc74c7fb2f6faf7d4fd80ed1803aa319ac4a921c2440005384fc2d84",
   "project": "P0",
-  "ran_at": "2026-12-29T03:12:14Z",
-  "run_id": "52435051886",
+  "ran_at": "2026-12-30T04:02:36Z",
+  "run_id": "52672690626",
   "schema": "gate-evidence/v1",
   "source_files": {
-    "docs/plans/architecture/a3-remediation-plan.json": "sha256:49fc970999ad7bc7f5020b7a9c20b84cd541485da5b28f940891df7b254846b1",
-    "scripts/check-p0-definition-set-gate.py": "sha256:2dad7d2a0bffc0b14fdce8c760f5fd8ea6834404a5fec76d3df2c7d0c7e013d6",
-    "scripts/ci/tests/test_audit_p0.py": "sha256:c20bf5c81c8b85d0800cb98353db9e1233bf16d9079560db7e1c53b5eebc29ce"
+    "crates/actions/src/board/projects.rs": "sha256:2a35d5eea7d9b1ce9885de64c7935f1a8b06a89bc9c57fe1e974b9bd72e0826a",
+    "crates/actions/src/pm/mod.rs": "sha256:1100852ab0707322a4287ca3f1c3b44afd75b69b8e7dc6ca590b747d2da43b59",
+    "crates/actions/src/programme.rs": "sha256:d4e481ff99874c2642b02218495e4aed87c922473f8e745da0badd2f988b9bed",
+    "crates/actions/src/spine/mod.rs": "sha256:d855dfc2de4077512dd55b5fefe3030ed7e4517e220533cfaf8bbdac60e5a035",
+    "crates/store/src/seed_programme.rs": "sha256:b8a379d8bc0d2fbc81fea535840933270de4c6ac931e269af21c02833a39091f",
+    "scripts/check-p0-definition-set-gate.py": "sha256:2dad7d2a0bffc0b14fdce8c760f5fd8ea6834404a5fec76d3df2c7d0c7e013d6"
   },
   "stderr": "",
-  "stdout": "2026-12-29T02:45:19.4075533Z ok: T9CL.2 every declared scenario command of the five manifests exits 0 and prints its ok line at HEAD; the proof harness refuses an unknown filter and an ignored or missing named test\n2026-12-29T02:45:19.4075533Z ok: T9CL.2 every declared scenario command of the five manifests exits 0 and prints its ok line at HEAD; the proof harness refuses an unknown filter and an ignored or missing named test\n2026-12-29T02:45:19.4075533Z ok: T9CL.2 every declared scenario command of the five manifests exits 0 and prints its ok line at HEAD; the proof harness refuses an unknown filter and an ignored or missing named test\n",
+  "stdout": "checks-shard (3)\tnextest run (0.9.150 pinned, sha256-verified; shard 3 of 8)\t2026-12-30T03:59:02.2109832Z         PASS [   3.599s] (1162/1271) conveyor-store::integration seed_programme_definition::a_fresh_tenant_seeds_its_msp_definition\nchecks-shard (7)\tnextest run (0.9.150 pinned, sha256-verified; shard 7 of 8)\t2026-12-30T03:55:48.5176213Z         PASS [   0.803s] ( 475/1272) conveyor-actions::integration spine_gates::a_gate_with_evidence_opens\nchecks-shard (7)\tnextest run (0.9.150 pinned, sha256-verified; shard 7 of 8)\t2026-12-30T03:55:49.2686891Z         PASS [   0.751s] ( 477/1272) conveyor-actions::integration spine_gates::an_evidence_less_gate_is_refused\nchecks-shard (4)\tnextest run (0.9.150 pinned, sha256-verified; shard 4 of 8)\t2026-12-30T03:53:03.8781800Z         PASS [   1.634s] ( 187/1272) conveyor-actions::integration closure_gate::all_outputs_published_close_proceeds\nchecks-shard (8)\tnextest run (0.9.150 pinned, sha256-verified; shard 8 of 8)\t2026-12-30T03:53:32.4303467Z         PASS [   2.806s] ( 192/1273) conveyor-actions::integration closure_gate::a_missing_closure_review_blocks_close\nchecks-shard (4)\tnextest run (0.9.150 pinned, sha256-verified; shard 4 of 8)\t2026-12-30T03:53:08.2986223Z         PASS [   5.853s] ( 191/1272) conveyor-actions::integration closure_gate::the_p0_class_without_the_tranche_review_is_refused\n",
   "test_files": {
-    "scripts/ci/tests/test_audit_p0.py": "sha256:c20bf5c81c8b85d0800cb98353db9e1233bf16d9079560db7e1c53b5eebc29ce"
+    "crates/actions/tests/closure_gate.rs": "sha256:b5a938ab7a41753e87487d2e95da163a0fa20197c87699215786126aff1eebb4",
+    "crates/actions/tests/spine_gates.rs": "sha256:205be1ca6b8f9e903017412c4e392fd85b92ad3a3cc06670d7ea52067b0d3f24",
+    "crates/store/tests/seed_programme_definition.rs": "sha256:81fcc2e9bb10c0226c9a69ed2607d567f002950aade41abb064c4b0613778840"
   },
   "tests_passed": [
-    "scripts/ci/tests/test_audit_p0.py::DeclaredGateTests",
-    "scripts/ci/tests/test_audit_p0.py::OutputProvenanceTests",
-    "scripts/ci/tests/test_audit_p0.py::StatusTruthTests"
+    "crates/store/tests/seed_programme_definition.rs::a_fresh_tenant_seeds_its_msp_definition",
+    "crates/actions/tests/spine_gates.rs::a_gate_with_evidence_opens",
+    "crates/actions/tests/spine_gates.rs::an_evidence_less_gate_is_refused",
+    "crates/actions/tests/closure_gate.rs::all_outputs_published_close_proceeds",
+    "crates/actions/tests/closure_gate.rs::a_missing_closure_review_blocks_close",
+    "crates/actions/tests/closure_gate.rs::the_p0_class_without_the_tranche_review_is_refused"
   ]
 }

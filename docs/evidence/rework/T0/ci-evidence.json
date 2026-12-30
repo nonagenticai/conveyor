@@ -1,6 +1,6 @@
 {
   "check_id": "T0-ci-evidence-pin",
-  "commit": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
+  "commit": "ccadabac0b9fcf760b311d175358786bdd0d6c0a",
   "exit": 0,
   "filters": [
     "crates/actions/tests/board.rs::the_twelve_board_actions_work_over_http",
@@ -16,11 +16,11 @@
     "crates/actions/tests/approval_evidence.rs::a_destructive_gate_refuses_an_evidence_less_request",
     "crates/actions/tests/approval_policies.rs::the_default_policy_is_required"
   ],
-  "head_sha": "5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5",
-  "output_digest": "sha256:bf2d8b761a559fcdab9873ba8a9c1d9c5a2852f1322690c26c0a3325fccf59eb",
+  "head_sha": "ccadabac0b9fcf760b311d175358786bdd0d6c0a",
+  "output_digest": "sha256:d8096eb60550480439cd6c7eaa7a3d53bcf9415924565ea6c7f08ac8c260d41a",
   "project": "T0",
-  "ran_at": "2026-12-29T03:12:14Z",
-  "run_id": "52435051886",
+  "ran_at": "2026-12-30T04:02:36Z",
+  "run_id": "52672690626",
   "schema": "gate-evidence/v1",
   "source_files": {
     "crates/actions/src/board/assign.rs": "sha256:2aa64553930d49060bb310b86816610b3e7b1bac2ab0e1e84745c72c47244a90",
@@ -61,7 +61,7 @@
     "crates/store/src/run.rs": "sha256:68bd806c4545c6510c2e5a70e18942b386e5ce0ebe103e83116b97fb75226a12"
   },
   "stderr": "",
-  "stdout": "2026-12-29T02:58:45.3130281Z         PASS [   6.750s] ( 160/1250) conveyor-actions::integration board::the_twelve_board_actions_work_over_http\n2026-12-29T02:57:53.8462033Z         PASS [   7.052s] ( 160/1250) conveyor-actions::integration board_satellites::cards_move_obeys_the_matrix_emits_one_event_and_races_on_one_if_match\n2026-12-29T03:02:25.1281286Z         PASS [   5.938s] ( 358/1250) conveyor-actions::integration pr_arch_07::spec_and_readiness\n2026-12-29T02:58:17.3050299Z         PASS [   3.671s] ( 179/1250) conveyor-actions::integration card_done_gate::done_without_evidence_is_refused_with_409_and_the_card_is_not_done\n2026-12-29T03:03:30.2989168Z         PASS [   4.114s] ( 441/1251) conveyor-actions::integration runs::the_run_carries_its_executor_and_binding_pin\n2026-12-29T03:02:27.0284065Z         PASS [   4.519s] ( 440/1250) conveyor-actions::integration runs_nudge::a_nudge_to_a_finished_run_is_refused_with_its_state_named\n2026-12-29T03:02:03.0027077Z         PASS [   5.041s] ( 431/1239) conveyor-actions::integration runs_job_link::the_driving_job_travels_with_the_run\n2026-12-29T03:02:48.0010996Z         PASS [   4.005s] ( 439/1250) conveyor-actions::integration runs::checkpoint_edit_is_versioned_and_refuses_stale\n2026-12-29T02:57:19.9301794Z         PASS [   3.474s] ( 101/1250) conveyor-actions::integration approval_standalone::a_standalone_gate_authorises_the_call_it_names\n2026-12-29T02:56:52.1417556Z         PASS [   3.519s] ( 103/1250) conveyor-actions::integration approval_standalone::a_second_principal_decides_a_gate_the_first_requested\n2026-12-29T02:57:17.9087749Z         PASS [   3.865s] (  98/1250) conveyor-actions::integration approval_evidence::a_destructive_gate_refuses_an_evidence_less_request\n2026-12-29T02:57:31.2250963Z         PASS [   3.476s] ( 102/1251) conveyor-actions::integration approval_policies::the_default_policy_is_required\n",
+  "stdout": "checks-shard (1)\tnextest run (0.9.150 pinned, sha256-verified; shard 1 of 8)\t2026-12-30T03:53:22.7584369Z         PASS [   2.371s] ( 157/1250) conveyor-actions::integration board::the_twelve_board_actions_work_over_http\nchecks-shard (7)\tnextest run (0.9.150 pinned, sha256-verified; shard 7 of 8)\t2026-12-30T03:53:26.1871158Z         PASS [   2.607s] ( 164/1272) conveyor-actions::integration board_satellites::cards_move_obeys_the_matrix_emits_one_event_and_races_on_one_if_match\nchecks-shard (8)\tnextest run (0.9.150 pinned, sha256-verified; shard 8 of 8)\t2026-12-30T03:55:11.2124639Z         PASS [   3.449s] ( 374/1273) conveyor-actions::integration pr_arch_07::spec_and_readiness\nchecks-shard (4)\tnextest run (0.9.150 pinned, sha256-verified; shard 4 of 8)\t2026-12-30T03:53:00.8727915Z         PASS [   0.814s] ( 180/1272) conveyor-actions::integration card_done_gate::done_without_evidence_is_refused_with_409_and_the_card_is_not_done\nchecks-shard (4)\tnextest run (0.9.150 pinned, sha256-verified; shard 4 of 8)\t2026-12-30T03:54:33.6403416Z         PASS [   1.623s] ( 450/1272) conveyor-actions::integration runs::the_run_carries_its_executor_and_binding_pin\nchecks-shard (1)\tnextest run (0.9.150 pinned, sha256-verified; shard 1 of 8)\t2026-12-30T03:54:57.8738822Z         PASS [   1.529s] ( 438/1250) conveyor-actions::integration runs_nudge::a_nudge_to_a_finished_run_is_refused_with_its_state_named\nchecks-shard (6)\tnextest run (0.9.150 pinned, sha256-verified; shard 6 of 8)\t2026-12-30T03:54:46.2761132Z         PASS [   1.525s] ( 451/1272) conveyor-actions::integration runs_job_link::the_driving_job_travels_with_the_run\nchecks-shard (2)\tnextest run (0.9.150 pinned, sha256-verified; shard 2 of 8)\t2026-12-30T03:54:33.5195851Z         PASS [   0.910s] ( 453/1270) conveyor-actions::integration runs::checkpoint_edit_is_versioned_and_refuses_stale\nchecks-shard (7)\tnextest run (0.9.150 pinned, sha256-verified; shard 7 of 8)\t2026-12-30T03:52:54.3352125Z         PASS [   1.038s] ( 102/1272) conveyor-actions::integration approval_standalone::a_standalone_gate_authorises_the_call_it_names\nchecks-shard (8)\tnextest run (0.9.150 pinned, sha256-verified; shard 8 of 8)\t2026-12-30T03:52:22.3137330Z         PASS [   1.109s] ( 102/1273) conveyor-actions::integration approval_standalone::a_second_principal_decides_a_gate_the_first_requested\nchecks-shard (8)\tnextest run (0.9.150 pinned, sha256-verified; shard 8 of 8)\t2026-12-30T03:52:21.2040498Z         PASS [   1.249s] (  99/1273) conveyor-actions::integration approval_evidence::a_destructive_gate_refuses_an_evidence_less_request\nchecks-shard (5)\tnextest run (0.9.150 pinned, sha256-verified; shard 5 of 8)\t2026-12-30T03:52:32.8512118Z         PASS [   1.446s] ( 102/1271) conveyor-actions::integration approval_policies::the_default_policy_is_required\n",
   "test_files": {
     "crates/actions/tests/approval_evidence.rs": "sha256:4b45a25894db30b724ec07ef50c920944ba0f4f68958dea398cc1eaa3ff71b23",
     "crates/actions/tests/approval_policies.rs": "sha256:998861de41b1ca231dd1459837eaaff9d0e145f97337105983a9da9e407679f2",
