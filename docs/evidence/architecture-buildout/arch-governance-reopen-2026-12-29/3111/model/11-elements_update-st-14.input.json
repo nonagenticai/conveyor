@@ -1,0 +1,9 @@
+{
+ "documentation": "L80; Sales stage; served by C-11 (M3 opened 2026-12-27, DEC-M3-DEFERRAL); composed by VS-03 and follows ST-13 by flow, not realized by an active process",
+ "id": "01a2ab4b-afc6-75cf-b3de-7b8e3115a2e4",
+ "meta": {
+  "authoring_key": "st-14",
+  "layer": "strategy"
+ },
+ "name": "ST-14 Sales"
+}
