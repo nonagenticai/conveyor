@@ -885,6 +885,13 @@ attempt, the artifact's digest, and per scenario the test and its review. It ref
 - That attempt ran every job itself and made every test result itself. A rerun of only the failed jobs keeps the others'
   earlier results, so it does not count.
 
+A push can bring several commits; the merge queue can put more than one on the default branch at once. Each has its own
+job and its own record in the run of that push, made from its own files and its own merge-queue run. The list of commits
+comes from GitHub's push event, so nobody can choose one. A record counts only when it is named after the commit itself,
+comes from this workflow on this branch, and the job for that commit succeeded in a run whose newest commit holds it. The
+step stores that newest commit too. A push of more than 20 commits, or one that replaced earlier commits, gets no
+record. A commit whose tests failed gets none, and does not affect the others; the run itself must have succeeded.
+
 The order is fixed: link the repository (`repositories.link`), write every spec (`cards.spec_put`; the same text is
 enough), run the tests, then start a new conveyor run that records their result. The tests run at the next merge into the default
 branch. Without one, use GitHub's `Re-run all jobs` on the merge-queue runs of a commit that is at most 20 behind, and
@@ -892,7 +899,9 @@ when they have succeeded on that commit's `scenario-attest-main` run. GitHub all
 that is written again needs the tests to run again.
 
 **A merge into a project branch.** A work package's pull request merges into `project/<KEY>`, where no merge queue
-tests the merge commit. That commit is proven by the pull request's own test run when all of this holds:
+tests the merge commit. `scenario-attest-project.yml` writes the record for these branches. It never counts for the
+default branch, nor the other way round, also when one commit is on both. The commit is proven by the pull request's own
+test run when all of this holds:
 
 - The commit is on `project/<KEY>` of the card's own project, and is the merge commit of exactly one pull request. That
   pull request went from `wp/<KEY>-<first 8 characters>-<slug>` of this repository into that branch. Its text names the

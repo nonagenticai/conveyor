@@ -107,7 +107,11 @@ impl Ci {
         let package = package.to_string();
         let own = format!("wp/{key}-{}-the-work", &package[..8]);
         ci.compare = "diverged";
-        ci.runs = vec![run(PRODUCER_RUN, PRODUCER, "push", &branch)];
+        ci.runs = vec![run(PRODUCER_RUN, PROJECT_PRODUCER, "push", &branch)];
+        ci.producer = PROJECT_PRODUCER;
+        ci.jobs = vec![job(&format!("Scenario attestation (project) {COMMIT}"))];
+        ci.artifacts[0]["workflow_run"]["head_branch"] = json!(branch);
+        ci.record["producer"]["workflow"] = json!(PROJECT_PRODUCER);
         let mut tests = run(TEST_RUN, TESTS, "pull_request", &own);
         tests["head_sha"] = json!(HEAD);
         ci.test_runs = vec![tests];
@@ -116,6 +120,7 @@ impl Ci {
             ".config/nextest.toml",
             ".github/workflows/ci-public.yml",
             ".github/workflows/scenario-attest-main.yml",
+            ".github/workflows/scenario-attest-project.yml",
             ".github/workflows/web.yml",
             "acceptance/programme/T0.toml",
             "scripts/ci/rollup_scenarios.py",
@@ -186,13 +191,13 @@ const EDITED: [(&str, &str); 4] = [
 ];
 
 /// A world, and the key of its project. The unchanged merge proves the scenario.
-struct Merged {
-    world: World,
-    key: String,
+pub(super) struct Merged {
+    pub(super) world: World,
+    pub(super) key: String,
 }
 
 impl Merged {
-    async fn new() -> Self {
+    pub(super) async fn new() -> Self {
         let world = World::new().await;
         let key = sqlx::query_scalar("SELECT key FROM project WHERE id = $1")
             .bind(world.project)
@@ -212,7 +217,7 @@ impl Merged {
         self.world.attest(&self.world.run, COMMIT).await
     }
 
-    async fn accepts(&self, what: &str, change: impl FnOnce(&mut Ci)) -> Value {
+    pub(super) async fn accepts(&self, what: &str, change: impl FnOnce(&mut Ci)) -> Value {
         let (step, output) = self
             .attest(change)
             .await
@@ -224,7 +229,12 @@ impl Merged {
         output
     }
 
-    async fn refuses(&self, code: &str, what: &str, change: impl FnOnce(&mut Ci)) -> String {
+    pub(super) async fn refuses(
+        &self,
+        code: &str,
+        what: &str,
+        change: impl FnOnce(&mut Ci),
+    ) -> String {
         match self.attest(change).await {
             Ok((_, output)) => panic!("{what}: accepted as proof: {output}"),
             Err(error) => {
@@ -496,6 +506,7 @@ async fn a_project_branch_with_its_own_ci_files_is_refused() {
         ".config/nextest.toml",
         ".github/workflows/ci-public.yml",
         ".github/workflows/scenario-attest-main.yml",
+        ".github/workflows/scenario-attest-project.yml",
         ".github/workflows/web.yml",
         "scripts/ci/scenario_attest_main.py",
         "scripts/ci/json.py",
@@ -538,8 +549,8 @@ async fn a_project_branch_with_its_own_ci_files_is_refused() {
 async fn a_project_branch_on_older_rules_must_take_main_first() {
     let merged = Merged::new().await;
     for path in [
+        ".github/workflows/scenario-attest-project.yml",
         "scripts/ci/rollup_scenarios.py",
-        "scripts/ci/scenario_attest_main.py",
         "scripts/ci/tested_tree.sh",
     ] {
         let told = merged

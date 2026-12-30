@@ -5,6 +5,9 @@
 reaches `main` and its record says nothing about the merged commit. This producer runs on the push
 to `main` and reads the results of the merge-queue run that tested the SAME commit.
 
+One push can bring several commits, and each gets a record of its own. The commits come from the push
+event, so nobody can choose one.
+
 A work package merges into its project branch without a merge queue. On a push to `project/<KEY>` the
 results come from the merged pull request instead, when it tested exactly the files of the merge
 commit (#4596).
@@ -27,7 +30,8 @@ its own. A row must also name its work package.
 A test that ends early is reported as passed too. So its own output must not say that it skipped
 itself, its body must not hold an empty `return`, and its entry must state that it never skips.
 
-    scenario_attest_main.py --out record.json                 # in the workflow
+    scenario_attest_main.py --commits "$GITHUB_OUTPUT"        # in the workflow: what was pushed
+    scenario_attest_main.py --commit SHA --out record.json    # in the workflow: one commit of it
     scenario_attest_main.py --commit SHA --dry-run            # report only, never writes a record
     scenario_attest_main.py --hash 'scripts/ci/tests/test_x.py::X'   # what to review, with sha256
 
@@ -81,6 +85,7 @@ HELPER_CLAIMS = {
 }
 MANIFEST_DIR = "acceptance/programme"
 PRODUCER = ".github/workflows/scenario-attest-main.yml"
+PROJECT_PRODUCER = ".github/workflows/scenario-attest-project.yml"
 CI_WORKFLOW = ".github/workflows/ci-public.yml"
 WEB_WORKFLOW = ".github/workflows/web.yml"
 QUEUE_BRANCH = "gh-readonly-queue/main/"
@@ -103,6 +108,8 @@ CLASSES = frozenset(
 )
 MAX_ZIP = 32 * 1024 * 1024
 MAX_XML = 64 * 1024 * 1024
+# The most commits of one push that get a record.
+MAX_PUSH = 20
 # The job may take 25 minutes: 10 to wait for the queue's runs (`--wait`), 8 to run tests here, and
 # the rest for the checkout, this file's own tests and the downloads.
 EXEC_TIMEOUT = 120
@@ -168,6 +175,56 @@ class GitHub:
 
     def bytes(self, path: str) -> bytes:
         return self._call(path)
+
+
+def pushed(root: Path, event: dict) -> list[str]:
+    """The commits that one push put on its branch, oldest first, from GitHub's own push event.
+
+    The merge queue can put several commits on `main` in one push. Commits that came in through a
+    merge commit are not the branch's own and are left out.
+    """
+    before, after = str(event.get("before") or ""), str(event.get("after") or "")
+    if not SHA_RE.fullmatch(before) or not SHA_RE.fullmatch(after) or not int(after, 16):
+        raise Refused("the push event does not name the commits before and after the push")
+    if not int(before, 16):
+        return [after]  # a new branch: its older commits were pushed elsewhere
+    within = subprocess.run(
+        ["git", "-C", str(root), "merge-base", "--is-ancestor", before, after],
+        capture_output=True, check=False,
+    )
+    if within.returncode != 0:
+        raise NoRecord(f"the push replaced {before}, which {after} does not hold")
+    found = _git(root, "rev-list", "--first-parent", "--reverse", f"{before}..{after}").decode().split()
+    if len(found) > MAX_PUSH:
+        raise NoRecord(f"the push brought {len(found)} commits, more than {MAX_PUSH}")
+    return found
+
+
+def list_commits(root: Path, event: dict) -> list[str]:
+    """The commits of a push that get a job of their own, each with the producer it has itself."""
+    out = []
+    for commit in pushed(root, event):
+        if _git(root, "ls-tree", "--name-only", commit, "--", PROJECT_PRODUCER):
+            out.append(commit)
+        else:
+            note("notice", "", f"no scenario record for {commit}: its producer is an older version")
+    return out
+
+
+def push_event(env) -> dict:
+    """GitHub's event of this run, which must be a push to `main` or a project branch."""
+    ref = env.get("GITHUB_REF") or ""
+    if env.get("GITHUB_EVENT_NAME") != "push" or not (
+        ref == "refs/heads/main" or PROJECT_REF.fullmatch(ref)
+    ):
+        raise Refused("a record is written only by the workflow run of a push to main or project/<KEY>")
+    try:
+        event = json.loads(Path(env.get("GITHUB_EVENT_PATH") or "").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as error:
+        raise Refused(f"the push event cannot be read: {error}") from error
+    if not isinstance(event, dict) or (event.get("ref"), event.get("after")) != (ref, env.get("GITHUB_SHA")):
+        raise Refused("the push event is not the one of this run")
+    return event
 
 
 def queue_run(api, workflow: str, commit: str, repo_id: int, wait: int = 0, sleep=time.sleep) -> dict:
@@ -1552,6 +1609,7 @@ def main() -> int:
     parser.add_argument("--check-review", metavar="BASE", help="only check the review list and `wp` fields against BASE")
     parser.add_argument("--hash", metavar="TEST", help="print the sha256 of TEST's file and of every helper file it uses")
     parser.add_argument("--dry-run", action="store_true", help="report only; write no record")
+    parser.add_argument("--commits", metavar="OUTPUT", help="add the push's commits to this step output file")
     args = parser.parse_args()
     env = os.environ
     project = PROJECT_REF.fullmatch(env.get("GITHUB_REF") or "")
@@ -1566,24 +1624,31 @@ def main() -> int:
             return 0
         if args.check_review:
             return check_review(Path(args.root), args.check_review)
+        if args.commits:
+            try:
+                commits = list_commits(Path(args.root), push_event(env))
+            except NoRecord as reason:
+                note("notice", "", f"no scenario record for this push: {reason}")
+                commits = []
+            with open(args.commits, "a", encoding="utf-8") as handle:
+                handle.write(f"commits={json.dumps(commits)}\n")
+            print(f"commits of this push that get a record: {', '.join(commits) or 'none'}")
+            return 0
         if not SHA_RE.fullmatch(args.commit) or not args.repo:
             raise Refused("a repository and a full commit SHA are required")
         if bool(args.out) == args.dry_run:
             raise Refused("give either --out or --dry-run")
         if not args.dry_run:
-            if env.get("GITHUB_EVENT_NAME") != "push" or not (
-                project or env.get("GITHUB_REF") == "refs/heads/main"
-            ):
-                raise Refused(
-                    "a record is written only by the workflow run of a push to main or project/<KEY>"
-                )
+            event = push_event(env)
             head = subprocess.run(
                 ["git", "-C", args.root, "rev-parse", "HEAD"], capture_output=True, text=True, check=True
             ).stdout.strip()
-            if not head == args.commit == env.get("GITHUB_SHA"):
+            if head != args.commit:
                 raise Refused(f"the checkout is at {head}, not at the pushed commit {args.commit}")
+            if args.commit not in pushed(Path(args.root), event):
+                raise Refused(f"{args.commit} did not come with this push")
         producer = {
-            "workflow": PRODUCER,
+            "workflow": PROJECT_PRODUCER if project else PRODUCER,
             "run_id": int(env.get("GITHUB_RUN_ID") or 0),
             "run_attempt": int(env.get("GITHUB_RUN_ATTEMPT") or 0),
         }
