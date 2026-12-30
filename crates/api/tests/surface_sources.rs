@@ -105,7 +105,7 @@ const SITE_COMMANDS: [&str; 28] = [
 
 /// The specification text the lists here and in `surface_inventory.rs` rest on, quoted because line
 /// numbers move.
-const CITATIONS: [(&str, &str, &str); 9] = [
+const CITATIONS: [(&str, &str, &str); 10] = [
     (
         "D83, three surfaces",
         SPEC,
@@ -125,6 +125,11 @@ const CITATIONS: [(&str, &str, &str); 9] = [
         "§10.5, the design pack",
         SPEC,
         "the **public programme site** served at `/design/`",
+    ),
+    (
+        "D83, the telegram exception",
+        SPEC,
+        "Telegram stays as an extra way to approve work",
     ),
     (
         "telegram, meeting decisions",
