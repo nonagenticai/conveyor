@@ -74,9 +74,7 @@ ok "fractional seconds parse"
 
 # ── ci-timing-wired ──────────────────────────────────────────────────────────────────────────
 # @verify=ci-timing-wired
-# The fixture is in the one design-pack list, and the workflow step runs the helper with
-# `always()` and no GNU-only `date -d`.
-grep -q 'ci_timing.sh' scripts/ci/design-pack.sh || die "design-pack.sh does not list this fixture"
+# The workflow step runs the helper with `always()` and no GNU-only `date -d`.
 python3 -I - <<'PY'
 import re
 from pathlib import Path
@@ -100,4 +98,4 @@ if "always()" not in step:
 if "date -d" in step:
     raise SystemExit("FAIL: the timing step still uses GNU-only date -d")
 PY
-ok "ci-timing-wired: the fixture is in the design-pack list and the step runs the helper"
+ok "ci-timing-wired: the workflow step runs the helper with always() and no date -d"

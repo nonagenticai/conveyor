@@ -132,7 +132,7 @@ jobs:
 
       - name: the harness can refuse
         run: python3 scripts/acceptance.py --self-test
-      # The job's `github.token` cannot read the required-check authority: the nine required
+      # The job's `github.token` cannot read the required-check authority: the eight required
       # contexts live in classic branch protection, and the token answers 403 ("Resource not
       # accessible by integration") on `/rulesets` and `/branches/main/protection` (measured on
       # run 49442792667, 2026-12-15, after the 2026-12-14 move from the ruleset). The ci-bot App

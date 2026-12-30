@@ -643,7 +643,7 @@ fn marker_frame(points: &[(f64, f64)], at_start: bool) -> Option<((f64, f64), (f
 
 fn unit(dx: f64, dy: f64) -> Option<(f64, f64)> {
     let length = (dx * dx + dy * dy).sqrt();
-    (length > 0.0).then(|| (dx / length, dy / length))
+    (length > 0.0).then_some((dx / length, dy / length))
 }
 
 fn emit_wire(document: &mut String, wire: &Wire) {

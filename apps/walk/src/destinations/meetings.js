@@ -2,6 +2,7 @@
 // its agenda, participants, positions and the five gated writes — as `apps/web` reads them.
 
 import { el } from "../dom.js";
+import { retitle, settle, startReads } from "./reads.js";
 import { detailUnavailable, notGranted } from "./unavailable.js";
 
 /** The way back from a detail. */
@@ -47,14 +48,14 @@ function table(title, labels, body, empty, testId) {
 
 /**
  * @param {any} ctx
- * @returns {Promise<{element: HTMLElement, title: string}>}
+ * @returns {{element: HTMLElement, title: string}}
  */
-export async function render(ctx) {
+export function render(ctx) {
   return ctx.params?.id ? room(ctx, ctx.params.id) : list(ctx);
 }
 
 /** @param {any} ctx */
-async function list(ctx) {
+function list(ctx) {
   const body = el("div", { class: "destination" });
   const section = el(
     "section",
@@ -64,91 +65,81 @@ async function list(ctx) {
     el("p", { class: "lede", text: "The meetings and the forum policies they schedule from." }),
     body,
   );
+  // #4582: the section and its h1 are mounted before the reads; the body shows the loading state.
+  body.append(el("p", { class: "loading", role: "status", text: "Loading…" }));
 
-  const [meetings, types] = await Promise.all([
-    ctx.hasAction("meetings.list")
-      ? ctx.api.invoke("meetings.list", {}).then((r) => rows(r.output))
-      : Promise.resolve([]),
-    ctx.hasAction("meetings.type_list")
-      ? ctx.api.invoke("meetings.type_list", {}).then((r) => rows(r.output))
-      : Promise.resolve([]),
-  ]);
+  async function load() {
+    const [meetings, types] = await Promise.all([
+      ctx.hasAction("meetings.list")
+        ? ctx.api.invoke("meetings.list", {}).then((r) => rows(r.output))
+        : Promise.resolve([]),
+      ctx.hasAction("meetings.type_list")
+        ? ctx.api.invoke("meetings.type_list", {}).then((r) => rows(r.output))
+        : Promise.resolve([]),
+    ]);
 
-  body.append(
-    table(
-      "Forum policies",
-      ["Type", "Version", "Decision rule"],
-      types.map((row) => [
-        text(row, "meeting_type_name"),
-        int(row, "meeting_type_version"),
-        text(row, "decision_rule"),
-      ]),
-      "No forum policy in this tenant yet. A meeting schedules its first version.",
-      "meetings-policies",
-    ),
-  );
-  body.append(
-    table(
-      "Meetings",
-      ["Meeting", "Status"],
-      meetings.map((row) => {
-        // #1031: a missing id is not an id; the name renders without a dead link.
-        const id = typeof row?.id === "string" ? row.id : "";
-        return [
-          id
-            ? el("a", { href: `/meetings/${id}`, text: text(row, "card_name") })
-            : el("span", { text: text(row, "card_name") }),
-          text(row, "status"),
-        ];
-      }),
-      "No meeting in this tenant yet. One is scheduled from its type through meetings.schedule.",
-      "meetings-list",
-    ),
-  );
+    body.replaceChildren(
+      table(
+        "Forum policies",
+        ["Type", "Version", "Decision rule"],
+        types.map((row) => [
+          text(row, "meeting_type_name"),
+          int(row, "meeting_type_version"),
+          text(row, "decision_rule"),
+        ]),
+        "No forum policy in this tenant yet. A meeting schedules its first version.",
+        "meetings-policies",
+      ),
+      table(
+        "Meetings",
+        ["Meeting", "Status"],
+        meetings.map((row) => {
+          // #1031: a missing id is not an id; the name renders without a dead link.
+          const id = typeof row?.id === "string" ? row.id : "";
+          return [
+            id
+              ? el("a", { href: `/meetings/${id}`, text: text(row, "card_name") })
+              : el("span", { text: text(row, "card_name") }),
+            text(row, "status"),
+          ];
+        }),
+        "No meeting in this tenant yet. One is scheduled from its type through meetings.schedule.",
+        "meetings-list",
+      ),
+    );
+  }
+  startReads(section, load, (error) => body.replaceChildren(ctx.shell.problemPanel(error)));
   return { element: section, title: "Meetings" };
 }
 
 /** @param {any} ctx @param {string} id */
-async function room(ctx, id) {
+function room(ctx, id) {
   // #1049: the detail read is gated like its list.
   if (!ctx.hasAction("meetings.get")) {
-    return detailUnavailable(el("section", { class: "destination" }), {
+    const refused = el("section", { class: "destination" });
+    settle(refused);
+    return detailUnavailable(refused, {
       back: BACK,
       title: "Meeting",
       reason: notGranted("meetings.get"),
     });
   }
-  let result;
-  try {
-    result = await ctx.api.invoke("meetings.get", { meeting_id: id });
-  } catch (error) {
-    return detailUnavailable(el("section", { class: "destination" }), {
-      back: BACK,
-      title: "Meeting",
-      reason: ctx.shell.problemPanel(error),
-    });
-  }
-  const detail = result.output ?? {};
-  const meeting = detail.meeting ?? {};
-  const agenda = rows(detail.agenda);
-  const attendance = rows(detail.attendance);
-  const positions = rows(detail.positions);
-  const status = text(meeting, "status");
-
   const body = el("div", { class: "destination" });
   const actions = el("div", { class: "destination-actions" });
+  const heading = el("h1", { text: "Meeting" });
+  const hint = el("p", { class: "field-hint" });
   const section = el(
     "section",
     { class: "destination" },
     el("p", { class: "eyebrow" }, el("a", { href: "/meetings", text: "← All meetings" })),
-    el("h1", { text: text(meeting, "card_name") }),
-    el("p", {
-      class: "field-hint",
-      text: `${text(meeting, "meeting_type_name")} · ${text(meeting, "meeting_type")} v${int(meeting, "meeting_type_version")} · ${text(meeting, "decision_rule")} · ${status}`,
-    }),
+    heading,
+    hint,
     actions,
     body,
   );
+  // #4582: the section and its heading mount synchronously; the meeting read fills the body.
+  body.append(el("p", { class: "loading", role: "status", text: "Loading…" }));
+  const view = { element: section, title: "Meeting" };
 
   /** @param {string} name @param {string} label @param {Record<string, unknown>} input */
   function action(name, label, input) {
@@ -161,92 +152,108 @@ async function room(ctx, id) {
     });
   }
 
-  if (status === "scheduled" && ctx.hasAction("meetings.open")) {
-    actions.append(action("meetings.open", "Open meeting", { meeting_id: id }));
-  }
-  if (status === "live" && ctx.hasAction("meetings.close")) {
-    actions.append(action("meetings.close", "Close meeting", { meeting_id: id }));
-  }
-  if (ctx.hasAction("meetings.position")) {
-    actions.append(action("meetings.position", "Record position", { meeting_id: id }));
-  }
+  async function load() {
+    const result = await ctx.api.invoke("meetings.get", { meeting_id: id });
+    const detail = result.output ?? {};
+    const meeting = detail.meeting ?? {};
+    const agenda = rows(detail.agenda);
+    const attendance = rows(detail.attendance);
+    const positions = rows(detail.positions);
+    const status = text(meeting, "status");
+    const name = text(meeting, "card_name");
 
-  const agendaBlock = el("section", {}, el("h2", { text: "Agenda" }));
-  if (agenda.length === 0) {
-    agendaBlock.append(
-      el("div", { class: "empty" }, el("p", { text: "No item yet. The agenda materialises when the meeting opens." })),
-    );
-  } else {
-    const listNode = el("div", { class: "destination", "data-testid": "meetings-agenda" });
-    for (const item of agenda) {
-      // #1031: a missing id is not an id.
-      const itemId = typeof item?.id === "string" ? item.id : "";
-      const open = item?.outcome === null || item?.outcome === undefined;
-      const line = el("div", { class: "field-hint" },
-        `${int(item, "sequence")} ${text(item, "resolved_kind")} · ${item?.outcome ?? "open"}`,
-      );
-      if (open && ctx.hasAction("meetings.close_item")) {
-        line.append(
-          el("button", {
-            class: "button ghost",
-            type: "button",
-            text: "Close item",
-            onClick: () =>
-              ctx.shell.openAction("meetings.close_item", {
-                title: "Close agenda item",
-                initial: { meeting_id: id, agenda_item_id: itemId },
-                onDone: () => ctx.navigate(`/meetings/${id}`),
-              }),
-          }),
-        );
-      }
-      if (open && ctx.hasAction("meetings.defer")) {
-        line.append(
-          el("button", {
-            class: "button ghost",
-            type: "button",
-            text: "Defer",
-            onClick: () =>
-              ctx.shell.openAction("meetings.defer", {
-                title: "Defer agenda item",
-                initial: { meeting_id: id, agenda_item_id: itemId, reason: "deferred from the room" },
-                onDone: () => ctx.navigate(`/meetings/${id}`),
-              }),
-          }),
-        );
-      }
-      listNode.append(line);
+    heading.textContent = name;
+    retitle(view, name);
+    hint.textContent = `${text(meeting, "meeting_type_name")} · ${text(meeting, "meeting_type")} v${int(meeting, "meeting_type_version")} · ${text(meeting, "decision_rule")} · ${status}`;
+
+    if (status === "scheduled" && ctx.hasAction("meetings.open")) {
+      actions.append(action("meetings.open", "Open meeting", { meeting_id: id }));
     }
-    agendaBlock.append(listNode);
-  }
-  body.append(agendaBlock);
+    if (status === "live" && ctx.hasAction("meetings.close")) {
+      actions.append(action("meetings.close", "Close meeting", { meeting_id: id }));
+    }
+    if (ctx.hasAction("meetings.position")) {
+      actions.append(action("meetings.position", "Record position", { meeting_id: id }));
+    }
 
-  body.append(
-    table(
-      "Participants",
-      ["Seat", "Participant", "Response"],
-      attendance.map((row) => [
-        text(row, "seat"),
-        `${text(row, "participant_kind")} · ${text(row, "participant_id")}`,
-        text(row, "response_state"),
-      ]),
-      "No seat yet.",
-      "meetings-participants",
-    ),
-  );
-  body.append(
-    table(
-      "Positions",
-      ["Stance", "Participant", "Surface", "Rationale"],
-      positions.map((row) => [
-        text(row, "stance"),
-        text(row, "participant_kind"),
-        text(row, "surface"),
-        text(row, "rationale"),
-      ]),
-      "No position recorded yet.",
-      "meetings-positions",
-    ),
-  );
-  return { element: section, title: text(meeting, "card_name") };
+    const agendaBlock = el("section", {}, el("h2", { text: "Agenda" }));
+    if (agenda.length === 0) {
+      agendaBlock.append(
+        el("div", { class: "empty" }, el("p", { text: "No item yet. The agenda materialises when the meeting opens." })),
+      );
+    } else {
+      const listNode = el("div", { class: "destination", "data-testid": "meetings-agenda" });
+      for (const item of agenda) {
+        // #1031: a missing id is not an id.
+        const itemId = typeof item?.id === "string" ? item.id : "";
+        const open = item?.outcome === null || item?.outcome === undefined;
+        const line = el("div", { class: "field-hint" },
+          `${int(item, "sequence")} ${text(item, "resolved_kind")} · ${item?.outcome ?? "open"}`,
+        );
+        if (open && ctx.hasAction("meetings.close_item")) {
+          line.append(
+            el("button", {
+              class: "button ghost",
+              type: "button",
+              text: "Close item",
+              onClick: () =>
+                ctx.shell.openAction("meetings.close_item", {
+                  title: "Close agenda item",
+                  initial: { meeting_id: id, agenda_item_id: itemId },
+                  onDone: () => ctx.navigate(`/meetings/${id}`),
+                }),
+            }),
+          );
+        }
+        if (open && ctx.hasAction("meetings.defer")) {
+          line.append(
+            el("button", {
+              class: "button ghost",
+              type: "button",
+              text: "Defer",
+              onClick: () =>
+                ctx.shell.openAction("meetings.defer", {
+                  title: "Defer agenda item",
+                  initial: { meeting_id: id, agenda_item_id: itemId, reason: "deferred from the room" },
+                  onDone: () => ctx.navigate(`/meetings/${id}`),
+                }),
+            }),
+          );
+        }
+        listNode.append(line);
+      }
+      agendaBlock.append(listNode);
+    }
+
+    body.replaceChildren(
+      agendaBlock,
+      table(
+        "Participants",
+        ["Seat", "Participant", "Response"],
+        attendance.map((row) => [
+          text(row, "seat"),
+          `${text(row, "participant_kind")} · ${text(row, "participant_id")}`,
+          text(row, "response_state"),
+        ]),
+        "No seat yet.",
+        "meetings-participants",
+      ),
+      table(
+        "Positions",
+        ["Stance", "Participant", "Surface", "Rationale"],
+        positions.map((row) => [
+          text(row, "stance"),
+          text(row, "participant_kind"),
+          text(row, "surface"),
+          text(row, "rationale"),
+        ]),
+        "No position recorded yet.",
+        "meetings-positions",
+      ),
+    );
+  }
+  startReads(section, load, (error) => {
+    detailUnavailable(section, { back: BACK, title: "Meeting", reason: ctx.shell.problemPanel(error) });
+  });
+  return view;
 }
