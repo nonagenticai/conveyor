@@ -12,10 +12,10 @@
 # declared output of the plan is a named open gap, so verify-project.py:check_scope_coverage must
 # fail for both projects on exactly those gaps; it passes only on a fixture copy that maps them.
 #
-# @verify=BCMC.1 — each BLOG-PROGRAMME/CONTENT manifest declares evidence_class behavioural, its behavioural scenarios bound to the proof harness and exactly the expected checks, whole commands (with the CI evidence pin check id, filters and merge SHA), severities and gate_checks, maps a scope item at most once and only to the scenarios that test its whole subject, names every other requirement, deliverable, declared output and live node as an open gap, records that no prior id was dropped, and every tampered copy is refused
+# @verify=BCMC.1 — each BLOG-PROGRAMME/CONTENT manifest declares evidence_class behavioural, its behavioural scenarios bound to the proof harness and exactly the expected checks, whole commands (with the CI evidence pin check id, filters and merge SHA), severities, pin descriptions and gate_checks, the expected proof harness row for every scenario, maps a scope item at most once and only to the scenarios that test its whole subject, names every other requirement, deliverable, declared output and live node as an open gap, records that no prior id was dropped, and every tampered copy is refused
 # @verify=BCMC.2 — every BLOG-PROGRAMME/CONTENT manifest scenario command runs at HEAD, exits 0 and prints ok: <scenario-id>; the proof harness refuses an unknown filter and a named Rust test that is ignored or missing
 # @verify=BCMC.3 — verify-project.py:check_scope_coverage fails for BLOG-PROGRAMME and CONTENT on exactly their unmapped requirements and deliverable on a fixture snapshot whose approved frozen scope baseline carries them, passes on a fixture copy that maps those items, and then fails naming the uncovered requirement or scenario when a scope row or a run is removed
-# @verify=BCMC.4 — the REMED manifest passes the same guard as BCMC.1: exactly the expected scenarios, checks, commands, severities and gate_checks, no scope row for an item a scenario tests only in part, every requirement, deliverable and live node named as an open gap, and every tampered copy refused
+# @verify=BCMC.4 — the REMED manifest passes the same guard as BCMC.1: exactly the expected scenarios, proof harness rows, checks, commands, severities, pin description and gate_checks, no scope row for an item a scenario tests only in part, every requirement, deliverable and live node named as an open gap, and every tampered copy refused
 #
 # Offline: temp snapshots and receipts only; no network, no database, no compile.
 # Usage: bash scripts/ci/tests/blog_content_manifest_coverage.sh [BCMC.1|BCMC.2|BCMC.3|BCMC.4]
@@ -65,11 +65,7 @@ EXPECTED = {
 # first add the scenario that fails when the item is not delivered, then list the item here.
 SUBJECT_ROWS = {
     "BLOG-PROGRAMME": {},
-    "CONTENT": {
-        # video/render deferred, and its live baseline node
-        ("requirement", "CON-01"): ["CONTENT.10"],
-        ("output", "01a2c1aa-c6a5-7058-acdd-09ce46c0fc08"): ["CONTENT.10"],
-    },
+    "CONTENT": {},
     "REMED": {},
 }
 # Every live WBS node of the approved scope baselines (and REMED's later tranche-0 closeout node).
@@ -156,6 +152,132 @@ SNAPSHOT_CHECKS = [
 ]
 # Check rows that a manifest declares outside gate_checks.
 UNGATED_CHECKS = {"CONTENT": ["PIN.1", "PIN.2"]}
+# What each CONTENT pin claims, before the list of tests its description names.
+CONTENT_PIN_CLAIMS = {
+    "CONTENT.1": "a content spec is valid at /2 and legacy /1 stays accepted",
+    "CONTENT.2": "claims trace to pinned evidence and corrections supersede",
+    "CONTENT.3": "benchmarks and leaderboards carry caveats and never an official rank",
+    "CONTENT.4": "figures carry source-to-render provenance and freshness",
+    "CONTENT.5": "deterministic checks gate copy, evidence, SEO/a11y and links",
+    "CONTENT.6": "browser QA produces a report that gates delivery",
+    "CONTENT.7": (
+        "build/verify runs in a sandbox and delivery opens exactly one PR and never "
+        "merges"
+    ),
+    "CONTENT.8": "the website adapter emits the renderer contract and keeps the W1 seam",
+    "CONTENT.9": "a newsletter issue sends only behind a distinct approval and suppression",
+    "CONTENT.10": "a video-input pack hands off to the video studio without rendering",
+    "CONTENT.11": (
+        "the blog programme is reused unchanged and other multimedia shares the asset "
+        "plan"
+    ),
+    "CONTENT.13": "a deterministic vertical slice proves the pipeline end to end",
+}
+# The description of the one pin check of BLOG-PROGRAMME and of REMED: it says what the pin proves,
+# and T0CL.2 reads the claimed scenarios from it.
+PROJECT_PIN_DESCRIPTIONS = {
+    "BLOG-PROGRAMME": (
+        "the BLOG-PROGRAMME behavioural scenarios svc-32.1 to svc-32.4 (blog_start, "
+        "blog_render, blog_publish, blog_verify_retrieval) ran green in CI at the "
+        "implementation merge SHA bded11bbf2ad (run 52526366282) and the recorded "
+        "gate-evidence/v1 pin binds their test and source digests"
+    ),
+    "REMED": (
+        "the REMED behavioural scenario REMED.1 (branch_model.sh BM.1) and the CODET.8 "
+        "repo-read test behind REMED.11 (keybind_gap_coding_toolkit) ran green in CI at "
+        "the main merge SHA ccadabac0b9f (run 52672690626) and the recorded "
+        "gate-evidence/v1 pin binds their test and source digests; REMED.2 to REMED.10 "
+        "are not proven by this pin"
+    ),
+}
+# The proof harness row of every scenario without a CONTENT pin: (kind, spec).
+PROOF_ROWS = {
+    "BLOG-PROGRAMME.1": (
+        "unittest",
+        "scripts/ci/tests/test_audit_blog_programme.py::CapabilityManifestTests.test_mani"
+        "fest_discharges_the_gate"
+    ),
+    "BLOG-PROGRAMME.2": (
+        "unittest",
+        "scripts/ci/tests/test_audit_blog_programme.py::ProvenanceGapTests.test_p2_proven"
+        "ance_gap_is_recorded_open"
+    ),
+    "BLOG-PROGRAMME.3": (
+        "unittest",
+        "scripts/ci/tests/test_audit_blog_programme.py::StatusTruthTests.test_live_status"
+        "_held_open_with_gaps_recorded"
+    ),
+    "svc-32.1": (
+        "rust",
+        "crates/actions/tests/blog_start.rs::brief_document_attached,crates/actions/tests"
+        "/blog_start.rs::replay_returns_same_ids"
+    ),
+    "svc-32.2": (
+        "rust",
+        "crates/actions/tests/blog_render.rs::seven_beats_render_into_the_article_shape,c"
+        "rates/actions/tests/blog_render.rs::unregistered_citation_refused"
+    ),
+    "svc-32.3": (
+        "rust",
+        "crates/actions/tests/blog_publish.rs::one_pr_no_merge"
+    ),
+    "svc-32.4": (
+        "rust",
+        "crates/actions/tests/blog_verify_retrieval.rs::unmerged_refused_queued_unverifie"
+        "d,crates/actions/tests/blog_verify_retrieval.rs::reads_merge_sha"
+    ),
+    "CONTENT.12": (
+        "script",
+        "python3 -I scripts/ci/check-content-plan.py --continuity"
+    ),
+    "REMED.1": (
+        "harness",
+        "branch_model.sh:BM.1"
+    ),
+    "REMED.2": (
+        "harness",
+        "work_package_lineage.sh:WPPR.3"
+    ),
+    "REMED.3": (
+        "harness",
+        "project_board.sh:PB.1"
+    ),
+    "REMED.4": (
+        "harness",
+        "wp_titles.sh:WPT.1"
+    ),
+    "REMED.5": (
+        "py",
+        "scripts/ci/tests/test_queue_sweep.py::SelectSuperseded.test_ruleset_gate_require"
+        "s_headgreen_build_1_and_fails_closed"
+    ),
+    "REMED.6": (
+        "cmd",
+        "ok: programme-plan Ready::python3 -I scripts/ci/tests/programme_plan_ready.py"
+    ),
+    "REMED.7": (
+        "harness",
+        "owner_decisions_record.sh:ODREC.6"
+    ),
+    "REMED.8": (
+        "cmd",
+        "ok: P1.1::python3 -I scripts/ci/tests/test_claude_code_setup_docs.py P1.1"
+    ),
+    "REMED.9": (
+        "harness",
+        "seed_rebaseline.sh:A3SEED.1"
+    ),
+    "REMED.10": (
+        "harness",
+        "wave2_acceptance_truth.sh:W2BEH.4"
+    ),
+    "REMED.11": (
+        "cmd",
+        "ok: CODET.8 literal tag::grep -qF '@verify=CODET.8' crates/actions/tests/keybind"
+        "_gap_coding_toolkit.rs && echo 'ok: CODET.8 literal tag on the keybind_gap_codin"
+        "g_toolkit test'"
+    ),
+}
 # The one CI evidence pin of BLOG-PROGRAMME and of REMED: (filters, merge SHA).
 PROJECT_PINS = {
     "BLOG-PROGRAMME": (
@@ -393,16 +515,22 @@ def content_command(identifier: str) -> str:
 
 
 def expected_checks(key: str) -> dict[str, dict]:
-    """Every [[check]] row of one manifest, without its description."""
+    """Every [[check]] row of one manifest; only a CI evidence pin row carries its description."""
     rows = {
         f"{key}-{suffix}": {"check": check, "severity": severity}
         for suffix, check, severity in SNAPSHOT_CHECKS
     }
     rows[f"{key}-baseline"]["require_approved"] = True
     commands = {}
+    descriptions = {}
     if key == "CONTENT":
         rows["CONTENT-project"]["status"] = "active"
         commands = {identifier: content_command(identifier) for identifier in CONTENT_PIN_TESTS}
+        descriptions = {
+            identifier: f"{CONTENT_PIN_CLAIMS[identifier]}: the CI run pinned in "
+            f"docs/evidence/rework/CONTENT/ci-evidence.json passed {', '.join(tests)}"
+            for identifier, tests in CONTENT_PIN_TESTS.items()
+        }
         commands["CONTENT.12"] = "python3 -I scripts/ci/check-content-plan.py --continuity"
         commands["CONTENT-plan"] = "python3 -I scripts/ci/check-content-plan.py --definition"
         for identifier in UNGATED_CHECKS["CONTENT"]:
@@ -415,8 +543,11 @@ def expected_checks(key: str) -> dict[str, dict]:
         filters, merge_sha = PROJECT_PINS[key]
         check_id = f"{key}-ci-evidence-pin"
         commands[check_id] = pin_call(key, check_id, filters, merge_sha)
+        descriptions[check_id] = PROJECT_PIN_DESCRIPTIONS[key]
     for identifier, command in commands.items():
         rows[identifier] = {"kind": "command", "severity": "P0", "command": command}
+    for identifier, description in descriptions.items():
+        rows[identifier]["description"] = description
     return {identifier: {"id": identifier, **row} for identifier, row in rows.items()}
 
 
@@ -429,7 +560,9 @@ def checks_problem(key: str, manifest: dict) -> str:
         return f"check ids differ from the expected ones: {sorted(set(ids) ^ set(expected)) or 'a duplicate id'}"
     for row in rows:
         want = expected[str(row["id"])]
-        have = {field: value for field, value in row.items() if field != "description"}
+        have = {
+            field: value for field, value in row.items() if field != "description" or field in want
+        }
         for field in sorted(set(want) | set(have)):
             if have.get(field) != want.get(field):
                 return (
@@ -474,23 +607,37 @@ def scope_problem(key: str, manifest: dict, raw: str, plan: dict) -> str:
     return ""
 
 
-def proof_problem(proof: str) -> str:
-    """Why the proof harness's CONTENT pin rows are not the expected ones; empty when they are."""
-    sha = re.findall(r'^CONTENT_PIN_MERGE_SHA="([^"]*)"$', proof, re.M)
-    if sha != [CONTENT_PIN_MERGE_SHA]:
-        return f"the proof harness pins merge SHA {sha}, expected {CONTENT_PIN_MERGE_SHA}"
-    rows = dict(re.findall(r'^  "([^"|]+)\|pin\|([^"|]*)\|', proof, re.M))
-    for identifier in sorted(set(rows) | set(CONTENT_PIN_TESTS)):
-        calls: dict[str, list[str]] = {}
-        for script, scenario in CONTENT_HARNESS_CALLS.get(identifier, []):
-            calls.setdefault(script, []).append(scenario)
-        harness = "+".join(f"{script}:{','.join(ids)}" for script, ids in calls.items())
-        want = (
-            f"{harness};{','.join(content_filters(identifier))}"
-            if identifier in CONTENT_PIN_TESTS else None
-        )
-        if rows.get(identifier) != want:
-            return f"the proof harness has pin row {rows.get(identifier)!r} for {identifier}, expected {want!r}"
+def expected_proof_row(identifier: str) -> tuple[str, str]:
+    """The (kind, spec) of one scenario's proof harness row."""
+    if identifier not in CONTENT_PIN_TESTS:
+        return PROOF_ROWS[identifier]
+    calls: dict[str, list[str]] = {}
+    for script, scenario in CONTENT_HARNESS_CALLS.get(identifier, []):
+        calls.setdefault(script, []).append(scenario)
+    harness = "+".join(f"{script}:{','.join(ids)}" for script, ids in calls.items())
+    return "pin", f"{harness};{','.join(content_filters(identifier))}"
+
+
+def proof_problem(key: str, proof: str) -> str:
+    """Why the project's proof harness rows are not the expected ones; empty when they are."""
+    if key == "CONTENT":
+        sha = re.findall(r'^CONTENT_PIN_MERGE_SHA="([^"]*)"$', proof, re.M)
+        if sha != [CONTENT_PIN_MERGE_SHA]:
+            return f"the proof harness pins merge SHA {sha}, expected {CONTENT_PIN_MERGE_SHA}"
+    block = re.findall(r"^ROWS=\(\n(.*?)\n\)$", proof, re.M | re.S)
+    if len(block) != 1:
+        return f"the proof harness has {len(block)} ROWS tables, expected 1"
+    rows = [line.strip().strip('"').split("|") for line in block[0].splitlines()]
+    ids = [row[0] for row in rows]
+    wanted = [sid for other in EXPECTED if PROOFS[other] == PROOFS[key] for sid in EXPECTED[other]]
+    if sorted(ids) != sorted(wanted):
+        return f"the proof harness has rows for {sorted(ids)}, expected {sorted(wanted)}"
+    for row in rows:
+        if row[0] in EXPECTED[key] and tuple(row[1:3]) != expected_proof_row(row[0]):
+            return (
+                f"the proof harness has row {row[1:3]} for {row[0]}, "
+                f"expected {list(expected_proof_row(row[0]))}"
+            )
     return ""
 
 
@@ -517,7 +664,7 @@ def manifest_problem(key: str, raw: str, proof: str, plan: dict) -> str:
     return (
         checks_problem(key, manifest)
         or scope_problem(key, manifest, raw, plan)
-        or (proof_problem(proof) if key == "CONTENT" else "")
+        or proof_problem(key, proof)
     )
 
 
@@ -559,6 +706,13 @@ def pin_controls(key: str, check_id: str, raw: str) -> list[tuple[str, str, str]
         f"{check_id}: severity P2",
         raw[:start] + block.replace('severity = "P0"', 'severity = "P2"') + raw[end:],
         f"{check_id} has severity",
+    ))
+    controls.append((
+        f"{check_id}: description claims every scenario",
+        raw[:start]
+        + re.sub(r'^description = .*$', f'description = "the {key} behavioural scenarios ran green"', block, flags=re.M)
+        + raw[end:],
+        f"{check_id} has description",
     ))
     controls.append((f"{check_id}: row twice", raw + "\n" + block + "\n", "check ids differ"))
     controls.append((f"{check_id}: row removed", raw[:start] + raw[end:], "check ids differ"))
@@ -608,17 +762,22 @@ def guard(identifier: str, key: str, plan: dict) -> int:
     if not path.is_file():
         fail(f"{identifier} no manifest at acceptance/programme/{key}.toml")
     raw = path.read_text(encoding="utf-8")
-    proof = (ROOT / PROOF).read_text(encoding="utf-8")
+    proof = (ROOT / PROOFS[key]).read_text(encoding="utf-8")
     problem = manifest_problem(key, raw, proof, plan)
     if problem:
         fail(f"{identifier} {key} {problem}")
     if manifest_problem(key, raw + "\n# x\n", proof, plan):
         fail(f"{identifier} {key} a harmless comment is refused")
     tampered = [(name, text, proof, reason) for name, text, reason in controls(key, raw, plan)]
+    for sid in EXPECTED[key]:
+        kind, spec = expected_proof_row(sid)
+        for name, row in (("echo ok", f"{sid}|cmd|ok::echo ok|"), ("true", f"{sid}|script|true|")):
+            replaced = proof.replace(f"{sid}|{kind}|{spec}|", row)
+            tampered.append((f"harness {sid}: {name}", raw, replaced, "the proof harness has row "))
     if key == "CONTENT":
         tampered += [
             ("harness merge SHA", raw, proof.replace(CONTENT_PIN_MERGE_SHA, "b" * 40), "the proof harness pins"),
-            ("harness filter", raw, proof.replace("content_e2e.rs::orchestration_slice_proof", "content_e2e.rs::x"), "the proof harness has"),
+            ("harness filter", raw, proof.replace("content_e2e.rs::orchestration_slice_proof", "content_e2e.rs::x"), "the proof harness has row "),
         ]
     for name, text, harness, reason in tampered:
         if (text, harness) == (raw, proof):
@@ -638,7 +797,8 @@ def scenario_bcmc1() -> None:
     ok(
         "BCMC.1",
         "the BLOG-PROGRAMME and CONTENT manifests declare their behavioural scenarios bound to the "
-        "proof harness and exactly the expected checks, commands, severities and gate_checks, map "
+        "proof harness and exactly the expected harness rows, checks, commands, severities, pin "
+        "descriptions and gate_checks, map "
         "only the scope items whose whole subject a scenario tests, and name every other "
         "requirement, deliverable, declared output and live node as an open gap; "
         + ", ".join(f"{count} tampered copies of {key}" for key, count in counts.items())
@@ -653,8 +813,8 @@ def scenario_bcmc4() -> None:
     count = guard("BCMC.4", "REMED", load_plan())
     ok(
         "BCMC.4",
-        "the REMED manifest declares exactly the expected scenarios, checks, commands, severities "
-        "and gate_checks, maps no scope item that a scenario tests only in part, and names every "
+        "the REMED manifest declares exactly the expected scenarios, harness rows, checks, "
+        "commands, severities, pin description and gate_checks, maps no scope item that a scenario tests only in part, and names every "
         f"requirement, deliverable and live node as an open gap; {count} tampered copies refused",
     )
 

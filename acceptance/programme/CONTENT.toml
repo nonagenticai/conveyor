@@ -427,11 +427,19 @@ surface = "code"
 description = "a deterministic vertical slice proves the pipeline end to end"
 command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTENT.13"
 
-# ── the scope map: only items whose own subject a scenario tests ──
+# ── the scope map: empty, because no scenario tests the whole subject of a scope item ──
 #
+# scope_coverage counts any row as covered, so a row is allowed only when its scenario tests the
+# item's whole subject. No CONTENT scenario does, and CONTENT-scope-coverage stays red.
 # scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.1 refuses a row for a named gap.
 #
-# OPEN GAP: this requirement is not mapped:
+# OPEN GAP: these requirements are not mapped:
+#   CON-01 video/render deferred. Tested by CONTENT.10: one video-input pack creates no render
+#     output, and no other content.* action has "video" in its name. Not tested: the media scope,
+#     the rule that a video capability needs a new owner decision, and rendering elsewhere
+#     (studio.render_start exists). Open owner question: docs/plans/content-production.md:469 and
+#     :725 record SPEC_V2 D84 (video deferred) against merqi D10/D11 (video in v1); which one
+#     governs is not decided
 #   RQ-08 every model call ledgered and budgeted: no blog or content test reads a ledger row or a
 #     budget refusal for a model call. content_evidence.rs tests the claims ledger and
 #     content_newsletter.rs counts one usage row per email sent, not per model call
@@ -441,7 +449,8 @@ command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTE
 #   724327ce-b3e2-56ed-83fc-be2c8f937d8f deliverable, plan node
 #   01a2c1aa-b191-71b6-b68b-54a6a8a0d6f1 deliverable, live node
 # OPEN GAP: these live nodes (scope baseline 01a2c1c9-3930-746d-9149-c6aa50ff0577) have no
-# scenario on their own subject, so CONTENT-scope-coverage stays red:
+# scenario on their whole subject:
+#   01a2c1aa-c6a5-7058-acdd-09ce46c0fc08 video/render deferred (CON-01), partly tested as above
 #   01a2c1aa-f792-7039-b0e0-2c2b77882533 every model call ledgered and budgeted (RQ-08)
 #   01a2c1aa-dc87-74e7-8b2e-4390a6279365 architecture contract and scope baseline
 #   01a2b632-100f-732b-be7a-288ee3be42d3 phase preliminary
@@ -474,18 +483,6 @@ command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTE
 #   CONTENT:definition-of-ready
 #   CONTENT:definition-of-done
 #   CONTENT:closure-review
-
-# video/render deferred: CONTENT.10 asserts that the handoff renders nothing
-[[scope]]
-kind = "requirement"
-id = "CON-01"
-scenarios = ["CONTENT.10"]
-
-# the live node of the same constraint
-[[scope]]
-kind = "output"
-id = "01a2c1aa-c6a5-7058-acdd-09ce46c0fc08"
-scenarios = ["CONTENT.10"]
 
 [[check]]
 id = "CONTENT-benefit-measurement"
