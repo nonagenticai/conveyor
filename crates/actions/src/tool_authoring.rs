@@ -26,6 +26,10 @@
 //!   supplies approver kind, quorum and expiry; absent means one human decision (§5.4, D43).
 //!   A destructive tool is refused unless a named approver reviewed it and the policy names a
 //!   human — an auto policy is not a named approver.
+//! * **An approval is bound to the content it was requested for** — the gate records and shows
+//!   the [`PublicationContent`]; publication holds the draft row, compares the approved content
+//!   with the current one and refuses a difference by name. A gate that records no content
+//!   proves nothing and is refused too (conveyor#4624).
 //! * **The publishing job cannot widen its own ceiling** — every `tools.publish` call names the
 //!   authoring job's binding (`binding_required` when omitted, so the ceiling check cannot be
 //!   skipped); the draft's highest effect may not exceed that binding's `effect_ceiling`
@@ -127,6 +131,10 @@ fn authoring_store_error(
             "source_conflict",
             format!("destination {key:?} is registered with a different URL or kind"),
         ),
+        store::tool_authoring::ToolAuthoringStoreError::Event(error) => {
+            tracing::error!(%error, action, "announce a voided publication gate");
+            ActionError::internal()
+        }
         store::tool_authoring::ToolAuthoringStoreError::Database(error) => {
             tracing::error!(%error, action, "tool authoring store failure");
             ActionError::internal()
@@ -2039,6 +2047,237 @@ fn auto_publication_admits(policy: &ApprovalPolicy, max: Effect) -> bool {
     max.rank() <= allowed.rank()
 }
 
+/// How many operations and hosts a gate's description lists before it counts the rest.
+const DESCRIBED_ITEMS: usize = 20;
+
+/// The way forward every refused approval names.
+const REQUEST_A_NEW_GATE: &str =
+    "call tools.publish without approval_id to request a gate for the current content";
+
+/// The destination terms a published version calls with.
+///
+/// A registered source is immutable and wins over what the draft declares, so an approver is
+/// shown the registered terms wherever the publication would use them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct SourceTerms {
+    kind: String,
+    key: String,
+    base_url: String,
+    auth_adapter: String,
+    credential_alias: Option<String>,
+    egress: Vec<String>,
+}
+
+impl SourceTerms {
+    fn registered(source: &store::tool_authoring::SourceRecord) -> Self {
+        Self {
+            kind: source.kind.clone(),
+            key: source.key.clone(),
+            base_url: source.base_url.trim_end_matches('/').to_owned(),
+            auth_adapter: source.auth_adapter.clone(),
+            credential_alias: source.credential_alias.clone(),
+            egress: strings(Some(&source.egress)),
+        }
+    }
+
+    fn declared(toolkit: &DraftToolkit) -> Self {
+        Self {
+            kind: toolkit.source_kind.clone(),
+            key: toolkit.source_key.clone(),
+            base_url: toolkit.base_url.trim_end_matches('/').to_owned(),
+            auth_adapter: toolkit.auth_adapter.clone(),
+            credential_alias: toolkit.credential_alias.clone(),
+            egress: source_egress(toolkit),
+        }
+    }
+}
+
+/// The terms the draft would publish with now: its registered source, the source already
+/// registered under its alias for the same URL, or the one publication will register.
+async fn source_terms_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    toolkit: &DraftToolkit,
+) -> Result<SourceTerms, ActionError> {
+    if let Some(source_id) = toolkit.source_id {
+        let source = store::tool_authoring::source_tx(&mut *tx, ctx.tenant, source_id)
+            .await
+            .map_err(|error| authoring_store_error(error, "tools.publish"))?
+            .ok_or_else(|| ActionError::resource_not_found("tool source"))?;
+        return Ok(SourceTerms::registered(&source));
+    }
+    let declared = SourceTerms::declared(toolkit);
+    let registered =
+        store::tool_authoring::source_by_key_tx(&mut *tx, ctx.tenant, &toolkit.source_key)
+            .await
+            .map_err(|error| authoring_store_error(error, "tools.publish"))?
+            .map(|source| SourceTerms::registered(&source))
+            // Another URL or kind under this alias is refused as `source_conflict` below.
+            .filter(|terms| terms.kind == declared.kind && terms.base_url == declared.base_url);
+    Ok(registered.unwrap_or(declared))
+}
+
+/// Everything an approver of a publication relies on: the whole draft, the destination it will
+/// use, each operation's resolved effect and idempotency, and a destructive tool's named
+/// approver. The value behind a credential alias is not part of it; the alias is.
+struct PublicationContent<'a> {
+    toolkit: &'a DraftToolkit,
+    source: SourceTerms,
+    resolved: &'a [(String, Effect, String)],
+    named_approver: Option<&'a str>,
+}
+
+impl PublicationContent<'_> {
+    fn hash(&self) -> String {
+        conveyor_domain::compare::content_hash(&json!({
+            "draft_content_hash": draft_content_hash_of(self.toolkit),
+            "source": {
+                "kind": self.source.kind,
+                "key": self.source.key,
+                "base_url": self.source.base_url,
+                "auth_adapter": self.source.auth_adapter,
+                "credential_alias": self.source.credential_alias,
+                "egress": self.source.egress,
+            },
+            "operations": self.resolved.iter().map(|(key, effect, idempotency)| json!({
+                "key": key,
+                "effect": effect.as_str(),
+                "idempotency": idempotency,
+            })).collect::<Vec<_>>(),
+            "named_approver": self.named_approver,
+        }))
+    }
+
+    /// What the approver reads. Values an author typed are quoted and escaped, so none of them
+    /// can pass for another term; the operations with the highest effect come first.
+    fn describe(&self, hash: &str) -> String {
+        let max = max_effect(self.resolved);
+        let mut operations: Vec<&(String, Effect, String)> = self.resolved.iter().collect();
+        operations.sort_by_key(|(_, effect, _)| std::cmp::Reverse(effect.rank()));
+        let operations: Vec<String> = operations
+            .iter()
+            .map(|(key, effect, _)| format!("{key:?} ({})", effect.as_str()))
+            .collect();
+        let hosts: Vec<String> = self
+            .source
+            .egress
+            .iter()
+            .map(|host| format!("{host:?}"))
+            .collect();
+        let credential = match &self.source.credential_alias {
+            Some(alias) => format!("{alias:?}"),
+            None => "none".to_owned(),
+        };
+        let mut text = format!(
+            "Publish toolkit {:?}; highest effect: {}; content {hash}. \
+             Destination {:?} ({}) at {:?}; authentication: {:?}; credential alias: {credential}; \
+             allowed hosts: {}. {} operation(s): {}.",
+            self.toolkit.key,
+            max.as_str(),
+            self.source.key,
+            self.source.kind,
+            self.source.base_url,
+            self.source.auth_adapter,
+            listed(&hosts),
+            operations.len(),
+            listed(&operations),
+        );
+        if let Some(name) = self.named_approver {
+            text.push_str(&format!(" Named approver: {name:?}."));
+        }
+        text
+    }
+}
+
+fn listed(items: &[String]) -> String {
+    let shown = items
+        .iter()
+        .take(DESCRIBED_ITEMS)
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(", ");
+    match items.len().saturating_sub(DESCRIBED_ITEMS) {
+        0 => shown,
+        more => format!("{shown} and {more} more"),
+    }
+}
+
+/// The gate must record exactly the content that would be published now.
+fn require_approved_content(
+    record: &store::approval::ApprovalRecord,
+    content_hash: &str,
+) -> Result<(), ActionError> {
+    let id = record.approval.id;
+    match record.meta.get("content_hash").and_then(Value::as_str) {
+        Some(approved) if approved == content_hash => Ok(()),
+        Some(_) => Err(ActionError::new(
+            409,
+            "approval_content_changed",
+            format!("approval {id} was requested for other content; {REQUEST_A_NEW_GATE}"),
+        )),
+        None => Err(ActionError::new(
+            409,
+            "approval_content_unproven",
+            format!("approval {id} records no content; {REQUEST_A_NEW_GATE}"),
+        )),
+    }
+}
+
+/// Whether the requester decided their own gate (§5.4). D77's one-person tenant is the one
+/// exception, and the decision writer records it on the decision itself.
+pub(crate) fn is_self_decision(
+    record: &store::approval::ApprovalRecord,
+    decision: &store::approval::ApprovalDecisionRecord,
+) -> bool {
+    let sole_holder = decision
+        .via
+        .as_ref()
+        .and_then(|via| via.get("sole_holder_waiver"))
+        .and_then(Value::as_bool);
+    record.requested_by == Some(decision.approver_id) && sole_holder != Some(true)
+}
+
+/// The gate's quorum, counted again at publication from the recorded decisions.
+async fn require_counted_quorum_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    record: &store::approval::ApprovalRecord,
+) -> Result<(), ActionError> {
+    let id = record.approval.id;
+    let refuse = |code: &'static str, reason: &str| {
+        ActionError::new(
+            403,
+            code,
+            format!("approval {id} does not count: {reason}; {REQUEST_A_NEW_GATE}"),
+        )
+    };
+    let mut decisions =
+        store::approval::list_decisions_for_approvals_tx(&mut *tx, ctx.tenant, &[id])
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "read the publication gate's decisions");
+                ActionError::internal()
+            })?;
+    decisions.retain(|decision| decision.decision == "approve");
+    let required = usize::from(record.approval.required_decisions);
+    if decisions
+        .iter()
+        .any(|decision| is_self_decision(record, decision))
+    {
+        return Err(refuse(
+            "approval_quorum_missing",
+            "the requester decided their own gate",
+        ));
+    }
+    if decisions.len() < required {
+        return Err(refuse(
+            "approval_quorum_missing",
+            "an approving decision is missing",
+        ));
+    }
+    Ok(())
+}
+
 /// Publish a validated draft behind the tenant's publication gate.
 #[crate::action(
     name = "tools.publish",
@@ -2056,7 +2295,12 @@ async fn tool_authoring_publish(
     ctx: HandlerCtx,
     input: PublishIn,
 ) -> Result<PublishOut, ActionError> {
-    let (draft, toolkit) = load_toolkit(&mut *tx, &ctx, input.draft_id).await?;
+    // The draft stays locked to the end, so what is compared with the approval is published.
+    let draft = store::tool_authoring::draft_for_update_tx(&mut *tx, ctx.tenant, input.draft_id)
+        .await
+        .map_err(|error| authoring_store_error(error, "tools.publish"))?
+        .ok_or_else(|| ActionError::resource_not_found("tool draft"))?;
+    let toolkit = DraftToolkit::from_meta(&draft.meta)?;
 
     let (resolved, findings) = validate_draft(&toolkit);
     if !findings.is_empty() {
@@ -2146,14 +2390,14 @@ async fn tool_authoring_publish(
     let (required_decisions, expires_at) = publication_policy(&policy)?;
 
     // P2.3 — a destructive tool needs a named approver, and an auto/waived policy is not one.
+    let named_approver = draft
+        .meta
+        .pointer("/review/named_approver")
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|value| !value.is_empty() && max == Effect::Destructive);
     if max == Effect::Destructive {
-        let named = draft
-            .meta
-            .pointer("/review/named_approver")
-            .and_then(Value::as_str)
-            .map(str::trim)
-            .is_some_and(|value| !value.is_empty());
-        if !named {
+        if named_approver.is_none() {
             return Err(ActionError::new(
                 422,
                 "approver_required",
@@ -2171,11 +2415,20 @@ async fn tool_authoring_publish(
         }
     }
 
+    let content = PublicationContent {
+        toolkit: &toolkit,
+        source: source_terms_tx(&mut *tx, &ctx, &toolkit).await?,
+        resolved: &resolved,
+        named_approver,
+    };
+    let approved_content_hash = content.hash();
     let gate_meta = json!({
         "target": draft.id.to_string(),
         "draft_id": draft.id.to_string(),
         "toolkit_key": toolkit.key,
         "max_effect": max.as_str(),
+        "content_hash": approved_content_hash,
+        "description": content.describe(&approved_content_hash),
     });
     // A caller that names a decided gate is continuing a request; the gate must be THIS
     // draft's publication gate, whatever its status. A caller that names none is asking for
@@ -2219,14 +2472,34 @@ async fn tool_authoring_publish(
             required_decisions,
             Some(ctx.actor_id),
             expires_at,
+            &approved_content_hash,
             &gate_meta,
         )
         .await
         .map_err(|error| authoring_store_error(error, "tools.publish"))?,
     };
 
+    if matches!(
+        record.approval.status,
+        conveyor_domain::ApprovalStatus::Rejected
+            | conveyor_domain::ApprovalStatus::Expired
+            | conveyor_domain::ApprovalStatus::Voided
+    ) {
+        return Err(ActionError::new(
+            403,
+            "approval_not_approved",
+            format!(
+                "the publication gate is {}; {REQUEST_A_NEW_GATE}",
+                record.approval.status.as_str()
+            ),
+        ));
+    }
+    // Before any decision is relied on or taken: the rule below decides this content or none.
+    require_approved_content(&record, &approved_content_hash)?;
+
     // The earned auto path: only a non-destructive draft inside the policy's terms, and the
     // decision row says `rule` because a policy has no principal.
+    let mut decided_by_policy = false;
     if record.approval.status == conveyor_domain::ApprovalStatus::Pending
         && max != Effect::Destructive
         && auto_publication_admits(&policy, max)
@@ -2246,27 +2519,13 @@ async fn tool_authoring_publish(
         )
         .await
         .map_err(|error| authoring_store_error(error, "tools.publish"))?;
+        decided_by_policy = true;
         record = store::approval::get_approval_tx(&mut *tx, ctx.tenant, record.approval.id)
             .await
             .map_err(|_| ActionError::internal())?
             .ok_or_else(ActionError::internal)?;
     }
 
-    if matches!(
-        record.approval.status,
-        conveyor_domain::ApprovalStatus::Rejected
-            | conveyor_domain::ApprovalStatus::Expired
-            | conveyor_domain::ApprovalStatus::Voided
-    ) {
-        return Err(ActionError::new(
-            403,
-            "approval_not_approved",
-            format!(
-                "the publication gate is {}; a new draft is needed",
-                record.approval.status.as_str()
-            ),
-        ));
-    }
     if record.approval.status != conveyor_domain::ApprovalStatus::Approved {
         return Ok(PublishOut {
             draft_id: draft.id,
@@ -2281,6 +2540,11 @@ async fn tool_authoring_publish(
             content_hash: None,
             max_effect: max.as_str().to_owned(),
         });
+    }
+
+    // The policy's own decision was taken above, in this transaction and for this content.
+    if !decided_by_policy {
+        require_counted_quorum_tx(&mut *tx, &ctx, &record).await?;
     }
 
     // ── the version ───────────────────────────────────────────────────────────────────
@@ -2310,6 +2574,14 @@ async fn tool_authoring_publish(
             .map_err(|error| authoring_store_error(error, "tools.publish"))?
         }
     };
+    // A concurrent registration of the same alias may have won since the terms were read.
+    if SourceTerms::registered(&source) != content.source {
+        return Err(ActionError::new(
+            409,
+            "approval_content_changed",
+            format!("the destination was registered with other terms; {REQUEST_A_NEW_GATE}"),
+        ));
+    }
     let version =
         store::tool_authoring::latest_toolkit_version_tx(&mut *tx, ctx.tenant, &toolkit.key)
             .await
