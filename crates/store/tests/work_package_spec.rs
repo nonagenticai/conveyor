@@ -208,6 +208,7 @@ async fn a_cards_succeeded_steps_name_their_run_and_stay_in_the_tenant() {
     tx.commit().await.expect("commit");
     assert_eq!(own.len(), 1, "{own:?}");
     assert_eq!(own[0].run_id, a.run);
+    assert_eq!(own[0].version, 1, "an unedited step is at version 1");
 
     let mut tx = begin_scoped(&db.runtime, tenant_b).await.expect("scope B");
     let foreign = succeeded_steps_for_card_tx(&mut tx, tenant_b, a.card)

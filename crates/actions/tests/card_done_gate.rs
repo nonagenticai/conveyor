@@ -1366,7 +1366,7 @@ async fn a_run_that_executed_nothing_is_not_evidence() {
     assert_eq!(refused.status, 422, "{}", refused.detail);
     assert_eq!(refused.code, "gate_evidence_run_not_executed");
     assert!(
-        refused.detail.contains("the-first-part") && refused.detail.contains("no executed step"),
+        refused.detail.contains("the-first-part") && refused.detail.contains("no succeeded step"),
         "the refusal names the scenario and what is missing: {}",
         refused.detail
     );
@@ -1483,7 +1483,7 @@ async fn a_run_with_an_executed_step_for_the_scenario_closes_the_card() {
     assert_eq!(output(&moved.body)["list_id"], done);
 }
 
-/// The rule judges new requests. A gate approved before it keeps its meaning.
+/// The rule judges requests and approvals. A gate approved before it keeps its meaning.
 // @verify=RUNEXEC.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_already_approved_gate_citing_a_stepless_run_still_closes() {
@@ -1956,6 +1956,338 @@ const AGENT_FEATURE: &str = r#"Feature: the agent step evidence
     When the step executes
     Then the scenario is evidenced
 "#;
+
+/// The output a step recorded.
+async fn step_output(pg: &support::Pg, seeded: &support::Seeded, step: Uuid) -> Value {
+    sqlx::query_scalar("SELECT output FROM run_step WHERE tenant_id = $1 AND id = $2")
+        .bind(seeded.tenant_id)
+        .bind(step)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the step's output")
+}
+
+/// Replace a step's recorded output through the public action.
+async fn edit_step_output(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    run: &str,
+    step: Uuid,
+    output: Value,
+) {
+    let edited = call(
+        pg,
+        seeded,
+        request_with(
+            seeded.user_id,
+            "runs.checkpoints_edit",
+            json!({"run_id": run, "checkpoint_id": step, "fields": {"output": output}}),
+            Some(Precondition::Version(1)),
+        ),
+    )
+    .await
+    .expect("the checkpoint edit is allowed");
+    assert_eq!(edited.status, 200, "{}", edited.body);
+}
+
+/// `runs.checkpoints_edit` can make a failing step name a job that passed. The edit moves the
+/// step off version 1, so the step proves nothing for either executor, and the same output on an
+/// unedited step does.
+// @verify=RUNEXEC.10
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_step_whose_output_was_edited_is_not_evidence() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("a ready spec is stored");
+    let run = create_run(&pg, &seeded, &card)
+        .await
+        .expect("a ready work package starts");
+    assert_eq!(run.status, 201, "{}", run.body);
+    let run_id = text(output(&run.body), "id");
+    let params =
+        support::work_package::scenario_params(&pg, &seeded, &card, "the-first-part").await;
+
+    for (action, report) in [
+        (
+            conveyor_actions::media::RUN_GHERKIN,
+            conveyor_actions::media::GHERKIN_REPORT,
+        ),
+        (
+            conveyor_actions::verify::VERIFY_COMMAND,
+            conveyor_actions::verify::VERIFY_REPORT,
+        ),
+    ] {
+        let mut attempts = Vec::new();
+        // A passing job for the first part, recorded on a step of the second, and a failing step.
+        for (key, status) in [
+            ("the-second-part", "succeeded"),
+            ("the-first-part", "failed"),
+        ] {
+            attempts.push(
+                support::work_package::record_bound_runner_step(
+                    &pg,
+                    &seeded,
+                    &run_id,
+                    key,
+                    action,
+                    action,
+                    params.clone(),
+                    status,
+                    Some(report),
+                )
+                .await,
+            );
+        }
+        let passing = step_output(&pg, &seeded, attempts[0]).await;
+        let failing = attempts[1];
+        edit_step_output(&pg, &seeded, &run_id, failing, passing).await;
+
+        for (cited, code) in [
+            (
+                json!([{"scenario": "the-first-part", "step_id": failing}]),
+                "gate_evidence_step_not_executed",
+            ),
+            (
+                json!([{"scenario": "the-first-part", "run_id": run_id}]),
+                "gate_evidence_run_not_executed",
+            ),
+            (json!([]), "work_package_evidence_unmet"),
+        ] {
+            let refused = request_scenario_gate(&pg, &seeded, &card, cited)
+                .await
+                .expect_err("an edited step proves nothing");
+            assert_eq!(refused.status, 422, "{action}: {}", refused.detail);
+            assert_eq!(refused.code, code, "{action}: {}", refused.detail);
+            assert!(
+                refused.detail.contains("edited afterwards"),
+                "{action}: the refusal names the edit: {}",
+                refused.detail
+            );
+        }
+    }
+    assert_eq!(card_done_gates(&pg, &seeded, &card).await, 0);
+
+    // The edit is the only thing wrong: an unedited step that recorded a passing job is evidence.
+    let executed = record_executed_step(&pg, &seeded, &card, &run_id, "the-first-part").await;
+    let cited = json!([{"scenario": "the-first-part", "step_id": executed}]);
+    let requested = request_scenario_gate(&pg, &seeded, &card, cited)
+        .await
+        .expect("an unedited executed step is evidence");
+    assert_eq!(requested.status, 200, "{}", requested.body);
+}
+
+/// A step that dispatched the scenario's job is refused while the job has not passed, and the
+/// refusal says what the job did, because such a step did execute something.
+// @verify=RUNEXEC.11
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cited_step_whose_attempt_did_not_pass_is_refused_with_the_reason() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("a ready spec is stored");
+    let run = create_run(&pg, &seeded, &card)
+        .await
+        .expect("a ready work package starts");
+    assert_eq!(run.status, 201, "{}", run.body);
+    let run_id = text(output(&run.body), "id");
+    let params =
+        support::work_package::scenario_params(&pg, &seeded, &card, "the-first-part").await;
+    let report = Some(conveyor_actions::media::GHERKIN_REPORT);
+    for (status, report, reason) in [
+        ("failed", report, "ran and did not succeed"),
+        ("lost", None, "ran and did not succeed"),
+        ("dispatched", None, "has not finished"),
+        ("running", None, "has not finished"),
+        ("reported", report, "has not finished"),
+        ("succeeded", None, "without the report"),
+    ] {
+        let step = support::work_package::record_bound_runner_step(
+            &pg,
+            &seeded,
+            &run_id,
+            "the-first-part",
+            conveyor_actions::media::RUN_GHERKIN,
+            conveyor_actions::media::RUN_GHERKIN,
+            params.clone(),
+            status,
+            report,
+        )
+        .await;
+        let cited = json!([{"scenario": "the-first-part", "step_id": step}]);
+        let refused = request_scenario_gate(&pg, &seeded, &card, cited)
+            .await
+            .expect_err("an attempt that did not pass proves nothing");
+        assert_eq!(refused.status, 422, "{status}: {}", refused.detail);
+        assert_eq!(refused.code, "gate_evidence_step_not_executed", "{status}");
+        assert!(
+            refused.detail.contains(reason),
+            "{status}: the refusal says {reason:?}: {}",
+            refused.detail
+        );
+    }
+    let cited = json!([{"scenario": "the-first-part", "run_id": run_id}]);
+    let refused = request_scenario_gate(&pg, &seeded, &card, cited)
+        .await
+        .expect_err("the run holds no attempt that passed");
+    assert_eq!(refused.code, "gate_evidence_run_not_executed");
+    assert_eq!(card_done_gates(&pg, &seeded, &card).await, 0);
+}
+
+/// Another card's executed step is not this card's evidence, and neither is this card's step when
+/// the job it names was dispatched for the other card, although both specs have the same text.
+// @verify=RUNEXEC.12
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_cited_step_that_belongs_to_another_card_is_refused() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("a ready spec is stored");
+    let run = create_run(&pg, &seeded, &card)
+        .await
+        .expect("a ready work package starts");
+    assert_eq!(run.status, 201, "{}", run.body);
+    let run_id = text(output(&run.body), "id");
+    let (other, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &other, ready_dor())
+        .await
+        .expect("the other card's spec is stored");
+    let other_run = create_run(&pg, &seeded, &other)
+        .await
+        .expect("the other work package starts");
+    assert_eq!(other_run.status, 201, "{}", other_run.body);
+    let other_run = text(output(&other_run.body), "id");
+    let foreign = record_executed_step(&pg, &seeded, &other, &other_run, "the-first-part").await;
+    let foreign = Uuid::parse_str(&foreign).expect("the foreign step id");
+    let borrowed = support::work_package::record_step(
+        &pg,
+        &seeded,
+        &run_id,
+        "the-first-part",
+        conveyor_actions::media::RUN_GHERKIN,
+        step_output(&pg, &seeded, foreign).await,
+    )
+    .await;
+
+    for (step, code, reason) in [
+        (foreign, "gate_evidence_not_live", "not this card's"),
+        (
+            borrowed,
+            "gate_evidence_step_not_executed",
+            "not dispatched for this card",
+        ),
+    ] {
+        let cited = json!([{"scenario": "the-first-part", "step_id": step}]);
+        let refused = request_scenario_gate(&pg, &seeded, &card, cited)
+            .await
+            .expect_err("another card's execution is not this card's evidence");
+        assert_eq!(refused.status, 422, "{}", refused.detail);
+        assert_eq!(refused.code, code, "{}", refused.detail);
+        assert!(refused.detail.contains(reason), "{}", refused.detail);
+    }
+    assert_eq!(card_done_gates(&pg, &seeded, &card).await, 0);
+}
+
+/// Approving judges the evidence again. A gate requested before the rule, and one whose step was
+/// edited after the request, cannot be approved; both can be rejected.
+// @verify=RUNEXEC.13
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_pending_gate_is_judged_again_when_it_is_approved() {
+    let (pg, seeded) = fixture().await;
+    seed_delivery_card_type(&pg, &seeded).await;
+    let (board, active, _done) = board_and_lanes(&pg, &seeded).await;
+    let (card, _version) = create_card_of_type(&pg, &seeded, &board, &active, "delivery").await;
+    put_spec(&pg, &seeded, &card, ready_dor())
+        .await
+        .expect("a ready spec is stored");
+    let run = create_run(&pg, &seeded, &card)
+        .await
+        .expect("a ready work package starts");
+    assert_eq!(run.status, 201, "{}", run.body);
+    let run_id = text(output(&run.body), "id");
+    let human = support::reviewer_id(&pg).await;
+    let decide = async |gate: &str, decision: &str| {
+        let input = json!({"approval_id": gate, "decision": decision, "note": "judged again"});
+        call(&pg, &seeded, request(human, "approvals.decide", input)).await
+    };
+    let state = async |gate: &str| -> (String, i64) {
+        sqlx::query_as(
+            "SELECT a.status, (SELECT count(*) FROM approval_decision d
+                                WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id)
+               FROM approval a WHERE a.tenant_id = $1 AND a.id = $2::uuid",
+        )
+        .bind(seeded.tenant_id)
+        .bind(gate)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the gate's state")
+    };
+
+    // Requested before the rule: it cites a run that has no steps.
+    let old = support::work_package::insert_pending_gate(
+        &pg,
+        &seeded,
+        &card,
+        json!({"evidence": [
+            {"scenario": "the-first-part", "run_id": run_id},
+            {"scenario": "the-second-part", "run_id": run_id},
+        ], "evidence_source": "asserted"}),
+    )
+    .await;
+    let refused = support::work_package::decide_as_reviewer_agent(&pg, &seeded, &old)
+        .await
+        .expect_err("a run that executed nothing cannot be approved");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "gate_evidence_run_not_executed");
+    assert!(
+        refused.detail.contains("reject it and request a new one"),
+        "the refusal says what to do: {}",
+        refused.detail
+    );
+    assert_eq!(
+        state(&old).await,
+        ("pending".to_owned(), 0),
+        "the refused decision is rolled back"
+    );
+    let rejected = decide(&old, "reject")
+        .await
+        .expect("an old gate can be rejected");
+    assert_eq!(rejected.status, 200, "{}", rejected.body);
+    assert_eq!(state(&old).await.0, "rejected");
+
+    // Requested on executed steps, then one step is edited before the person decides.
+    let first = record_executed_step(&pg, &seeded, &card, &run_id, "the-first-part").await;
+    record_executed_step(&pg, &seeded, &card, &run_id, "the-second-part").await;
+    let requested = request_scenario_gate(&pg, &seeded, &card, json!([]))
+        .await
+        .expect("both scenarios were executed");
+    assert_eq!(requested.status, 200, "{}", requested.body);
+    let gate = text(output(&requested.body), "id");
+    support::work_package::seed_laya_decision(&pg, &seeded, &gate, "accepted").await;
+    support::work_package::approve_as_reviewer_agent(&pg, &seeded, &gate).await;
+    let first = Uuid::parse_str(&first).expect("the step id");
+    let same = step_output(&pg, &seeded, first).await;
+    edit_step_output(&pg, &seeded, &run_id, first, same).await;
+    let refused = decide(&gate, "approve")
+        .await
+        .expect_err("a step edited after the request cannot be approved");
+    assert_eq!(refused.status, 422, "{}", refused.detail);
+    assert_eq!(refused.code, "gate_evidence_step_not_executed");
+    assert_eq!(
+        state(&gate).await,
+        ("pending".to_owned(), 1),
+        "only the reviewer agent's earlier decision is stored"
+    );
+}
 
 /// A router stub answering one short assistant message.
 async fn agent_router() -> String {
