@@ -1,0 +1,162 @@
+# PROMPT-PARTS — acceptance manifest (owner ruling D14: a tranche 0 project).
+#
+# Anchor issue: #4240. The work is ADR 0041, merged in PR #3471 at 3bb488be6e45b0d3a29df97c765167a94df27a4e.
+#
+# A scenario passes only on a real CI run at the commit being verified. Fetch that commit's logs first:
+#   python3 scripts/ci/prompt_parts_scenarios.py --fetch
+# The web suite runs only when apps/web changes, so PMP.8 needs a dispatched web run at that commit.
+#
+# Two baseline requirements have no scenario here, so PROMPT-PARTS-scope-coverage fails:
+#   RQ-01 (delivery-item standard) and RQ-11 (three interaction surfaces only).
+# PMP.1-PMP.8 test the prompt preparation loop, not those requirements.
+
+[project]
+key = "PROMPT-PARTS"
+name = "Prompt parts preparation and improvement loop"
+evidence_class = "behavioural"
+gate = "every compiled prompt has its knowledge, procedure and context parts prepared and the decisions recorded, and the prompt-improvement loop is closed, proved by PMP.1-PMP.8 in CI at the verified commit"
+gate_checks = ["PROMPT-PARTS-project", "PROMPT-PARTS-baseline", "PROMPT-PARTS-contract", "PROMPT-PARTS-review", "PROMPT-PARTS-waivers", "PROMPT-PARTS-wsjf", "PROMPT-PARTS-demo-credits", "PROMPT-PARTS-product", "PROMPT-PARTS-artefact-standard", "PROMPT-PARTS-rework", "PROMPT-PARTS-scope-coverage", "PROMPT-PARTS-benefit-measurement", "PROMPT-PARTS-ci-evidence-pin"]
+
+[[check]]
+id = "PROMPT-PARTS-project"
+check = "project"
+severity = "P0"
+description = "the project's live row is recorded"
+
+[[check]]
+id = "PROMPT-PARTS-baseline"
+check = "project_baseline"
+require_approved = true
+severity = "P0"
+description = "the scope baseline is approved"
+
+[[check]]
+id = "PROMPT-PARTS-contract"
+check = "contract"
+severity = "P0"
+description = "a live board-approved delivery contract exists"
+
+[[check]]
+id = "PROMPT-PARTS-review"
+check = "review"
+severity = "P0"
+description = "the Phase-G review cites a published standing delegation"
+
+[[check]]
+id = "PROMPT-PARTS-waivers"
+check = "waivers"
+severity = "P0"
+description = "no active waiver is expired or owned by its reviewer"
+
+[[check]]
+id = "PROMPT-PARTS-wsjf"
+check = "wsjf"
+severity = "P0"
+description = "every WBS deliverable carries the four WSJF inputs"
+
+[[check]]
+id = "PROMPT-PARTS-demo-credits"
+check = "demo_credits"
+severity = "P0"
+description = "every accepted deliverable has a demo credit with its evidence"
+
+[[check]]
+id = "PROMPT-PARTS-product"
+check = "product_findings"
+severity = "P0"
+description = "no open P0 product finding remains"
+
+[[check]]
+id = "PROMPT-PARTS-artefact-standard"
+check = "artefact_standard"
+severity = "P1"
+description = "every mandatory standard artefact this project owns is evidenced"
+
+[[check]]
+id = "PROMPT-PARTS-rework"
+check = "rework_resolution"
+severity = "P0"
+description = "no unresolved P0/P1 rework package remains"
+
+[[check]]
+id = "PROMPT-PARTS-scope-coverage"
+check = "scope_coverage"
+severity = "P0"
+description = "every baseline requirement, output and benefit maps to a scenario with a passing keyed run"
+
+[[check]]
+id = "PROMPT-PARTS-benefit-measurement"
+check = "benefit_measurement"
+severity = "P0"
+description = "B-PROMPT-PARTS is measured before and after the rollout"
+
+[[check]]
+id = "PROMPT-PARTS-ci-evidence-pin"
+kind = "command"
+severity = "P0"
+description = "the tagged tests of PMP.1-PMP.7 passed in ci run 51653530027 at the implementation merge, and the tests and tested sources are unchanged since; PMP.8 is not in this pin"
+command = "python3 -I scripts/verify-project.py --ci-evidence-pin PROMPT-PARTS --check-id PROMPT-PARTS-ci-evidence-pin --filter 'crates/domain/tests/prompt_prepare.rs::every_source_maps_to_exactly_one_part' --filter 'crates/store/tests/prompt_prepare_policy.rs::create_prompt_round_trips_an_explicit_prepare_policy' --filter 'crates/actions/tests/prompt_prepare.rs::a_deterministic_recipe_records_parts_preparation_and_prunes_knowledge' --filter 'crates/actions/tests/prompt_improvement.rs::update_creates_the_next_draft_from_an_active_source_and_copies_absent_fields' --filter 'crates/actions/tests/prompt_audit_identity.rs::recipe_audit_inventories_parts_and_flags_a_large_selection_medium' --filter 'crates/actions/tests/prompt_eval_candidate.rs::evals_create_accepts_a_draft_prompt_ref_and_refuses_a_retired_one' --filter 'crates/actions/tests/prompt_improvement.rs::activation_requires_evidence_when_the_tenant_setting_is_on_and_validates_it' --merge-sha 3bb488be6e45b0d3a29df97c765167a94df27a4e"
+
+[[scenario]]
+id = "PMP.1"
+surface = "code"
+description = "the three knowledge parts cover every section kind; pruning is deterministic, and text that cannot be pruned is reported over budget and never edited"
+command = "bash scripts/ci/tests/prompt_parts_acceptance_proof.sh PMP.1"
+
+[[scenario]]
+id = "PMP.2"
+surface = "code"
+description = "a recipe's preparation policy round-trips, prompt_compact@1 is seeded and compiles, and an invalid policy is refused"
+command = "bash scripts/ci/tests/prompt_parts_acceptance_proof.sh PMP.2"
+
+[[scenario]]
+id = "PMP.3"
+surface = "code"
+description = "a compile records its parts and every preparation decision, compacts an over-budget part, and refuses when laya refuses"
+command = "bash scripts/ci/tests/prompt_parts_acceptance_proof.sh PMP.3"
+
+[[scenario]]
+id = "PMP.4"
+surface = "code"
+description = "a new draft comes from an existing version without editing it, and an accepted finding is applied into a draft, on a non-System section too"
+command = "bash scripts/ci/tests/prompt_parts_acceptance_proof.sh PMP.4"
+
+[[scenario]]
+id = "PMP.5"
+surface = "code"
+description = "the recipe audit inventories every section kind and flags an over-cap selection as medium"
+command = "bash scripts/ci/tests/prompt_parts_acceptance_proof.sh PMP.5"
+
+[[scenario]]
+id = "PMP.6"
+surface = "code"
+description = "a draft fact-bearing recipe compiles for an eval and is accepted as a climb candidate; a retired one is refused"
+command = "bash scripts/ci/tests/prompt_parts_acceptance_proof.sh PMP.6"
+
+[[scenario]]
+id = "PMP.7"
+surface = "code"
+description = "activation needs valid eval evidence when the tenant asks for it"
+command = "bash scripts/ci/tests/prompt_parts_acceptance_proof.sh PMP.7"
+
+[[scenario]]
+id = "PMP.8"
+surface = "code"
+description = "the recipe screen shows the preparation policy and creates the next draft (Playwright)"
+command = "bash scripts/ci/tests/prompt_parts_acceptance_proof.sh PMP.8"
+
+# PMP.3 proves the ladder through its laya-refuse test.
+[[scope]]
+kind = "requirement"
+id = "RQ-05"
+scenarios = ["PMP.3"]
+
+[[scope]]
+kind = "output"
+id = "01a2c51a-c1cc-7a39-bdf4-3c0459cf8aa4"
+scenarios = ["PMP.1", "PMP.2", "PMP.3", "PMP.4", "PMP.5", "PMP.6", "PMP.7", "PMP.8"]
+
+[[scope]]
+kind = "benefit"
+id = "B-PROMPT-PARTS"
+scenarios = ["PMP.3"]
