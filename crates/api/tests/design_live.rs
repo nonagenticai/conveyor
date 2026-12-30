@@ -1206,7 +1206,8 @@ async fn an_attachment_leaves_with_its_project() {
     let attachment: Uuid = sqlx::query_scalar(
         "INSERT INTO document (tenant_id, project_id, parent_document_id, kind, title, status,
                                object_key, content_hash)
-         VALUES ($1, $2, $3, 'attachment', 'a', 'active', 'attachments/a', 'hash') RETURNING id",
+         VALUES ($1, $2, $3, 'attachment', 'a', 'active', 'attachments/a', repeat('a', 64))
+         RETURNING id",
     )
     .bind(owner)
     .bind(projects[1])
