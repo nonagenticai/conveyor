@@ -1012,8 +1012,9 @@ async fn a_budget_change_pushes_the_new_effective_value() {
     assert_eq!(pushes[1].body, pushes[0].body);
 }
 
+/// @verify=UNLIM.3 — an unlimited licence keeps an ACTIVE row; only a corrupt value is torn down.
 #[tokio::test]
-async fn a_cleared_override_with_no_plan_budget_tears_the_cap_down() {
+async fn a_cleared_override_with_no_plan_budget_pushes_the_unlimited_cap() {
     let db = seeded().await;
     // L1's plan carries NO token budget, so clearing the override leaves the licence unlimited.
     sqlx::query("UPDATE plan SET token_budget_monthly = NULL WHERE id = $1")
@@ -1029,7 +1030,7 @@ async fn a_cleared_override_with_no_plan_budget_tears_the_cap_down() {
     ]);
     let base = start_billing_stub(stub.clone()).await;
 
-    // Effective `None` is the reference's teardown leg.
+    // Effective `None` is unlimited: tearing the row down would make the router refuse the tenant.
     let (status, body) = send(
         route_with_billing(&db, operator(Some("owner-a")), &base),
         Method::PATCH,
@@ -1040,6 +1041,41 @@ async fn a_cleared_override_with_no_plan_budget_tears_the_cap_down() {
     assert_eq!(status, StatusCode::OK, "{body}");
     assert!(body["token_budget_override"].is_null());
 
+    let calls = wait_for_billing(&stub, |calls| {
+        calls.iter().any(|call| call.path == "/api/budget")
+    })
+    .await;
+    let push = calls
+        .iter()
+        .find(|call| call.path == "/api/budget")
+        .expect("the unlimited push");
+    assert_eq!(
+        push.body
+            .as_ref()
+            .and_then(|body| body["budget_tokens"].as_i64()),
+        Some(conveyor_licenses::billing::metering::UNLIMITED_TOKEN_BUDGET_CAP)
+    );
+    assert!(
+        calls.iter().all(|call| call.method != "DELETE"),
+        "an unlimited licence must keep its row: {calls:?}"
+    );
+
+    // A NEGATIVE effective value is the teardown leg: a route body cannot carry one (422), so a
+    // negative PLAN value is the only way this route sees it — it must be torn down, never
+    // pushed as a negative cap and never read as unlimited.
+    sqlx::query("UPDATE plan SET token_budget_monthly = -5 WHERE id = $1")
+        .bind(PLAN)
+        .execute(&db.pool)
+        .await
+        .expect("a negative plan budget");
+    let (status, body) = send(
+        route_with_billing(&db, operator(Some("owner-a")), &base),
+        Method::PATCH,
+        &format!("/licenses/{L1}/budget"),
+        Some(json!({"token_budget_override": null})),
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{body}");
     let calls = wait_for_billing(&stub, |calls| {
         calls.iter().any(|call| call.method == "DELETE")
     })
@@ -1056,37 +1092,12 @@ async fn a_cleared_override_with_no_plan_budget_tears_the_cap_down() {
         .expect("the teardown");
     assert_eq!(delete.path, "/api/budget/budget-l1");
     assert_eq!(delete.tenant, Some(TENANT.to_string()));
-    assert!(
-        calls.iter().all(|call| call.path != "/api/budget"),
-        "an unlimited licence owes no push: {calls:?}"
-    );
-
-    // The NEGATIVE effective value shares that leg: a route body cannot carry one (422), so a
-    // negative PLAN value is the only way this route sees it — it must be torn down, never
-    // pushed as a negative cap.
-    sqlx::query("UPDATE plan SET token_budget_monthly = -5 WHERE id = $1")
-        .bind(PLAN)
-        .execute(&db.pool)
-        .await
-        .expect("a negative plan budget");
-    let (status, body) = send(
-        route_with_billing(&db, operator(Some("owner-a")), &base),
-        Method::PATCH,
-        &format!("/licenses/{L1}/budget"),
-        Some(json!({"token_budget_override": null})),
-    )
-    .await;
-    assert_eq!(status, StatusCode::OK, "{body}");
-    let calls = wait_for_billing(&stub, |calls| {
-        calls.iter().filter(|call| call.method == "DELETE").count() == 2
-    })
-    .await;
     assert_eq!(
         calls
             .iter()
             .filter(|call| call.path == "/api/budget")
             .count(),
-        0,
+        1,
         "a negative budget must never be pushed: {calls:?}"
     );
 }
@@ -1233,9 +1244,9 @@ async fn changing_plan_moves_the_licence_and_pushes_the_new_limits_to_billing() 
     );
 }
 
-/// @verify=PLANCHANGE.UNLIMITED — an unlimited target pushes the unlimited cap and deletes the quota.
+/// @verify=PLANCHANGE.UNLIMITED — an unlimited target pushes the unlimited cap and clears the quota.
 #[tokio::test]
-async fn changing_to_an_unlimited_plan_pushes_the_unlimited_cap_and_removes_the_quota_row() {
+async fn changing_to_an_unlimited_plan_pushes_the_unlimited_cap_and_a_null_quota() {
     let db = seeded().await;
     let target = Uuid::from_u128(0x0000_0000_0000_7000_8000_0000_0000_1305);
     add_plan(&db, target, APP, "unlimited", None, None).await;
@@ -1252,7 +1263,7 @@ async fn changing_to_an_unlimited_plan_pushes_the_unlimited_cap_and_removes_the_
     assert_eq!(status, StatusCode::OK, "{body}");
 
     let calls = wait_for_billing(&stub, |calls| {
-        calls.iter().any(|call| call.method == "DELETE")
+        calls.iter().any(|call| call.path == "/api/quota/config")
     })
     .await;
     let budget = calls
@@ -1266,11 +1277,21 @@ async fn changing_to_an_unlimited_plan_pushes_the_unlimited_cap_and_removes_the_
             .and_then(|body| body["budget_tokens"].as_i64()),
         Some(conveyor_licenses::billing::metering::UNLIMITED_TOKEN_BUDGET_CAP)
     );
-    let delete = calls
+    let quota = calls
         .iter()
-        .find(|call| call.method == "DELETE")
-        .expect("quota teardown");
-    assert_eq!(delete.path, format!("/api/quota/config/{L1}"));
+        .find(|call| call.path == "/api/quota/config")
+        .expect("quota push");
+    let body = quota.body.as_ref().expect("quota body");
+    assert_eq!(body["quota_monthly"], Value::Null);
+    assert_eq!(
+        body["app_id"],
+        json!(APP.to_string()),
+        "billing attributes spend to a licence through this row's app"
+    );
+    assert!(
+        calls.iter().all(|call| call.method != "DELETE"),
+        "the row must survive: {calls:?}"
+    );
 }
 
 /// @verify=PLANCHANGE.REFUSE — a wrong-app or unheld revoked plan is refused and nothing moves.

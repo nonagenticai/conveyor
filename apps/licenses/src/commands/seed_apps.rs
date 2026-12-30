@@ -24,7 +24,8 @@ use serde_json::json;
 use sqlx::PgPool;
 
 use super::RunOutcome;
-use crate::db::{self, catalogue_apps, catalogue_plans, catalogue_plans::NewPlan};
+use crate::db::catalogue_plans::{DEFAULT_TOKEN_BUDGET_MONTHLY, NewPlan};
+use crate::db::{self, catalogue_apps, catalogue_plans};
 
 /// The event name in every payload (the CronJob commands' contract: one JSON line on stdout).
 const EVENT: &str = "seed_apps";
@@ -83,7 +84,7 @@ const APPS: [AppSpec; 3] = [
             rate_limit_burst: 60,
             duration_days: None,
             quota_monthly: 1_000_000,
-            token_budget_monthly: 50_000_000,
+            token_budget_monthly: DEFAULT_TOKEN_BUDGET_MONTHLY,
         },
     },
     // strata-rag — the retrieval app whose bundle tokens conveyor mints for the strata RAG row.
@@ -102,7 +103,7 @@ const APPS: [AppSpec; 3] = [
             rate_limit_burst: 60,
             duration_days: None,
             quota_monthly: 1_000_000,
-            token_budget_monthly: 50_000_000,
+            token_budget_monthly: DEFAULT_TOKEN_BUDGET_MONTHLY,
         },
     },
     // strata-ingest — the ingest app whose bundle tokens conveyor mints for the strata_ingest row.
@@ -121,7 +122,7 @@ const APPS: [AppSpec; 3] = [
             rate_limit_burst: 60,
             duration_days: None,
             quota_monthly: 1_000_000,
-            token_budget_monthly: 50_000_000,
+            token_budget_monthly: DEFAULT_TOKEN_BUDGET_MONTHLY,
         },
     },
 ];
