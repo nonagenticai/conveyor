@@ -726,6 +726,8 @@ async fn cu6_every_binding_is_counted() {
 
 /// An active agent capability (no `meta.catalogue_id`) is not part of the business catalogue, so
 /// it is neither counted nor listed as unbound; a catalogue code outside the catalogue is missing.
+///
+/// @verify=ARCHPK.8
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn cu6_agent_capabilities_are_outside_the_binding_check() {
     let (pg, running, seeded) = agent_fixture().await;
