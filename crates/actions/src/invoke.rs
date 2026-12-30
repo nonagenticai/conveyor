@@ -38,6 +38,7 @@ use conveyor_store as store;
 use conveyor_store::audit::{self, AuditEntry};
 use conveyor_store::idempotency::{self, Lookup};
 use rust_decimal::Decimal;
+use serde::Deserialize as _;
 use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
@@ -3355,8 +3356,13 @@ async fn invoke_internal(
         }
     }
 
-    // The handler takes the input, so what a gate outage records is kept aside.
-    let outage_input = members_of(&input, &OUTAGE_MEMBERS);
+    // The handler takes the input, so what a gate outage records is kept aside. Only the ladder
+    // reports one.
+    let outage_input = if spec.name == crate::ladder::EVALUATE {
+        members_of(&input, &OUTAGE_MEMBERS)
+    } else {
+        Value::Null
+    };
     let work = async {
         // #282: the destructive gate, once, before any handler runs. It sits inside `work` and
         // not before it because a refusal here is recorded by `record_failure` below — an
@@ -4083,19 +4089,22 @@ fn external_url(
 }
 
 /// The body an external call sends: the whole input unless the bindings name members.
-fn external_body(call: &ExternalCall<'_>, input: &Value) -> Option<Value> {
+fn external_body(call: &ExternalCall<'_>, mut input: Value) -> Option<Value> {
     match call.bindings.and_then(|bindings| bindings.body.as_ref()) {
         Some(members) if members.is_empty() => None,
         Some(members) => {
             let mut object = serde_json::Map::new();
             for member in members {
-                if let Some(value) = input.get(member) {
-                    object.insert(member.clone(), value.clone());
+                if let Some(value) = input
+                    .as_object_mut()
+                    .and_then(|members| members.remove(member))
+                {
+                    object.insert(member.clone(), value);
                 }
             }
             Some(Value::Object(object))
         }
-        None => Some(input.clone()),
+        None => Some(input),
     }
 }
 
@@ -4787,8 +4796,7 @@ async fn invoke_external(
             let mut body = if let Some(prepared) = &gateway_prepared {
                 Some(prepared.body.clone())
             } else if call.name == "produce.speech" {
-                match serde_json::from_value::<crate::integrations::audio::SpeechIn>(input.clone())
-                {
+                match crate::integrations::audio::SpeechIn::deserialize(&input) {
                     Ok(speech) => {
                         let settings = match registration_settings(endpoint_record.as_ref()) {
                             Some(settings) => Some(settings),
@@ -4799,12 +4807,10 @@ async fn invoke_external(
                             settings.as_ref(),
                         )?)
                     }
-                    Err(_) => external_body(call, &input),
+                    Err(_) => external_body(call, input),
                 }
             } else if call.name == "media.generate_image" {
-                match serde_json::from_value::<crate::integrations::imagegen::GenerateImageIn>(
-                    input.clone(),
-                ) {
+                match crate::integrations::imagegen::GenerateImageIn::deserialize(&input) {
                     Ok(image) => {
                         let settings = match registration_settings(endpoint_record.as_ref()) {
                             Some(settings) => Some(settings),
@@ -4815,7 +4821,7 @@ async fn invoke_external(
                             settings.as_ref(),
                         )?)
                     }
-                    Err(_) => external_body(call, &input),
+                    Err(_) => external_body(call, input),
                 }
             } else if call.name == "analyse.vision" || call.name == "analyse.ocr" {
                 let loaded = external_document(pool, ctx, &input, call.name).await?;
@@ -4845,7 +4851,7 @@ async fn invoke_external(
                     )?
                 })
             } else {
-                external_body(call, &input)
+                external_body(call, input)
             };
             if streams_completion {
                 // A model call asks for SSE: the public path's CDN answers 524 to an origin that
