@@ -236,9 +236,9 @@ async fn fixture() -> (common::TestDb, Fixture) {
         tx.commit().await.expect("commit the bare project");
         bare.id
     };
-    // #1191: the bound project's card carries a work-package spec — the story, a Gherkin feature
+    // #1191: the initiative's card carries a work-package spec — the story, a Gherkin feature
     // with a `@verify` scenario and the six INVEST criteria — so the public pack can carry it.
-    // The incident card stays spec-less: a card with no spec must publish none.
+    // The bound and incident cards stay spec-less: a card with no spec must publish none.
     {
         let mut tx = store::begin_scoped(&db.owner, tenant)
             .await
@@ -246,7 +246,7 @@ async fn fixture() -> (common::TestDb, Fixture) {
         store::work_package_spec::upsert_tx(
             &mut tx,
             tenant,
-            bound_card,
+            initiative_card,
             &store::work_package_spec::NewWorkPackageSpec {
                 story_persona: "a programme owner".to_owned(),
                 story_action: "read the work package's spec".to_owned(),
@@ -455,10 +455,9 @@ async fn the_ops_section_carries_only_portfolio_incidents() {
         has(incidents, f.bound_incident),
         "the programme's own incident is public"
     );
-    // An incident row repeats its card's title, and a card outside the programme is withheld.
     assert!(
-        !has(incidents, f.initiative_incident),
-        "a standalone project's incident is not public: {incidents}"
+        has(incidents, f.initiative_incident),
+        "a change initiative's incident is public"
     );
     assert!(
         !has(incidents, f.draft_incident),
@@ -658,7 +657,7 @@ async fn the_work_section_carries_the_scenario_binding() {
     );
 }
 
-/// The authored feature the bound card carries (#1191), with a docstring on its Given and a
+/// The authored feature the initiative card carries (#1191), with a docstring on its Given and a
 /// data table on its Then so the served steps must carry both (conveyor#1694 C2).
 const SPEC_FEATURE: &str = "Feature: the published spec
 
@@ -694,10 +693,10 @@ async fn the_public_snapshot_carries_a_work_packages_spec_and_never_anothers() {
             .expect("the card is public")
     };
 
-    let spec = card_row(f.bound_card)
+    let spec = card_row(f.initiative_card)
         .get("spec")
         .cloned()
-        .expect("the bound card carries its spec");
+        .expect("the initiative card carries its spec");
     assert_eq!(
         spec["story"]["persona"],
         serde_json::json!("a programme owner"),
@@ -777,7 +776,7 @@ async fn the_public_snapshot_carries_a_work_packages_spec_and_never_anothers() {
         "no approved card_done evidence verifies it yet"
     );
 
-    for other in [f.bound_incident, f.initiative_card] {
+    for other in [f.bound_card, f.initiative_incident] {
         assert!(
             card_row(other).get("spec").is_none(),
             "a card without a spec carries none"
@@ -802,8 +801,8 @@ async fn the_public_dod_row_states_the_evidence_source() {
          RETURNING id",
     )
     .bind(f.tenant.as_uuid())
-    .bind(f.bound_card)
-    .bind(f.bound_project)
+    .bind(f.initiative_card)
+    .bind(f.initiative_project)
     .fetch_one(&db.super_pool)
     .await
     .expect("the succeeded run");
@@ -896,7 +895,7 @@ async fn the_public_dod_row_states_the_evidence_source() {
          VALUES ($1, $2, 'card_done', 'gate', 'approved', $3)",
     )
     .bind(f.tenant.as_uuid())
-    .bind(f.bound_card)
+    .bind(f.initiative_card)
     .bind(serde_json::json!({
         "evidence": [{"scenario": "the-spec-is-published", "step_id": step.to_string()}],
         "evidence_source": "executed",
@@ -910,7 +909,7 @@ async fn the_public_dod_row_states_the_evidence_source() {
     let card = cards
         .iter()
         .find(|row| {
-            row.get("id").and_then(Value::as_str) == Some(f.bound_card.to_string().as_str())
+            row.get("id").and_then(Value::as_str) == Some(f.initiative_card.to_string().as_str())
         })
         .expect("the card is public");
     let dod = card["spec"]["dod"].as_array().expect("the DoD rows");
@@ -1361,8 +1360,8 @@ async fn card_types_off_the_allow_list_are_withheld() {
     );
 }
 
-/// @verify=PUBPROJ.2 — a programme card of a reviewed type keeps its text, and withholding a card
-/// changes no card count.
+/// @verify=PUBPROJ.2 — a regression guard, not a proof of the filter: it passed before #4599 too.
+/// A programme card of a reviewed type keeps its text, and a withheld card is still counted.
 #[tokio::test]
 async fn programme_cards_keep_their_text_and_counts_hold() {
     let (db, f) = fixture().await;
@@ -1391,14 +1390,24 @@ async fn programme_cards_keep_their_text_and_counts_hold() {
     );
 }
 
-/// @verify=PUBPROJ.3 — a reviewed type on a board outside the programme is withheld, and so is
-/// the text that hangs from it. An archive approval names its card in `meta` only, so that
-/// reference is followed too, while one on a public card keeps its description.
+/// @verify=PUBPROJ.3 — a standalone project's work is public (owner decision 2026-11-21), and it
+/// is withheld as soon as the record ties the project to a customer, by any of the ties the
+/// projection reads. A supplier's contract is not such a tie.
 #[tokio::test]
-async fn a_card_outside_the_programme_is_withheld() {
+async fn standalone_work_is_public_unless_it_is_a_customers() {
     let (db, f) = fixture().await;
+    let register: Uuid = sqlx::query_scalar(
+        "INSERT INTO project_register_item (tenant_id, project_id, kind, title)
+         VALUES ($1, $2, 'risk', 'Risk for Quillon Vastergard') RETURNING id",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.initiative_project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("register item");
     sqlx::query(
-        "UPDATE approval SET meta = jsonb_build_object('reason', 'for Quillon Vastergard')
+        "UPDATE approval SET gate = 'human_approval',
+                meta = jsonb_build_object('reason', 'for Quillon Vastergard')
           WHERE tenant_id = $1 AND id = $2",
     )
     .bind(f.tenant.as_uuid())
@@ -1406,8 +1415,196 @@ async fn a_card_outside_the_programme_is_withheld() {
     .execute(&db.super_pool)
     .await
     .expect("write the approval meta");
+    let contract = |kind: &'static str| {
+        let pool = db.super_pool.clone();
+        let (tenant, project) = (f.tenant.as_uuid(), f.initiative_project);
+        async move {
+            sqlx::query(
+                "WITH party AS (
+                     INSERT INTO erp_party (tenant_id, kind, name)
+                     VALUES ($1, $3, 'Vastergard Holdings') RETURNING id
+                 )
+                 INSERT INTO erp_contract (tenant_id, party_id, project_id, title)
+                 SELECT $1, party.id, $2, 'Contract' FROM party",
+            )
+            .bind(tenant)
+            .bind(project)
+            .bind(kind)
+            .execute(&pool)
+            .await
+            .expect("contract");
+        }
+    };
+
+    contract("supplier").await;
+    let data = snapshot(&db, f.tenant).await;
+    let card = row_of(&data.work["cards"], f.initiative_card);
+    assert!(
+        card["name"].is_string() && card.get("withheld").is_none(),
+        "a standalone project's card is public: {card}"
+    );
+    assert!(has(&data.msp["register_items"], register));
+    assert_eq!(
+        row_of(&data.work["approvals"], f.initiative_approval)["meta"]["reason"],
+        "for Quillon Vastergard"
+    );
+    let project = row_of(&data.programme["projects"], f.initiative_project);
+    assert!(project.get("work_withheld").is_none(), "{project}");
+
+    contract("customer").await;
+    assert_customer_work_is_withheld(&db, &f, register).await;
+    sqlx::query("DELETE FROM erp_contract WHERE tenant_id = $1")
+        .bind(f.tenant.as_uuid())
+        .execute(&db.super_pool)
+        .await
+        .expect("remove the contracts");
+
+    let set_type = "UPDATE project SET project_type_code = $3 WHERE tenant_id = $1 AND id = $2";
+    for (kind, withheld) in [
+        (None, false),
+        (Some("crm"), true),
+        (Some("delivery"), false),
+    ] {
+        sqlx::query(set_type)
+            .bind(f.tenant.as_uuid())
+            .bind(f.initiative_project)
+            .bind(kind)
+            .execute(&db.super_pool)
+            .await
+            .expect("set the project type");
+        if withheld {
+            assert_customer_work_is_withheld(&db, &f, register).await;
+        } else {
+            let data = snapshot(&db, f.tenant).await;
+            let card = row_of(&data.work["cards"], f.initiative_card);
+            assert!(card["name"].is_string(), "{kind:?}: {card}");
+        }
+    }
+
+    // A child of a customer project is that customer's work too.
+    sqlx::query("UPDATE project SET parent_project_id = $3 WHERE tenant_id = $1 AND id = $2")
+        .bind(f.tenant.as_uuid())
+        .bind(f.initiative_project)
+        .bind(f.bound_project)
+        .execute(&db.super_pool)
+        .await
+        .expect("set the parent");
+    typed_card(
+        &db,
+        &f,
+        "crm_company",
+        "Vastergard Holdings",
+        None,
+        serde_json::json!({}),
+    )
+    .await;
+    let data = assert_customer_work_is_withheld(&db, &f, register).await;
+    assert_eq!(
+        row_of(&data.work["cards"], f.bound_card)["name"],
+        "Card BOUND",
+        "a programme project is not withheld by its board"
+    );
+}
+
+/// The initiative's card, incident, approval and register item carry no text; the rows that are
+/// counted stay.
+async fn assert_customer_work_is_withheld(
+    db: &common::TestDb,
+    f: &Fixture,
+    register: Uuid,
+) -> store::snapshot::SnapshotData {
+    let data = snapshot(db, f.tenant).await;
+    let project = row_of(&data.programme["projects"], f.initiative_project);
+    assert_eq!(project["work_withheld"], true, "{project}");
+    assert_withheld(&row_of(&data.work["cards"], f.initiative_card));
+    let incident = row_of(&data.ops["incidents"], f.initiative_incident);
+    assert!(incident["name"].is_null(), "{incident}");
+    assert_eq!(incident["withheld"], true, "{incident}");
+    let approval = row_of(&data.work["approvals"], f.initiative_approval);
+    assert_eq!(approval["meta"], serde_json::json!({}), "{approval}");
+    assert!(!has(&data.msp["register_items"], register));
+    assert!(
+        has(&data.work["runs"], f.initiative_run),
+        "the run row stays, so the run count holds"
+    );
+    data
+}
+
+/// @verify=PUBPROJ.8 — a plan node of a withheld card, and a node below it, has no text in the
+/// plan, the hierarchy, the phases or a frozen baseline, while a node of a public card keeps its
+/// own. An archive approval names its card in `meta` only; that reference is followed too.
+#[tokio::test]
+async fn a_withheld_card_has_no_text_in_the_plan() {
+    let (db, f) = fixture().await;
+    let lead = typed_card(
+        &db,
+        &f,
+        "crm_lead",
+        "Quillon Vastergard",
+        None,
+        serde_json::json!({}),
+    )
+    .await;
+    let mut nodes: Vec<Uuid> = Vec::new();
+    for (kind, title, card, below) in [
+        (
+            "work_package",
+            "Serve Quillon Vastergard",
+            Some(lead),
+            false,
+        ),
+        ("work_package", "Call Quillon Vastergard", None, true),
+        ("phase", "Phase for Quillon Vastergard", None, true),
+        ("work_package", "Public package", Some(f.bound_card), false),
+    ] {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO wbs_node (tenant_id, project_id, parent_id, kind, title, body, card_id,
+                                   acceptance, evidence)
+             VALUES ($1, $2, $3, $4, $5, $5, $6, jsonb_build_array($5::text),
+                     jsonb_build_array($5::text))
+             RETURNING id",
+        )
+        .bind(f.tenant.as_uuid())
+        .bind(f.bound_project)
+        .bind(nodes.first().copied().filter(|_| below))
+        .bind(kind)
+        .bind(title)
+        .bind(card)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("plan node");
+        nodes.push(id);
+    }
+    let user: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (email, display_name)
+         VALUES ('planner@example.com', 'Planner') RETURNING id",
+    )
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("user");
+    let copied: Vec<Value> = nodes
+        .iter()
+        .zip([
+            "Quillon Vastergard",
+            "Quillon Vastergard",
+            "Quillon Vastergard",
+            "Public package",
+        ])
+        .map(|(id, title)| serde_json::json!({ "id": id, "title": title, "status": "open" }))
+        .collect();
+    sqlx::query(
+        "INSERT INTO project_baseline (tenant_id, project_id, snapshot, taken_by)
+         VALUES ($1, $2, $3, $4)",
+    )
+    .bind(f.tenant.as_uuid())
+    .bind(f.bound_project)
+    .bind(serde_json::json!({ "wbs": copied, "register": [] }))
+    .bind(user)
+    .execute(&db.super_pool)
+    .await
+    .expect("baseline");
     let mut archives = Vec::new();
-    for card in [f.initiative_card, f.bound_card] {
+    for card in [lead, f.bound_card] {
         let id: Uuid = sqlx::query_scalar(
             "INSERT INTO approval (tenant_id, project_id, gate, kind, meta)
              VALUES ($1, $2, 'cards.archive', 'gate', $3) RETURNING id",
@@ -1423,19 +1620,33 @@ async fn a_card_outside_the_programme_is_withheld() {
         .expect("insert the archive approval");
         archives.push(id);
     }
+
     let data = snapshot(&db, f.tenant).await;
-    assert_withheld(&row_of(&data.work["cards"], f.initiative_card));
-    let approvals = &data.work["approvals"];
-    for id in [f.initiative_approval, archives[0]] {
-        let row = row_of(approvals, id);
-        assert_eq!(row["meta"], serde_json::json!({}), "{row}");
+    for (name, section) in [
+        ("msp", data.msp.to_string()),
+        ("architecture", data.architecture.to_string()),
+        ("work", data.work.to_string()),
+    ] {
+        assert!(!section.contains("Vastergard"), "{name} names the lead");
     }
+    let plan = &data.msp["wbs_nodes"];
+    for id in &nodes[..3] {
+        let row = row_of(plan, *id);
+        assert!(row["title"].is_null(), "{row}");
+        assert_eq!(row["withheld"], true, "{row}");
+        assert_eq!(row["status"], "open", "the state stays: {row}");
+    }
+    assert_eq!(row_of(plan, nodes[3])["title"], "Public package");
+    let listed = data.msp["hierarchy"].to_string();
+    assert!(listed.contains("Public package"), "{listed}");
+    assert!(listed.contains(&nodes[0].to_string()), "{listed}");
+    let approvals = &data.work["approvals"];
+    assert_eq!(
+        row_of(approvals, archives[0])["meta"],
+        serde_json::json!({})
+    );
     assert_eq!(
         row_of(approvals, archives[1])["meta"]["description"],
         "Archive the named card"
-    );
-    assert!(
-        has(&data.work["runs"], f.initiative_run),
-        "the run row stays, so the run count holds"
     );
 }

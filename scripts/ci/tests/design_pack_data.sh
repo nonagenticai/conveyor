@@ -568,14 +568,15 @@ out = Path(sys.argv[1])
 stamp = {} if sys.argv[2] == "1" else {"public_projection": "public-projection/v1"}
 work = {key: [] for key in ("card_types", "boards", "cards", "runs", "approvals")}
 files = {name: dict(stamp) for name in (
-    "organisation", "config", "artefacts", "architecture", "compliance", "ops", "measure",
-    "delivery", "proofs", "secrets",
+    "organisation", "config", "artefacts", "compliance", "ops", "measure", "delivery", "proofs",
+    "secrets",
 )}
 files |= {"work": {**stamp, **work}, "programme": {**stamp, "projects": []},
-          "msp": {**stamp, "msp": "fresh", "lessons": []}}
+          "msp": {**stamp, "msp": "fresh", "wbs_nodes": []},
+          "architecture": {**stamp, "board_decisions": []}}
 for name, value in files.items():
     (out / f"{name}.json").write_text(json.dumps(value) + "\n", encoding="utf-8")
-wrapper = {**stamp, **{key: files[key] for key in ("work", "programme", "msp")}}
+wrapper = {**stamp, **{key: files[key] for key in ("work", "programme", "msp", "architecture")}}
 (out / "snapshot.js").write_text(
     f"window.CONVEYOR_SNAPSHOT = {json.dumps(wrapper)};\n", encoding="utf-8")
 PY

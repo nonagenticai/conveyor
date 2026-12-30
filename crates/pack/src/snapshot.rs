@@ -238,7 +238,12 @@ pub async fn run_with_pool(
     // The register compares the standard's declared kinds with the rows this snapshot publishes.
     // Read them once and reuse them for the pages: one read is what keeps `register.json` and
     // `outputs.js` describing the same published set.
-    let outputs_inputs = crate::outputs::read_outputs_inputs(pool, tenant).await?;
+    let mut outputs_inputs = crate::outputs::read_outputs_inputs(pool, tenant).await?;
+    crate::outputs::drop_withheld(
+        &data,
+        &mut outputs_inputs.records,
+        &mut outputs_inputs.attachments,
+    );
     let register = with_header(
         crate::register::build(
             &data.programme,

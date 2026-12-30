@@ -120,6 +120,39 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
+    // A standalone project is public (owner decision 2026-11-21), except for the work on one that
+    // the record ties to a customer (#4599): a CRM project, a sales pipeline, a customer contract
+    // (one with no party on file counts), a CRM card, or a child of such a project.
+    let customer_projects = rows(
+        &mut *conn,
+        "WITH RECURSIVE customer AS (
+             SELECT p.id FROM project p
+              WHERE p.tenant_id = $1
+                AND (p.project_type_code = 'crm'
+                     OR EXISTS (SELECT 1 FROM sales_pipeline s
+                                  JOIN board b ON b.id = s.board_id
+                                 WHERE s.tenant_id = p.tenant_id
+                                   AND p.id IN (s.project_id, b.project_id))
+                     OR EXISTS (SELECT 1 FROM erp_contract k
+                                  LEFT JOIN erp_party y ON y.id = k.party_id
+                                 WHERE k.tenant_id = p.tenant_id AND k.project_id = p.id
+                                   AND COALESCE(y.kind, 'customer') = 'customer')
+                     OR EXISTS (SELECT 1 FROM board b
+                                  JOIN card c ON c.board_id = b.id
+                                  JOIN card_type ct ON ct.id = c.card_type_id
+                                 WHERE b.tenant_id = p.tenant_id AND b.project_id = p.id
+                                   AND starts_with(ct.code, 'crm_')))
+             UNION
+             SELECT p.id FROM project p JOIN customer ON p.parent_project_id = customer.id
+              WHERE p.tenant_id = $1
+         )
+         SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.id), '[]'::jsonb) FROM (
+             SELECT p.id FROM project p JOIN customer ON customer.id = p.id
+              WHERE p.programme_id IS NULL
+         ) t",
+        tenant_id,
+    )
+    .await?;
 
     let mut boards = rows(
         &mut *conn,
@@ -145,6 +178,10 @@ pub async fn snapshot_tx(
              SELECT c.id, c.board_id, c.list_id, c.card_type_id, c.feature_id, c.parent_card_id,
                     c.name,
                     c.position, c.due_at, c.archived_at, c.assignee_id,
+                    -- `people` publishes the members; an assignee who is not one stays unnamed.
+                    (SELECT u.display_name FROM app_user u
+                       JOIN membership m ON m.user_id = u.id AND m.tenant_id = c.tenant_id
+                      WHERE u.id = c.assignee_id LIMIT 1) AS assignee_name,
                     c.list_changed_at, c.created_by,
                     c.version, c.created_at, c.updated_at,
                     -- The plan seed's named keys only. `card.meta` is free-form JSONB and may
@@ -158,7 +195,8 @@ pub async fn snapshot_tx(
                     c.meta -> 'issue' AS issue,
                     c.meta ->> 'process_key' AS process_key,
                     c.meta ->> 'plan' AS plan,
-                    -- Read for the publication filter only; removed before the row is published.
+                    -- A coach card repeats this card's title; published so a stored pack can be
+                    -- checked by id.
                     c.meta ->> 'interrupted_card_id' AS interrupted_card_id
                FROM card c
               WHERE c.tenant_id = $1
@@ -554,7 +592,7 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
-    let benefit_transitions = rows(
+    let mut benefit_transitions = rows(
         &mut *conn,
         // The realization record carries the measured values its dates refer to: the latest
         // `baseline` reading and the latest `post` reading per benefit. A record with timestamps
@@ -786,7 +824,7 @@ pub async fn snapshot_tx(
     // lesson names its programme, so neither needs a programme column of its own.
     // The demo record IS the designed approval row at gate `cadences.demo` (ADR 0030 §4); the
     // legacy `programme_demo_credit` table is superseded and no longer read.
-    let demo_credits = rows(
+    let mut demo_credits = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(jsonb_build_object(
                     'id', a.id::text,
@@ -862,7 +900,7 @@ pub async fn snapshot_tx(
     // §8.3 benefit evaluation: the measurements a profile is judged against. One row per reading
     // (baseline | interim | post), so the pack can compute a variance rather than trusting the two
     // nullable timestamps on `benefit_transition`.
-    let benefit_measurements = rows(
+    let mut benefit_measurements = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.benefit_id, t.measured_at, t.id), '[]'::jsonb) FROM (
              SELECT id, benefit_id, programme_id, tranche_id, kind, target_value, actual_value,
@@ -1049,9 +1087,10 @@ pub async fn snapshot_tx(
     )
     .await?;
 
-    // `approval_decision` rows that record them. Explicit columns only; the gate metadata and
-    // the decision note pass the snapshot's redaction pass like every other public string.
-    let board_decisions = rows(
+    // `approval_decision` rows that record them. Explicit columns only. A decision's note is what
+    // a person typed, so it is not selected (#4599); the gate metadata follows the same rule as
+    // `work.approvals`.
+    let mut board_decisions = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.created_at DESC, t.id DESC), '[]'::jsonb) FROM (
              SELECT a.id, a.gate, a.kind, a.status, a.required_decisions, a.requested_by,
@@ -1059,7 +1098,7 @@ pub async fn snapshot_tx(
                     COALESCE((SELECT jsonb_agg(jsonb_build_object(
                          'id', d.id, 'approver_id', d.approver_id,
                          'approver_name', u.display_name, 'decision', d.decision,
-                         'note', d.note, 'decided_by_kind', d.decided_by_kind,
+                         'decided_by_kind', d.decided_by_kind,
                          'created_at', d.created_at)
                        ORDER BY d.created_at, d.id)
                        FROM approval_decision d LEFT JOIN app_user u ON u.id = d.approver_id
@@ -1229,7 +1268,8 @@ pub async fn snapshot_tx(
     // change initiative: status `active`/`paused` AND it carries a board or a card. A standalone
     // draft, or a bare row with neither, is a session fixture — a proof, a scratch reproduction —
     // never portfolio work, and its boards, runs, comments and approvals are not the programme's
-    // story. Filtered here, at the one snapshot every public surface reads, so a future fixture
+    // story. On a standalone project tied to a customer the project, its boards and its rows stay
+    // counted, but what they say is withheld (`customer_projects`). Filtered here, at the one snapshot every public surface reads, so a future fixture
     // cannot become a public row just by being created. The authenticated API
     // (`GET /api/projects`) is unaffected: an operator still sees every row.
     let bound_projects = ids_where_row(&projects, |row| {
@@ -1243,6 +1283,21 @@ pub async fn snapshot_tx(
         programme_bound || (in_flight && (has_work("board_count") || has_work("card_count")))
     });
     retain_ids(&mut projects, "id", &bound_projects);
+    // The projects whose text the pack may carry: every published one but the customer work.
+    let customer_projects = ids_where(&customer_projects, "id", |_| true);
+    let open_projects: HashSet<String> = bound_projects
+        .difference(&customer_projects)
+        .cloned()
+        .collect();
+    for row in projects.as_array_mut().into_iter().flatten() {
+        if row
+            .get("id")
+            .and_then(Value::as_str)
+            .is_some_and(|id| customer_projects.contains(id))
+        {
+            row["work_withheld"] = Value::Bool(true);
+        }
+    }
     retain_ids(&mut project_activity, "project_id", &bound_projects);
     retain_ids(&mut boards, "project_id", &bound_projects);
     let bound_boards = ids_where(&boards, "id", |_| true);
@@ -1259,14 +1314,12 @@ pub async fn snapshot_tx(
     // invented task.
     attach_card_tasks(&mut *conn, tenant, &mut cards).await?;
     // Card text is published by allow-list (#4599): see [`withhold_cards`].
-    let programme_projects = ids_where(&projects, "programme_id", |id| !id.is_null());
-    let programme_boards = ids_where(&boards, "project_id", |id| {
-        id.as_str()
-            .is_some_and(|id| programme_projects.contains(id))
+    let open_boards = ids_where(&boards, "project_id", |id| {
+        id.as_str().is_some_and(|id| open_projects.contains(id))
     });
-    let withheld_cards = withhold_cards(&mut cards, &card_types, &programme_boards);
-    // An incident row repeats its card's title, so it is public only with the card.
-    drop_ids(&mut incidents, "id", &withheld_cards);
+    let withheld_cards = withhold_cards(&mut cards, &card_types, &open_boards);
+    // An incident row repeats its card's title; the row stays, so the incident count holds.
+    withhold_rows(&mut incidents, |row| in_ids(row, "id", &withheld_cards));
     retain_ids(&mut runs, "project_id", &bound_projects);
     let bound_runs = ids_where(&runs, "id", |_| true);
     retain_ids(&mut run_steps, "run_id", &bound_runs);
@@ -1325,6 +1378,34 @@ pub async fn snapshot_tx(
                 .collect()
         })
         .unwrap_or_default();
+    let public_cards = ids_where(&cards, "id", |id| {
+        id.as_str().is_some_and(|id| !withheld_cards.contains(id))
+    });
+    // A plan node belongs to a published project; an edge needs both of its nodes. A node names
+    // its card's work, and a child node is authored under its parent, so both follow the card.
+    retain_ids(&mut wbs_nodes, "project_id", &open_projects);
+    let bound_nodes = ids_where(&wbs_nodes, "id", |_| true);
+    retain_ids(&mut wbs_dependencies, "from", &bound_nodes);
+    retain_ids(&mut wbs_dependencies, "to", &bound_nodes);
+    let withheld_nodes = withhold_plan_nodes(&mut wbs_nodes, &public_cards);
+    // Any other row that names a withheld card, run or node is about it.
+    let private: HashSet<String> = withheld_cards
+        .iter()
+        .chain(&withheld_runs)
+        .chain(&withheld_nodes)
+        .cloned()
+        .collect();
+    // Read before the approvals are cut to the published ones: the board decisions below are the
+    // same rows without their parents, so they follow this verdict by id.
+    let withheld_approvals =
+        withhold_approval_meta(&mut approvals, &private, &public_cards, &open_projects);
+    blank_where(
+        &mut board_decisions,
+        "id",
+        &withheld_approvals,
+        "meta",
+        || json!({}),
+    );
     if let Some(rows) = approvals.as_array_mut() {
         rows.retain(|row| {
             row.get("project_id")
@@ -1340,16 +1421,16 @@ pub async fn snapshot_tx(
                     .is_some_and(|id| cited_approvals.contains(id))
         });
     }
-    let public_cards = ids_where(&cards, "id", |id| {
-        id.as_str().is_some_and(|id| !withheld_cards.contains(id))
-    });
-    withhold_approval_meta(
-        &mut approvals,
-        &withheld_cards,
-        &withheld_runs,
-        &public_cards,
-    );
-    withhold_lesson_text(&mut lessons, &withheld_cards, &withheld_runs);
+    for row_set in [
+        &mut lessons,
+        &mut register_items,
+        &mut demo_credits,
+        &mut assets,
+        &mut benefit_measurements,
+        &mut benefit_transitions,
+    ] {
+        withhold_rows(row_set, |row| names_any(row, &private));
+    }
     let bound_approvals = ids_where(&approvals, "id", |_| true);
     retain_ids(&mut approval_decisions, "approval_id", &bound_approvals);
     // A published output is public because it belongs to the programme. A document with no
@@ -1358,21 +1439,16 @@ pub async fn snapshot_tx(
         rows.retain(|row| {
             row.get("project_id")
                 .and_then(Value::as_str)
-                .is_none_or(|id| bound_projects.contains(id))
+                .is_none_or(|id| open_projects.contains(id))
         });
     }
-    // A published output keeps its own publication decision, but it does not point at a card the
-    // pack withholds.
-    blank_where(
-        &mut documents,
-        "card_id",
-        &withheld_cards,
-        "card_id",
-        || Value::Null,
-    );
+    // An output of a card the pack does not describe is that card's work.
+    if let Some(rows) = documents.as_array_mut() {
+        rows.retain(|row| row["card_id"].is_null() || in_ids(row, "card_id", &public_cards));
+    }
     // The registers, stakeholder profiles, baselines and governed assets carry authored text. A
-    // row with no project is programme-level and stays; a row of a project outside the programme
-    // is not the programme's record.
+    // row with no project is programme-level and stays; the others follow their project, as the
+    // documents do.
     for row_set in [
         &mut stakeholder_profiles,
         &mut register_items,
@@ -1383,15 +1459,21 @@ pub async fn snapshot_tx(
             rows.retain(|row| {
                 row.get("project_id")
                     .and_then(Value::as_str)
-                    .is_none_or(|id| programme_projects.contains(id))
+                    .is_none_or(|id| open_projects.contains(id))
             });
         }
     }
-    // A plan node belongs to a published project; an edge needs both of its nodes.
-    retain_ids(&mut wbs_nodes, "project_id", &bound_projects);
-    let bound_nodes = ids_where(&wbs_nodes, "id", |_| true);
-    retain_ids(&mut wbs_dependencies, "from", &bound_nodes);
-    retain_ids(&mut wbs_dependencies, "to", &bound_nodes);
+    // A baseline is a frozen copy of the plan and the register, titles included.
+    let withheld_items = ids_where_row(&register_items, |row| row["withheld"] == true);
+    for baseline in project_baselines.as_array_mut().into_iter().flatten() {
+        for (part, ids) in [("wbs", &withheld_nodes), ("register", &withheld_items)] {
+            if let Some(copied) = baseline.pointer_mut(&format!("/snapshot/{part}")) {
+                withhold_rows(copied, |row| {
+                    in_ids(row, "id", ids) || names_any(row, &private)
+                });
+            }
+        }
+    }
     // The architecture rows follow the same programme boundary: an artefact, contract or
     // compliance review tied to a project outside the programme is not the public capability's
     // story; a row with no project is programme-level and stays (as documents do). A waiver hangs
@@ -1405,18 +1487,25 @@ pub async fn snapshot_tx(
             rows.retain(|row| {
                 row.get("project_id")
                     .and_then(Value::as_str)
-                    .is_none_or(|id| bound_projects.contains(id))
+                    .is_none_or(|id| open_projects.contains(id))
             });
         }
     }
     let bound_reviews = ids_where(&architecture_reviews, "id", |_| true);
     retain_ids(&mut architecture_waivers, "review_id", &bound_reviews);
-    retain_ids(&mut architecture_phase_nodes, "project_id", &bound_projects);
+    retain_ids(&mut architecture_phase_nodes, "project_id", &open_projects);
     retain_ids(
         &mut architecture_maturity_plan,
         "project_id",
-        &bound_projects,
+        &open_projects,
     );
+    // Both sections read the plan nodes a second time.
+    for row_set in [
+        &mut architecture_phase_nodes,
+        &mut architecture_maturity_plan,
+    ] {
+        withhold_rows(row_set, |row| in_ids(row, "id", &withheld_nodes));
+    }
     // ADMP2.1/2.2 validation surface: the snapshot reports active architecture boards that are
     // still stubs and approved principles catalogues with no subject-bound board decision. This
     // gives the two validators a live reader instead of leaving them as helper-only functions.
@@ -1463,7 +1552,7 @@ pub async fn snapshot_tx(
             rows.retain(|row| {
                 row.get("project_id")
                     .and_then(Value::as_str)
-                    .is_none_or(|id| bound_projects.contains(id))
+                    .is_none_or(|id| open_projects.contains(id))
             });
         }
     }
@@ -1499,7 +1588,7 @@ pub async fn snapshot_tx(
         rows.retain(|row| {
             row.get("project_id")
                 .and_then(Value::as_str)
-                .is_none_or(|id| bound_projects.contains(id))
+                .is_none_or(|id| open_projects.contains(id))
                 && row
                     .get("obligation_id")
                     .and_then(Value::as_str)
@@ -1514,12 +1603,12 @@ pub async fn snapshot_tx(
     // binding follows its plan asset's project and stays when the asset is programme-level,
     // exactly as documents and architecture rows do. The asset's project id is a filter only,
     // not part of the published row.
-    retain_ids(&mut architecture_iterations, "project_id", &bound_projects);
+    retain_ids(&mut architecture_iterations, "project_id", &open_projects);
     if let Some(rows) = plan_bindings.as_array_mut() {
         rows.retain(|row| {
             row.get("project_id")
                 .and_then(Value::as_str)
-                .is_none_or(|id| bound_projects.contains(id))
+                .is_none_or(|id| open_projects.contains(id))
         });
         for row in rows.iter_mut() {
             if let Some(object) = row.as_object_mut() {
@@ -1643,7 +1732,7 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
-    retain_ids(&mut delivery_units, "project_id", &bound_projects);
+    retain_ids(&mut delivery_units, "project_id", &open_projects);
     if let Some(units) = delivery_units.as_array_mut() {
         for unit in units {
             if unit.get("issue_ref").is_none_or(Value::is_null) {
@@ -1658,7 +1747,11 @@ pub async fn snapshot_tx(
     // Provenance coverage over the published documents the pack actually carries (the same
     // publication filter as `documents`, plus the portfolio boundary). Only counts are published;
     // a document's meta never leaves the tenant.
-    let bound_project_ids: Vec<uuid::Uuid> = bound_projects
+    let open_project_ids: Vec<uuid::Uuid> = open_projects
+        .iter()
+        .filter_map(|id| uuid::Uuid::parse_str(id).ok())
+        .collect();
+    let public_card_ids: Vec<uuid::Uuid> = public_cards
         .iter()
         .filter_map(|id| uuid::Uuid::parse_str(id).ok())
         .collect();
@@ -1671,10 +1764,12 @@ pub async fn snapshot_tx(
                  WHERE COALESCE(meta->>'source_commit', '') = '')
          ) FROM document
          WHERE tenant_id = $1 AND published_at IS NOT NULL AND status = 'active'
-           AND (project_id IS NULL OR project_id = ANY($2::uuid[]))",
+           AND (project_id IS NULL OR project_id = ANY($2::uuid[]))
+           AND (card_id IS NULL OR card_id = ANY($3::uuid[]))",
     )
     .bind(tenant_id)
-    .bind(&bound_project_ids)
+    .bind(&open_project_ids)
+    .bind(&public_card_ids)
     .fetch_one(&mut *conn)
     .await?;
 
@@ -3348,8 +3443,8 @@ fn listed(list: &str, name: &str) -> bool {
 
 /// Replace every card the pack may not describe with a structural row, and return their ids.
 ///
-/// A card keeps its text only when its type is in [`PUBLIC_CARD_TYPES`] AND its board belongs to
-/// a programme project. Two references carry a title across cards, so they are followed too: a
+/// A card keeps its text only when its type is in [`PUBLIC_CARD_TYPES`] AND its board is not one
+/// that holds customer work. Two references carry a title across cards, so they are followed too: a
 /// coach card is named after the card it interrupted, and a child card is authored under its
 /// parent. A coach card whose interrupted card is not in the public set at all is withheld —
 /// nothing here can tell what its title repeats.
@@ -3361,7 +3456,7 @@ fn listed(list: &str, name: &str) -> bool {
 fn withhold_cards(
     cards: &mut Value,
     card_types: &Value,
-    programme_boards: &HashSet<String>,
+    open_boards: &HashSet<String>,
 ) -> HashSet<String> {
     let public_types: HashSet<String> = ids_where(card_types, "code", |code| {
         code.as_str()
@@ -3387,7 +3482,7 @@ fn withhold_cards(
                 .as_ref()
                 .is_some_and(|code| public_types.contains(code));
             let allowed_board =
-                field(row, "board_id").is_some_and(|board| programme_boards.contains(&board));
+                field(row, "board_id").is_some_and(|board| open_boards.contains(&board));
             let interrupted = field(row, "interrupted_card_id");
             let is_coach = card_type
                 .as_ref()
@@ -3422,49 +3517,101 @@ fn withhold_cards(
                 "withheld": true,
             });
             *row = structural;
-        } else if let Some(object) = row.as_object_mut() {
+        } else if row["interrupted_card_id"].is_null()
+            && let Some(object) = row.as_object_mut()
+        {
             object.remove("interrupted_card_id");
         }
     }
     withheld
 }
 
-/// Empty the free-form `meta` of every approval the pack may not describe: one at a gate outside
-/// [`PUBLIC_APPROVAL_GATES`], one on a withheld card or run, and one whose `meta` names a withheld
-/// card. A `cards.*` gate describes its target by title and often names the card in `meta` only,
-/// so it is published only when `meta` or `card_id` names a card the pack does describe.
+/// Empty the free-form `meta` of every approval the pack may not describe, and return their ids:
+/// one at a gate outside [`PUBLIC_APPROVAL_GATES`], one whose row names a `private` id, and one
+/// whose card or project the pack does not describe. A `cards.*` gate describes its target by
+/// title and often names the card in `meta` only, so it is published only when the row names a
+/// card the pack does describe.
 fn withhold_approval_meta(
     approvals: &mut Value,
-    withheld_cards: &HashSet<String>,
-    withheld_runs: &HashSet<String>,
+    private: &HashSet<String>,
     public_cards: &HashSet<String>,
-) {
+    open_projects: &HashSet<String>,
+) -> HashSet<String> {
+    let mut withheld = HashSet::new();
     for row in approvals.as_array_mut().into_iter().flatten() {
         let gate = row.get("gate").and_then(Value::as_str).unwrap_or_default();
+        let known = |key: &str, ids: &HashSet<String>| {
+            row.get(key)
+                .and_then(Value::as_str)
+                .is_none_or(|id| ids.contains(id))
+        };
         let public = listed(PUBLIC_APPROVAL_GATES, gate)
-            && !names_any(row, withheld_cards)
-            && !names_any(row, withheld_runs)
+            && known("card_id", public_cards)
+            && known("project_id", open_projects)
+            && !names_any(row, private)
             && (!gate.starts_with("cards.") || names_any(row, public_cards));
         if !public {
+            if let Some(id) = row.get("id").and_then(Value::as_str) {
+                withheld.insert(id.to_owned());
+            }
             row["meta"] = json!({});
         }
+    }
+    withheld
+}
+
+/// Withhold every plan node whose card the pack does not describe and every node below one, and
+/// return their ids.
+fn withhold_plan_nodes(nodes: &mut Value, public_cards: &HashSet<String>) -> HashSet<String> {
+    let mut withheld = ids_where_row(nodes, |row| {
+        row["card_id"].is_string() && !in_ids(row, "card_id", public_cards)
+    });
+    // Each pass can only add ids, so the loop ends after at most one pass per node.
+    loop {
+        let below = ids_where_row(nodes, |row| in_ids(row, "parent_id", &withheld));
+        let before = withheld.len();
+        withheld.extend(below);
+        if withheld.len() == before {
+            break;
+        }
+    }
+    withhold_rows(nodes, |row| in_ids(row, "id", &withheld));
+    withheld
+}
+
+/// Empty every field of the matching rows except ids, dates, states and numbers, and mark them.
+/// The rows stay, so the counts hold. `check-public-pack.py` holds the same list of kept fields.
+fn withhold_rows(rows: &mut Value, matches: impl Fn(&Value) -> bool) {
+    for row in rows.as_array_mut().into_iter().flatten() {
+        if !matches(row) {
+            continue;
+        }
+        let Some(fields) = row.as_object_mut() else {
+            continue;
+        };
+        for (key, value) in fields.iter_mut() {
+            let kept = matches!(
+                key.as_str(),
+                "id" | "status" | "kind" | "severity" | "phase_code"
+            ) || key.ends_with("_id")
+                || key.ends_with("_at");
+            match value {
+                _ if kept => {}
+                Value::String(_) => *value = Value::Null,
+                Value::Array(items) => items.clear(),
+                Value::Object(inner) => inner.clear(),
+                _ => {}
+            }
+        }
+        fields.insert("withheld".to_owned(), Value::Bool(true));
     }
 }
 
-/// Empty the text of every lesson learned on a withheld card or run. The row stays, so the lesson
-/// count holds.
-fn withhold_lesson_text(
-    lessons: &mut Value,
-    withheld_cards: &HashSet<String>,
-    withheld_runs: &HashSet<String>,
-) {
-    for row in lessons.as_array_mut().into_iter().flatten() {
-        if names_any(row, withheld_cards) || names_any(row, withheld_runs) {
-            row["statement"] = Value::Null;
-            row["evidence"] = json!([]);
-            row["meta"] = json!({});
-        }
-    }
+/// Whether `row[key]` is one of `ids`.
+fn in_ids(row: &Value, key: &str, ids: &HashSet<String>) -> bool {
+    row.get(key)
+        .and_then(Value::as_str)
+        .is_some_and(|id| ids.contains(id))
 }
 
 /// Whether any string inside `value`, at any depth, contains one of `ids`.
@@ -3493,17 +3640,6 @@ fn blank_where(
         {
             row[field] = neutral();
         }
-    }
-}
-
-/// Drop the rows whose `key` field names one of `ids`.
-fn drop_ids(value: &mut Value, key: &str, ids: &HashSet<String>) {
-    if let Some(rows) = value.as_array_mut() {
-        rows.retain(|row| {
-            row.get(key)
-                .and_then(Value::as_str)
-                .is_none_or(|id| !ids.contains(id))
-        });
     }
 }
 

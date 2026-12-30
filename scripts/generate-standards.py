@@ -638,7 +638,13 @@ def build_subjects(
             "phase": str(row.get("phase_code") or "").lower(),
             "meta": row,
         })
-    for card in sorted(work.get("cards") or [], key=lambda item: str(item.get("id"))):
+    # The projection withholds a card whose text is not public (#4599). It owes no page: a page
+    # about it could only repeat its id.
+    public_cards = sorted(
+        (card for card in work.get("cards") or [] if not card.get("withheld")),
+        key=lambda item: str(item.get("id")),
+    )
+    for card in public_cards:
         card_id = str(card.get("id"))
         meta = card.get("meta") or {}
         # A card is instanced for a document, a rework package, a terminal run, or a recorded
@@ -695,7 +701,7 @@ def build_subjects(
         and row.get("kind") == "work_package"
         and row.get("card_id")
     }
-    for card in sorted(work.get("cards") or [], key=lambda item: str(item.get("id"))):
+    for card in public_cards:
         card_id = str(card.get("id"))
         is_work_package = (
             card_type_code.get(str(card.get("card_type_id") or "")) == "delivery"
@@ -4426,6 +4432,19 @@ def self_test_card_decisions(fixture: dict[str, Any]) -> None:
     assert not applies(
         {"subject_kind": "card"}, "decision", reworked_subject, fixture, {}
     ), "a rework key alone is not a decision subject"
+
+    # A withheld card has no subject, although its approval and its plan node are counted.
+    hidden = snapshot_with_work({
+        "cards": [{**card, "name": None, "withheld": True}],
+        "approvals": approved["work"]["approvals"], "approval_decisions": [],
+    })
+    hidden["msp"]["wbs_nodes"] = [
+        {"id": "w-c1", "kind": "work_package", "card_id": "c1", "project_id": "p1"}
+    ]
+    hidden_subjects = build_subjects(hidden)
+    assert not any(
+        row["id"] == "c1" for kind in ("card", "work_package") for row in hidden_subjects[kind]
+    ), "a withheld card owes no page"
 
     # An archived card is history: no subject even with an approval and a decision.
     archived = {**card, "archived_at": "2026-12-02T00:00:00Z"}

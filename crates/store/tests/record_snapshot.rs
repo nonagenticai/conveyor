@@ -910,20 +910,14 @@ async fn task_projection() {
     let db = common::TestDb::fresh().await;
     let tenant = a_tenant(&db, "record-tasks").await;
 
-    // Card text is public only on a programme project's board (#4599).
-    let programme: Uuid = sqlx::query_scalar(
-        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'Tasks programme') RETURNING id",
-    )
-    .bind(tenant.as_uuid())
-    .fetch_one(&db.super_pool)
-    .await
-    .expect("insert the programme");
     let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
-    let mut new_project = store::project::NewProject::new("TASKS", "Tasks project");
-    new_project.programme_id = Some(programme);
-    let project = store::project::insert_project_tx(&mut tx, tenant, &new_project)
-        .await
-        .expect("insert the project");
+    let project = store::project::insert_project_tx(
+        &mut tx,
+        tenant,
+        &store::project::NewProject::new("TASKS", "Tasks project"),
+    )
+    .await
+    .expect("insert the project");
     let board = store::board::insert_board_tx(
         &mut tx,
         tenant,

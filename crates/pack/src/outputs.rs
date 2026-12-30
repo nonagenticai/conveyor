@@ -24,6 +24,7 @@ pub use conveyor_render::markdown::render_markdown;
 use conveyor_store as store;
 use conveyor_store::document::DocumentRecord;
 use serde::Serialize;
+use serde_json::Value;
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -218,6 +219,41 @@ pub struct OutputsInputs {
     pub attachments: Vec<store::document::DocumentRecord>,
     /// Author display names, by user id.
     pub names: HashMap<Uuid, String>,
+}
+
+/// Drop the outputs, and their attachments, that hang from work the snapshot withholds (#4599):
+/// one of a card whose outputs it does not list, or of a project it marks `work_withheld`. A page
+/// carries the title and the body, so it follows the same decision as the row.
+pub(crate) fn drop_withheld(
+    data: &store::snapshot::SnapshotData,
+    records: &mut Vec<DocumentRecord>,
+    attachments: &mut Vec<DocumentRecord>,
+) {
+    let ids = |rows: &Value, wanted: fn(&Value) -> bool| -> HashSet<Uuid> {
+        rows.as_array()
+            .into_iter()
+            .flatten()
+            .filter(|row| wanted(row))
+            .filter_map(|row| row["id"].as_str()?.parse().ok())
+            .collect()
+    };
+    let listed = ids(&data.artefacts["documents"], |_| true);
+    let withheld = ids(&data.programme["projects"], |row| {
+        row["work_withheld"] == true
+    });
+    let mut dropped = HashSet::new();
+    records.retain(|record| {
+        let keep = (record.card_id.is_none() || listed.contains(&record.id))
+            && record.project_id.is_none_or(|id| !withheld.contains(&id));
+        if !keep {
+            dropped.insert(record.id);
+        }
+        keep
+    });
+    attachments.retain(|row| {
+        row.parent_document_id
+            .is_none_or(|parent| !dropped.contains(&parent))
+    });
 }
 
 /// Read the published-output rows and their lookups in one read-only transaction.

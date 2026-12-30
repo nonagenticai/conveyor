@@ -98,8 +98,9 @@ pub async fn site_view(pool: &PgPool, args: SiteArgs<'_>) -> Result<SiteView, Sn
         .into_iter()
         .filter(|project| project.programme_id.is_some())
         .collect();
-    let records = in_programme(records, &bound, |record| record.project_id);
-    let attachments = in_programme(attachments, &bound, |attachment| attachment.project_id);
+    let mut records = in_programme(records, &bound, |record| record.project_id);
+    let mut attachments = in_programme(attachments, &bound, |attachment| attachment.project_id);
+    crate::outputs::drop_withheld(&data, &mut records, &mut attachments);
 
     let generated_at = snapshot_generated_at(&data);
 

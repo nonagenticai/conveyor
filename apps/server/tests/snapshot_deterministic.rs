@@ -934,8 +934,8 @@ async fn the_live_view_and_the_cli_write_the_same_bytes() {
 }
 
 /// @verify=PUBPROJ.4 — the rendered bundle, not only the query: no file the producer writes
-/// carries the text of a withheld card, of an approval or lesson about it, or the name of an
-/// assignee who is not a member. A programme card's title is still there. Names are invented.
+/// carries the text of a withheld card, of an approval, board decision, lesson, plan node or
+/// published output about it, or the name of an assignee who is not a member. A programme card's title is still there. Names are invented.
 #[tokio::test]
 async fn the_rendered_bundle_carries_no_withheld_text() {
     let db = common::TestDb::fresh().await;
@@ -960,14 +960,19 @@ async fn the_rendered_bundle_carries_no_withheld_text() {
     .await
     .expect("programme");
     let mut lanes = Vec::new();
-    for (key, parent) in [("BOUND", Some(programme)), ("SOLO", None)] {
+    // The standalone project is a CRM project, so its work is a customer's.
+    for (key, parent, kind) in [
+        ("BOUND", Some(programme), "delivery"),
+        ("SOLO", None, "crm"),
+    ] {
         let project: Uuid = sqlx::query_scalar(
-            "INSERT INTO project (tenant_id, key, name, programme_id, status)
-             VALUES ($1, $2, $2, $3, 'active') RETURNING id",
+            "INSERT INTO project (tenant_id, key, name, programme_id, status, project_type_code)
+             VALUES ($1, $2, $2, $3, 'active', $4) RETURNING id",
         )
         .bind(tenant)
         .bind(key)
         .bind(parent)
+        .bind(kind)
         .fetch_one(&db.super_pool)
         .await
         .expect("project");
@@ -1081,7 +1086,68 @@ async fn the_rendered_bundle_carries_no_withheld_text() {
     .await
     .expect("comment on the lead");
 
+    // A board decision about the lead, with what the approver typed, and one about nothing private.
+    let mut boards = Vec::new();
+    for (card, reason) in [
+        (Some(lead), "for Quillon Vastergard"),
+        (None, "Adopt the plan"),
+    ] {
+        let approval: Uuid = sqlx::query_scalar(
+            "INSERT INTO approval (tenant_id, project_id, gate, kind, status, meta)
+             VALUES ($1, $2, 'design_board', 'gate', 'approved', $3) RETURNING id",
+        )
+        .bind(tenant)
+        .bind(bound.0)
+        .bind(json!({ "reason": reason, "card_id": card }))
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("board approval");
+        sqlx::query(
+            "INSERT INTO approval_decision (tenant_id, approval_id, approver_id, decision, note)
+             VALUES ($1, $2, $3, 'approve', 'Quillon Vastergard agreed by telephone')",
+        )
+        .bind(tenant)
+        .bind(approval)
+        .bind(outsider)
+        .execute(&db.super_pool)
+        .await
+        .expect("board decision");
+        boards.push(approval);
+    }
+    sqlx::query(
+        "INSERT INTO wbs_node (tenant_id, project_id, kind, title, body, card_id)
+         VALUES ($1, $2, 'work_package', 'Serve Quillon Vastergard', 'Vastergard', $3)",
+    )
+    .bind(tenant)
+    .bind(bound.0)
+    .bind(lead)
+    .execute(&db.super_pool)
+    .await
+    .expect("plan node of the lead");
+    let mut outputs = Vec::new();
+    for (project, card, title) in [
+        (bound.0, Some(lead), "Offer for Quillon Vastergard"),
+        (solo.0, None, "Report for Vastergard Holdings"),
+        (bound.0, None, "Programme output"),
+    ] {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO document (tenant_id, project_id, card_id, kind, title, body, publishable,
+                                   published_at, category, unit, status)
+             VALUES ($1, $2, $3, 'document', $4, $4, true, now(), 'vision', 'P0', 'active')
+             RETURNING id",
+        )
+        .bind(tenant)
+        .bind(project)
+        .bind(card)
+        .bind(title)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("published output");
+        outputs.push(id);
+    }
+
     let dir = std::env::temp_dir().join(format!("conveyor-pubproj-{}", Uuid::now_v7()));
+    let pages = std::env::temp_dir().join(format!("conveyor-pubproj-pages-{}", Uuid::now_v7()));
     std::fs::create_dir_all(&dir).expect("snapshot dir");
     let issues_path = dir.join("issues.json");
     std::fs::write(
@@ -1099,7 +1165,7 @@ async fn the_rendered_bundle_carries_no_withheld_text() {
         SnapshotArgs {
             tenant: "pubproj".to_owned(),
             out: dir.clone(),
-            outputs_dir: None,
+            outputs_dir: Some(pages.clone()),
             generated_at: Some("2026-11-12T00:00:00Z".to_owned()),
             issues: issues_path,
             conformance: None,
@@ -1113,7 +1179,8 @@ async fn the_rendered_bundle_carries_no_withheld_text() {
     .await
     .expect("snapshot");
 
-    let files = files_in(&dir);
+    let mut files = files_in(&dir);
+    files.extend(files_in(&pages));
     assert!(
         files.iter().any(|(name, _)| name == "work.json"),
         "the bundle was written"
@@ -1124,6 +1191,32 @@ async fn the_rendered_bundle_carries_no_withheld_text() {
             assert!(!text.contains(private), "{name} carries withheld text");
         }
     }
+    let page = |id: Uuid| pages.join(format!("output-{id}.html")).exists();
+    assert!(
+        !page(outputs[0]),
+        "an output of a withheld card has no page"
+    );
+    assert!(
+        !page(outputs[1]),
+        "an output of a customer project has no page"
+    );
+    assert!(page(outputs[2]), "a programme output keeps its page");
+    let architecture: Value = serde_json::from_str(
+        &std::fs::read_to_string(dir.join("architecture.json")).expect("architecture.json"),
+    )
+    .expect("architecture.json parses");
+    let decided = |id: Uuid| {
+        architecture["board_decisions"]
+            .as_array()
+            .expect("board decisions")
+            .iter()
+            .find(|row| row["id"] == json!(id))
+            .expect("the board decision is still counted")
+            .clone()
+    };
+    assert_eq!(decided(boards[0])["meta"], json!({}));
+    assert_eq!(decided(boards[1])["meta"]["reason"], "Adopt the plan");
+    assert!(decided(boards[1])["decisions"][0].get("note").is_none());
     let work = std::fs::read_to_string(dir.join("work.json")).expect("work.json");
     assert!(
         work.contains("Programme chore title"),

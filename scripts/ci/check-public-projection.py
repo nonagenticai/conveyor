@@ -2,9 +2,15 @@
 """Refuse an unreviewed text column in the public projection (#4599).
 
 `crates/store/src/snapshot.rs` is the one read behind every public design-pack file. This check
-parses its SQL and lists every column and JSON key a query produces. A name that is structural by
-its shape (an id, a timestamp, a status, a count) passes. Any other name can carry what a person
-typed, so it must be recorded for that query in `scripts/ci/public-projection.lock.json`.
+parses its SQL, and the SQL of every `crate::<module>::<function>` it calls with the functions of
+that module they use, and lists every column and JSON key a query produces. A name that is
+structural by its shape (a timestamp, a status, a count) passes. A name ending in `_id`, `_ids` or
+`_number` can be a tax id or a telephone number, so it passes only when `structural_ids` in
+`scripts/ci/public-projection.lock.json` lists it. Any other name can carry what a person typed, so
+it must be recorded for that query in the same file.
+
+It reads names, not meaning: it cannot see what a reviewed JSON column holds, or text that Rust code
+builds without SQL.
 
 Adding a line to the lock is the review: say in the PR what people write in the column and why it
 may be public. A whole-row select (`SELECT *`, or `to_jsonb(x)` of a table) is always refused,
@@ -31,8 +37,12 @@ SCHEMA = "public-projection-lock/v1"
 
 STRUCTURAL = re.compile(
     r"^(id|ts|n|key_count|count|total|position|ordinal|number|version|attempt|depth|status|state"
-    r"|is_[a-z_]+|[a-z_]+_(id|ids|at|on|count|version|sha256|hash|ms|tokens|usd|calls|number))$"
+    r"|is_[a-z_]+|[a-z_]+_(at|on|count|version|sha256|hash|ms|tokens|usd|calls))$"
 )
+IDENTIFIER = re.compile(r"^[a-z_]+_(id|ids|number)$")
+HELPER = re.compile(r"\bcrate::([a-z_]+)::([a-z_]+)\s*\(")
+FUNCTION = re.compile(r"(?m)^(?:pub(?:\([a-z]+\))? )?(?:async )?fn ([a-z_0-9]+)")
+CONSTANT = re.compile(r'(?m)^(?:pub(?:\([a-z]+\))? )?const ([A-Z_]+): &str\s*=\s*"((?:[^"\\]|\\.)*)"', re.S)
 LITERAL = re.compile(r'r#"(?P<raw>.*?)"#|"(?P<plain>(?:[^"\\]|\\.)*)"', re.S)
 BINDING = re.compile(r"\blet\s+(?:mut\s+)?([a-z_][a-z0-9_]*)|\bfn\s+([a-z_][a-z0-9_]*)")
 TOKEN = re.compile(r"'(?:[^']|'')*'|\"[^\"]*\"|[A-Za-z_][A-Za-z0-9_]*|::|->>|->|[^\s]")
@@ -132,16 +142,56 @@ def projected(sql: str) -> tuple[set[str], list[str]]:
     return names, whole
 
 
-def measure(source: str) -> tuple[dict[str, list[str]], list[str], int]:
+def helper_functions(source: str, modules: Path):
+    """Yield `(module::function, body)` for each store function the snapshot calls, and for each
+    function of the same file those reach. A top-level item ends at a `}` in the first column."""
+    code = re.sub(r"(?m)^\s*//.*$", "", source)
+    for module in sorted({name for name, _ in HELPER.findall(code)}):
+        text = (modules / f"{module}.rs").read_text(encoding="utf-8")
+        for name, value in CONSTANT.findall(text):
+            text = text.replace("{" + name + "}", re.sub(r"\\\n\s*", "", value))
+        bodies = {}
+        for match in FUNCTION.finditer(text):
+            end = text.find("\n}", match.start())
+            bodies[match.group(1)] = text[match.start() : end]
+        todo = {function for name, function in HELPER.findall(code) if name == module}
+        absent = sorted(todo - set(bodies))
+        if absent:
+            raise OSError(f"{module}.rs defines no {', '.join(absent)}")
+        done: set[str] = set()
+        while todo:
+            function = todo.pop()
+            done.add(function)
+            yield f"{module}::{function}", bodies[function]
+            called = set(re.findall(r"\b([a-z_0-9]+)\s*\(", bodies[function]))
+            todo |= (called & set(bodies)) - done - todo
+
+
+def queries_of(source: str, modules: Path):
+    """Yield `(name, sql)` for every query behind the projection."""
+    yield from rust_literals(source)
+    for name, body in helper_functions(source, modules):
+        for _, literal in rust_literals(body):
+            # `{x}` left in a helper's SQL is a run-time expression; its name is the review.
+            yield name, re.sub(r"\{([A-Za-z_]+)\}", r"param_\1", literal)
+
+
+def measure(source: str, modules: Path) -> tuple[dict[str, list[str]], list[str], int]:
     text: dict[str, set[str]] = {}
     findings: list[str] = []
     queries = 0
-    for name, literal in rust_literals(source):
+    for name, literal in queries_of(source, modules):
         if not re.search(r"\bSELECT\b", literal):
             continue
         queries += 1
         names, whole = projected(literal)
-        findings += [f"`{name}`: whole-row publication: {item}" for item in whole]
+        # A helper decodes into a typed Rust row, so `SELECT x.*` there cannot publish a new column.
+        # `to_jsonb(x)` can, there too.
+        findings += [
+            f"`{name}`: whole-row publication: {item}"
+            for item in whole
+            if not ("::" in name and item.startswith("SELECT"))
+        ]
         text.setdefault(name, set()).update(n for n in names if not STRUCTURAL.match(n))
     return {name: sorted(cols) for name, cols in sorted(text.items()) if cols}, findings, queries
 
@@ -149,11 +199,14 @@ def measure(source: str) -> tuple[dict[str, list[str]], list[str], int]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--source", type=Path, default=SOURCE)
+    parser.add_argument("--modules", type=Path, default=SOURCE.parent)
     parser.add_argument("--lock", type=Path, default=LOCK)
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     try:
-        columns, findings, queries = measure(args.source.read_text(encoding="utf-8"))
+        columns, findings, queries = measure(
+            args.source.read_text(encoding="utf-8"), args.modules
+        )
     except OSError as error:
         print(f"public-projection: cannot read the source: {error}", file=sys.stderr)
         return 2
@@ -161,7 +214,16 @@ def main() -> int:
         print("public-projection: no query found; the parser no longer fits", file=sys.stderr)
         return 2
     if args.write:
-        payload = {"schema": SCHEMA, "reviewed": columns}
+        ids = sorted({name for names in columns.values() for name in names if IDENTIFIER.match(name)})
+        kept = {
+            query: [name for name in names if not IDENTIFIER.match(name)]
+            for query, names in columns.items()
+        }
+        payload = {
+            "schema": SCHEMA,
+            "structural_ids": ids,
+            "reviewed": {query: names for query, names in kept.items() if names},
+        }
         args.lock.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
         print(f"public-projection: wrote {args.lock}; review the diff before you commit it")
         return 0
@@ -170,17 +232,23 @@ def main() -> int:
         if lock.get("schema") != SCHEMA:
             raise ValueError(f"the schema is not {SCHEMA}")
         reviewed = lock["reviewed"]
+        ids = set(lock["structural_ids"])
     except (OSError, ValueError, KeyError) as error:
         print(f"public-projection: cannot read the lock: {error}", file=sys.stderr)
         return 2
     for name, names in columns.items():
         for column in names:
-            if column not in reviewed.get(name, []):
+            if IDENTIFIER.match(column):
+                if column not in ids:
+                    findings.append(f"`{name}`: `{column}` is not a reviewed identifier")
+            elif column not in reviewed.get(name, []):
                 findings.append(f"`{name}`: column `{column}` is not reviewed for publication")
     for name, names in reviewed.items():
         for column in names:
             if column not in columns.get(name, []):
                 findings.append(f"`{name}`: the lock names `{column}`, which is not selected")
+    for column in sorted(ids - {column for names in columns.values() for column in names}):
+        findings.append(f"the lock names the identifier `{column}`, which is not selected")
     for finding in findings:
         print(f"FAIL: public-projection {finding}")
     if findings:
