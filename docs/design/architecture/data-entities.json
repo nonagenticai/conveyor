@@ -23665,7 +23665,7 @@
           "constraints": [
             "references strategy_set(tenant_id, id)"
           ],
-          "definition": "The strategy set the campaign executes (tenant-composite FK to strategy_set(tenant_id, id)).",
+          "definition": "",
           "glossary_term": "strategy_set_id",
           "owner": "conveyor-work-data-owner",
           "classification": "internal",
@@ -55323,7 +55323,7 @@
           "retention_class": "tenant-lifetime"
         },
         {
-          "name": "title",
+          "name": "title_gone",
           "type": "text",
           "nullable": false,
           "default": null,
