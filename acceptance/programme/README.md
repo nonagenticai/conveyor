@@ -29,6 +29,16 @@ On every push to `main`, `scenario-attest-main.yml` records which of these ran a
 commit. A row passes only when its evidence class is `executed`. An id may be declared once across
 all manifests. A test that was skipped, or that passed only on a retry, does not pass.
 
+A test that returns early is reported as passed. It is refused when its output says `skipped`,
+`skipping` or `NOT RUN`, or when a Rust test body holds `return;` or `return Ok(());`. Only the
+reviewer can see the rest: another form such as `return Default::default()` or `return Ok(value)`, a
+test whose checks stand inside an `if` that was false, and any silent early end in a helper or in a
+browser, script or Python test.
+
+**Nobody is told when there is no record.** If the queue run failed, its files expired or the evidence
+was refused, this commit has no record. The workflow run says why, but it is not a required check and
+sends no alert.
+
 ### Which work package it proves
 
 `wp` names the package, as one id or a list: `wp = "01a2c138-0000-7000-8000-000000000001"`.
@@ -39,45 +49,90 @@ all manifests. A test that was skipped, or that passed only on a retry, does not
   that adds it.
 - CI has no access to the live record. It writes `existence not checked`, unless a rendered snapshot
   (`docs/design/data/msp.json`) is present. That never means the package exists.
-- A row may leave `wp` out. The record then says `no package named`, and such a row is meant to be no
-  evidence for any card.
+- A row without `wp` does not pass. There is no default. A row that has a `test` and no `wp` fails the
+  pull request that adds it.
 
-### Checks that need a review
+### Every test needs a review
 
-A script, a Python test, and a Rust or browser test that reads files also need an entry in
-`scripts/ci/scenario-evidence-review.json`:
+Every row's test needs an entry in `scripts/ci/scenario-evidence-review.json`, whatever its kind:
 
 | Field | Meaning |
 |---|---|
-| `reason` | How the test runs the feature. A check that only finds text in source files, or reads a saved receipt, does not qualify. |
-| `sha256` | `shasum -a 256` of the whole test file, as reviewed. |
+| `ids` | Every scenario this test proves. An id that is not listed does not pass. |
+| `reason` | How the test runs the feature. A check that asserts nothing, only finds text in source files, or reads a saved receipt does not qualify. |
+| `never_skips` | `true`: the reviewer checked that the test cannot end early. |
+| `sha256` | The whole test file, as reviewed. |
 | `reviewed_by`, `reviewed_at` | Who read the test, and the date (`YYYY-MM-DD`). |
 
-A complete entry, one per test:
+Every test helper file needs an entry of its own under `helpers`, with `reason`, `sha256`,
+`reviewed_by`, `reviewed_at` and what the reviewer checked, each `true`:
+
+| Field | Meaning |
+|---|---|
+| `no_silent_skip` | The helper cannot end or skip a test without saying so. |
+| `no_swallowed_error` | It hides no error from the test. |
+| `no_weakened_assertion` | No assertion it makes was made weaker. |
+
+A test counts only if its own entry and the entries of **all** its helper files are valid, also of
+helpers that it uses through another helper.
+
+**An independent reviewer signs, never the author of the change. Nothing enforces that:**
+`reviewed_by` is only a claim by the author of the pull request. The pull request job prints each
+added, changed or removed entry so that somebody can ask.
+
+A complete file:
 
 ```json
-"scripts/ci/tests/test_example.py::ExampleTests": {
-  "reason": "Calls check_example() in scripts/example.py on temporary records and asserts each verdict.",
-  "sha256": "<64 hex digits>",
-  "reviewed_by": "<who read the test; not its author>",
-  "reviewed_at": "2026-12-30"
+{
+  "schema": "scenario-evidence-review/v1",
+  "tests": {
+    "scripts/ci/tests/test_example.py::ExampleTests": {
+      "ids": ["EXAMPLE.1"],
+      "reason": "Calls check_example() in scripts/example.py on temporary records and asserts each verdict.",
+      "never_skips": true,
+      "sha256": "<64 hex digits>",
+      "reviewed_by": "<who read the test; not its author>",
+      "reviewed_at": "2026-12-30"
+    }
+  },
+  "helpers": {
+    "scripts/ci/tests/example_records.py": {
+      "reason": "Builds the temporary records; it makes no verdict itself.",
+      "no_silent_skip": true,
+      "no_swallowed_error": true,
+      "no_weakened_assertion": true,
+      "sha256": "<64 hex digits>",
+      "reviewed_by": "<who read the helper; not the author of the change>",
+      "reviewed_at": "2026-12-30"
+    }
+  }
 }
 ```
 
 ```bash
-shasum -a 256 scripts/ci/tests/test_example.py | cut -d' ' -f1
+# the test's file and every helper file it uses, each with its sha256
+python3 scripts/ci/scenario_attest_main.py --hash 'scripts/ci/tests/test_example.py::ExampleTests'
 python3 scripts/ci/scenario_attest_main.py --check-review origin/main   # after committing
 ```
 
-An entry stops counting when its file changes, when the test it names is gone, or when a field is
-missing. `main` ignores it with a warning; a pull request that causes it fails. To renew it, have the
-changed file reviewed again, then set the last three fields. The pull request job prints every added,
-changed or removed entry, and says when the test changed in the same pull request.
+A helper that cannot be found makes the test not count, and the message names it. That includes a Rust
+helper in a product crate, such as `conveyor_store::test_tenant`: move it to `tests/`. The entries do
+not cover product code or data files such as SQL, and a unit test in `src/` has no helper entries.
+Name what matters in `reason`.
 
-The hash covers the test file only. If a script or test calls a helper that does the real work, a
-change to that helper does not end the approval, so name the helper in `reason` and review it too.
+An entry stops counting when its file changes, when its test is gone, or when a field is missing. To
+renew it, have the change reviewed, then set `sha256`, `reviewed_by` and `reviewed_at`.
 
-An entry with `reads` is for a shared constant that only includes one data file, such as the SQL that
-creates the test roles. Its `sha256` is that of the data file, and it proves no scenario.
+- **Changing a helper keeps the pull request green**, unless it also adds or changes a row, a test file
+  or an entry that depends on that helper. A warning names the scenarios that stop counting and their
+  work packages. CI cannot see which packages are already accepted, so it says so for all of them.
+  Checking whether an accepted package lost its proof belongs in the engine, which knows what was
+  accepted. **That check does not exist yet.**
+- Changing a reviewed test file without renewing its entry fails. So does writing an incomplete entry, or
+  a row whose test has an entry that does not count. A row whose test has no entry yet does not fail; it
+  only does not count.
+
+Later work: split `crates/actions/tests/support/mod.rs`. Most database tests use it and it changes
+almost daily, so its entry needs a renewal that often.
 
 Doctests write no test results, so they cannot be named here.

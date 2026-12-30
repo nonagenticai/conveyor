@@ -2733,7 +2733,20 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          python3 scripts/ci/scenario_attest_main.py --check-review "origin/$BASE_REF"
+          set -euo pipefail
+          # A pull request from before #4598 has no such script, so there is nothing to check. One
+          # whose base has it must keep it: otherwise deleting the script would skip the check.
+          script=scripts/ci/scenario_attest_main.py
+          if [ ! -f "$script" ]; then
+            base=$(git merge-base "origin/$BASE_REF" HEAD)
+            if [ -n "$(git ls-tree "$base" -- "$script")" ]; then
+              echo "::error::this pull request removes $script"
+              exit 1
+            fi
+            echo "::notice::$script is not on this branch yet; the review list is not checked"
+            exit 0
+          fi
+          python3 "$script" --check-review "origin/$BASE_REF"
           bash scripts/ci/tests/scenario_attest_main.sh
       - name: prove every DoD row against the executed tests
         env:
@@ -2759,6 +2772,10 @@ jobs:
             count=$((count + 1))
             gh issue view "$url" --json body --jq .body < /dev/null > "$WORK/issue-$count.md"
             args+=(--issue-body "$WORK/issue-$count.md")
+            echo "closed issue $count: $url"
+            # An anchor may declare no scenario itself; any other issue beside it must (#4598).
+            labels=$(gh issue view "$url" --json labels --jq '.labels[].name' < /dev/null)
+            if grep -qx work-package <<< "$labels"; then args+=(--anchor "$count"); fi
           done < "$WORK/closes.txt"
           echo "proving the scenarios of $count closed issue(s)"
           # The proof routes (#2512): `--run-exec` executes the declared harness and repository

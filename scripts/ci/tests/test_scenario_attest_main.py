@@ -11,11 +11,14 @@ import copy
 import hashlib
 import io
 import json
+import os
 import re
 import subprocess
 import sys
 import tempfile
 import textwrap
+import time
+import tomllib
 import unittest
 import zipfile
 from pathlib import Path
@@ -28,6 +31,10 @@ import scenario_attest_main as main  # noqa: E402
 COMMIT = "a" * 40
 REPO = "acme/conveyor"
 RUST = "crates/demo/tests/board.rs"
+MOVES = f"{RUST}::moves_a_card"
+SUPPORT = "crates/demo/tests/support/mod.rs"
+WEB = "apps/web/e2e/board.spec.ts::@verify=W.1"
+LIVE = "01a2c138-0000-7000-8000-000000000001"
 
 FILES = {
     "crates/demo/Cargo.toml": """
@@ -49,6 +56,7 @@ FILES = {
         pub fn source() -> String { std::fs::read_to_string("src/lib.rs").unwrap() }
         """,
     RUST: """
+        use crate::support;
         #[test]
         fn moves_a_card() { let brace = "}"; assert_eq!(1, 1); /* read_to_string */ }
         #[test]
@@ -59,13 +67,17 @@ FILES = {
         #[test]
         fn never_ran() { assert!(support::database().is_empty()); }
         #[test]
-        fn only_prints() { println!("ok: {}", "R.1"); eprintln!("ok: R.1"); }
+        fn may_skip() { let Some(url) = live() else { return; }; assert!(probe(url)); }
         """,
     "crates/demo/tests/support/setup.sql": "CREATE ROLE demo;",
     main.PLAN_FILE: json.dumps({"wbs_nodes": [{"id": "7a8724d2-b452-567d-8cd7-39facf777633"}]}),
     "crates/demo/src/lib.rs": "",
-    "apps/web/e2e/board.spec.ts": 'import { test } from "@playwright/test";',
-    "apps/web/e2e/reader.spec.ts": 'import { readFileSync } from "node:fs";',
+    "apps/web/e2e/board.spec.ts": """
+        import { test } from "@playwright/test";
+        import { open } from "./helpers";
+        test("lanes @verify=W.1 a card moves", open);
+        """,
+    "apps/web/e2e/helpers.ts": "export const open = async () => {};",
     "scripts/ci/tests/test_rule.py": """
         import os, unittest
         class Rule(unittest.TestCase):
@@ -96,10 +108,12 @@ FILES = {
         """,
     "scripts/ci/tests/greps.sh": 'grep -q "fn moves" crates/demo/tests/board.rs && echo "ok: X"',
 }
-SETUP = "crates/demo/tests/support/mod.rs::SETUP"
-SETUP_SQL = "crates/demo/tests/support/setup.sql"
 REVIEW = {
-    SETUP: {"reason": "database setup", "reads": SETUP_SQL},
+    **{
+        f"{RUST}::{name}": {"reason": "runs it"}
+        for name in ("moves_a_card", "uses_the_database", "never_ran", "may_skip")
+    },
+    WEB: {"reason": "moves a card in the browser"},
     **{f"scripts/ci/tests/feature.sh::H.{n}": {"reason": "runs it"} for n in range(1, 5)},
     **{
         f"scripts/ci/tests/test_rule.py::{name}": {"reason": "runs the rule"}
@@ -109,8 +123,10 @@ REVIEW = {
 }
 
 
-def case(name: str, inner: str = "", classname: str = "acme-demo::integration") -> str:
-    return f'<testcase classname="{classname}" name="{name}">{inner}</testcase>'
+def case(name: str, inner: str = "", classname: str = "acme-demo::integration",
+         said: str | None = "running 1 test") -> str:
+    out = "" if said is None else f"<system-out>{said}</system-out>"
+    return f'<testcase classname="{classname}" name="{name}">{inner}{out}</testcase>'
 
 
 def zipped(xml: str, names: tuple[str, ...] = ("junit.xml",)) -> bytes:
@@ -178,6 +194,8 @@ class Case(unittest.TestCase):
         holder = tempfile.TemporaryDirectory()
         self.addCleanup(holder.cleanup)
         self.root = Path(holder.name).resolve()
+        self.bound: dict[str, dict[str, str]] = {}
+        self.reviewed: dict | None = None
         for name, text in FILES.items():
             self.write(name, textwrap.dedent(text).strip() + "\n")
         self.review(REVIEW)
@@ -186,28 +204,56 @@ class Case(unittest.TestCase):
         path = self.root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8")
-        for cached in (main.rust_items, main.modules, main.test_sources, main._modules_named):
-            cached.cache_clear()
+        for cached in list(vars(main).values()):
+            if hasattr(cached, "cache_clear"):
+                cached.cache_clear()
+
+    def signed(self, path: str) -> dict:
+        """What every complete entry states about the content `path` has today."""
+        file = self.root / path
+        digest = hashlib.sha256(file.read_bytes()).hexdigest() if file.is_file() else "0" * 64
+        return {"sha256": digest, "reviewed_by": "A reviewer", "reviewed_at": "2026-12-30"}
 
     def entry(self, key: str, given: dict) -> dict:
-        """A complete entry: `given` over today's hash of the file it approves."""
-        file = self.root / given.get("reads", key.partition("::")[0])
-        digest = hashlib.sha256(file.read_bytes()).hexdigest() if file.is_file() else "0" * 64
-        return {"sha256": digest, "reviewed_by": "A reviewer", "reviewed_at": "2026-12-30", **given}
+        """A complete test entry, naming every scenario now bound to the test."""
+        ids = [i for rows in self.bound.values() for i, test in rows.items() if test == key]
+        return {**self.signed(key.partition("::")[0]), "ids": ids or ["NONE"], "never_skips": True, **given}
 
-    def review(self, tests: dict, exact: bool = False) -> None:
+    def helpers(self, *keys: str) -> dict[str, dict]:
+        """A complete entry for every helper file these tests use."""
+        used: set[str] = set()
+        for key in keys:
+            try:
+                used.update(main.helpers_of(self.root, key))
+            except LookupError:
+                continue
+        claims = {claim: True for claim in main.HELPER_CLAIMS}
+        return {path: {**self.signed(path), **claims, "reason": "opens it"} for path in sorted(used)}
+
+    def review(self, tests: dict, helpers: dict | None = None, exact: bool = False) -> None:
+        """Writes the review file; `manifest` renews it unless the entries were given exactly."""
+        self.reviewed = None if exact or helpers is not None else tests
+        if helpers is None:
+            helpers = self.helpers(*tests)
         if not exact:
             tests = {key: self.entry(key, given) for key, given in tests.items()}
-        self.write(main.REVIEW_FILE, json.dumps({"schema": main.REVIEW_SCHEMA, "tests": tests}))
+        self.write(
+            main.REVIEW_FILE,
+            json.dumps({"schema": main.REVIEW_SCHEMA, "tests": tests, "helpers": helpers}),
+        )
 
-    def manifest(self, rows: dict[str, str], key: str = "DEMO", **extra: str) -> None:
+    def manifest(self, rows: dict[str, str], key: str = "DEMO", command: str = "",
+                 wp: str | None = f'"{LIVE}"') -> None:
         text = f'[project]\nkey = "{key}"\n'
         for identifier, test in rows.items():
             text += f'[[scenario]]\nid = "{identifier}"\ndescription = "d"\n'
             text += f'test = "{test}"\n' if test else ""
-            text += f'command = "{extra["command"]}"\n' if "command" in extra else ""
-            text += f'wp = {extra["wp"]}\n' if "wp" in extra else ""
+            text += f'command = "{command}"\n' if command else ""
+            text += f"wp = {wp}\n" if wp else ""
         self.write(f"{main.MANIFEST_DIR}/{key}.toml", text)
+        self.bound[key] = rows
+        if self.reviewed is not None:
+            self.review(self.reviewed)
 
     def build(self, api) -> dict[str, dict]:
         self.record = main.build(api, self.root, REPO, COMMIT, {"run_id": 1})
@@ -228,7 +274,7 @@ class ATMAIN_1(Case):
             {
                 "R.1": f"{RUST}::moves_a_card",
                 "R.2": f"{RUST}::uses_the_database",
-                "W.1": "apps/web/e2e/board.spec.ts::@verify=W.1",
+                "W.1": WEB,
                 "P.1": "scripts/ci/tests/test_rule.py::Rule",
                 "P.2": "scripts/ci/tests/test_rule.py::Rule.test_a_good_record_passes",
                 "H.1": "scripts/ci/tests/feature.sh::H.1",
@@ -304,6 +350,24 @@ class ATMAIN_2(Case):
             self.api.runs["ci-public.yml"] = [{**Stub.run(100, main.CI_WORKFLOW), **change}]
             with self.subTest(change), self.assertRaises(main.Refused):
                 self.build(self.api)
+
+    def test_each_fact_of_a_run_is_checked_by_itself(self) -> None:
+        good = Stub.run(100, main.CI_WORKFLOW)
+        main.check_run(good, main.CI_WORKFLOW, COMMIT, 7)
+        for change, words in (
+            ({"head_sha": "b" * 40}, "its commit is"), ({"event": "push"}, "its event is"),
+            ({"path": main.WEB_WORKFLOW}, "its workflow is"), ({"repository": {"id": 8}}, "its repository is"),
+            ({"head_repository": {"id": 8}}, "its head repository is"), ({"head_branch": "x"}, "merge-queue branch"),
+        ):
+            with self.subTest(words), self.assertRaisesRegex(main.Refused, words):
+                main.check_run({**good, **change}, main.CI_WORKFLOW, COMMIT, 7)
+
+    def test_another_repository_or_default_branch_is_refused(self) -> None:
+        for change in ({"full_name": "acme/fork"}, {"default_branch": "develop"}):
+            api = Stub(case("board::moves_a_card"))
+            api.facts.update(change)
+            with self.subTest(change), self.assertRaises(main.Refused):
+                self.build(api)
 
     def test_a_rerun_during_the_read_is_refused(self) -> None:
         for change in ({"run_attempt": 2}, {"conclusion": "failure"}):
@@ -384,6 +448,17 @@ class ATMAIN_3(Case):
             with self.subTest(raw[:12]), self.assertRaises(main.Refused):
                 self.build(self.api)
 
+    def test_an_archive_that_unpacks_too_large_is_refused(self) -> None:
+        self.addCleanup(setattr, main, "MAX_XML", main.MAX_XML)
+        main.MAX_XML = 20
+        with self.assertRaisesRegex(main.Refused, "unpacks to more than 20 bytes"):
+            self.build(self.api)
+
+    def test_results_on_a_later_page_are_read(self) -> None:
+        good = self.api.files[100][0]
+        self.api.files[100] = [{**good, "id": 1000 + n, "name": f"other-{n}"} for n in range(100)] + [good]
+        self.assertTrue(self.build(self.api)["R.1"]["passed"])
+
     def test_the_newest_upload_of_a_rerun_is_read(self) -> None:
         self.api.put(100, 5, "junit-1", zipped(case("board::moves_a_card", "<failure/>")))
         self.assertFalse(self.build(self.api)["R.1"]["passed"])
@@ -408,7 +483,7 @@ class ATMAIN_4(Case):
         self.assertRefused(row, "not-run", "did not run")
 
     def test_browser_results(self) -> None:
-        self.manifest({"W.1": "apps/web/e2e/board.spec.ts::@verify=W.1"})
+        self.manifest({"W.1": WEB})
         rust = case("board::moves_a_card")
         self.assertRefused(self.build(Stub(rust))["W.1"], "not-run", "did not run")
         other = case("@verify=W.1 x", classname="reader.spec.ts")
@@ -417,78 +492,58 @@ class ATMAIN_4(Case):
         self.assertRefused(self.build(Stub(rust, skipped))["W.1"], "not-run", "skipped")
 
     def test_python_and_script_results(self) -> None:
-        names = ("Broken", "Skipped", "Expected", "Empty", "Partial", "Missing")
+        words = {
+            "P.Broken": "test_two failed", "P.Skipped": "was skipped",
+            "P.Expected": "failed as expected", "P.Empty": "ran no test", "P.Partial": "test_one failed",
+            "P.Missing": "has no valid entry", "H.2": "exited 1 without a clean",
+            "H.3": "exited 0 without a clean", "H.4": "exited 0 without a clean",
+        }
         self.manifest(
             {
-                **{f"P.{n}": f"scripts/ci/tests/test_rule.py::{n}" for n in names},
-                **{f"H.{n}": f"scripts/ci/tests/feature.sh::H.{n}" for n in (2, 3, 4)},
+                name: f"scripts/ci/tests/test_rule.py::{name[2:]}" if name[0] == "P"
+                else f"scripts/ci/tests/feature.sh::{name}"
+                for name in words
             }
         )
         for row in self.build(Stub(case("x"))).values():
             with self.subTest(row["id"]):
                 self.assertFalse(row["passed"], row)
+                self.assertIn(words[row["id"]], row["detail"])
 
 
 class ATMAIN_5(Case):
-    """Checks that only read files are refused."""
+    """A test without a valid review entry is refused, whatever it looks like."""
 
-    def test_a_rust_test_that_reads_files_needs_a_review(self) -> None:
-        self.manifest({"R.1": f"{RUST}::greps_the_source"})
-        api = Stub(case("board::greps_the_source"))
-        self.assertRefused(self.build(api)["R.1"], "file-reading", "support/mod.rs::source")
-        self.review({**REVIEW, f"{RUST}::greps_the_source": {"reason": "reads its own output"}})
-        row = self.build(api)["R.1"]
-        self.assertTrue(row["passed"], row)
-        self.assertEqual(row["review"]["reason"], "reads its own output")
-        self.assertEqual(row["review"]["reviewed_by"], "A reviewer")
-
-    def test_an_unreviewed_shared_fixture_is_a_file_read(self) -> None:
-        self.review({})
-        self.manifest({"R.1": f"{RUST}::uses_the_database"})
-        row = self.build(Stub(case("board::uses_the_database")))["R.1"]
-        self.assertRefused(row, "file-reading", "SETUP uses include_str!")
-
-    def test_a_file_read_in_another_crate_or_module_is_found(self) -> None:
-        for path, text in {
-            "crates/other/Cargo.toml": '[package]\nname = "acme-other"\n[[test]]\nname = "all"\npath = "tests/all.rs"\n',
-            "crates/other/tests/all.rs": '#[path = "../../demo/tests/support/mod.rs"]\nmod support;\nmod one;\nmod two;\n',
-            "crates/other/tests/one.rs": "use crate::support;\n#[test]\nfn far() { support::source(); }\n"
-            "#[test]\nfn near() { crate::two::peek(); }\n#[test]\nfn clean() { assert_eq!(1, 1); }\n",
-            "crates/other/tests/two.rs": 'pub fn peek() { std::fs::read("x").unwrap(); }\n',
-        }.items():
-            (self.root / path).parent.mkdir(parents=True, exist_ok=True)
-            (self.root / path).write_text(text, encoding="utf-8")
-        names = ("far", "near", "clean")
-        self.manifest({name: f"crates/other/tests/one.rs::{name}" for name in names})
-        api = Stub("".join(case(f"one::{name}", classname="acme-other::all") for name in names))
-        rows = self.build(api)
-        self.assertRefused(rows["far"], "file-reading", "demo/tests/support/mod.rs::source")
-        self.assertRefused(rows["near"], "file-reading", "two.rs::peek")
-        self.assertTrue(rows["clean"]["passed"], rows["clean"])
-
-    def test_a_browser_test_that_reads_files_needs_a_review(self) -> None:
-        self.manifest({"W.1": "apps/web/e2e/reader.spec.ts::@verify=W.1"})
-        api = Stub(case("x"), case("@verify=W.1 x", classname="reader.spec.ts"))
-        self.assertRefused(self.build(api)["W.1"], "file-reading", "reads files")
-
-    def test_scripts_and_python_tests_need_a_review(self) -> None:
+    def test_every_kind_of_test_needs_an_entry(self) -> None:
         self.review({})
         self.manifest(
-            {"P.1": "scripts/ci/tests/test_rule.py::Rule", "H.1": "scripts/ci/tests/feature.sh::H.1"}
+            {
+                "R.1": MOVES, "R.2": f"{RUST}::greps_the_source", "W.1": WEB,
+                "P.1": "scripts/ci/tests/test_rule.py::Rule", "H.1": "scripts/ci/tests/feature.sh::H.1",
+            }
         )
-        for row in self.build(Stub(case("x"))).values():
+        api = Stub(
+            case("board::moves_a_card") + case("board::greps_the_source"),
+            case("@verify=W.1 x", classname="board.spec.ts"),
+        )
+        for row in self.build(api).values():
             self.assertRefused(row, "unreviewed", "has no valid entry")
+            self.assertIsNone(row["review"])
+
+    def test_a_test_that_proves_nothing_or_only_reads_is_refused(self) -> None:
+        for body in (
+            "assert!(true);", "assert_eq!(2 + 2, 4);", 'println!("{}", a(b()));',
+            'assert!(std::fs::read_to_string("src/lib.rs").unwrap().contains("fn"));',
+            'assert!(Command::new("grep").args(["-q", "fn", "src/lib.rs"]).status().unwrap().success());',
+        ):
+            self.write(RUST, "#[test]\nfn attack() { %s }\n" % body)
+            self.manifest({"R.1": f"{RUST}::attack"})
+            with self.subTest(body):
+                self.assertRefused(self.build(Stub(case("board::attack")))["R.1"], "unreviewed", "no valid entry")
 
     def test_a_row_that_names_no_test_says_what_its_command_is(self) -> None:
-        self.manifest({"X": ""}, command="bash scripts/ci/tests/greps.sh X")
+        self.manifest({"X": ""}, command="bash scripts/ci/tests/greps.sh X", wp=None)
         self.assertRefused(self.build(Stub(case("x")))["X"], "source-seam", "names no `test`")
-
-    def test_a_test_that_only_prints_ok_is_not_a_pass(self) -> None:
-        self.manifest({"R.1": f"{RUST}::only_prints", "H.9": "scripts/ci/tests/liar.sh::H.9"})
-        self.write("scripts/ci/tests/liar.sh", 'echo "ok: $1"\n')
-        rows = self.build(Stub(case("board::only_prints")))
-        self.assertRefused(rows["R.1"], "not-run", "calls nothing")
-        self.assertRefused(rows["H.9"], "unreviewed", "has no valid entry")
 
     def test_a_reviewed_script_rewritten_to_only_print_ok_stops_counting(self) -> None:
         self.manifest({"H.1": "scripts/ci/tests/feature.sh::H.1"})
@@ -496,38 +551,47 @@ class ATMAIN_5(Case):
         self.write("scripts/ci/tests/feature.sh", 'echo "ok: $1"\n')
         self.assertRefused(self.build(Stub(case("x")))["H.1"], "unreviewed", "has no valid entry")
 
-    def test_an_entry_counts_only_while_its_file_is_unchanged(self) -> None:
-        key = f"{RUST}::greps_the_source"
-        self.manifest({"R.1": key})
-        api = Stub(case("board::greps_the_source"))
-        good = self.entry(key, {"reason": "runs it"})
-        self.review({SETUP: self.entry(SETUP, REVIEW[SETUP]), key: good}, exact=True)
-        self.assertTrue(self.build(api)["R.1"]["passed"])
+    def test_an_incomplete_entry_never_counts(self) -> None:
+        self.manifest({"R.1": MOVES})
+        api = Stub(case("board::moves_a_card"))
+        good = self.entry(MOVES, {"reason": "runs it"})
+        self.review({MOVES: good}, exact=True)
+        row = self.build(api)["R.1"]
+        self.assertTrue(row["passed"], row)
+        self.assertEqual(row["review"], good)
         bad = [{name: value for name, value in good.items() if name != gone} for gone in good]
         bad += [{**good, "sha256": value} for value in ("", None, 7, "0" * 63, good["sha256"].upper(), "0" * 64)]
-        bad += [{**good, "reason": " "}, {**good, "reviewed_at": "yesterday"}, "yes", None]
-        for entry in bad:
-            self.review({key: entry}, exact=True)
+        bad += [{**good, "never_skips": value} for value in (False, "true", 1)]
+        bad += [{**good, "ids": value} for value in ([], "R.1", {"R.1": 1}, [["R.1"]], ["R.1", 1])]
+        bad += [{**good, "reason": " "}, {**good, "reviewed_by": ""}, {**good, "reviewed_at": "yesterday"}]
+        for entry in [*bad, "yes", None]:
+            self.review({MOVES: entry}, exact=True)
             with self.subTest(entry):
-                self.assertRefused(self.build(api)["R.1"], "file-reading", "not reviewed")
-        self.review({key: good}, exact=True)
-        self.write(RUST, (self.root / RUST).read_text(encoding="utf-8") + "// one more line\n")
-        self.assertRefused(self.build(api)["R.1"], "file-reading", "not reviewed")
-        self.assertIn("board.rs changed after A reviewer reviewed it", main.read_review(self.root)[1][key])
+                self.assertRefused(self.build(api)["R.1"], "unreviewed", "has no valid entry")
 
-    def test_a_helper_entry_covers_one_data_file_and_no_scenario(self) -> None:
-        self.manifest({"R.1": f"{RUST}::uses_the_database", "R.2": SETUP})
-        api = Stub(case("board::uses_the_database") + case("support::SETUP"))
-        rows = self.build(api)
-        self.assertTrue(rows["R.1"]["passed"], rows["R.1"])
-        self.assertFalse(rows["R.2"]["passed"], rows["R.2"])
-        shared = (self.root / SETUP.partition("::")[0]).read_text(encoding="utf-8")
-        self.write(SETUP_SQL, "CREATE ROLE other;")
-        self.assertRefused(self.build(api)["R.1"], "file-reading", "SETUP uses include_str!")
-        self.review(REVIEW)
-        self.assertTrue(self.build(api)["R.1"]["passed"])
-        self.write(SETUP.partition("::")[0], shared.replace('"setup.sql"', '"../../src/lib.rs"'))
-        self.assertRefused(self.build(api)["R.1"], "file-reading", "SETUP uses include_str!")
+    def test_the_whole_test_file_is_covered(self) -> None:
+        self.manifest({"R.1": MOVES})
+        self.write(RUST, (self.root / RUST).read_text(encoding="utf-8") + "fn one_more() {}\n")
+        row = self.build(Stub(case("board::moves_a_card")))["R.1"]
+        self.assertRefused(row, "unreviewed", "changed after A reviewer reviewed it on 2026-12-30")
+        self.assertIn(f"shasum -a 256 {RUST}", row["detail"])
+
+    def test_a_reviewed_browser_test_emptied_later_stops_counting(self) -> None:
+        self.manifest({"W.1": WEB})
+        api = Stub(case("x"), case("@verify=W.1 x", classname="board.spec.ts"))
+        self.assertTrue(self.build(api)["W.1"]["passed"])
+        for body in ("", "test.fail(); expect(1).toBe(2)", 'execSync("grep x y")'):
+            self.write(WEB.partition("::")[0], 'test("@verify=W.1 x", () => { %s });\n' % body)
+            with self.subTest(body):
+                self.assertRefused(self.build(api)["W.1"], "unreviewed", "changed after A reviewer")
+
+    def test_one_test_bound_to_many_scenarios_proves_only_those_named(self) -> None:
+        self.review({MOVES: {"reason": "runs it", "ids": ["R.1", "R.3"]}})
+        self.manifest({f"R.{n}": MOVES for n in range(1, 6)})
+        rows = self.build(Stub(case("board::moves_a_card")))
+        self.assertEqual([name for name, row in rows.items() if row["passed"]], ["R.1", "R.3"])
+        self.assertRefused(rows["R.2"], "unreviewed", "does not name R.2 in `ids`")
+        self.assertIsNone(rows["R.2"]["review"])
 
     def test_an_entry_for_a_missing_test_never_counts(self) -> None:
         gone = [
@@ -540,28 +604,253 @@ class ATMAIN_5(Case):
             "not a test reference",
         ]
         self.review({**REVIEW, **{key: {"reason": "runs it"} for key in gone}})
-        good, faults = main.read_review(self.root)
-        self.assertEqual((sorted(good), sorted(faults)), (sorted(REVIEW), sorted(gone)))
+        good, faults, stale = main.read_review(self.root)
+        self.assertEqual((sorted(good), sorted(faults), stale), (sorted(REVIEW), sorted(gone), {}))
         self.manifest({f"S.{n}": test for n, test in enumerate(gone)})
         for row in self.build(Stub(case("board::was_renamed") + case("board::anything"))).values():
             self.assertFalse(row["passed"], row)
             self.assertIsNone(row["review"], row)
 
-    def test_a_key_given_twice_is_refused(self) -> None:
-        text = '{"schema": "%s", "tests": {"a": {}, "a": {}}}' % main.REVIEW_SCHEMA
-        self.write(main.REVIEW_FILE, text)
-        with self.assertRaises(main.Refused):
-            main.read_review(self.root)
+    def test_a_damaged_review_file_is_refused(self) -> None:
+        for body in (
+            '"tests": {"a": {}, "a": {}}, "helpers": {}', '"tests": {}, "helpers": {"a": {}, "a": {}}',
+            '"tests": {}', '"helpers": {}', '"tests": [], "helpers": {}', '"tests": {}, "helpers": []',
+        ):
+            self.write(main.REVIEW_FILE, '{"schema": "%s", %s}' % (main.REVIEW_SCHEMA, body))
+            with self.subTest(body), self.assertRaises(main.Refused):
+                main.read_review(self.root)
 
 
-class ATMAIN_11(Case):
-    """A pull request shows every changed entry and fails when it leaves one invalid."""
+class ATMAIN_13(Case):
+    """A test that skipped itself is not a pass."""
 
-    KEY = "scripts/ci/tests/feature.sh::H.1"
+    NOTICES = (
+        "skipped: the live service is not configured", "  Skipping: no browser",
+        "no database; skipping", "R.1 NOT RUN here", "NOT-RUN",
+    )
+
+    def test_a_test_that_says_it_skipped_is_refused(self) -> None:
+        self.manifest({"R.1": MOVES, "W.1": WEB})
+        for said in self.NOTICES:
+            for where in ("system-out", "system-err"):
+                inner = f"<{where}>running 1 test\n{said}\ntest board::moves_a_card ... ok</{where}>"
+                api = Stub(
+                    case("board::moves_a_card", inner), case("@verify=W.1 x", inner, "board.spec.ts")
+                )
+                for row in self.build(api).values():
+                    with self.subTest(said=said, where=where, row=row["id"]):
+                        self.assertRefused(row, "not-run", "says in its own output that it skipped itself")
+
+    def test_ordinary_output_is_no_skip(self) -> None:
+        self.manifest({"R.1": MOVES})
+        said = "running 1 test\ntest board::a_skipped_card_stays ... ok\n0 rows were skipped\n0 ignored; 7 filtered out"
+        self.assertTrue(self.build(Stub(case("board::moves_a_card", said=said)))["R.1"]["passed"])
+
+    def test_a_rust_result_without_its_output_is_refused(self) -> None:
+        self.manifest({"R.1": MOVES})
+        for said in (None, "", " \n"):
+            row = self.build(Stub(case("board::moves_a_card", said=said)))["R.1"]
+            self.assertRefused(row, "not-run", "hold no output")
+
+    def test_a_silent_early_return_is_refused(self) -> None:
+        self.manifest({"R.1": f"{RUST}::may_skip"})
+        self.assertRefused(self.build(Stub(case("board::may_skip")))["R.1"], "not-run", "empty `return`")
+        for body, found in (
+            ("if x { return Ok(()); } go()", True), ("match x { None => return, _ => go() }", True),
+            ("if x { return } go()", True), ("let f = || { return 3; }; go(f)", False),
+            ('let s = "return;"; // return;\n go(s)', False),
+        ):
+            self.write(RUST, "#[test]\nfn attack() { %s }\n" % body)
+            self.review({f"{RUST}::attack": {"reason": "runs it"}})
+            self.manifest({"R.1": f"{RUST}::attack"})
+            with self.subTest(body):
+                self.assertEqual(self.build(Stub(case("board::attack")))["R.1"]["passed"], not found)
+
+    def test_a_script_or_python_test_that_says_so_is_refused(self) -> None:
+        for target in ("", " >&2"):
+            self.write("scripts/ci/tests/quiet.sh", f'echo "skipped: no database"{target}\necho "ok: $1"\n')
+            stream = "sys.stderr" if target else "sys.stdout"
+            self.write(
+                "scripts/ci/tests/test_quiet.py",
+                "import sys, unittest\nclass Quiet(unittest.TestCase):\n    def test_one(self):\n"
+                f"        print('skipped: no database', file={stream})\n",
+            )
+            names = {"H.7": "scripts/ci/tests/quiet.sh::H.7", "P.7": "scripts/ci/tests/test_quiet.py::Quiet"}
+            self.review({name: {"reason": "runs it"} for name in names.values()})
+            self.manifest(names)
+            for row in self.build(Stub(case("x"))).values():
+                with self.subTest(target=target, row=row["id"]):
+                    self.assertRefused(row, "not-run", "skipped itself")
+
+    def test_the_test_run_stores_the_output_of_passing_tests(self) -> None:
+        config = tomllib.loads((ROOT / ".config/nextest.toml").read_text(encoding="utf-8"))
+        self.assertIs(config["profile"]["ci"]["junit"]["store-success-output"], True)
+
+
+class ATMAIN_14(Case):
+    """A test counts only while every helper file it uses has a valid entry of its own."""
+
+    ATTACK = f"{RUST}::attack"
+    INNER = "crates/demo/tests/support/inner.rs"
+
+    def why(self, name: str = ATTACK) -> str:
+        """Why the test does not count now; '' when it counts."""
+        good, faults, _stale = main.read_review(self.root)
+        self.assertEqual(name in good, name not in faults)
+        return faults.get(name, "")
+
+    def nested(self) -> None:
+        self.write(RUST, "use crate::support;\n#[test]\nfn attack() { support::go(); }\n")
+        self.write(SUPPORT, "mod inner;\npub fn go() { inner::deep() }\n")
+        self.write(self.INNER, "pub fn deep() { check() }\n")
+        self.review({self.ATTACK: {"reason": "runs it"}})
+
+    def test_a_changed_helper_ends_the_approval_until_it_alone_is_renewed(self) -> None:
+        old = "pub fn slurp() { old() }\n"
+        for label, test, path in (
+            ("called", "use crate::support;\n#[test]\nfn attack() { support::slurp(); }", SUPPORT),
+            ("full path", "#[test]\nfn attack() { crate::support::slurp(); }", SUPPORT),
+            ("super", "#[test]\nfn attack() { super::support::slurp(); }", SUPPORT),
+            ("glob of the parent", "use super::*;\n#[test]\nfn attack() { support::slurp(); }", SUPPORT),
+            ("renamed", "use crate::support::slurp as t;\n#[test]\nfn attack() { t(); }", SUPPORT),
+            ("group", "use crate::{support::{slurp}};\n#[test]\nfn attack() { slurp(); }", SUPPORT),
+            ("sibling module", "mod helper;\n#[test]\nfn attack() { helper::slurp(); }",
+             "crates/demo/tests/board/helper.rs"),
+            ("module by path", '#[path = "near.rs"]\nmod near;\n#[test]\nfn attack() { near::slurp(); }',
+             "crates/demo/tests/near.rs"),
+            ("included code", 'include!("slurp.inc");\n#[test]\nfn attack() { slurp(); }',
+             "crates/demo/tests/slurp.inc"),
+        ):
+            with self.subTest(label):
+                self.write(path, old)
+                self.write(RUST, test + "\n")
+                self.review({self.ATTACK: {"reason": "runs it"}})
+                self.assertEqual(main.helpers_of(self.root, self.ATTACK), [path])
+                self.assertEqual(self.why(), "")
+                before = self.entry(self.ATTACK, {"reason": "runs it"})
+                self.write(path, old.replace("old", "new"))
+                self.assertIn(f"the helper {path} changed after A reviewer reviewed it", self.why())
+                self.review({self.ATTACK: before}, exact=True)
+                self.assertEqual(self.why(), "")
+
+    def test_a_helper_without_a_valid_entry_stops_the_test_and_is_named(self) -> None:
+        self.nested()
+        good = self.helpers(self.ATTACK)
+        self.assertEqual(sorted(good), [self.INNER, SUPPORT])
+        tests = {self.ATTACK: {"reason": "runs it"}}
+        for path in good:
+            wrong = [
+                {name: value for name, value in good[path].items() if name != gone} for gone in good[path]
+            ]
+            wrong += [{**good[path], claim: value} for claim in main.HELPER_CLAIMS for value in (False, "true", 1)]
+            wrong += [{**good[path], "sha256": "0" * 64}, "yes", None]
+            for entry in wrong:
+                self.review(tests, {**good, path: entry})
+                with self.subTest(path=path, entry=entry):
+                    self.assertIn(f"the helper {path} ", self.why())
+                    self.assertEqual(list(main.read_review(self.root)[2]), [path])
+            self.review(tests, {name: entry for name, entry in good.items() if name != path})
+            self.assertIn(f"the helper {path} has no entry under `helpers`", self.why())
+        self.review(tests, good)
+        self.assertEqual(self.why(), "")
+
+    def test_the_record_names_the_helper(self) -> None:
+        self.nested()
+        self.manifest({"R.1": self.ATTACK})
+        api = Stub(case("board::attack"))
+        self.assertTrue(self.build(api)["R.1"]["passed"])
+        self.write(self.INNER, "pub fn deep() { weaker() }\n")
+        self.assertRefused(self.build(api)["R.1"], "unreviewed", f"the helper {self.INNER} changed after")
+
+    def test_a_helper_entry_for_no_file_is_a_fault(self) -> None:
+        good = self.helpers(MOVES)
+        for path in ("crates/demo/tests/gone.rs", f"crates/../{RUST}", str(self.root / RUST)):
+            self.review({MOVES: {"reason": "runs it"}}, {**good, path: good[SUPPORT]})
+            with self.subTest(path):
+                self.assertEqual(main.read_review(self.root)[2], {path: "names no file in this tree"})
+
+    def test_a_helper_that_cannot_be_resolved_stops_the_test(self) -> None:
+        self.nested()
+        (self.root / self.INNER).unlink()
+        self.write("clears/the/caches", "")
+        self.assertIn("uses the module `inner`, whose file cannot be found", self.why())
+        (self.root / self.INNER).write_bytes(b"\xff\xfe")
+        self.write("clears/the/caches", "")
+        self.assertIn("codec can't decode", self.why())
+        for text, words in (
+            ('include!(concat!(env!("OUT_DIR"), "/x.rs"));\n', "includes code that cannot be found"),
+            ('include!("gone.inc");\n', "includes code that cannot be found"),
+            ("mod gone;\n", "uses the module `gone`"),
+            ("use crate::nowhere::go;\n", "uses `crate::nowhere`, which is no module"),
+            ("use acme_demo::testkit::go;\n", "uses the test helper `testkit` of a product crate"),
+        ):
+            self.write(RUST, text + "#[test]\nfn attack() { go(); }\n")
+            self.review({self.ATTACK: {"reason": "runs it"}})
+            with self.subTest(text):
+                self.assertIn(words, self.why())
+
+    def test_script_python_and_browser_tests_fail_on_an_unknown_helper(self) -> None:
+        for path, text, name, words in (
+            ("scripts/ci/tests/lost.sh", 'source "$HERE/nowhere.sh"\necho "ok: $1"\n', "L.1", "sources"),
+            ("scripts/ci/tests/lost.sh", 'source "$HELPER"\necho "ok: $1"\n', "L.1", "sources"),
+            ("scripts/ci/tests/test_lost.py",
+             "import nowhere_lib, unittest\nclass Lost(unittest.TestCase): pass\n", "Lost", "imports `nowhere_lib`"),
+            ("apps/web/e2e/lost.spec.ts",
+             'import { a } from "./nowhere";\ntest("@verify=L.2 x", a);\n', "@verify=L.2", "imports `./nowhere`"),
+        ):
+            self.write(path, text)
+            self.review({f"{path}::{name}": {"reason": "runs it"}})
+            with self.subTest(text):
+                self.assertIn(words, self.why(f"{path}::{name}"))
+                self.assertIn("cannot be found", self.why(f"{path}::{name}"))
+
+    def test_helpers_of_browser_script_and_python_tests_need_an_entry(self) -> None:
+        self.write("scripts/ci/tests/lib_deep.sh", "deep() { old; }\n")
+        self.write("scripts/ci/tests/lib_demo.sh", '. "$(dirname "$0")/lib_deep.sh"\n')
+        self.write("scripts/ci/tests/uses.sh", 'source "$(dirname "$0")/lib_demo.sh"\necho "ok: $1"\n')
+        self.write("scripts/ci/tests/helper_deep.py", "OLD = 1\n")
+        self.write("scripts/ci/tests/helper_demo.py", "from helper_deep import OLD\n")
+        self.write("scripts/ci/tests/test_uses.py", "import unittest\nfrom helper_demo import OLD\n"
+                   "class Uses(unittest.TestCase):\n    def test_one(self): self.assertTrue(OLD)\n")
+        self.write("apps/web/e2e/helpers.ts", 'export { open } from "./deep";\n')
+        self.write("apps/web/e2e/deep.ts", "export const open = async () => {};\n")
+        for name, helpers in (
+            (WEB, ["apps/web/e2e/deep.ts", "apps/web/e2e/helpers.ts"]),
+            ("scripts/ci/tests/uses.sh::U.1", ["scripts/ci/tests/lib_deep.sh", "scripts/ci/tests/lib_demo.sh"]),
+            ("scripts/ci/tests/test_uses.py::Uses",
+             ["scripts/ci/tests/helper_deep.py", "scripts/ci/tests/helper_demo.py"]),
+        ):
+            for helper in helpers:
+                self.review({name: {"reason": "runs it"}})
+                with self.subTest(name=name, helper=helper):
+                    self.assertEqual(main.helpers_of(self.root, name), helpers)
+                    self.assertEqual(self.why(name), "")
+                    self.write(helper, (self.root / helper).read_text(encoding="utf-8") + "\n")
+                    self.assertIn(f"the helper {helper} changed after", self.why(name))
+
+    def test_a_unit_test_in_a_product_file_has_no_helpers(self) -> None:
+        self.write("crates/demo/src/order.rs", "use crate::lane;\nmod tests { fn sorts() { lane::go() } }\n")
+        self.assertEqual(main.helpers_of(self.root, "crates/demo/src/order.rs::tests::sorts"), [])
+
+    def test_the_hash_command_prints_what_the_entries_need(self) -> None:
+        run = [sys.executable, "-I", str(ROOT / "scripts/ci/scenario_attest_main.py"), "--root", str(self.root)]
+        done = subprocess.run([*run, "--hash", WEB], capture_output=True, text=True, check=False)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        spec, helper = "apps/web/e2e/board.spec.ts", "apps/web/e2e/helpers.ts"
+        self.assertEqual(
+            done.stdout.splitlines(),
+            [f"{self.signed(spec)['sha256']}  test {spec}", f"{self.signed(helper)['sha256']}  helper {helper}"],
+        )
+        done = subprocess.run([*run, "--hash", f"{RUST}::gone"], capture_output=True, text=True, check=False)
+        self.assertEqual(done.returncode, 1, done.stdout)
+
+
+class InGit(Case):
+    """The tree of `Case` in a repository, on the branch `pr` of `main`."""
 
     def setUp(self) -> None:
         super().setUp()
-        self.manifest({"R.1": ""})
+        self.manifest({"R.1": ""}, wp=None)
         self.git("init", "-q", "-b", "main")
         self.commit()
         self.git("checkout", "-q", "-b", "pr")
@@ -576,7 +865,13 @@ class ATMAIN_11(Case):
 
     def commit(self) -> None:
         self.git("add", "-A")
-        self.git("commit", "-q", "-m", "x")
+        self.git("commit", "-q", "--allow-empty", "-m", "x")
+
+
+class ATMAIN_11(InGit):
+    """A pull request shows every changed entry and fails when it leaves one invalid."""
+
+    KEY = "scripts/ci/tests/feature.sh::H.1"
 
     def check(self, base: str = "main") -> subprocess.CompletedProcess:
         return subprocess.run(
@@ -595,8 +890,79 @@ class ATMAIN_11(Case):
         self.commit()
         done = self.check()
         self.assertEqual(done.returncode, 1, done.stdout)
-        self.assertIn(f"{self.KEY} no longer counts", done.stdout)
-        self.assertIn("reviewed again, then set sha256 (shasum -a 256 scripts/ci/tests/feature.sh)", done.stdout)
+        self.assertIn(f"::error file={main.REVIEW_FILE}::{self.KEY} changed after A reviewer", done.stdout)
+        self.assertIn("have the change reviewed, then set sha256 (shasum -a 256 scripts/ci/tests/feature.sh)", done.stdout)
+
+    def bind(self) -> None:
+        """Puts a row on main whose test uses the helper SUPPORT, then starts `pr` again there."""
+        self.git("checkout", "-q", "main")
+        self.reviewed = REVIEW
+        self.manifest({"R.1": MOVES})
+        self.commit()
+        self.git("checkout", "-q", "-B", "pr")
+
+    def weaken(self) -> None:
+        self.write(SUPPORT, (self.root / SUPPORT).read_text(encoding="utf-8") + "// weaker\n")
+
+    def test_a_helper_change_alone_warns_with_the_rows_it_stops(self) -> None:
+        self.bind()
+        self.weaken()
+        self.commit()
+        done = self.check()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertNotIn("::error", done.stdout)
+        warned = [line for line in done.stdout.splitlines() if line.startswith("::warning")]
+        self.assertTrue(any(f"helper {SUPPORT} changed after" in line for line in warned), done.stdout)
+        row = next(line for line in warned if f"::{MOVES} " in line)
+        for words in (SUPPORT, "until this is renewed: R.1;", LIVE, "already accepted"):
+            self.assertIn(words, row)
+
+    def test_a_renewed_helper_entry_is_shown_and_ends_the_warning(self) -> None:
+        self.bind()
+        self.weaken()
+        self.review(REVIEW)
+        self.commit()
+        done = self.check()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn(
+            f"review entry CHANGED: helper {SUPPORT} | file ALSO CHANGED in this pull request", done.stdout
+        )
+        self.assertNotIn("::warning", done.stdout)
+
+    def test_a_row_that_depends_on_a_stale_helper_cannot_be_added_or_changed(self) -> None:
+        for label, rows, wp, code in (
+            ("added", {"R.1": MOVES, "R.2": f"{RUST}::never_ran"}, LIVE, 1),
+            ("changed", {"R.1": MOVES}, ATMAIN_12.OTHER, 1),
+            ("another test", {"R.1": MOVES, "H.1": self.KEY}, LIVE, 0),
+        ):
+            self.bind()
+            self.reviewed = None  # every entry stays as it is on main
+            self.manifest(rows, wp=f'"{wp}"')
+            self.weaken()
+            self.commit()
+            done = self.check()
+            with self.subTest(label):
+                self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+
+    def test_an_entry_that_depends_on_a_stale_helper_cannot_be_written(self) -> None:
+        self.bind()
+        helpers = self.helpers(*REVIEW)
+        self.weaken()
+        self.review({**REVIEW, MOVES: {"reason": "another reason"}}, helpers)
+        self.commit()
+        done = self.check()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn(f"::error file={main.REVIEW_FILE}::{MOVES} ", done.stdout)
+
+    def test_an_incomplete_helper_entry_cannot_be_written(self) -> None:
+        self.bind()
+        helpers = self.helpers(*REVIEW)
+        helpers[SUPPORT]["no_silent_skip"] = False
+        self.review(REVIEW, helpers)
+        self.commit()
+        done = self.check()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn(f"::error file={main.REVIEW_FILE}::helper {SUPPORT} ", done.stdout)
 
     def test_a_test_and_its_hash_changed_together_are_shown(self) -> None:
         self.write("scripts/ci/tests/feature.sh", 'echo "ok: $1"\n')
@@ -606,8 +972,8 @@ class ATMAIN_11(Case):
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
         shown = [line for line in done.stdout.splitlines() if "review entry CHANGED" in line]
         self.assertEqual(len(shown), 4, done.stdout)
-        self.assertIn(f"{self.KEY} | scripts/ci/tests/feature.sh ALSO CHANGED in this pull request", shown[0])
-        self.assertIn("reviewed by A reviewer on 2026-12-30 | runs it", shown[0])
+        self.assertIn(f"test {self.KEY} | file ALSO CHANGED in this pull request", shown[0])
+        self.assertIn("`reviewed_by` says A reviewer on 2026-12-30 | runs it", shown[0])
 
     def test_added_and_removed_entries_are_shown_on_one_line(self) -> None:
         review = {key: entry for key, entry in REVIEW.items() if key != self.KEY}
@@ -616,8 +982,25 @@ class ATMAIN_11(Case):
         self.commit()
         done = self.check()
         self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
-        self.assertIn(f"review entry REMOVED: {self.KEY}", done.stdout)
-        self.assertRegex(done.stdout, rf"(?m)review entry ADDED: {re.escape(added)} .*board.rs unchanged .*one ::error::two$")
+        self.assertIn(f"review entry REMOVED: test {self.KEY}", done.stdout)
+        self.assertRegex(done.stdout, rf"(?m)review entry ADDED: test {re.escape(added)} .*file unchanged .*one ::error::two$")
+
+    def test_row_data_cannot_start_a_workflow_command(self) -> None:
+        reason = "a\r\n::warning::b\x1b[2K##[add-mask]c%0A::error::d"
+        self.review({**REVIEW, "x\n::stop-commands::zz": {"reason": reason}})
+        self.manifest({"R.1": "cargo\\n::error::x"}, wp='"a\\n::error::y"')
+        self.commit()
+        done = self.check()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("zz", done.stdout)
+        for line in done.stdout.splitlines():
+            self.assertRegex(line, r"^(::(notice|error|warning) file=|[^:#])")
+        for hostile in ("##[", "\x1b", "%0A"):
+            self.assertNotIn(hostile, done.stdout)
+        self.manifest({"R.1": "cargo\\n::error::x"})
+        self.build(Stub(case("x")))
+        self.assertIn("not passed: R.1", main.summary(self.record))
+        self.assertFalse([line for line in main.summary(self.record).splitlines() if line.startswith("::")])
 
     def test_a_fault_already_on_the_base_only_warns(self) -> None:
         self.git("checkout", "-q", "main")
@@ -626,15 +1009,18 @@ class ATMAIN_11(Case):
         self.git("checkout", "-q", "-B", "pr")
         done = self.check()
         self.assertEqual(done.returncode, 0, done.stdout)
-        self.assertIn(f"::warning file={main.REVIEW_FILE}::{self.KEY} no longer counts", done.stdout)
+        self.assertIn(f"::warning file={main.REVIEW_FILE}::{self.KEY} changed after", done.stdout)
 
-    def test_a_plan_id_in_a_changed_manifest_fails(self) -> None:
-        for wp, code in ((ATMAIN_12.LIVE, 0), (ATMAIN_12.PLAN, 1)):
-            self.manifest({"R.1": ""}, wp=f'"{wp}"')
+    def test_a_missing_or_plan_package_in_a_changed_manifest_fails(self) -> None:
+        for test, wp, code in (
+            ("", None, 0), (MOVES, f'"{LIVE}"', 0), (MOVES, None, 1), ("", f'"{ATMAIN_12.PLAN}"', 1),
+        ):
+            self.manifest({"R.1": test}, wp=wp)
             self.commit()
             done = self.check()
-            self.assertEqual(done.returncode, code, done.stdout + done.stderr)
-            self.assertEqual("DEMO.toml::R.1: `wp`" in done.stdout, bool(code), done.stdout)
+            with self.subTest(test=test, wp=wp):
+                self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+                self.assertEqual("DEMO.toml::R.1: " in done.stdout, bool(code), done.stdout)
 
     def test_an_unknown_base_is_refused(self) -> None:
         self.assertEqual(self.check("nowhere").returncode, 1)
@@ -642,17 +1028,68 @@ class ATMAIN_11(Case):
     def test_the_pull_request_job_runs_the_check(self) -> None:
         text = (ROOT / ".github/workflows/ci-public.yml").read_text(encoding="utf-8")
         job = text[text.index("\n  scenario-attest:") :]
-        self.assertIn('scenario_attest_main.py --check-review "origin/$BASE_REF"', job)
+        self.assertIn('python3 "$script" --check-review "origin/$BASE_REF"\n', job)
+
+
+class ATMAIN_15(InGit):
+    """A branch from before this check is skipped; a branch that deletes the script is refused."""
+
+    SCRIPT = "scripts/ci/scenario_attest_main.py"
+
+    def step(self) -> subprocess.CompletedProcess:
+        """Runs the job's own shell text, with stand-ins for the two scripts."""
+        text = (ROOT / main.CI_WORKFLOW).read_text(encoding="utf-8")
+        block = text.split("- name: check the record's review list and rules (#4598)")[1]
+        code = textwrap.dedent(block.split("run: |\n")[1].split("\n      - name:")[0])
+        self.git("update-ref", "refs/remotes/origin/main", "main")
+        return subprocess.run(
+            ["bash", "-e", "-c", code], cwd=self.root, capture_output=True, text=True, check=False,
+            env={"PATH": os.environ["PATH"], "BASE_REF": "main"},
+        )
+
+    def add(self, code: int = 0) -> None:
+        self.write(self.SCRIPT, f"import sys\nprint('CHECKED', sys.argv[1:], flush=True)\nsys.exit({code})\n")
+        self.write("scripts/ci/tests/scenario_attest_main.sh", "echo RULES\n")
+        self.commit()
+
+    def test_an_older_branch_is_skipped_with_a_notice(self) -> None:
+        self.git("checkout", "-q", "main")
+        self.add()
+        self.git("checkout", "-q", "pr")
+        done = self.step()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("::notice::", done.stdout)
+        self.assertNotIn("CHECKED", done.stdout)
+
+    def test_a_branch_that_deletes_the_script_fails(self) -> None:
+        self.git("checkout", "-q", "main")
+        self.add()
+        self.git("checkout", "-q", "-B", "pr")
+        self.git("rm", "-q", self.SCRIPT)
+        self.commit()
+        done = self.step()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn(f"removes {self.SCRIPT}", done.stdout)
+
+    def test_the_check_and_its_verdict_reach_the_job(self) -> None:
+        self.add()
+        done = self.step()
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("CHECKED ['--check-review', 'origin/main']\nRULES", done.stdout)
+        self.add(code=1)
+        done = self.step()
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertNotIn("RULES", done.stdout)
 
 
 class ATMAIN_12(Case):
-    """A row names the live work package it proves, and a plan id is refused."""
+    """A row passes only when it names the live work package it proves."""
 
-    LIVE, OTHER = "01a2c138-0000-7000-8000-000000000001", "01a2c138-0000-7000-8000-000000000002"
+    OTHER = "01a2c138-0000-7000-8000-000000000002"
     PLAN = "7a8724d2-b452-567d-8cd7-39facf777633"
 
     def row(self, wp: str | None) -> dict:
-        self.manifest({"R.1": f"{RUST}::moves_a_card"}, **({} if wp is None else {"wp": wp}))
+        self.manifest({"R.1": MOVES}, wp=wp)
         return self.build(Stub(case("board::moves_a_card")))["R.1"]
 
     def named(self, wp: str | None) -> tuple:
@@ -660,19 +1097,25 @@ class ATMAIN_12(Case):
         self.assertTrue(row["passed"], row)
         return row["work_packages"], row["work_package_check"]
 
+    def test_a_row_without_a_package_does_not_pass(self) -> None:
+        row = self.row(None)
+        self.assertRefused(row, "unbound", "names no `wp`")
+        self.assertEqual((row["work_packages"], row["work_package_check"]), ([], "no package named"))
+
     def test_without_a_snapshot_existence_is_not_checked(self) -> None:
-        self.assertEqual(self.named(None), ([], "no package named"))
-        self.assertEqual(self.named(f'"{self.LIVE}"'), ([self.LIVE], "existence not checked"))
-        both = [self.LIVE, self.OTHER]
+        self.assertEqual(self.named(f'"{LIVE}"'), ([LIVE], "existence not checked"))
+        both = [LIVE, self.OTHER]
         self.assertEqual(self.named(json.dumps(both)), (both, "existence not checked"))
         self.assertIn("1 existence not checked", main.summary(self.record))
 
     def test_with_a_snapshot_existence_is_recorded(self) -> None:
-        nodes = [{"id": self.LIVE, "kind": "work_package"}, {"id": self.OTHER, "kind": "deliverable"}]
+        nodes = [{"id": LIVE, "kind": "work_package"}, {"id": self.OTHER, "kind": "deliverable"}]
         self.write(main.SNAPSHOT_FILE, json.dumps({"wbs_nodes": nodes}))
-        self.assertEqual(self.named(f'"{self.LIVE}"')[1], "in the snapshot")
-        self.assertEqual(self.named(f'"{self.OTHER}"')[1], "not in the snapshot")
-        self.assertEqual(self.named(json.dumps([self.LIVE, self.OTHER]))[1], "not in the snapshot")
+        self.assertEqual(self.named(f'"{LIVE}"')[1], "in the snapshot")
+        for wrong in (f'"{self.OTHER}"', json.dumps([LIVE, self.OTHER])):
+            row = self.row(wrong)
+            self.assertRefused(row, "unbound", "is no work package of the live record's snapshot")
+            self.assertEqual(row["work_package_check"], "not in the snapshot")
         self.write(main.SNAPSHOT_FILE, "{}")
         with self.assertRaises(main.Refused):
             self.row(None)
@@ -686,8 +1129,8 @@ class ATMAIN_12(Case):
                 self.assertEqual((row["work_packages"], row["work_package_check"]), ([], "invalid"))
 
     def test_a_malformed_value_is_refused(self) -> None:
-        for given in ('""', "[]", "7", "true", '"T0"', f'"{self.LIVE.upper()}"', f'"{self.LIVE} "',
-                      f'"wp:{self.LIVE}"', json.dumps([self.LIVE, self.LIVE]), json.dumps([self.LIVE, "x"])):
+        for given in ('""', "[]", "7", "true", '"T0"', f'"{LIVE.upper()}"', f'"{LIVE} "',
+                      f'"wp:{LIVE}"', json.dumps([LIVE, LIVE]), json.dumps([LIVE, "x"])):
             with self.subTest(given):
                 self.assertRefused(self.row(given), "unbound", "`wp`")
 
@@ -697,10 +1140,12 @@ class ATMAIN_12(Case):
             self.row(None)
 
     def test_a_record_cannot_claim_what_was_not_checked(self) -> None:
-        self.row(f'"{self.LIVE}"')
+        self.row(f'"{LIVE}"')
         for change in (
             {"work_package_check": None}, {"work_package_check": "exists"}, {"work_packages": []},
             {"work_package_check": "no package named"}, {"work_package_check": "invalid", "work_packages": []},
+            {"work_package_check": "no package named", "work_packages": []},
+            {"work_package_check": "not in the snapshot"}, {"review": None},
         ):
             record = copy.deepcopy(self.record)
             record["scenarios"][0].update(change)
@@ -733,6 +1178,12 @@ class ATMAIN_6(Case):
             with self.subTest(results):
                 self.assertFalse(self.build(Stub(results))["R.1"]["passed"])
 
+    def test_a_test_of_another_id_proves_nothing_even_when_reviewed(self) -> None:
+        self.manifest({"W.2": WEB, "H.2": "scripts/ci/tests/feature.sh::H.1"})
+        rows = self.build(Stub(case("x"), case("@verify=W.1 x", classname="board.spec.ts")))
+        self.assertRefused(rows["W.2"], "unbound", "names @verify=W.1, not this row's id")
+        self.assertRefused(rows["H.2"], "unbound", "runs filter H.1, not this row's id")
+
     def test_references_that_name_no_single_test(self) -> None:
         self.manifest(
             {
@@ -746,7 +1197,7 @@ class ATMAIN_6(Case):
         for row in self.build(Stub(case("board::moves_a_card"))).values():
             with self.subTest(row["id"]):
                 self.assertFalse(row["passed"], row)
-                self.assertIn(row["evidence_class"], {"unbound", "not-run"})
+                self.assertIn(row["evidence_class"], {"unbound", "unreviewed"})
 
     def test_a_manifest_that_cannot_be_read_stops_the_record(self) -> None:
         for text in ("not toml [", '[project]\nkey = "K"\n[[scenario]]\nid = "a b"\n'):
@@ -774,7 +1225,7 @@ class ATMAIN_7(Case):
         self.assertTrue(main.problems(record))
         record = copy.deepcopy(self.record)
         record["scenarios"] *= 2
-        self.assertTrue(main.problems(record))
+        self.assertIn("declared more than once", " ".join(main.problems(record)))
         for change in ({"scenarios": []}, {"schema": "x"}, {"commit": "main"}):
             with self.subTest(change):
                 self.assertTrue(main.problems({**self.record, **change}))
@@ -793,10 +1244,59 @@ class ATMAIN_8(unittest.TestCase):
         grants = re.findall(r"(?m)^\s+([\w-]+): (read|write|none)$", code)
         self.assertEqual(sorted(set(grants)), [("actions", "read"), ("contents", "read")])
         self.assertNotIn("secrets.", code)
+        self.assertNotIn("continue-on-error", code)
+        self.assertNotIn("|| true", code)
         for used in re.findall(r"uses: (\S+)", code):
             self.assertRegex(used, r"@[0-9a-f]{40}$")
         self.assertIn("persist-credentials: false", code)
         self.assertIn("scripts/ci/scenario_attest_main.py", code)
+
+
+class ATMAIN_17(Case):
+    """Every time limit fits inside the job's, and stops what a test started."""
+
+    def test_the_limits_fit_the_job(self) -> None:
+        text = (ROOT / main.PRODUCER).read_text(encoding="utf-8")
+        job = int(re.search(r"timeout-minutes: (\d+)", text).group(1)) * 60
+        wait = int(re.search(r"--wait (\d+)", text).group(1))
+        self.assertLessEqual(wait + main.EXEC_BUDGET + 5 * 60, job)
+
+    def limited(self, name: str, value: object) -> None:
+        self.addCleanup(setattr, main, name, getattr(main, name))
+        setattr(main, name, value)
+
+    def test_both_queue_runs_share_one_wait(self) -> None:
+        self.manifest({"R.1": MOVES})
+        given, real = [], main.collect
+
+        def spend(*args):
+            given.append(args[-1])
+            time.sleep(0.2)
+            return real(*args)
+
+        self.limited("collect", spend)
+        main.build(Stub(case("x"), case("y")), self.root, REPO, COMMIT, {}, wait=10)
+        self.assertEqual(given[0], 10)
+        self.assertLess(given[1], 9.9)
+
+    def test_a_script_that_leaves_a_process_behind_is_stopped_in_time(self) -> None:
+        self.write("scripts/ci/tests/hang.sh", 'sleep 30 &\nsleep 30\necho "ok: $1"\n')
+        self.review({"scripts/ci/tests/hang.sh::S.1": {"reason": "hangs"}})
+        self.manifest({"S.1": "scripts/ci/tests/hang.sh::S.1"})
+        for limit in ("EXEC_TIMEOUT", "EXEC_BUDGET"):
+            with self.subTest(limit):
+                self.limited("EXEC_TIMEOUT", 120)
+                self.limited("EXEC_BUDGET", 480)
+                self.limited(limit, 1)
+                started = time.monotonic()
+                self.assertRefused(self.build(Stub(case("x")))["S.1"], "executed", "did not finish in time")
+                self.assertLess(time.monotonic() - started, 10)
+
+    def test_nothing_starts_after_the_budget(self) -> None:
+        self.limited("EXEC_BUDGET", 0)
+        self.manifest({"H.1": "scripts/ci/tests/feature.sh::H.1", "P.1": "scripts/ci/tests/test_rule.py::Rule"})
+        for row in self.build(Stub(case("x"))).values():
+            self.assertRefused(row, "not-run", "was used up")
 
 
 def issue(identifier: str, command: str) -> str:
@@ -820,7 +1320,8 @@ class AllIssues(unittest.TestCase):
 
     PROVEN = issue("ONE.1", "crates/x/tests/board.rs::ran")
 
-    def attest(self, *bodies: str) -> subprocess.CompletedProcess:
+    def attest(self, *bodies: str, anchors: tuple[int, ...] = (),
+               shown: tuple[str, ...] = ("--json",)) -> subprocess.CompletedProcess:
         with tempfile.TemporaryDirectory() as folder:
             junit = Path(folder) / "junit.xml"
             junit.write_text(
@@ -831,8 +1332,10 @@ class AllIssues(unittest.TestCase):
                 path = Path(folder) / f"issue-{number}.md"
                 path.write_text(body, encoding="utf-8")
                 args += ["--issue-body", str(path)]
+            for number in anchors:
+                args += ["--anchor", str(number)]
             return subprocess.run(
-                [sys.executable, str(ROOT / "scripts/ci/scenario_attest.py"), *args, "--json"],
+                [sys.executable, str(ROOT / "scripts/ci/scenario_attest.py"), *args, *shown],
                 capture_output=True, text=True, check=False,
             )
 
@@ -868,6 +1371,54 @@ class ATMAIN_10(AllIssues):
         done = self.attest(self.PROVEN, issue("ONE.1", "crates/x/tests/other.rs::ran"))
         self.assertEqual(done.returncode, 1, done.stderr)
         self.assertIn("different commands", json.loads(done.stdout)["gaps"][0])
+
+
+class ATMAIN_16(AllIssues):
+    """Each closed issue is counted, and one id with two scenario texts proves neither."""
+
+    EMPTY = "## Goal\nno scenarios here\n"
+
+    def test_an_issue_without_scenarios_does_not_hide_behind_a_proven_one(self) -> None:
+        for bodies, number in (((self.PROVEN, self.EMPTY), 2), ((self.EMPTY, self.PROVEN), 1)):
+            done = self.attest(*bodies)
+            self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+            record = json.loads(done.stdout)
+            self.assertIn(f"closed issue {number} declares no scenario", " ".join(record["gaps"]))
+            self.assertEqual(sorted(i["total"] for i in record["issues"]), [0, 1])
+
+    def test_an_anchor_may_leave_its_scenarios_to_its_tasks(self) -> None:
+        self.assertEqual(self.attest(self.EMPTY, self.PROVEN, anchors=(1,)).returncode, 0)
+        self.assertEqual(self.attest(self.EMPTY, self.PROVEN, anchors=(2,)).returncode, 1)
+        text = (ROOT / main.CI_WORKFLOW).read_text(encoding="utf-8")
+        self.assertIn('if grep -qx work-package <<< "$labels"; then args+=(--anchor "$count"); fi', text)
+
+    def test_the_same_id_and_command_with_another_text_is_refused(self) -> None:
+        other = self.PROVEN.replace("Then c", "Then something else entirely")
+        self.assertNotEqual(other, self.PROVEN)
+        done = self.attest(self.PROVEN, other)
+        self.assertEqual(done.returncode, 1, done.stdout)
+        self.assertIn("different scenarios", json.loads(done.stdout)["gaps"][0])
+
+    def test_a_scenario_that_passes_for_one_issue_and_fails_for_the_next_fails(self) -> None:
+        real = main.attest.attest
+        self.addCleanup(setattr, main.attest, "attest", real)
+        for order in ((True, False), (False, True)):
+            verdicts = iter(order)
+
+            def flaky(*args, **kwargs):
+                record, passed = real(*args, **kwargs), next(verdicts)
+                record["scenarios"][0].update(passed=passed, deferred=False)
+                return {**record, "passed": int(passed)}
+
+            main.attest.attest = flaky
+            record = main.attest.attest_issues([self.PROVEN, self.PROVEN], "", "abc1234", [], [])
+            with self.subTest(order):
+                self.assertEqual((record["passed"], record["total"]), (0, 1))
+
+    def test_the_log_counts_each_issue_on_its_own_line(self) -> None:
+        done = self.attest(self.PROVEN, self.EMPTY, shown=())
+        self.assertIn("ok: closed issue 1: 1 of 1 scenarios proven", done.stdout)
+        self.assertIn("FAIL: closed issue 2: 0 of 0 scenarios proven", done.stdout)
 
 
 if __name__ == "__main__":
