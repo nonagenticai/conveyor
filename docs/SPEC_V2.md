@@ -872,7 +872,7 @@ every scenario it names or none: one that is not proven fails the step. The acti
 attempt, the artifact's digest, and per scenario the test and its review. It refuses unless all of this holds:
 
 - The commit is on the default branch of the one repository the card's project is linked to, and at most 20 commits
-  behind it.
+  behind it. Or it is a merge into the card's own project branch, by the rules below.
 - GitHub itself says that the record's run, and each run that executed the tests, belongs to that repository, workflow,
   event and commit, and that its latest attempt succeeded.
 - The record binds the scenario's `@verify` id to the card's work package, by a reviewed test that ran (`executed`) and
@@ -890,6 +890,34 @@ enough), run the tests, then start a new conveyor run that records their result.
 branch. Without one, use GitHub's `Re-run all jobs` on the merge-queue runs of a commit that is at most 20 behind, and
 when they have succeeded on that commit's `scenario-attest-main` run. GitHub allows that for 30 days after a run. A spec
 that is written again needs the tests to run again.
+
+**A merge into a project branch.** A work package's pull request merges into `project/<KEY>`, where no merge queue
+tests the merge commit. That commit is proven by the pull request's own test run when all of this holds:
+
+- The commit is on `project/<KEY>` of the card's own project, and is the merge commit of exactly one pull request. That
+  pull request went from `wp/<KEY>-<first 8 characters>-<slug>` of this repository into that branch. Its text names the
+  full work package id and no other id with the same first 8 characters: packages made within a minute share those.
+- The merge commit has the same file tree as the pull request's last commit, and as the trial merge that the run tested.
+  When the project branch has moved on, update the pull request's branch and let its tests run again before merging.
+  After the merge only a new pull request for the work package helps.
+- The run is the newest `pull_request` run that tested that last commit, and it succeeded. A run that an edit of the pull
+  request's text started tests nothing, so it is passed over.
+- The newest commit of the default branch that the project branch holds has the record's producer, the name of the tested
+  files and full test runs for these pull requests. If not: merge the default branch into the project branch first.
+- The workflows, `scripts/ci` and `.config` are those of that default branch commit. A work package that changes them is
+  proven on the default branch. The review list and the manifests may only grow: an entry or row that the default branch or
+  the project branch had must be unchanged, and a new row is for this project and work package. An entry lists the scenarios
+  of its test, so a new scenario needs a new test, or its entry on the default branch first.
+
+The step stores the branch, the pull request, the file tree, that default branch commit, and how far the default branch
+was ahead. Whoever approves the gate also sees two lists: the protected files that the default branch had changed since,
+and the rows and review entries behind this proof that are not on the default branch yet. Nobody has judged those for the
+default branch. The 20 commit limit does not apply here.
+
+This proof is about this commit, not about the later squash into tranche and main. A second reviewer is not enforced by
+the branch rules.
+
+The order is the same: link, spec, then the tests of the pull request, the merge, and a new conveyor run.
 
 `projects.get` shows each link with its time. The gate reads only the stored output and refuses one that is altered,
 incomplete, or for another card, work package, scenario, step or spec version. While GitHub does not answer, the step

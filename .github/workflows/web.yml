@@ -472,6 +472,19 @@ jobs:
           path: apps/web/test-results/junit.xml
           if-no-files-found: ignore
 
+      - name: name the file tree that is tested
+        id: tested-tree
+        if: ${{ always() && (steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true')) }}
+        run: bash scripts/ci/tested_tree.sh "$RUNNER_TEMP/tested-tree.txt"
+      - name: upload the name of the tested file tree
+        if: ${{ always() && (steps.changed.outputs.ui == 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.mergeproven.outputs.merge_proven == 'true')) }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-tree-${{ steps.tested-tree.outputs.tree }}
+          path: ${{ runner.temp }}/tested-tree.txt
+          if-no-files-found: error
+          retention-days: 90
+
   # The required context. It reports on every pull request and merge-group commit: success without
   # the suite for a non-UI change, success only after the suite for a UI change, and success
   # citing the same-SHA merge-group proof on a proven push to main (#2852).

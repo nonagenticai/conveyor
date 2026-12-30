@@ -33,6 +33,9 @@ use sha2::{Digest as _, Sha256};
 use support::work_package::*;
 use uuid::Uuid;
 
+#[path = "ci_scenario_project.rs"]
+mod project;
+
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 const OTHER_COMMIT: &str = "89abcdef0123456789abcdef0123456789abcdef";
 const REPO: &str = "acme/widgets";
@@ -79,6 +82,10 @@ struct Ci {
     digest: Option<String>,
     /// Every GitHub answer, when GitHub does not work.
     down: Option<(u16, &'static str)>,
+    /// The part of an address whose reads GitHub refuses, with its answer.
+    denied: Option<(&'static str, u16, &'static str)>,
+    /// The merge into a project branch, when the commit is not on the default branch.
+    project: Option<project::Merge>,
 }
 
 /// The time so many hours from now. The specs these tests write are from now.
@@ -145,6 +152,8 @@ impl Ci {
             archive: None,
             digest: None,
             down: None,
+            denied: None,
+            project: None,
         }
     }
 
@@ -252,6 +261,12 @@ async fn answer(State(hub): State<Shared>, uri: Uri, headers: HeaderMap) -> Resp
         let status = StatusCode::from_u16(status).expect("a status");
         return (status, body).into_response();
     }
+    if let Some((part, status, body)) = ci.denied
+        && path.contains(part)
+    {
+        let status = StatusCode::from_u16(status).expect("a status");
+        return (status, body).into_response();
+    }
     let missing = || StatusCode::NOT_FOUND.into_response();
     let Some(rest) = path.strip_prefix("/repos/acme/widgets") else {
         return missing();
@@ -259,6 +274,12 @@ async fn answer(State(hub): State<Shared>, uri: Uri, headers: HeaderMap) -> Resp
     if rest == format!("/actions/artifacts/{ARTIFACT}/zip") {
         let storage = format!("{}/storage", hub.base);
         return (StatusCode::FOUND, [(header::LOCATION, storage)]).into_response();
+    }
+    let merge = ci.project.as_ref();
+    if let Some(body) =
+        merge.and_then(|merge| merge.answer(ci, rest, uri.query().unwrap_or_default()))
+    {
+        return axum::Json(body).into_response();
     }
     let body = if rest.is_empty() {
         ci.repository.clone()
@@ -1302,7 +1323,7 @@ async fn a_run_started_before_the_spec_is_refused() {
         .await
         .expect_err("the run is older than the spec")
         .detail;
-    for needed in ["a new merge into the default branch", "`Re-run all jobs`"] {
+    for needed in ["a new merge", "`Re-run all jobs`"] {
         assert!(told.contains(needed), "{told}");
     }
     world
@@ -1957,6 +1978,78 @@ async fn an_outage_or_rate_limit_never_passes() {
         ended.status, 422,
         "the step fails instead of waiting forever"
     );
+}
+
+/// A credential that lacks a permission proves nothing. The refusal names the permission, so its
+/// owner knows what to grant.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_missing_github_permission_is_named() {
+    const LACKS: &str = r#"{"message":"Resource not accessible by integration"}"#;
+    let world = World::new().await;
+    let (step, _) = world.start(&world.run, SCENARIO_ATTESTATION, &[KEY]).await;
+    for (part, code, permission) in [
+        (
+            "/repos/",
+            "ci_evidence_contents_read_missing",
+            "Contents: read",
+        ),
+        (
+            "/commits/",
+            "ci_evidence_contents_read_missing",
+            "Contents: read",
+        ),
+        (
+            "/compare/",
+            "ci_evidence_contents_read_missing",
+            "Contents: read",
+        ),
+        (
+            "/actions/workflows/",
+            "ci_evidence_actions_read_missing",
+            "Actions: read",
+        ),
+        (
+            "/actions/runs/",
+            "ci_evidence_actions_read_missing",
+            "Actions: read",
+        ),
+        (
+            "/attempts/",
+            "ci_evidence_actions_read_missing",
+            "Actions: read",
+        ),
+        (
+            "/artifacts",
+            "ci_evidence_actions_read_missing",
+            "Actions: read",
+        ),
+        ("/zip", "ci_evidence_actions_read_missing", "Actions: read"),
+    ] {
+        for (status, body, code) in [
+            (403, LACKS, code),
+            (404, "not found", "ci_evidence_github_not_found"),
+        ] {
+            world.change(|ci| ci.denied = Some((part, status, body)));
+            let refused = world
+                .invoke(
+                    world.seeded.tenant,
+                    &world.run,
+                    step,
+                    json!({"commit": COMMIT}),
+                )
+                .await
+                .expect_err("a read that GitHub refuses proves nothing");
+            assert_eq!(refused.status, 422, "{part} {status}");
+            assert_eq!(refused.code, code, "{part} {status}");
+            assert!(refused.detail.contains(permission), "{}", refused.detail);
+        }
+    }
+    let output: Option<Value> = sqlx::query_scalar("SELECT output FROM run_step WHERE id = $1")
+        .bind(step)
+        .fetch_one(&world.pg.super_pool)
+        .await
+        .expect("the step");
+    assert_eq!(output, None, "nothing is recorded");
 }
 
 // ── the stored output ───────────────────────────────────────────────────────────────────
