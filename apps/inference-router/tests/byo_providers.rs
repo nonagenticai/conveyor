@@ -38,12 +38,12 @@ const TENANT_A: &str = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
 const TENANT_B: &str = "1b4e28ba-2fa1-41d2-883f-0016d3cca427";
 const TOKEN: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 
-const ISSUER: &str = "https://auth.example.test/realms/portal";
-const SA_URL: &str = "https://auth.example.test/realms/portal/certs";
-const USER_URL: &str = "https://portal.example.test/realms/portal/certs";
+pub(crate) const ISSUER: &str = "https://auth.example.test/realms/portal";
+pub(crate) const SA_URL: &str = "https://auth.example.test/realms/portal/certs";
+pub(crate) const USER_URL: &str = "https://portal.example.test/realms/portal/certs";
 const SA_KID: &str = "sa-kid";
 const USER_KID: &str = "user-kid";
-const SA_AZP: &str = "provisioning-sa";
+pub(crate) const SA_AZP: &str = "provisioning-sa";
 const FIXTURE: &str = include_str!("fixtures/admin-test-key.jwks.json");
 const DER: &[u8] = include_bytes!("fixtures/admin-test-key.der");
 
@@ -54,7 +54,7 @@ fn sealer() -> Sealer {
     Sealer::from_bytes([7u8; 32])
 }
 
-fn kek_base64() -> String {
+pub(crate) fn kek_base64() -> String {
     base64::engine::general_purpose::STANDARD.encode([7u8; 32])
 }
 
@@ -97,7 +97,7 @@ fn admin_config() -> Config {
     .expect("admin config")
 }
 
-struct SlotJwks;
+pub(crate) struct SlotJwks;
 
 impl JwksSource for SlotJwks {
     fn fetch<'a>(&'a self, url: &'a str) -> FetchFuture<'a> {
@@ -118,7 +118,7 @@ fn encode(kid: &str, claims: &Value) -> String {
     jsonwebtoken::encode(&header, claims, &EncodingKey::from_rsa_der(DER)).expect("sign")
 }
 
-fn admin_headers(roles: &[&str], tenant: Option<&str>) -> Vec<(&'static str, String)> {
+pub(crate) fn admin_headers(roles: &[&str], tenant: Option<&str>) -> Vec<(&'static str, String)> {
     let sa = encode(
         SA_KID,
         &json!({"azp": SA_AZP, "sub": "sa-subject", "iss": ISSUER, "exp": 4102444800u64}),

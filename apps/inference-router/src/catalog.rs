@@ -34,6 +34,12 @@ pub enum ReasoningDialect {
     EnableThinking,
     /// `chat_template_kwargs.reasoning_effort = "off" | "low" | "high" | "xhigh"` — Qwen/Inkling-style templates.
     ReasoningEffort,
+    /// Top-level `thinking` plus `reasoning_effort` — the DeepSeek API.
+    Deepseek,
+    /// Top-level `reasoning_effort` and `max_completion_tokens` — the OpenAI API.
+    Openai,
+    /// No reasoning field at all, for an API whose spelling is not known.
+    None,
 }
 
 fn default_timeout() -> f64 {
@@ -52,11 +58,13 @@ pub enum Modality {
 
 /// A provider's declared quality band, used as a scheduling preference.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize, serde::Serialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "kebab-case")]
 pub enum QualityTier {
     Small,
     Medium,
-    High,
+    #[serde(alias = "high")]
+    Large,
+    ExtraLarge,
 }
 
 /// Optional capability metadata for one provider. Every field is unknown when absent, which
@@ -166,6 +174,20 @@ pub struct RoutingAlias {
     pub min_context: Option<u32>,
 }
 
+/// The marker and credential of an entry that comes from the platform-model table instead of the
+/// YAML catalog. Part of the compared entry, so a rotated key rebuilds the provider.
+#[derive(Clone, PartialEq, Eq)]
+pub struct PlatformOverlay {
+    /// The opened key; `None` keeps the credential named by `api_key_env`.
+    pub api_key: Option<String>,
+}
+
+impl std::fmt::Debug for PlatformOverlay {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("PlatformOverlay { api_key: <redacted> }")
+    }
+}
+
 /// One provider entry.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub struct ProviderEntry {
@@ -198,6 +220,10 @@ pub struct ProviderEntry {
     pub max_concurrent: Option<usize>,
     #[serde(default)]
     pub cost_input_per_1m: f64,
+    /// The price of an input token the provider served from its prompt cache; absent means the
+    /// full input price.
+    #[serde(default)]
+    pub cost_cached_input_per_1m: Option<f64>,
     #[serde(default)]
     pub cost_output_per_1m: f64,
     /// `json_object` downgrades a `json_schema` request (an upstream that cannot do guided JSON).
@@ -221,9 +247,20 @@ pub struct ProviderEntry {
     /// Optional capability metadata for capability-aware scheduling.
     #[serde(default)]
     pub capabilities: Option<Capabilities>,
+    /// Set only on an entry built from the platform-model table; never read from YAML.
+    #[serde(skip)]
+    pub overlay: Option<PlatformOverlay>,
 }
 
 impl ProviderEntry {
+    /// Whether a call to this provider costs money: it is priced, keyed, or operator-selected.
+    pub fn is_paid(&self) -> bool {
+        self.cost_input_per_1m > 0.0
+            || self.cost_output_per_1m > 0.0
+            || self.api_key_env.is_some()
+            || self.overlay.is_some()
+    }
+
     /// Every model id this provider advertises: the default (or explicit list) plus alias keys.
     pub fn model_ids(&self) -> Vec<String> {
         let mut ids = if self.models.is_empty() {
@@ -456,7 +493,7 @@ impl Catalog {
     /// serves it or when two do — an ambiguous id must not pin.
     pub fn model_id_owner(&self, id: &str) -> Option<&str> {
         let mut owner = None;
-        for provider in self.enabled() {
+        for provider in self.declaring_model_ids() {
             if serves_model_id(provider, id) {
                 if owner.is_some() {
                     return None;
@@ -469,7 +506,15 @@ impl Catalog {
 
     /// Whether ANY enabled provider advertises `id` as one of its own model ids.
     pub fn any_provider_serves_model(&self, id: &str) -> bool {
-        self.enabled().any(|provider| serves_model_id(provider, id))
+        self.declaring_model_ids()
+            .any(|provider| serves_model_id(provider, id))
+    }
+
+    /// The enabled providers whose upstream model ids are names a caller may use. An operator's
+    /// paid selection is reached by its tier only: were its upstream id a name too, choosing
+    /// `claude-opus-…` for a tier would take that name away from the tier it means.
+    fn declaring_model_ids(&self) -> impl Iterator<Item = &ProviderEntry> {
+        self.enabled().filter(|provider| provider.overlay.is_none())
     }
 
     /// Whether ANY provider (enabled or not) declares the alias — the distinction between
