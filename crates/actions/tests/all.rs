@@ -1101,6 +1101,8 @@ mod upstream_retry_after;
 mod usage_ledger;
 #[path = "usage_quota.rs"]
 mod usage_quota;
+#[path = "usage_tenant_scope.rs"]
+mod usage_tenant_scope;
 #[path = "verify_recording.rs"]
 mod verify_recording;
 #[path = "video_contract.rs"]

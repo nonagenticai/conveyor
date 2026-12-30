@@ -9,7 +9,7 @@
 # @verify=SHACC.5 a login that can reach a second database is refused
 #
 # Every id runs one unittest class of scripts/ci/tests/test_shared_acceptance_rules.py.
-# SHACC.2, SHACC.6 and SHACC.7 are Rust tests in crates/actions/tests.
+# SHACC.2, SHACC.6, SHACC.7 and SHACC.8 are Rust tests in crates/actions/tests.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
