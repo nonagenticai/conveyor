@@ -11,7 +11,7 @@ Checks the authored Phase D / E / F / G / H / A / B package content in
     standard in `crates/store/src/architecture.rs` (`seed_standard_tx`). Each baseline, target
     and standards entry is grounded in its OWN cited source paths: every cited path exists, every
     version token the entry names occurs in a cited file, and a named item occurs in a cited
-    file; the repository manifests are also cross-checked (Rust 1.100.0, axum 0.8.9, tokio
+    file; the repository manifests are also cross-checked (Rust 1.101.0, axum 0.8.9, tokio
     1.53.3, sqlx 0.9.0, rmcp 3.9.0, leptos 0.9.0-rc2, utoipa 6.0.0, pulldown-cmark 0.13.6,
     pgvector/pgvector:0.8.7-pg19, edoburu/pgbouncer:v1.26.1-p0, redis 8.10.1-alpine,
     cargo-leptos 0.3.11, wasm-bindgen 0.2.130, bevy_ecs 0.20.1).
@@ -249,7 +249,7 @@ DOC_SECTIONS = [
 ]
 
 VERSION_GROUNDING = [
-    ("rust-toolchain.toml", "1.100.0"),
+    ("rust-toolchain.toml", "1.101.0"),
     ("Cargo.toml", "0.8.9"),
     ("Cargo.toml", "1.53.3"),
     ("Cargo.toml", "0.9.0"),
@@ -755,7 +755,7 @@ def main() -> int:
                 errors,
             )
     d_blob = json.dumps(phase_d)
-    for needle in ("PostgreSQL 19", "MinIO", "conveyor-archimate-3.2-v1", "61 element kinds / 11 relationship kinds", "8930", "1.100.0", "0.8.7-pg19"):
+    for needle in ("PostgreSQL 19", "MinIO", "conveyor-archimate-3.2-v1", "61 element kinds / 11 relationship kinds", "8930", "1.101.0", "0.8.7-pg19"):
         if needle not in d_blob:
             errors.append(f"phase_d content does not carry the grounded standard {needle!r}")
     for rel, needle in VERSION_GROUNDING:
@@ -2175,6 +2175,8 @@ def main() -> int:
               "ADM-C-GAP-01", "ADM-C-GAP-02", "ADM-C-GAP-03", "ADM-C-GAP-04",
               "ADM-C-GAP-06",
               "ADM-B-GAP-01", "ADM-B-GAP-03",
+              # live-executed 2026-12-29 (reopen #3111): the CONVEYOR-STRATEGY model published
+              "ADM-B-GAP-04",
               # live-executed 2026-12-25 (session 30)
               "ADM-A-GAP-01", "ADM-A-GAP-06", "ADM-C-GAP-05", "ADM-D-GAP-04",
               "ADM-E-GAP-09", "ADM-H-GAP-04", "ADM-P-GAP-04", "ADM-P-GAP-05",
@@ -2186,7 +2188,10 @@ def main() -> int:
     LIVE_EXECUTED_2026_12_25 = {"ADM-A-GAP-01", "ADM-A-GAP-06", "ADM-C-GAP-05",
                                 "ADM-D-GAP-04", "ADM-E-GAP-09", "ADM-H-GAP-04",
                                 "ADM-P-GAP-04", "ADM-P-GAP-05", "ADM-P-GAP-07"}
-    LIVE_PENDING = {"ADM-B-GAP-02", "ADM-B-GAP-04", "ADM-C-GAP-07", "ADM-F-GAP-03",
+    # Closed live-executed 2026-12-29 (reopen #3111): the CONVEYOR-STRATEGY Business-layer model
+    # published revision seq 4 with its Architecture Board decision and validation.
+    LIVE_EXECUTED_2026_12_29 = {"ADM-B-GAP-04"}
+    LIVE_PENDING = {"ADM-B-GAP-02", "ADM-C-GAP-07", "ADM-F-GAP-03",
                     "ADM-F-GAP-04", "ADM-G-GAP-05", "ADM-G-GAP-06", "ADM-G-GAP-07",
                     "ADM-H-GAP-01", "ADM-H-GAP-02", "ADM-P-GAP-06"}
     all_gap_ids: list[str] = []
@@ -2210,6 +2215,9 @@ def main() -> int:
                 elif gid in LIVE_EXECUTED_2026_12_25:
                     if "closed 2026-12-25" not in text:
                         errors.append(f"{phase_name} gap {gid}: a live-executed row must say closed 2026-12-25 in the payload text")
+                elif gid in LIVE_EXECUTED_2026_12_29:
+                    if "closed 2026-12-29" not in text:
+                        errors.append(f"{phase_name} gap {gid}: a live-executed row must say closed 2026-12-29 in the payload text")
                 elif "closed 2026-12-22" not in text:
                     errors.append(f"{phase_name} gap {gid}: a closed row must say closed 2026-12-22 in the payload text")
             if gid in LIVE_PENDING:
@@ -2219,8 +2227,8 @@ def main() -> int:
                     errors.append(f"{phase_name} gap {gid}: a live-pending row must state the literal 'live-pending'")
     if len(all_gap_ids) != 53 or len(set(all_gap_ids)) != 53:
         errors.append(f"gap register must hold 53 unique rows, got {len(all_gap_ids)} ({len(set(all_gap_ids))} unique)")
-    if len(CLOSED) != 42 or len(LIVE_PENDING) != 11:
-        errors.append(f"closure-state sets must hold 42 closed and 11 live-pending, got {len(CLOSED)}/{len(LIVE_PENDING)}")
+    if len(CLOSED) != 43 or len(LIVE_PENDING) != 10:
+        errors.append(f"closure-state sets must hold 43 closed and 10 live-pending, got {len(CLOSED)}/{len(LIVE_PENDING)}")
     if set(CLOSED) - set(all_gap_ids) or set(LIVE_PENDING) - set(all_gap_ids):
         errors.append("closure-state sets name gap ids that are absent from the payload")
 
@@ -2380,7 +2388,7 @@ def main() -> int:
             "ADM-B-GAP-01",
             "ADM-B-GAP-04",
             "53 recorded GAP rows",
-            "42 closed and 11 open",
+            "43 closed and 10 open",
         ):
             if needle not in doc_text:
                 errors.append(f"ADM-PHASES.md: missing {needle!r}")
@@ -2480,7 +2488,7 @@ def main() -> int:
         "artefacts principles_catalog/principle_derivation/principle_realization (33 entries each, 7 gaps); "
         "Phase C conceptual_data 10 + logical_data 12 + data_dissemination 10 entries plus data_entity_catalog "
         "13 entries (422 tables measured, 7 gaps); Phase B business_capability_map 24 entries + 3 optional views "
-        "+ 2 notation keys (4 gaps); 53 gap rows (42 closed, 11 live-pending); all 18 mandatory seeded keys covered; "
+        "+ 2 notation keys (4 gaps); 53 gap rows (43 closed, 10 live-pending); all 18 mandatory seeded keys covered; "
         "model 143/270/4; prepared/live-pending, no approval claimed"
     )
     return 0

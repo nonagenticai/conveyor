@@ -334,7 +334,7 @@ if tag == "ADMC.1":
         must_contain(blob, needle, "ADM-PHASE-ARTEFACTS.json phase_d")
     # Version and image grounding: the stated standard must exist in the source file it cites.
     grounding = [
-        ("rust-toolchain.toml", "1.100.0"),
+        ("rust-toolchain.toml", "1.101.0"),
         ("Cargo.toml", "0.8.9"),
         ("Cargo.toml", "1.53.3"),
         ("Cargo.toml", "0.9.0"),
@@ -349,7 +349,7 @@ if tag == "ADMC.1":
         ("Dockerfile", "0.3.11"),
         ("Dockerfile", "0.2.130"),
         ("Dockerfile", "version_123"),
-        ("Dockerfile", "1.100.0"),
+        ("Dockerfile", "1.101.0"),
         ("crates/walk-world/Cargo.toml", "0.20.1"),
         ("docs/decisions/0001-ui-stack.md", "Leptos"),
         ("docs/decisions/0027-bevy-game-ui.md", "Bevy-only"),
@@ -458,7 +458,7 @@ if tag == "ADMC.1":
     negative_fixture(bogus_type, "ADMC.1 unseeded artifact_type_key technology_baseline", "artifact_type_key 'technology_baseline' is not in the seeded standard")
     negative_fixture(bogus_kind, "ADMC.1 baseline element with an out-of-profile kind", "kind 'database' is not a Technology profile kind")
     negative_fixture(tamper_version, "ADMC.1 tampered TS-02 version axum 9.9.9", "version token '9.9.9' does not occur")
-    negative_fixture(wrong_source_path, "ADMC.1 TS-01 wrong existing source docs/SPEC_V2.md", "version token '1.100.0' does not occur")
+    negative_fixture(wrong_source_path, "ADMC.1 TS-01 wrong existing source docs/SPEC_V2.md", "version token '1.101.0' does not occur")
     negative_fixture(missing_source_path, "ADMC.1 TS-01 nonexistent source path", "docs/NO-SUCH-FILE.md")
     negative_fixture(tamper_baseline_version, "ADMC.1 tampered TECH-B-03 version 0.8.8-pg19", "version token '0.8.8-pg19' does not occur")
     negative_fixture(wrong_baseline_source, "ADMC.1 TECH-B-01 wrong source rust-toolchain.toml", "TECH-B-01: named item is not stated")
@@ -1575,10 +1575,17 @@ elif tag == "ADMC.6":
     for gid in ("ADM-B-GAP-01", "ADM-B-GAP-03"):
         if "closed 2026-12-22" not in b_gaps.get(gid, ""):
             error(f"{gid} must record closed 2026-12-22")
-    for gid in ("ADM-B-GAP-02", "ADM-B-GAP-04"):
-        t = b_gaps.get(gid, "")
-        if "live-pending" not in t or "closed 2026-12-22" in t:
-            error(f"{gid} must stay open — live-pending")
+    t = b_gaps.get("ADM-B-GAP-02", "")
+    if "live-pending" not in t or "closed 2026-12-22" in t:
+        error("ADM-B-GAP-02 must stay open — live-pending")
+    b04 = b_gaps.get("ADM-B-GAP-04", "")
+    for needle in ("closed 2026-12-29", "01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b",
+                   "d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8",
+                   "01a2c1d3-5330-7088-b654-dd660e51e942", "01a2c1d3-44d5-780f-b3c9-a054e94890e1"):
+        if needle not in b04:
+            error(f"ADM-B-GAP-04 must record {needle!r} (model published live 2026-12-29)")
+    if "live-pending" in b04:
+        error("ADM-B-GAP-04 must not stay live-pending; the model is published live 2026-12-29")
     # mandatory seeded key coverage, same rule as check_adm_phases.py: a prepared artefact inside
     # the phase matching the key, or a structured ADM-<letter>-GAP-NN row in that same phase
     # naming the key as a backticked token or a key field; free-text elsewhere does not count.
@@ -1653,7 +1660,7 @@ elif tag == "ADMC.6":
                    "value_stream_stages", "business_use_case", "process_flow",
                    "view-business-footprint", "view-actor-role-process", "view-functional-decomposition",
                    "view-value-stream-process", "ADM-B-GAP-01", "ADM-B-GAP-04",
-                   "53 recorded GAP rows", "42 closed and 11 open", "`principles_catalog`",
+                   "53 recorded GAP rows", "43 closed and 10 open", "`principles_catalog`",
                    "`principle_derivation`", "`principle_realization`", "`data_entity_catalog`",
                    "ADM-P-GAP-07", "ADM-C-GAP-07"):
         must_contain(doc, needle, "ADM-PHASES.md")
@@ -1690,6 +1697,11 @@ elif tag == "ADMC.6":
             if g.get("id") == "ADM-B-GAP-02":
                 g["text"] = "closed 2026-12-22 — authored"
 
+    def false_reopened_b04(probe):
+        for g in probe["phase_b"]["gaps"]:
+            if g.get("id") == "ADM-B-GAP-04":
+                g["text"] = str(g.get("text", "")).replace("closed 2026-12-29", "live-pending")
+
     def notation_invented(probe):
         probe["phase_b"]["notation"]["business_use_case"]["entries"] = [{"axis_a": "X"}]
 
@@ -1706,6 +1718,7 @@ elif tag == "ADMC.6":
     negative_fixture(drop_b_entry, "ADMC.6 dropped business_capability_map entry", "phase_b business_capability_map entries must be the 24 active capabilities")
     negative_fixture(false_b_approval, "ADMC.6 false approval claimed in phase_b", "phase_b: forbidden live/approval key 'approved_by' is set")
     negative_fixture(false_closed_b_gap, "ADMC.6 live-pending Phase B gap falsely closed", "phase_b gap ADM-B-GAP-02: a live-pending row must not claim closed")
+    negative_fixture(false_reopened_b04, "ADMC.6 published strategy-model gap falsely reopened", "ADM-B-GAP-04")
     negative_fixture(notation_invented, "ADMC.6 invented notation entries", "phase_b.notation business_use_case: optional key must carry no invented prepared entries")
     negative_fixture(drop_principle_entries, "ADMC.6 dropped preliminary principle entry", "phase_preliminary principles_catalog carries 32 entries, expected 33")
 

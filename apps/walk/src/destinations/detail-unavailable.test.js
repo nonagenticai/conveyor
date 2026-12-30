@@ -70,6 +70,8 @@ async function screen(row, granted, answer) {
   );
   document.title = "stale";
   await shell.renderRoute({ row, params }, row.walk);
+  // #4582: a page may mount before its reads; judge it once they have settled.
+  await new Promise((resolve) => setTimeout(resolve, 0));
   return { root: shell.screen, calls };
 }
 

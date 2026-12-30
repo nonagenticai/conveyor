@@ -1,0 +1,5 @@
+SET
+architecture_waiver.planned|plan|{"review_id": "01a2c1cb-8cbe-7880-bc06-7a7a6025ac60", "pdca_stage": "plan"}
+architecture_waiver.granted|do|{"review_id": "01a2c1cb-8cbe-7880-bc06-7a7a6025ac60", "pdca_stage": "do"}
+architecture_waiver.renewed|check|{"review_id": "01a2c1cb-8cbe-7880-bc06-7a7a6025ac60", "pdca_stage": "check", "reassessment_at": "2027-06-30T00:00:00Z"}
+architecture_waiver.closed|act|{"closed_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc", "review_id": "01a2c1cb-8cbe-7880-bc06-7a7a6025ac60", "pdca_stage": "act"}

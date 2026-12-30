@@ -1914,8 +1914,8 @@
       {
         "id": "ADM-B-GAP-04",
         "scenario": "ADMC.6",
-        "text": "Live Phase B artefact rows, published Business-layer model and Board approval: open — live-pending. At session 30 the 4 Phase B artefact rows (business_capability_map, business_footprint, functional_decomposition, value_stream_stages) were created and approved by a distinct human approver and an Architecture Board decision, and read back approved; the CONVEYOR-STRATEGY business model (173 elements / 336 relationships / 5 views) was validated but models.publish refused 422: the graph serialises to 329,083 bytes, over the revision.content 262,144-byte cap, so the Architecture Board model decision refused 409 (a model decision needs a published revision). The revision cap has been raised locally to 512 KiB so the model can publish on the next live pass; the Business-layer model publish and Board decision remain live-pending.",
-        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-fast-model-strategy.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-model-board-decisions.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; docs/architecture/conveyor-strategy/README.md; docs/architecture/conveyor-strategy/models/business_hld.archimate.json; migrations/0054_architecture.sql"
+        "text": "Live Phase B artefact rows, published Business-layer model and Board approval: closed 2026-12-29 — live-executed. At session 30 the 4 Phase B artefact rows (business_capability_map, business_footprint, functional_decomposition, value_stream_stages) were created and approved by a distinct human approver and an Architecture Board decision, and read back approved; the CONVEYOR-STRATEGY business model 01a2ab48-538a-7352-9853-81191838d917 (173 elements / 336 relationships / 5 views, 24 active capabilities) is synced to the committed graph and published on 2026-12-29 — model version 8, head_revision 4, published_revision_id 01a2c1d2-ff92-7bcc-a9e6-5470d5983d0b, content_hash d3e0d6e89c8eb15aeb7c8ee2b429f3df0a78de0473a21022eb8727f4804e28c8, 365,882 bytes (the session-30 422 refusal over the then 262,144-byte revision.content cap was resolved by the 512 KiB cap; the 2026-12-26 seq 1 revision 01a2b446-d9ff-7bfc-9eeb-dd134c967eab is superseded). The Architecture Board decision 01a2c1d3-5330-7088-b654-dd660e51e942 approved the published revision (subject_kind model, decided by rule via delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b), and the validation run 01a2c1d3-44d5-780f-b3c9-a054e94890e1 is ok with findings [] and the same content_hash. Requester and decider identities (live read-back 2026-12-29): the board approval was requested_by and decided by the same identity 01a1cf1e-09dd-7580-99cc-de395f3e86cc by rule under delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b — not an independent approval; independence rests only on the delegation document 01a2757d (documents.publish gate 01a2757d-f10c-78ad-8f1e-9844331f94cd: requested 01a1cf1e, approved human 01a1e8a7-8b23-76a9-9114-aafb95f7a545). The validation run was requested by actor 01a1cf1e and executed by the ruleset conveyor-archimate-3.2-v1 v2 (no human validator).",
+        "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/arch-governance-reopen-2026-12-29/3111/readback-FINAL.txt; docs/evidence/architecture-buildout/arch-governance-reopen-2026-12-29/3111/62-readback-models_get-FINAL.out.txt; docs/architecture/conveyor-strategy/README.md; docs/architecture/conveyor-strategy/models/business_hld.archimate.json; migrations/0054_architecture.sql"
       }
     ]
   },
@@ -3124,8 +3124,8 @@
       {
         "id": "TECH-B-11",
         "kind": "system_software",
-        "name": "Rust 1.100.0 toolchain on Debian 12 slim",
-        "description": "Rust 1.100.0 (edition 2024; rustfmt and clippy components) on mirror.gcr.io/library/debian:12-slim pinned by digest; Dockerfile ARG RUST_TOOLCHAIN=1.100.0",
+        "name": "Rust 1.101.0 toolchain on Debian 12 slim",
+        "description": "Rust 1.101.0 (edition 2024; rustfmt and clippy components) on mirror.gcr.io/library/debian:12-slim pinned by digest; Dockerfile ARG RUST_TOOLCHAIN=1.101.0",
         "source": "rust-toolchain.toml; Cargo.toml; Dockerfile"
       },
       {
@@ -3260,7 +3260,7 @@
         "id": "TECH-T-12",
         "kind": "artifact",
         "name": "Technology standards catalogue (Phase D, HLD)",
-        "description": "this technology_standards artefact is the applied standard set for build and runtime (Rust 1.100.0, PostgreSQL 19, PgBouncer, Redis, MinIO, Leptos, Bevy, rmcp, Debian 12 slim, port 8930)",
+        "description": "this technology_standards artefact is the applied standard set for build and runtime (Rust 1.101.0, PostgreSQL 19, PgBouncer, Redis, MinIO, Leptos, Bevy, rmcp, Debian 12 slim, port 8930)",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1; crates/store/src/architecture.rs seed_standard_tx"
       }
     ],
@@ -3285,8 +3285,8 @@
           "position": 0,
           "value": {
             "category": "language-toolchain",
-            "standard": "Rust toolchain pinned 1.100.0",
-            "value": "channel 1.100.0; edition 2024; workspace package rust-version 1.100.0; components rustfmt, clippy; Dockerfile ARG RUST_TOOLCHAIN=1.100.0",
+            "standard": "Rust toolchain pinned 1.101.0",
+            "value": "channel 1.101.0; edition 2024; workspace package rust-version 1.101.0; components rustfmt, clippy; Dockerfile ARG RUST_TOOLCHAIN=1.101.0",
             "status": "applied in the repository",
             "source": "rust-toolchain.toml; Cargo.toml; Dockerfile"
           }
@@ -3694,10 +3694,10 @@
             "axis_b": "",
             "position": 10,
             "value": {
-              "name": "Rust 1.100.0 toolchain on Debian 12 slim",
+              "name": "Rust 1.101.0 toolchain on Debian 12 slim",
               "kind": "system_software",
               "set": "baseline",
-              "description": "Rust 1.100.0 (edition 2024; rustfmt and clippy components) on mirror.gcr.io/library/debian:12-slim pinned by digest; Dockerfile ARG RUST_TOOLCHAIN=1.100.0",
+              "description": "Rust 1.101.0 (edition 2024; rustfmt and clippy components) on mirror.gcr.io/library/debian:12-slim pinned by digest; Dockerfile ARG RUST_TOOLCHAIN=1.101.0",
               "model_element": "tech-b-11",
               "source": "rust-toolchain.toml; Cargo.toml; Dockerfile"
             }
@@ -3944,7 +3944,7 @@
               "name": "Technology standards catalogue (Phase D, HLD)",
               "kind": "artifact",
               "set": "target",
-              "description": "this technology_standards artefact is the applied standard set for build and runtime (Rust 1.100.0, PostgreSQL 19, PgBouncer, Redis, MinIO, Leptos, Bevy, rmcp, Debian 12 slim, port 8930)",
+              "description": "this technology_standards artefact is the applied standard set for build and runtime (Rust 1.101.0, PostgreSQL 19, PgBouncer, Redis, MinIO, Leptos, Bevy, rmcp, Debian 12 slim, port 8930)",
               "model_element": "tech-t-12",
               "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1; crates/store/src/architecture.rs seed_standard_tx"
             }
@@ -4078,7 +4078,7 @@
               "application": "TECH-B-10",
               "technology": "TECH-B-11",
               "relationship": "built with",
-              "evidence": "Rust 1.100.0 (edition 2024) on Debian 12 slim; one image serves API + static web + walk wasm",
+              "evidence": "Rust 1.101.0 (edition 2024) on Debian 12 slim; one image serves API + static web + walk wasm",
               "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-11; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.3 TS-17"
             },
             "cell": "TECH-B-10"
@@ -6210,11 +6210,9 @@
               "governance and compliance integration"
             ],
             "open_gaps": [
-              "no live Design Board governance_body row",
-              "no live waiver receipt; waivers_close and waivers_renew UNPROVEN",
+              "Design Board sitting: no meeting_type row; quorum and sitting rules not set by the §2 hand-off (row live active v2 since 2026-12-29)",
               "contract chain and Statement of Intent gate live proof pending",
-              "G-07 live contracts without a compliance review",
-              "governance procedures not published"
+              "G-07 live contracts without a compliance review (100 of 153 measured 2026-12-22; one review recorded 2026-12-29)"
             ],
             "source": "docs/plans/architecture/preliminary/governance-baseline.md §1–§7",
             "description": "Adopted governance baseline version 2: Architecture Board charter, Design Board hand-off, six compliance categories, waiver and PDCA cycle, contract chain and governance integration."
@@ -6292,7 +6290,7 @@
       {
         "id": "ADM-G-GAP-03",
         "scenario": "ADMC.4",
-        "text": "Adopted governance baseline and Phase-G gate refusals: closed 2026-12-22 — docs/plans/architecture/preliminary/governance-baseline.md version 2 status adopted (owner decision 2026-12-19, P-BA-06) records the Architecture Board charter, the Design Board hand-off (prepared, live-pending), the six compliance categories, the waiver and PDCA cycle and the contract chain; the Phase-G gate refusals are recorded: architecture_review_missing, architecture_review_non_conformant, architecture_soi_missing, architecture_contract_missing, architecture_artifact_missing, architecture_contract_not_live (assert_phase_g_tx and GateRefusal in crates/store/src/architecture.rs) and architecture_artifact_model_stale (crates/actions/src/architecture.rs and crates/store/src/snapshot.rs).",
+        "text": "Adopted governance baseline and Phase-G gate refusals: closed 2026-12-22 — docs/plans/architecture/preliminary/governance-baseline.md version 2 status adopted (owner decision 2026-12-19, P-BA-06) records the Architecture Board charter, the Design Board hand-off (Design Board governance_body row 01a2c1cb-3132-7949-aac4-8533df2058cc live active v2 since 2026-12-29), the six compliance categories, the waiver and PDCA cycle and the contract chain; the Phase-G gate refusals are recorded: architecture_review_missing, architecture_review_non_conformant, architecture_soi_missing, architecture_contract_missing, architecture_artifact_missing, architecture_contract_not_live (assert_phase_g_tx and GateRefusal in crates/store/src/architecture.rs) and architecture_artifact_model_stale (crates/actions/src/architecture.rs and crates/store/src/snapshot.rs).",
         "source": "docs/plans/architecture/preliminary/governance-baseline.md §1–§7; crates/store/src/architecture.rs; crates/actions/src/architecture.rs; crates/store/src/snapshot.rs; docs/plans/T9-architecture-capability.md §4.4"
       },
       {
@@ -6304,19 +6302,19 @@
       {
         "id": "ADM-G-GAP-05",
         "scenario": "ADMC.4",
-        "text": "Live Design Board, waiver lifecycle and Statement-of-Intent gate proof: open — live-pending. The statement of intent body is authored in the prepared live-act pack (2026-12-25 session 31); the Design Board governance_body row, the waiver cycle with read-back and the SoI gate live proof are live-pending (the governance procedures are not published).",
+        "text": "Live Design Board, waiver lifecycle and Statement-of-Intent gate proof: open — live-pending. The Design Board governance_body row 01a2c1cb-3132-7949-aac4-8533df2058cc is live active v2 since 2026-12-29 (opened via architecture.board_open, convened by architecture.board_decide under approval 01a2c1cb-4350-773f-b223-89b50c097eff, delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b); the waiver cycle ran live 2026-12-29 (review 01a2c1cb-8cbe-7880-bc06-7a7a6025ac60 non_conformant, waiver 01a2c1cb-9f0e-74bb-8364-75ab8fa9caad closed v3, calendar 01a2c1cb-9f46-7610-80d2-ddb4c49a081a completed v4; dashboard waivers total 1 closed 1); PR-ARCH-11..PR-ARCH-14 were published 2026-12-26 (procedures.get: status published, version 1, lock_version 2). Still live-pending: the SoI gate live proof (docs/evidence/governance-baseline/soi-gate-live-proof-prepared.md, status pending) and the Design Board sitting (no meeting_type row exists; quorum and sitting rules are not set by the adopted §2 hand-off).",
         "source": "docs/plans/architecture/preliminary/governance-baseline.md §2, §4, §5, §7; docs/evidence/governance-baseline/soi-gate-live-proof-prepared.md; docs/evidence/governance-baseline/waiver-pdca-live-proof-prepared.md; docs/plans/architecture/preliminary/design-board-charter.md"
       },
       {
         "id": "ADM-G-GAP-06",
         "scenario": "ADMC.4",
-        "text": "Live Phase-G compliance review artefact row and approvals: open — live-pending. At session 30 the compliance_review catalogue artefact row was created, approved by a distinct human approver and an Architecture Board decision, and read back approved; architecture.reviews_record (by an actor other than the contract requester) and architecture.reviews_waive have not run, and the live reviews/waivers are live-pending.",
+        "text": "Live Phase-G compliance review artefact row and approvals: open — live-pending. At session 30 the compliance_review catalogue artefact row was created, approved by a distinct human approver and an Architecture Board decision, and read back approved; on 2026-12-29 architecture.reviews_record (reviewer 01a1e8a7-8b23-76a9-9114-aafb95f7a545, distinct from the requester) recorded the non_conformant review 01a2c1cb-8cbe-7880-bc06-7a7a6025ac60 on the M2 delivery contract 01a26100-44bd-70f7-bd43-3d1701600ed8 and architecture.reviews_waive recorded waiver 01a2c1cb-9f0e-74bb-8364-75ab8fa9caad (closed v3). Still live-pending: wider live review coverage (G-07, ADM-G-GAP-07).",
         "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-artifacts-state.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; migrations/0054_architecture.sql; docs/plans/architecture/preliminary/governance-baseline.md §3, §4, §7; crates/actions/src/architecture.rs"
       },
       {
         "id": "ADM-G-GAP-07",
         "scenario": "ADMC.4",
-        "text": "G-07 live compliance-review coverage: open — live-pending. The read-only measurement of 2026-12-22 still reads 100 of 153 live contracts without a compliance review (53 with; 175 reviews; 0 waivers; 0 self-reviews; 73 of 127 projects without a live contract), and the owner/distinct-reviewer acts (one architecture.reviews_record per uncovered contract by an actor distinct from the requester, or an owned waiver architecture.reviews_waive, or a superseded disposition with a recorded reason) have not run.",
+        "text": "G-07 live compliance-review coverage: open — live-pending. The read-only measurement of 2026-12-22 read 100 of 153 live contracts without a compliance review (53 with; 175 reviews; 0 waivers; 0 self-reviews; 73 of 127 projects without a live contract); on 2026-12-29 one review (01a2c1cb-8cbe-7880-bc06-7a7a6025ac60, non_conformant) and one closed waiver (01a2c1cb-9f0e-74bb-8364-75ab8fa9caad) were recorded on the M2 delivery contract 01a26100-44bd-70f7-bd43-3d1701600ed8, leaving the coverage gap open — live-pending; the remaining owner/distinct-reviewer acts (one architecture.reviews_record per uncovered contract by an actor distinct from the requester, or an owned waiver architecture.reviews_waive, or a superseded disposition with a recorded reason) have not run.",
         "source": "docs/evidence/architecture-buildout/phase-g-compliance-coverage/README.md; docs/evidence/architecture-buildout/phase-g-compliance-coverage/evidence.json; docs/evidence/architecture-buildout/phase-g-compliance-coverage/prepared-live-acts.md; docs/plans/architecture/preliminary/governance-baseline.md §3, §7; docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md §3, §8"
       }
     ]
@@ -6363,7 +6361,7 @@
       {
         "id": "CT-07",
         "trigger": "An approved change is developed by the Architecture Board into a solution architecture and submitted to the Design Board before implementation.",
-        "instrument": "Design Board (governance_body kind design_board — prepared, not live) reviews the request_for_architecture and delivery_contract",
+        "instrument": "Design Board (governance_body kind design_board, live active v2 01a2c1cb-3132-7949-aac4-8533df2058cc since 2026-12-29) reviews the request_for_architecture and delivery_contract",
         "source": "docs/plans/architecture/preliminary/governance-baseline.md §2; docs/conveyor-strategy-architecture-2026-12-19/03-sources/01-deck-togaf-adm-non-agentic.md Slide 11, Slide 16"
       }
     ],
@@ -6405,7 +6403,7 @@
                 "risk": "governance theatre (SPEC_V2 §14 R5) and a broken claim-to-evidence chain at the delivery gate (01-prior/02 §5 G-07)"
               },
               "proposed_outcome": "project_register_item(kind='change') with impact block and the change gate, or a kata candidate (T9 §4.4); prepared — not recorded live",
-              "route": "Request for Architecture Work (contract kind request_for_architecture, phase_code h) prepared in §3.3; Design Board review is live-pending (governance-baseline §2, §5)",
+              "route": "Request for Architecture Work (contract kind request_for_architecture, phase_code h) live v2 2026-12-25 in §3.3; the Design Board row is live active v2 since 2026-12-29 (01a2c1cb-3132-7949-aac4-8533df2058cc); the Design Board review of the request is live-pending (no meeting_type row exists; quorum and sitting rules are not set by the adopted §2 hand-off) (governance-baseline §2, §5)",
               "source": "docs/plans/architecture/preliminary/governance-baseline.md §3, §7; docs/conveyor-strategy-architecture-2026-12-19/01-prior/02-strategy-motivation-analysis.md §5; docs/plans/T9-architecture-capability.md §4.4; migrations/0054_architecture.sql"
             }
           }
@@ -6455,7 +6453,7 @@
       "phase_code": "h",
       "title": "Request for Architecture Work — compliance-review coverage gap (G-07)",
       "status": "draft (prepared — not live, not approved)",
-      "approval": "prepared — live-pending; review belongs to the Design Board (prepared, live-pending: no Design Board row is recorded); no approval row, approved_by or approved_at is claimed",
+      "approval": "prepared — live-pending; review belongs to the Design Board (live active v2 01a2c1cb-3132-7949-aac4-8533df2058cc since 2026-12-29; the Design Board review of the request is live-pending: no meeting_type row exists and quorum/sitting rules are not set by the §2 hand-off); no approval row, approved_by or approved_at is claimed",
       "body": {
         "subject": "Further architecture work to close the recorded compliance-review coverage gap (G-07)",
         "business_request": "Request for Architecture Work for the recorded gap: 100 of 151 live architecture_contract rows carry no recorded compliance review (measured 2026-12-16); the request opens further architecture work when the current architecture no longer meets its purpose.",
@@ -6467,7 +6465,7 @@
           "docs/conveyor-strategy-architecture-2026-12-19/UNITS.md §3"
         ],
         "lean_canvas": "authored 2026-12-22 (ADM-H-GAP-03 closed): the nine-block Lean Canvas is in phase_h.lean_canvas and ADM-PHASES.md §3.4 — problem, customer_segments, unique_value_proposition, solution, channels, key_metrics and unfair_advantage sourced; revenue_streams and cost_structure stay explicit GAP (no source states them).",
-        "reviewer": "Design Board — prepared, live-pending (governance-baseline §2; docs/plans/architecture/preliminary/design-board-charter.md)",
+        "reviewer": "Design Board — live active v2 01a2c1cb-3132-7949-aac4-8533df2058cc since 2026-12-29 (governance-baseline §2; docs/plans/architecture/preliminary/design-board-charter.md); the sitting is not yet possible (no meeting_type row; quorum and sitting rules not set by the §2 hand-off)",
         "chain": "request_for_architecture -> statement_of_architecture_work -> delivery_contract -> statement_of_intent (approved contract trace chain; governance-baseline §5; T9 §4.3)"
       },
       "source": "docs/plans/architecture/preliminary/governance-baseline.md §5; docs/plans/T9-architecture-capability.md §4.3, §4.4; docs/conveyor-strategy-architecture-2026-12-19/03-sources/01-deck-togaf-adm-non-agentic.md Slide 15, Slide 16; migrations/0054_architecture.sql"
@@ -6480,7 +6478,7 @@
       },
       {
         "id": "ADM-H-GAP-02",
-        "text": "Request for Architecture Work live/approved; Design Board row: open — live-pending. At session 30 the Request for Architecture Work 01a2ab51-3d24-73b6-9fc9-53b2367a08f4 went live v2 (approved via Architecture Board decision 01a2ab51-54af-74a8-b352-8452e144104f under delegation 01a2757e-5905-778d-bf46-25155d50a106 by distinct human approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545; read back live). The Design Board commissioning authority and members are owner-supplied placeholders (not invented); Design Board open/convene was not executed.",
+        "text": "Request for Architecture Work live/approved; Design Board row: open — live-pending. At session 30 the Request for Architecture Work 01a2ab51-3d24-73b6-9fc9-53b2367a08f4 went live v2 (approved via Architecture Board decision 01a2ab51-54af-74a8-b352-8452e144104f under delegation 01a2757e-5905-778d-bf46-25155d50a106 by distinct human approver 01a1e8a7-8b23-76a9-9114-aafb95f7a545; read back live). The Design Board row 01a2c1cb-3132-7949-aac4-8533df2058cc is live active v2 since 2026-12-29 (opened via architecture.board_open, convened by architecture.board_decide under approval 01a2c1cb-4350-773f-b223-89b50c097eff, delegation 01a2757d-d272-74c5-ba5e-0c063c799f5b, actor 01a1e8a7-8b23-76a9-9114-aafb95f7a545; commissioning authority owner-supplied at the live act, three member positions). Still live-pending: the Design Board sitting (no meeting_type row exists; quorum and sitting rules are not set by the adopted §2 hand-off). Requester and decider identities (live read-back 2026-12-29): the board approval 01a2c1cb-4350-773f-b223-89b50c097eff was requested_by and decided by the same identity 01a1e8a7-8b23-76a9-9114-aafb95f7a545 by rule under delegation 01a2757d — not an independent approval; independence rests only on the delegation document 01a2757d (documents.publish gate requested 01a1cf1e, approved human 01a1e8a7).",
         "source": "docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/README.md; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-contracts-result.json; docs/evidence/architecture-buildout/session-30-live-acts-2026-12-25/s30-live-readback.json; docs/plans/architecture/preliminary/governance-baseline.md §2, §5; docs/plans/architecture/preliminary/design-board-charter.md"
       },
       {
@@ -6810,7 +6808,7 @@
         {
           "id": "TERM-05",
           "term": "Design Board",
-          "definition": "The body that receives the Architecture Board's approved change as a solution architecture before implementation, reviews a Request for Architecture Work and owns solution design and delivery commitments on the delivery_contract (charter prepared, live-pending).",
+          "definition": "The body that receives the Architecture Board's approved change as a solution architecture before implementation, reviews a Request for Architecture Work and owns solution design and delivery commitments on the delivery_contract (live governance_body active v2 01a2c1cb-3132-7949-aac4-8533df2058cc since 2026-12-29; the sitting gap — no meeting_type row; quorum and sitting rules not set by the §2 hand-off — remains).",
           "quote": "submits it to the Design Board before implementation",
           "source": "docs/plans/architecture/preliminary/governance-baseline.md §2"
         },
@@ -7621,7 +7619,7 @@
         },
         {
           "name": "Architecture Board",
-          "state": "BUILT: governance_body(kind=architecture_board); live row conveyor-architecture-board active v2; Design Board kind permitted, charter prepared (design-board-charter.md)",
+          "state": "BUILT: governance_body(kind=architecture_board); live row conveyor-architecture-board active v2; Design Board live: governance_body(kind=design_board) 01a2c1cb-3132-7949-aac4-8533df2058cc active v2 since 2026-12-29 (design-board-charter.md); sitting gap: no meeting_type row, quorum and sitting rules not set by the §2 hand-off",
           "source": "docs/plans/architecture/preliminary/preliminary-phase-assessment.md §2"
         },
         {

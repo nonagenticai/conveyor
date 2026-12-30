@@ -152,6 +152,25 @@ impl FromRequestParts<AppState> for Fenced {
     }
 }
 
+/// The fence of the output route, whose path carries the output name beside the job id. Placed
+/// before the body, it settles the token before any of the upload is read.
+pub struct OutputFence;
+
+impl FromRequestParts<AppState> for OutputFence {
+    type Rejection = ApiError;
+
+    async fn from_request_parts(
+        parts: &mut Parts,
+        state: &AppState,
+    ) -> Result<Self, Self::Rejection> {
+        let Path((id, _name)) = Path::<(Uuid, String)>::from_request_parts(parts, state)
+            .await
+            .map_err(|rejection| ApiError::bad_request(rejection.body_text()))?;
+        fence(state, &parts.headers, id).await?;
+        Ok(Self)
+    }
+}
+
 fn bearer(headers: &HeaderMap) -> Option<&str> {
     headers
         .get(header::AUTHORIZATION)
@@ -392,8 +411,10 @@ pub async fn job_output(
     State(state): State<AppState>,
     Path((id, name)): Path<(Uuid, String)>,
     headers: HeaderMap,
+    _fence: OutputFence,
     body: Bytes,
 ) -> Result<Response, ApiError> {
+    // An upload takes time: the job may have finished or reported since the fence above.
     let fenced = fence(&state, &headers, id).await?;
     if fenced.run.status == "reported" {
         return Err(ApiError::new(
