@@ -1,0 +1,3 @@
+# c2 on PROMPT-PARTS — Business capability map
+
+Action `view_connections.create`.

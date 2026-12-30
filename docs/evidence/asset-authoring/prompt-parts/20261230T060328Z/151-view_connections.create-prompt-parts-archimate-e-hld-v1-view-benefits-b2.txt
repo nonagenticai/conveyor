@@ -1,0 +1,3 @@
+# b2 on PROMPT-PARTS — Benefits
+
+Action `view_connections.create`.

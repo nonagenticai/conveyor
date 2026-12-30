@@ -1,0 +1,3 @@
+# Relationship t1 (triggering)
+
+Action `model_relationships.create` in model 01a2c58c-36c1-7d80-afaf-d9ad5d3c7070. Source docs/architecture/prompt-parts/models/a_psa.archimate.json.

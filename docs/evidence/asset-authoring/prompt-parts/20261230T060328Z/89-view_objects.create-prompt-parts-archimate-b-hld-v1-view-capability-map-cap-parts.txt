@@ -1,0 +1,3 @@
+# cap-parts on PROMPT-PARTS — Business capability map
+
+Action `view_objects.create`.

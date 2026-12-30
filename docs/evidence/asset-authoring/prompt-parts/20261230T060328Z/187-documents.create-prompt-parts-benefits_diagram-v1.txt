@@ -1,0 +1,3 @@
+# PROMPT-PARTS — Benefits — the render
+
+Action `documents.create` (image/svg+xml, 4240 bytes) of the published graph 7790d97efc4d.

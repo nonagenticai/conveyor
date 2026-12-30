@@ -1,0 +1,3 @@
+# do-prompt on PROMPT-PARTS — Solution concept
+
+Action `view_objects.create`.

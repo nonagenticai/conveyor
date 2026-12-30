@@ -1,0 +1,3 @@
+# Decision ladder enforcement (RQ-05): open on 30 Dec 2026
+
+Action `model_elements.create` (work_package) in model 01a2c598-d906-756d-94ea-4b86dcf7446e. Source docs/architecture/prompt-parts/models/e_hld.archimate.json.

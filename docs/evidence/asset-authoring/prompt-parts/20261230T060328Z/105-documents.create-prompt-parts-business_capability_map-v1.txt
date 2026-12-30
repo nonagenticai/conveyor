@@ -1,0 +1,3 @@
+# PROMPT-PARTS — Business capability map — the render
+
+Action `documents.create` (image/svg+xml, 4910 bytes) of the published graph 5fee06d1ba14.

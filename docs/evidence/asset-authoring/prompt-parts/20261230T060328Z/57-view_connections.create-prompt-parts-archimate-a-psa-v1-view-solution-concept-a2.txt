@@ -1,0 +1,3 @@
+# a2 on PROMPT-PARTS — Solution concept
+
+Action `view_connections.create`.

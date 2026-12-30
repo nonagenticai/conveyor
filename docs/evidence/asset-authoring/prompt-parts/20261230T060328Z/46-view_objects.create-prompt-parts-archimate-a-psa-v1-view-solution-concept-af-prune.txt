@@ -1,0 +1,3 @@
+# af-prune on PROMPT-PARTS — Solution concept
+
+Action `view_objects.create`.

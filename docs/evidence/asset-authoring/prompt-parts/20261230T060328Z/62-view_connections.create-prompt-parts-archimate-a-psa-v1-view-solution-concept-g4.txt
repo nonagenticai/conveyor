@@ -1,0 +1,3 @@
+# g4 on PROMPT-PARTS — Solution concept
+
+Action `view_connections.create`.

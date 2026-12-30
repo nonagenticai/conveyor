@@ -1,0 +1,3 @@
+# PROMPT-PARTS — Solution concept — the render
+
+Action `documents.create` (image/svg+xml, 10001 bytes) of the published graph 53ef589b66f5.

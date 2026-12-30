@@ -1,0 +1,3 @@
+# ADR 0041 change, merged as PR #3471
+
+Action `model_elements.create` (deliverable) in model 01a2c598-d906-756d-94ea-4b86dcf7446e. Source docs/architecture/prompt-parts/models/e_hld.archimate.json.
