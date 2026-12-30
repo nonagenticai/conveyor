@@ -24,8 +24,10 @@ Question recorded in `STATE.md` (WP-11): does the live approved, non-superseded 
 | Supersedes | `01a26a20-e88e-71d6-87b4-8aaacace8015` (v4, now `superseded`, `superseded_by = 01a29265-…`) |
 | `meta` keys | `author`, `crosswalk`, `reissue`, `related_initiative`, `review_date`, `reviewer`, `status`, `version` — **no `snapshot_sha256`** |
 | Entries | **33**, `axis_a` exactly `AP-01…AP-33` (one each), e.g. `AP-01` `axis_b` "Decision ladder" |
-| Committed snapshot | `docs/architecture/principles/catalogue.v5.json` `snapshot_sha256 = 5485c819885e409d3d5117451fd40bcd5a875b9794d7bb33d114752df98651a0`, 33 entries |
+| Committed snapshot | `docs/architecture/principles/catalogue.v5.json` `snapshot_sha256 = fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238`, 33 entries |
 | Content comparison | **0 mismatches**: every live entry's `statement`, `rationale`, `implications`, `axis_b`/`short_name` and (where present) `short_name`, `enforcement`, `category`, `origin` equals the committed v5 snapshot entry for the same `AP-##` |
+
+Note (2026-12-29): the snapshot hash recorded here is that of the date of this record. #4533 changed `docs/architecture/principles/catalogue.v5.json` on 2026-12-29 (two evidence paths of archived scripts); its `snapshot_sha256` is now `5485c819885e409d3d5117451fd40bcd5a875b9794d7bb33d114752df98651a0`.
 
 Consequence for the lane's WP-11 code (`aa54ea8759`/`bb27366b2b`,
 `preliminary_principles_check`): a catalogue with no `meta.snapshot_sha256` is accepted only

@@ -4,6 +4,7 @@
   "status": "prepared-live-pending",
   "live_pending": true,
   "date": "2026-12-22",
+  "snapshot_note": "2026-12-29: the snapshot hashes in this record are those of 2026-12-22. #4533 changed docs/architecture/principles/catalogue.v5.json on 2026-12-29; its snapshot_sha256 is now 5485c819885e409d3d5117451fd40bcd5a875b9794d7bb33d114752df98651a0. #4533 also changed the prepared body file; body_sha256 and body_bytes here describe that current file.",
   "programme": {
     "tranche": 17,
     "brief": "docs/conveyor-strategy-architecture-2026-12-19/ARCHITECTURE-VISION.md",
@@ -84,7 +85,7 @@
     "entries": 33,
     "project_id": "01a1d039-0d39-79ce-84b6-1173b94bc67f",
     "snapshot": "docs/architecture/principles/catalogue.v5.json",
-    "snapshot_sha256": "5485c819885e409d3d5117451fd40bcd5a875b9794d7bb33d114752df98651a0",
+    "snapshot_sha256": "fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238",
     "document_id_recorded_in_reissue": "01a2757c-9199-7578-9358-31365340f499",
     "derivation_link_id": "01a29266-239f-7392-a020-3f4e66ee4d76"
   },
@@ -93,7 +94,7 @@
     "source_document_id": "01a2757c-9199-7578-9358-31365340f499",
     "source_body_sha256": "83fc7282b494333658c7c7d3c0ded1bae26dec68a6b8f32d2322ea2d6c477629",
     "principle_artefact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
-    "principle_snapshot_sha256": "5485c819885e409d3d5117451fd40bcd5a875b9794d7bb33d114752df98651a0",
+    "principle_snapshot_sha256": "fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238",
     "v4_catalogue_superseded_by": "01a29265-dc42-7a32-9421-fda93f18518e",
     "v4_catalogue_id": "01a26a20-e88e-71d6-87b4-8aaacace8015",
     "derivation_link_id": "01a29266-239f-7392-a020-3f4e66ee4d76",
@@ -356,7 +357,7 @@
       "relation": "new-document-successor",
       "meta_reauthor_of_document_id": "01a2757c-9199-7578-9358-31365340f499",
       "principle_artefact_id": "01a29265-dc42-7a32-9421-fda93f18518e",
-      "principle_snapshot_sha256": "5485c819885e409d3d5117451fd40bcd5a875b9794d7bb33d114752df98651a0",
+      "principle_snapshot_sha256": "fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238",
       "derivation_link_id": "01a29266-239f-7392-a020-3f4e66ee4d76",
       "v4_catalogue_superseded_by": "01a29265-dc42-7a32-9421-fda93f18518e"
     },
