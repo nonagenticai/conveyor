@@ -1721,11 +1721,10 @@ async fn promotion_is_not_an_admin_toggle() {
 async fn a_registered_tool_cannot_merge_a_protected_change() {
     use crate::protected_merge::{GithubStub, file, protect};
     const HEAD: &str = "1111111111111111111111111111111111111111";
-    let mut fixture = Fixture::new().await;
+    let fixture = Fixture::new().await;
     let github = GithubStub::start(HEAD, "issue/7-lane", vec![file("migrations/9.sql")]).await;
-    fixture.running =
-        support::Running::start_with_config(support::config_with_github(&fixture.pg, &github.base))
-            .await;
+    // The broker re-enters the engine, which reads its GitHub base from the process environment.
+    support::set_env("CONVEYOR_GITHUB_API_BASE", &github.base);
     protect(
         &fixture.pg,
         fixture.tenant,
