@@ -576,12 +576,13 @@ async fn the_authoring_route_reaches_only_the_database_it_is_given() {
 
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let mut environment = support::EnvGuard::new();
     for key in [
         "DATABASE_URL",
         "DATABASE_LISTEN_URL",
         "DATABASE_MIGRATE_URL",
     ] {
-        support::set_env(key, &decoy_url);
+        environment.set(key, &decoy_url);
     }
     let mut config = support::config(&pg);
     config.database_migrate_url = decoy_url;
