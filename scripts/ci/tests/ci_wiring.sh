@@ -2125,9 +2125,19 @@ for label, old, new in (
 # ── cikey: CI holds a restricted key, never the operator's (conveyor#4637) ──────────────────
 # @verify=cikey.1 — the corpus job uses the restricted login with a pinned host key.
 # @verify=cikey.2 — no workflow reads the operator key; one that does is refused.
+def uncommented(text: str) -> str:
+    """The text without `#` comments, so a value that only a comment names does not count."""
+    return re.sub(r"(?m)(^|\s)#.*$", r"\1", text)
+
+
+# The one line that may touch the key: into the 0600 file, never to the log.
+KEY_LINE = """if [ -n "$CONVEYOR_CI_SSH_KEY" ]; then printf '%s\\n' "$CONVEYOR_CI_SSH_KEY" > "$key"; fi"""
+
+
 def restricted_key_gaps(live: str) -> list[str]:
     """cikey.1: the corpus uses the restricted login, with the host key pinned."""
-    block = "\n".join(job_block(live, "walk-corpus"))
+    raw = "\n".join(job_block(live, "walk-corpus"))
+    block = uncommented(raw)
     gaps = [
         f"walk-corpus does not read secrets.{name}"
         for name in ("CONVEYOR_CI_SSH_KEY", "CONVEYOR_CI_KNOWN_HOSTS", "CONVEYOR_CI_HOST")
@@ -2136,34 +2146,78 @@ def restricted_key_gaps(live: str) -> list[str]:
     for needle in ("StrictHostKeyChecking=yes", "UserKnownHostsFile=$WALK_KNOWN_HOSTS_FILE"):
         if needle not in block:
             gaps.append(f"walk-corpus does not set {needle}")
-    if "ACCEPT_NEW" in block:
+        # ssh takes the first value it sees, in any letter case, so a second one is refused.
+        if len(re.findall(rf"\b{needle.split('=')[0]}\b", raw, re.I)) != 1:
+            gaps.append(f"walk-corpus sets {needle.split('=')[0]} more than once, or not at all")
+    if "ACCEPT_NEW" in raw or re.search(r"ssh-keyscan", raw, re.I):
         gaps.append("walk-corpus trusts a host key on first contact")
+    uses = [l.strip() for l in block.splitlines() if re.search(r"\$\{?CONVEYOR_CI_SSH_KEY\b", l)]
+    if uses != [KEY_LINE]:
+        gaps.append("walk-corpus uses the key outside the line that writes its file")
     return gaps
 
 
 def operator_key_gaps(workflows: dict[str, str]) -> list[str]:
-    """cikey.2: no workflow reads the operator key or its login."""
+    """cikey.2: no workflow reads the operator key or its login, by name or with all secrets.
+
+    GitHub ignores the case of a secret's name and expands `${{ }}` inside comments of a `run`
+    block too, so comments stay in."""
+    literal = r"\s*\[\s*(?:'\w+'|\"\w+\")\s*\]"
+    forms = (
+        ("the operator's administrator login",
+         r"\bsecrets\s*(?:\.\s*|\[\s*['\"])(?:CONVEYOR_SSH_KEY|CONVEYOR_HOST)\b"),
+        ("every secret at once", r"\btoJSON\s*\(\s*secrets\s*\)|\bsecrets\s*\.\s*\*"),
+        ("every secret of the caller", r"\bsecrets['\"]?\s*:\s*['\"]?inherit\b"),
+        ("a secret whose name is computed", rf"\bsecrets(?!{literal})\s*\["),
+    )
     return [
-        f"{name} reads secrets.{secret}, the operator's administrator login"
+        f"{name} reads {what}"
         for name, text in sorted(workflows.items())
-        for secret in ("CONVEYOR_SSH_KEY", "CONVEYOR_HOST")
-        if re.search(rf"secrets\s*(?:\.\s*|\[\s*['\"]){secret}\b", text)
+        for what, form in forms
+        if re.search(form, text, re.I)
     ]
 
 
 report("cikey.1", restricted_key_gaps(walk_live_text),
        "the live corpus uses the restricted login with a pinned host key")
-for old, new in (("secrets.CONVEYOR_CI_SSH_KEY", "secrets.CONVEYOR_SSH_KEY"),
-                 ("StrictHostKeyChecking=yes", "StrictHostKeyChecking=accept-new")):
-    if not restricted_key_gaps(walk_live_text.replace(old, new)):
+STRICT = "-o StrictHostKeyChecking=yes"
+CI_HOST = "CONVEYOR_HOST: ${{ secrets.CONVEYOR_CI_HOST }}"
+for old, new in (
+    ("secrets.CONVEYOR_CI_SSH_KEY", "secrets.CONVEYOR_SSH_KEY"),
+    (STRICT, "-o StrictHostKeyChecking=accept-new"),
+    (f'{STRICT}"', '-o StrictHostKeyChecking=no"  # StrictHostKeyChecking=yes'),
+    (STRICT, f"-o StrictHostKeyChecking=no {STRICT}"),
+    (STRICT, f"-o stricthostkeychecking=no {STRICT}"),
+    (KEY_LINE, f'{KEY_LINE}\n          ssh-keyscan "$CONVEYOR_HOST" >> "$known_hosts"'),
+    (CI_HOST, "CONVEYOR_HOST: ${{ secrets.OTHER_HOST }}  # secrets.CONVEYOR_CI_HOST"),
+    (KEY_LINE, f'{KEY_LINE}\n          echo "$CONVEYOR_CI_SSH_KEY" | base64'),
+):
+    mutant = walk_live_text.replace(old, new, 1)
+    if mutant == walk_live_text or not restricted_key_gaps(mutant):
         print(f"FAIL: cikey.1 mutation control accepted {new}")
         failures.append("cikey.1")
 
-workflow_texts = {p.name: p.read_text(encoding="utf-8") for p in Path(".github/workflows").glob("*.y*ml")}
+workflow_texts = {
+    str(p): p.read_text(encoding="utf-8")
+    for pattern in ("workflows/*.y*ml", "actions/**/*.y*ml")
+    for p in Path(".github").glob(pattern)
+}
 report("cikey.2", operator_key_gaps(workflow_texts), "no workflow reads the operator key")
-for expression in ("secrets.CONVEYOR_SSH_KEY", "secrets['CONVEYOR_SSH_KEY']"):
-    if not operator_key_gaps({"mutant.yml": f"KEY: ${{{{ {expression} }}}}"}):
-        print(f"FAIL: cikey.2 mutation control accepted {expression}")
+for mutant in (
+    "KEY: ${{ secrets.CONVEYOR_SSH_KEY }}",
+    "KEY: ${{ secrets['CONVEYOR_SSH_KEY'] }}",
+    "KEY: ${{ secrets.conveyor_ssh_key }}",
+    "KEY: ${{ secrets[format('CONVEYOR_{0}', 'SSH_KEY')] }}",
+    "KEY: ${{ secrets[matrix.name] }}",
+    "ALL: ${{ toJSON(secrets) }}",
+    "secrets: inherit",
+):
+    if not operator_key_gaps({"mutant.yml": mutant}):
+        print(f"FAIL: cikey.2 mutation control accepted {mutant}")
+        failures.append("cikey.2")
+for allowed in ("KEY: ${{ secrets.CONVEYOR_CI_SSH_KEY }}", "KEY: ${{ secrets['GITHUB_TOKEN'] }}"):
+    if operator_key_gaps({"allowed.yml": allowed}):
+        print(f"FAIL: cikey.2 refused {allowed}, which names another secret")
         failures.append("cikey.2")
 
 
