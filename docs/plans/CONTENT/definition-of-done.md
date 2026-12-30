@@ -36,15 +36,15 @@ measurement.
 
 ## Delivery-level checks
 
-| Check | Command | Result |
-|---|---|---|
-| Manifest coverage | `bash scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.1` | pass |
-| Scenario commands at HEAD | `bash scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.2` | pass |
-| Scope coverage fixture | `bash scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.3` | pass |
-| Closure package | `bash scripts/ci/tests/blog_content_projects_closure_package.sh BCPC.1` | pass |
-| Scenario-run receipt | `bash scripts/ci/tests/blog_content_projects_closure_package.sh BCPC.2` | **fail**, exit 1 |
+| Check | Command | Result on 2026-12-30 | SHA |
+|---|---|---|---|
+| Manifest coverage | `bash scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.1` | pass | `7a5d97c6b1` |
+| Scenario commands at HEAD | `bash scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.2` | pass | `7a5d97c6b1` |
+| Scope coverage fixture | `bash scripts/ci/tests/blog_content_manifest_coverage.sh BCMC.3` | pass | `7a5d97c6b1` |
+| Closure package | `bash scripts/ci/tests/blog_content_projects_closure_package.sh BCPC.1` | pass | `7a5d97c6b1` |
+| Scenario-run receipt | `bash scripts/ci/tests/blog_content_projects_closure_package.sh BCPC.2` | **fail**, exit 1 | `7a5d97c6b1` |
 
-BCPC.2 fails because the manifest and the proof harness changed after the receipts were recorded, so
-the digests in the receipts do not match. The receipts are re-recorded with the final snapshot; this
-row is done when BCPC.2 exits 0 after that. BCPC.2 stops at the first mismatch, which is the
-BLOG-PROGRAMME manifest; the CONTENT receipt is outdated for the same two files.
+BCPC.2 failed on 2026-12-30 at `7a5d97c6b1`, because the manifest and the proof harness had changed after
+the receipts were recorded, so the digests in the receipts did not match. This row is done when BCPC.2
+exits 0 at the PR head. BCPC.2 stops at the first mismatch, which was the BLOG-PROGRAMME manifest; the
+CONTENT receipt was outdated for the same two files.

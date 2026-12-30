@@ -21,7 +21,8 @@ packages (issue #4339; anchors #3879, #3880, #3881, #3882). The manifest, the ha
 (`5271e6eaa0`). The project's own PR #4341 (issue #4339) was closed without a merge. Follow-up
 corrections are part of issue #4451.
 
-The GitHub anchor issues are closed. The work packages are open in the A3 plan and on the live record.
+As read on 2026-12-30: the GitHub anchor issues are closed, and the work packages are open in the A3 plan
+and on the live record.
 
 ## Work packages and their open scope
 
@@ -46,9 +47,9 @@ open and not mapped.
   because no scenario tests the whole subject of a scope item. Requirements CON-01, RQ-08, RQ-13, deliverable
   `a84b6841-10c7-5f67-81c2-cefe3840fe26` and the 18 declared outputs are open gaps, named with
   their reasons in the manifest.
-- `docs/evidence/rework/BLOG-PROGRAMME/scenario-runs.json`: scenario-runs/v1 receipt at the design-pack
-  snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8`, 7 of 7 passed. The manifest and the proof harness changed
-  after the recording, so BCPC.2 exits 1 until it is re-recorded with the final snapshot.
+- `docs/evidence/rework/BLOG-PROGRAMME/scenario-runs.json`: scenario-runs/v1 receipt. On 2026-12-30 at `7a5d97c6b1`
+  it was recorded at the design-pack snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8`, 7 of 7 passed. The
+  manifest and the proof harness had changed after the recording, so BCPC.2 exited 1 at that commit.
 - `docs/plans/BLOG-PROGRAMME/`: 16 documents covering the 18 declared outputs.
 - Gate check `BLOG-PROGRAMME-capability-gate` runs `python3 -I scripts/check-blog-programme-gate.py
   --self-test`: `scripts/ci/check-blog-plans.py` and `scripts/model-artefacts.py --check
@@ -64,7 +65,8 @@ open and not mapped.
 
 Every scenario in `docs/plans/BLOG-PROGRAMME/definition-of-done.md` passes at the PR head; the proof harness, the
 manifest-coverage fixture (BCMC.1–3) and the closure-package fixture (BCPC.1–2) exit 0. Not met on
-2026-12-30: BCPC.2 exits 1, because the receipts are older than the manifest and the harness.
+2026-12-30 at `7a5d97c6b1`: BCPC.2 exited 1, because the receipts were older than the manifest and the
+harness.
 
 ## Exclusions
 

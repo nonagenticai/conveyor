@@ -38,32 +38,33 @@ of 2026-12-28 was red. This document adds no verdict to that review. The A3 plan
 ## What a Phase-G review must find
 
 1. The architecture contract (statement of architecture work) is approved by the Architecture
-   Board. Not met: it is a draft.
+   Board. Not met on 2026-12-30: it was a draft.
 2. The scope baseline for tranche 0 and requirements CON-01, RQ-08 is approved
    and frozen. Met on 2026-12-29.
 3. The four mandatory artefacts are evidenced and bound to the model-backed register
    `docs/architecture/content/manifest.json` (8 models, 11 artefacts, 4 processes). The four artefacts are approved on the live record; their
    binding to the register is not checked here.
 4. The T0 work packages #3896, #3897, #3898 are accepted with their scenario receipt.
-   Not met today: `docs/plans/architecture/a3-remediation-plan.json` accepts 15 of the 69
+   Not met on 2026-12-30: `docs/plans/architecture/a3-remediation-plan.json` accepted 15 of the 69
    tranche-0 work packages, all 15 in the ARCH projects and none in this project.
 
 ## Gates met and not met
 
-Checks measured on 2026-12-30 at `7a5d97c6b1` on the snapshot of 2026-12-27; "live" is the reading of
-2026-12-30 above.
+Every state in this table is as measured on 2026-12-30: the checks at `7a5d97c6b1` on the snapshot
+`0233ef455d` of 2026-12-27, and "live" is the reading of 2026-12-30 above. A later commit or snapshot
+needs a new measurement.
 
 | Gate | State | Evidence |
 |---|---|---|
 | Acceptance manifest, scenarios and scope map | **NOT met** | `acceptance/programme/CONTENT.toml`: the 13 scenarios are declared, but the scope map is empty because no scenario tests the whole subject of a scope item; the manifest lists the open gaps |
-| Scenario-run receipt | **NOT met** | `docs/evidence/rework/CONTENT/scenario-runs.json` records 13 of 13 passed, but its digests of the manifest and the proof harness no longer match; BCPC.2 exits 1. The receipt is re-recorded with the final snapshot |
+| Scenario-run receipt | **NOT met on 2026-12-30** | measured 2026-12-30 at `7a5d97c6b1`: BCPC.2 exit 1. `docs/evidence/rework/CONTENT/scenario-runs.json` recorded 13 of 13 passed, but its digests of the manifest and the proof harness did not match |
 | CI evidence pin | **met** | the 26 Rust tests of CONTENT.1–11 and .13 passed in merge_group run 52672690626 at `ccadabac0b` |
 | Closure package (18 declared outputs) | **met (draft)** | `docs/plans/CONTENT/` 16 documents |
 | Mandatory artefacts | **met live** | the 4 mandatory artefacts are approved; `CONTENT-artefact-standard` PASS |
-| Approved scope baseline | **met live** | approved 2026-12-29; `CONTENT-baseline` FAIL on the older snapshot |
-| Approved delivery contract | **met live** | approved 2026-12-29; `CONTENT-contract` FAIL on the older snapshot |
-| Compliance review | **recorded live** | level `compliant`, 2026-12-29; `CONTENT-review` FAIL on the older snapshot |
-| WSJF inputs | **set live** | every live WBS node has the four inputs; `CONTENT-wsjf` FAIL on the older snapshot |
+| Approved scope baseline | **met live** | approved 2026-12-29; `CONTENT-baseline` FAIL on 2026-12-30 at `7a5d97c6b1`, on the snapshot of 2026-12-27 |
+| Approved delivery contract | **met live** | approved 2026-12-29; `CONTENT-contract` FAIL on 2026-12-30 at `7a5d97c6b1`, on the snapshot of 2026-12-27 |
+| Compliance review | **recorded live** | level `compliant`, 2026-12-29; `CONTENT-review` FAIL on 2026-12-30 at `7a5d97c6b1`, on the snapshot of 2026-12-27 |
+| WSJF inputs | **set live** | every live WBS node has the four inputs; `CONTENT-wsjf` FAIL on 2026-12-30 at `7a5d97c6b1`, on the snapshot of 2026-12-27 |
 | Work packages accepted | **NOT met** | all are open |
 | Demo credit | **NOT met** | no accepted deliverable |
 | Benefit measurement | **NOT met** | no benefit profile is bound to the project |
@@ -71,5 +72,5 @@ Checks measured on 2026-12-30 at `7a5d97c6b1` on the snapshot of 2026-12-27; "li
 ## Recommendation
 
 Keep the project open. Repeat the Phase-G review when the work packages are accepted, the scope items
-have scenarios and the receipt matches the manifest: the review of 2026-12-29 was recorded before
-that.
+have scenarios and the receipt matches the manifest. None of these was so on 2026-12-30, and the
+review was recorded on 2026-12-29.

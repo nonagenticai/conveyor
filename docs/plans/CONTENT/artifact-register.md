@@ -65,5 +65,5 @@ realization, class, sequence, project context and benefits diagrams) and 4 BPMN 
 ## Coverage
 
 All 18 declared outputs map to a document in this folder. This register asserts no work-package
-acceptance: the three work packages (anchors #3896–#3898) are open in the A3 plan and on the live
-record.
+acceptance: the three work packages (anchors #3896–#3898) were open in the A3 plan and on the live
+record on 2026-12-30.

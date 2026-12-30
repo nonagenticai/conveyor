@@ -21,7 +21,8 @@ packages (issue #4339; anchors #3896, #3897, #3898). The manifest, the harness, 
 (`5271e6eaa0`). The project's own PR #4341 (issue #4339) was closed without a merge. Follow-up
 corrections are part of issue #4451.
 
-The GitHub anchor issues are closed. The work packages are open in the A3 plan and on the live record.
+As read on 2026-12-30: the GitHub anchor issues are closed, and the work packages are open in the A3 plan
+and on the live record.
 
 ## Work packages and their open scope
 
@@ -60,16 +61,17 @@ open and not mapped.
 - CONTENT.1–11 and CONTENT.13 also require the CI evidence pin
   `docs/evidence/rework/CONTENT/ci-evidence.json`: their 26 Rust tests passed in merge_group run
   52672690626 at `ccadabac0b`.
-- `docs/evidence/rework/CONTENT/scenario-runs.json`: scenario-runs/v1 receipt at the design-pack
-  snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8`, 13 of 13 passed. The manifest and the proof harness changed
-  after the recording, so BCPC.2 exits 1 until it is re-recorded with the final snapshot.
+- `docs/evidence/rework/CONTENT/scenario-runs.json`: scenario-runs/v1 receipt. On 2026-12-30 at `7a5d97c6b1`
+  it was recorded at the design-pack snapshot `0233ef455da561b144e34d4ec137709d4d5d0cf8`, 13 of 13 passed. The
+  manifest and the proof harness had changed after the recording, so BCPC.2 exited 1 at that commit.
 - `docs/plans/CONTENT/`: 16 documents covering the 18 declared outputs.
 
 ## Definition of done
 
 Every scenario in `docs/plans/CONTENT/definition-of-done.md` passes at the PR head; the proof harness, the
 manifest-coverage fixture (BCMC.1–3) and the closure-package fixture (BCPC.1–2) exit 0. Not met on
-2026-12-30: BCPC.2 exits 1, because the receipts are older than the manifest and the harness.
+2026-12-30 at `7a5d97c6b1`: BCPC.2 exited 1, because the receipts were older than the manifest and the
+harness.
 
 ## Exclusions
 

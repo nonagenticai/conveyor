@@ -15,7 +15,8 @@ plateau: psa
 # CONTENT — Content production — Inception analysis
 
 Baseline: `main@1512f64e3dd077421d29ab55d09da4e0a2f5b647`, measured 2026-12-28; the acceptance and
-live-record rows were measured again on 2026-12-30. Live record snapshot: `docs/design/data/manifest.json` git_sha `0233ef455da561b144e34d4ec137709d4d5d0cf8`.
+live-record rows were measured again on 2026-12-30. Live record snapshot on
+2026-12-30: `docs/design/data/manifest.json` git_sha `0233ef455da561b144e34d4ec137709d4d5d0cf8`, generated 2026-12-27.
 
 ## Current state (measured)
 
@@ -27,11 +28,11 @@ live-record rows were measured again on 2026-12-30. Live record snapshot: `docs/
 | Programme definition | DONE | `seed/programme-definition.json` names CONTENT in the tranche-0 projects |
 | Implementation and tests | DONE | `crates/actions/tests/content_spec.rs`, `content_evidence.rs`, `content_benchmarks.rs`, `content_figures.rs`, `content_checks.rs`, `content_qa.rs`, `content_build_verify.rs`, `content_delivery.rs`, `content_website_adapter.rs`, `content_newsletter.rs`, `content_video_inputs.rs`, `content_e2e.rs`, `content_multimedia_assets.rs`, `media_content_render.rs`; offline harnesses `content_wp2.sh`, `content_wp3.sh`, `content_wp4.sh`, `content_wp5.sh` |
 | Acceptance manifest | DONE (this delivery) | `acceptance/programme/CONTENT.toml`: 29 checks, 13 scenarios, no scope row (open gaps listed); evidence_class behavioural |
-| Scenario-run receipt | OUTDATED | `docs/evidence/rework/CONTENT/scenario-runs.json`: 13 of 13 passed, recorded before the last change of the manifest and the proof harness; to be re-recorded with the final snapshot |
+| Scenario-run receipt | OUTDATED on 2026-12-30 | measured 2026-12-30 at `7a5d97c6b1`: `docs/evidence/rework/CONTENT/scenario-runs.json`: 13 of 13 passed, recorded before the last change of the manifest and the proof harness; BCPC.2 exit 1 |
 | CI evidence pin | DONE | `docs/evidence/rework/CONTENT/ci-evidence.json`: 26 Rust tests passed in merge_group run 52672690626 at `ccadabac0b` |
 | Closure package | DONE (this delivery) | `docs/plans/CONTENT/` (16 documents covering the 18 declared outputs) |
 | Live contract, artefacts, baseline, review | RECORDED 2026-12-29 | scope, schedule and cost baselines approved; delivery contract live; 4 mandatory artefacts approved; one Phase-G review, level `compliant`; the `statement_of_architecture_work` contract is still a draft |
-| Work packages | OPEN | 3 work packages and the deliverable open in the A3 plan and on the live record |
+| Work packages | OPEN on 2026-12-30 | 3 work packages and the deliverable open in the A3 plan and on the live record |
 
 ## Reuse sources
 
