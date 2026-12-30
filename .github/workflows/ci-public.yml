@@ -444,6 +444,12 @@ jobs:
             exit 1
           fi
 
+      # #4449: every rust-toolchain.toml / Dockerfile / docker/Dockerfile.service / Cargo.toml
+      # manifest agrees on the latest stable channel, and the lazy-closure clippy lint the newer
+      # compiler flags stays fixed (rustlatest.1, rustlatest.2).
+      - name: rust toolchain manifests agree and lazy-closure lint stays fixed (#4449)
+        run: bash scripts/ci/tests/rust_latest.sh
+
       # The step name `cargo fmt` is pinned by scripts/ci/queue_heal.py.
       - name: cargo fmt
         run: cargo fmt --all -- --check
