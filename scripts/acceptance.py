@@ -752,6 +752,77 @@ def self_test() -> int:
                           "started_at": "2026-12-10T20:39:00Z"}])[0],
         "a declared conclusion set is judged on the latest run only",
     )
+    gated_row = {"name": "lean-model", "path_predicate": "lean"}
+    merge_group_skip = {
+        "name": "lean-model", "status": "completed", "conclusion": "skipped",
+        "event": "merge_group", "id": 301, "started_at": "2026-12-16T16:50:33Z",
+    }
+    expect(
+        context_verdict(gated_row, [merge_group_skip], changed_paths=["src/main.rs"])[0],
+        "an intentional path-filter skip is accepted when no gated input changed",
+    )
+    expect(
+        not context_verdict(gated_row, [merge_group_skip],
+                            changed_paths=["docs/spec/lean/Model.lean"])[0],
+        "a skipped path-gated context is red when its inputs changed and it should have run",
+    )
+    expect(
+        context_verdict(gated_row, [merge_group_skip],
+                        changed_paths=None)[0] is False,
+        "a skipped path-gated context is red when the changed paths cannot be read",
+    )
+    proven_push = [
+        merge_group_skip,
+        {"name": "lean-model", "status": "completed", "conclusion": "skipped",
+         "event": "push", "id": 302, "started_at": "2026-12-16T17:23:21Z"},
+    ]
+    expect(
+        context_verdict(gated_row, proven_push, changed_paths=["src/main.rs"])[0],
+        "a merge-proven push skip is accepted when the merge-queue run exists on the same commit",
+    )
+    earlier_success = [
+        {**merge_group_skip, "conclusion": "success", "id": 300},
+        proven_push[1],
+    ]
+    expect(
+        context_verdict(gated_row, earlier_success, changed_paths=["docs/spec/lean/Model.lean"])[0],
+        "a later skip is accepted when an earlier run on the same commit succeeded",
+    )
+    direct_push_skip = [
+        {"name": "lean-model", "status": "completed", "conclusion": "skipped",
+         "event": "push", "id": 302, "started_at": "2026-12-16T17:23:21Z"},
+    ]
+    expect(
+        not context_verdict(gated_row, direct_push_skip, changed_paths=["src/main.rs"])[0],
+        "a main push skip with no merge-queue proof is red even when no gated input changed",
+    )
+    unreadable_event_skip = [{**merge_group_skip, "event": None}]
+    expect(
+        not context_verdict(gated_row, unreadable_event_skip,
+                            changed_paths=["src/main.rs"])[0],
+        "a path-gated skip is red when the workflow event is unreadable",
+    )
+    expect(
+        not context_verdict(gated_row, [{**merge_group_skip, "event": "workflow_dispatch"}],
+                            changed_paths=["src/main.rs"])[0],
+        "a path-gated skip is red on workflow_dispatch",
+    )
+    failed_mg_push = [
+        {**merge_group_skip, "conclusion": "failure", "id": 303},
+        proven_push[1],
+    ]
+    expect(
+        not context_verdict(gated_row, failed_mg_push, changed_paths=["src/main.rs"])[0],
+        "a failed merge-queue run never justifies a push skip",
+    )
+    pending_mg_push = [
+        {**merge_group_skip, "status": "in_progress", "conclusion": None, "id": 304},
+        proven_push[1],
+    ]
+    expect(
+        not context_verdict(gated_row, pending_mg_push, changed_paths=["src/main.rs"])[0],
+        "a pending merge-queue run never justifies a push skip",
+    )
     service_row = {
         "name": "service-image",
         "skip_events": ["merge_group"],
@@ -814,6 +885,11 @@ def self_test() -> int:
         service_matrix_selected(["apps/licenses/src/main.rs"])
         and not service_matrix_selected(["docs/plans/00-INDEX.md"]),
         "the push skip matrix predicate follows the workflow service-images classifier",
+    )
+    expect(
+        changed_paths_needed("lean", ["docs/spec/lean/Model.lean"])
+        and not changed_paths_needed("lean", ["src/main.rs"]),
+        "the skip path predicate follows the workflow classify predicate",
     )
 
     def paged(pages: dict) -> object:

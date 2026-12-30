@@ -21,7 +21,7 @@ required context on `main` is green at `--sha` in the `merge_group` runs at that
     live in the `ci` run; the #2794 hole measured 2026-12-16).
 
 The live required set is the classic branch protection on `main` (eight contexts after
-conveyor#4578 removed design-pack, measured 2026-12-30; ruleset 27178695 contributes only the
+conveyor#4578 drops design-pack, applied to protection with that merge; ruleset 27178695 contributes only the
 merge queue).
 
 Anything absent, red, at another SHA, or unreadable prints `false`. Exit 0 for both answers;
@@ -44,7 +44,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from conveyor_ci import verdict
 
-# The canonical live required set (classic protection on `main`, measured 2026-12-30 after
+# The canonical live required set (classic protection on `main`, after
 # conveyor#4578 removed `design-pack`): no-private-refs, image, secret-scan, service-image,
 # walk-gate, web-gate, checks-fast and checks. `image`, `service-image`, `secret-scan`,
 # `no-private-refs`, `checks-fast` and `checks` run inside the `ci` workflow; `web-gate` and

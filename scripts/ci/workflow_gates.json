@@ -95,6 +95,11 @@
       "class": "non-pr-event",
       "reason": "Main push and workflow_dispatch only: the executed walk corpus on the deployed application, after the deploy; no PR trigger and no required context.",
       "required_contexts": []
+    },
+    "publish-pack.yml": {
+      "class": "non-pr-event",
+      "reason": "Main push paths, daily schedule and workflow_dispatch to publish refs/heads/design-pack-live, which the production pods sync; no PR trigger and no required context.",
+      "required_contexts": []
     }
   }
 }

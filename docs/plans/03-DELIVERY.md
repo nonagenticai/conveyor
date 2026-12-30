@@ -874,7 +874,9 @@ gh pr create --base main --head issue/N-<slug> \
   `policy` carries lint, `dco`
   (`id: dco`), evidence-ratchet and delivery-governance; the PR-path design-pack data jobs
   (`design-precheck`, `design-data`, `design-pack`) were removed in conveyor#4578 and the core
-  invariants stay runnable via `scripts/ci/design-pack.sh --core`; the folded
+  invariants run through `scripts/ci/design-pack.sh --core` (the policy job runs it inside
+  `ci_theatre_phase3.sh`, and gate-affected check 1b runs it locally). `publish-pack.yml`, a
+  main-only non-required workflow, writes the pack ref the production pods sync; the folded
   `web-gate`/`walk-gate` jobs own their classifiers and suites; and
   `lean-model` runs on `lean_needed`. `image` and `service-image` skip at job level on `merge_group`
   by design, accepted by the `merge_proven.py` proof since #2844/#2846 (#2844 closed); the #2803
@@ -967,7 +969,7 @@ gh pr create --base main --head issue/N-<slug> \
   the queue proves the static gate once.
 - **The live required set is eight contexts.** Classic branch protection on `main` requires
   checks, checks-fast, no-private-refs, secret-scan, image, service-image, web-gate and walk-gate
-  (the kept eight after conveyor#4578 removed design-pack; measured 2026-12-30; ruleset 27178695 contributes only the merge queue). The workflow comment, this list and
+  (the kept eight: conveyor#4578 drops design-pack, and protection and rulesets 30623339/30623341 change with that merge; ruleset 27178695 contributes only the merge queue). The workflow comment, this list and
   `scripts/ci/tests/ci_wiring.sh` name the same set; `pr_state.py` reads classic protection and
   the ruleset together. `checks-early` (#2804) and `checks-doc` are internal: they gate the
   shards/aggregate and are named through `checks`, and the live required set stays eight.

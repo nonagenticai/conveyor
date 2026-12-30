@@ -197,7 +197,7 @@ PY
   fi
 fi
 
-# ── cut3.3 — design-pack-publish archived; publish-record reads the checked-out data tree ───────
+# ── cut3.3 — the gate-laden publisher is archived; publish-record needs no live pack ref ────────
 if [ "$want" = all ] || [ "$want" = cut3.3 ]; then
   f=0
   if [ -e .github/workflows/design-pack-publish.yml ]; then
@@ -228,6 +228,42 @@ if [ "$want" = all ] || [ "$want" = cut3.3 ]; then
   if ! grep -qF 'install-design-pack-data.sh' "$pr" || ! grep -qF 'docs/design/data' "$pr"; then
     echo "FAIL: publish-record.yml does not materialise the checked-out docs/design/data tree" >&2; f=1
   fi
+  register=docs/evidence/record-inputs/conformance-gap-register.json
+  if ! git ls-files --error-unmatch "$register" >/dev/null 2>&1 || ! grep -qF "cp $register" "$pr"; then
+    echo "FAIL: publish-record.yml does not install the tracked gap register; the record would be incomplete" >&2; f=1
+  fi
+  # The production pods sync the pack ref, so one minimal writer stays: main only, never a PR or
+  # queue check, no required context, no data list; build and core invariants before a leased push.
+  pp=.github/workflows/publish-pack.yml
+  if [ ! -f "$pp" ]; then
+    echo "FAIL: $pp is missing; nothing writes the pack ref the production pods sync" >&2; f=1
+  elif ! python3 -I - "$pp" <<'PY'
+import json, re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+code = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
+errors = []
+for trigger in ("pull_request", "merge_group"):
+    if re.search(rf"^  {trigger}", code, re.M):
+        errors.append(f"it triggers on {trigger}")
+if "github.ref == 'refs/heads/main'" not in code:
+    errors.append("it is not main-only")
+order = ["design-pack.sh --build", "design-pack.sh --core", "build-design-pack-ref.sh",
+         '--force-with-lease="refs/heads/design-pack-live:${current}"', '"$commit:$pin_ref"']
+at = [code.rfind(needle) for needle in order]
+if -1 in at or at != sorted(at):
+    errors.append(f"build, core, commit, leased push and pin are not in order: {at}")
+if "--data " in code or "--data\n" in code:
+    errors.append("it runs a removed data list")
+gates = json.load(open("scripts/ci/workflow_gates.json", encoding="utf-8"))["workflows"]
+if gates.get("publish-pack.yml", {}).get("required_contexts") != []:
+    errors.append("workflow_gates.json does not record it as non-required")
+for error in errors:
+    print(f"FAIL: publish-pack.yml: {error}", file=sys.stderr)
+sys.exit(1 if errors else 0)
+PY
+  then
+    f=1
+  fi
   for path in scripts/publish-record.py scripts/generate-standards.py \
               docs/design/scripts/publish-standards.sh scripts/build-record-ref.sh; do
     if [ ! -f "$path" ]; then
@@ -241,13 +277,13 @@ if [ "$want" = all ] || [ "$want" = cut3.3 ]; then
     echo "FAIL: live files still name design-pack-publish.yml: $hits" >&2; f=1
   fi
   if [ "$f" -eq 0 ]; then
-    ok cut3.3 "design-pack-publish.yml and its guard are archived; publish-record.yml publishes record-live without design-pack-live"
+    ok cut3.3 "design-pack-publish.yml and its guard are archived; publish-record.yml publishes record-live without design-pack-live; publish-pack.yml is the non-required pack writer"
   else
     bad cut3.3 "publisher archive or publish-record rewrite is wrong"
   fi
 fi
 
-# ── cut3.4 — required contexts are the kept eight; docs/tests match; kept gates pass ───────────
+# ── archive integrity and cut3.4 — required contexts are the kept eight; docs/tests match; kept gates pass ───────────
 if [ "$want" = all ] || [ "$want" = cut3.4 ]; then
   f=0
   kept='checks, checks-fast, no-private-refs, secret-scan, image, service-image, web-gate and walk-gate'
@@ -286,6 +322,25 @@ PY
                 'actionlint' 'zizmor' 'check-migration-ledger.py' 'id: dco'; do
     if ! grep -qF -- "$needle" <<<"$(job_block policy)"; then
       echo "FAIL: policy lacks kept gate $needle" >&2; f=1
+    fi
+  done
+  # A moved file has no live twin, and the product and deploy checks the data list carried run.
+  twins="$(git ls-files archive/ci-theatre | sed 's#^archive/ci-theatre/##' | grep -vx 'README.md' \
+    | while IFS= read -r path; do [ ! -e "$path" ] || printf '%s ' "$path"; done)"
+  if [ -n "$twins" ]; then
+    echo "FAIL: archived files still live: $twins" >&2; f=1
+  fi
+  fast="$(job_block checks-fast)"
+  for needle in media_images image_cache_auth golden_bytes record_ref design_pack_data design_pack_pin \
+                acceptance_contexts acceptance_pages acceptance_probes gate_affected_scope gate_1a_end \
+                no_second_vector_store verify_project_behavioural_checks; do
+    if ! grep -qE "bash scripts/ci/tests/${needle}\.sh\$" <<<"$fast"; then
+      echo "FAIL: checks-fast does not run the kept check ${needle}.sh" >&2; f=1
+    fi
+  done
+  for needle in check_acceptance_targets.py test_gate_evidence.py; do
+    if ! grep -qF -- "$needle" <<<"$fast"; then
+      echo "FAIL: checks-fast does not run the kept check $needle" >&2; f=1
     fi
   done
   if ! bash scripts/ci/tests/ci_theatre_phase4.sh all >/dev/null 2>&1; then

@@ -2,6 +2,7 @@
 # design-pack.sh — the design pack's core invariants and build entry point (conveyor#4578).
 #
 #   bash scripts/ci/design-pack.sh --core        # the core invariants, offline on the checkout
+#   bash scripts/ci/design-pack.sh --build       # materialise the pack (build_pack); publish-pack.yml
 #   bash scripts/ci/design-pack.sh --list --core # print the commands; run nothing
 #   bash scripts/ci/design-pack.sh --self-test   # every listed script exists; the runner reports elapsed time
 #   DESIGN_PACK_REPORT_ALL=1 bash scripts/ci/design-pack.sh --core   # collect every failure
@@ -14,8 +15,9 @@
 #     the tracked sources when absent and validates it), standards generation
 #     (scripts/generate-standards.py --self-test, docs/design/scripts/check-standards.cjs
 #     --self-test) and action registry consistency (scripts/check-registry-invariants.py);
-#   * build_pack — the ONE materialisation used by the image build, release.yml and
-#     scripts/ci/build-design-pack.sh (fetch + pin install + build-design-pack).
+#   * build_pack — the ONE materialisation (fetch + bundle or pin install + build-design-pack.sh).
+#     publish-pack.yml runs it through --build; the image build and release.yml call
+#     scripts/ci/build-design-pack.sh directly.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
@@ -43,10 +45,11 @@ while [ "$#" -gt 0 ]; do
   shift
   case "$arg" in
     --core) MODE="--core" ;;
+    --build) MODE="--build" ;;
     --list) LIST=1 ;;
     --self-test) MODE="self-test" ;;
     --no-fetch) NO_FETCH=1 ;;
-    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,/^set -euo pipefail/p' "$0"; exit 0 ;;
     *) echo "design-pack: unknown argument: $arg" >&2; exit 2 ;;
   esac
 done
@@ -163,16 +166,7 @@ materialise_snapshot() {
 }
 
 build_pack() {
-  # DESIGN_PACK_PREBUILT=1 is a workflow-step signal for this file's own modes: the CI data /
-  # jobs unpack the artifact built once by design-pack-build. A harness that sources
-  # this file with DESIGN_PACK_LIB_ONLY=1 calls build_pack explicitly to observe its calls, so
-  # a job-wide PREBUILT env must never turn that call into a silent no-op (#3332 design-data
-  # group 2: SNAPDATA.3 and DPPIN.3 failed only in CI because DESIGN_PACK_PREBUILT=1 leaked
-  # into the nested harnesses).
-  if [ "${DESIGN_PACK_PREBUILT:-0}" = "1" ] && [ "${DESIGN_PACK_LIB_ONLY:-0}" != "1" ]; then
-    return 0
-  fi
-  # --no-fetch (the remote full gate on a host with no origin) materialises the pack from a
+  # --no-fetch (a host with no origin) materialises the pack from a
   # local ref only — fetch-design-pack.sh --offline reads refs/heads/design-pack-live or an
   # existing main/HEAD — and rebuilds from source without touching the network.
   if [ "${NO_FETCH:-0}" = "1" ]; then
@@ -195,9 +189,7 @@ build_pack() {
   bash scripts/ci/build-design-pack.sh
 }
 
-
-
-# DESIGN_PACK_LIB_ONLY=1: definitions only. Library callers (the image build and release pipeline)
+# DESIGN_PACK_LIB_ONLY=1: definitions only. Library callers (the pack fixtures)
 # source this file to call build_pack without running a mode; sourcing returns, executing exits.
 if [ "${DESIGN_PACK_LIB_ONLY:-0}" = "1" ]; then
   return 0 2>/dev/null || exit 0
@@ -208,6 +200,10 @@ case "$MODE" in
     [ "$LIST" = 1 ] && { list_for --core; exit 0; }
     run_list core "${CORE[@]}"
     echo "design-pack: core OK"
+    ;;
+  --build)
+    build_pack
+    echo "design-pack: build OK"
     ;;
   self-test)
     pass=0; failed=0
@@ -238,7 +234,7 @@ case "$MODE" in
     [ "$failed" -eq 0 ]
     ;;
   *)
-    echo "design-pack: choose --core or --self-test (--list prints without running)" >&2
+    echo "design-pack: choose --core, --build or --self-test (--list prints without running)" >&2
     exit 2
     ;;
 esac

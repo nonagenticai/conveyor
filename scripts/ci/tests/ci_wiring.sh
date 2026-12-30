@@ -12,7 +12,7 @@
 # @verify=ci-policy.static.1 the four sub-second static checks run in the always-on policy job
 # @verify=ci-policy.fastfail.1 the cheap invariants refuse before the compile and the suites
 # @verify=ci-policy.fastfail.2 the merge gate needs policy, so a policy red skips the compile
-# @verify=CI-HK.2 the required-set contract names the live nine contexts (workflow, DELIVERY, stale seven refused)
+# @verify=CI-HK.2 the required-set contract names the live eight contexts (workflow, DELIVERY, stale seven refused)
 # @verify=ci-flow.queue-audit.4 checks-fast always runs the three merge-queue attribution fixtures
 # @verify=ci-flow.queue-batch.6 image and service-image skip at job level on merge_group
 # @verify=ci-flow.push-proof.5 checks-fast runs on merge_group and the proven-push gate skip is wired
@@ -145,6 +145,8 @@ bash scripts/ci/tests/walk_page_reads.sh || fail=1
 # checker fixture. The DATA-list wiring fixture was archived with the 525-command list (#4578).
 bash scripts/ci/tests/remediation_plan.sh all || fail=1
 bash scripts/ci/tests/project_deliveries_gate.sh || fail=1
+
+[ "$fail" -eq 0 ] || exit 1
 
 # #2086: the service-image publish must not be replaceable by a later push. The workflow-level
 # group is one per ref, and `cancel-in-progress: false` only protects a RUNNING run -- a PENDING
@@ -415,7 +417,7 @@ sed 's/checks, checks-fast, no-private-refs, secret-scan, image, service-image, 
 if staging_gaps "$tmpd/old-seven.yml" >/dev/null; then
   echo "FAIL: mutation control (i) was not refused"; fail=1
 fi
-# Mutation (j): docs/plans/03-DELIVERY.md drops the live nine -> the doc case must fail.
+# Mutation (j): docs/plans/03-DELIVERY.md drops the live eight -> the doc case must fail.
 sed 's/checks, checks-fast, no-private-refs, secret-scan, image, service-image, web-gate and walk-gate/checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate/' \
   docs/plans/03-DELIVERY.md > "$tmpd/doc-old-seven.md"
 if staging_gaps "$workflow" "$tmpd/doc-old-seven.md" >/dev/null; then
@@ -2125,5 +2127,5 @@ else
 fi
 
 [ "$fail" -eq 0 ] || exit 1
-echo "ok: CI-HK.2 the required-set contract names the live nine contexts in the workflow and DELIVERY and refuses the old seven"
+echo "ok: CI-HK.2 the required-set contract names the live eight contexts in the workflow and DELIVERY and refuses the old seven"
 echo "ci_wiring: OK"

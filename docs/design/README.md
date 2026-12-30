@@ -7,7 +7,8 @@ app and standards pages read stays.
 **The pack's generated half is a build output (#1215).** A fresh checkout carries source only.
 Before serving the pack, run `bash scripts/ci/build-design-pack.sh`: it materialises the
 published ref `refs/heads/design-pack-live`, installs the database-derived bundle and regenerates
-the source-derived data (coverage, standards record, manifest). The image build runs it for you;
+the source-derived data (coverage, standards record, manifest). The image build and the publisher
+(`.github/workflows/publish-pack.yml`) run it for you;
 the files it writes are gitignored, so a branch never carries them. The cheap core invariants
 (coverage schema, standards generation, registry consistency) run offline with
 `bash scripts/ci/design-pack.sh --core`.
@@ -84,6 +85,7 @@ UI under `archive/ci-theatre/docs/design/`.
 
 The design pack itself (the live snapshot the app reads from `docs/design/data/`) is a build
 output: `docs/design/scripts/publish-data.sh --data-only` writes the bundle, it is pushed to
-`refs/heads/design-pack-data`, and `.github/workflows/publish-record.yml` installs it into the
-checked-out `docs/design/data` tree, regenerates the standards record and force-updates
-`refs/heads/record-live` (`design-pack-publish` was archived in conveyor#4578).
+`refs/heads/design-pack-data`, and `.github/workflows/publish-pack.yml` installs it, rebuilds the
+source-derived half and force-updates `refs/heads/design-pack-live`, the ref the production pods
+sync. `.github/workflows/publish-record.yml` installs the same bundle and force-updates
+`refs/heads/record-live`.

@@ -136,11 +136,11 @@ def run(ci, web, walk, at=sha):
         rc = merge_proven.main(args)
     return rc, out.getvalue().strip(), err.getvalue().strip()
 
-# MERGEPROOF.2 — all nine required contexts green at the same SHA is proven.
+# MERGEPROOF.2 — all eight required contexts green at the same SHA is proven.
 rc, out, err = run(green_path, web_green_path, walk_green_path)
 assert rc == 0 and out == "true", (rc, out, err)
 print("ok: ci-flow.push-proof.1 a green queue run at the SHA returns true")
-print("ok: MERGEPROOF.2 all nine required contexts green at the same SHA returns true")
+print("ok: MERGEPROOF.2 all eight required contexts green at the same SHA returns true")
 
 # ci-flow.merge-proven-skip.1 — the merge queue skips image/service-image by design (#2674).
 rc, out, err = run(tmp / "designed-skip.json", web_green_path, walk_green_path)

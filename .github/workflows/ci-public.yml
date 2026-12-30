@@ -617,6 +617,11 @@ jobs:
       - name: ci manifest (no unreferenced CI scripts)
         run: python3 -I scripts/ci/check_ci_manifest.py --check
 
+      # An acceptance manifest that calls a removed script is a gate pointing at nothing (#4578:
+      # this ran only inside the retired design data list).
+      - name: acceptance manifests call only scripts that exist
+        run: python3 -I scripts/ci/check_acceptance_targets.py --check
+
       - name: review instrument fixtures
         run: bash scripts/ci/tests/session_review.sh
 
@@ -902,6 +907,41 @@ jobs:
       # the main-push job guard matches, so a format change must fail here, not on main.
       - name: service-image classifier (self-test)
         run: python3 scripts/ci/service-images-affected.py --self-test
+
+      # #4578: the deploy and acceptance behaviour checks the retired design data list carried.
+      # All are offline: the service-image rows and tools, the ghcr login before the cache export,
+      # the served golden bytes, the record and pack publication path (production pods sync the
+      # pack ref), the acceptance harness's refusals, and the local gate end to end.
+      - name: deploy, publication and acceptance fixtures
+        run: |
+          set -euo pipefail
+          bash scripts/ci/tests/media_images.sh
+          bash scripts/ci/tests/image_cache_auth.sh
+          bash scripts/ci/tests/golden_bytes.sh
+          bash scripts/ci/tests/record_ref.sh
+          bash scripts/ci/tests/design_pack_data.sh
+          bash scripts/ci/tests/design_pack_pin.sh
+          bash scripts/ci/tests/acceptance_contexts.sh
+          bash scripts/ci/tests/acceptance_pages.sh
+          bash scripts/ci/tests/acceptance_probes.sh
+          bash scripts/ci/tests/gate_affected_scope.sh
+          bash scripts/ci/tests/gate_1a_end.sh
+          bash load/tests/smoke_contract.sh
+
+      # #2093: retrieval belongs to strata_rag; a vector column, pgvector extension or ANN index in
+      # a conveyor migration is a second store.
+      - name: no second vector store in SQL and migrations
+        run: |
+          set -euo pipefail
+          bash scripts/ci/tests/no_second_vector_store.sh --self-test
+          bash scripts/ci/tests/no_second_vector_store.sh
+
+      # scripts/verify-project.py must refuse missing or stale acceptance evidence (#2961).
+      - name: project acceptance evidence refusals
+        run: python3 -I scripts/ci/tests/test_gate_evidence.py
+
+      - name: project acceptance behaviour (verify-project.py, #3733)
+        run: bash scripts/ci/tests/verify_project_behavioural_checks.sh
 
       # #1139: cargo-audit 0.22.2 flakes at the advisory-DB fetch, and a rerun passes. Retry the
       # binary three times so a transient fetch cannot red the required context; a genuine
@@ -2545,7 +2585,7 @@ jobs:
   # `target` for a work-package (or wrong-target) PR and `rollup` (completeness + the
   # `Rolls-up:` marker) for a project or tranche roll-up. `classify` and the shard plan are
   # unchanged; the per-level CI plan is `branch_model.ci_plan` (design §5). The main branch's
-  # nine required contexts are unchanged; the project/** and tranche/** rulesets add this one.
+  # eight required contexts are unchanged; the project/** and tranche/** rulesets add this one.
   branch-model:
     # #3561: a PR body edit run skips every job except classify, pr-contract and checks.
     if: ${{ !github.event.repository.private && github.event_name == 'pull_request' && github.event.action != 'edited' && (startsWith(github.event.pull_request.base.ref, 'project/') || startsWith(github.event.pull_request.base.ref, 'tranche/') || startsWith(github.event.pull_request.head.ref, 'wp/') || startsWith(github.event.pull_request.head.ref, 'project/') || startsWith(github.event.pull_request.head.ref, 'tranche/')) }}
@@ -2789,7 +2829,7 @@ jobs:
   checks:
     # Classic protection on `main` requires the live eight contexts:
     # checks, checks-fast, no-private-refs, secret-scan, image, service-image, web-gate and walk-gate
-    # (measured 2026-12-30; #4578 removed design-pack from the PR/queue path). `web-gate` and
+    # (the set after #4578 drops design-pack, applied to protection with that merge). `web-gate` and
     # `walk-gate` are produced by the sibling walk.yml and web.yml workflows.
     # #2470 consolidates the retired evidence-ratchet/delivery-governance/lint jobs into `policy`;
     # scenario-attest and policy are both existing jobs in this file. No source conflict lost.

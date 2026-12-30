@@ -1396,7 +1396,8 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
                         {
                             "action": "refresh-snapshot-after-recording",
                             "commands": [
-                                "docs/design/scripts/publish-data.sh --data-only"
+                                f"gh workflow run publish-pack.yml --repo {repo} "
+                                "--ref main -f data_ref=refs/heads/design-pack-data"
                             ],
                         },
                     ],
@@ -1416,7 +1417,8 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
                         {
                             "action": "refresh-design-pack-snapshot",
                             "commands": [
-                                "docs/design/scripts/publish-data.sh --data-only"
+                                f"gh workflow run publish-pack.yml --repo {repo} "
+                                "--ref main -f data_ref=refs/heads/design-pack-data"
                             ],
                         }
                     ],

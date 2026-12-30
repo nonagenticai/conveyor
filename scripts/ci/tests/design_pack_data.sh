@@ -40,7 +40,7 @@ root="$(git rev-parse --show-toplevel)"
 cd "$root"
 
 # Hermetic against a caller's pin environment (gate-affected check 1b exports
-# PACK_DATA_PIN=1 for design-pack.sh --data): each scenario sets what it tests.
+# PACK_DATA_PIN=1 for design-pack.sh --build): each scenario sets what it tests.
 unset PACK_DATA_PIN PACK_DATA_REF PACK_BASE_SHA
 
 export GIT_AUTHOR_NAME="design-pack-data test"
@@ -412,7 +412,7 @@ cmp -s "$tmp/wire.expected" "$wire_log" ||
 
 # The workflow side: the input is a dispatch's, the push/schedule default names the current
 # bundle (#2964), and the lease/push site is the baseline's.
-wf=.github/workflows/design-pack-publish.yml
+wf=.github/workflows/publish-pack.yml
 grep -qF 'data_ref:' "$wf" || fail "SNAPDATA.3: the workflow carries no data_ref input"
 grep -qF -- '--force-with-lease="refs/heads/design-pack-live:${current}"' "$wf" ||
   fail "SNAPDATA.3: the lease push site changed"
@@ -623,7 +623,7 @@ pub_out="$(cd "$pub" && CONVEYOR_BIN="$tmp/conveyor-stub" HOMEPAGE="$tmp/no-home
 printf '%s\n' "$pub_out" | grep -qi 'no homepage' &&
   fail "SNAPDATA.4: --data-only asked for a homepage"
 printf '%s\n' "$pub_out" |
-  grep -qF 'gh workflow run design-pack-publish.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data' ||
+  grep -qF 'gh workflow run publish-pack.yml -R nonagenticai/conveyor --ref main -f data_ref=refs/heads/design-pack-data' ||
   fail "SNAPDATA.4: the dispatch command carrying the bundle ref was not printed"
 bundle_commit="$(printf '%s\n' "$pub_out" | grep -oE '[0-9a-f]{40}:refs/heads/design-pack-data' |
   head -1 | cut -d: -f1)"

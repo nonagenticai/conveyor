@@ -16,9 +16,9 @@ name: publish-record
 # committed pack stays the fallback: if this workflow has never run, or last failed, the app
 # serves the baked record with its real age, and the page shows it red past the interval.
 #
-# conveyor#4578: the design-pack-publish workflow was archived; this publisher no longer fetches
-# a design-pack-live ref — it reads the checked-out docs/design/data tree and the owner-published
-# design-pack-data snapshot bundle.
+# conveyor#4578: this publisher does not read the pack ref the production pods sync (publish-pack.yml
+# writes that one). Its inputs are the checked-out tree and the owner-published design-pack-data
+# snapshot bundle.
 
 on:
   push:
@@ -26,7 +26,7 @@ on:
     paths:
       - "docs/design/data/**"
       - "docs/design/docs/**"
-      - "docs/evidence/conformance-gap-register.json"
+      - "docs/evidence/record-inputs/**"
       - "seed/**"
       - "scripts/generate-standards.py"
       - ".github/workflows/publish-record.yml"
@@ -75,6 +75,12 @@ jobs:
       # No pandoc — the record needs the standards data, not the rendered pages.
       - name: install the published snapshot bundle into the checked-out docs/design/data
         run: bash scripts/ci/install-design-pack-data.sh refs/heads/design-pack-data
+      # The conformance audit that derived the gap register was cut in #4369, so its last published
+      # bytes are a tracked input. The bundle does not carry it: without it the generator reports
+      # covered gaps as new findings (measured 2026-12-30: 614 findings against 597, and 103
+      # artefacts lost their covering key).
+      - name: the frozen conformance gap register
+        run: cp docs/evidence/record-inputs/conformance-gap-register.json docs/evidence/conformance-gap-register.json
       - name: the record from the checked-out docs/design/data tree
         run: |
           set -euo pipefail

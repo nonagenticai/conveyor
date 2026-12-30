@@ -239,7 +239,6 @@ for script in (
     "scripts/ci/tests/closure_reviews.sh",
     "scripts/ci/tests/closure_item_owner.sh",
     "scripts/ci/tests/t17_gate.sh",
-    "scripts/ci/tests/standing_gates.sh",
 ):
     check(G4, "registry-pr-exempt.sh" in read(script), f"{script} does not call registry-pr-exempt.sh")
 

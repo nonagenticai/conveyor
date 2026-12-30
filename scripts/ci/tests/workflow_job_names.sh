@@ -55,6 +55,7 @@ if want JOBNAME.1; then
         "walk-gate	walk.yml" \
         "web-gate	web.yml" \
         "gate-evidence-walk	gate-evidence.yml" \
+        "publish-pack	publish-pack.yml" \
         "publish-record	publish-record.yml" \
         "release-publish	release.yml" \
         "publish	walk-live.yml"; do
@@ -99,6 +100,13 @@ name: gate-evidence
 on: workflow_dispatch
 jobs:
   gate-evidence-walk:
+    runs-on: ubuntu-latest
+YML
+    cat > "$fx/.github/workflows/publish-pack.yml" <<'YML'
+name: publish-pack
+on: workflow_dispatch
+jobs:
+  publish-pack:
     runs-on: ubuntu-latest
 YML
     cat > "$fx/.github/workflows/publish-record.yml" <<'YML'
