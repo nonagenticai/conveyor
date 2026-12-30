@@ -21,6 +21,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tokio::runtime::{Handle, RuntimeFlavor};
+use tokio::sync::Semaphore;
 
 pub use schemars::Schema;
 
@@ -690,6 +691,31 @@ pub fn validate_input(schema: &Value, value: &Value) -> Vec<FieldError> {
         return small.errors;
     }
     drop(small);
+    validate_large(schema, value)
+}
+
+/// [`validate_input`] for a request. A large validation without one of the [`LARGE_PLACES`] is
+/// refused with a `503` that names when to come back; a small one is always answered.
+pub fn validate_request(schema: &Value, value: &Value) -> Result<Vec<FieldError>, ActionError> {
+    let small = checked(schema, value, SMALL_WORK);
+    if !small.exhausted {
+        return Ok(small.errors);
+    }
+    drop(small);
+    let Ok(_place) = LARGE_PLACES.try_acquire() else {
+        let mut error = ActionError::new(
+            503,
+            "validation_busy",
+            "too many large inputs are being checked; try again shortly",
+        );
+        error.retry_after_secs = Some(5);
+        return Err(error);
+    };
+    Ok(validate_large(schema, value))
+}
+
+/// A validation with the whole budget, outside the runtime's workers, once it is its turn.
+fn validate_large(schema: &Value, value: &Value) -> Vec<FieldError> {
     let large = || {
         let _turn = LARGE.lock().unwrap_or_else(PoisonError::into_inner);
         validate_now(schema, value)
@@ -712,6 +738,16 @@ fn validate_now(schema: &Value, value: &Value) -> Vec<FieldError> {
 /// runtime's workers. A validation invokes nothing, awaits nothing and takes no other lock, so
 /// its holder always ends.
 static LARGE: Mutex<()> = Mutex::new(());
+
+/// The most large validations of requests that run or wait at once. A waiting one holds a thread,
+/// and in some callers a database connection, of which a process has
+/// `conveyor_store::MAX_CONNECTIONS`.
+const MAX_LARGE: usize = 5;
+
+/// One place for each large validation of a request that runs or waits.
+static LARGE_PLACES: Semaphore = Semaphore::const_new(MAX_LARGE);
+
+const _: () = assert!(MAX_LARGE * 2 <= conveyor_store::MAX_CONNECTIONS as usize);
 
 /// The most errors one validation reports.
 const MAX_ERRORS: usize = 32;
@@ -739,9 +775,9 @@ const MAX_SCHEMA_LEVELS: usize = 128;
 /// [`MAX_VALUES`]. Work that grows with the schema or with a text is charged on top.
 const MAX_WORK: usize = 10_000_000;
 
-/// The most work of a validation that stays on the thread that asked for it, a hundredth of
-/// [`MAX_WORK`]. An ordinary input takes far less.
-const SMALL_WORK: usize = MAX_WORK / 100;
+/// The most work of a validation that stays on the thread that asked for it, a fortieth of
+/// [`MAX_WORK`]. An ordinary input takes less, also with a few patterns in its schema.
+const SMALL_WORK: usize = MAX_WORK / 40;
 
 /// How many entries of a schema's list (`enum`, `required`, `properties`, `type`) are one unit of
 /// work.
@@ -1899,6 +1935,22 @@ mod tests {
         assert_eq!(large.join().unwrap().len(), 1);
     }
 
+    #[test]
+    fn a_large_request_without_a_place_is_refused_for_a_retry() {
+        let (schema, value) = large_input();
+        let places = LARGE_PLACES
+            .try_acquire_many(MAX_LARGE as u32)
+            .expect("all places are free");
+        let error = validate_request(&schema, &value).unwrap_err();
+        assert_eq!((error.status, error.code), (503, "validation_busy"));
+        assert_eq!(error.retry_after_secs, Some(5));
+        let small = validate_request(&json!({"type": "string"}), &json!(1));
+        assert_eq!(small.unwrap().len(), 1);
+        drop(places);
+        assert_eq!(validate_request(&schema, &value).unwrap().len(), 1);
+        assert_eq!(LARGE_PLACES.available_permits(), MAX_LARGE);
+    }
+
     /// The set of one answers as a single pattern does, with capture groups and without them.
     #[test]
     fn a_pattern_with_groups_matches_as_before() {
@@ -1936,7 +1988,8 @@ mod tests {
     }
 
     /// Prints how long a validation that uses the whole budget takes, for each kind of work that
-    /// is charged. The limit of 120 seconds only ends a validation that hangs. It says nothing
+    /// is charged. Matching small patterns is measured with a tenth of the budget, because it is by
+    /// far the slowest without optimisation. The limit of 120 seconds only ends a validation that hangs. It says nothing
     /// about speed: this usually runs without optimisation, on a shared machine.
     #[test]
     fn a_validation_that_uses_the_whole_budget_ends_in_time() {
@@ -1993,11 +2046,16 @@ mod tests {
             ),
         ];
         for (kind, schema, value) in cases {
+            let (budget, part) = if kind == "matching small patterns" {
+                (MAX_WORK / 10, "a tenth of the budget")
+            } else {
+                (MAX_WORK, "the whole budget")
+            };
             let started = std::time::Instant::now();
-            let check = full(&schema, &value);
+            let check = checked(&schema, &value, budget);
             let took = started.elapsed();
             println!(
-                "{kind}: {} units, {} errors, {took:?}",
+                "{kind}, {part}: {} units, {} errors, {took:?}",
                 check.work,
                 check.errors.len()
             );

@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::invoke::{ActionError, Authority, InvokeRequest, MAX_DEPTH, Precondition};
-use crate::spec::{ActionKind, Confirm, Effect, Scope, Tenancy, validate_input};
+use crate::spec::{ActionKind, Confirm, Effect, Scope, Tenancy, validate_request};
 
 /// Where a resolved action came from.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -719,7 +719,7 @@ pub fn precheck(
         }
         precondition = precondition.or(from_body);
     }
-    let field_errors = validate_input(&action.input, &input);
+    let field_errors = validate_request(&action.input, &input)?;
     if !field_errors.is_empty() {
         return Err(ActionError::invalid_input(field_errors));
     }

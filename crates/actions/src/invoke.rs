@@ -45,7 +45,7 @@ use uuid::Uuid;
 
 use crate::registry::Registry;
 use crate::spec::{
-    ActionKind, Effect, FieldError, HandlerRef, Tenancy, ceiling_permits, validate_input,
+    ActionKind, Effect, FieldError, HandlerRef, Tenancy, ceiling_permits, validate_request,
 };
 use crate::views::InvocationResponse;
 
@@ -1288,7 +1288,7 @@ fn licence_gated_auth(auth: Option<&str>) -> bool {
     )
 }
 
-/// Map a schema-level `validate_input` refusal onto the tenant-services contract codes:
+/// Map a schema-level `validate_request` refusal onto the tenant-services contract codes:
 /// `unknown_field` / `invalid_type` / `invalid_value` become `invalid_field`, schema `required`
 /// becomes `missing_required_field`, and the top-level `type` is the contract code.
 pub(crate) fn contract_schema_refusal(errors: Vec<FieldError>) -> ActionError {
@@ -2080,7 +2080,7 @@ pub async fn precheck(
         precondition = precondition.or(from_body);
     }
 
-    let field_errors = validate_input(&spec.input, &input);
+    let field_errors = validate_request(&spec.input, &input)?;
     if !field_errors.is_empty() {
         if spec.name.starts_with("service_endpoint.") {
             return Err(contract_schema_refusal(field_errors));

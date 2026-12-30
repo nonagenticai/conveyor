@@ -1774,7 +1774,20 @@ async fn run(
             if let Some(object) = validated.as_object_mut() {
                 object.remove("_version");
             }
-            let errors = conveyor_actions::validate_input(&spec.input_schema(), &validated);
+            let errors = match conveyor_actions::validate_request(&spec.input_schema(), &validated)
+            {
+                Ok(errors) => errors,
+                Err(error) => {
+                    return End::Failed {
+                        code: error.code,
+                        status: error.status,
+                        detail: error.detail,
+                        model: last_model,
+                        tool_calls,
+                        surface: last_surface.clone(),
+                    };
+                }
+            };
             if !errors.is_empty() {
                 return End::Refused {
                     detail: format!(
