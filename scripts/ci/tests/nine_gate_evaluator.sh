@@ -186,7 +186,7 @@ def build(base: pathlib.Path, mode: str) -> dict:
     data.mkdir(parents=True, exist_ok=True)
     tree = base / "tree"
     green = mode == "green"
-    project_meta = {"tranche": 0}
+    project_meta = {"tranche": 4}
     if green:
         project_meta["closure_outputs"] = ["closure-review"]
     write_json(
@@ -239,8 +239,8 @@ def build(base: pathlib.Path, mode: str) -> dict:
         "value_streams": [],
         "tranches": [
             {
-                "id": "tranche-0",
-                "number": 0,
+                "id": "tranche-4",
+                "number": 4,
                 "name": "Tranche 0",
                 "programme_id": "prog-1",
                 "state": "planned" if mode == "unknown" else "authorised",
@@ -809,7 +809,7 @@ def scenario_4() -> None:
             return
         if before != after:
             fail("NINEGATE.4 the evaluator wrote to the repository tree")
-        for relative in ("tranche-0.json",):
+        for relative in ("tranche-4.json",):
             if not (fixture["out"] / relative).is_file():
                 fail(f"NINEGATE.4 the checker output {relative} is missing from --out")
         if not (fixture["out"] / "receipts" / f"{KEY}.json").is_file():

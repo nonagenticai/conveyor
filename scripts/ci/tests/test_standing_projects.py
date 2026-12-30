@@ -19,6 +19,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -465,6 +466,40 @@ def scenario_3() -> list[str]:
     return gaps
 
 
+def evaluator_order_gate(tranche: int) -> Docs:
+    """G8 of the real nine-gate evaluator for OTHER, green, in a tranche without PLATFORM."""
+    docs = fixture()
+    docs["programme"]["projects"].pop(0)
+    docs["programme"]["projects"][0]["meta"]["tranche"] = tranche
+    docs["msp"]["tranches"] = [{"id": "t", "number": tranche, "state": "authorised"}]
+    with tempfile.TemporaryDirectory(prefix="standing-g8-") as work:
+        base = Path(work)
+        for name in ("data", "manifests", "tree", "out", "bin"):
+            (base / name).mkdir()
+        for name in ("manifest", "programme", "msp", "work", "architecture", "artefacts"):
+            (base / "data" / f"{name}.json").write_text(json.dumps(docs[name]), encoding="utf-8")
+        evidence = receipts_dir(base, "OTHER")
+        offline = base / "bin" / "gh"
+        offline.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8")
+        offline.chmod(0o755)
+        options = {
+            "--project": "OTHER", "--snapshot": base / "data", "--evidence-dir": evidence,
+            "--manifest-dir": base / "manifests", "--claims-ledger": base / "none.json",
+            "--baseline": base / "none.json", "--tree-root": base / "tree",
+            "--closure-seed": base / "none.json", "--closure-outputs": base / "none",
+            "--closure-registry": "", "--closure-owners": base / "none.json", "--out": base / "out",
+        }
+        run = subprocess.run(
+            [
+                sys.executable, str(ROOT / "scripts/ci/nine_gate_evaluator.py"), "--json",
+                *(str(part) for option in options.items() for part in option),
+            ],
+            cwd=ROOT, capture_output=True, text=True, timeout=300, check=True,
+            env={**os.environ, "PATH": f"{base / 'bin'}{os.pathsep}{os.environ['PATH']}"},
+        )
+    return json.loads(run.stdout)["projects"]["OTHER"]["gates"]["G8"]
+
+
 def scenario_4() -> list[str]:
     """The receipt, open-P0, register, benefit and identity conditions still bind."""
     gaps: list[str] = []
@@ -553,6 +588,15 @@ def scenario_4() -> list[str]:
         row["state"] == "red" and "no snapshot directory" in row["reason"],
         f"no snapshot directory: {row['state']} {row['reason']}", gaps,
     )
+
+    # The nine-gate harness judges tranche 4, so its tranche 0 case without PLATFORM is kept here.
+    order = evaluator_order_gate(0)
+    expect(
+        order["verdict"] == "FAIL" and "PLATFORM is declared standing" in order["detail"],
+        f"the evaluator accepted a tranche 0 without PLATFORM: {order}", gaps,
+    )
+    order = evaluator_order_gate(4)
+    expect(order["verdict"] == "PASS", f"control: tranche 4 without PLATFORM: {order}", gaps)
     return gaps
 
 
