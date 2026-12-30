@@ -327,6 +327,42 @@ pub fn checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
     }
 }
 
+/// The checker's verdict on an `agent.run` step (#4594).
+///
+/// The step's output document always carries `turns` and `tool_calls`, so `non_empty` on the
+/// document can never reject. The rule reads the agent's answer instead: it rejects a blank one,
+/// and one given after the last tool call was refused or failed, because an agent stops when a
+/// tool refuses. An earlier error the agent recovered from does not count.
+pub fn agent_checker_verdict(rule: CheckerRule, output: &Value) -> Verdict {
+    let verdict = checker_verdict(rule, output);
+    if rule != CheckerRule::NonEmpty || !verdict.accepted {
+        return verdict;
+    }
+    let blank = output
+        .get("output")
+        .and_then(Value::as_str)
+        .is_none_or(|answer| answer.trim().is_empty());
+    let stopped_on = output
+        .get("tool_calls")
+        .and_then(Value::as_array)
+        .and_then(|calls| calls.last())
+        .filter(|call| call.get("is_error").and_then(Value::as_bool) == Some(true));
+    let reason = match stopped_on {
+        _ if blank => "the agent gave no answer".to_owned(),
+        Some(call) => format!(
+            "the agent stopped after its call to `{}` was refused or failed",
+            call.get("name").and_then(Value::as_str).unwrap_or("a tool")
+        ),
+        None => return verdict,
+    };
+    Verdict {
+        accepted: false,
+        score: Some(0.0),
+        raw: json!({"rule": rule.as_str(), "accepted": false, "detail": reason}),
+        reason,
+    }
+}
+
 /// The verdict an action-backed judge's answer document carries (§B08.8).
 ///
 /// The action answers `{"accepted": bool, "detail": …}`. A document without a readable `accepted`
