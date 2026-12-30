@@ -297,8 +297,10 @@ def _acceptance_problems(
         if node.get("status") != "accepted"
     ]
     projects = {"projects": [{"id": entry["project_id"], "key": entry["key"]}]}
+    # The rule takes its packages from the first argument, and since #4543 from the second.
+    nodes = {"wbs_nodes": delivered}
     found = _evaluator()._accepted_wp_problems(
-        {"wbs_nodes": delivered}, {}, projects, work, repo_root, entry["key"]
+        nodes, nodes, projects, work, repo_root, entry["key"]
     )
     # #4543 splits the result into (failures, unknowns); an unknown is not verified evidence.
     for part in found if isinstance(found, tuple) else (found,):

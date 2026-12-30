@@ -22,6 +22,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import uuid
 from pathlib import Path
 from typing import Any, Callable
 from unittest import mock
@@ -72,10 +73,11 @@ def package(package_id: str, title: str, project_id: str = PLATFORM) -> Docs:
 def fixture() -> Docs:
     """A snapshot where PLATFORM meets every standing condition, and OTHER is an open project."""
     nodes = [package(node_id, title) for node_id, title in PACKAGES.items()]
-    # Runs carry a pinned spec version and an executed step, as #4543's stricter rule needs.
+    # Each run has a UUID, a pinned spec version and an executor's step, as #4543's rule needs.
     cards, runs, steps = [], [], []
     for node in nodes:
         card = node["card_id"]
+        run_id, step_id = (str(uuid.uuid5(uuid.NAMESPACE_URL, f"{kind}/{card}")) for kind in ("run", "step"))
         cards.append(
             {
                 "id": card,
@@ -87,7 +89,7 @@ def fixture() -> Docs:
                             "scenario": "S1",
                             "verified": True,
                             "evidence": [
-                                {"scenario": "S1", "run_id": f"run-{card}", "path": EVIDENCE}
+                                {"scenario": "S1", "run_id": run_id, "path": EVIDENCE}
                             ],
                         }
                     ],
@@ -96,14 +98,22 @@ def fixture() -> Docs:
         )
         runs.append(
             {
-                "id": f"run-{card}",
+                "id": run_id,
                 "card_id": card,
                 "status": "succeeded",
                 "scenario_keys": ["S1"],
                 "work_package_spec_version": 1,
             }
         )
-        steps.append({"id": f"step-{card}", "run_id": f"run-{card}", "status": "succeeded"})
+        steps.append(
+            {
+                "id": step_id,
+                "run_id": run_id,
+                "status": "succeeded",
+                "scenario_keys": ["S1"],
+                "action": "verify.command",
+            }
+        )
     return {
         "manifest": {"git_sha": HEAD, "generated_at": "2026-12-30T00:00:00Z"},
         "programme": {
@@ -374,7 +384,7 @@ def scenario_3() -> list[str]:
         "evidence not in the tree", "is not a path in the tree", gaps,
         lambda d: node(d).update(evidence=["the restore drill's receipt"]),
     )
-    refused("no scenario run", "no succeeded scenario run", gaps, lambda d: d["work"].update(runs=[]))
+    refused("no scenario run", "scenario 'S1'", gaps, lambda d: d["work"].update(runs=[]))
     refused(
         "an unverified DoD row", "is not verified", gaps,
         lambda d: d["work"]["cards"][0]["spec"]["dod"][0].update(verified=False),
