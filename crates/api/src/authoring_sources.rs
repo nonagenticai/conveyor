@@ -183,17 +183,14 @@ pub async fn upload_source(
                     .map(str::to_owned)
                     .unwrap_or_else(|| "upload".to_owned());
                 let part_type = field.content_type().map(str::to_owned).unwrap_or_default();
-                let bytes = field
-                    .bytes()
-                    .await
-                    .map_err(|error| {
-                        ApiError::bad_request(format!("unreadable file part: {error}"))
-                    })?
-                    .to_vec();
+                let bytes = field.bytes().await.map_err(|error| {
+                    ApiError::bad_request(format!("unreadable file part: {error}"))
+                })?;
                 file = Some(UploadedPart {
                     filename,
                     content_type: part_type,
-                    bytes,
+                    // Takes the buffer over: a copy would double what the request claimed.
+                    bytes: Vec::from(bytes),
                 });
             }
             "store_id" => {

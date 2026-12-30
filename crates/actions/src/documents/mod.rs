@@ -39,12 +39,17 @@ pub const MAX_UPLOAD_BYTES: usize = 10 * 1024 * 1024;
 /// ZIP it is delivered in need the same ceiling the media runner already writes to.
 pub const MAX_VIDEO_UPLOAD_BYTES: usize = 256 * 1024 * 1024;
 
+/// The largest file one `documents.create` call may carry. The memory of the process holds about
+/// 120 MiB safely: the call keeps the file as text up to three times.
+pub const MAX_DOCUMENT_CREATE_FILE_BYTES: usize = MAX_VIDEO_UPLOAD_BYTES;
+
 /// The largest base64 JSON envelope a video/ZIP `documents.create` call can produce: the 4/3
-/// base64 expansion of [`MAX_VIDEO_UPLOAD_BYTES`] plus JSON framing headroom. The HTTP router
-/// applies this only to the `documents.create` route; every other route stays at the 16 MiB
+/// base64 expansion of [`MAX_DOCUMENT_CREATE_FILE_BYTES`] plus JSON framing headroom. The HTTP
+/// router applies this only to the `documents.create` route; every other route stays at the 16 MiB
 /// transport envelope.
-pub const MAX_DOCUMENT_CREATE_BODY_BYTES: usize =
-    MAX_VIDEO_UPLOAD_BYTES / 3 * 4 + MAX_VIDEO_UPLOAD_BYTES / 1000 + 2 * 1024 * 1024;
+pub const MAX_DOCUMENT_CREATE_BODY_BYTES: usize = MAX_DOCUMENT_CREATE_FILE_BYTES / 3 * 4
+    + MAX_DOCUMENT_CREATE_FILE_BYTES / 1000
+    + 2 * 1024 * 1024;
 
 /// The content types that carry real video/package bytes and therefore use the aligned 256 MiB
 /// cap instead of the ordinary 10 MiB document cap.
@@ -73,6 +78,19 @@ pub fn upload_cap_bytes(content_type: &str) -> usize {
     } else {
         MAX_UPLOAD_BYTES
     }
+}
+
+/// Refuse a file of `len` bytes that is over the cap of its content type.
+pub(crate) fn ensure_upload_fits(content_type: &str, len: usize) -> Result<(), ActionError> {
+    let cap = upload_cap_bytes(content_type);
+    if len > cap {
+        return Err(ActionError::new(
+            413,
+            "payload_too_large",
+            format!("the document is {len} bytes; the cap is {cap}"),
+        ));
+    }
+    Ok(())
 }
 
 /// The text-output cap, in bytes: 1 MiB. An output is a design note, evidence record or
