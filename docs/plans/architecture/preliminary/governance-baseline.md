@@ -37,6 +37,36 @@ prepared live proof is
 waiver-lifecycle wiring and dashboard read, and the prepared live waiver evidence as pending;
 no live waiver receipt is claimed.
 
+**Revision 2026-12-29 (#3153 live acts, live read-back 2026-12-29):** §2, §4 and §7 record the
+live state. The Design Board `governance_body` row is recorded `active` v2
+(`01a2c1cb-3132-7949-aac4-8533df2058cc`), opened via `architecture.board_open` and convened by
+`architecture.board_decide` (`subject_kind: "board"`, approved) under approval
+`01a2c1cb-4350-773f-b223-89b50c097eff` (decision `decided_by_kind: rule` via delegation
+`01a2757d-d272-74c5-ba5e-0c063c799f5b`, actor `01a1e8a7-8b23-76a9-9114-aafb95f7a545`) — requested
+and decided by the same identity `01a1e8a7-…`, not an independent approval (independence rests
+only on the delegation document `01a2757d-…`, whose `documents.publish` gate was requested by
+`01a1cf1e-…` and approved by `01a1e8a7-…`). The
+waiver/PDCA cycle was executed on 2026-12-29 on the M2 delivery contract
+`01a26100-44bd-70f7-bd43-3d1701600ed8` (project `01a260f9-567f-7bf9-a803-d62df315f434`):
+compliance review `01a2c1cb-8cbe-7880-bc06-7a7a6025ac60` (level `non_conformant`, reviewer
+`01a1e8a7-8b23-76a9-9114-aafb95f7a545`), waiver `01a2c1cb-9f0e-74bb-8364-75ab8fa9caad`
+(active v1 → renewed v2 → closed v3, `closed_by` `01a1cf1e-09dd-7580-99cc-de395f3e86cc`,
+`closed_at` 2026-12-29T12:34:45Z) and review calendar row
+`01a2c1cb-9f46-7610-80d2-ddb4c49a081a` (stages `plan` → `do` → `check` → `act`, status
+`completed`, version 4); `governance.dashboard` shows the `waiver_reassessment` commitment
+completed and waivers `{total: 1, closed: 1}`. The governance procedures PR-ARCH-11…PR-ARCH-14
+were published on 2026-12-26 (read back with `procedures.get`: status `published`, version 1,
+lock_version 2; ids in §7). The residual live-pending items are the Design Board sitting gap
+(no `meeting_type` row exists; quorum and sitting rules are not set by the adopted §2
+hand-off) and the #3153 P2 Statement-of-Intent gate live proof
+(`soi-gate-live-proof-prepared.md`, status pending).
+Identities read back on 2026-12-29: the contract was requested by `01a1cf1e-…` and approved by
+`01a1e8a7-…`; the review was recorded by `01a1e8a7-…` (reviewer, distinct from the contract
+requester); the waiver owner `01a1cf1e-…` renewed and closed it (`closed_by` `01a1cf1e-…`) —
+owner distinct from reviewer, but the same identity owned, renewed and closed it (not dual
+control); the Design Board decide was requested and decided by the same identity `01a1e8a7-…`
+(not an independent approval; `docs/evidence/architecture-buildout/arch-governance-reopen-2026-12-29/identities.json`).
+
 ## 1. Architecture Board charter
 
 **Scope boundary — the TOGAF standard's own evolution.** The Board and this governance baseline
@@ -82,20 +112,24 @@ The schema permits `governance_body.kind = 'design_board'` alongside `architectu
 - the Design Board owns solution design and delivery commitments on the `delivery_contract`
   (deck 1 slide 16).
 
-**As built — prepared, live-pending.** No Design Board `governance_body` row is recorded live and
-no seed row is added; the kind is permitted and the hand-off above is adopted, and the charter is
-prepared (never invented) in
-[`design-board-charter.md`](design-board-charter.md): key `conveyor-design-board`, status
-`prepared`/live-pending, with the `architecture.board_open` input (`kind: design_board`), the
-charter and decision limits derived only from this §2 hand-off, and commissioning authority and
-membership left as owner-supplied positions/seats (not named persons). Recording the row and
-convening the body are owner/Board acts through the governed path. The governance procedures for
-compliance review, waiver and PDCA review calendar, phase advance and Board lifecycle are drafted
-as PR-ARCH-11…PR-ARCH-14 in
-[`../../procedures/architecture-and-pm-procedures.md`](../../procedures/architecture-and-pm-procedures.md),
-and their publication route and human review gate are prepared in
-[`../../../evidence/governance-baseline/procedures-publication-prepared.md`](../../../evidence/governance-baseline/procedures-publication-prepared.md)
-(status pending — not published).
+**As built — live, active (read back 2026-12-29).** The Design Board `governance_body` row is
+recorded live: id `01a2c1cb-3132-7949-aac4-8533df2058cc`, kind `design_board`, key
+`conveyor-design-board`, status `active`, version 2. The hand-off above is adopted and the
+charter (never invented) is recorded in [`design-board-charter.md`](design-board-charter.md):
+opened through `architecture.board_open` (`kind: design_board`, three member positions/seats —
+not named persons, commissioning authority owner-supplied at the live act) and convened by its
+own approved `architecture.board_decide` (`subject_kind: "board"`, `decision: "approved"`)
+under approval `01a2c1cb-4350-773f-b223-89b50c097eff` (decision `decided_by_kind: rule` via
+delegation `01a2757d-d272-74c5-ba5e-0c063c799f5b`, actor
+`01a1e8a7-8b23-76a9-9114-aafb95f7a545`). The decision limits carry the §2 hand-off with
+`quorum` and `sitting_rules` recorded as "not set by the adopted §2 hand-off"; no `meeting_type`
+row exists, so a sitting is not yet possible (recorded gap, §7). The governance procedures for
+compliance review, waiver and PDCA review calendar, phase advance and Board lifecycle were
+published on 2026-12-26 as PR-ARCH-11…PR-ARCH-14 in
+[`../../procedures/architecture-and-pm-procedures.md`](../../procedures/architecture-and-pm-procedures.md)
+(read back with `procedures.get`: status `published`, version 1, lock_version 2; ids in §7),
+with the publication evidence recorded live in
+[`../../../evidence/governance-baseline/procedures-publication-prepared.md`](../../../evidence/governance-baseline/procedures-publication-prepared.md).
 
 ## 3. Six compliance categories mapped to the review level
 
@@ -162,12 +196,26 @@ with status `completed`). The cycle is exercised by the source tests
 (`crates/actions/tests/governance_waiver.rs`) and the static harness
 (`scripts/ci/tests/governance_followup.sh GOVP.3`).
 
-**Recorded GAPs.** No live `architecture_waiver` receipt exists (`docs/evidence/claims.json`
-marks `architecture.waivers_close` and `architecture.waivers_renew` UNPROVEN); the live waiver
-cycle proof is prepared and pending in
+**Live waiver cycle (executed 2026-12-29).** The stored lifecycle was exercised live on the M2
+delivery contract `01a26100-44bd-70f7-bd43-3d1701600ed8` (project
+`01a260f9-567f-7bf9-a803-d62df315f434`): `architecture.reviews_record` recorded compliance
+review `01a2c1cb-8cbe-7880-bc06-7a7a6025ac60` (level `non_conformant`, reviewer
+`01a1e8a7-8b23-76a9-9114-aafb95f7a545`), `architecture.reviews_waive` recorded waiver
+`01a2c1cb-9f0e-74bb-8364-75ab8fa9caad` (accepting owner
+`01a1cf1e-09dd-7580-99cc-de395f3e86cc`, active v1, reassessment 2027-03-31),
+`architecture.waivers_renew` advanced it to active v2 (reassessment 2027-06-30) and
+`architecture.waivers_close` closed v3 (`closed_by` the accepting owner, `closed_at`
+2026-12-29T12:34:45Z, with `closure_evidence`). The `architecture_review_calendar` row
+`01a2c1cb-9f46-7610-80d2-ddb4c49a081a` advanced through the stored stages `plan` → `do` →
+`check` → `act` (status `completed`, version 4), the lifecycle events carry the four stages,
+and `governance.dashboard` serves the `waiver_reassessment` commitment completed
+(`subject_kind: review_calendar`) with waivers `{total: 1, closed: 1}`. The live read-back is
+recorded in
 [`../../../evidence/governance-baseline/waiver-pdca-live-proof-prepared.md`](../../../evidence/governance-baseline/waiver-pdca-live-proof-prepared.md)
-(status pending; no live receipt — live-pending). No PDCA practice text existed before this
-page; the review-calendar schedule is now a stored row.
+(live read-back 2026-12-29). `docs/evidence/claims.json` marks `architecture.waivers_close`
+and `architecture.waivers_renew` PROVEN with write-run receipts (run 51771646340, revision
+`9881ea20ab0057c52ea82ca6874d13d18b2c3a61`, 2026-12-25). No PDCA practice text existed before
+this page; the review-calendar schedule is now a stored row.
 
 ## 5. The contract chain
 
@@ -230,23 +278,36 @@ risk register; no parallel governance or risk store is created.
 
 ## 7. Open gaps
 
-- No live Design Board `governance_body` row (kind permitted, hand-off authored); the charter is
-  prepared in [`design-board-charter.md`](design-board-charter.md) (status prepared/live-pending)
-  and recording the row is an owner/Board act.
-- No live waiver receipt; `waivers_close` and `waivers_renew` UNPROVEN. The review calendar is
-  stored (`architecture_review_calendar`, migration `0280_waiver_review_calendar.sql`) and the
-  waiver cycle is exercised locally, but the live proof is pending in
+- Design Board `governance_body` row: **live `active` v2** `01a2c1cb-3132-7949-aac4-8533df2058cc`
+  since 2026-12-29 (charter in [`design-board-charter.md`](design-board-charter.md)); the
+  residual gap is the sitting — no `meeting_type` row exists for `conveyor-design-board`, so a
+  sitting is not yet possible, and `quorum` / `sitting_rules` are not set by the adopted §2
+  hand-off.
+- Waiver/PDCA cycle: **live-executed 2026-12-29** — compliance review
+  `01a2c1cb-8cbe-7880-bc06-7a7a6025ac60` (`non_conformant`), waiver
+  `01a2c1cb-9f0e-74bb-8364-75ab8fa9caad` (active v1 → renewed v2 → closed v3) and review
+  calendar row `01a2c1cb-9f46-7610-80d2-ddb4c49a081a` (stages `plan` → `do` → `check` → `act`,
+  status `completed`, version 4) on the M2 delivery contract
+  `01a26100-44bd-70f7-bd43-3d1701600ed8`; `governance.dashboard` waivers `{total: 1, closed: 1}`.
+  The live read-back is recorded in
   [`../../../evidence/governance-baseline/waiver-pdca-live-proof-prepared.md`](../../../evidence/governance-baseline/waiver-pdca-live-proof-prepared.md)
-  (status pending; live-pending; no live receipt).
+  (live read-back 2026-12-29); `docs/evidence/claims.json` marks `waivers_close` and
+  `waivers_renew` PROVEN with write-run receipts. The review calendar is stored
+  (`architecture_review_calendar`, migration `0280_waiver_review_calendar.sql`).
 - Contract chain link and SoI gate: implemented in code (P2 — chain `trace_link` edge, live
   `statement_of_intent` required by `assert_phase_g_tx`, T9 §4.3 and SPEC_V2 aligned to Phase G);
   live proof is pending in
   [`../../../evidence/governance-baseline/soi-gate-live-proof-prepared.md`](../../../evidence/governance-baseline/soi-gate-live-proof-prepared.md)
   (status pending; no live receipt).
-- G-07: 100 of 151 live contracts carry no compliance review (PT-2).
+- G-07: 100 of 151 live contracts carry no compliance review (PT-2; measured 2026-12-16; one
+  review recorded 2026-12-29).
 - The governance procedures for compliance review, waiver and PDCA review calendar, phase
-  advance and Board lifecycle are drafted as PR-ARCH-11…PR-ARCH-14 in
-  `docs/plans/procedures/architecture-and-pm-procedures.md` but are not published; the
-  publication evidence is prepared in
-  `docs/evidence/governance-baseline/procedures-publication-prepared.md` (status pending; no
-  `procedure` row exists).
+  advance and Board lifecycle were published on 2026-12-26 as PR-ARCH-11…PR-ARCH-14 in
+  `docs/plans/procedures/architecture-and-pm-procedures.md` (read back with `procedures.get`:
+  status `published`, version 1, lock_version 2): PR-ARCH-11
+  `01a2b152-adcf-7900-b821-e2dde0eebdb2`, PR-ARCH-12
+  `01a2b152-c2a0-7566-892d-aa4fb630e690`, PR-ARCH-13
+  `01a2b152-d687-7a9e-b332-edcddda0795c`, PR-ARCH-14
+  `01a2b152-eab0-7ba8-843e-ba4e7f17a2ca`. The live publication evidence is
+  `docs/evidence/governance-baseline/procedures-publication-prepared.md` (live read-back
+  2026-12-29).

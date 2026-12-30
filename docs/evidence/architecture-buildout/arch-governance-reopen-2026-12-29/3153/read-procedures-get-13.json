@@ -1,0 +1,51 @@
+{
+  "acceptance_criteria": [
+    "the open phase, adopted profile and phase contract are read: the open phase and the profile's contract kind for the phase are named",
+    "the mandatory artefacts for the phase are approved: one plateau's set is approved and every model-backed artefact is current",
+    "Phase G requires the review and the statement of intent and Phase H requires one outcome: Phase G requires the live delivery contract, its review, a live statement_of_intent and any waiver and Phase H requires exactly one outcome on the live delivery contract",
+    "the phase advances only when every gate condition holds: the open phase is accepted with its evidence and the next phase opens, and any refusal writes nothing"
+  ],
+  "definition_of_done": {
+    "checks": [
+      "one plateau's mandatory artefact set is approved and every model-backed artefact is current",
+      "the profile's contract kind is live; Phase G requires the live delivery_contract, its review, a live statement_of_intent (409 architecture_soi_missing otherwise) and any waiver; Phase H requires exactly one typed outcome",
+      "any refusal (PhaseOutOfOrder, MissingMandatory, ContractNotLive, OutcomeRequired, architecture_soi_missing) writes nothing"
+    ],
+    "outputs": [
+      "the accepted wbs_node phase carrying its evidence (artefact ids, contract id, compliance review id)",
+      "the next phase open",
+      "the card"
+    ]
+  },
+  "definition_of_ready": {
+    "inputs": [
+      "the project's phase nodes and adopted adm_profile (contract_kinds and mandatory artefact requirements)",
+      "the phase's approved artefacts",
+      "the live contract",
+      "for Phase G the live statement_of_intent, the compliance review and waiver; for Phase H the one typed outcome"
+    ],
+    "preconditions": [
+      "a project is ready to close its open ADM phase and open the next",
+      "the phase to close is the open one and an adopted profile is in force"
+    ]
+  },
+  "description": "Close the project's open ADM phase and open the next only when the adopted profile, the approved mandatory artefacts, the live contract and — for Phase G — the statement_of_intent, compliance review and waiver, or — for Phase H — the one typed outcome hold (PR-ARCH-13, C-19, C-02; architecture-and-pm-procedures.md §3).",
+  "id": "01a2b152-d687-7a9e-b332-edcddda0795c",
+  "inspection": {
+    "kind": "checker",
+    "rule": "non_empty"
+  },
+  "key": "pr-arch-13",
+  "knowledge_pack_ref": "",
+  "lock_version": 2,
+  "outputs": [
+    "accepted_phase_node",
+    "next_phase_open",
+    "phase_advance_record",
+    "card"
+  ],
+  "runbook": false,
+  "status": "published",
+  "title": "Phase advance",
+  "version": 1
+}

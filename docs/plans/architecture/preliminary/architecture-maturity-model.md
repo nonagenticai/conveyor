@@ -74,17 +74,23 @@ adopts; no score is re-typed from memory.
 | `investment_strategy` | IT investment and acquisition strategy | 2 |
 | `operating_unit_participation` | Operating-unit participation | 1 |
 
-**Recorded defect.** The receipt carries two `assessment_id`s with identical dimension rows
-(`01a1f2ca-fdf6-7698-b685-e1e94dd454be` and `01a1f2c2-3e8c-730f-906d-cd2baf65722a`), recorded as
-ART.16 in `docs/evidence/t9-live/README.md`. The baseline above is that single measured state; the
-duplicate group is a gap this model does not conceal. The removal path is now present in the code
+**Recorded defect (ART.16).** The 2026-12-10 receipt carries two `assessment_id`s with identical
+dimension rows (`01a1f2ca-fdf6-7698-b685-e1e94dd454be` and
+`01a1f2c2-3e8c-730f-906d-cd2baf65722a`), recorded as ART.16 in `docs/evidence/t9-live/README.md`.
+The baseline above is that single measured state. The removal path is present in the code
 (#3154): `architecture.assessments_remove` (destructive, approval-gated) with
 `remove_duplicate_assessment_tx` removes a group only when another group in the tenant has the
 same stage and all nine identical scores, refusing a group with no identical twin; the local
 behavioural test is
 `crates/api/tests/architecture_capability.rs::a_duplicate_maturity_group_is_removed_against_its_identical_twin`.
-The live duplicate group is still measured as present: its removal is pending deployment and the
-governed live act, and no live removal receipt is claimed.
+**Removed live, read-back 2026-12-29.** The duplicate group `01a1f2ca-fdf6-7698-b685-e1e94dd454be`
+was removed through `architecture.assessments_remove` under approval
+`01a2c1cc-f73b-7d38-b9e5-a58c51cb812c` (decision `rule` under delegation
+`01a2757d-d272-74c5-ba5e-0c063c799f5b`), retaining `01a1f2c2-3e8c-730f-906d-cd2baf65722a`; the
+live read-back shows nine `architecture_maturity` rows in one group (assessment
+`01a1f2c2-3e8c-730f-906d-cd2baf65722a`, stage `under development (baseline 2026-11-19)`,
+`owner_role` `architect`). Evidence:
+`docs/evidence/architecture-buildout/arch-governance-reopen-2026-12-29/3154/`.
 
 ## 4. Milestones — Baseline, Stage 1, Stage 2
 
@@ -113,12 +119,16 @@ dimensions in the deck's illustrative table, slide 20).
 The measured baseline is ahead of the deck's illustrative baseline on eight of the nine
 dimensions (three at 3, five at 2) and equal on `operating_unit_participation` (1 = 1), so the
 milestone schedule is read against the measured baseline row-by-row, not against the illustrative
-numbers. The prepared input
-(`docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md`) resolves the project
-id to ARCH-PRELIM (`01a29281-ea0a-765f-8ef6-2b5f0d015b7e`) and the assessment id to the retained
-baseline group (`01a1f2c2-3e8c-730f-906d-cd2baf65722a`), and stays pending the Board's recorded
-decision; its milestones express targets above the measured baseline, and the live recording is
-**live-pending** until the Board-gated `architecture.maturity_plan` call runs in the tenant.
+numbers. **Recorded live, read-back 2026-12-29.** The dated plan was recorded through
+`architecture.maturity_plan` on the ARCH-PRELIM project
+(`01a29281-ea0a-765f-8ef6-2b5f0d015b7e`) against the retained baseline group
+(`01a1f2c2-3e8c-730f-906d-cd2baf65722a`): four milestone `wbs_node` rows
+(`01a2c1cd-5fb1-79f6-8e1d-254358b42f0e`, `01a2c1cd-5fcc-7ffe-926d-357548aef7ad`,
+`01a2c1cd-5fe7-7880-8172-631a6b7ce4d1`, `01a2c1cd-6001-7097-9c36-1768b4e61e17`), kind
+`milestone`, status `open`, each with `meta.assessment_id`
+`01a1f2c2-3e8c-730f-906d-cd2baf65722a`. The recorded milestone strings express targets above the
+measured baseline and mark the Stage 1 / Stage 2 reviews "Board decision pending": the dated
+target scores remain a Board decision.
 
 ## 5. Deconfliction with AS-06
 
@@ -153,18 +163,20 @@ Deconflicted position:
 | Runtime owner | `architect` (seeded role in `seed/organisation.json`; holds the maturity/skills grants and the destructive, approval-gated `architecture.assessments_remove` grant; `owner_role` defaults to `architect`; never a person or an approval) |
 | Test proving a dimension is required and driving `maturity_plan` | `crates/api/tests/architecture_capability.rs::a_maturity_assessment_needs_every_dimension` (201, node ids, `wbs_node` milestone rows with `meta.assessment_id`, unknown assessment refused with no node) |
 | Duplicate removal behavioural test | `crates/api/tests/architecture_capability.rs::a_duplicate_maturity_group_is_removed_against_its_identical_twin` (twin groups → one retained baseline; non-duplicate refused 409 `architecture_assessment_not_duplicate`) |
-| Prepared dated target plan (prepared input, pending; live-pending) | `docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md` (`status: pending`, resolves the project id to ARCH-PRELIM `01a29281-ea0a-765f-8ef6-2b5f0d015b7e` and the assessment id to the retained baseline group `01a1f2c2-3e8c-730f-906d-cd2baf65722a`, dated milestones above the measured baseline, no live claim; the Board decision is pending and recording it requires the Board-gated `architecture.maturity_plan` call) |
+| Recorded dated target plan (executed-live 2026-12-29) | `docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md` (`status: executed-live`, live read-back 2026-12-29: recorded through `architecture.maturity_plan` on ARCH-PRELIM `01a29281-ea0a-765f-8ef6-2b5f0d015b7e` against the retained baseline `01a1f2c2-3e8c-730f-906d-cd2baf65722a`, four milestone `wbs_node` ids `01a2c1cd-5fb1-79f6-8e1d-254358b42f0e`, `01a2c1cd-5fcc-7ffe-926d-357548aef7ad`, `01a2c1cd-5fe7-7880-8172-631a6b7ce4d1`, `01a2c1cd-6001-7097-9c36-1768b4e61e17`; the dated target scores remain a Board decision) |
 | Recorded baseline receipt | `docs/evidence/t9-live/architecture-reads-20261210T194140Z.json` (`maturity_list`) |
 | Duplicate assessment defect | `docs/evidence/t9-live/README.md` (ART.16) |
 
-**Open gaps.** The duplicate assessment group (ART.16) is still present in the live tenant: the
-removal path (`architecture.assessments_remove`), the `architect` grant and its local test exist
-in the code, while the live removal and receipt are pending deployment and the governed live act
-(live-pending; no live receipt is claimed). `architecture.maturity_plan` has a behavioural test,
-and a prepared dated target plan **input** exists at
-`docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md` (resolving the
-ARCH-PRELIM project id and the retained baseline assessment id, pending the Board decision and
-the live recording). The issue's live Then — "a
-dated target plan is recorded" — is **live-pending, not satisfied**: no dated target plan has yet
-been recorded through the action; recording it requires the Board-gated
-`architecture.maturity_plan` call in the tenant.
+**Live state (read-back 2026-12-29).** The duplicate assessment group (ART.16) was removed on
+the live record on 2026-12-29 through `architecture.assessments_remove` under approval
+`01a2c1cc-f73b-7d38-b9e5-a58c51cb812c`: `01a1f2ca-fdf6-7698-b685-e1e94dd454be` removed, the
+retained baseline `01a1f2c2-3e8c-730f-906d-cd2baf65722a` kept; the read-back shows nine
+`architecture_maturity` rows in one group. The dated target plan was recorded on 2026-12-29
+through `architecture.maturity_plan` on ARCH-PRELIM (`01a29281-ea0a-765f-8ef6-2b5f0d015b7e`)
+against the retained baseline, returning four milestone `wbs_node` ids
+(`01a2c1cd-5fb1-79f6-8e1d-254358b42f0e`, `01a2c1cd-5fcc-7ffe-926d-357548aef7ad`,
+`01a2c1cd-5fe7-7880-8172-631a6b7ce4d1`, `01a2c1cd-6001-7097-9c36-1768b4e61e17`); the record is
+`docs/evidence/architecture-preliminary/maturity-target-plan-prepared.md` (`status:
+executed-live`). The issue's live Then — "a dated target plan is recorded" — is satisfied by that
+recording. **Open gap:** the dated target scores remain a Board decision (the recorded Stage 1 /
+Stage 2 milestone strings carry "Board decision pending"); this model asserts no target score.
