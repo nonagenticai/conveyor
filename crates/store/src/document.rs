@@ -1047,6 +1047,26 @@ pub async fn author_names_tx(
     Ok(rows.into_iter().collect())
 }
 
+/// The display names of those `ids` that are members of the tenant. A public page names nobody
+/// else: an `app_user` row can belong to a person outside it.
+pub async fn member_names_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    ids: &[Uuid],
+) -> Result<HashMap<Uuid, String>, sqlx::Error> {
+    let rows: Vec<(Uuid, String)> = sqlx::query_as(
+        "SELECT u.id, u.display_name FROM app_user u
+          WHERE u.id = ANY($2)
+            AND EXISTS (SELECT 1 FROM membership m
+                         WHERE m.user_id = u.id AND m.tenant_id = $1)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(ids.to_vec())
+    .fetch_all(&mut *conn)
+    .await?;
+    Ok(rows.into_iter().collect())
+}
+
 // ── revisions ────────────────────────────────────────────────────────────────────────────
 
 /// The `revision.entity_type` a document's history rows carry.

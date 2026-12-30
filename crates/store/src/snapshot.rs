@@ -752,7 +752,8 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
-    let tranche_reviews = rows(        &mut *conn,
+    let mut tranche_reviews = rows(
+        &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.tranche_id, t.reviewed_at, t.id), '[]'::jsonb) FROM (
              SELECT r.id, r.tranche_id, r.decision, r.evidence, r.document_id, r.reviewed_by,
                     u.display_name AS reviewer_name, r.reviewed_at, r.version
@@ -763,7 +764,7 @@ pub async fn snapshot_tx(
         tenant_id,
     )
     .await?;
-    let programme_baselines = rows(
+    let mut programme_baselines = rows(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.programme_id, t.kind, t.taken_at, t.id), '[]'::jsonb) FROM (
              SELECT b.id, b.programme_id, b.kind, b.snapshot, b.taken_at, b.taken_by,
@@ -1378,6 +1379,31 @@ pub async fn snapshot_tx(
                 .collect()
         })
         .unwrap_or_default();
+    // An `app_user` row can belong to anyone, and no constraint makes an approver, author or
+    // reviewer a member. Only a member's name is public.
+    let members = ids_where(&people, "id", |_| true);
+    for (row_set, id, name) in [
+        (&mut approval_decisions, "approver_id", "approver_name"),
+        (&mut comments, "author_id", "author_name"),
+        (&mut tranche_reviews, "reviewed_by", "reviewer_name"),
+        (&mut programme_baselines, "taken_by", "taken_by_name"),
+        (&mut project_baselines, "taken_by", "taken_by_name"),
+        (&mut architecture_reviews, "reviewed_by", "reviewed_by_name"),
+        (&mut architecture_waivers, "owner_user_id", "owner_name"),
+    ] {
+        name_members_only(row_set, id, name, &members);
+    }
+    for row_set in [&mut programme_baselines, &mut project_baselines] {
+        name_members_only(row_set, "approved_by", "approved_by_name", &members);
+    }
+    for row in board_decisions.as_array_mut().into_iter().flatten() {
+        name_members_only(
+            &mut row["decisions"],
+            "approver_id",
+            "approver_name",
+            &members,
+        );
+    }
     let public_cards = ids_where(&cards, "id", |id| {
         id.as_str().is_some_and(|id| !withheld_cards.contains(id))
     });
@@ -1719,8 +1745,12 @@ pub async fn snapshot_tx(
                          'ci_verdict', c.ci_verdict, 'merge_sha', c.merge_sha,
                          'deployed_digest', c.deployed_digest, 'live_check', c.live_check,
                          'closure', c.closure, 'closed_at', c.created_at,
-                         'reviewer', (SELECT u.display_name FROM app_user u
-                                       WHERE u.id = c.reviewer_id)
+                         'reviewer', COALESCE((SELECT u.display_name FROM app_user u
+                                                 JOIN membership m ON m.user_id = u.id
+                                                  AND m.tenant_id = c.tenant_id
+                                                WHERE u.id = c.reviewer_id),
+                                              CASE WHEN c.reviewer_id IS NOT NULL
+                                                   THEN 'non-member' END)
                        )
                        FROM development_closure c
                       WHERE c.tenant_id = d.tenant_id
@@ -3558,6 +3588,20 @@ fn withhold_approval_meta(
         }
     }
     withheld
+}
+
+/// The word that stands for a person who is not a member of the tenant.
+/// `check-public-pack.py` and the closure's `reviewer` hold the same word.
+const NON_MEMBER: &str = "non-member";
+
+/// Replace the name in `row[name]` with [`NON_MEMBER`] unless `row[id]` is a member. A row that
+/// names nobody is left as it is.
+fn name_members_only(rows: &mut Value, id: &str, name: &str, members: &HashSet<String>) {
+    for row in rows.as_array_mut().into_iter().flatten() {
+        if row[name].is_string() && !in_ids(row, id, members) {
+            row[name] = Value::String(NON_MEMBER.to_owned());
+        }
+    }
 }
 
 /// Withhold every plan node whose card the pack does not describe and every node below one, and

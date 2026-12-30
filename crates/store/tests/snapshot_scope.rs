@@ -1553,7 +1553,7 @@ async fn a_withheld_card_has_no_text_in_the_plan() {
             Some(lead),
             false,
         ),
-        ("work_package", "Call Quillon Vastergard", None, true),
+        ("deliverable", "Call Quillon Vastergard", None, true),
         ("phase", "Phase for Quillon Vastergard", None, true),
         ("work_package", "Public package", Some(f.bound_card), false),
     ] {
@@ -1649,4 +1649,96 @@ async fn a_withheld_card_has_no_text_in_the_plan() {
         row_of(approvals, archives[1])["meta"]["description"],
         "Archive the named card"
     );
+}
+
+/// @verify=PUBPROJ.9 — a person is named only when they are a member of the tenant. The engine
+/// stores an approver, author, reviewer or owner who is not one, and the pack then says
+/// `non-member` instead of the name.
+#[tokio::test]
+async fn a_person_is_named_only_when_they_are_a_member() {
+    let (db, f) = fixture().await;
+    let tenant = f.tenant.as_uuid();
+    let mut people = Vec::new();
+    for (email, name) in [
+        ("ada@example.com", "Ada Member"),
+        ("perrin@example.com", "Perrin Oakhollow"),
+    ] {
+        let id: Uuid = sqlx::query_scalar(
+            "INSERT INTO app_user (email, display_name) VALUES ($1, $2) RETURNING id",
+        )
+        .bind(email)
+        .bind(name)
+        .fetch_one(&db.super_pool)
+        .await
+        .expect("account");
+        people.push(id);
+    }
+    sqlx::query("INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'member')")
+        .bind(tenant)
+        .bind(people[0])
+        .execute(&db.super_pool)
+        .await
+        .expect("membership");
+    let approval: Uuid = sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, project_id, gate, kind, status)
+         VALUES ($1, $2, 'design_board', 'gate', 'approved') RETURNING id",
+    )
+    .bind(tenant)
+    .bind(f.bound_project)
+    .fetch_one(&db.super_pool)
+    .await
+    .expect("board approval");
+    for person in &people {
+        for statement in [
+            "INSERT INTO approval_decision (tenant_id, approval_id, approver_id, decision)
+             VALUES ($1, $2, $3, 'approve')",
+            "INSERT INTO comment (tenant_id, card_id, author_id, body)
+             VALUES ($1, $2, $3, 'A comment')",
+            "INSERT INTO project_baseline (tenant_id, project_id, snapshot, taken_by, approved_by)
+             VALUES ($1, $2, '{}'::jsonb, $3, $3)",
+        ] {
+            let about = if statement.contains("approval_decision") {
+                approval
+            } else if statement.contains("comment") {
+                f.bound_card
+            } else {
+                f.bound_project
+            };
+            sqlx::query(statement)
+                .bind(tenant)
+                .bind(about)
+                .bind(person)
+                .execute(&db.super_pool)
+                .await
+                .expect("a row that names a person");
+        }
+    }
+
+    let data = snapshot(&db, f.tenant).await;
+    let board = row_of(&data.architecture["board_decisions"], approval);
+    for (rows, id, name) in [
+        (
+            &data.work["approval_decisions"],
+            "approver_id",
+            "approver_name",
+        ),
+        (&board["decisions"], "approver_id", "approver_name"),
+        (&data.work["comments"], "author_id", "author_name"),
+        (&data.msp["project_baselines"], "taken_by", "taken_by_name"),
+        (
+            &data.msp["project_baselines"],
+            "approved_by",
+            "approved_by_name",
+        ),
+    ] {
+        for (person, shown) in people.iter().zip(["Ada Member", "non-member"]) {
+            let row = rows
+                .as_array()
+                .expect("rows")
+                .iter()
+                .find(|row| row[id] == serde_json::json!(person))
+                .expect("the row is still counted");
+            assert_eq!(row[name], shown, "{row}");
+        }
+    }
 }

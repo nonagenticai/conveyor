@@ -143,17 +143,20 @@ def pack():
         "hierarchy": {"schema": "x", "projects": {OPEN: {"name": "Open", "work_packages": [
             {"id": NODE, "card_id": LEAD, "title": None, "status": "open"},
             {"id": PLAIN, "card_id": CARD, "title": "Plan", "status": "open"}]}}},
-        "project_baselines": [{"id": uid(42), "project_id": OPEN, "taken_by_name": "Ada",
+        "project_baselines": [{"id": uid(42), "project_id": OPEN, "taken_by": uid(47),
+                               "taken_by_name": "Ada",
                                "snapshot": {"wbs": [{"id": NODE, "title": None}], "register": []}}],
         "register_items": [], "demo_credits": [],
     }
     files["artefacts"] = {**STAMP, "documents": [], "governed_assets": []}
     files["architecture"] = {**STAMP, "phase_nodes": [], "board_decisions": [
         {"id": uid(43), "gate": "board", "meta": {"description": "Adopt it"},
-         "decisions": [{"id": uid(44), "decision": "approve"}]}]}
+         "decisions": [{"id": uid(44), "decision": "approve", "approver_id": uid(48),
+                        "approver_name": "non-member"}]}]}
     files["ops"] = {**STAMP, "incidents": []}
     files["work"] = {
         **STAMP,
+        "people": [{"id": uid(47), "display_name": "Ada"}],
         "card_types": [{"id": CHORE, "code": "development_chore"}, {"id": CRM, "code": "crm_lead"},
                        {"id": COACH, "code": "coach"}],
         "boards": [{"id": BOARD, "project_id": OPEN, "name": "Board"},
@@ -238,6 +241,12 @@ REFUSED = {
     "a board decision naming a withheld card": board_row(meta={"description": SECRET, "card_id": LEAD}),
     "a board decision whose approval is withheld": lambda f: f["work"]["approvals"][1].update(meta={}),
     "a decision note": board_row(decisions=[{"id": uid(44), "note": SECRET}]),
+    "an approver who is not a member": board_row(decisions=[
+        {"id": uid(44), "approver_id": uid(48), "approver_name": SECRET}]),
+    "a baseline taker who is not a member": lambda f: f["msp"]["project_baselines"][0].update(
+        taken_by=uid(48), taken_by_name=SECRET),
+    "a comment author who is not a member": add("work", "comments", card_id=CARD,
+                                                author_id=uid(48), author_name=SECRET),
     "a plan node of a withheld card": lambda f: f["msp"]["wbs_nodes"][0].update(title=SECRET),
     "a plan node below a withheld one": lambda f: f["msp"]["wbs_nodes"][1].update(body=SECRET),
     "a plan node of a card the pack lacks": add("msp", "wbs_nodes", card_id=uid(96), title=SECRET),
