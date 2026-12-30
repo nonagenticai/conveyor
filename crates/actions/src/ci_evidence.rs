@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 //! `ci.scenario_attestation` — a card's scenarios, proven by tests that CI ran on the default
-//! branch (SPEC_V2 §5.8, conveyor#4596).
+//! branch or on the card's project branch (SPEC_V2 §5.8, conveyor#4596).
 //!
 //! A scenario whose test runs in CI has no runner job of its own. The producer workflow
 //! ([`record::WORKFLOW`]) writes one record per commit of the default branch: which `@verify` ids
@@ -17,6 +17,7 @@
 //! invoke it.
 
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::io::Read as _;
 use std::time::Duration;
 
@@ -98,8 +99,16 @@ mod record {
         pub repository: Repository,
         pub commit: String,
         pub producer: Run,
+        /// What the producer compared a project branch with; absent on the default branch.
+        #[serde(default)]
+        pub project: Option<Project>,
         pub sources: Vec<Source>,
         pub scenarios: Vec<Row>,
+    }
+
+    #[derive(Deserialize)]
+    pub struct Project {
+        pub compared_with: String,
     }
 
     #[derive(Deserialize)]
@@ -139,6 +148,9 @@ mod record {
         pub passed: bool,
         pub detail: String,
         pub review: Option<Value>,
+        /// What this row rests on that the default branch does not have.
+        #[serde(default)]
+        pub not_on_main: Vec<String>,
     }
 }
 
@@ -152,7 +164,7 @@ pub struct ScenarioAttestationIn {
     pub commit: String,
 }
 
-/// One merge-queue run whose test results the record was made from.
+/// One run whose test results the record was made from.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct AttestationSource {
@@ -162,7 +174,7 @@ pub struct AttestationSource {
     pub run_id: u64,
     /// The run's attempt.
     pub run_attempt: u64,
-    /// The branch GitHub ran it on. A merge-queue branch names its pull request.
+    /// The branch GitHub ran it on: the merge queue's, or the pull request's own.
     pub branch: String,
     /// When this attempt started.
     pub started_at: DateTime<Utc>,
@@ -192,6 +204,9 @@ pub struct ScenarioAttestationOut {
     pub github_repository: String,
     /// The tested commit, 40 characters.
     pub commit: String,
+    /// How the commit got on its project branch; absent for a commit on the default branch.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project_merge: Option<ProjectMerge>,
     /// The producer's workflow file.
     pub workflow: String,
     /// The producer's GitHub Actions run id.
@@ -208,6 +223,32 @@ pub struct ScenarioAttestationOut {
     pub sources: Vec<AttestationSource>,
     /// The result of every scenario the step names.
     pub scenarios: Vec<ScenarioResult>,
+}
+
+/// The merge of a work package's pull request into its project branch.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProjectMerge {
+    /// `project/<KEY>`.
+    pub branch: String,
+    /// The one pull request whose merge commit the tested commit is.
+    pub pull_request: u64,
+    /// The pull request's branch.
+    pub head_branch: String,
+    /// The pull request's last commit, on which its tests ran.
+    pub head: String,
+    /// The file tree that commit, its test run and the merge commit all have.
+    pub tree: String,
+    /// The newest commit of the default branch that the project branch holds. The workflows, the
+    /// CI scripts, the review list and the manifests were compared with it.
+    pub compared_with: String,
+    /// How many commits the project branch was ahead when the result was recorded.
+    pub behind: u64,
+    /// How many commits the default branch was ahead of `compared_with` then.
+    pub default_branch_ahead: u64,
+    /// The workflows, CI scripts and settings, review list and manifests that the default branch
+    /// had changed since `compared_with`. The proof was made without these changes.
+    pub changed_on_default_branch: Vec<String>,
 }
 
 /// One scenario and the test that proves it.
@@ -232,6 +273,10 @@ pub struct ScenarioResult {
     pub description_sha256: String,
     /// The review entry that admitted the test.
     pub review: Value,
+    /// What the proof rests on that was not on the default branch yet: the manifest's row, the
+    /// test's review entry or a helper's. Nobody has judged these for the default branch.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub not_on_default_branch: Vec<String>,
 }
 
 fn attestation_input() -> schemars::Schema {
@@ -293,13 +338,17 @@ impl From<ActionError> for Stop {
     }
 }
 
+const GITHUB_NOT_FOUND: &str = "ci_evidence_github_not_found";
+
 /// The GitHub permission a read needs.
 #[derive(Clone, Copy)]
 enum Needs {
     /// The runs, their jobs and their artifacts.
     Actions,
-    /// The repository and its commits.
+    /// The repository, its commits and its files.
     Contents,
+    /// The pull request that merged a commit.
+    PullRequests,
 }
 
 impl Needs {
@@ -318,6 +367,10 @@ impl Needs {
         let (permission, missing) = match self {
             Self::Actions => ("Actions: read", "ci_evidence_actions_read_missing"),
             Self::Contents => ("Contents: read", "ci_evidence_contents_read_missing"),
+            Self::PullRequests => (
+                "Pull requests: read",
+                "ci_evidence_pull_requests_read_missing",
+            ),
         };
         Stop::Refused(match error {
             // GitHub's words for a credential that is valid and lacks the permission.
@@ -332,7 +385,7 @@ impl Needs {
                 )
             }
             GitHubError::NotFound { what } => refused(
-                "ci_evidence_github_not_found",
+                GITHUB_NOT_FOUND,
                 format!(
                     "GitHub has no such {what}, or the credential of the project's repository \
                      may not see it: that needs access to the repository and the GitHub \
@@ -356,6 +409,8 @@ async fn read(
 ) -> Result<Value, Stop> {
     let needs = if suffix.starts_with("/actions/") {
         Needs::Actions
+    } else if suffix.contains("/pulls?") {
+        Needs::PullRequests
     } else {
         Needs::Contents
     };
@@ -408,6 +463,7 @@ struct Subject {
     spec_written_at: DateTime<Utc>,
     scenarios: Vec<conveyor_domain::work_package_spec::Scenario>,
     work_package_id: Uuid,
+    project_key: String,
     repository: store::repository::RepositoryRecord,
     /// The step has waited for GitHub long enough.
     outage_spent: bool,
@@ -506,16 +562,17 @@ async fn subject_tx(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<Subject
         }
         scenarios.push(scenario);
     }
-    let nodes: Vec<(Uuid, Uuid)> = sqlx::query_as(
-        "SELECT id, project_id FROM wbs_node
-          WHERE tenant_id = $1 AND card_id = $2 AND kind = 'work_package'",
+    let nodes: Vec<(Uuid, Uuid, String)> = sqlx::query_as(
+        "SELECT w.id, w.project_id, p.key FROM wbs_node w
+           JOIN project p ON p.tenant_id = w.tenant_id AND p.id = w.project_id
+          WHERE w.tenant_id = $1 AND w.card_id = $2 AND w.kind = 'work_package'",
     )
     .bind(ctx.tenant.as_uuid())
     .bind(card_id)
     .fetch_all(&mut *conn)
     .await
     .map_err(database)?;
-    let [(work_package_id, project_id)] = nodes.as_slice() else {
+    let [(work_package_id, project_id, project_key)] = nodes.as_slice() else {
         return Err(refused(
             "ci_evidence_package_unbound",
             format!("the card belongs to {} work packages, not one", nodes.len()),
@@ -530,6 +587,7 @@ async fn subject_tx(conn: &mut PgConnection, ctx: &HandlerCtx) -> Result<Subject
         spec_written_at,
         scenarios,
         work_package_id: *work_package_id,
+        project_key: project_key.clone(),
         repository,
         outage_spent: step.outage_spent,
     })
@@ -683,29 +741,33 @@ async fn read_ci(
         "compare",
     )
     .await?;
-    if !resolved || !matches!(text(&ahead, "/status"), "ahead" | "identical") {
-        return Err(refused(
-            "ci_evidence_commit_not_on_default_branch",
-            format!("commit {commit} is not on {default_branch}"),
-        )
-        .into());
+    if !resolved {
+        return Err(not_on_a_branch(commit, default_branch, &subject.project_key).into());
     }
-    // A missing distance is not a distance of zero.
-    let behind = ahead.pointer("/ahead_by").and_then(Value::as_u64);
-    if behind.is_none_or(|behind| behind > MAX_BEHIND) {
-        let measured = behind.map_or("an unknown number of".to_owned(), |n| n.to_string());
-        return Err(refused(
-            "ci_evidence_commit_too_old",
-            format!(
-                "commit {commit} is {measured} commits behind {default_branch}, and at most \
-                 {MAX_BEHIND} is accepted: record the result of a newer commit"
-            ),
-        )
-        .into());
-    }
+    let project_merge = if on_branch(&ahead) {
+        // A missing distance is not a distance of zero.
+        let behind = ahead.pointer("/ahead_by").and_then(Value::as_u64);
+        if behind.is_none_or(|behind| behind > MAX_BEHIND) {
+            let measured = behind.map_or("an unknown number of".to_owned(), |n| n.to_string());
+            return Err(refused(
+                "ci_evidence_commit_too_old",
+                format!(
+                    "commit {commit} is {measured} commits behind {default_branch}, and at most \
+                     {MAX_BEHIND} is accepted: record the result of a newer commit"
+                ),
+            )
+            .into());
+        }
+        None
+    } else {
+        Some(project_merge(github, repo, repo_id, default_branch, subject, commit).await?)
+    };
 
-    let producer = producer_run(github, repo, repo_id, default_branch, commit).await?;
-    let jobs = jobs_of(github, repo, &producer).await?;
+    let branch = project_merge
+        .as_ref()
+        .map_or(default_branch, |merge| merge.branch.as_str());
+    let producer = producer_run(github, repo, repo_id, branch, commit).await?;
+    let jobs = jobs_of(github, repo, producer.run_id, producer.run_attempt).await?;
     let named: Vec<&Value> = jobs
         .iter()
         .filter(|job| text(job, "/name") == record::JOB)
@@ -730,6 +792,11 @@ async fn read_ci(
         || record.producer.workflow != record::WORKFLOW
         || record.producer.run_id != producer.run_id
         || record.producer.run_attempt != producer.run_attempt
+        || record
+            .project
+            .as_ref()
+            .map(|project| &project.compared_with)
+            != project_merge.as_ref().map(|merge| &merge.compared_with)
     {
         return Err(refused(
             "ci_evidence_record_mismatch",
@@ -758,13 +825,26 @@ async fn read_ci(
             "run",
         )
         .await?;
-        let expected = ExpectedRun {
-            workflow: &source.workflow,
-            event: "merge_group",
-            commit,
-            repo_id,
+        let now = if let Some(merge) = &project_merge {
+            let expected = ExpectedRun {
+                workflow: &source.workflow,
+                event: "pull_request",
+                commit: &merge.head,
+                repo_id,
+            };
+            let now = expected.check(&run, |branch| branch == merge.head_branch)?;
+            newest_test_run(github, repo, &expected, merge, &now).await?;
+            tested_tree(github, repo, merge, &now).await?;
+            now
+        } else {
+            let expected = ExpectedRun {
+                workflow: &source.workflow,
+                event: "merge_group",
+                commit,
+                repo_id,
+            };
+            expected.check(&run, |branch| branch.starts_with(&queue))?
         };
-        let now = expected.check(&run, |branch| branch.starts_with(&queue))?;
         if now.run_id != source.run_id || now.run_attempt != source.run_attempt {
             return Err(refused(
                 "ci_evidence_source_rerun",
@@ -777,7 +857,7 @@ async fn read_ci(
             )
             .into());
         }
-        let jobs = jobs_of(github, repo, &now).await?;
+        let jobs = jobs_of(github, repo, now.run_id, now.run_attempt).await?;
         ran_after_spec(&now, &jobs, subject.spec_written_at)?;
         if artifacts.is_empty() {
             return Err(refused(
@@ -811,6 +891,7 @@ async fn read_ci(
         github_repository_id: repo_id,
         github_repository: full_name.to_owned(),
         commit: commit.to_owned(),
+        project_merge,
         workflow: producer.workflow,
         ci_run_id: producer.run_id,
         ci_run_attempt: producer.run_attempt,
@@ -822,19 +903,406 @@ async fn read_ci(
     })
 }
 
-/// The jobs of a run's attempt.
-async fn jobs_of(
+fn not_on_a_branch(commit: &str, default_branch: &str, project_key: &str) -> ActionError {
+    refused(
+        "ci_evidence_commit_not_on_default_branch",
+        format!(
+            "commit {commit} is not on {default_branch}, and not on the card's own project branch \
+             project/{project_key}"
+        ),
+    )
+}
+
+/// Whether a comparison `commit...branch` says that the branch holds the commit.
+fn on_branch(compared: &Value) -> bool {
+    matches!(text(compared, "/status"), "ahead" | "identical")
+}
+
+// ── the project branch ──────────────────────────────────────────────────────────────────────
+
+/// The workflows a proof rests on.
+const WORKFLOWS: [&str; 3] = ["ci-public.yml", "scenario-attest-main.yml", "web.yml"];
+const REVIEW_LIST: &str = "scripts/ci/scenario-evidence-review.json";
+const MANIFESTS: &str = "acceptance/programme";
+/// What the default branch must have had when the project branch last took it: the producer, the
+/// name of the tested files, and full test runs for pull requests into a project branch.
+const FLOOR: [&str; 3] = [
+    "scripts/ci/pr_route.py",
+    "scripts/ci/scenario_attest_main.py",
+    "scripts/ci/tested_tree.sh",
+];
+/// What to do when a pull request was tested or merged on an older project branch.
+const UPDATE_FIRST: &str = "the project branch had moved on. Before merging, update the pull \
+    request's branch from the project branch and let its tests run again. After the merge only a \
+    new pull request for the work package helps";
+/// The jobs that also run when only a pull request's text was changed.
+const TEXT_JOBS: [&str; 3] = ["checks", "classify", "pr-contract"];
+
+/// Check that `commit` is the merge of this work package's pull request into its project branch,
+/// and that the pull request had the same files.
+///
+/// A merge into a project branch passes no merge queue, so nothing tested the merge commit itself.
+/// The tests of the pull request count for it only because both have the same file tree.
+async fn project_merge(
     github: &GitHub,
     repo: &RepoRef,
-    run: &AttestationSource,
-) -> Result<Vec<Value>, Stop> {
+    repo_id: u64,
+    default_branch: &str,
+    subject: &Subject,
+    commit: &str,
+) -> Result<ProjectMerge, Stop> {
+    let key = subject.project_key.as_str();
+    let not_here = || Stop::from(not_on_a_branch(commit, default_branch, key));
+    let plain = |c: char| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-');
+    if key.is_empty() || !key.chars().all(plain) || key.contains("..") {
+        return Err(not_here());
+    }
+    let branch = format!("project/{key}");
+    let tip = read(
+        github,
+        repo,
+        &format!("/git/ref/heads/{branch}"),
+        "project branch",
+    )
+    .await
+    .map_err(|stop| match stop {
+        Stop::Refused(error) if error.code == GITHUB_NOT_FOUND => not_here(),
+        other => other,
+    })?;
+    let tip = text(&tip, "/object/sha");
+    if !full_sha(tip) {
+        return Err(not_here());
+    }
+    let ahead = read(
+        github,
+        repo,
+        &format!("/compare/{commit}...{tip}"),
+        "compare",
+    )
+    .await?;
+    let behind = ahead.pointer("/ahead_by").and_then(Value::as_u64);
+    let (true, Some(behind)) = (on_branch(&ahead), behind) else {
+        return Err(not_here());
+    };
+
+    let listed = read(
+        github,
+        repo,
+        &format!("/commits/{commit}/pulls?per_page=100"),
+        "commit",
+    )
+    .await?;
+    let merged: Vec<&Value> = items(&listed, "")
+        .iter()
+        .filter(|pull| !text(pull, "/merged_at").is_empty())
+        .filter(|pull| text(pull, "/merge_commit_sha") == commit)
+        .collect();
+    let [pull] = merged.as_slice() else {
+        return Err(refused(
+            "ci_evidence_pull_request_missing",
+            format!(
+                "{} merged pull requests have commit {commit} as their merge commit, not one: a \
+                 commit that was pushed without a pull request is no proof",
+                merged.len()
+            ),
+        )
+        .into());
+    };
+    let pull_request = number(pull, "/number");
+    let head_branch = text(pull, "/head/ref");
+    let head = text(pull, "/head/sha");
+    let package = subject.work_package_id.to_string();
+    let own = format!("wp/{key}-{}-", &package[..8]);
+    if pull_request == 0
+        || !full_sha(head)
+        || text(pull, "/base/ref") != branch
+        || number(pull, "/base/repo/id") != repo_id
+        || number(pull, "/head/repo/id") != repo_id
+        || !head_branch.starts_with(&own)
+        || packages_named(text(pull, "/body"), &package[..8]) != [package.as_str()]
+    {
+        return Err(refused(
+            "ci_evidence_pull_request_refused",
+            format!(
+                "pull request {pull_request} merged {head_branch:?} into {:?}: the proof of this \
+                 card needs a branch {own}<slug> of this repository, merged into {branch}, and a \
+                 pull request text with the full work package id {package} and no other id that \
+                 starts with {}",
+                text(pull, "/base/ref"),
+                &package[..8]
+            ),
+        )
+        .into());
+    }
+
+    let tree = tree_of(github, repo, commit).await?;
+    if tree_of(github, repo, head).await? != tree {
+        return Err(refused(
+            "ci_evidence_tree_differs",
+            format!(
+                "the files of merge commit {commit} are not those that pull request \
+                 {pull_request} had: {UPDATE_FIRST}"
+            ),
+        )
+        .into());
+    }
+    let compared = read(
+        github,
+        repo,
+        &format!("/compare/{default_branch}...{commit}"),
+        "compare",
+    )
+    .await?;
+    let compared_with = text(&compared, "/merge_base_commit/sha");
+    let main_now = text(&compared, "/base_commit/sha");
+    let main_ahead = compared.pointer("/behind_by").and_then(Value::as_u64);
+    let (true, true, Some(default_branch_ahead)) =
+        (full_sha(compared_with), full_sha(main_now), main_ahead)
+    else {
+        return Err(not_here());
+    };
+    let was = protected_files(github, repo, compared_with).await?;
+    if let Some(missing) = FLOOR.iter().find(|path| !was.contains_key(**path)) {
+        return Err(refused(
+            "ci_evidence_project_branch_too_old",
+            format!(
+                "merge {default_branch} into the project branch first: the newest commit of \
+                 {default_branch} on {branch} is {compared_with}, and it does not have {missing} \
+                 yet. Then update the pull request's branch and let its tests run"
+            ),
+        )
+        .into());
+    }
+    let here = protected_files(github, repo, commit).await?;
+    // These may grow in a pull request, and the producer checks that they only grew.
+    let mut changed = differences(&was, &here);
+    changed.retain(|path| path != REVIEW_LIST && !path.starts_with(MANIFESTS));
+    if !changed.is_empty() {
+        return Err(refused(
+            "ci_evidence_ci_changed",
+            format!(
+                "{branch} does not have the CI files of {default_branch}: {}. Merge \
+                 {default_branch} into it before the pull request is tested. A work package that \
+                 changes these files itself is proven on {default_branch}",
+                changed.join(", ")
+            ),
+        )
+        .into());
+    }
+    let changed_on_default_branch =
+        differences(&was, &protected_files(github, repo, main_now).await?);
+    Ok(ProjectMerge {
+        branch,
+        pull_request,
+        head_branch: head_branch.to_owned(),
+        head: head.to_owned(),
+        tree,
+        compared_with: compared_with.to_owned(),
+        behind,
+        default_branch_ahead,
+        changed_on_default_branch,
+    })
+}
+
+/// The full work package ids in a pull request's text that start with `short`.
+///
+/// Packages that were made within a minute share these first eight characters, so only the full id
+/// tells them apart.
+fn packages_named(body: &str, short: &str) -> Vec<String> {
+    let mut found: Vec<String> = body
+        .split(|c: char| !c.is_ascii_hexdigit() && c != '-')
+        .filter_map(|word| Uuid::try_parse(word).ok())
+        .map(|id| id.to_string())
+        .filter(|id| id.starts_with(short))
+        .collect();
+    found.sort();
+    found.dedup();
+    found
+}
+
+async fn tree_of(github: &GitHub, repo: &RepoRef, commit: &str) -> Result<String, Stop> {
+    let found = read(github, repo, &format!("/git/commits/{commit}"), "commit").await?;
+    let tree = text(&found, "/tree/sha");
+    if !full_sha(tree) {
+        return Err(Stop::Outage(format!("GitHub names no tree of {commit}")));
+    }
+    Ok(tree.to_owned())
+}
+
+/// The files that make a proof, with the hash of their content.
+async fn protected_files(
+    github: &GitHub,
+    repo: &RepoRef,
+    commit: &str,
+) -> Result<BTreeMap<String, String>, Stop> {
+    let mut files = BTreeMap::new();
+    for folder in [".config", ".github/workflows", MANIFESTS, "scripts/ci"] {
+        let listed = read(
+            github,
+            repo,
+            &format!("/contents/{folder}?ref={commit}"),
+            "folder",
+        )
+        .await?;
+        let entries = items(&listed, "");
+        // GitHub cuts a longer list off without saying so.
+        if entries.is_empty() || entries.len() >= 1000 {
+            return Err(refused(
+                "ci_evidence_ci_changed",
+                format!("GitHub does not list all files of {folder} on {commit}"),
+            )
+            .into());
+        }
+        for entry in entries {
+            let name = text(entry, "/name");
+            // Tests of the scripts are in folders of their own, and prove nothing here.
+            let counts = text(entry, "/type") != "dir"
+                && (folder != ".github/workflows" || WORKFLOWS.contains(&name));
+            if counts {
+                files.insert(format!("{folder}/{name}"), text(entry, "/sha").to_owned());
+            }
+        }
+    }
+    Ok(files)
+}
+
+/// The files that were changed, added or removed between two commits. An added one counts too: a
+/// script can load another one from its own folder by name.
+fn differences(was: &BTreeMap<String, String>, now: &BTreeMap<String, String>) -> Vec<String> {
+    let mut paths: Vec<String> = was.keys().chain(now.keys()).cloned().collect();
+    paths.sort();
+    paths.dedup();
+    paths.retain(|path| was.get(path) != now.get(path));
+    paths
+}
+
+/// Refuse the pull request's run `used` unless it is the newest one that tested this commit.
+///
+/// A changed title or text starts a run that skips the tests, so such a run says nothing. Any
+/// other later run does, also when it failed or has not finished.
+async fn newest_test_run(
+    github: &GitHub,
+    repo: &RepoRef,
+    expected: &ExpectedRun<'_>,
+    merge: &ProjectMerge,
+    used: &AttestationSource,
+) -> Result<(), Stop> {
+    let file = expected.workflow.rsplit('/').next().unwrap_or_default();
     let listed = read(
         github,
         repo,
         &format!(
-            "/actions/runs/{}/attempts/{}/jobs?per_page=100",
-            run.run_id, run.run_attempt
+            "/actions/workflows/{file}/runs?event=pull_request&head_sha={}&per_page=100",
+            merge.head
         ),
+        "workflow",
+    )
+    .await?;
+    let mut runs: Vec<&Value> = items(&listed, "/workflow_runs").iter().collect();
+    if number(&listed, "/total_count") > runs.len() as u64 {
+        return Err(refused(
+            "ci_evidence_run_refused",
+            format!("commit {} has more runs than one page holds", merge.head),
+        )
+        .into());
+    }
+    runs.sort_by_key(|run| std::cmp::Reverse(time(run, "/run_started_at")));
+    for run in runs {
+        let (run_id, attempt) = (number(run, "/id"), number(run, "/run_attempt"));
+        let jobs = jobs_of(github, repo, run_id, attempt).await?;
+        if only_text_changed(&jobs) {
+            continue;
+        }
+        expected.check(run, |branch| branch == merge.head_branch)?;
+        if run_id == used.run_id && attempt == used.run_attempt {
+            return Ok(());
+        }
+        return Err(refused(
+            "ci_evidence_source_rerun",
+            format!(
+                "run {run_id} tested commit {} after run {}, whose results the record has: run \
+                 all jobs of the {} run again",
+                merge.head,
+                used.run_id,
+                record::WORKFLOW
+            ),
+        )
+        .into());
+    }
+    Err(refused(
+        "ci_evidence_run_missing",
+        format!(
+            "no run of {} tested commit {}",
+            expected.workflow, merge.head
+        ),
+    )
+    .into())
+}
+
+/// Whether a run was started by a change of the pull request's text and tested nothing.
+///
+/// A run whose `classify` job failed skips the tests as well, and that one is a failed test run.
+fn only_text_changed(jobs: &[Value]) -> bool {
+    let mut ran = jobs
+        .iter()
+        .filter(|job| text(job, "/conclusion") != "skipped");
+    let classified = jobs
+        .iter()
+        .any(|job| text(job, "/name") == "classify" && text(job, "/conclusion") == "success");
+    classified && ran.all(|job| TEXT_JOBS.contains(&text(job, "/name")))
+}
+
+/// Refuse a run that tested other files than the merge commit has.
+///
+/// GitHub tests a trial merge with the project branch of that moment. The run names the tree of
+/// that trial merge in an artifact.
+async fn tested_tree(
+    github: &GitHub,
+    repo: &RepoRef,
+    merge: &ProjectMerge,
+    run: &AttestationSource,
+) -> Result<(), Stop> {
+    let name = format!("tested-tree-{}", merge.tree);
+    let listed = read(
+        github,
+        repo,
+        &format!(
+            "/actions/runs/{}/artifacts?name={name}&per_page=100",
+            run.run_id
+        ),
+        "run",
+    )
+    .await?;
+    let named = items(&listed, "/artifacts").iter().any(|artifact| {
+        text(artifact, "/name") == name
+            && number(artifact, "/workflow_run/id") == run.run_id
+            && text(artifact, "/workflow_run/head_sha") == merge.head
+            && time(artifact, "/created_at").is_some_and(|made| made >= run.started_at)
+    });
+    if named {
+        return Ok(());
+    }
+    Err(refused(
+        "ci_evidence_tested_tree_differs",
+        format!(
+            "run {} did not test the files of the merge commit (tree {}): {UPDATE_FIRST}",
+            run.run_id, merge.tree
+        ),
+    )
+    .into())
+}
+
+/// The jobs of a run's attempt.
+async fn jobs_of(
+    github: &GitHub,
+    repo: &RepoRef,
+    run_id: u64,
+    run_attempt: u64,
+) -> Result<Vec<Value>, Stop> {
+    let listed = read(
+        github,
+        repo,
+        &format!("/actions/runs/{run_id}/attempts/{run_attempt}/jobs?per_page=100"),
         "run",
     )
     .await?;
@@ -842,7 +1310,7 @@ async fn jobs_of(
     if number(&listed, "/total_count") != jobs.len() as u64 {
         return Err(refused(
             "ci_evidence_run_refused",
-            format!("GitHub lists only some of the jobs of run {}", run.run_id),
+            format!("GitHub lists only some of the jobs of run {run_id}"),
         )
         .into());
     }
@@ -864,7 +1332,7 @@ fn ran_after_spec(
             "ci_evidence_run_older_than_spec",
             format!(
                 "run {} of {} started at {}, before the card's spec was written at {}: this needs \
-                 a new merge into the default branch, or `Re-run all jobs` of the test runs and \
+                 a new merge, or `Re-run all jobs` of the test runs and \
                  then of the {} run; starting only a new conveyor run does not help",
                 run.run_id,
                 run.workflow,
@@ -1019,6 +1487,7 @@ fn result(
         manifest: row.manifest.clone(),
         description_sha256: row.description_sha256.clone(),
         review,
+        not_on_default_branch: row.not_on_main.clone(),
     })
 }
 
@@ -1109,7 +1578,7 @@ async fn producer_run(
     github: &GitHub,
     repo: &RepoRef,
     repo_id: u64,
-    default_branch: &str,
+    branch: &str,
     commit: &str,
 ) -> Result<AttestationSource, Stop> {
     let listed = read(
@@ -1138,7 +1607,7 @@ async fn producer_run(
     };
     let mut newest: Option<AttestationSource> = None;
     for run in runs {
-        let run = expected.check(run, |branch| branch == default_branch)?;
+        let run = expected.check(run, |ran_on| ran_on == branch)?;
         if newest.as_ref().is_none_or(|seen| seen.run_id < run.run_id) {
             newest = Some(run);
         }
@@ -1354,16 +1823,25 @@ pub(crate) async fn describe_tx(
         let results: Vec<Value> = outputs
             .iter()
             .map(|output| {
-                let test = items(output, "/scenarios")
+                let result = items(output, "/scenarios")
                     .iter()
                     .find(|result| text(result, "/scenario") == key)
-                    .map(|result| text(result, "/test"));
-                serde_json::json!({
+                    .unwrap_or(&Value::Null);
+                let mut shown = serde_json::json!({
                     "commit": output["commit"],
-                    "test": test,
+                    "test": result["test"],
                     "ci_run_id": output["ci_run_id"],
                     "ci_run_started_at": output["ci_run_started_at"],
-                })
+                });
+                for (name, value) in [
+                    ("project_merge", &output["project_merge"]),
+                    ("not_on_default_branch", &result["not_on_default_branch"]),
+                ] {
+                    if !value.is_null() {
+                        shown[name] = value.clone();
+                    }
+                }
+                shown
             })
             .collect();
         if let (false, Some(item)) = (results.is_empty(), item.as_object_mut()) {

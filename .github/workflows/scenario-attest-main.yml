@@ -5,14 +5,17 @@
 # tested the same commit and records one row per scenario of every acceptance manifest. The rules
 # are in scripts/ci/scenario_attest_main.py.
 #
-# It runs only on a push to main, so neither a pull request nor another branch can produce the
-# record. It is no required check and never delays a merge. A commit whose merge-queue run failed,
-# or whose tests were skipped, gets no record and a notice says why.
+# A push to project/<KEY> is the merge of a work package, which passes no merge queue. There the
+# results come from the merged pull request, when it tested exactly the merged files (#4596).
+#
+# It runs only on a push to these branches, so a pull request cannot produce the record. It is no
+# required check and never delays a merge. A commit whose test run failed, or whose tests were
+# skipped, gets no record and a notice says why.
 name: scenario-attest-main
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'project/**']
 
 permissions:
   contents: read
@@ -24,17 +27,21 @@ concurrency:
 jobs:
   scenario-attest-main:
     name: Scenario attestation (main)
-    if: ${{ !github.event.repository.private && github.ref == 'refs/heads/main' }}
+    if: ${{ !github.event.repository.private && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/project/')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
       contents: read
-      # Reads the merge-queue run and downloads its test results.
+      # Reads the run that executed the tests and downloads its results.
       actions: read
+      # Finds the pull request that a commit on a project branch merged.
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.sha }}
+          # The project route compares the review list and the manifests with those of main.
+          fetch-depth: 0
           persist-credentials: false
       - name: check the producer's own rules
         run: bash scripts/ci/tests/scenario_attest_main.sh

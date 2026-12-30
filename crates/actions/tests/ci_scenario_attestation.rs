@@ -33,6 +33,9 @@ use sha2::{Digest as _, Sha256};
 use support::work_package::*;
 use uuid::Uuid;
 
+#[path = "ci_scenario_project.rs"]
+mod project;
+
 const COMMIT: &str = "0123456789abcdef0123456789abcdef01234567";
 const OTHER_COMMIT: &str = "89abcdef0123456789abcdef0123456789abcdef";
 const REPO: &str = "acme/widgets";
@@ -81,6 +84,8 @@ struct Ci {
     down: Option<(u16, &'static str)>,
     /// The part of an address whose reads GitHub refuses, with its answer.
     denied: Option<(&'static str, u16, &'static str)>,
+    /// The merge into a project branch, when the commit is not on the default branch.
+    project: Option<project::Merge>,
 }
 
 /// The time so many hours from now. The specs these tests write are from now.
@@ -148,6 +153,7 @@ impl Ci {
             digest: None,
             down: None,
             denied: None,
+            project: None,
         }
     }
 
@@ -268,6 +274,12 @@ async fn answer(State(hub): State<Shared>, uri: Uri, headers: HeaderMap) -> Resp
     if rest == format!("/actions/artifacts/{ARTIFACT}/zip") {
         let storage = format!("{}/storage", hub.base);
         return (StatusCode::FOUND, [(header::LOCATION, storage)]).into_response();
+    }
+    let merge = ci.project.as_ref();
+    if let Some(body) =
+        merge.and_then(|merge| merge.answer(ci, rest, uri.query().unwrap_or_default()))
+    {
+        return axum::Json(body).into_response();
     }
     let body = if rest.is_empty() {
         ci.repository.clone()
@@ -1311,7 +1323,7 @@ async fn a_run_started_before_the_spec_is_refused() {
         .await
         .expect_err("the run is older than the spec")
         .detail;
-    for needed in ["a new merge into the default branch", "`Re-run all jobs`"] {
+    for needed in ["a new merge", "`Re-run all jobs`"] {
         assert!(told.contains(needed), "{told}");
     }
     world

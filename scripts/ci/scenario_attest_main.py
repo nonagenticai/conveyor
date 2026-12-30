@@ -5,6 +5,10 @@
 reaches `main` and its record says nothing about the merged commit. This producer runs on the push
 to `main` and reads the results of the merge-queue run that tested the SAME commit.
 
+A work package merges into its project branch without a merge queue. On a push to `project/<KEY>` the
+results come from the merged pull request instead, when it tested exactly the files of the merge
+commit (#4596).
+
 Every `[[scenario]]` row of every `acceptance/programme/*.toml` gets one row in the record. The
 row's `test` field names the test that proves it:
 
@@ -80,6 +84,9 @@ PRODUCER = ".github/workflows/scenario-attest-main.yml"
 CI_WORKFLOW = ".github/workflows/ci-public.yml"
 WEB_WORKFLOW = ".github/workflows/web.yml"
 QUEUE_BRANCH = "gh-readonly-queue/main/"
+PROJECT_REF = re.compile(r"refs/heads/(project/([A-Za-z0-9][A-Za-z0-9._-]*))")
+# The jobs that also run when only a pull request's text was changed. Such a run tests nothing.
+TEXT_JOBS = {"classify", "pr-contract", "checks"}
 WEB_ROOT = "apps/web/e2e/"
 
 # executed: the bound test ran. Every other class is a refusal that says why.
@@ -150,6 +157,15 @@ class GitHub:
             raise Refused(f"GitHub answered {path} with something that is not an object")
         return value
 
+    def list(self, path: str) -> list:
+        try:
+            value = json.loads(self._call(path))
+        except json.JSONDecodeError as error:
+            raise Refused(f"GitHub answered {path} with something that is not JSON") from error
+        if not isinstance(value, list):
+            raise Refused(f"GitHub answered {path} with something that is not a list")
+        return value
+
     def bytes(self, path: str) -> bytes:
         return self._call(path)
 
@@ -181,11 +197,14 @@ def queue_run(api, workflow: str, commit: str, repo_id: int, wait: int = 0, slee
     return max(runs, key=lambda run: run["id"])
 
 
-def check_run(run: dict, workflow: str, commit: str, repo_id: int) -> None:
-    """Refuse a run that is not this repository's own queue run of this workflow and commit."""
+def check_run(run: dict, workflow: str, commit: str, repo_id: int, branch: str = "") -> None:
+    """Refuse a run that is not this repository's own run of this workflow and commit.
+
+    It must be the merge queue's, or that of the pull request whose `branch` is given.
+    """
     facts = {
         "workflow": (run.get("path"), workflow),
-        "event": (run.get("event"), "merge_group"),
+        "event": (run.get("event"), "pull_request" if branch else "merge_group"),
         "commit": (run.get("head_sha"), commit),
         "repository": ((run.get("repository") or {}).get("id"), repo_id),
         "head repository": ((run.get("head_repository") or {}).get("id"), repo_id),
@@ -193,7 +212,10 @@ def check_run(run: dict, workflow: str, commit: str, repo_id: int) -> None:
     for name, (got, want) in facts.items():
         if got != want:
             raise Refused(f"run {run.get('id')}: its {name} is {got!r}, expected {want!r}")
-    if not str(run.get("head_branch") or "").startswith(QUEUE_BRANCH):
+    if branch:
+        if run.get("head_branch") != branch:
+            raise Refused(f"run {run.get('id')}: {run.get('head_branch')!r} is not {branch!r}")
+    elif not str(run.get("head_branch") or "").startswith(QUEUE_BRANCH):
         raise Refused(f"run {run.get('id')}: {run.get('head_branch')!r} is not a merge-queue branch")
 
 
@@ -262,14 +284,20 @@ def junit_of(api, artifact: dict) -> list[dict]:
 
 def collect(api, workflow: str, pattern: str, commit: str, repo_id: int, wait: int) -> tuple[dict, list]:
     """(source facts, test cases) of one workflow's queue run for this commit."""
-    run = queue_run(api, workflow, commit, repo_id, wait)
+    return results(api, queue_run(api, workflow, commit, repo_id, wait), pattern, repo_id)
+
+
+def results(api, run: dict, pattern: str, repo_id: int, branch: str = "") -> tuple[dict, list]:
+    """(source facts, test cases) of one run."""
+    workflow, commit = run["path"], run["head_sha"]
     files = artifacts(api, run, pattern)
     if not files:
-        raise NoRecord(f"merge-queue run {run['id']} holds no test results (its tests were skipped)")
+        kind = "pull request" if branch else "merge-queue"
+        raise NoRecord(f"{kind} run {run['id']} holds no test results (its tests were skipped)")
     cases = [case for artifact in files for case in junit_of(api, artifact)]
     # A rerun that started while the files were read may have replaced them.
     again = api.json(f"/actions/runs/{run['id']}")
-    check_run(again, workflow, commit, repo_id)
+    check_run(again, workflow, commit, repo_id, branch)
     if (again.get("run_attempt"), again.get("conclusion")) != (run.get("run_attempt"), "success"):
         raise Refused(f"run {run['id']} was rerun while its results were read")
     source = {
@@ -279,6 +307,191 @@ def collect(api, workflow: str, pattern: str, commit: str, repo_id: int, wait: i
         "artifacts": [{k: item[k] for k in ("id", "name", "digest")} for item in files],
     }
     return source, cases
+
+
+# ── a merge into a project branch ──────────────────────────────────────────────────────────────
+
+
+def merged_pull(api, root: Path, commit: str, project: str, repo_id: int, tries: int = 4,
+                sleep=time.sleep) -> dict:
+    """The one pull request of a work package whose merge into `project` is this commit."""
+    while True:
+        found = [
+            pull for pull in api.list(f"/commits/{commit}/pulls?per_page=100")
+            if pull.get("merged_at") and pull.get("merge_commit_sha") == commit
+        ]
+        tries -= 1
+        # GitHub may link the commit to its pull request a moment after the push.
+        if found or not tries:
+            break
+        sleep(15)
+    if len(found) != 1:
+        raise NoRecord(f"{len(found)} merged pull requests have {commit} as merge commit, not one")
+    pull, key = found[0], project.partition("/")[2]
+    base, head = pull.get("base") or {}, pull.get("head") or {}
+    name = str(head.get("ref") or "")
+    short = re.fullmatch(rf"wp/{re.escape(key)}-([0-9a-f]{{8}})-.+", name)
+    if base.get("ref") != project or not short:
+        raise NoRecord(
+            f"pull request {pull.get('number')} merged {name!r} into {base.get('ref')!r}, not a "
+            f"branch wp/{key}-<package>-<slug> into {project}"
+        )
+    # Packages that were made within a minute share the eight characters in the branch name.
+    words = re.split(r"[^0-9a-f-]+", str(pull.get("body") or "").lower())
+    packages = {word for word in words if UUID_RE.fullmatch(word) and word.startswith(short.group(1))}
+    if len(packages) != 1:
+        raise NoRecord(
+            f"the text of pull request {pull.get('number')} names {len(packages)} work packages with "
+            f"a full id that starts with {short.group(1)}, not one"
+        )
+    for side in (base, head):
+        if (side.get("repo") or {}).get("id") != repo_id:
+            raise Refused(f"pull request {pull.get('number')} is not within this repository")
+    tree = _git(root, "rev-parse", f"{commit}^{{tree}}").decode().strip()
+    tested = (api.json(f"/git/commits/{head['sha']}").get("tree") or {}).get("sha")
+    if tested != tree:
+        raise NoRecord(
+            f"the files of {commit} are not those that pull request {pull['number']} had: {AGAIN}"
+        )
+    return {
+        "branch": project, "key": key, "package": packages.pop(), "pull_request": pull["number"],
+        "head_branch": name, "head": head["sha"], "tree": tree,
+    }
+
+
+AGAIN = (
+    "the project branch had moved on. Before merging, update the pull request's branch from the "
+    "project branch and let its tests run again. After the merge only a new pull request helps"
+)
+
+
+def pull_run(api, workflow: str, pull: dict, repo_id: int) -> dict:
+    """The newest run of `workflow` that tested the pull request's last commit."""
+    file = workflow.rsplit("/", 1)[-1]
+    listed = api.json(
+        f"/actions/workflows/{file}/runs?event=pull_request&head_sha={pull['head']}&per_page=100"
+    )
+    runs = listed.get("workflow_runs") or []
+    if listed.get("total_count", len(runs)) > len(runs):
+        raise Refused(f"{pull['head']} has more runs of {file} than one page holds")
+    for run in sorted(runs, key=lambda run: str(run.get("run_started_at")), reverse=True):
+        jobs = api.json(
+            f"/actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs?per_page=100"
+        ).get("jobs") or []
+        ran = {job.get("name"): job.get("conclusion") for job in jobs
+               if job.get("conclusion") != "skipped"}
+        if ran.get("classify") == "success" and set(ran) <= TEXT_JOBS:
+            continue
+        check_run(run, workflow, pull["head"], repo_id, pull["head_branch"])
+        if (run.get("status"), run.get("conclusion")) != ("completed", "success"):
+            raise NoRecord(
+                f"the newest test run {run['id']} of {file} for {pull['head']} is "
+                f"{run.get('status')} {run.get('conclusion')}"
+            )
+        return run
+    raise NoRecord(f"no run of {file} tested {pull['head']}")
+
+
+def collect_pull(api, workflow: str, pattern: str, pull: dict, repo_id: int) -> tuple[dict, list]:
+    """(source facts, test cases) of the pull request's run, which tested the merged files."""
+    run = pull_run(api, workflow, pull, repo_id)
+    if not artifacts(api, run, f"tested-tree-{pull['tree']}"):
+        raise NoRecord(f"run {run['id']} did not test the files of the merge commit: {AGAIN}")
+    return results(api, run, pattern, repo_id, pull["head_branch"])
+
+
+def _git(root: Path, *args: str) -> bytes:
+    done = subprocess.run(["git", "-C", str(root), *args], capture_output=True, check=False)
+    if done.returncode != 0:
+        raise Refused(f"git {args[0]} failed: {_line(done.stderr.decode('utf-8', 'replace'))}")
+    return done.stdout
+
+
+class Before:
+    """The review list and the manifests as an earlier commit has them."""
+
+    def __init__(self, root: Path, commit: str):
+        self.commit = commit
+        listed = _git(
+            root, "ls-tree", "-r", "--name-only", "-z", commit, "--", MANIFEST_DIR, REVIEW_FILE
+        )
+        names = [name for name in listed.decode().split("\0") if name]
+        text = {name: _git(root, "show", f"{commit}:{name}").decode("utf-8") for name in names}
+        empty = json.dumps({"schema": REVIEW_SCHEMA, "tests": {}, "helpers": {}})
+        self.tests, self.helpers = _entries(text.pop(REVIEW_FILE, empty))
+        self.manifests = {
+            name: _toml(name, body) for name, body in text.items() if name.endswith(".toml")
+        }
+
+    def has(self, row: dict) -> bool:
+        return row["written"] in (self.manifests.get(row["manifest"], {}).get("scenario") or [])
+
+    def lost(self, root: Path) -> list[str]:
+        """What this commit has and the tree changed or left out. Both may only grow."""
+        tests, helpers = _entries((root / REVIEW_FILE).read_text(encoding="utf-8"))
+        out = [
+            f"{REVIEW_FILE}: {kind} {key}"
+            for kind, then, now in (("test", self.tests, tests), ("helper", self.helpers, helpers))
+            for key in then if now.get(key) != then[key]
+        ]
+        for name, then in self.manifests.items():
+            path = root / name
+            now = _toml(name, path.read_text(encoding="utf-8")) if path.is_file() else {}
+            for field, value in then.items():
+                if not isinstance(value, list):
+                    out += [f"{name}: {field}"] * (now.get(field) != value)
+                    continue
+                left = now.get(field) if isinstance(now.get(field), list) else []
+                out += [
+                    f"{name}: {field} {item.get('id', '') if isinstance(item, dict) else item}"
+                    for item in value if item not in left
+                ]
+        return [_line(item) for item in out]
+
+
+def _toml(name: str, text: str) -> dict:
+    try:
+        return tomllib.loads(text)
+    except tomllib.TOMLDecodeError as error:
+        raise Refused(f"{name} cannot be read: {error}") from error
+
+
+def grown(root: Path, pull: dict, commit: str, rows: list[dict]) -> Before:
+    """`main` as the project branch last took it, after checking what was added since.
+
+    The review list and the manifests may only grow, both since `main` and in this pull request. A
+    row that this pull request adds must be of its own project and work package.
+    """
+    main_commit = _git(root, "merge-base", "origin/main", commit).decode().strip()
+    main, earlier = Before(root, main_commit), Before(root, f"{commit}^1")
+    for before, who in ((main, "main"), (earlier, pull["branch"])):
+        lost = before.lost(root)
+        if lost:
+            raise Refused(f"changed or removed what {who} already had: {'; '.join(lost)}")
+    for row in rows:
+        if main.has(row) or earlier.has(row):
+            continue
+        given = row["wp"] if isinstance(row["wp"], list) else [row["wp"]]
+        if row["project"] != pull["key"] or pull["package"] not in given:
+            raise Refused(
+                f"{row['manifest']}: {row['id']} was added for another project or work package than "
+                f"that of {pull['head_branch']}"
+            )
+    return main
+
+
+def not_on(main: Before | None, root: Path, row: dict) -> list[str]:
+    """What proves this row and is not on `main` yet, so nobody judged it for `main`."""
+    if not main:
+        return []
+    out = [] if main.has(row) else [f"the row {row['id']} in {row['manifest']}"]
+    if row["test"] and row["test"] not in main.tests:
+        out.append(f"the review entry of {row['test']}")
+    try:
+        used = helpers_of(root, row["test"]) if row["test"] else []
+    except (LookupError, OSError, UnicodeDecodeError):
+        used = []  # such a test has no valid entry, so its row proves nothing
+    return out + [f"the review entry of helper {path}" for path in used if path not in main.helpers]
 
 
 # ── the manifests and the review list ──────────────────────────────────────────────────────────
@@ -1231,8 +1444,9 @@ def problems(record: dict) -> list[str]:
     return out
 
 
-def build(api, root: Path, repo: str, commit: str, producer: dict, wait: int = 0) -> dict:
-    """The record of one commit."""
+def build(api, root: Path, repo: str, commit: str, producer: dict, wait: int = 0,
+          project: str = "") -> dict:
+    """The record of one commit on `main`, or on the branch `project`."""
     facts = api.json("")
     if str(facts.get("full_name") or "").lower() != repo.lower():
         raise Refused(f"GitHub names this repository {facts.get('full_name')!r}, not {repo!r}")
@@ -1247,13 +1461,23 @@ def build(api, root: Path, repo: str, commit: str, producer: dict, wait: int = 0
         note("warning", REVIEW_FILE, f"{key} {why}")
     plan, snapshot = plan_ids(root), snapshot_ids(root)
     until = time.monotonic() + wait
-    source, rust = collect(api, CI_WORKFLOW, r"junit-\d+", commit, repo_id, wait)
+    pull = merged_pull(api, root, commit, project, repo_id) if project else None
+    base = grown(root, pull, commit, rows) if pull else None
+    if pull:
+        source, rust = collect_pull(api, CI_WORKFLOW, r"junit-\d+", pull, repo_id)
+    else:
+        source, rust = collect(api, CI_WORKFLOW, r"junit-\d+", commit, repo_id, wait)
     sources = [source]
     web = None
     try:
-        web_source, web = collect(
-            api, WEB_WORKFLOW, f"web-junit-{commit}", commit, repo_id, max(0, until - time.monotonic())
-        )
+        if pull:
+            web_source, web = collect_pull(
+                api, WEB_WORKFLOW, f"web-junit-{pull['head']}", pull, repo_id
+            )
+        else:
+            web_source, web = collect(
+                api, WEB_WORKFLOW, f"web-junit-{commit}", commit, repo_id, max(0, until - time.monotonic())
+            )
         sources.append(web_source)
     except NoRecord as reason:
         print(f"browser results: {_line(reason)}")
@@ -1283,6 +1507,7 @@ def build(api, root: Path, repo: str, commit: str, producer: dict, wait: int = 0
                 "passed": verdict[1],
                 "detail": verdict[2],
                 "review": judge.entry(row),
+                "not_on_main": not_on(base, root, row),
             }
         )
     return {
@@ -1290,6 +1515,7 @@ def build(api, root: Path, repo: str, commit: str, producer: dict, wait: int = 0
         "repository": {"id": repo_id, "full_name": facts["full_name"]},
         "commit": commit,
         "producer": producer,
+        "project": {**pull, "compared_with": base.commit} if pull and base else None,
         "sources": sources,
         "manifests": digests,
         "scenarios": scenarios,
@@ -1328,6 +1554,7 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="report only; write no record")
     args = parser.parse_args()
     env = os.environ
+    project = PROJECT_REF.fullmatch(env.get("GITHUB_REF") or "")
     try:
         if args.hash:
             if not _names_something(Path(args.root), args.hash):
@@ -1344,8 +1571,12 @@ def main() -> int:
         if bool(args.out) == args.dry_run:
             raise Refused("give either --out or --dry-run")
         if not args.dry_run:
-            if (env.get("GITHUB_EVENT_NAME"), env.get("GITHUB_REF")) != ("push", "refs/heads/main"):
-                raise Refused("a record is written only by the workflow run of a push to main")
+            if env.get("GITHUB_EVENT_NAME") != "push" or not (
+                project or env.get("GITHUB_REF") == "refs/heads/main"
+            ):
+                raise Refused(
+                    "a record is written only by the workflow run of a push to main or project/<KEY>"
+                )
             head = subprocess.run(
                 ["git", "-C", args.root, "rev-parse", "HEAD"], capture_output=True, text=True, check=True
             ).stdout.strip()
@@ -1356,7 +1587,10 @@ def main() -> int:
             "run_id": int(env.get("GITHUB_RUN_ID") or 0),
             "run_attempt": int(env.get("GITHUB_RUN_ATTEMPT") or 0),
         }
-        record = build(GitHub(args.repo), Path(args.root), args.repo, args.commit, producer, args.wait)
+        record = build(
+            GitHub(args.repo), Path(args.root), args.repo, args.commit, producer, args.wait,
+            project.group(1) if project else "",
+        )
         found = problems(record)
         if found:
             raise Refused("; ".join(found))

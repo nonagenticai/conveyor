@@ -28,6 +28,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "scripts" / "ci"))
 import scenario_attest_main as main  # noqa: E402
 
+HEAD = "c" * 40
 COMMIT = "a" * 40
 REPO = "acme/conveyor"
 RUST = "crates/demo/tests/board.rs"
@@ -384,6 +385,9 @@ class ATMAIN_2(Case):
         for env in (
             {"GITHUB_EVENT_NAME": "pull_request", "GITHUB_REF": "refs/heads/main"},
             {"GITHUB_EVENT_NAME": "push", "GITHUB_REF": "refs/heads/issue/1-x"},
+            {"GITHUB_EVENT_NAME": "push", "GITHUB_REF": "refs/heads/project/"},
+            {"GITHUB_EVENT_NAME": "push", "GITHUB_REF": "refs/heads/project/T0/x"},
+            {"GITHUB_EVENT_NAME": "pull_request", "GITHUB_REF": "refs/heads/project/T0"},
             {},
         ):
             done = subprocess.run(
@@ -949,6 +953,225 @@ class InGit(Case):
         self.git("commit", "-q", "--allow-empty", "-m", "x")
 
 
+class PullStub(Stub):
+    """GitHub after a work package's pull request was merged into `project/DEMO`."""
+
+    def __init__(self, tree: str, commit: str, rust: str = case("board::moves_a_card")):
+        super().__init__(rust)
+        self.commit = commit
+        self.trees = {HEAD: tree}
+        self.pulls = [{
+            "number": 5, "merged_at": "2026-12-30T10:00:00Z", "merge_commit_sha": commit,
+            "body": f"| Work package | `wp:{LIVE}` |",
+            "base": {"ref": "project/DEMO", "repo": {"id": 7}},
+            "head": {"ref": f"wp/DEMO-{LIVE[:8]}-cards", "sha": HEAD, "repo": {"id": 7}},
+        }]
+        self.jobs = {100: {"classify": "success", "checks-shard (1)": "success"}}
+        self.runs["ci-public.yml"] = [self.pull_run(100)]
+        for row in self.files[100]:
+            row["workflow_run"]["head_sha"] = HEAD
+        self.tested(tree)
+
+    def pull_run(self, number: int, path: str = main.CI_WORKFLOW, **change) -> dict:
+        return {
+            **self.run(number, path), "event": "pull_request", "head_sha": HEAD,
+            "head_branch": f"wp/DEMO-{LIVE[:8]}-cards", "run_started_at": f"2026-12-30T0{number // 100}:00:00Z",
+            **change,
+        }
+
+    def tested(self, tree: str, run: int = 100) -> None:
+        self.files[run] = [row for row in self.files[run] if not row["name"].startswith("tested-tree")]
+        self.put(run, run + 50, f"tested-tree-{tree}", b"")
+        self.files[run][-1]["workflow_run"]["head_sha"] = HEAD
+
+    def newer(self, conclusion: str | None, jobs: dict[str, str | None]) -> None:
+        self.runs["ci-public.yml"].append(self.pull_run(300, conclusion=conclusion))
+        self.jobs[300] = jobs
+
+    def list(self, path: str) -> list:
+        assert path.startswith(f"/commits/{self.commit}/pulls"), path
+        return copy.deepcopy(self.pulls)
+
+    def json(self, path: str) -> dict:
+        if path.startswith("/git/commits/"):
+            return {"tree": {"sha": self.trees[path.rsplit("/", 1)[-1]]}}
+        found = re.match(r"/actions/runs/(\d+)/attempts/1/jobs", path)
+        if found:
+            jobs = self.jobs[int(found.group(1))]
+            return {"jobs": [{"name": name, "conclusion": how} for name, how in jobs.items()]}
+        return super().json(path)
+
+
+class ATMAIN_19(InGit):
+    """A merge into a project branch is recorded from its own pull request, tested as merged."""
+
+    NEW = "scripts/ci/tests/test_new.py::Rule"
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.git("checkout", "-q", "main")
+        (self.root / main.MANIFEST_DIR / "DEMO.toml").unlink()
+        self.manifest({"R.0": f"{RUST}::moves_a_card"}, key="OTHER")
+        self.commit()
+        self.held = self.git("rev-parse", "HEAD")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        self.git("checkout", "-q", "-b", "project/DEMO")
+        self.commit()
+
+    def merged(self, change=lambda: None) -> PullStub:
+        """The squash merge of a pull request that adds a scenario and its test, after `change`."""
+        self.write("scripts/ci/tests/test_new.py", (self.root / "scripts/ci/tests/test_rule.py").read_text())
+        self.review({**REVIEW, self.NEW: {"reason": "runs the new rule"}})
+        self.manifest({"R.1": self.NEW})
+        change()
+        self.commit()
+        self.sha = self.git("rev-parse", "HEAD")
+        return PullStub(self.git("rev-parse", "HEAD^{tree}"), self.sha)
+
+    def record_of(self, api) -> dict[str, dict]:
+        self.record = main.build(api, self.root, REPO, self.sha, {"run_id": 1}, project="project/DEMO")
+        self.assertEqual(main.problems(self.record), [])
+        return {row["id"]: row for row in self.record["scenarios"]}
+
+    def test_the_pull_requests_own_tests_prove_the_merge(self) -> None:
+        rows = self.record_of(self.merged())
+        self.assertTrue(rows["R.1"]["passed"], rows["R.1"])
+        self.assertEqual(self.record["commit"], self.sha)
+        self.assertEqual(self.record["project"]["compared_with"], self.held)
+        self.assertEqual(self.record["project"]["package"], LIVE)
+        self.assertEqual(self.record["project"]["pull_request"], 5)
+        # What is not on `main` yet is marked, and only that.
+        self.assertEqual(rows["R.0"]["not_on_main"], [])
+        self.assertEqual(
+            rows["R.1"]["not_on_main"],
+            [f"the row R.1 in {main.MANIFEST_DIR}/DEMO.toml", f"the review entry of {self.NEW}"],
+        )
+
+    def test_another_pull_request_gives_no_record(self) -> None:
+        api = self.merged()
+        good = api.pulls[0]
+        sibling = LIVE[:-1] + ("0" if LIVE[-1] != "0" else "1")
+        for change, kind in (
+            ({"merged_at": None}, main.NoRecord), ({"merge_commit_sha": "b" * 40}, main.NoRecord),
+            ({"base": {**good["base"], "ref": "main"}}, main.NoRecord),
+            ({"base": {**good["base"], "ref": "project/OTHER"}}, main.NoRecord),
+            ({"head": {**good["head"], "ref": "issue/1-x"}}, main.NoRecord),
+            ({"head": {**good["head"], "ref": f"wp/OTHER-{LIVE[:8]}-x"}}, main.NoRecord),
+            ({"head": {**good["head"], "repo": {"id": 8}}}, main.Refused),
+            ({"head": {**good["head"], "repo": None}}, main.Refused),
+            ({"body": None}, main.NoRecord), ({"body": f"wp:{LIVE[:8]}"}, main.NoRecord),
+            ({"body": f"wp:{LIVE} wp:{sibling}"}, main.NoRecord),
+        ):
+            api.pulls = [{**good, **change}]
+            with self.subTest(change), self.assertRaises(kind):
+                main.merged_pull(api, self.root, self.sha, "project/DEMO", 7, tries=1)
+        for pulls in ([], [good, good]):
+            api.pulls = pulls
+            with self.subTest(len(pulls)), self.assertRaises(main.NoRecord):
+                main.merged_pull(api, self.root, self.sha, "project/DEMO", 7, tries=1)
+
+    def test_a_late_link_to_the_pull_request_is_waited_for(self) -> None:
+        api = self.merged()
+        good, api.pulls = api.pulls, []
+        waits: list[int] = []
+
+        def sleep(seconds: int) -> None:
+            waits.append(seconds)
+            api.pulls = good
+
+        pull = main.merged_pull(api, self.root, self.sha, "project/DEMO", 7, sleep=sleep)
+        self.assertEqual((pull["pull_request"], len(waits)), (5, 1))
+
+    def test_a_sibling_with_the_same_first_characters_is_refused(self) -> None:
+        sibling = LIVE[:-1] + ("0" if LIVE[-1] != "0" else "1")
+        api = self.merged()
+        api.pulls[0]["body"] = f"wp:{sibling}"
+        with self.assertRaisesRegex(main.Refused, "another project or work package"):
+            self.record_of(api)
+
+    def test_other_files_than_the_tested_ones_give_no_record(self) -> None:
+        api = self.merged()
+        api.trees[HEAD] = "e" * 40
+        with self.assertRaisesRegex(main.NoRecord, "update the pull request's branch"):
+            self.record_of(api)
+        api = PullStub(self.git("rev-parse", "HEAD^{tree}"), self.sha)
+        api.tested("e" * 40)
+        with self.assertRaisesRegex(main.NoRecord, "did not test the files of the merge commit"):
+            self.record_of(api)
+
+    def test_the_newest_run_that_tested_the_commit_decides(self) -> None:
+        edited = {"classify": "success", "pr-contract": "success", "checks": "success", "checks-shard (1)": "skipped"}
+        api = self.merged()
+        tree = api.trees[HEAD]
+        api.newer("success", edited)
+        self.assertTrue(self.record_of(api)["R.1"]["passed"])
+        api = PullStub(tree, self.sha)
+        api.newer("failure", {**edited, "pr-contract": "failure", "checks": "failure"})
+        self.assertTrue(self.record_of(api)["R.1"]["passed"])
+        api = PullStub(tree, self.sha)
+        api.runs["ci-public.yml"][0]["conclusion"] = "failure"
+        api.newer("success", edited)
+        with self.assertRaisesRegex(main.NoRecord, "the newest test run 100"):
+            self.record_of(api)
+        for conclusion, jobs in (
+            ("failure", {"classify": "success", "checks-shard (1)": "failure"}),
+            ("failure", {"classify": "failure", "checks": "failure"}),
+            (None, {"classify": "success", "checks-shard (1)": None}),
+            (None, {}),
+        ):
+            api = PullStub(tree, self.sha)
+            api.newer(conclusion, jobs)
+            with self.subTest(jobs), self.assertRaisesRegex(main.NoRecord, "the newest test run 300"):
+                self.record_of(api)
+        api.runs["ci-public.yml"] = [api.pull_run(300, conclusion="success")]
+        api.jobs[300] = edited
+        with self.assertRaisesRegex(main.NoRecord, "no run of ci-public.yml tested"):
+            self.record_of(api)
+
+    def test_a_run_of_something_else_is_refused(self) -> None:
+        api = self.merged()
+        for change in (
+            {"event": "merge_group"}, {"head_branch": "wp/DEMO-x"}, {"head_sha": COMMIT},
+            {"head_repository": {"id": 8}},
+        ):
+            api.runs["ci-public.yml"] = [api.pull_run(100, **change)]
+            with self.subTest(change), self.assertRaises(main.Refused):
+                self.record_of(api)
+
+    def test_the_review_list_and_the_manifests_only_grow(self) -> None:
+        other = f"{main.MANIFEST_DIR}/OTHER.toml"
+
+        def dropped_entry() -> None:
+            self.review({key: given for key, given in REVIEW.items() if key != WEB})
+
+        def renewed_entry() -> None:
+            self.review({**REVIEW, WEB: {"reason": "another reason"}})
+
+        for change, words in (
+            (dropped_entry, "test " + re.escape(WEB)),
+            (renewed_entry, "test " + re.escape(WEB)),
+            (lambda: (self.root / other).unlink(), "OTHER.toml: scenario R.0"),
+            (lambda: self.write(other, (self.root / other).read_text().replace('"d"', '"e"')), "scenario R.0"),
+            (lambda: self.write(other, (self.root / other).read_text().replace("R.0", "R.9")), "scenario R.0"),
+        ):
+            with self.subTest(words):
+                api = self.merged(change)
+                with self.assertRaisesRegex(main.Refused, "changed or removed what main already had.*" + words):
+                    self.record_of(api)
+                self.git("checkout", "-q", "-B", "project/DEMO", "HEAD^1")
+
+    def test_what_the_project_branch_had_stays_too(self) -> None:
+        self.merged()
+        api = self.merged(lambda: self.manifest({"R.2": self.NEW}))
+        with self.assertRaisesRegex(main.Refused, "what project/DEMO already had.*scenario R.1"):
+            self.record_of(api)
+
+    def test_a_new_row_for_another_project_is_refused(self) -> None:
+        api = self.merged(lambda: self.manifest({"X.1": ""}, key="THIRD"))
+        with self.assertRaisesRegex(main.Refused, "X.1 was added for another project or work package"):
+            self.record_of(api)
+
+
 class ATMAIN_11(InGit):
     """A pull request shows every changed entry and fails when it leaves one invalid."""
 
@@ -1313,17 +1536,19 @@ class ATMAIN_7(Case):
 
 
 class ATMAIN_8(unittest.TestCase):
-    """The workflow has read access only and runs only on main."""
+    """The workflow has read access only and runs only on main and the project branches."""
 
     def test_the_workflow_file(self) -> None:
         text = (ROOT / main.PRODUCER).read_text(encoding="utf-8")
         code = "\n".join(line.split(" #")[0].rstrip() for line in text.splitlines()
                          if not line.lstrip().startswith("#"))
         trigger = re.search(r"(?ms)^on:\n(.*?)^\S", code).group(1)
-        self.assertEqual(trigger.split(), ["push:", "branches:", "[main]"])
-        self.assertIn("github.ref == 'refs/heads/main'", code)
+        self.assertEqual(trigger.split(), ["push:", "branches:", "[main,", "'project/**']"])
+        self.assertIn(
+            "(github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/project/'))", code
+        )
         grants = re.findall(r"(?m)^\s+([\w-]+): (read|write|none)$", code)
-        self.assertEqual(sorted(set(grants)), [("actions", "read"), ("contents", "read")])
+        self.assertEqual(sorted(set(grants)), [("actions", "read"), ("contents", "read"), ("pull-requests", "read")])
         self.assertNotIn("secrets.", code)
         self.assertNotIn("continue-on-error", code)
         self.assertNotIn("|| true", code)
