@@ -11,7 +11,7 @@ refused, and the sender is told: the review list is full, or a field is too larg
 | Enquiry | Result |
 |---|---|
 | New content, under the limits | Its own lead card in the intake lane, with its event and webhooks |
-| Identical content again within 24 hours | Nothing new; the first reference is returned |
+| Identical content again within 24 hours | Nothing new; the first reference is returned. For a released enquiry the 24 hours start at its release, not at receipt |
 | Over a daily limit | Held for review: no card, event, webhook or process run |
 | Over a daily limit, and the review list is full | Refused with `429 enquiry_not_recorded`; nothing is stored |
 | Message over 10,000 characters, name over 200, or details over 16 KiB | Refused with `422`, naming the field |
@@ -81,7 +81,8 @@ days, with a notice in conveyor from day 60. #4618 builds that.
 identical resend alike. It does not name a card, a limit or an earlier enquiry. Two narrow signals
 remain:
 
-- the same reference comes back to someone who sends exactly the same content again;
+- the same reference comes back to someone who sends exactly the same content again. It is a one-way
+  hash that holds no time, so it does not show whether an earlier enquiry exists;
 - while the review list is full, an address over its own daily limit is refused while a new address
   may still be recorded.
 
@@ -89,7 +90,8 @@ remain:
 
 - Set `source` itself; never take it from the visitor.
 - Show the sender "received" for any success, and the `enquiry_not_recorded` text as it is.
-- Keep only `capture_id` from the reply. There is no card id to add notes, fields or links to: send
+- Keep only `capture_id` from the reply. It is not the id in the review list; for a lead, the
+  `card.created` event carries the same value. There is no card id to add notes, fields or links to: send
   everything, such as the conversation id and company, in the one call (`message`, `meta`).
 
 **#2125 depends on this.** The website capture connector must call `lead.capture`. Its code today

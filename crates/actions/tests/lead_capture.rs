@@ -11,6 +11,7 @@ use std::sync::Arc;
 
 use crate::support;
 
+use conveyor_actions::lead::public_reference;
 use conveyor_actions::{ActionError, InvokeOutcome, InvokeRequest, invoke, registry};
 use conveyor_auth::Role;
 use serde_json::{Value, json};
@@ -67,12 +68,34 @@ fn output(outcome: &InvokeOutcome) -> &Value {
 
 /// The lead card of a `lead.capture` reference. The reply does not name it (#4595).
 pub async fn lead_card(pg: &support::Pg, capture: &Value) -> Uuid {
-    let reference = capture["output"]["capture_id"].as_str().expect("reference");
-    sqlx::query_scalar("SELECT card_id FROM lead_capture WHERE coalesce(held_enquiry_id, id) = $1")
-        .bind(Uuid::parse_str(reference).expect("reference uuid"))
-        .fetch_one(&pg.super_pool)
+    find_card(pg, capture)
         .await
         .expect("the enquiry has a lead card")
+}
+
+/// The enquiry a reference belongs to, among `(enquiry id, value)` rows.
+fn behind<T>(capture: &Value, rows: Vec<(Uuid, T)>) -> Option<(Uuid, T)> {
+    let reference = capture["output"]["capture_id"].as_str().expect("reference");
+    rows.into_iter()
+        .find(|(id, _)| public_reference(*id).to_string() == reference)
+}
+
+async fn find_card(pg: &support::Pg, capture: &Value) -> Option<Uuid> {
+    let rows = sqlx::query_as("SELECT coalesce(held_enquiry_id, id), card_id FROM lead_capture")
+        .fetch_all(&pg.super_pool)
+        .await
+        .expect("read the captures");
+    behind(capture, rows).map(|(_, card)| card)
+}
+
+/// The id of a held enquiry, by which a person decides it. The reply does not name it.
+async fn held_id(pg: &support::Pg, capture: &InvokeOutcome) -> String {
+    let rows = sqlx::query_as("SELECT id, reason FROM lead_held_enquiry")
+        .fetch_all(&pg.super_pool)
+        .await
+        .expect("read the held enquiries");
+    let (id, _): (Uuid, String) = behind(&capture.body, rows).expect("the enquiry is held");
+    id.to_string()
 }
 
 async fn count(
@@ -254,12 +277,7 @@ async fn decide(
 
 /// Whether an enquiry got a lead card, read from the database: the reply does not say.
 async fn is_lead(pg: &support::Pg, capture: &InvokeOutcome) -> bool {
-    let reference = output(capture)["capture_id"].as_str().expect("reference");
-    sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM lead_capture WHERE id = $1)")
-        .bind(Uuid::parse_str(reference).expect("uuid"))
-        .fetch_one(&pg.super_pool)
-        .await
-        .expect("look the reference up")
+    find_card(pg, &capture.body).await.is_some()
 }
 
 /// Capture one enquiry for a tenant whose limits let one per source through, then a second that is
@@ -269,10 +287,7 @@ async fn one_held(pg: &support::Pg, seeded: &support::Seeded, message: &str) -> 
     capture(pg, seeded, enquiry("first@example.com", "site", "first")).await;
     let held = capture(pg, seeded, enquiry("second@example.com", "site", message)).await;
     assert!(!is_lead(pg, &held).await, "the second enquiry is held");
-    output(&held)["capture_id"]
-        .as_str()
-        .expect("the held enquiry id")
-        .to_owned()
+    held_id(pg, &held).await
 }
 
 /// @verify=LEADLIM.1
@@ -416,11 +431,12 @@ async fn over_a_soft_limit_the_enquiry_is_held_and_triggers_nothing() {
         let again = capture(&pg, &seeded, enquiry(address, source, &message)).await;
         assert_eq!(output(&again)["capture_id"], output(&held)["capture_id"]);
 
+        let id = held_id(&pg, &held).await;
         let list = held_list(&pg, &seeded).await;
         let items = list["items"].as_array().expect("items");
         let row = items
             .iter()
-            .find(|row| row["id"] == output(&held)["capture_id"])
+            .find(|row| row["id"] == json!(id))
             .expect("the held enquiry is listed");
         assert_eq!(row["reason"], json!(reason));
         assert_eq!(row["message"], json!(message));
@@ -536,9 +552,92 @@ async fn a_held_enquiry_recognises_a_resend_for_24_hours() {
             .expect("age the held enquiry");
         let resend = enquiry("second@example.com", "site", "please call me");
         let again = capture(&pg, &seeded, resend).await;
-        assert_eq!(output(&again)["capture_id"] == json!(first), same, "{age}");
+        assert_eq!(held_id(&pg, &again).await == first, same, "{age}");
     }
     assert_eq!(total(&pg, &seeded, "lead_held_enquiry").await, 2);
+}
+
+/// Make every recorded enquiry `age` old.
+async fn age_captures(pg: &support::Pg, age: &str) {
+    sqlx::query("UPDATE lead_capture SET created_at = now() - $1::interval")
+        .bind(age)
+        .execute(&pg.super_pool)
+        .await
+        .expect("age the captures");
+}
+
+/// A recorded enquiry has the same window: a resend at 24 hours is a lead of its own.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_recorded_enquiry_recognises_a_resend_for_24_hours() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let send = || capture(&pg, &seeded, enquiry("ada@example.com", "site", "call me"));
+    let first = send().await;
+    for (age, cards) in [("23 hours 59 minutes", 1), ("24 hours", 2)] {
+        age_captures(&pg, age).await;
+        let again = send().await;
+        assert_eq!(output(&again) == output(&first), cards == 1, "{age}");
+        assert_eq!(total(&pg, &seeded, "card").await, cards, "{age}");
+    }
+}
+
+/// The window of a released enquiry starts when it is released, however long it waited.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_released_enquiry_recognises_a_resend_for_24_hours() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let id = one_held(&pg, &seeded, "please call me").await;
+    sqlx::query("UPDATE lead_held_enquiry SET created_at = now() - interval '3 days'")
+        .execute(&pg.super_pool)
+        .await
+        .expect("it waited three days");
+    decide(&pg, &seeded, &id, "release").await.expect("release");
+    set_limits(&pg, &seeded, json!({})).await;
+
+    let reference = public_reference(Uuid::parse_str(&id).expect("uuid"));
+    // The enquiry `one_held` recorded first, and the released one.
+    for (age, cards) in [("0 hours", 2), ("23 hours 59 minutes", 2), ("24 hours", 3)] {
+        age_captures(&pg, age).await;
+        let resend = enquiry("second@example.com", "site", "please call me");
+        let again = capture(&pg, &seeded, resend).await;
+        let same = output(&again)["capture_id"] == json!(reference);
+        assert_eq!(same, cards == 2, "{age}");
+        assert_eq!(total(&pg, &seeded, "card").await, cards, "{age}");
+    }
+}
+
+/// The reference is always the same for one enquiry and holds neither its id nor a time.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_reference_does_not_say_when_an_enquiry_came_in() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    set_limits(&pg, &seeded, json!({"per_source_daily": 1})).await;
+    for message in ["recorded", "held"] {
+        let sent = enquiry("ada@example.com", "site", message);
+        let first = capture(&pg, &seeded, sent.clone()).await;
+        let again = capture(&pg, &seeded, sent).await;
+        assert_eq!(output(&first), output(&again), "{message}");
+        let raw = output(&first)["capture_id"].as_str().expect("reference");
+        let reference = Uuid::parse_str(raw).expect("uuid");
+        // A version 7 id starts with its creation time; a version 5 one is a hash.
+        assert_eq!(reference.get_version_num(), 5, "{message}");
+        let known: bool = sqlx::query_scalar(
+            "SELECT EXISTS (SELECT 1 FROM lead_capture WHERE id = $1)
+                 OR EXISTS (SELECT 1 FROM lead_held_enquiry WHERE id = $1)",
+        )
+        .bind(reference)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("look for the reference");
+        assert!(!known, "{message}: the reference is not a row id");
+    }
+    let event: Value = sqlx::query_scalar("SELECT payload FROM event WHERE type = 'card.created'")
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the recorded lead's event");
+    let sent = enquiry("ada@example.com", "site", "recorded");
+    let reply = capture(&pg, &seeded, sent).await;
+    assert_eq!(event["capture_id"], output(&reply)["capture_id"]);
 }
 
 /// @verify=LEADLIM.7
@@ -720,7 +819,7 @@ async fn a_dismissal_erases_every_stored_reply() {
     .expect("held");
     let listed = keyed("lead.held_list", json!({})).await.expect("list");
     assert!(listed.body.to_string().contains("secret words"));
-    let id = output(&held)["capture_id"].clone();
+    let id = held_id(&pg, &held).await;
     keyed(
         "lead.held_decide",
         json!({"ids": [id], "decision": "dismiss"}),
@@ -769,7 +868,7 @@ async fn a_real_enquiry_behind_a_flood_is_reachable() {
     capture(&pg, &seeded, enquiry("first@example.com", "site", "first")).await;
     fill_held(&pg, &seeded, "flood", 120).await;
     let real = capture(&pg, &seeded, enquiry("real@example.com", "site", "real")).await;
-    let real_id = output(&real)["capture_id"].clone();
+    let real_id = json!(held_id(&pg, &real).await);
 
     for (order, position) in [("newest", 0), ("oldest", 120)] {
         let mut ids = Vec::new();

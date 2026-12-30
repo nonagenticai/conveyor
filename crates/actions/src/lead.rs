@@ -109,6 +109,15 @@ pub struct LeadCaptureOut {
     pub capture_id: Uuid,
 }
 
+/// The reference `lead.capture` gives out for an enquiry.
+///
+/// A row id holds the time it was made, so an identical resend would tell its sender when the first
+/// one came in. This is a one-way hash of the id: always the same for one enquiry, and it says
+/// nothing about it.
+pub fn public_reference(enquiry: Uuid) -> Uuid {
+    Uuid::new_v5(&enquiry, b"lead.capture reference")
+}
+
 pub(crate) fn normalize_address(raw: &str) -> Result<String, ActionError> {
     let trimmed = raw.trim();
     let lower = trimmed.to_lowercase();
@@ -526,7 +535,7 @@ pub(crate) async fn record_enquiry(
             payload: json!({
                 "card_id": card_id,
                 "list_id": card.card.list_id,
-                "capture_id": capture_id,
+                "capture_id": public_reference(released.map_or(capture_id, |(held_id, _)| held_id)),
                 "source": &enquiry.source,
             }),
             data: serde_json::to_value(card_out(&card)).unwrap_or(Value::Null),
@@ -642,7 +651,7 @@ async fn lead_capture(
             find_identical_held_tx(&mut *tx, ctx.tenant, &enquiry, &content_sha256, action).await?
         }
     };
-    let capture_id = if let Some(id) = known {
+    let enquiry_id = if let Some(id) = known {
         id
     } else if let Some(reason) = limit_reached_tx(&mut *tx, ctx.tenant, &enquiry, action).await? {
         hold_enquiry_tx(
@@ -660,5 +669,7 @@ async fn lead_capture(
             .capture_id
     };
     // One status for every outcome: a different one would say the address wrote before.
-    Ok(HandlerOutput::created(LeadCaptureOut { capture_id }))
+    Ok(HandlerOutput::created(LeadCaptureOut {
+        capture_id: public_reference(enquiry_id),
+    }))
 }

@@ -932,7 +932,7 @@ elif tag == "ADMC.4":
     if not (ROOT / highest).is_file():
         error("highest committed migration file does not exist")
     if ms.get("highest_version") != 339 or ms.get("next_free_id") != "0340":
-        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 339/0339")
+        error(f"migration_state highest_version/next_free_id are {ms.get('highest_version')!r}/{ms.get('next_free_id')!r}, expected 339/0340")
     migrate_text = read("crates/store/src/migrate.rs")
     if not re.search(r'\(\s*339,\s*"lead held enquiry"', migrate_text):
         error("crates/store/src/migrate.rs vector does not pin migration 339")
@@ -1768,7 +1768,7 @@ elif tag == "ADMC.5":
         "architecture capability project plan from PROGRAMME.md (5 projects, 11 milestones, 28 "
         "work packages); Phase C carries prepared conceptual_data (10), logical_data (12) and "
         "data_dissemination (10) diagram views under the seeded c/hld types with the measured "
-        "committed-HEAD state (423 tables, 13 contexts, 5314 columns, 2022 glossary terms, 333 "
+        "committed-HEAD state (423 tables, 13 contexts, 5314 columns, 2022 glossary terms, 334 "
         "committed migration files ending 0339, next free 0340); gaps are closed or live-pending "
         "with no live row, profile "
         "row or approval claimed"
