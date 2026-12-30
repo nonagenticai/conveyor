@@ -1,0 +1,10 @@
+{
+ "documentation": "Owns the staffing case under the HR desk authority boundary, from role research to approved hire and seat binding (C-24).",
+ "kind": "business_role",
+ "meta": {
+  "authoring_key": "br-43",
+  "layer": "business"
+ },
+ "model_id": "01a2ab48-538a-7352-9853-81191838d917",
+ "name": "BR-43 HR desk owner"
+}

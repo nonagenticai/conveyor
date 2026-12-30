@@ -1,0 +1,54 @@
+{
+  "acceptance_criteria": [
+    "the deviation is reviewed and a response with a reassessment date is planned: the plan names reject, mitigate or waive, schedules a reassessment date and stores the review calendar at PDCA stage plan then do",
+    "the waiver is recorded with a distinct accepting owner and complete fields: it carries accepting owner, reason, cost impact, risk impact and future reassessment date, the owner is distinct from the reviewer and the waiving actor is not the requester",
+    "the reassessment check reads the waiver and the risk register: the waiver status is read without hiding a lapsed waiver, the stored calendar advances to check on renewal and the risk review date is read",
+    "only the accepting owner renews or closes the waiver: the receipt names that owner, the closed calendar row stores stage act and remains readable, and a non-owner or the granting reviewer is refused"
+  ],
+  "definition_of_done": {
+    "checks": [
+      "the waiver names accepting owner, reason, cost impact, risk impact and a future reassessment_at; the owner is distinct from the reviewer and the waiving actor is not the contract requester",
+      "a high or unknown risk carries an approved Board decision about the review",
+      "only the accepting owner renews or closes the waiver and the granting reviewer cannot close it"
+    ],
+    "outputs": [
+      "one architecture_waiver row",
+      "one architecture_review_calendar row carrying the reassessment date and the stored PDCA stages plan -> do -> check -> act",
+      "the Board decision where required",
+      "the renewal or closure receipt",
+      "the card"
+    ]
+  },
+  "definition_of_ready": {
+    "inputs": [
+      "the compliance review and its deviation (architecture.reviews_get)",
+      "the waiver register (architecture.waivers_list)",
+      "the programme risk register (risks.dashboard)",
+      "the PDCA cycle and waiver rules (governance-baseline.md §4)",
+      "the standing delegation the review cites"
+    ],
+    "preconditions": [
+      "a compliance review records a deviation, a waiver reaches its reassessment_at, or the review calendar is due"
+    ]
+  },
+  "description": "Plan the response to a compliance deviation, record the waiver with its accepting owner and reassessment date, drive the stored PDCA review calendar plan → do → check → act and renew or close only as the accepting owner (PR-ARCH-12, C-19; architecture-and-pm-procedures.md §3).",
+  "id": "01a2b152-c2a0-7566-892d-aa4fb630e690",
+  "inspection": {
+    "kind": "checker",
+    "rule": "non_empty"
+  },
+  "key": "pr-arch-12",
+  "knowledge_pack_ref": "",
+  "lock_version": 2,
+  "outputs": [
+    "waiver",
+    "review_calendar_row",
+    "board_decision",
+    "renew_close_receipt",
+    "card"
+  ],
+  "runbook": false,
+  "status": "published",
+  "title": "Waiver and PDCA review calendar",
+  "version": 1
+}

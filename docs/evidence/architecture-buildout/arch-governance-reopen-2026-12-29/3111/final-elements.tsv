@@ -1,0 +1,174 @@
+SET
+ba-01|business_actor|BA-01 Tenant nonagentic|First tenant; industry software; IT development and operations; own departments and jobs.
+ba-02|business_actor|BA-02 Tenant AHTAPol|Tenant in industry health-technology-assessment; own departments and jobs.
+ba-03|business_actor|BA-03 Tenant w2v|Tenant in industry media; own departments and jobs.
+ba-04|business_actor|BA-04 Programme owner (the owner)|Human party; the owner signs the decision record and adoption date; may hold any human seat in a forum.
+ba-05|business_actor|BA-05 Sponsoring group|Programme governance body; authorises the mandate, approves the programme brief and authorises definition; approves the tranche review.
+ba-06|business_actor|BA-06 Programme Board|Decision forum; the SRO decision forum; approves the refined vision and governance baseline.
+ba-07|business_actor|BA-07 Architecture Board|Architecture governance body (governance_body kind architecture_board); approves principles catalogue, contracts, compliance levels and waivers; has Board sittings.
+ba-08|business_actor|BA-08 Programme office / PMO and governance seats|Programme office unit; programme governance roles are positions/job keys with authority rows (programme manager/architect, PMO lead, quality manager).
+ba-09|business_actor|BA-09 Delivery teams and agent sessions|Implementers bound via job_binding; claim units as issues/lanes; development projects staffed by delivery/verification jobs.
+ba-10|business_actor|BA-10 Operations / on-call|Operations function/on-call: detect, triage, mitigate, resolve and learn from incidents; release gate.
+ba-11|business_actor|BA-11 Marketing/sales staff and product-application audiences|Operating staff and target audiences of merqi.nl, raisemytickets.com, w2v; plan profiles only (CLAIMED).
+bf-01|business_function|BF-01 Strategy and architecture design|Business function grouping behaviour by capability/expertise; domain strategy_architecture.
+bf-02|business_function|BF-02 Architecture governance and compliance|Business function grouping behaviour by capability/expertise; domain strategy_architecture.
+bf-03|business_function|BF-03 Programme, portfolio and capability planning|Business function grouping behaviour by capability/expertise; domain programme_benefits / strategy_architecture.
+bf-04|business_function|BF-04 Benefits realisation management|Business function grouping behaviour by capability/expertise; domain programme_benefits.
+bf-05|business_function|BF-05 Project delivery management|Business function grouping behaviour by capability/expertise; domain delivery_operations.
+bf-06|business_function|BF-06 Work-package delivery|Business function grouping behaviour by capability/expertise; domain delivery_operations.
+bf-07|business_function|BF-07 Decision and accountability management|Business function grouping behaviour by capability/expertise; domain organisation_governance.
+bf-08|business_function|BF-08 Measurement and improvement|Business function grouping behaviour by capability/expertise; domain measurement_data.
+bf-09|business_function|BF-09 Tool governance|Business function grouping behaviour by capability/expertise; domain platform_tools.
+bf-10|business_function|BF-10 Software delivery and operations|Business function grouping behaviour by capability/expertise; domain delivery_operations.
+bf-11|business_function|BF-11 Marketing and market content|Business function grouping behaviour by capability/expertise; domain market_content.
+bf-12|business_function|BF-12 Knowledge and memory|Business function grouping behaviour by capability/expertise; domain measurement_data.
+bf-13|business_function|BF-13 Agent integration|Business function grouping behaviour by capability/expertise; domain platform_tools.
+bf-14|business_function|BF-14 Data architecture and ownership|Business function grouping behaviour by capability/expertise; domain measurement_data.
+bo-01|business_object|BO-01 Portfolio, programme and tranche|The in-flight set: portfolio, programme, tranche, cadence and baselines.
+bo-02|business_object|BO-02 WBS, baseline, register and dependency|Project scope/plan tree, approved baseline, register items and dependencies.
+bo-03|business_object|BO-03 Benefit profile, link and transition|Measurable benefit contract, benefits-map link and transition record.
+bo-04|business_object|BO-04 Work-package specification and card|The §5.8 delivery item (story, Gherkin, INVEST, DoD) and its board card.
+bo-05|business_object|BO-05 Run, step and approval|Execution of a card, its steps and the dual-control approval/decision record.
+bo-06|business_object|BO-06 Evidence and proof|Recorded proof that a transition/acceptance happened (invocation, evidence, event).
+bo-07|business_object|BO-07 Architecture artifact|Typed ADM deliverable, its entries, links and published document.
+bo-08|business_object|BO-08 Architecture contract, compliance review and waiver|Four contract kinds, one-level compliance review and waiver with owner + review date.
+bo-09|business_object|BO-09 Model, element, relationship and view|Profile-legal graph and its views/placements.
+bo-10|business_object|BO-10 Governance body, meeting and decision|Board/forum, typed sitting, agenda items, positions and minutes.
+bo-11|business_object|BO-11 Position, authority, delegation and RACI|Seats on line/change chains, grants/delegations and RACI letters on subjects.
+bo-12|business_object|BO-12 Capability, domain and value-stream catalogue|Canonical capability/domain/value-stream/course-of-action planning record.
+bo-13|business_object|BO-13 Strategy set, claim and brand identity|Approved strategy/brand facts used by marketing and campaigns.
+bo-14|business_object|BO-14 Campaign, lead and sales transition|Pull demand rows: campaign brief, lead, qualification, handover and deferred sales transition.
+bo-15|business_object|BO-15 Tool, toolkit, binding and tool call|Tool estate records and per-call ledger through the broker.
+bo-16|business_object|BO-16 Procedure, knowledge pack and lesson|Procedure/steps, pinned domain knowledge and reviewable organisational memory.
+bo-17|business_object|BO-17 Document and content asset|Versioned document/content asset and stored bytes/hash.
+bo-18|business_object|BO-18 Data entity catalogue and ownership record|Canonical data entity catalogue, ownership, classification, retention, quality and lineage rows.
+bo-19|business_object|BO-19 Governed programme definition document|Mandate, brief, blueprint, business case, benefits strategy, realization plan and other governed definitions.
+bo-20|business_object|BO-20 Incident and runbook record|Incident card, severity, runbook run, mitigation and postmortem.
+bo-21|business_object|BO-21 Metric, eval and benchmark record|Instrument results, baselines, measurements and adoption evidence.
+bp-01|business_process|BP-01 Strategy, portfolio and tranche definition|Turn a mandate/request into programme, portfolio, tranche, benefit profiles and courses of action.
+bp-02|business_process|BP-02 Architecture development (ADM) cycle|Run Preliminary and phases A-H as WBS nodes over the profile-legal model and artefact repository.
+bp-03|business_process|BP-03 Architecture governance, compliance and waiver|Decide architecture, record compliance level, issue/renew waivers, advance or refuse phases.
+bp-04|business_process|BP-04 Capability-based planning and portfolio review|Hold capabilities/value streams/COAs as the planning unit and trace COA -> contract -> work package -> evidence -> benefit.
+bp-05|business_process|BP-05 Project chartering, baseline and closure|Turn a request into a governed project with scope, WBS, plan, baseline, risks and closure.
+bp-06|business_process|BP-06 Delivery-item completion|Carry one work package from claim to accepted evidence.
+bp-07|business_process|BP-07 Software delivery, release and rollback|Deliver a development project change to live with rollback.
+bp-08|business_process|BP-08 Decision forum sitting|Resolve agenda items into typed approvals with quorum, rule and minutes.
+bp-09|business_process|BP-09 Position, authority and RACI assignment|Establish who may decide and perform each subject.
+bp-10|business_process|BP-10 Tranche review and continuation decision|Review tranche evidence and decide continue/pause/stop/close.
+bp-11|business_process|BP-11 Benefits baseline, transition and realisation|Measure a benefit before and after an operational change and record realisation.
+bp-12|business_process|BP-12 Measurement, coach and kata improvement loop|Turn telemetry into a measured configuration change and adoption decision.
+bp-13|business_process|BP-13 Tool governance and broker invocation|Make every tool call a governed, ledgered row.
+bp-14|business_process|BP-14 Knowledge query, lesson and memory promotion|Pin knowledge, answer queries with provenance and promote reviewed lessons.
+bp-15|business_process|BP-15 Strategy and brand set authoring and approval|Author and approve a governed strategy/brand set used by marketing.
+bp-16|business_process|BP-16 Campaign, content, publication and lead qualification|Turn an approved brief/brand set into published content and qualified leads.
+bp-17|business_process|BP-17 Incident, runbook and postmortem response|Detect, mitigate and learn from operational incidents.
+bp-18|business_process|BP-18 Agent task execution through MCP|Let the agent platform invoke conveyor tasks without a shared runtime.
+bp-19|business_process|BP-19 Data architecture and ownership governance|Keep the data-entity catalogue, ownership, classification, retention, lineage and quality rules governed.
+br-01|business_role|BR-01 SRO (sponsoring group)|Sponsoring-group seat; accountable for coherent capability and benefits; accepts benefit realisation.
+br-02|business_role|BR-02 Business change manager (BCM)|Owns benefit profile, measurement and realisation transition; signs benefit profile with SRO.
+br-03|business_role|BR-03 Programme manager|Owns programme definition management, tranche evidence and the programme cadence; Strategy layer.
+br-04|business_role|BR-04 Programme architect|Runs the tailored ADM, authors artefacts/model, staffs the Architecture Board.
+br-05|business_role|BR-05 PMO lead|Programme office leadership; tactical programme and architecture management layer.
+br-06|business_role|BR-06 Quality manager|Owns standards conformance, closure evidence and the CMMI-5 improvement loop.
+br-07|business_role|BR-07 Project manager|Owns work-package plan, WBS, assignment, positions, RACI, registers and baselines; requests approvals.
+br-08|business_role|BR-08 Kanban coach|Protects flow; one coach card per interruption; closed triage/remedy sets; bounded remedy or escalate.
+br-09|business_role|BR-09 Kata owner|Runs the six Gets; proves a change with an instrument; adoption handed to a person.
+br-10|business_role|BR-10 Operations / on-call engineer|Detects, triages, mitigates and learns from incidents; gated ops writes.
+br-11|business_role|BR-11 Implementer / bound job|Carries a work package through card, run, approval and evidence.
+br-12|business_role|BR-12 Accountable seat (RACI A)|Names one accountable seat per capability subject; authority solver and delegation.
+br-13|business_role|BR-13 Position holder / tenant seat holder|Holds a position on the line or change chain; a tenant app_user seat; vacant seat keeps authority and loses vote.
+br-14|business_role|BR-14 Independent approver (dual control)|Approver != assignee/executor; D77 sole-holder exception recorded on the decision.
+br-15|business_role|BR-15 Meeting chair|Adopts the agenda, closes items and publishes minutes behind the chair gate.
+br-16|business_role|BR-16 Architecture Board chair|Chairs Board sittings and records decisions.
+br-17|business_role|BR-17 Architecture Board member|Qualifying seat per department; records a position and dissent on each item.
+br-18|business_role|BR-18 Benefit owner|Owns a benefit profile and its measurement; benefit_owner_job_key bcm for B1-B12.
+br-19|business_role|BR-19 Data owner / steward|Owns data entity ownership, classification, retention, lineage and quality rules; data_asset_ownership rows and data.* actions exist (C-22 BUILT); the C2 data governance horizons H0-H3 are built (docs/plans/architecture/data-maturity-roadmap.md §3: catalogue and glossary, ownership/classification/retention, quality rules and incidents, lineage, master data and crosswalk, maturity read model); a dedicated data governance body row is not yet recorded.
+br-20|business_role|BR-20 Toolkit owner (per service)|Owns toolkit versions, bindings, credential profiles, effect classes and tool_call ledger.
+br-21|business_role|BR-21 Knowledge owner|Pins knowledge packs, queries domain knowledge and promotes lessons.
+br-22|business_role|BR-22 Channel owner / A1 agent-integration seat|Binds agent capabilities through channels without absorbing runtime.
+br-23|business_role|BR-23 Release manager / release gate|Holds the release gate in the software delivery path; deployed identity verification.
+br-24|business_role|BR-24 Development job|Runs a development project lane -> PR -> CI -> review -> merge -> deploy -> live verify.
+br-25|business_role|BR-25 Strategy architect (PROPOSED, C-U7 skill)|Owns strategy_set links, course_of_action elements and campaign provenance; allowlist excludes approve/decide.
+br-26|business_role|BR-26 M4 marketing accountable seat|Accountable for C-10 Marketing.
+br-27|business_role|BR-27 Content production seats (M5A/M5T/M5V/ASSET)|Produce text, documents, stills, audio and website content.
+br-28|business_role|BR-28 Content analysis seat (M5B)|Analyses content for QC, performance and research as gate evidence.
+br-29|business_role|BR-29 Website review seat (M5C)|Reviews a site/application and produces a redesign without owning runtime.
+br-30|business_role|BR-30 Web presence seat (W1)|Authors page spec, reviews and publishes versioned content into the shared harness.
+br-31|business_role|BR-31 Sponsoring Group seat|Authorises mandate, approves brief/definition and approves tranche review.
+br-32|business_role|BR-32 Programme Board seat|The SRO decision forum; approves refined vision and governance baseline.
+br-33|business_role|BR-33 PM job (meta-job)|Turns a request into a governed project; only job that may create and close a project; never sole approver.
+br-34|business_role|BR-34 Asset owner (waiver accepting owner)|Accepts a time-boxed deviation in a waiver with reason, cost/risk and reassessment date.
+br-35|business_role|BR-35 Incident commander|May hold a tenant-configured break-glass path with post-hoc review.
+br-36|business_role|BR-36 Solution architect|Delivery-level design and architecture inception; member of the definition expert panel.
+br-37|business_role|BR-37 Business analyst|Project brief and analysis/architecture inception; always on the definition expert panel.
+br-38|business_role|BR-38 Owner (decision record signatory)|Signs the decision record and adoption date; human party.
+br-39|business_role|BR-39 T8 knowledge job seat|Pins knowledge packs, queries domain knowledge and maintains memory records under the knowledge owner (BR-21).
+br-40|business_role|BR-40 C2 data-architecture owner seat|Holds the C2 data-architecture delivery seat for the data entity catalogue, ownership, classification, retention, lineage and quality rules with the data owner/steward (BR-19).
+br-41|business_role|BR-41 M3 sales accountable seat|Holds the M3 sales delivery seat for the governed typed sales card and the sales procedure (C-11), opened with M3 on 2026-12-27.
+br-42|business_role|BR-42 Research lead|Leads the research capability: protocol, corpus, evidence, appraisal, synthesis and publication (C-23).
+br-43|business_role|BR-43 HR desk owner|Owns the staffing case under the HR desk authority boundary, from role research to approved hire and seat binding (C-24).
+bs-01|business_service|BS-01 Portfolio and programme management|Business service for capability C-01; status exposed.
+bs-02|business_service|BS-02 Enterprise architecture design (ADM)|Business service for capability C-02; status exposed.
+bs-03|business_service|BS-03 Project delivery|Business service for capability C-03; status exposed.
+bs-04|business_service|BS-04 Work-package completion|Business service for capability C-04; status exposed.
+bs-05|business_service|BS-05 Decision forums|Business service for capability C-05; status exposed.
+bs-06|business_service|BS-06 Accountability assignment (RACI)|Business service for capability C-06; status exposed.
+bs-07|business_service|BS-07 Measurement and improvement|Business service for capability C-07; status partial.
+bs-08|business_service|BS-08 Tool governance|Business service for capability C-08; status exposed.
+bs-09|business_service|BS-09 Software delivery and operations|Business service for capability C-09; status exposed.
+bs-10|business_service|BS-10 Marketing|Business service for capability C-10; status partial.
+bs-11|business_service|BS-11 Sales|Business service for capability C-11; status exposed.
+bs-12|business_service|BS-12 Content production|Business service for capability C-12; status partial.
+bs-13|business_service|BS-13 Content analysis|Business service for capability C-13; status exposed.
+bs-14|business_service|BS-14 Website review and redesign|Business service for capability C-14; status exposed.
+bs-15|business_service|BS-15 Web presence|Business service for capability C-15; status partial.
+bs-16|business_service|BS-16 Knowledge and memory|Business service for capability C-16; status exposed.
+bs-17|business_service|BS-17 Agent integration|Business service for capability C-17; status exposed.
+bs-18|business_service|BS-18 Strategy and motivation modelling|Business service for capability C-18; status partial.
+bs-19|business_service|BS-19 Architecture governance and compliance|Business service for capability C-19; status exposed.
+bs-20|business_service|BS-20 Capability-based planning|Business service for capability C-20; status partial.
+bs-21|business_service|BS-21 Benefits realisation management|Business service for capability C-21; status exposed.
+bs-22|business_service|BS-22 Data architecture and ownership|Business service for capability C-22; status exposed.
+bs-23|business_service|BS-23 Research|Business service for capability C-23; status exposed.
+bs-24|business_service|BS-24 HR staffing|Business service for capability C-24; status exposed.
+c-01|capability|C-01 Portfolio and programme management|Hold the portfolio, programme, tranche, WBS and baseline rows that set what is in flight and how it is reviewed.
+c-02|capability|C-02 Enterprise architecture design (ADM)|Run the tailored TOGAF ADM (Preliminary, A-H) over the profile-legal models.* graph and architecture_artifact repository, producing model-backed artefacts, plateaus and architecture contracts.
+c-03|capability|C-03 Project delivery|Charter, plan, baseline, gate and close a project of any project type.
+c-04|capability|C-04 Work-package completion|Carry a §5.8 work package (story, Gherkin, INVEST, DoD) through card, run, approval and evidence.
+c-05|capability|C-05 Decision forums|Convene a typed meeting resolving agenda items into approvals with quorum, rule and minutes; Board sittings.
+c-06|capability|C-06 Accountability assignment (RACI)|Name one accountable and >=1 responsible seat per subject with authority solver and delegation.
+c-07|capability|C-07 Measurement and improvement|Baseline process performance, analyse measured deviation, version a configuration change and record the adoption decision (CMMI-5 loop).
+c-08|capability|C-08 Tool governance|Own the tool estate (toolkit versions, bindings, credential profiles, effect classes, tool_call ledger) through one broker.
+c-09|capability|C-09 Software delivery and operations|Run a development project lane -> PR -> CI -> review -> merge -> deploy -> live verify with rollback; operate incidents/runbooks/postmortems.
+c-10|capability|C-10 Marketing|Turn a tenant brief into pull-based campaign and content work whose leads are typed cards.
+c-11|capability|C-11 Sales|Turns a qualified lead into a governed typed sales card and runs the sales procedure.
+c-12|capability|C-12 Content production|Produce text, documents, stills, audio and website content and the asset/editing studio.
+c-13|capability|C-13 Content analysis|Analyse content for QC, performance and research as evidence for a gate.
+c-14|capability|C-14 Website review and redesign|Review a site/application and produce a redesign without owning the runtime.
+c-15|capability|C-15 Web presence|Author a page spec, review it and publish versioned content into the shared website harness.
+c-16|capability|C-16 Knowledge and memory|Pin knowledge packs, query domain knowledge, promote lessons into reviewed memory.
+c-17|capability|C-17 Agent integration|Serve the agent platform as an MCP consumer and bind agent capabilities through channels without absorbing its runtime.
+c-18|capability|C-18 Strategy and motivation modelling|Author, validate and publish the Motivation + Strategy layers in one profile-legal models.* graph, and trace each element to the operational record it governs.
+c-19|capability|C-19 Architecture governance and compliance|Decide and enforce architecture: Board sittings, phase gates, Phase-G compliance reviews, waivers with owner + review date, principle conformance to AP-01..AP-20.
+c-20|capability|C-20 Capability-based planning|Hold the capability catalogue, value streams and courses of action as the planning unit and trace COA -> architecture contract -> work package -> delivery unit -> evidence -> benefit.
+c-21|capability|C-21 Benefits realisation management|Define benefit profiles and the benefits map, measure baselines and targets, plan transitions and record whether operational improvement was realised.
+c-22|capability|C-22 Data architecture and ownership|Hold the canonical data entity catalogue, ownership matrix, classification, retention, lineage, master-data identity and quality rules as one governed Phase-C model.
+c-23|capability|C-23 Research|Runs a field-neutral research capability — protocol, corpus, evidence, appraisal, synthesis, publication — as conveyor rows, actions and profiles.
+c-24|capability|C-24 HR staffing|Runs a staffing case from role research through candidate review to an approved hire and seat binding under the HR desk authority boundary.
+st-01|value_stream|ST-01 Strategy|Mandate/portfolio/programme/benefit/tranche; §0.1 L58; BUILT rows
+st-02|value_stream|ST-02 Tactical architecture|architecture_artifact/contract/governance_body; §0.1 L59; BUILT
+st-03|value_stream|ST-03 Project execution|project/wbs_node/project_baseline; §0.1 L60; BUILT
+st-04|value_stream|ST-04 Work-package completion|card/run/approval/evidence; §0.1 L61; §5.8; BUILT
+st-05|value_stream|ST-05 Detect/escalate|§9.4 L1589; CLAIMED
+st-06|value_stream|ST-06 Diagnose|coach card -> kata; §6.2-6.3; T4 closed, T5 active
+st-07|value_stream|ST-07 Change|dev project or config; §9.1; T6 closed
+st-08|value_stream|ST-08 Measure & adopt|benchmark/eval/held-out -> adoption gate; P5, D85; C1
+st-09|value_stream|ST-09 Strategy + brand set|strategy.*; §0200; BUILT, M8 shipped
+st-10|value_stream|ST-10 Prospecting/reconnaissance|V2-ROADMAP L74-75; CLAIMED partial
+st-11|value_stream|ST-11 Content plan & production|L76; M5A/M5T/M5V/BLOG; CLAIMED/BUILT partial
+st-12|value_stream|ST-12 Placement & demand|L77-78; W1/site/email/landing; CLAIMED partial; newsletter/nurture absent
+st-13|value_stream|ST-13 Lead qualification & handover|lead_handover.rs lead.qualify/lead.handover; BUILT
+st-14|value_stream|ST-14 Sales|L80; Sales stage; served by C-11 (M3 opened 2026-12-27, DEC-M3-DEFERRAL); composed by VS-03 and follows ST-13 by flow, not realized by an active process
+vs-01|value_stream|VS-01 Concept-to-realized-benefit|Strategy -> tactical architecture -> project execution -> work-package completion; one record and gate set.
+vs-02|value_stream|VS-02 Telemetry-to-configuration improvement (CMMI-5 loop)|Alert/eval delta/coach escalation -> coach -> kata -> change -> measure -> adopt.
+vs-03|value_stream|VS-03 Brief-to-published campaign/site|Strategy/brand -> prospecting -> content -> placement -> demand -> qualification/handover -> sales.
