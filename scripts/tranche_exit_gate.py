@@ -188,6 +188,44 @@ def _verdict(rows: list[dict[str, Any]], head: str, problems: list[str]) -> dict
     }
 
 
+def _standing_member_problems(
+    key: str,
+    entry: dict[str, Any],
+    projects: list[Any],
+    member_rows: list[dict[str, Any]],
+    tranche: int,
+) -> list[str]:
+    """Why a declared project's live row cannot be matched to its declaration.
+
+    The package rule runs on the member row that carries the declared key. A missing, renamed,
+    duplicated or moved row would drop the rule without a trace, so each one refuses the exit.
+    """
+
+    def declared_row(project: Any) -> bool:
+        return isinstance(project, dict) and (
+            str(project.get("key")) == key or str(project.get("id")) == entry["project_id"]
+        )
+
+    if entry["tranche"] != tranche:
+        if any(declared_row(project) for project in member_rows):
+            return [
+                f"{key} is declared standing in tranche {entry['tranche']}, "
+                "but the live row names another tranche"
+            ]
+        return []
+    rows = [project for project in projects if declared_row(project)]
+    if len(rows) != 1:
+        return [f"{key} is declared standing in this tranche, but {len(rows)} live rows match it"]
+    if str(rows[0].get("key")) != key or str(rows[0].get("id")) != entry["project_id"]:
+        return [f"{key} is declared standing, but its live key and project id do not both match"]
+    if not any(declared_row(project) for project in member_rows):
+        return [
+            f"{key} is declared standing in tranche {tranche}, "
+            "but the live row names another tranche"
+        ]
+    return []
+
+
 def _apply_standing(
     row: dict[str, Any], entry: dict[str, Any], project: dict[str, Any], snapshot: Path | None
 ) -> None:
@@ -246,14 +284,8 @@ def judge_snapshot_docs(
         problems.append(f"the standing-project declaration is refused: {error}")
     member_rows = members(projects or [], tranche)
     by_key = {str(project.get("key")): project for project in member_rows}
-    for project in projects or []:
-        key = str(project.get("key")) if isinstance(project, dict) else ""
-        # Either side moving the project to another tranche would drop the package rule.
-        if key in declared and (declared[key]["tranche"] == tranche) != (key in by_key):
-            problems.append(
-                f"{key} is declared standing in tranche {declared[key]['tranche']}, "
-                "but the live row names another tranche"
-            )
+    for key, entry in declared.items():
+        problems.extend(_standing_member_problems(key, entry, projects or [], member_rows, tranche))
     report = judge_members(member_rows, head, receipt_for, missing, problems)
     for row in report["members"]:
         if row["key"] in declared:

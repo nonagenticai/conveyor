@@ -12,12 +12,12 @@ missing, malformed or unrecorded declaration refuses every tranche exit.
 The packages judged are the union of three sources:
 
   * the live `work_package` nodes of the project (snapshot `msp.json`);
-  * the work packages in its newest approved scope baseline;
+  * the work packages in every approved, frozen scope baseline it has;
   * the work packages the A3 plan gives it, matched to a live node by id, else by exact title.
 
 A package is DELIVERED unless the declaration lists it under `ongoing_packages`. Every delivered
 package must be live and accepted, and must pass the ordinary acceptance rule that gate G3 applies
-(`nine_gate_evaluator._accepted_wp_problems`). An ongoing package must be live and still open. No
+(`nine_gate_evaluator._accepted_wp_problems`), with evidence that names files. An ongoing package must be live and still open. No
 delivered package at all is a refusal, never a vacuous pass.
 
 This module judges only; it writes nothing and accepts nothing.
@@ -29,6 +29,7 @@ import importlib.util
 import json
 import re
 import uuid
+from collections import Counter
 from datetime import date
 from functools import lru_cache
 from pathlib import Path
@@ -39,6 +40,7 @@ SCHEMA = "standing-projects/v1"
 DECLARATION = ROOT / "docs" / "plans" / "architecture" / "standing-projects.json"
 PLAN = ROOT / "docs" / "plans" / "architecture" / "a3-remediation-plan.json"
 LABEL = "standing, not closed"
+MISMATCH_LABEL = "declared standing, but the live row is not active"
 OPEN_STATUSES = ("active",)
 REGISTER_KINDS = ("risk", "issue", "assumption", "dependency")
 
@@ -109,10 +111,10 @@ def _check_decision(decision: dict[str, Any], project: str, root: Path, where: s
         text = (root / decision["record"]).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):
         raise DeclarationError(f"{where} record {decision['record']} is not readable") from None
-    row = next(
-        (line for line in text.splitlines() if line.startswith(f"| `{decision['id']}` |")), None
-    )
-    if row is None or f"`{project}`" not in row or "standing" not in row:
+    rows = [line for line in text.splitlines() if line.startswith(f"| `{decision['id']}` |")]
+    # The exact opening of the answer: a denial or another use of the word does not declare it.
+    ruling = f"| `{decision['id']}` | `{project}` is a standing project: "
+    if len(rows) != 1 or not rows[0].startswith(ruling):
         raise DeclarationError(
             f"{decision['record']} has no {decision['id']} row naming {project} as standing"
         )
@@ -177,8 +179,11 @@ def _name(node: dict[str, Any]) -> str:
     return f"{node.get('title') or 'untitled'} ({node.get('id')})"
 
 
-def _baseline_packages(msp: Any, project_id: str) -> list[dict[str, Any]] | None:
-    """The work packages of the newest scope baseline approved by someone other than its taker."""
+def _baseline_packages(msp: Any, project_id: str) -> list[list[dict[str, Any]]]:
+    """The work packages of each scope baseline approved by someone other than its taker.
+
+    Every one counts, not only the newest: a later baseline cannot drop a package silently.
+    """
     approved = [
         row
         for row in _rows(msp, "project_baselines")
@@ -189,10 +194,9 @@ def _baseline_packages(msp: Any, project_id: str) -> list[dict[str, Any]] | None
         and isinstance(row.get("snapshot"), dict)
         and row["snapshot"].get("frozen") is True
     ]
-    if not approved:
-        return None
-    newest = max(approved, key=lambda row: str(row.get("created_at") or ""))
-    return [node for node in _rows(newest["snapshot"], "wbs") if _is_package(node)]
+    return [
+        [node for node in _rows(row["snapshot"], "wbs") if _is_package(node)] for row in approved
+    ]
 
 
 def _plan_packages(plan: Any, project: str) -> list[dict[str, Any]] | None:
@@ -217,11 +221,18 @@ def classify_packages(
         for node in _rows(msp, "wbs_nodes")
         if str(node.get("project_id")) == project_id and _is_package(node)
     }
-    baseline = _baseline_packages(msp, project_id)
-    if baseline is None:
+    counts = Counter(str(node.get("id")) for node in _rows(msp, "wbs_nodes"))
+    for node_id in sorted(live):
+        if counts[node_id] > 1:
+            problems.append(f"package id {node_id} is on {counts[node_id]} live rows")
+    baselines = _baseline_packages(msp, project_id)
+    if not baselines:
         problems.append("no approved, frozen scope baseline to decide the delivered packages from")
-    for node in baseline or []:
-        if str(node.get("id")) not in live:
+    if not all(baselines):
+        problems.append("an approved scope baseline names no work package")
+    baselined = {str(node.get("id")): node for baseline in baselines for node in baseline}
+    for node_id, node in sorted(baselined.items()):
+        if node_id not in live:
             problems.append(f"scope baseline package {_name(node)} has no live row")
     planned = _plan_packages(plan, entry["key"])
     if planned is None:
@@ -292,6 +303,11 @@ def _acceptance_problems(
     # #4543 splits the result into (failures, unknowns); an unknown is not verified evidence.
     for part in found if isinstance(found, tuple) else (found,):
         problems += part
+    # The ordinary rule accepts any existing path, so "." or a directory would pass as evidence.
+    for node in delivered:
+        for value in _evaluator()._evidence_values(node.get("evidence")):
+            if (repo_root / value).is_dir():
+                problems.append(f"package {_name(node)}: evidence {value!r} is a directory")
     return problems
 
 
@@ -352,7 +368,7 @@ def judge(
         except (Exception, SystemExit) as error:  # noqa: BLE001 — unreadable input refuses
             problems.append(f"a standing check could not run: {type(error).__name__}")
     return {
-        "label": LABEL,
+        "label": LABEL if project.get("status") in OPEN_STATUSES else MISMATCH_LABEL,
         "decision": entry["decision"]["id"],
         "delivered": [str(node.get("id")) for node in delivered],
         "ongoing": [str(node.get("id")) for node in ongoing],

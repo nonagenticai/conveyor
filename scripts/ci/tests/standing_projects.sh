@@ -9,7 +9,7 @@
 # @verify=STAND.4 the receipt, open-P0, register, benefit and identity conditions still bind
 # @verify=STAND.5 a project that is not declared keeps the ordinary verdict and gets no relief
 # @verify=STAND.6 the report says "standing, not closed" and never claims closed or done
-# @verify=STAND.7 the ruling, the seven PLATFORM packages and the open options are recorded
+# @verify=STAND.7 the ruling, the seven PLATFORM packages and the owner's choice are recorded
 #
 # Offline: committed files and a temporary directory; no network, no live record, no compile.
 set -euo pipefail

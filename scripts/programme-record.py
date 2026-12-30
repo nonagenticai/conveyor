@@ -860,7 +860,7 @@ def self_test():
     }
     real_env = {"CONVEYOR_SSH_KEY": "/keys/none", "CONVEYOR_HOST": "ops@example.invalid"}
 
-    # The tranche-exit gate fixture: a fresh snapshot at gate_head with generated_at, tranche 0
+    # The tranche-exit gate fixture: a fresh snapshot at gate_head with generated_at, tranche 4
     # (member M1), a continue review R, and one passing receipt in the snapshot's evidence/ dir.
     gate_head = "a" * 40
     gate_old = "b" * 40
@@ -877,13 +877,13 @@ def self_test():
     )
     with open(os.path.join(gate_snapshot, "programme.json"), "w", encoding="utf-8") as handle:
         json.dump(
-            {"projects": [{"key": "M1", "status": "active", "meta": {"tranche": 0}}]},
+            {"projects": [{"key": "M1", "status": "active", "meta": {"tranche": 4}}]},
             handle,
         )
     with open(os.path.join(gate_snapshot, "msp.json"), "w", encoding="utf-8") as handle:
         json.dump(
             {
-                "tranches": [{"id": "tranche-1", "number": 0, "state": "in_review"}],
+                "tranches": [{"id": "tranche-1", "number": 4, "state": "in_review"}],
                 "tranche_reviews": [
                     {
                         "id": "review-1",

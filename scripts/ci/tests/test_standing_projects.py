@@ -270,7 +270,8 @@ def scenario_1() -> list[str]:
         "ongoing without a reason": put("ongoing_packages", [{**entry, "reason": " "}]),
         "ongoing listed twice": put("ongoing_packages", [entry, entry]),
     }
-    texts = {"not JSON": "{", "field given twice": '{"schema": "a", "schema": "b"}'}
+    twice = json.dumps(good).replace('"schema":', f'"schema": "{standing.SCHEMA}", "schema":', 1)
+    texts = {"not JSON": "{", "field given twice": twice}
     for label, change in changes.items():
         document = copy.deepcopy(good)
         change(document)
@@ -295,6 +296,28 @@ def scenario_1() -> list[str]:
             else:
                 named = any("declaration is refused" in line for line in report["blocking"])
                 expect(not report["ready"] and named, f"{label}: not refused", gaps)
+        # The cited row must open with the exact ruling for this project, once.
+        root, row_start = Path(work) / "tree", "| `PLATFORM-STANDING` | "
+        record = root / row(good)["decision"]["record"]
+        record.parent.mkdir(parents=True)
+        ruling = f"{row_start}`PLATFORM` is a standing project: it stays. |"
+        records = {
+            "exact": ruling,
+            "no such word": f"{row_start}`PLATFORM` closes with tranche 0. |",
+            "denied": f"{row_start}`PLATFORM` is not a standing project: it closes. |",
+            "outstanding": f"{row_start}`PLATFORM` is an outstanding project: it stays. |",
+            "committee": f"{row_start}`PLATFORM` is a standing committee: it stays. |",
+            "another project": f"{row_start}`REMED` is a standing project: not `PLATFORM`. |",
+            "two rows": f"{ruling}\n{row_start}`PLATFORM` is closed. |",
+        }
+        for label, text in records.items():
+            record.write_text(text + "\n", encoding="utf-8")
+            try:
+                load(root=root)
+                accepted = True
+            except standing.DeclarationError:
+                accepted = False
+            expect(accepted is (label == "exact"), f"record {label}: accepted is {accepted}", gaps)
     return gaps
 
 
@@ -388,6 +411,57 @@ def scenario_3() -> list[str]:
         "a self-approved scope baseline", "no approved, frozen scope baseline", gaps,
         lambda d: d["msp"]["project_baselines"][0].update(approved_by="taker"),
     )
+
+    def baseline(docs: Docs) -> Docs:
+        return docs["msp"]["project_baselines"][0]
+
+    unusable: dict[str, Change] = {
+        "a schedule baseline": lambda d: baseline(d).update(kind="schedule"),
+        "an unfrozen baseline": lambda d: baseline(d)["snapshot"].update(frozen=False),
+        "another project's baseline": lambda d: baseline(d).update(project_id=OTHER),
+    }
+    for label, change in unusable.items():
+        refused(label, "no approved, frozen scope baseline", gaps, change)
+
+    def second(created_at: str, wbs: list[Docs]) -> Change:
+        def change(docs: Docs) -> None:
+            extra = copy.deepcopy(baseline(docs))
+            extra.update(created_at=created_at)
+            extra["snapshot"]["wbs"] = wbs
+            docs["msp"]["project_baselines"].append(extra)
+        return change
+
+    gone = [{"id": OTHER, "kind": "work_package", "title": "Gone"}]
+    for label, created_at in {"older": "2026-11-01", "newer": "2026-12-01"}.items():
+        change = second(created_at, gone)
+        refused(f"a package only in the {label} baseline", "Gone", gaps, change)
+
+    def emptied(docs: Docs) -> None:
+        second("2026-12-01", [])(docs)
+        drop(FIRST)(docs)
+
+    refused("a newer empty baseline", "names no work package", gaps, second("2026-12-01", []))
+    refused("an empty baseline and a deleted package", PACKAGES[FIRST], gaps, emptied)
+    refused(
+        "a package moved to another project", "scope baseline package", gaps,
+        lambda d: node(d).update(project_id=OTHER),
+    )
+    foreign = {**package("01a1d039-0000-7000-8000-000000000002", "Theirs", OTHER), "status": "open"}
+    passes("another project's open package", gaps, lambda d: d["msp"]["wbs_nodes"].append(foreign))
+    refused(
+        "an id on two rows, the open one first", "is on 2 live rows", gaps,
+        lambda d: d["msp"]["wbs_nodes"].insert(0, {**node(d), "status": "open"}),
+    )
+    for value in (".", "scripts"):
+        refused(
+            f"evidence {value!r}", "is a directory", gaps,
+            lambda d, value=value: node(d).update(evidence=[value]),
+        )
+    docs = fixture()
+    found = standing.classify_packages(
+        standing.load_declaration()["PLATFORM"], docs["msp"], {"projects": [], "wbs_nodes": []}
+    )[2]
+    expect(found == ["the plan has no row for the project"], f"a plan without it: {found}", gaps)
     return gaps
 
 
@@ -429,6 +503,56 @@ def scenario_4() -> list[str]:
     moved = judge(move)
     named = any("names another tranche" in line for line in moved["blocking"])
     expect(not moved["ready"] and named, "moving PLATFORM to another tranche was accepted", gaps)
+
+    # The rule runs on the row with the declared key, so losing that row must refuse, not skip.
+    def rename(docs: Docs) -> None:
+        docs["programme"]["projects"][0]["key"] = "PLATFORM2"
+        docs["receipts"]["PLATFORM2"] = (HEAD, "green")
+        node(docs)["status"] = "open"
+
+    def rename_and_move(docs: Docs) -> None:
+        rename(docs)
+        docs["programme"]["projects"][0]["meta"]["tranche"] = 1
+
+    def replace(docs: Docs) -> None:
+        rename(docs)
+        docs["programme"]["projects"][0]["id"] = "01a1d039-0000-7000-8000-000000000003"
+
+    lost: dict[str, tuple[Change, str]] = {
+        "no PLATFORM row": (lambda d: d["programme"]["projects"].pop(0), "0 live rows match"),
+        "a changed key": (rename, "do not both match"),
+        "a changed key in another tranche": (rename_and_move, "do not both match"),
+        "a changed key and id": (replace, "0 live rows match"),
+        "a changed id": (
+            lambda d: d["programme"]["projects"][0].update(id=OTHER), "do not both match",
+        ),
+        "two PLATFORM rows": (
+            lambda d: d["programme"]["projects"].append(dict(d["programme"]["projects"][0])),
+            "2 live rows match",
+        ),
+    }
+    for label, (change, needle) in lost.items():
+        report = judge(change)
+        named = any(needle in line for line in report["blocking"])
+        expect(not report["ready"] and named, f"{label}: {report['blocking']}", gaps)
+
+    # A declared project in a tranche it is not declared for is refused there too.
+    projects = [{"id": PLATFORM, "key": "PLATFORM2", "status": "active", "meta": {"tranche": 4}}]
+    with tempfile.TemporaryDirectory(prefix="standing-lost-") as work:
+        manifest = {"git_sha": HEAD, "generated_at": "x"}
+        elsewhere = gate.judge_snapshot_docs(
+            manifest, {"projects": projects}, receipts_dir(Path(work), "PLATFORM2"), 4
+        )
+        blind = gate.judge_snapshot_docs(
+            manifest, fixture()["programme"], receipts_dir(Path(work), "PLATFORM"), 0
+        )
+    named = any("names another tranche" in line for line in elsewhere["blocking"])
+    expect(not elsewhere["ready"] and named, "PLATFORM was accepted in tranche 4", gaps)
+    row = member(blind)
+    expect(
+        row["state"] == "red" and "no snapshot directory" in row["reason"],
+        f"no snapshot directory: {row['state']} {row['reason']}", gaps,
+    )
     return gaps
 
 
@@ -487,8 +611,11 @@ def scenario_6() -> list[str]:
             cli.print_report(judge(change))
         lines = [line for line in out.getvalue().splitlines() if "PLATFORM" in line]
         expect(len(lines) == 2, f"{label}: {len(lines)} PLATFORM lines, expected 2", gaps)
+        label_text = standing.MISMATCH_LABEL if label == "closed row" else standing.LABEL
         for line in lines:
-            expect(standing.LABEL in line, f"{label}: the line lacks the label: {line}", gaps)
+            expect(label_text in line, f"{label}: the line lacks the label: {line}", gaps)
+            if label == "closed row":
+                expect(standing.LABEL not in line, f"a closed row is called open: {line}", gaps)
             rest = line.replace(standing.LABEL, "")
             expect(not re.search(r"\b(closed|done)\b", rest, re.I), f"{label}: {line}", gaps)
     return gaps
@@ -504,7 +631,8 @@ def scenario_7() -> list[str]:
         "does not close with tranche 0",
         "No `owner`, `approved_by` or `SRO` row",
         "tranche_driver.rs",
-        "| `A` (in force) |",
+        "all seven packages must be accepted before tranche 0 can end",
+        "| `A` (chosen by the owner) |",
         "| `B` |",
         "| `C` |",
     ):
@@ -516,7 +644,7 @@ def scenario_7() -> list[str]:
     planned = {row["title"] for row in standing._plan_packages(plan, "PLATFORM") or []}
     expect(planned == set(PLAN_PACKAGES.values()), f"the plan packages changed: {planned}", gaps)
     declared = standing.load_declaration()["PLATFORM"]
-    expect(declared["ongoing_packages"] == [], "option A is recorded but not in force", gaps)
+    expect(declared["ongoing_packages"] == [], "option A is chosen but not in force", gaps)
     wiring = (ROOT / "scripts/ci/tests/ci_wiring.sh").read_text(encoding="utf-8")
     expect("bash scripts/ci/tests/standing_projects.sh ||" in wiring, "CI does not run this", gaps)
     return gaps
