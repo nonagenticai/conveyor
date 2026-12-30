@@ -76,44 +76,6 @@ fn not_ready_tool(tool: &str, detail: String) -> ActionError {
     )])
 }
 
-/// Refuse a binding whose `credential_alias` names no secret this tenant can open.
-///
-/// The refusal names the alias — the sealed value's NAME, never its plaintext — so the operator
-/// knows which secret to seal. A secret that exists and cannot be opened is an outage of the
-/// credential, not a reason to try another one.
-async fn require_sealed_alias(
-    pool: &PgPool,
-    tenant: conveyor_domain::TenantId,
-    tool: &str,
-    alias: &str,
-) -> Result<(), ActionError> {
-    let mut tx = store::begin_scoped(pool, tenant).await.map_err(|error| {
-        tracing::error!(%error, "broker: scope the credential alias check");
-        ActionError::internal()
-    })?;
-    let opened = store::secret::open_named_tx(&mut tx, tenant, alias).await;
-    let _ = tx.rollback().await;
-    match opened {
-        Ok(_) => Ok(()),
-        Err(store::secret::SecretError::NotFound) => Err(not_ready(format!(
-            "{tool} is bound to credential_alias {alias:?} and this tenant has no sealed secret \
-             with that name: seal it, or point tool_binding.credential_alias at one that exists"
-        ))
-        .with_errors(vec![field(
-            "credential_alias",
-            format!("{alias:?} names no sealed secret"),
-        )])),
-        Err(error) => {
-            tracing::error!(%error, tool, alias, "broker: open the binding's credential");
-            Err(ActionError::new(
-                503,
-                "credential_unavailable",
-                format!("the sealed secret {alias:?} bound to {tool} cannot be opened"),
-            ))
-        }
-    }
-}
-
 fn invalid_tool_input(detail: impl Into<String>, errors: Vec<FieldError>) -> ActionError {
     ActionError::new(422, "tool_input_invalid", detail).with_errors(errors)
 }
@@ -698,17 +660,6 @@ async fn invoke_call(
         ));
     }
 
-    // §11.3 step 4: the alias the binding names must resolve before anything is dispatched. The
-    // external-call engine reads the alias first and then the tenant's own `<service>.token`, so
-    // an alias that names no sealed secret would silently send a credential the binding never
-    // granted (RQ-07, AS-25 svc-25.4). A registered destination resolves its alias itself.
-    if target.kind == ActionKind::External
-        && !registered
-        && let Some(alias) = tool.credential_alias.as_deref()
-    {
-        require_sealed_alias(pool, ctx.tenant, &call.tool, alias).await?;
-    }
-
     let request_bytes = serde_json::to_vec(&call.input)
         .ok()
         .and_then(|bytes| i32::try_from(bytes.len()).ok());
@@ -767,8 +718,8 @@ async fn invoke_call(
         depth: request.depth + 1,
         app_key: ctx.app_key.clone(),
         usage,
-        // The binding's sealed credential alias — the one thing the target action must use
-        // instead of its own tenant-wide secret (§11.3).
+        // §11.3 step 4: the binding's sealed credential alias — the one credential the target
+        // action may use. The engine sends exactly that one or refuses the call by name.
         credential_alias: tool.credential_alias.clone(),
     };
 
@@ -812,6 +763,16 @@ async fn invoke_call(
         .await;
     crate::progress::release(progress_key.as_ref());
     let latency_ms = i32::try_from(started.elapsed().as_millis()).unwrap_or(i32::MAX);
+
+    // The engine refused the credential the binding names (RQ-07, AS-25 svc-25.4): nothing was
+    // called, so there is no `tool_call` to ledger. The invocation and its audit row stand.
+    let result = match result {
+        Err(mut error) if crate::bound_credential::is_refusal(&error) => {
+            error.detail = format!("{}: {}", call.tool, error.detail);
+            return Err(error);
+        }
+        other => other,
+    };
 
     // ── 6: normalise, redact, cap ────────────────────────────────────────────────────────
     let redact: Vec<String> = tool

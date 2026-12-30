@@ -357,41 +357,41 @@ async fn quarantine_backs_off_and_expires() {
     running.shutdown().await;
 }
 
-/// The requested alias is absent, so the fallback `<service>.token` supplies the bearer. A 401 of
-/// that fallback says nothing about the alias the caller asked for: only the credential that
-/// actually reached the wire can be quarantined (validator finding on P8).
-///
-/// The broker refuses an unsealed alias before it dispatches (RQ-07,
-/// `tool_credentials::an_unsealed_alias_fails_closed_and_names_the_alias`), so this drives the
-/// external-call engine directly: its precedence rule holds for every caller of the engine.
+/// The engine itself keeps the rule, whoever calls it: a named alias that is not sealed is refused
+/// before dispatch, the tenant's own `coding.token` is not sent in its place, and the alias is not
+/// quarantined for a refusal no destination ever gave (RQ-07; validator finding on P8). The
+/// refusal releases the idempotency key, so the same key works once the secret is sealed.
+// @verify=T13.RQ07.6
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_fallback_bearer_refusal_does_not_quarantine_the_requested_alias() {
+async fn the_engine_never_sends_a_fallback_for_a_named_alias() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let stub = Stub::start().await;
+    stub.succeed();
     support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
 
-    // The requested alias is deliberately NOT sealed; the tenant's fallback secret is.
+    // The requested alias is deliberately NOT sealed; the tenant's own secret is.
     seal(&pg, seeded.tenant, "coding.token", "fallback-token").await;
+    let request = || InvokeRequest {
+        idempotency_key: Some("credential-repair".to_owned()),
+        ..engine_request(seeded.user_id, "svc.binding")
+    };
 
     for _ in 0..2 {
         let error = conveyor_actions::invoke(
             &pg.runtime,
             conveyor_actions::registry(),
             seeded.tenant,
-            engine_request(seeded.user_id, "svc.binding"),
+            request(),
         )
         .await
-        .expect_err("the fallback bearer is refused");
-        assert_eq!(error.status, 403, "{}", error.detail);
+        .expect_err("an unsealed alias is refused");
+        assert_eq!(error.status, 409, "{}", error.detail);
+        assert_eq!(error.code, "tool_not_ready", "{}", error.detail);
+        assert!(error.detail.contains("svc.binding"), "{}", error.detail);
     }
-    assert_eq!(
-        stub.hits(),
-        2,
-        "both calls reached the destination with the fallback bearer"
-    );
+    assert_eq!(stub.hits(), 0, "no credential reached the destination");
 
-    // No health row: the refusal was counted against the fallback, not the requested alias.
     let rows: i64 = sqlx::query_scalar(
         "SELECT count(*) FROM tool_credential_health
           WHERE tenant_id = $1 AND credential_alias = 'svc.binding'",
@@ -400,10 +400,19 @@ async fn a_fallback_bearer_refusal_does_not_quarantine_the_requested_alias() {
     .fetch_one(&pg.super_pool)
     .await
     .expect("read the credential health rows");
-    assert_eq!(
-        rows, 0,
-        "the alias did not supply the credential, so it is not quarantined"
-    );
+    assert_eq!(rows, 0, "no destination refused the alias");
+
+    seal(&pg, seeded.tenant, "svc.binding", "binding-token").await;
+    let outcome = conveyor_actions::invoke(
+        &pg.runtime,
+        conveyor_actions::registry(),
+        seeded.tenant,
+        request(),
+    )
+    .await
+    .expect("the same key works after the repair");
+    assert_eq!(outcome.status, 200, "{}", outcome.body);
+    assert_eq!(stub.hits(), 1, "exactly one destination call");
 }
 
 /// The engine request the broker would build for `coding_jobs.create` with this alias.

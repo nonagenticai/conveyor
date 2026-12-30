@@ -122,6 +122,13 @@ default) or `unconfigured`. Only verified hints are advertised: `tts`, `asr` and
 3. the action's declared `auth` secret (e.g. the licence-token envelope);
 4. none, when the action declares the credential optional.
 
+A run's `credential_alias` is a grant of one secret, not a first choice. A call that carries one
+sends exactly that secret, or is refused `409 tool_not_ready` naming the alias before anything is
+called: when it is not sealed, holds no bearer token (a GitHub App credential, a key), or holds a
+minted licence token for a destination that may not receive one. Steps 2 to 4 apply only to a call
+without an alias. For `strata_rag` and `strata_ingest`, the alias `<service>.token` names the
+service's own credential: the sealed secret or, for the deployment URL, the minted licence token.
+
 A licence-gated destination's refusal maps to `403 action-licence-refused` naming the required
 app key: `speech` for `tts`, `transcription` for `asr`, and `conveyor` for `image_gen`.
 

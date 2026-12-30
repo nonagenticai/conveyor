@@ -295,3 +295,142 @@ async fn an_unsealed_alias_fails_closed_and_names_the_alias() {
 
     running.shutdown().await;
 }
+
+/// Point the one seeded binding at another alias.
+async fn rebind(pg: &support::Pg, tenant: TenantId, alias: &str) {
+    let changed = sqlx::query("UPDATE tool_binding SET credential_alias = $2 WHERE tenant_id = $1")
+        .bind(tenant.as_uuid())
+        .bind(alias)
+        .execute(&pg.super_pool)
+        .await
+        .expect("rebind the alias");
+    assert_eq!(changed.rows_affected(), 1, "one seeded binding");
+}
+
+/// RQ-07 — a sealed alias that holds no bearer (a structured GitHub App document, an incomplete
+/// envelope) is refused by name. The engine's own `coding.token` IS sealed, so a call that fell
+/// through to it would succeed with a credential the binding never granted.
+// @verify=T13.RQ07.4
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_alias_that_holds_no_bearer_is_refused_and_never_replaced() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = AuthStub::start().await;
+    support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
+
+    let run_id = seed_run(&pg, seeded.tenant).await;
+    seed_credentialed_tool(&pg, seeded.tenant, run_id, "svc.app").await;
+    seal(&pg, seeded.tenant, "coding.token", "fallback-token").await;
+    let structured = [
+        (
+            "svc.app",
+            r#"{"app_id":"1","installation_id":"2","note":"sealed-document"}"#,
+        ),
+        (
+            "svc.envelope",
+            r#"{"expires_at":"2030-01-01T00:00:00Z","note":"sealed-document"}"#,
+        ),
+    ];
+
+    let running = support::Running::start(&pg).await;
+    for (alias, value) in structured {
+        seal(&pg, seeded.tenant, alias, value).await;
+        rebind(&pg, seeded.tenant, alias).await;
+        let (status, body) = running
+            .invoke(
+                "tools.call",
+                "dev:alice",
+                call_document(run_id),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_refused(&body, status, alias);
+        assert!(
+            !body.to_string().contains("sealed-document"),
+            "{alias}: the refusal carries no sealed plaintext: {body}"
+        );
+        assert_eq!(stub.hits(), 0, "{alias}: no destination call: {body}");
+    }
+    assert_eq!(
+        ledger_rows(&pg, seeded.tenant).await,
+        0,
+        "nothing was called"
+    );
+
+    running.shutdown().await;
+}
+
+/// RQ-07 — a minted licence envelope is valid only for the deployment's standard URL. Named by a
+/// binding whose call goes elsewhere, it is refused by name, not swapped for `coding.token`.
+// @verify=T13.RQ07.5
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_minted_alias_for_another_destination_is_refused_and_never_replaced() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let stub = AuthStub::start().await;
+    support::set_env("CONVEYOR_EXTERNAL_CODING_URL", &stub.base);
+
+    let run_id = seed_run(&pg, seeded.tenant).await;
+    seed_credentialed_tool(&pg, seeded.tenant, run_id, "svc.minted").await;
+    seal(&pg, seeded.tenant, "coding.token", "fallback-token").await;
+    let envelope = json!({
+        "token": "minted-token",
+        "expires_at": "2030-01-01T00:00:00Z",
+        "source": "licences",
+    });
+    seal(&pg, seeded.tenant, "svc.minted", &envelope.to_string()).await;
+
+    let running = support::Running::start(&pg).await;
+    let (status, body) = running
+        .invoke(
+            "tools.call",
+            "dev:alice",
+            call_document(run_id),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_refused(&body, status, "svc.minted");
+    assert!(!body.to_string().contains("minted-token"), "{body}");
+    assert_eq!(stub.hits(), 0, "no destination call: {body}");
+    assert_eq!(
+        ledger_rows(&pg, seeded.tenant).await,
+        0,
+        "nothing was called"
+    );
+
+    running.shutdown().await;
+}
+
+fn call_document(run_id: Uuid) -> Value {
+    json!({
+        "run_id": run_id,
+        "tool": "coding.jobs.create",
+        "input": {"kind": "test", "input": {"source": {"kind": "inline", "files": []}}}
+    })
+}
+
+/// The one refusal shape: a typed `409` that names the alias and leaks no other credential.
+fn assert_refused(body: &Value, status: u16, alias: &str) {
+    assert_eq!(status, 409, "{alias} cannot serve the call: {body}");
+    assert_eq!(body["type"], "tool_not_ready", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains(alias)),
+        "the refusal names {alias}: {body}"
+    );
+    assert_eq!(body["errors"][0]["field"], "credential_alias", "{body}");
+    assert!(!body.to_string().contains("fallback-token"), "{body}");
+}
+
+async fn ledger_rows(pg: &support::Pg, tenant: TenantId) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM tool_call WHERE tenant_id = $1")
+        .bind(tenant.as_uuid())
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the ledger rows")
+}

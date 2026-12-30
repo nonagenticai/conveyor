@@ -14,6 +14,7 @@ use axum::extract::State;
 use axum::http::HeaderMap;
 use conveyor_actions::integrations::strata_dependency;
 use serde_json::{Value, json};
+use uuid::Uuid;
 
 static SERIAL: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 const RAG_URL_ENV: &str = "CONVEYOR_EXTERNAL_STRATA_RAG_URL";
@@ -325,4 +326,198 @@ async fn tenant_override_url_never_receives_the_minted_bundle_token() {
     deployment_task.abort();
     licence_task.abort();
     clear_envs();
+}
+
+/// A running run bound to a published `retrieval` toolkit under `alias`.
+async fn bind_retrieval(pg: &support::Pg, tenant: conveyor_domain::TenantId, alias: &str) -> Uuid {
+    let mut tx = conveyor_store::begin_scoped(&pg.owner, tenant)
+        .await
+        .expect("a scoped write");
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name) VALUES ($1, $2, 'Retrieval') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(format!("RAG-{}", Uuid::now_v7().simple()))
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the project");
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, status) VALUES ($1, $2, 'running') RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the run");
+    let toolkit: Uuid = sqlx::query_scalar(
+        "INSERT INTO toolkit (tenant_id, key, toolkit_version, title, service, auth_adapter,
+                              owner, status)
+         VALUES ($1, 'retrieval', 1, 'Retrieval', 'strata_rag', 'sealed-profile', 'platform',
+                 'published')
+         RETURNING id",
+    )
+    .bind(tenant.as_uuid())
+    .fetch_one(&mut *tx)
+    .await
+    .expect("insert the toolkit");
+    sqlx::query(
+        "INSERT INTO tool (tenant_id, toolkit_id, key, input_schema, effect, timeout_secs,
+                           handler_action, status)
+         VALUES ($1, $2, 'query', $3, 'read', 30, 'retrieval.query', 'published')",
+    )
+    .bind(tenant.as_uuid())
+    .bind(toolkit)
+    .bind(json!({
+        "type": "object",
+        "properties": {"query": {"type": "string"}},
+        "required": ["query"],
+        "additionalProperties": false
+    }))
+    .execute(&mut *tx)
+    .await
+    .expect("insert the tool");
+    sqlx::query(
+        "INSERT INTO tool_binding (tenant_id, run_id, toolkit_id, effect_ceiling, enabled,
+                                   credential_alias)
+         VALUES ($1, $2, $3, 'read', true, $4)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run)
+    .bind(toolkit)
+    .bind(alias)
+    .execute(&mut *tx)
+    .await
+    .expect("insert the binding");
+    tx.commit().await.expect("commit the binding");
+    run
+}
+
+/// What one brokered retrieval did: the answer, the bearers strata received, the tokens minted.
+struct Retrieval {
+    status: u16,
+    body: Value,
+    bearers: Vec<Option<String>>,
+    mints: usize,
+}
+
+/// One retrieval through a binding under `alias`, with the `sealed` secrets present and a mint
+/// available. `tenant_url` sends it to a tenant-chosen URL instead of the deployment's.
+async fn brokered_retrieval(alias: &str, sealed: &[(&str, &str)], tenant_url: bool) -> Retrieval {
+    let _serial = SERIAL.lock().await;
+    clear_envs();
+    let pg = support::Pg::fresh().await;
+    let alice = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let (strata_base, capture, strata_task) = strata_stub().await;
+    let (deployment_base, deployment, deployment_task) = strata_stub().await;
+    let (licence_base, licence, licence_task) = licence_stub("minted-rag-token").await;
+    support::set_env(LICENCES_ENV, &licence_base);
+    if tenant_url {
+        support::set_env(RAG_URL_ENV, &deployment_base);
+        sqlx::query(
+            "INSERT INTO tenant_service_endpoint (tenant_id, service, destination_url)
+             VALUES ($1, 'strata_rag', $2)",
+        )
+        .bind(alice.tenant_id)
+        .bind(&strata_base)
+        .execute(&pg.super_pool)
+        .await
+        .expect("register the tenant strata_rag override row");
+    } else {
+        support::set_env(RAG_URL_ENV, &strata_base);
+    }
+    for (name, value) in sealed {
+        support::seal_tenant_secret(&pg, alice.tenant, name, value).await;
+    }
+    let run = bind_retrieval(&pg, alice.tenant, alias).await;
+
+    let running = support::Running::start(&pg).await;
+    let (status, body) = running
+        .invoke(
+            "tools.call",
+            "dev:alice",
+            json!({"run_id": run, "tool": "retrieval.query", "input": {"query": "q"}}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    running.shutdown().await;
+    let bearers = capture
+        .requests
+        .lock()
+        .unwrap_or_else(|poison| poison.into_inner())
+        .iter()
+        .map(|(_, headers, _)| headers.get("authorization").cloned())
+        .collect();
+    assert_eq!(deployment.hits.load(Ordering::SeqCst), 0, "{body}");
+    let mints = licence.hits.load(Ordering::SeqCst);
+    strata_task.abort();
+    deployment_task.abort();
+    licence_task.abort();
+    clear_envs();
+    Retrieval {
+        status,
+        body,
+        bearers,
+        mints,
+    }
+}
+
+/// `strata_rag.token` names the service's own credential, which is the sealed secret or the
+/// deployment's minted token. A binding that names it keeps working while it is not sealed.
+// @verify=T13.RQ07.7
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_retrieval_binding_named_for_its_own_service_still_mints() {
+    let done = brokered_retrieval("strata_rag.token", &[], false).await;
+    assert_eq!(done.status, 200, "{}", done.body);
+    assert_eq!(done.bearers, [Some("Bearer minted-rag-token".to_owned())]);
+    assert!(done.mints >= 1, "the deployment token was minted");
+}
+
+/// Any other alias is a grant of one secret: exactly that one is sent, not `strata_rag.token` and
+/// not a minted token.
+// @verify=T13.RQ07.8
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_retrieval_binding_sends_exactly_the_secret_it_names() {
+    let sealed = [
+        ("team.retrieval", "team-token"),
+        ("strata_rag.token", "service-token"),
+    ];
+    let done = brokered_retrieval("team.retrieval", &sealed, false).await;
+    assert_eq!(done.status, 200, "{}", done.body);
+    assert_eq!(done.bearers, [Some("Bearer team-token".to_owned())]);
+    assert_eq!(
+        done.mints, 0,
+        "nothing is minted for a binding that names one"
+    );
+}
+
+/// An alias that is not sealed, or holds a minted token for a tenant-chosen URL, is refused by
+/// name although `strata_rag.token` is sealed and a mint is available.
+// @verify=T13.RQ07.9
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_retrieval_binding_is_refused_rather_than_given_another_secret() {
+    let envelope = json!({
+        "token": "envelope-token",
+        "expires_at": "2030-01-01T00:00:00Z",
+        "source": "licences",
+    })
+    .to_string();
+    let service = ("strata_rag.token", "service-token");
+    for (sealed, tenant_url) in [
+        (vec![service], false),
+        (vec![service, ("team.retrieval", envelope.as_str())], true),
+    ] {
+        let done = brokered_retrieval("team.retrieval", &sealed, tenant_url).await;
+        let body = &done.body;
+        assert_eq!(done.status, 409, "{body}");
+        assert_eq!(body["type"], "tool_not_ready", "{body}");
+        assert_eq!(body["errors"][0]["field"], "credential_alias", "{body}");
+        assert!(body.to_string().contains("team.retrieval"), "{body}");
+        for secret in ["service-token", "envelope-token", "minted-rag-token"] {
+            assert!(!body.to_string().contains(secret), "{body}");
+        }
+        assert!(done.bearers.is_empty(), "nothing was sent: {body}");
+        assert_eq!(done.mints, 0, "nothing was minted");
+    }
 }
