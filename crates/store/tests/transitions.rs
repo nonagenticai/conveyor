@@ -85,8 +85,8 @@ async fn a_terminal_run_rejects_every_transition_and_a_revision_is_dense() {
     let asset = insert_asset_tx(
         &mut tx,
         tenant,
-        &NewAsset::new(
-            conveyor_domain::AssetKind::Requirement,
+        &NewAsset::requirement(
+            conveyor_domain::RequirementType::Condition,
             "req-new",
             "A brand new requirement",
         ),

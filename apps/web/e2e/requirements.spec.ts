@@ -16,10 +16,15 @@ test("a requirement is created, revised, moved and compared", async ({ page }) =
 
   const title = `Playwright requirement ${Date.now()}`;
   await page.getByLabel("Title").fill(title);
+  // The type has no default: the form refuses until one is chosen.
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await expect(page.getByText("Choose a type.")).toBeVisible();
+  await page.getByLabel("Requirement type").selectOption("constraint");
   await page.getByRole("button", { name: "Create draft" }).click();
 
   // The register lists the row the action wrote; clicking it opens the detail.
   await expect(page.getByRole("link", { name: title })).toBeVisible();
+  await expect(page.getByRole("row", { name: title })).toContainText("Constraint");
   await page.getByRole("link", { name: title }).click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
 

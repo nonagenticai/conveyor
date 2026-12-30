@@ -944,6 +944,7 @@ async fn ops_postmortem(
                 "systemic": input.postmortem.systemic,
                 "evidence": input.evidence,
             }),
+            requirement_type: None,
             author_id: (ctx.actor_kind == "user").then_some(ctx.actor_id),
         },
     )

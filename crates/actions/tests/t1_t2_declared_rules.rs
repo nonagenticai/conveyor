@@ -188,8 +188,8 @@ async fn approved_requirement(pg: &support::Pg, seeded: &support::Seeded) -> Uui
     let asset = store::governance::insert_asset_tx(
         &mut tx,
         tenant,
-        &store::governance::NewAsset::new(
-            conveyor_domain::AssetKind::Requirement,
+        &store::governance::NewAsset::requirement(
+            conveyor_domain::RequirementType::Condition,
             format!("req-{}", Uuid::now_v7().simple()),
             "Approved requirement",
         ),

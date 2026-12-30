@@ -52,9 +52,11 @@ async fn fixture() -> (
 
 /// Create one asset through `action` as `token`, asserting `201`, and return its document.
 async fn create_asset(running: &support::Running, action: &str, token: &str, title: &str) -> Value {
-    let (status, body) = running
-        .invoke(action, token, json!({"title": title}), None, None, None)
-        .await;
+    let mut input = json!({"title": title});
+    if action == "requirements.create" {
+        input["requirement_type"] = json!("condition");
+    }
+    let (status, body) = running.invoke(action, token, input, None, None, None).await;
     assert_eq!(status, 201, "{action}: {body}");
     output(&body).clone()
 }
@@ -134,7 +136,11 @@ async fn a_kind_in_the_body_is_ignored_and_the_family_owns_the_id() {
         .invoke_full(
             "requirements.create",
             "dev:alice",
-            json!({"kind": "principle", "title": "Every mutation is idempotent"}),
+            json!({
+                "kind": "principle",
+                "title": "Every mutation is idempotent",
+                "requirement_type": "condition",
+            }),
             None,
             None,
             None,
@@ -703,7 +709,11 @@ async fn a_derived_key_collision_retries_inside_a_savepoint() {
         .invoke(
             "requirements.create",
             "dev:alice",
-            json!({"key": "the_same_title", "title": "Another title"}),
+            json!({
+                "key": "the_same_title",
+                "title": "Another title",
+                "requirement_type": "condition",
+            }),
             None,
             None,
             None,
@@ -723,7 +733,11 @@ async fn a_derived_key_collision_retries_inside_a_savepoint() {
         .invoke(
             "requirements.create",
             "dev:alice",
-            json!({"key": "Not A Key", "title": "Another title"}),
+            json!({
+                "key": "Not A Key",
+                "title": "Another title",
+                "requirement_type": "condition",
+            }),
             None,
             None,
             None,
@@ -869,6 +883,162 @@ async fn the_eighteen_asset_actions_are_registered_with_their_scopes() {
             "{name} declares {scope}: {row}"
         );
     }
+
+    running.shutdown().await;
+}
+
+/// Invoke one requirement action as alice.
+async fn requirement_call(
+    running: &support::Running,
+    action: &str,
+    input: Value,
+    version: Option<&str>,
+) -> (u16, Value) {
+    running
+        .invoke(action, "dev:alice", input, version, None, None)
+        .await
+}
+
+/// @verify=RQ04.1 — a requirement with no type or an unknown one is refused naming the field and
+/// writes nothing; each of the four types is stored and listed by its type.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_requirement_carries_one_of_four_types() {
+    let (pg, running, alice, _bob) = fixture().await;
+
+    for (input, reason) in [
+        (json!({"title": "Untyped"}), "no type"),
+        (
+            json!({"title": "Unknown", "requirement_type": "wish"}),
+            "an unknown type",
+        ),
+        (
+            json!({"title": "Null", "requirement_type": null}),
+            "a null type",
+        ),
+    ] {
+        let (status, body) = requirement_call(&running, "requirements.create", input, None).await;
+        assert_eq!(status, 422, "{reason}: {body}");
+        assert_eq!(
+            body["errors"][0]["field"], "requirement_type",
+            "{reason}: {body}"
+        );
+    }
+    // The generic family is a second way in, and it holds the same rule in both directions.
+    for input in [
+        json!({"kind": "requirement", "title": "Composed untyped"}),
+        json!({"kind": "mandate", "title": "Typed mandate", "requirement_type": "delta"}),
+    ] {
+        let (status, body) =
+            requirement_call(&running, "governed_assets.compose", input, None).await;
+        assert_eq!(status, 422, "{body}");
+        assert_eq!(body["errors"][0]["field"], "requirement_type", "{body}");
+    }
+    assert_eq!(
+        count(
+            &pg,
+            "SELECT count(*) FROM governed_asset WHERE tenant_id = $1",
+            alice.tenant_id,
+        )
+        .await,
+        0,
+        "no refusal wrote a row"
+    );
+
+    let types = ["condition", "constraint", "assumption", "delta"];
+    for requirement_type in types {
+        let (status, body) = requirement_call(
+            &running,
+            "requirements.create",
+            json!({
+                "title": format!("A {requirement_type}"),
+                "requirement_type": requirement_type,
+            }),
+            None,
+        )
+        .await;
+        assert_eq!(status, 201, "{body}");
+        assert_eq!(
+            output(&body)["requirement_type"],
+            requirement_type,
+            "{body}"
+        );
+    }
+    for requirement_type in types {
+        let (status, body) = requirement_call(
+            &running,
+            "requirements.list",
+            json!({"requirement_type": requirement_type}),
+            None,
+        )
+        .await;
+        assert_eq!(status, 200, "{body}");
+        let items = output(&body)["items"].as_array().expect("items").clone();
+        assert_eq!(items.len(), 1, "{requirement_type}: {body}");
+        assert_eq!(items[0]["requirement_type"], requirement_type, "{body}");
+        assert_eq!(items[0]["title"], format!("A {requirement_type}"), "{body}");
+    }
+
+    running.shutdown().await;
+}
+
+/// @verify=RQ04.1 — a requirement stored before types existed reads as unclassified, can still be
+/// edited, and shows its classification as a change when somebody gives it a type.
+#[tokio::test(flavor = "multi_thread")]
+async fn an_older_requirement_stays_unclassified_until_somebody_types_it() {
+    let (pg, running, alice, _bob) = fixture().await;
+    // The row the prior release wrote: the column is not named.
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO governed_asset (tenant_id, kind, key, title)
+         VALUES ($1, 'requirement', 'older', 'An older requirement') RETURNING id",
+    )
+    .bind(alice.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the older requirement");
+
+    let (status, body) =
+        requirement_call(&running, "requirements.get", json!({"id": id}), None).await;
+    assert_eq!(status, 200, "{body}");
+    assert!(output(&body)["requirement_type"].is_null(), "{body}");
+
+    let (status, body) = requirement_call(
+        &running,
+        "requirements.update",
+        json!({"id": id, "body": "Reworded, not classified."}),
+        Some("\"1\""),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert!(
+        output(&body)["requirement_type"].is_null(),
+        "an edit guesses no type: {body}"
+    );
+
+    let (status, body) = requirement_call(
+        &running,
+        "requirements.update",
+        json!({"id": id, "requirement_type": "assumption"}),
+        Some("\"2\""),
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    assert_eq!(output(&body)["requirement_type"], "assumption", "{body}");
+
+    let (status, body) = requirement_call(
+        &running,
+        "requirements.compare",
+        json!({"id": id, "from": 2, "to": 3}),
+        None,
+    )
+    .await;
+    assert_eq!(status, 200, "{body}");
+    let added = output(&body)["added"].as_array().expect("added").clone();
+    assert!(
+        added
+            .iter()
+            .any(|change| change["field"] == "requirement_type" && change["to"] == "assumption"),
+        "the classification is a recorded change: {body}"
+    );
 
     running.shutdown().await;
 }

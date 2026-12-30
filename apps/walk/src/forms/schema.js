@@ -69,7 +69,8 @@ export function fieldsFromSchema(schema) {
     const enumValues = Array.isArray(shape.enum) ? shape.enum : property.enum;
     if (Array.isArray(enumValues) && enumValues.length > 0) {
       item.kind = "enum";
-      item.options = enumValues.map((value) => String(value));
+      // `Option<Enum>` lists null among its values; an absent field already says that.
+      item.options = enumValues.filter((value) => value !== null).map((value) => String(value));
     } else if (type === "string") {
       item.kind = "string";
     } else if (type === "integer") {

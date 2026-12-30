@@ -132,8 +132,8 @@ pub use eval::{
     split_sha256,
 };
 pub use governance::{
-    AssetKind, AssetStatus, GovernanceError, GovernedAsset, Revision, RevisionPolicy,
-    RevisionStatus,
+    AssetKind, AssetStatus, GovernanceError, GovernedAsset, RequirementType, Revision,
+    RevisionPolicy, RevisionStatus,
 };
 pub use ids::{Id, IdError, TenantId, Version};
 pub use run::{Run, RunError, RunStatus, RunStatusError};

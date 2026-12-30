@@ -192,6 +192,61 @@ impl FromStr for AssetKind {
     }
 }
 
+/// What a requirement states (SPEC_V2 §8.1: the Requirements Catalog types every requirement).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RequirementType {
+    /// A condition the result must meet.
+    Condition,
+    /// A constraint on how the result may be reached.
+    Constraint,
+    /// An assumption the requirement set rests on.
+    Assumption,
+    /// A change relative to the baseline.
+    Delta,
+}
+
+impl RequirementType {
+    /// Every requirement type; mirrors `ck_governed_asset_requirement_type` (migration 0341).
+    pub const ALL: [RequirementType; 4] = [
+        RequirementType::Condition,
+        RequirementType::Constraint,
+        RequirementType::Assumption,
+        RequirementType::Delta,
+    ];
+
+    /// The stored `governed_asset.requirement_type`.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            RequirementType::Condition => "condition",
+            RequirementType::Constraint => "constraint",
+            RequirementType::Assumption => "assumption",
+            RequirementType::Delta => "delta",
+        }
+    }
+}
+
+impl fmt::Display for RequirementType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+/// Why a string is not a requirement type.
+#[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
+#[error("unknown requirement type {0:?}")]
+pub struct RequirementTypeError(pub String);
+
+impl FromStr for RequirementType {
+    type Err = RequirementTypeError;
+    fn from_str(raw: &str) -> Result<Self, Self::Err> {
+        RequirementType::ALL
+            .into_iter()
+            .find(|requirement_type| requirement_type.as_str() == raw)
+            .ok_or_else(|| RequirementTypeError(raw.to_owned()))
+    }
+}
+
 /// The five asset statuses.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

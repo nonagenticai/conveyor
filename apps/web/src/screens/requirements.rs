@@ -33,6 +33,22 @@ const STATUSES: [(&str, &str); 4] = [
     ("superseded", "Superseded"),
 ];
 
+/// The four types a requirement states (SPEC_V2 §8.1). The set is the domain's.
+const TYPES: [(&str, &str); 4] = [
+    ("condition", "Condition"),
+    ("constraint", "Constraint"),
+    ("assumption", "Assumption"),
+    ("delta", "Delta"),
+];
+
+/// A requirement stored before types existed has none until somebody classifies it.
+fn type_label(requirement_type: Option<&str>) -> &'static str {
+    TYPES
+        .iter()
+        .find(|(value, _)| Some(*value) == requirement_type)
+        .map_or("Not classified", |(_, label)| *label)
+}
+
 #[derive(Clone, Debug, Deserialize)]
 struct Asset {
     id: String,
@@ -42,6 +58,8 @@ struct Asset {
     body: String,
     status: String,
     version: i64,
+    #[serde(default)]
+    requirement_type: Option<String>,
     #[serde(default)]
     superseded_by_id: Option<String>,
     #[serde(default)]
@@ -115,16 +133,21 @@ fn parse<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Result<T, 
 fn load_list(
     ctx: AppCtx,
     status: RwSignal<Option<String>>,
+    requirement_type: RwSignal<Option<String>>,
 ) -> LocalResource<Result<ListData, ApiError>> {
     LocalResource::new(move || {
         // Every reactive input is read before the first await.
         let _tenant = ctx.tenant.get();
         let filter = status.get();
+        let type_filter = requirement_type.get();
         let client = ctx.client();
         async move {
             let mut input = json!({"limit": 50});
             if let Some(filter) = filter {
                 input["status"] = json!(filter);
+            }
+            if let Some(type_filter) = type_filter {
+                input["requirement_type"] = json!(type_filter);
             }
             let items = read_all_items::<Asset>(&client, "requirements.list", input).await?;
             Ok(ListData { items })
@@ -178,10 +201,12 @@ where
 pub fn RequirementsScreen() -> impl IntoView {
     let ctx = expect_context::<AppCtx>();
     let status = RwSignal::new(Option::<String>::None);
-    let data = load_list(ctx, status);
+    let type_filter = RwSignal::new(Option::<String>::None);
+    let data = load_list(ctx, status, type_filter);
     let retry = Callback::new(move |_| data.refetch());
 
     let title = RwSignal::new(String::new());
+    let new_type = RwSignal::new(String::new());
     let body = RwSignal::new(String::new());
     let notice = RwSignal::new(Option::<String>::None);
     let busy = RwSignal::new(false);
@@ -193,8 +218,13 @@ pub fn RequirementsScreen() -> impl IntoView {
             notice.set(Some("A title is required.".into()));
             return;
         }
+        let type_value = new_type.get_untracked();
+        if type_value.is_empty() {
+            notice.set(Some("Choose a type.".into()));
+            return;
+        }
         let body_value = body.get_untracked().trim().to_owned();
-        let mut input = json!({"title": title_value});
+        let mut input = json!({"title": title_value, "requirement_type": type_value});
         if !body_value.is_empty() {
             input["body"] = json!(body_value);
         }
@@ -207,6 +237,7 @@ pub fn RequirementsScreen() -> impl IntoView {
             {
                 Ok(_) => {
                     title.set(String::new());
+                    new_type.set(String::new());
                     body.set(String::new());
                     notice.set(Some("Requirement created as a draft.".into()));
                     data.refetch();
@@ -251,6 +282,21 @@ pub fn RequirementsScreen() -> impl IntoView {
                                     }).collect_view()}
                                 </select>
                             </label>
+                            <label class="filter">
+                                <span>"Type"</span>
+                                <select
+                                    on:change=move |event| {
+                                        let value = event_target_value(&event);
+                                        type_filter.set(if value.is_empty() { None } else { Some(value) });
+                                    }
+                                    aria-label="Filter by type"
+                                >
+                                    <option value="">"Every type"</option>
+                                    {TYPES.iter().map(|(value, label)| view! {
+                                        <option value=*value>{*label}</option>
+                                    }).collect_view()}
+                                </select>
+                            </label>
                             <button class="btn" on:click=move |_| data.refetch()>"Refresh"</button>
                         </div>
                     </header>
@@ -275,6 +321,7 @@ pub fn RequirementsScreen() -> impl IntoView {
                                             <tr>
                                                 <th>"Key"</th>
                                                 <th>"Title"</th>
+                                                <th>"Type"</th>
                                                 <th>"Status"</th>
                                                 <th class="num">"Version"</th>
                                                 <th>"Updated"</th>
@@ -289,6 +336,7 @@ pub fn RequirementsScreen() -> impl IntoView {
                                                             {asset.title.clone()}
                                                         </A>
                                                     </td>
+                                                    <td>{type_label(asset.requirement_type.as_deref())}</td>
                                                     <td><StatusPill status=asset.status.clone()/></td>
                                                     <td class="num">{asset.version}</td>
                                                     <td>{age(asset.updated_at)}</td>
@@ -315,6 +363,19 @@ pub fn RequirementsScreen() -> impl IntoView {
                                         on:input=move |event| title.set(event_target_value(&event))
                                         placeholder="What must be true"
                                     />
+                                </label>
+                                <label class="filter">
+                                    <span>"Type"</span>
+                                    <select
+                                        prop:value=move || new_type.get()
+                                        on:change=move |event| new_type.set(event_target_value(&event))
+                                        aria-label="Requirement type"
+                                    >
+                                        <option value="">"Choose a type"</option>
+                                        {TYPES.iter().map(|(value, label)| view! {
+                                            <option value=*value>{*label}</option>
+                                        }).collect_view()}
+                                    </select>
                                 </label>
                                 <button class="btn primary" type="submit" disabled=move || busy.get()>
                                     {move || if busy.get() { "Creating…" } else { "Create draft" }}
@@ -392,6 +453,8 @@ fn RequirementBody(
     let status = asset.status.clone();
 
     let title = RwSignal::new(asset.title.clone());
+    let requirement_type = RwSignal::new(asset.requirement_type.clone().unwrap_or_default());
+    let unclassified = asset.requirement_type.is_none();
     let body = RwSignal::new(asset.body.clone());
     let busy = RwSignal::new(false);
 
@@ -406,6 +469,10 @@ fn RequirementBody(
             }
             let mut input = json!({"id": asset_id, "title": title_value});
             input["body"] = json!(body.get_untracked());
+            let type_value = requirement_type.get_untracked();
+            if !type_value.is_empty() {
+                input["requirement_type"] = json!(type_value);
+            }
             let ctx = ctx;
             busy.set(true);
             leptos::task::spawn_local(async move {
@@ -449,6 +516,8 @@ fn RequirementBody(
                     {" · "}
                     <StatusPill status=status.clone()/>
                     {" · "}
+                    {type_label(asset.requirement_type.as_deref())}
+                    {" · "}
                     {format!("version {version}")}
                     {asset.updated_at.map(|at| format!(" · updated {}", age(Some(at))))}
                     {asset.superseded_by_id.clone().map(|id| view! {
@@ -473,6 +542,23 @@ fn RequirementBody(
                                     prop:value=move || title.get()
                                     on:input=move |event| title.set(event_target_value(&event))
                                 />
+                            </label>
+                            <label class="filter" style="margin-top:8px">
+                                <span>"Type"</span>
+                                <select
+                                    on:change=move |event| requirement_type.set(event_target_value(&event))
+                                    aria-label="Requirement type"
+                                >
+                                    {unclassified.then(|| view! {
+                                        <option value="" selected=true>"Not classified"</option>
+                                    })}
+                                    {TYPES.iter().map(|(value, label)| {
+                                        let value = *value;
+                                        view! {
+                                            <option value=value selected=move || requirement_type.get() == value>{*label}</option>
+                                        }
+                                    }).collect_view()}
+                                </select>
                             </label>
                             <label class="filter" style="margin-top:8px">
                                 <span>"Body"</span>

@@ -12,7 +12,7 @@
 use crate::support;
 
 use conveyor_domain::compare::{content_hash, diff};
-use conveyor_domain::{AssetKind, AssetStatus, TenantId, Version};
+use conveyor_domain::{AssetKind, AssetStatus, RequirementType, TenantId, Version};
 use conveyor_store::begin_scoped;
 use conveyor_store::governance::{
     AssetFilter, AssetPatch, GovernanceStoreError, NewAsset, PageRequest, get_asset_tx,
@@ -23,7 +23,7 @@ use serde_json::json;
 use uuid::Uuid;
 
 fn requirement(key: &str, title: &str, project_id: Option<Uuid>) -> NewAsset {
-    let mut input = NewAsset::new(AssetKind::Requirement, key, title);
+    let mut input = NewAsset::requirement(RequirementType::Condition, key, title);
     input.project_id = project_id;
     input.body = "Every mutating request is idempotent.".to_owned();
     input

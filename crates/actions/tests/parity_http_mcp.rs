@@ -32,7 +32,7 @@ use std::collections::{BTreeSet, HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
 use conveyor_domain::eval::{CaseSplit, split_sha256};
-use conveyor_domain::{AssetKind, AssetStatus, RunStatus, TenantId, Version};
+use conveyor_domain::{AssetKind, AssetStatus, RequirementType, RunStatus, TenantId, Version};
 use conveyor_store as store;
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
@@ -995,20 +995,25 @@ async fn seed_gate(pg: &support::Pg, ctx: &Ctx) -> Uuid {
     .await
 }
 
+/// The asset to seed; a requirement is seeded with a type, as `requirements.create` demands.
+fn new_asset(kind: AssetKind, key: String, title: String) -> store::governance::NewAsset {
+    if kind == AssetKind::Requirement {
+        store::governance::NewAsset::requirement(RequirementType::Condition, key, title)
+    } else {
+        store::governance::NewAsset::new(kind, key, title)
+    }
+}
+
 /// Seed one governed asset through the store, so the row carries revision 1 and the version
 /// the S07 preconditions present.
 async fn seed_asset(pg: &support::Pg, ctx: &Ctx, kind: AssetKind) -> Uuid {
     let key = format!("parity_{}", Uuid::now_v7().simple());
     let title = format!("Parity {} {}", kind.as_str(), Uuid::now_v7().simple());
     scoped(pg, ctx, async |conn| {
-        store::governance::insert_asset_tx(
-            conn,
-            ctx.tenant,
-            &store::governance::NewAsset::new(kind, key, title),
-        )
-        .await
-        .expect("prepared governed asset")
-        .id
+        store::governance::insert_asset_tx(conn, ctx.tenant, &new_asset(kind, key, title))
+            .await
+            .expect("prepared governed asset")
+            .id
     })
     .await
 }
@@ -1018,13 +1023,10 @@ async fn seed_revised_asset(pg: &support::Pg, ctx: &Ctx, kind: AssetKind) -> Uui
     let key = format!("parity_{}", Uuid::now_v7().simple());
     let title = format!("Parity {} {}", kind.as_str(), Uuid::now_v7().simple());
     scoped(pg, ctx, async |conn| {
-        let asset = store::governance::insert_asset_tx(
-            conn,
-            ctx.tenant,
-            &store::governance::NewAsset::new(kind, key, title),
-        )
-        .await
-        .expect("prepared governed asset");
+        let asset =
+            store::governance::insert_asset_tx(conn, ctx.tenant, &new_asset(kind, key, title))
+                .await
+                .expect("prepared governed asset");
         let patch = store::governance::AssetPatch {
             body: Some("the body the prepared edit wrote".to_owned()),
             ..store::governance::AssetPatch::default()
@@ -1107,7 +1109,7 @@ async fn seed_trace_edge(pg: &support::Pg, ctx: &Ctx) -> Uuid {
         let asset = store::governance::insert_asset_tx(
             conn,
             ctx.tenant,
-            &store::governance::NewAsset::new(AssetKind::Requirement, key, title),
+            &store::governance::NewAsset::requirement(RequirementType::Condition, key, title),
         )
         .await
         .expect("prepared trace source");
@@ -1131,7 +1133,7 @@ async fn seed_scored_revision(pg: &support::Pg, ctx: &Ctx) -> Uuid {
         let asset = store::governance::insert_asset_tx(
             conn,
             ctx.tenant,
-            &store::governance::NewAsset::new(AssetKind::Requirement, key, title),
+            &store::governance::NewAsset::requirement(RequirementType::Condition, key, title),
         )
         .await
         .expect("prepared scored asset");
@@ -7444,9 +7446,12 @@ fn samples(ctx: &Ctx) -> Vec<Sample> {
             // The key is derived from the title and unique per (tenant, kind), so it is minted
             // per ROUND: a fixed title makes round B a derived-key collision, not a create.
             let mut sample = plain("requirements.create", json!({}), None);
-            sample.input = Box::new(
-                |_: &Ctx| json!({"title": format!("Parity requirement {}", Uuid::now_v7().simple())}),
-            );
+            sample.input = Box::new(|_: &Ctx| {
+                json!({
+                    "title": format!("Parity requirement {}", Uuid::now_v7().simple()),
+                    "requirement_type": "condition",
+                })
+            });
             sample
         },
         on_prepared("requirements.get", None),

@@ -11,6 +11,7 @@ const REQUIREMENT = {
   key: "REQ-001",
   title: "Every unit carries a certificate",
   body: "A delivery unit closes only on an engine-derived certificate.",
+  requirement_type: "condition",
   status: "accepted",
   version: 4,
   supersedes_id: null,
@@ -58,6 +59,7 @@ test("the list renders each requirement and its state", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Requirements", level: 1 })).toBeVisible();
   await expect(page.getByTestId("requirements-list")).toContainText("Every unit carries a certificate");
   await expect(page.getByTestId("requirements-list")).toContainText("accepted");
+  await expect(page.getByTestId("requirements-list")).toContainText("condition");
   await expect(page.getByRole("button", { name: "New requirement" })).toBeVisible();
 });
 

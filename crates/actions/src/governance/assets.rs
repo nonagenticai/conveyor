@@ -44,7 +44,7 @@ use std::collections::BTreeSet;
 use std::str::FromStr;
 
 use conveyor_domain::compare::{FieldChange, RevisionDiff, diff};
-use conveyor_domain::{AssetKind, AssetStatus, Code, Version};
+use conveyor_domain::{AssetKind, AssetStatus, Code, RequirementType, Version};
 use conveyor_store as store;
 use conveyor_store::governance::{
     AssetFilter, AssetPatch, GOVERNED_ASSET_ENTITY_TYPE, GovernanceStoreError, GovernedAssetRecord,
@@ -66,8 +66,9 @@ use crate::spec::HandlerOutput;
 use super::{
     AssetBenefitBindingOut, AssetCompareIn, AssetComposeIn, AssetCreateIn, AssetDetailOut,
     AssetListIn, AssetOut, AssetTransitionIn, AssetUpdateIn, BindAssetBenefitIn, ConflictDismissIn,
-    ConflictListIn, ConflictOut, FieldChangeOut, GovernedAssetListIn, IdIn, Page, RevisionDiffOut,
-    RevisionMetaOut, etag_of, invalid, parent_error, require_precondition_with, store_error,
+    ConflictListIn, ConflictOut, FieldChangeOut, GovernedAssetListIn, IdIn, Page,
+    RequirementCreateIn, RequirementListIn, RequirementUpdateIn, RevisionDiffOut, RevisionMetaOut,
+    etag_of, invalid, parent_error, require_precondition_with, store_error,
 };
 
 /// `requirements.*` acts on requirements, and on nothing else.
@@ -112,6 +113,9 @@ fn asset_out(record: &GovernedAssetRecord) -> AssetOut {
         links: record.links.clone(),
         lens: record.lens.clone(),
         meta: record.meta.clone(),
+        requirement_type: record
+            .requirement_type
+            .map(|requirement_type| requirement_type.as_str().to_owned()),
         created_at: record.created_at,
         updated_at: record.updated_at,
     }
@@ -184,6 +188,12 @@ fn governance_error(error: GovernanceStoreError, action: &str) -> ActionError {
             "invalid_value",
             "not a cursor this service issued",
         ),
+        GovernanceStoreError::RequirementTypeRequired => {
+            invalid("requirement_type", "required", error.to_string())
+        }
+        GovernanceStoreError::RequirementTypeNotAllowed(_) => {
+            invalid("requirement_type", "invalid_value", error.to_string())
+        }
         GovernanceStoreError::Illegal(error) => {
             ActionError::new(409, "conflict", error.to_string())
         }
@@ -434,6 +444,7 @@ async fn create_asset(
     conn: &mut PgConnection,
     ctx: &HandlerCtx,
     kind: AssetKind,
+    requirement_type: Option<RequirementType>,
     input: AssetCreateIn,
 ) -> Result<HandlerOutput<AssetOut>, ActionError> {
     let action = ctx.action;
@@ -468,6 +479,7 @@ async fn create_asset(
         meta: input
             .meta
             .unwrap_or_else(|| Value::Object(serde_json::Map::new())),
+        requirement_type,
         author_id: Some(ctx.actor_id),
     };
 
@@ -553,6 +565,7 @@ async fn update_asset(
     conn: &mut PgConnection,
     ctx: &HandlerCtx,
     kind: AssetKind,
+    requirement_type: Option<RequirementType>,
     input: AssetUpdateIn,
 ) -> Result<HandlerOutput<AssetOut>, ActionError> {
     let action = ctx.action;
@@ -587,6 +600,7 @@ async fn update_asset(
         links: input.links,
         lens: input.lens,
         meta: input.meta,
+        requirement_type,
     };
 
     let after = match update_asset_tx(
@@ -740,6 +754,7 @@ async fn list_assets(
     conn: &mut PgConnection,
     ctx: &HandlerCtx,
     kind: Option<AssetKind>,
+    requirement_type: Option<RequirementType>,
     input: AssetListIn,
 ) -> Result<Page<AssetOut>, ActionError> {
     let status = match input
@@ -759,6 +774,7 @@ async fn list_assets(
         kind,
         status,
         project_id: input.project_id,
+        requirement_type,
     };
     let page = PageRequest {
         cursor: input.page.cursor,
@@ -893,9 +909,10 @@ async fn dismiss_conflict(
 async fn requirements_create(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
-    input: AssetCreateIn,
+    input: RequirementCreateIn,
 ) -> Result<HandlerOutput<AssetOut>, ActionError> {
-    create_asset(&mut *tx, &ctx, REQUIREMENT, input).await
+    let requirement_type = Some(input.requirement_type.into());
+    create_asset(&mut *tx, &ctx, REQUIREMENT, requirement_type, input.asset).await
 }
 
 /// Read a requirement and its revision history.
@@ -933,9 +950,10 @@ async fn requirements_get(
 async fn requirements_update(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
-    input: AssetUpdateIn,
+    input: RequirementUpdateIn,
 ) -> Result<HandlerOutput<AssetOut>, ActionError> {
-    update_asset(&mut *tx, &ctx, REQUIREMENT, input).await
+    let requirement_type = input.requirement_type.map(Into::into);
+    update_asset(&mut *tx, &ctx, REQUIREMENT, requirement_type, input.asset).await
 }
 
 /// Move a requirement's status (status-guarded; no `If-Match`).
@@ -973,9 +991,17 @@ async fn requirements_transition(
 async fn requirements_list(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
-    input: AssetListIn,
+    input: RequirementListIn,
 ) -> Result<Page<AssetOut>, ActionError> {
-    list_assets(&mut *tx, &ctx, Some(REQUIREMENT), input).await
+    let requirement_type = input.requirement_type.map(Into::into);
+    list_assets(
+        &mut *tx,
+        &ctx,
+        Some(REQUIREMENT),
+        requirement_type,
+        input.filter,
+    )
+    .await
 }
 
 /// Diff two revisions of a requirement.
@@ -1017,7 +1043,7 @@ async fn principles_create(
     ctx: HandlerCtx,
     input: AssetCreateIn,
 ) -> Result<HandlerOutput<AssetOut>, ActionError> {
-    create_asset(&mut *tx, &ctx, PRINCIPLE, input).await
+    create_asset(&mut *tx, &ctx, PRINCIPLE, None, input).await
 }
 
 /// Read a principle and its revision history.
@@ -1057,7 +1083,7 @@ async fn principles_update(
     ctx: HandlerCtx,
     input: AssetUpdateIn,
 ) -> Result<HandlerOutput<AssetOut>, ActionError> {
-    update_asset(&mut *tx, &ctx, PRINCIPLE, input).await
+    update_asset(&mut *tx, &ctx, PRINCIPLE, None, input).await
 }
 
 /// Move a principle's status (status-guarded; no `If-Match`).
@@ -1097,7 +1123,7 @@ async fn principles_list(
     ctx: HandlerCtx,
     input: AssetListIn,
 ) -> Result<Page<AssetOut>, ActionError> {
-    list_assets(&mut *tx, &ctx, Some(PRINCIPLE), input).await
+    list_assets(&mut *tx, &ctx, Some(PRINCIPLE), None, input).await
 }
 
 /// One page of persisted principle-conflict verdicts.
@@ -1159,7 +1185,7 @@ async fn decisions_create(
     ctx: HandlerCtx,
     input: AssetCreateIn,
 ) -> Result<HandlerOutput<AssetOut>, ActionError> {
-    create_asset(&mut *tx, &ctx, DECISION, input).await
+    create_asset(&mut *tx, &ctx, DECISION, None, input).await
 }
 
 /// Read a decision record and its revision history.
@@ -1199,7 +1225,7 @@ async fn decisions_update(
     ctx: HandlerCtx,
     input: AssetUpdateIn,
 ) -> Result<HandlerOutput<AssetOut>, ActionError> {
-    update_asset(&mut *tx, &ctx, DECISION, input).await
+    update_asset(&mut *tx, &ctx, DECISION, None, input).await
 }
 
 /// Move a decision record's status (status-guarded; no `If-Match`).
@@ -1239,7 +1265,7 @@ async fn decisions_list(
     ctx: HandlerCtx,
     input: AssetListIn,
 ) -> Result<Page<AssetOut>, ActionError> {
-    list_assets(&mut *tx, &ctx, Some(DECISION), input).await
+    list_assets(&mut *tx, &ctx, Some(DECISION), None, input).await
 }
 
 // ── governed_assets.* (the generic family; SPEC_V2 §8.3/§10.4) ────────────────────────────
@@ -1281,7 +1307,8 @@ async fn compose_asset(
         lens: None,
         meta: input.meta,
     };
-    create_asset(conn, ctx, kind, create).await
+    let requirement_type = input.requirement_type.map(Into::into);
+    create_asset(conn, ctx, kind, requirement_type, create).await
 }
 
 /// One generic page: every kind, or the caller's parsed `kind` filter.
@@ -1304,7 +1331,7 @@ async fn list_governed_assets(
         project_id: input.project_id,
         page: input.page,
     };
-    list_assets(conn, ctx, kind, filter).await
+    list_assets(conn, ctx, kind, None, filter).await
 }
 
 /// Move an asset of any kind one fixed lifecycle step, through the family transition's

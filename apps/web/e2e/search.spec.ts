@@ -15,6 +15,7 @@ test("a requirement created through the action is found under governed assets an
   const title = `Search gate ${token}`;
   const asset = await invoke<{ id: string; title: string }>(request, "requirements.create", {
     title,
+    requirement_type: "condition",
   });
 
   await page.goto("/search");

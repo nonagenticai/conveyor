@@ -303,6 +303,9 @@ fn governance_error(error: store::governance::GovernanceStoreError, action: &str
             current.get()
         )),
         E::BadCursor => ActionError::internal(),
+        E::RequirementTypeRequired | E::RequirementTypeNotAllowed(_) => {
+            invalid("requirement_type", "invalid_value", error.to_string())
+        }
         E::Illegal(error) => ActionError::new(409, "conflict", error.to_string()),
         E::Vocabulary { what, value } => {
             tracing::error!(what, value = %value, "a stored governed-asset value is outside the domain");
@@ -1313,6 +1316,7 @@ async fn project_requests_definition_start(
                 "definition_meeting_id": meeting.id.to_string(),
                 "source": action,
             }),
+            requirement_type: None,
             author_id: actor_user(&ctx),
         },
     )
@@ -1844,6 +1848,7 @@ async fn project_requests_definition_synthesize(
                     links: None,
                     lens: None,
                     meta: Some(Value::Object(next_meta)),
+                    requirement_type: None,
                 },
                 actor_user(&ctx),
             )
@@ -1872,6 +1877,7 @@ async fn project_requests_definition_synthesize(
                     links: json!({ "project_request_id": record.id.to_string() }),
                     lens: json!({}),
                     meta: Value::Object(meta_map),
+                    requirement_type: None,
                     author_id: actor_user(&ctx),
                 },
             )

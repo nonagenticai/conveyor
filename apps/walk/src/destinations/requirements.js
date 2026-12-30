@@ -21,6 +21,11 @@ function text(row, key) {
   return typeof value === "string" && value !== "" ? value : "—";
 }
 
+/** A requirement stored before types existed has none until somebody classifies it. @param {any} row */
+function requirementType(row) {
+  return row?.requirement_type ? text(row, "requirement_type") : "not classified";
+}
+
 /** @param {any} row @param {string} key */
 function num(row, key) {
   const value = row?.[key];
@@ -141,6 +146,7 @@ async function detail(ctx, id) {
       el("p", { class: "lede", text: text(requirement, "body") }),
       el("dl", { class: "facts" },
         el("dt", { text: "Key" }), el("dd", { text: text(requirement, "key") }),
+        el("dt", { text: "Type" }), el("dd", { text: requirementType(requirement) }),
         el("dt", { text: "Status" }), el("dd", { text: text(requirement, "status") }),
         el("dt", { text: "Version" }), el("dd", { text: num(requirement, "version") }),
         el("dt", { text: "Owner" }), el("dd", { text: text(requirement, "owner_user_id") }),
@@ -199,11 +205,12 @@ async function list(ctx) {
       const bodyRows = requirements.map((requirement) => [
         el("a", { href: `/design/requirements/${requirement.id}`, text: text(requirement, "title") }),
         text(requirement, "key"),
+        requirementType(requirement),
         text(requirement, "status"),
         num(requirement, "version"),
         text(requirement, "phase_code"),
       ]);
-      body.append(table("Requirements", ["Title", "Key", "Status", "Version", "Phase"], bodyRows, "requirements-list"));
+      body.append(table("Requirements", ["Title", "Key", "Type", "Status", "Version", "Phase"], bodyRows, "requirements-list"));
     } catch (error) {
       status.textContent = "";
       body.append(ctx.shell.problemPanel(error));

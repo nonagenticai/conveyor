@@ -91,7 +91,10 @@ test("a destructive gate records the evidence the operator attached", async ({ p
 
   // One approved governed asset, unique enough to search and rank first.
   const title = `Console evidence ${Date.now()}`;
-  const asset = await invoke<{ id: string }>(request, "requirements.create", { title });
+  const asset = await invoke<{ id: string }>(request, "requirements.create", {
+    title,
+    requirement_type: "condition",
+  });
   await invoke(request, "requirements.transition", { id: asset.id, to: "in_review" });
   await invoke(request, "requirements.transition", { id: asset.id, to: "approved" });
 

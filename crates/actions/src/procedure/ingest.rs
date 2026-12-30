@@ -1381,6 +1381,7 @@ pub async fn run_ingest_job(
             links: None,
             lens: None,
             meta: Some(meta),
+            requirement_type: None,
         },
         Some(input.actor_id),
     )
@@ -1774,6 +1775,7 @@ async fn record_converter_notes_tx(
             links: None,
             lens: None,
             meta: Some(meta),
+            requirement_type: None,
         },
         Some(ctx.actor_id),
     )

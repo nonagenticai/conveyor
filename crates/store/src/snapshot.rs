@@ -375,8 +375,8 @@ pub async fn snapshot_tx(
         &mut *conn,
         "SELECT COALESCE(jsonb_agg(to_jsonb(t) ORDER BY t.kind, t.key), '[]'::jsonb) FROM (
              SELECT id, kind, key, title, status, version, supersedes_id,
-                    superseded_by_id, project_id, owner_user_id, phase_code, effort, reach,
-                    impact, confidence, links, meta, created_at, updated_at
+                    superseded_by_id, project_id, owner_user_id, phase_code, requirement_type,
+                    effort, reach, impact, confidence, links, meta, created_at, updated_at
                FROM governed_asset WHERE tenant_id = $1
          ) t",
         tenant_id,

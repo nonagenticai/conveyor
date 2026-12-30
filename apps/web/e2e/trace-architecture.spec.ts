@@ -37,6 +37,7 @@ async function seedArchitecture(request: APIRequestContext): Promise<Architectur
   });
   const requirement = await invoke<{ id: string; title: string }>(request, "requirements.create", {
     title: `Playwright architecture requirement ${stamp}`,
+    requirement_type: "constraint",
   });
 
   const service = await invoke<{ id: string }>(request, "model_elements.create", {

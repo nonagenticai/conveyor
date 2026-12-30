@@ -382,7 +382,10 @@ export async function createApprovedGovernedAsset(
   request: APIRequestContext,
   title: string,
 ): Promise<{ id: string; title: string }> {
-  const asset = await invoke<{ id: string }>(request, "requirements.create", { title });
+  const asset = await invoke<{ id: string }>(request, "requirements.create", {
+    title,
+    requirement_type: "condition",
+  });
   await invoke(request, "requirements.transition", { id: asset.id, to: "in_review" });
   await invoke(request, "requirements.transition", { id: asset.id, to: "approved" });
   return { id: asset.id, title };

@@ -19,6 +19,7 @@
 //! closed vocabulary before the store ever sees it.
 
 use chrono::{DateTime, Utc};
+use conveyor_domain::RequirementType;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -63,6 +64,41 @@ pub struct AssetCreateIn {
     pub meta: Option<Value>,
 }
 
+/// What a requirement states (SPEC_V2 §8.1); [`RequirementType`] documents each value.
+///
+/// Inline and without variant docs, so the schema is one plain `enum` list and a
+/// schema-driven form renders a choice instead of a JSON field.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[schemars(inline)]
+#[serde(rename_all = "snake_case")]
+pub enum RequirementTypeIn {
+    Condition,
+    Constraint,
+    Assumption,
+    Delta,
+}
+
+impl From<RequirementTypeIn> for RequirementType {
+    fn from(value: RequirementTypeIn) -> Self {
+        match value {
+            RequirementTypeIn::Condition => Self::Condition,
+            RequirementTypeIn::Constraint => Self::Constraint,
+            RequirementTypeIn::Assumption => Self::Assumption,
+            RequirementTypeIn::Delta => Self::Delta,
+        }
+    }
+}
+
+/// `requirements.create` — the shared create fields plus the requirement's type.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RequirementCreateIn {
+    /// `condition | constraint | assumption | delta` (required).
+    pub requirement_type: RequirementTypeIn,
+    /// The fields every governed asset may carry.
+    #[serde(flatten)]
+    pub asset: AssetCreateIn,
+}
+
 /// `governed_assets.compose` — the generic create for the kinds no fixed family owns
 /// (SPEC_V2 §8.3's MSP programme artefacts).
 ///
@@ -86,6 +122,9 @@ pub struct AssetComposeIn {
     /// Kind-specific fields.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub meta: Option<Value>,
+    /// Required when `kind` is `requirement`; refused for every other kind.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub requirement_type: Option<RequirementTypeIn>,
 }
 
 /// `governed_assets.bind_benefit` — bind a plan to one benefit profile it schedules.
@@ -166,6 +205,17 @@ pub struct AssetUpdateIn {
     pub phase_code: Option<String>,
 }
 
+/// `requirements.update` — the shared edit fields plus the requirement's type.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct RequirementUpdateIn {
+    /// The new type; this is also how a requirement stored without one is classified.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub requirement_type: Option<RequirementTypeIn>,
+    /// The fields every governed asset may change.
+    #[serde(flatten)]
+    pub asset: AssetUpdateIn,
+}
+
 /// `.transition` — a status change. No `If-Match`: a transition is status-guarded (CONTRACT §3).
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct AssetTransitionIn {
@@ -190,6 +240,17 @@ pub struct AssetListIn {
     /// The shared pagination envelope (cursor + limit).
     #[serde(flatten)]
     pub page: PageIn,
+}
+
+/// `requirements.list` — the shared filters plus the requirement's type.
+#[derive(Clone, Debug, Default, Serialize, Deserialize, JsonSchema)]
+pub struct RequirementListIn {
+    /// Only requirements of this type.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub requirement_type: Option<RequirementTypeIn>,
+    /// The filters every governed-asset list accepts.
+    #[serde(flatten)]
+    pub filter: AssetListIn,
 }
 
 /// `requirements.compare` — two revision sequence numbers of one asset.
@@ -238,6 +299,9 @@ pub struct AssetOut {
     pub lens: Value,
     /// Kind-specific fields.
     pub meta: Value,
+    /// `condition | constraint | assumption | delta`; `null` for another kind, and for a
+    /// requirement stored before types existed that nobody has classified yet.
+    pub requirement_type: Option<String>,
     /// When the asset was created.
     pub created_at: DateTime<Utc>,
     /// When the asset last changed.

@@ -210,7 +210,7 @@ async fn create_asset(running: &support::Running, title: &str) -> Uuid {
         .invoke(
             "requirements.create",
             "dev:alice",
-            json!({ "title": title }),
+            json!({ "title": title, "requirement_type": "condition" }),
             None,
             None,
             None,

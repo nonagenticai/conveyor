@@ -51,6 +51,17 @@ test("an optional field's null union stays its value type, not JSON", () => {
   assert.equal(fields[2].minimum, 1);
 });
 
+test("an optional enum offers its values and not null", () => {
+  const [field] = fieldsFromSchema({
+    type: "object",
+    properties: {
+      requirement_type: { type: ["string", "null"], enum: ["condition", "delta", null] },
+    },
+  });
+  assert.equal(field.kind, "enum");
+  assert.deepEqual(field.options, ["condition", "delta"]);
+});
+
 test("a schema without object properties yields no fields", () => {
   assert.deepEqual(fieldsFromSchema({ type: "string" }), []);
   assert.deepEqual(fieldsFromSchema(null), []);

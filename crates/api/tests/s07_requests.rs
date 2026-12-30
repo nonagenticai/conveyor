@@ -16,7 +16,7 @@ use crate::support;
 
 use std::collections::HashMap;
 
-use conveyor_domain::{AssetKind, AssetStatus, TenantId};
+use conveyor_domain::{AssetStatus, RequirementType, TenantId};
 use conveyor_store as store;
 use conveyor_store::governance::NewAsset;
 use serde_json::{Value, json};
@@ -430,7 +430,7 @@ async fn a_trace_link_is_visible_from_both_ends_and_never_across_tenants() {
     let requirement = store::governance::insert_asset_tx(
         &mut tx,
         alice.tenant,
-        &NewAsset::new(AssetKind::Requirement, "REQ-1", "The requirement"),
+        &NewAsset::requirement(RequirementType::Condition, "REQ-1", "The requirement"),
     )
     .await
     .expect("insert the requirement");
@@ -979,7 +979,7 @@ async fn approved_asset(pg: &support::Pg, tenant: TenantId, key: &str) -> String
     let asset = store::governance::insert_asset_tx(
         &mut tx,
         tenant,
-        &NewAsset::new(AssetKind::Requirement, key, "The governed requirement"),
+        &NewAsset::requirement(RequirementType::Condition, key, "The governed requirement"),
     )
     .await
     .expect("insert the requirement");
@@ -1009,7 +1009,7 @@ async fn an_orphan_card_in_a_governed_project_is_refused_and_writes_nothing() {
         let asset = store::governance::insert_asset_tx(
             &mut tx,
             alice.tenant,
-            &NewAsset::new(AssetKind::Requirement, "REQ-DRAFT", "Draft requirement"),
+            &NewAsset::requirement(RequirementType::Condition, "REQ-DRAFT", "Draft requirement"),
         )
         .await
         .expect("insert the draft requirement");

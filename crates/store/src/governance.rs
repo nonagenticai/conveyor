@@ -16,7 +16,8 @@ use std::str::FromStr;
 use chrono::{DateTime, Utc};
 use conveyor_domain::compare::content_hash;
 use conveyor_domain::{
-    AssetKind, AssetStatus, GovernanceError, GovernedAsset, RevisionStatus, TenantId, Version,
+    AssetKind, AssetStatus, GovernanceError, GovernedAsset, RequirementType, RevisionStatus,
+    TenantId, Version,
 };
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -54,6 +55,8 @@ pub struct NewAsset {
     pub lens: Value,
     /// Kind-specific fields.
     pub meta: Value,
+    /// What a requirement states: required for `requirement`, refused for every other kind.
+    pub requirement_type: Option<RequirementType>,
     /// The user whose revision this first version is.
     pub author_id: Option<Uuid>,
 }
@@ -73,7 +76,20 @@ impl NewAsset {
             links: Value::Object(serde_json::Map::new()),
             lens: Value::Object(serde_json::Map::new()),
             meta: Value::Object(serde_json::Map::new()),
+            requirement_type: None,
             author_id: None,
+        }
+    }
+
+    /// A requirement of the given type, with empty payloads.
+    pub fn requirement(
+        requirement_type: RequirementType,
+        key: impl Into<String>,
+        title: impl Into<String>,
+    ) -> Self {
+        Self {
+            requirement_type: Some(requirement_type),
+            ..Self::new(AssetKind::Requirement, key, title)
         }
     }
 }
@@ -90,6 +106,12 @@ pub enum GovernanceStoreError {
         /// The version the row holds now.
         current: Version,
     },
+    /// A new requirement names no type; only rows older than migration 0341 may be unclassified.
+    #[error("a requirement needs a type: condition, constraint, assumption or delta")]
+    RequirementTypeRequired,
+    /// Only a requirement carries a requirement type.
+    #[error("a {0} carries no requirement type")]
+    RequirementTypeNotAllowed(AssetKind),
     /// The page cursor is not one this module issued.
     #[error("the page cursor is malformed")]
     BadCursor,
@@ -165,6 +187,18 @@ impl TryFrom<AssetRow> for GovernedAsset {
 
 const COLUMNS: &str = "id, kind, key, title, status, supersedes_id, superseded_by_id, version";
 
+/// The type a new asset of `kind` may carry: a requirement needs one, no other kind has one.
+fn check_requirement_type(
+    kind: AssetKind,
+    requirement_type: Option<RequirementType>,
+) -> Result<(), GovernanceStoreError> {
+    match (kind, requirement_type) {
+        (AssetKind::Requirement, None) => Err(GovernanceStoreError::RequirementTypeRequired),
+        (AssetKind::Requirement, Some(_)) | (_, None) => Ok(()),
+        (other, Some(_)) => Err(GovernanceStoreError::RequirementTypeNotAllowed(other)),
+    }
+}
+
 fn revision_status(status: AssetStatus) -> RevisionStatus {
     match status {
         AssetStatus::Draft | AssetStatus::InReview => RevisionStatus::Draft,
@@ -183,13 +217,15 @@ pub async fn insert_asset_tx(
     tenant: TenantId,
     input: &NewAsset,
 ) -> Result<GovernedAsset, GovernanceStoreError> {
+    check_requirement_type(input.kind, input.requirement_type)?;
     ensure_optional_parent_tx(conn, tenant, Parent::Project, input.project_id).await?;
     ensure_optional_parent_tx(conn, tenant, Parent::AppUser, input.owner_user_id).await?;
     ensure_optional_parent_tx(conn, tenant, Parent::AppUser, input.author_id).await?;
     let sql = format!(
         "INSERT INTO governed_asset (tenant_id, kind, key, title, body, project_id,
-                                     owner_user_id, phase_code, acceptance, links, lens, meta)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+                                     owner_user_id, phase_code, acceptance, links, lens, meta,
+                                     requirement_type)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
          RETURNING {RECORD_COLUMNS}"
     );
     let row: AssetRecordRow = sqlx::query_as(sqlx::AssertSqlSafe(sql))
@@ -205,6 +241,7 @@ pub async fn insert_asset_tx(
         .bind(&input.links)
         .bind(&input.lens)
         .bind(&input.meta)
+        .bind(input.requirement_type.map(RequirementType::as_str))
         .fetch_one(&mut *conn)
         .await?;
     let record = GovernedAssetRecord::try_from(row)?;
@@ -480,6 +517,9 @@ pub struct GovernedAssetRecord {
     pub lens: Value,
     /// Kind-specific fields.
     pub meta: Value,
+    /// What the requirement states; `None` for another kind and for a requirement that predates
+    /// migration 0341 and has not been classified since.
+    pub requirement_type: Option<RequirementType>,
     /// When the row was created.
     pub created_at: DateTime<Utc>,
     /// When the row last changed.
@@ -507,6 +547,7 @@ struct AssetRecordRow {
     links: Value,
     lens: Value,
     meta: Value,
+    requirement_type: Option<String>,
     created_at: DateTime<Utc>,
     updated_at: DateTime<Utc>,
 }
@@ -524,6 +565,15 @@ impl TryFrom<AssetRecordRow> for GovernedAssetRecord {
                 what: "governed_asset.status",
                 value: row.status,
             })?;
+        let requirement_type = row
+            .requirement_type
+            .map(|raw| {
+                RequirementType::from_str(&raw).map_err(|_| GovernanceStoreError::Vocabulary {
+                    what: "governed_asset.requirement_type",
+                    value: raw,
+                })
+            })
+            .transpose()?;
         Ok(Self {
             id: row.id,
             kind,
@@ -541,6 +591,7 @@ impl TryFrom<AssetRecordRow> for GovernedAssetRecord {
             links: row.links,
             lens: row.lens,
             meta: row.meta,
+            requirement_type,
             created_at: row.created_at,
             updated_at: row.updated_at,
         })
@@ -565,7 +616,8 @@ impl From<GovernedAssetRecord> for GovernedAsset {
 
 const RECORD_COLUMNS: &str = "id, kind, key, title, body, status, version, supersedes_id, \
                               superseded_by_id, project_id, owner_user_id, phase_code, \
-                              acceptance, links, lens, meta, created_at, updated_at";
+                              acceptance, links, lens, meta, requirement_type, created_at, \
+                              updated_at";
 
 /// The revision `content` document for one asset (S07 §5.3).
 ///
@@ -577,10 +629,14 @@ const RECORD_COLUMNS: &str = "id, kind, key, title, body, status, version, super
 /// `id, kind, key, title, body, status, version, project_id, owner_user_id, phase_code,
 /// acceptance, links, lens, meta`
 ///
+/// plus `requirement_type` when the asset carries one. The key is absent otherwise, so the
+/// document (and its hash) of every other kind and of an unclassified requirement is unchanged,
+/// and classifying an old requirement reads as an added field in a compare.
+///
 /// Every writer of a governed-asset revision hashes **this** function's output; there is one
 /// snapshot definition in the workspace.
 pub fn snapshot(record: &GovernedAssetRecord) -> Value {
-    json!({
+    let mut document = json!({
         "id": record.id,
         "kind": record.kind.as_str(),
         "key": record.key.clone(),
@@ -595,7 +651,11 @@ pub fn snapshot(record: &GovernedAssetRecord) -> Value {
         "links": record.links.clone(),
         "lens": record.lens.clone(),
         "meta": record.meta.clone(),
-    })
+    });
+    if let Some(requirement_type) = record.requirement_type {
+        document["requirement_type"] = json!(requirement_type.as_str());
+    }
+    document
 }
 
 /// The editable fields of a governed asset. `None` leaves the column unchanged.
@@ -625,6 +685,8 @@ pub struct AssetPatch {
     pub lens: Option<Value>,
     /// The new kind-specific fields (a whole-object replacement).
     pub meta: Option<Value>,
+    /// The new requirement type; a type once set is replaced, never cleared.
+    pub requirement_type: Option<RequirementType>,
 }
 
 /// A governed-asset page request.
@@ -659,6 +721,8 @@ pub struct AssetFilter {
     pub status: Option<AssetStatus>,
     /// Only assets of this project.
     pub project_id: Option<Uuid>,
+    /// Only requirements of this type.
+    pub requirement_type: Option<RequirementType>,
 }
 
 /// A revision to insert: the full post-mutation snapshot and its hash.
@@ -787,6 +851,9 @@ pub async fn update_asset_tx(
             current: current.version,
         });
     }
+    if patch.requirement_type.is_some() {
+        check_requirement_type(current.kind, patch.requirement_type)?;
+    }
 
     // `COALESCE($n, column)` is exactly "leave the column alone when the patch is `None`";
     // the row is already locked, so the read above and this write cannot interleave.
@@ -802,6 +869,7 @@ pub async fn update_asset_tx(
                 links = COALESCE($10, links),
                 lens = COALESCE($11, lens),
                 meta = COALESCE($12, meta),
+                requirement_type = COALESCE($13, requirement_type),
                 version = version + 1,
                 updated_at = now()
           WHERE tenant_id = $1 AND id = $2
@@ -820,6 +888,7 @@ pub async fn update_asset_tx(
         .bind(patch.links.as_ref())
         .bind(patch.lens.as_ref())
         .bind(patch.meta.as_ref())
+        .bind(patch.requirement_type.map(RequirementType::as_str))
         .fetch_optional(&mut *conn)
         .await?;
     let record = GovernedAssetRecord::try_from(row.ok_or(GovernanceStoreError::NotFound)?)?;
@@ -864,6 +933,10 @@ pub async fn list_assets_tx(
     if let Some(project_id) = filter.project_id {
         conditions.push(format!("project_id = ${}", binds.len() + 1));
         binds.push(Bind::Uuid(project_id));
+    }
+    if let Some(requirement_type) = filter.requirement_type {
+        conditions.push(format!("requirement_type = ${}", binds.len() + 1));
+        binds.push(Bind::Text(requirement_type.as_str().to_owned()));
     }
     if let Some((at, id)) = cursor {
         let at_index = binds.len() + 1;

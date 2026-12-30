@@ -1311,6 +1311,9 @@ mod tests {
                 // be removed; rows from before 0281 stay usable (0340_campaign_anchor_guard.sql).
                 // 0339 belongs to conveyor#4595.
                 (340, "campaign anchor guard".to_owned()),
+                // SPEC_V2 §8.1: a requirement carries one of four types; older rows stay
+                // unclassified (0341_requirement_type.sql).
+                (341, "requirement type".to_owned()),
             ],
             "the embedded migration set is {embedded:?}; a wrong sqlx::migrate! path or a \
              file outside the set changes it"

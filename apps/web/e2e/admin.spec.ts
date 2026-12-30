@@ -18,7 +18,7 @@ test("the registry, its schema, the audit trail, the licence and the honest exte
 }) => {
   // A real write first, so the audit tab has something this test owns.
   const title = `Admin audit probe ${Date.now()}`;
-  await invoke(request, "requirements.create", { title });
+  await invoke(request, "requirements.create", { title, requirement_type: "condition" });
 
   await page.goto("/settings/admin");
   await expect(page.getByRole("heading", { name: "Admin" })).toBeVisible();

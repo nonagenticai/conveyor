@@ -34,6 +34,9 @@ async fn seed_asset(
     body: &str,
 ) -> Uuid {
     let mut input = NewAsset::new(kind, key, title);
+    if kind == AssetKind::Requirement {
+        input.requirement_type = Some(conveyor_domain::RequirementType::Condition);
+    }
     input.body = body.to_owned();
     insert_asset_tx(&mut *conn, tenant, &input)
         .await
