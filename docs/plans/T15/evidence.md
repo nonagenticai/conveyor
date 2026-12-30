@@ -58,10 +58,25 @@ narrowed and audited, and no publishing job can exceed its effect ceiling.
 
 `cargo test -p conveyor-actions --test tool_authoring --test byo_tools` on a checked-out main; the
 CI equivalent is the PR's `preflight` and `ci-public` at the merge commit.
-`bash scripts/ci/tests/t15_publish_contract.sh <PUBP1.1|PUBP1.2|PUBP2.1|PUBP2.2>` checks the
-proving test targets and the gate mappings offline; `python3 -I scripts/check-t15-tool-gate.py
+`python3 -I scripts/check-t15-tool-gate.py
 --self-test` checks the T15 gate binding (4 clauses / 12 tests, 2 contract clauses / 5 tests,
 3 reconciled clauses / 4 tests); the Rust tests run in `ci-public`.
+
+## Requirement RQ-07 — fail closed on missing configuration
+
+Added 2026-12-30, work package `af5c6e07` (#4082). RQ-07: an unresolved binding, pack, prompt or
+tool refuses `409 *_not_ready` before the first call. For an authored tool:
+
+Missing configuration | Refusal | Test
+---|---|---
+no binding for the tool | `409 tool_not_ready` | `crates/actions/tests/byo_tools.rs::only_the_bound_subset_is_callable_and_each_call_is_audited`
+a binding that names no secret for a credentialed toolkit | `409 tool_not_ready` | `crates/actions/tests/tool_platform.rs::a_binding_without_a_credential_cannot_call_a_credentialed_toolkit`
+a binding or source whose secret is not sealed | `409 tool_not_ready` | `crates/actions/tests/byo_tools.rs::an_unsealed_binding_secret_is_not_ready_before_the_destination` (`@verify=t15-wp2.1`)
+no authoring binding on `tools.publish` | `422 binding_required` | `crates/actions/tests/tool_authoring.rs::publishing_without_a_binding_is_refused_without_a_version_or_gate`
+no `approval_policy` row | a human gate opens | `crates/actions/tests/tool_authoring.rs::publication_waits_for_a_human_by_default`
+
+Before this work package the third row answered `422 not_found` from inside the dispatch and left a
+`tool_call` row for a call that was never made.
 
 ## Links
 
@@ -81,5 +96,9 @@ the dedicated OpenAPI 3.1 typed-refusal fixture exists
 (`crates/actions/tests/openapi31.rs::an_openapi31_typed_ref_is_refused`) with the parse half
 covered by the 3.1 samples in `tool_authoring.rs`; tranche 12 is authorised
 (`01a22c66-d056-70af-80e9-68a039fa983b`; tranche row `01a1e9e1-3c15-7bd6-9249-1327c195635d`
-state `closed`). The T15-R1 register row (`01a22c6f-61a1-7535-ad4a-193aa70ce875`) last reads
-open in the live snapshot and closing it is a live record act. Open items: None.
+state `closed`).
+
+Open item: **T15-R1** (`01a22c6f-61a1-7535-ad4a-193aa70ce875`). The fixture above covers one
+construct. Measured 2026-12-30 on the image built from main@`ccadabac0b`, other OpenAPI 3.1
+constructs still imported with content dropped and `tool_authoring.validate` called the draft valid.
+The fix is on work package `9a034f8d` (#4080); the row stays open until its tests have passed in CI.

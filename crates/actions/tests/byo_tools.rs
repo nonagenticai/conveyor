@@ -636,6 +636,61 @@ async fn a_structured_credential_never_reaches_the_destination() {
     );
 }
 
+/// RQ-07 — a binding whose secret is not sealed is missing configuration: `409 tool_not_ready`
+/// before the destination is contacted, for a call and for discovery. Sealing it is the only fix.
+///
+/// @verify=t15-wp2.1
+#[tokio::test]
+async fn an_unsealed_binding_secret_is_not_ready_before_the_destination() {
+    let fixture = Fixture::new().await;
+    fixture.publish_discovered().await;
+    let (_project, run_id) = fixture.run().await;
+    fixture.bind(run_id, vec!["echo".to_owned()]).await;
+    let mut tx = store::begin_scoped(&fixture.pg.owner, fixture.tenant)
+        .await
+        .expect("scoped tx");
+    store::secret::delete_named_tx(&mut tx, fixture.tenant, "tenant_mcp.token")
+        .await
+        .expect("remove the secret");
+    tx.commit().await.expect("commit the removal");
+
+    let call = json!({
+        "run_id": run_id,
+        "tool": "tenant_mcp.echo",
+        "input": {"message": "hello"}
+    });
+    let requests = fixture.endpoint.bearers().len();
+    for (action, input) in [
+        ("tools.call", call.clone()),
+        (
+            "toolkits.discover_mcp",
+            json!({"source_id": fixture.source_id}),
+        ),
+    ] {
+        let (status, refused) = fixture.invoke(action, "dev:alice", input).await;
+        assert_eq!(status, 409, "{action}: {refused}");
+        assert_eq!(refused["type"], "tool_not_ready", "{action}: {refused}");
+        assert!(
+            refused["detail"]
+                .as_str()
+                .is_some_and(|detail| detail.contains("tenant_mcp.token")),
+            "{action} names the missing secret: {refused}"
+        );
+    }
+    assert_eq!(fixture.endpoint.calls(), 0, "no destination call");
+    assert_eq!(
+        fixture.endpoint.bearers().len(),
+        requests,
+        "no bearer was sent"
+    );
+    assert!(fixture.ledger(run_id).await.is_empty(), "no ledger row");
+
+    seal(&fixture, "tenant_mcp.token", "secret-token").await;
+    let (status, called) = fixture.invoke("tools.call", "dev:alice", call).await;
+    assert_eq!(status, 200, "sealing the secret readies the tool: {called}");
+    assert_eq!(fixture.endpoint.calls(), 1);
+}
+
 #[tokio::test]
 async fn a_call_time_url_is_refused_and_a_byo_toolkit_is_tenant_scoped() {
     let fixture = Fixture::new().await;

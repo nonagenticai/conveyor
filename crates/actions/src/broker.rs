@@ -430,6 +430,24 @@ async fn invoke_call(
         )));
     }
 
+    // An authored destination receives exactly the secret its binding names. A name this tenant
+    // has not sealed is missing configuration (RQ-07), refused here like a binding with no alias:
+    // before any dispatch, and without a ledger row for a call that was never made.
+    if tool.handler_action == crate::tool_authoring::DISPATCH_ACTION
+        && let Some(alias) = tool.credential_alias.as_deref()
+        && !store::secret::exists_named_tx(&mut tx, ctx.tenant, alias)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, tool = %call.tool, "broker: check the binding's secret");
+                ActionError::internal()
+            })?
+    {
+        return Err(not_ready(format!(
+            "{} is bound to the secret {alias:?}, which this tenant has not sealed",
+            call.tool
+        )));
+    }
+
     let effect = Effect::parse(&tool.effect).ok_or_else(|| {
         tracing::error!(tool = %call.tool, effect = %tool.effect, "broker: unknown effect class");
         ActionError::new(

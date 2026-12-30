@@ -2396,6 +2396,33 @@ async fn alias_token(
     }
 }
 
+/// The bearer an already registered destination or binding names.
+///
+/// The caller of a discovery or a tool call did not supply this alias, so a secret the tenant has
+/// not sealed is missing configuration (`409`, RQ-07) and not an invalid input. It is refused
+/// before the destination is contacted.
+async fn registered_token(
+    tx: &mut PgConnection,
+    tenant: conveyor_domain::TenantId,
+    alias: Option<&str>,
+) -> Result<Option<String>, ActionError> {
+    if let Some(name) = alias
+        && !store::secret::exists_named_tx(&mut *tx, tenant, name)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "check the registered credential alias");
+                ActionError::internal()
+            })?
+    {
+        return Err(ActionError::new(
+            409,
+            "tool_not_ready",
+            format!("the destination names the secret {name:?}, which this tenant has not sealed"),
+        ));
+    }
+    alias_token(tx, tenant, alias).await
+}
+
 /// Refuse at registration an alias whose secret [`alias_token`] would refuse at use. A secret that
 /// does not exist yet is left to the use-time check.
 async fn check_alias(
@@ -2457,7 +2484,7 @@ async fn toolkits_discover_mcp(
             "discovery reads a registered MCP endpoint, not an OpenAPI source",
         ));
     }
-    let token = alias_token(&mut *tx, ctx.tenant, source.credential_alias.as_deref()).await?;
+    let token = registered_token(&mut *tx, ctx.tenant, source.credential_alias.as_deref()).await?;
     let client = mcp_client(&source.base_url, token).await?;
     let listed = match client.list_tools(None).await {
         Ok(listed) => listed,
@@ -2744,7 +2771,7 @@ pub(crate) async fn invoke_destination(
         .credential_alias
         .as_deref()
         .or(source.credential_alias.as_deref());
-    let token = alias_token(&mut tx, ctx.tenant, alias).await?;
+    let token = registered_token(&mut tx, ctx.tenant, alias).await?;
     let _ = tx.rollback().await;
 
     // The call-time egress check: a registration that slipped past validation still cannot
