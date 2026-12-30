@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
 """The T16 work packages' own requirements, executed offline.
 
-@verify=T16ARCH.1 — the architecture design names exactly the actions and refusals the code has
 @verify=T16ARCH.2 — an approved contract is reviewed and the scope baseline covers the live WBS
-@verify=T16CON07.2 — the ingestion code can open no database session, its own or another service's
 @verify=T16CON08.1 — the T16 gate refuses to compile Rust off a GitHub-hosted runner
 @verify=T16CON08.2 — on a GitHub-hosted runner the gate compiles and records which run did
-@verify=T16CON08.3 — the branch compile loop and the evidence run are GitHub-hosted
+
+Three guards only match source text. They catch drift early and prove no scenario: the design's
+tables against ingest.rs, no second database in the action code, and hosted workflow runners.
 
 No Rust is compiled here: the gate runs with a recording `cargo` stand-in on PATH.
 
     python3 -I scripts/ci/tests/test_t16_requirements.py [-k CON08]
 
-T16CON07.1 and T16RQ07.1-3 are the Rust tests the T16 gate runs (`REQUIREMENTS` in
+T16ARCH.1, T16CON07.1 and T16RQ07.1-3 are the Rust tests the T16 gate runs (`REQUIREMENTS` in
 check-t16-sop-gate.py). T16ARCH.2 judges the live record, so its rule is tested here on fixtures
 and applied to a directory of read-backs (contracts.json, reviews.json, baselines.json, wbs.json):
 
@@ -107,7 +107,7 @@ class ArchitectureContractAndScope(unittest.TestCase):
     """WP0 — the architecture contract and the scope baseline of T16."""
 
     def test_the_design_names_what_the_code_has(self) -> None:
-        """@verify=T16ARCH.1"""
+        """Guard (text match) beside T16ARCH.1."""
         design, source = DESIGN.read_text(encoding="utf-8"), INGEST.read_text(encoding="utf-8")
         self.assertGreaterEqual(len(table_rows(design, "Actions")), 7)
         self.assertEqual(design_problems(design, source), [])
@@ -208,11 +208,11 @@ class OneServiceOneDatabaseCON07(unittest.TestCase):
     """CON-07 — no shared service credentials; no cross-service database reuse."""
 
     def test_the_ingestion_code_can_open_no_database_session(self) -> None:
-        """@verify=T16CON07.2"""
+        """Guard (text match) beside T16CON07.1."""
         self.assertEqual(own_database_problems(ROOT), [])
 
     def test_a_reach_into_another_database_is_refused(self) -> None:
-        """@verify=T16CON07.2 — the negative control for each way in."""
+        """The guard's negative control for each way in."""
         ways = {
             "crates/actions/src/ingest.rs": 'PgPool::connect("postgres://strata@db/strata")',
             "crates/actions/src/convert.rs": 'std::env::var("STRATA_DATABASE_URL")',
@@ -313,7 +313,7 @@ class NoLocalRustCompilationCON08(unittest.TestCase):
         self.assertEqual(recorded["tests_passed"], list(load_gate().TESTS))
 
     def test_the_compile_loop_and_the_evidence_run_are_hosted(self) -> None:
-        """@verify=T16CON08.3"""
+        """Guard (text match) beside T16CON08.1 and T16CON08.2."""
         workflows = ROOT / ".github" / "workflows"
         preflight = (workflows / "preflight.yml").read_text(encoding="utf-8")
         branches = re.search(r"^    branches: \[(.+)\]$", preflight, re.M)

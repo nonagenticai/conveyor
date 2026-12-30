@@ -14,14 +14,17 @@ plateau: HLD
 # T16 — Architecture design
 
 This is the ingestion half of `AS-28` (`docs/plans/architecture/services/AS-28-procedures-and-authoring.md`).
-It records the design as built. `scripts/ci/tests/test_t16_requirements.py` compares the two tables
-below with the code in both directions, so an action or a refusal cannot change without this page.
+It records the design as built. `T16ARCH.1` (`crates/actions/tests/sop_ingestion.rs`) compares the
+action table with the running registry and triggers every refusal in the second table.
+`scripts/ci/tests/test_t16_requirements.py` also matches both tables against the source text, as a
+guard against a refusal this page does not mention.
 
 ## Decisions
 
 **D-T16-1 — One service, one database, one user (CON-07).** Ontologies belong to strata. The
 conveyor sends the document to strata's API with the tenant's credential and stores the returned
-reference, `knowledge_pack_ref`. It runs no RDF store, parser or reasoner (owner decision
+reference, `knowledge_pack_ref`. The uploaded file stays in the conveyor's object store; no
+database table carries its content. It runs no RDF store, parser or reasoner (owner decision
 2026-11-19, #413).
 
 **D-T16-2 — Knowledge and action are separate (D53).** Strata holds what the organisation knows.
