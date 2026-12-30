@@ -52,7 +52,9 @@
 # T0CL.1 fails for each accepted node when neither it nor the pinned bundle commit is available.
 #
 # Offline: reads the committed plan, manifests, receipts, claims, pin and the installed snapshot;
-# runs the real checkers. No network, no database, no compile. Each scenario prints one
+# runs the real checkers. No database, no compile, and no network but one fetch: the scenario-attest
+# job installs no pack, so with none installed the snapshot is read from the pinned bundle commit,
+# which scripts/ci/resolve-design-pack-data.sh fetches and verifies. Each scenario prints one
 # `ok: <id>` / `FAIL: <id>` line and exits non-zero on failure; unknown scenario exits 2.
 set -uo pipefail
 
@@ -77,6 +79,7 @@ import re
 import shlex
 import subprocess
 import sys
+import tempfile
 import tomllib
 
 ROOT = pathlib.Path.cwd()
@@ -209,6 +212,40 @@ def pinned_snapshot_sha() -> tuple[str | None, list[str]]:
     if not sha:
         return None, problems + ["the pinned bundle manifest carries no git_sha"]
     return sha, problems
+
+
+def use_pinned_bundle(target: pathlib.Path) -> str | None:
+    """Read the snapshot from the pinned bundle commit, extracted under `target`, not from an install.
+
+    `resolve-design-pack-data.sh` is what the installer uses: it fetches the pin's commit and
+    refuses a manifest that is not the pin's. Its fallback to an older base tag is refused here.
+    Returns why the bundle cannot be read, or None.
+    """
+    global SNAPSHOT
+    try:
+        pinned = json.loads(PIN.read_text(encoding="utf-8"))["bundle_commit"]
+    except FileNotFoundError:
+        return f"the snapshot pin {PIN.relative_to(ROOT)} is absent"
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        return f"{PIN.relative_to(ROOT)} names no bundle_commit ({type(error).__name__}: {error})"
+    resolved = run(["bash", "scripts/ci/resolve-design-pack-data.sh"])
+    commit = resolved.stdout.strip()
+    if resolved.returncode != 0:
+        reason = resolved.stderr.strip()[-300:] or "it gave no reason"
+        return f"the pinned bundle does not resolve (exit {resolved.returncode}): {reason}"
+    if commit != pinned:
+        return f"the pinned bundle commit is unreachable (resolved {commit[:10]} instead)"
+    archive = target / "bundle.tar"
+    paths = ["docs/design/data", "docs/design/docs"]
+    for argv in (
+        ["git", "archive", "--format=tar", "-o", str(archive), commit, "--", *paths],
+        ["tar", "-xf", str(archive), "-C", str(target)],
+    ):
+        done = run(argv)
+        if done.returncode != 0:
+            return f"the pinned bundle {commit[:10]} is unreadable: {done.stderr.strip()[-300:]}"
+    SNAPSHOT = target / "docs" / "design" / "data"
+    return None
 
 
 def scenario_t0cl1() -> None:
@@ -691,6 +728,29 @@ def _closed_on_red_controls() -> list[str]:
     return broken
 
 
+def open_owner_problems(ledger: dict) -> list[str]:
+    """Unproven claim rows whose owner is no open issue in the snapshot's registry."""
+    spec = importlib.util.spec_from_file_location("verify_claims", ROOT / "scripts/verify-claims.py")
+    verifier = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(verifier)
+    programme = json.loads((SNAPSHOT / "programme.json").read_text(encoding="utf-8"))
+    registry = {
+        issue["number"]: issue
+        for issue in (programme.get("issue_registry") or {}).get("issues") or []
+        if isinstance(issue, dict) and "number" in issue
+    }
+    if not registry:
+        return ["the snapshot's programme.json carries no issue_registry, so owners cannot be checked"]
+    found = [
+        f"{row.get('id')}: {problem}"
+        for row in ledger.get("rows") or []
+        if row.get("verdict") != "PROVEN"
+        for problem in [verifier.owner_problem(registry, row.get("remediation_issue"))]
+        if problem
+    ]
+    return found[:5] + ([f"... and {len(found) - 5} more owner problems"] if len(found) > 5 else [])
+
+
 def scenario_t0cl5() -> None:
     snapshot_sha, pin_problems = pinned_snapshot_sha()
     for problem in pin_problems:
@@ -755,12 +815,23 @@ def scenario_t0cl5() -> None:
     problems.extend(red_problems)
     for line in gaps:
         print(line)
-    check = run([sys.executable, "-I", "scripts/verify-claims.py", "--check"])
+    # verify-claims.py skips two rules, and still exits 0, when the repository has no pack: published
+    # outputs without a row, and unproven rows without an open owner issue. It takes the index from a
+    # file; the owner rule is applied here, with its own function and the snapshot's issue registry.
+    outputs_index = SNAPSHOT.parent / "docs" / "outputs.js"
+    if not outputs_index.is_file():
+        problems.append("the snapshot carries no docs/outputs.js, so missing outputs cannot be checked")
+    check = run([
+        sys.executable, "-I", "scripts/verify-claims.py", "--check",
+        "--outputs-file", str(outputs_index),
+    ])
     if check.returncode != 0:
         problems.append(
             f"verify-claims.py --check exited {check.returncode}: "
             f"{(check.stderr or check.stdout).strip()[-300:]}"
         )
+    if SNAPSHOT != ROOT / "docs" / "design" / "data":
+        problems += open_owner_problems(ledger)
     for problem in problems:
         fail("T0CL.5", problem)
     if not problems:
@@ -990,8 +1061,20 @@ SCENARIOS = {
     "T0CL.6": scenario_t0cl6,
 }
 
+# T0CL.1 needs the bundle commit in git at most, and judges its absence itself.
+READS_SNAPSHOT = {"T0CL.4", "T0CL.5", "T0CL.6"}
+bundle_dir = tempfile.TemporaryDirectory(prefix="t0cl-bundle-")
+bundle_problem = None
+if (not ONLY or ONLY in READS_SNAPSHOT | {"T0CL.1"}) and not (SNAPSHOT / "manifest.json").is_file():
+    bundle_problem = use_pinned_bundle(pathlib.Path(bundle_dir.name))
+    if bundle_problem:
+        print(f"note: no design pack snapshot is installed and {bundle_problem}")
+
 for identifier, function in SCENARIOS.items():
     if ONLY and ONLY != identifier:
+        continue
+    if bundle_problem and identifier in READS_SNAPSHOT:
+        fail(identifier, f"no design pack snapshot is installed and {bundle_problem}")
         continue
     try:
         function()
