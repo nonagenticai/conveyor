@@ -42,6 +42,7 @@ job_block() { # <job> [workflow]
 
 policy="$(job_block policy)"
 checks_fast="$(job_block checks-fast)"
+checks_lint="$(job_block checks-lint)"
 
 archived_scripts=(
   scripts/audit-programme-conformance.py
@@ -164,11 +165,11 @@ if [ "$want" = all ] || [ "$want" = cicut4.1 ]; then
     if git grep -n -F -- "$base" -- .github/workflows scripts/ci/design-pack.sh >/dev/null 2>&1; then
       echo "FAIL: workflow/design-pack still names archived file $base" >&2; f=1
     fi
-    if git grep -n -F -- "$base" -- scripts/ci/tests crates apps ':!scripts/ci/tests/ci_theatre_phase4.sh' ':!scripts/ci/tests/ci_theatre_phase1.sh' ':!scripts/ci/tests/studio_removal.sh' >/dev/null 2>&1; then
+    if git grep -n -F -- "$base" -- scripts/ci/tests crates apps ':!scripts/ci/tests/ci_theatre_phase4.sh' ':!scripts/ci/tests/ci_theatre_phase1.sh' ':!scripts/ci/tests/studio_removal.sh' ':!scripts/ci/tests/ci_theatre_phase3.sh' >/dev/null 2>&1; then
       echo "FAIL: kept test or Rust source still names archived file $base" >&2; f=1
     fi
   done
-  if git grep -n -F -- 'archive/ci-theatre' -- .github scripts crates apps ':!scripts/ci/tests/ci_theatre_phase4.sh' ':!scripts/ci/tests/ci_theatre_phase1.sh' ':!scripts/ci/tests/studio_removal.sh' >/dev/null 2>&1; then
+  if git grep -n -F -- 'archive/ci-theatre' -- .github scripts crates apps ':!scripts/ci/tests/ci_theatre_phase4.sh' ':!scripts/ci/tests/ci_theatre_phase1.sh' ':!scripts/ci/tests/studio_removal.sh' ':!scripts/ci/tests/ci_theatre_phase3.sh' >/dev/null 2>&1; then
     echo "FAIL: a kept workflow/script/source reads or names archive/ci-theatre" >&2; f=1
   fi
   for needle in \
@@ -385,15 +386,21 @@ if [ "$want" = all ] || [ "$want" = cicut4.7 ]; then
   done
   for needle in \
     'scripts/ci/tests/pr_contract.sh' 'scripts/ci/tests/issue_dor.sh' \
-    'scripts/ci/tests/migration_reservation.sh' 'scripts/ci/served-spec-lock.sh'; do
+    'scripts/ci/tests/migration_reservation.sh'; do
     if ! grep -qF -- "$needle" <<<"$checks_fast"; then
       echo "FAIL: checks-fast lacks kept gate $needle" >&2; f=1
     fi
   done
-  if ! grep -qF -- '--check' <<<"$(grep -F 'served-spec-lock.sh' <<<"$checks_fast")"; then
-    echo "FAIL: checks-fast served-spec-lock step lacks --check" >&2; f=1
+  # #4584: the compiling gates moved to checks-lint, which the required `checks` reads.
+  for needle in 'scripts/ci/served-spec-lock.sh' 'cargo clippy --all-targets --locked -- -D warnings'; do
+    if ! grep -qF -- "$needle" <<<"$checks_lint"; then
+      echo "FAIL: checks-lint lacks kept gate $needle" >&2; f=1
+    fi
+  done
+  if ! grep -qF -- '--check' <<<"$(grep -F 'served-spec-lock.sh' <<<"$checks_lint")"; then
+    echo "FAIL: checks-lint served-spec-lock step lacks --check" >&2; f=1
   fi
-  for job in checks checks-fast policy secret-scan no-private-refs pr-contract image service-image; do
+  for job in checks checks-fast checks-lint policy secret-scan no-private-refs pr-contract image service-image; do
     if ! grep -qx "  ${job}:" .github/workflows/ci-public.yml; then
       echo "FAIL: ci-public.yml no longer defines job $job" >&2; f=1
     fi

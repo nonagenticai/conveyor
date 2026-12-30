@@ -5,9 +5,10 @@
 //! One gated lifecycle over the `lesson` row T10 created:
 //!
 //! - `lessons.propose` — a proposal names its evidence refs; every ref is **resolved** to a live
-//!   card or run in this tenant, and the independent count is the number of distinct resolved
-//!   objects. Fewer than two is `422 lesson_evidence_insufficient` and nothing is stored. The
-//!   statement's hash identifies the proposal, so an identical re-proposal finds its row. A
+//!   card, run or incident card in this tenant, and the independent count is the number of
+//!   distinct resolved objects. Fewer than two is `422 lesson_evidence_insufficient` and nothing
+//!   is stored. The statement's hash identifies the proposal, so an identical re-proposal finds
+//!   its row. A
 //!   rejected row reopens only with a new independent ref (a rejected execution lesson also
 //!   becomes a `propose` proposal); a human proposal adopts a zero-ref execution proposal with
 //!   the same statement; an excluded lesson cannot be re-proposed.
@@ -199,7 +200,7 @@ fn lesson_error(error: LessonStoreError, action: &str) -> ActionError {
             "lesson_evidence_kind_unsupported",
             format!(
                 "{action}: evidence kind {kind:?} cannot be verified by this build; \
-                 use card or run"
+                 use card, run or incident"
             ),
         ),
         LessonStoreError::EvidenceInsufficient(count) => ActionError::new(
@@ -207,8 +208,8 @@ fn lesson_error(error: LessonStoreError, action: &str) -> ActionError {
             "lesson_evidence_insufficient",
             format!(
                 "{action}: counted {count} independent evidence reference(s); a lesson needs at \
-                 least two (different cards, runs or incidents), and two refs to the same card \
-                 or run are one"
+                 least two (different cards, runs or incident cards), and two refs to the same \
+                 card or run are one"
             ),
         ),
         LessonStoreError::FingerprintTaken { id, state } => ActionError::new(

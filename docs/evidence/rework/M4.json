@@ -78,14 +78,14 @@
       "check": null,
       "command": "bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.1",
       "description": "merqi #3346: the M4.1/M4.2/M4.4 verify documents exist and are grounded with live clauses marked live-pending: bash scripts/ci/tests/merqi_verify_docs.sh MVDOC.1",
-      "detail": "exit 0",
-      "exit": 0,
+      "detail": "exit 1: - cited path does not exist: scripts/ci/tests/merqi_discovery.sh\n  - cited path does not exist: scripts/ci/tests/merqi_campaign_management.sh",
+      "exit": 1,
       "id": "MVDOC.1",
       "kind": "command",
-      "result": "pass",
+      "result": "fail",
       "severity": "P0",
-      "stderr": "",
-      "stdout": "ok: MVDOC.1 M4.1/M4.2/M4.4 verify documents exist, cite existing sources and mark their live clauses live-pending; M4.3 handover present; 4 negative fixtures refused\n"
+      "stderr": "  - cited path does not exist: scripts/ci/tests/merqi_discovery.sh\n  - cited path does not exist: scripts/ci/tests/merqi_campaign_management.sh\n",
+      "stdout": "FAIL: MVDOC.1 M4 verify documents, sources and live-pending clauses failed\n"
     },
     {
       "check": null,
@@ -545,6 +545,7 @@
   ],
   "failures": [
     "M4.3 (P0): exit 1: verify-project: CI evidence pin docs/evidence/rework/M4/ci-evidence.json: the CI evidence pin's head 0233ef455da561b144e34d4ec137709d4d5d0cf8 is not the merge SHA 8098254717528539a201b79e0de1bae95d448602: CI evidence at another commit does not prove this snapshot",
+    "MVDOC.1 (P0): exit 1: - cited path does not exist: scripts/ci/tests/merqi_discovery.sh\n  - cited path does not exist: scripts/ci/tests/merqi_campaign_management.sh",
     "M4-contract (P0): no live board-approved delivery contract",
     "M4-review (P0): no Phase-G compliance review for the project's live contract",
     "M4-wsjf (P0): WBS nodes without WSJF inputs: 01a2b632-fca2-722b-8c0a-9e01e0b841ed: every value input is zero, 01a27f48-181b-74fe-9094-5afc9f943610: every value input is zero, 01a2b632-fcbb-73eb-bdaf-ae87b4d357f0: every value input is zero, 01a27f48-6e55-7c5a-89c3-175720da7dbc: every value input is zero, 01a2b632-fcd4-78e4-87b9-7c2e0c3c30f2: every value input is zero, 01a2b632-fced-7860-ac30-a4718fb7565b: every value input is zero, 01a2b632-fd06-7786-ace6-9ad375ea86f0: every value input is zero, 01a2b632-fd1f-7882-8fd6-59b745b4269d: every value input is zero, 01a2b632-fd38-7a10-8d1e-4ab38346b424: every value input is zero, 01a2b632-fd52-70bd-a13c-d2d5666cdddd: every value input is zero, 01a2b632-fd6a-7cad-9d3d-d70cc9fdd04f: every value input is zero",
@@ -561,7 +562,7 @@
     "gate (P0): the gate check 'M4-brief' did not pass; the gate check 'M4.1' did not pass; the gate check 'M4.2' did not pass; the gate check 'M4.3' did not pass; the gate check 'M4.4' did not pass; the gate check 'M4-contract' did not pass; the gate check 'M4-review' did not pass; the gate check 'M4-wsjf' did not pass; the gate check 'M4-demo-credits' did not pass; the gate check 'M4-product' did not pass; the gate check 'M4-artefact-standard' did not pass; the gate check 'M4-rework' did not pass"
   ],
   "gate": "a campaign runs as an MSP programme with SAFe projects and measured pull-based content",
-  "generated_at": "2026-12-30T03:24:13.392869+00:00",
+  "generated_at": "2026-12-30T22:32:08.741805+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/M4.toml",
   "name": "Marketing capability",

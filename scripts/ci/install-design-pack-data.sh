@@ -237,8 +237,9 @@ if ignored_docs:
 # carries is stale (the database-derived review was retired); it is removed below and its index
 # entry is dropped here, so the manifest names no absent file. The standalone issue registry was
 # retired in conveyor#4369: an older bundle's manifest may still name it, but it is never copied
-# and its entry is dropped for the same reason.
-retired_paths = {"issues.json"}
+# and its entry is dropped for the same reason. The delivery assessment was retired with its
+# generator in conveyor#4578.
+retired_paths = {"issues.json", "assessment.json"}
 carried = []
 old_path = tree / "manifest.json"
 if old_path.is_file():
@@ -301,10 +302,10 @@ PY
 
 # Install only the verified files. The tracked input actions.json stays the branch's own: its
 # manifest entry travels with the bundle so the index is complete, and the build repins it. The
-# retired registry is neither copied nor listed.
+# retired files are neither copied nor listed.
 while IFS= read -r -d '' path; do
   case "$path" in
-    actions.json | issues.json) continue ;;
+    actions.json | issues.json | assessment.json) continue ;;
   esac
   mkdir -p "docs/design/data/$(dirname "$path")"
   cp "$export_dir/docs/design/data/$path" "docs/design/data/$path"

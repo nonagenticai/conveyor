@@ -174,8 +174,8 @@
         },
         "source_files": {},
         "test_files": {
-          "crates/actions/tests/lessons.rs": "sha256:e379efb2f1701c64719add7bd7b4d3be3f5bc92a7c599a6270e95ce8b3739df0",
-          "crates/store/tests/lesson.rs": "sha256:be3bca3c8e41a87ded852fd3e939af313fd1cb8c62854e4b39ff11a6c7967d28"
+          "crates/actions/tests/lessons.rs": "sha256:084c73d7b318e138594f30bbf4d48a161ab6ebf0f96e699da4b739ca5e554f4b",
+          "crates/store/tests/lesson.rs": "sha256:29f2ed567aff5b89104de7d3da0b93958db47c66fa81be45013c8b0aa066a84a"
         },
         "tests_passed": [
           "crates/actions/tests/lessons.rs::one_evidence_ref_is_refused",
@@ -372,7 +372,7 @@
     "gate (P0): the gate check 'T8-wsjf' did not pass; the gate check 'T8-artefact-standard' did not pass; the gate check 'T8-rework' did not pass"
   ],
   "gate": "a lesson with one evidence ref is refused; two independent refs + review promotes a source draft; a bad run never becomes doctrine",
-  "generated_at": "2026-12-30T03:30:04.719305+00:00",
+  "generated_at": "2026-12-30T22:34:09.053429+00:00",
   "kind": "all",
   "manifest": "acceptance/programme/T8.toml",
   "name": "Organisational memory",

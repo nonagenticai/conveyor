@@ -13,7 +13,7 @@
     "role": "admin"
   },
   "licence": { "app_key": "conveyor", "status": "active" },
-  "model_refs": ["local-llm", "tier-low", "tier-flash", "tier-medium", "tier-high", "small", "medium", "large"],
+  "model_refs": ["local-llm", "tier-low", "tier-flash", "tier-medium", "tier-high", "small", "medium", "large", "extra-large"],
   "service_endpoints": [
     {
       "service": "llm_small",

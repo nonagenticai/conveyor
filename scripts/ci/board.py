@@ -128,11 +128,13 @@ import os
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 # The pure parser half of this instrument. A sibling module, so other readers (the proof
 # collector, the readiness derivation) parse a body exactly as the claim gate does.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import contract_bundle  # noqa: E402 — `--bundle`: the issue facts from one file (#4588)
 import issue_contract as contract  # noqa: E402 — after the path insert
 import branch_model  # noqa: E402 — ADR 0044 project/tranche order (order_verdict)
 import pr_contract as pr_contract_rules  # noqa: E402 — the PR contract's forward-only date
@@ -504,7 +506,7 @@ def lane_report(numbers) -> dict:
     `numbers` is `active_lanes`' output; it is sorted and de-duplicated again so the report
     is deterministic whatever order the evidence arrived in. The cap is the owner's direction
     (2026-12-07, eight on 2026-12-08, twenty-four on 2026-12-10, thirty on 2026-12-13, fifty on
-    2026-12-15); `wip.cap_state`
+    2026-12-15, one hundred on 2026-12-30); `wip.cap_state`
     is the single source the
     report and the claim gate both read.
     """
@@ -1773,26 +1775,71 @@ def load_branches() -> list[str]:
     return [line.split(marker, 1)[1] for line in proc.stdout.splitlines() if marker in line]
 
 
-def closed_lane_numbers(repo: str, numbers, open_numbers) -> set[int]:
+# GraphQL aliases per state query. GitHub charges one point for the whole query (measured
+# 2026-12-30), where the REST loop it replaces spent one request per lane.
+LANE_STATE_BATCH = 100
+
+
+def lane_state_query(repo: str, numbers) -> str:
+    """One GraphQL query for the state of every number. An issue and a pull request share the
+    number space and REST answered for both, so this does too."""
+    owner, name = repo.split("/", 1)
+    fields = " ".join(
+        f"n{number}: issueOrPullRequest(number: {number}) "
+        "{ ... on Issue { state } ... on PullRequest { state } }"
+        for number in numbers
+    )
+    return (
+        f"query {{ repository(owner: {json.dumps(owner)}, name: {json.dumps(name)}) "
+        f"{{ {fields} }} }}"
+    )
+
+
+def closed_in_payload(raw: str, numbers) -> set[int]:
+    """The numbers the state query's answer names as closed (a merged PR is closed, as in REST).
+
+    A null alias is an unknown number: not evidence of closure, so it is not returned. An answer
+    without a `repository` object says nothing about any lane and raises.
+    """
+    try:
+        repository = (json.loads(raw).get("data") or {}).get("repository")
+    except (json.JSONDecodeError, AttributeError):
+        repository = None
+    if not isinstance(repository, dict):
+        raise RuntimeError("the lane state query returned no repository data")
+    return {
+        number
+        for number in numbers
+        if str((repository.get(f"n{number}") or {}).get("state")).upper() in ("CLOSED", "MERGED")
+    }
+
+
+def fetch_lane_states(query: str) -> str:
+    """The raw answer. `gh` exits non-zero when one alias does not resolve but still prints the
+    data for the others, so the payload decides, not the exit code."""
+    proc = subprocess.run(
+        ["gh", "api", "graphql", "-f", f"query={query}"], capture_output=True, text=True
+    )
+    if not proc.stdout.strip():
+        raise RuntimeError(f"the lane state query failed: {proc.stderr.strip()}")
+    return proc.stdout
+
+
+def closed_lane_numbers(repo: str, numbers, open_numbers, fetch=fetch_lane_states) -> set[int]:
     """Lane numbers whose issue is POSITIVELY closed -- residue, not a claim.
 
-    The already-loaded open list answers most lanes, so only a lane number missing from it
-    costs one REST lookup; a lane is few enough that the residue is small, and a full closed
-    listing would miss old branches like #12 behind the recency limit. A failed or unknown
-    lookup is not evidence of closure: the lane stays counted. Closing the issue is the proof,
-    never a hunch.
+    A number the caller already knows to be open costs nothing; the rest are read in one query
+    per `LANE_STATE_BATCH`. This was one REST process per lane: 69 lookups took 59 s of a 65 s
+    count on 2026-12-30, past the branch guard's 20 s, so the cap was not enforced. An unknown
+    number is not evidence of closure: the lane stays counted. A query that fails as a whole
+    raises RuntimeError, because counting every residue branch as a lane would refuse claims on
+    an invented number.
     """
+    unknown = sorted({number for number in numbers if number not in open_numbers})
     closed: set[int] = set()
-    for number in numbers:
-        if number in open_numbers:
-            continue
-        proc = subprocess.run(
-            ["gh", "api", f"repos/{repo}/issues/{number}", "--jq", ".state"],
-            capture_output=True,
-            text=True,
-        )
-        if proc.returncode == 0 and proc.stdout.strip().lower() == "closed":
-            closed.add(number)
+    for start in range(0, len(unknown), LANE_STATE_BATCH):
+        batch = unknown[start : start + LANE_STATE_BATCH]
+        closed |= closed_in_payload(fetch(lane_state_query(repo, batch)), batch)
     return closed
 
 
@@ -1962,11 +2009,11 @@ def claim_check(
         issues = load_issues(repo)
         prs = load_prs(repo)
         branches = load_branches()
+        candidates = active_lanes(branches, prs)
+        closed = closed_lane_numbers(repo, candidates, {issue["number"] for issue in issues})
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"board: {error}", file=sys.stderr)
         return 2
-    candidates = active_lanes(branches, prs)
-    closed = closed_lane_numbers(repo, candidates, {issue["number"] for issue in issues})
     code, message = claim_verdict(
         number, [*active_lanes(branches, prs, closed), *wp_lane_refs(branches, prs)], override
     )
@@ -1977,20 +2024,21 @@ def claim_check(
 def lane_count(repo: str) -> int:
     """`--lane-count`: the lane evidence as one JSON object, read-only.
 
-    The same loaders and `active_lanes` as `--claim-check`, so the branch claim guard and the
-    claim gate cannot disagree. A lane whose issue is closed is residue, not a claim: it is
+    The same evidence and `active_lanes` as `--claim-check`, so the branch claim guard and the
+    claim gate cannot disagree. The open issue list (with every body) is not loaded: the state
+    query answers for every lane, open or closed. The two listings run side by side. A lane whose issue is closed is residue, not a claim: it is
     excluded from `count` and named in `residue` (branch refs) so the reaper can find it. A
     board that cannot be read is exit 2, never a silently small count.
     """
     try:
-        issues = load_issues(repo)
-        prs = load_prs(repo)
-        branches = load_branches()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            pending_prs = pool.submit(load_prs, repo)
+            pending_branches = pool.submit(load_branches)
+            prs, branches = pending_prs.result(), pending_branches.result()
+        closed = closed_lane_numbers(repo, active_lanes(branches, prs), ())
     except (RuntimeError, json.JSONDecodeError) as error:
         print(f"board: {error}", file=sys.stderr)
         return 2
-    candidates = active_lanes(branches, prs)
-    closed = closed_lane_numbers(repo, candidates, {issue["number"] for issue in issues})
     lanes = active_lanes(branches, prs, closed)
     wp_lanes = wp_lane_refs(branches, prs)
     state = wip.cap_state(len(lanes) + len(wp_lanes))
@@ -2121,6 +2169,7 @@ def readiness_verdict(
     sequencing: dict | None = None,
     claim: bool = False,
     branch_ref: str | None = None,
+    issue_state=None,
 ) -> tuple[int, list[str], str]:
     """The forward-only readiness verdict over one issue payload: (code, gaps, message).
 
@@ -2129,6 +2178,7 @@ def readiness_verdict(
     absent, the parser keeps its field-only Programme check. `claim=True` is the claim moment
     (a task issue may not own a branch/PR); `branch_ref` feeds a `wp/<key>-<wp8>-<slug>`
     branch's work-package identity into the same checks as the anchor issue's `wp:` labels.
+    `issue_state` answers blocker states offline (`--bundle`); absent, they are read with `gh`.
     """
     number = raw["number"]
     label_names = contract.normalize_labels(raw.get("labels"))
@@ -2183,7 +2233,7 @@ def readiness_verdict(
     def acceptance_state(blocker: int) -> str:
         nonlocal cached_states
         if cached_states is None:
-            cached_states = blocker_states(repo)
+            cached_states = issue_state or blocker_states(repo)
         return cached_states(blocker)
 
     tranche_kwargs = tranche or {}
@@ -2213,7 +2263,7 @@ def readiness_verdict(
     # The content contract is complete, but a ready issue that names an open blocked-by is not
     # claimable: rule A would move it to `status:blocked`, so the pickup gate must refuse it.
     if check_blockers and READY in labels:
-        open_now = open_blockers(body, blocker_states(repo))
+        open_now = open_blockers(body, issue_state or blocker_states(repo))
         if open_now:
             named = ", ".join(f"#{blocker} open" for blocker in open_now)
             gap = f"an open blocker: {named}"
@@ -2375,6 +2425,7 @@ def check_dor(
     as_json: bool = False,
     tranche: dict | None = None,
     sequencing: dict | None = None,
+    bundle_path: str | None = None,
 ) -> int:
     """`--dor N`: the Definition-of-ready half of the contract, for the pickup gate.
 
@@ -2382,8 +2433,27 @@ def check_dor(
     rule. Forward-only: an issue created before PROGRAMME_SINCE is exempt, the INVEST/DoD rows
     start at INVEST_SINCE, the per-scenario evidence at DOD_EVIDENCE_SINCE, and the
     story/Gherkin shape starts at STORY_SINCE (minus STORY_EXEMPT); a non-unit issue has no
-    requirement.
+    requirement. `bundle_path` answers every fact from one JSON file and calls no `gh` (#4588).
     """
+    if bundle_path is not None:
+        try:
+            bundle = contract_bundle.Bundle.load(bundle_path, repo)
+            raw = bundle.issue(number)
+            guarded = parse_ts(raw["createdAt"]).date() >= contract.QUEUE_GUARD_SINCE
+            code, gaps, message = readiness_verdict(
+                repo,
+                raw,
+                check_blockers=True,
+                tranche=tranche,
+                open_issues=bundle.open_units() if guarded else None,
+                sequencing=sequencing,
+                issue_state=bundle.issue_state,
+            )
+        except (contract_bundle.MissingFact, ValueError) as error:
+            print(f"board: bundle refused: {error}", file=sys.stderr)
+            return 2
+        print(json.dumps(contract_json(number, gaps if code == 1 else [])) if as_json else message)
+        return code
     try:
         raw = json.loads(
             gh(
@@ -3381,7 +3451,7 @@ def self_test() -> int:
         print(f"FAIL: dependency blockers {dependency_blockers(dependency_body)!r} != [151]")
 
     # The queue report: the count, every active lane, and the WIP cap's cap/count/over state.
-    # The number is the owner's (2026-12-15: fifty; thirty on 2026-12-13; twenty-four on 2026-12-10; eight on 2026-12-08; four on 2026-12-07),
+    # The number is the owner's (2026-12-30: one hundred; fifty on 2026-12-15; thirty on 2026-12-13; twenty-four on 2026-12-10; eight on 2026-12-08; four on 2026-12-07),
     # and the
     # fixture is written against `wip.LANE_CAP` so the boundary can never drift from the gate
     # it mirrors. A lane is a live `issue/<n>-*` branch or an open PR on one, counted once per
@@ -3408,6 +3478,54 @@ def self_test() -> int:
         else:
             failures += 1
             print(f"FAIL: rule D — {name}: {got!r} != {want!r}")
+
+    # The closed-lane lookup: one query per batch however many lanes, never one per lane.
+    asked: list[str] = []
+
+    def fake_states(query: str) -> str:
+        asked.append(query)
+        return json.dumps(
+            {
+                "data": {
+                    "repository": {
+                        "n12": {"state": "CLOSED"},
+                        "n13": {"state": "MERGED"},
+                        "n14": {"state": "OPEN"},
+                        "n15": None,
+                    }
+                },
+                "errors": [{"type": "NOT_FOUND"}],
+            }
+        )
+
+    def unreadable(raw: str) -> bool:
+        try:
+            closed_lane_numbers("o/r", [12], (), fetch=lambda _query: raw)
+        except RuntimeError:
+            return True
+        return False
+
+    found = closed_lane_numbers("o/r", [12, 13, 14, 15, 16], {16}, fetch=fake_states)
+    small = len(asked)
+    closed_lane_numbers("o/r", range(1000, 1000 + LANE_STATE_BATCH + 1), (), fetch=fake_states)
+    state_cases = [
+        ("closed and merged are residue; open and unknown stay lanes", found == {12, 13}),
+        ("one query answers five lanes and skips the known-open one",
+         small == 1 and "n15:" in asked[0] and "n16:" not in asked[0]),
+        ("a batch and one more lane cost two queries", len(asked) - small == 2),
+        ("no lane costs no query",
+         closed_lane_numbers("o/r", [], (), fetch=lambda _query: "") == set()),
+        ("an answer without data is an error, never a count",
+         unreadable('{"data": null, "errors": [{"type": "RATE_LIMITED"}]}')
+         and unreadable("<html>502</html>")),
+    ]
+    for name, passed in state_cases:
+        total += 1
+        if passed:
+            print(f"ok: wip — {name}")
+        else:
+            failures += 1
+            print(f"FAIL: wip — {name}: closed={found!r} queries={len(asked)}")
 
     # The count is evidence-only and de-duplicated: a branch and a PR on the same issue are
     # one lane, a non-`issue/` head is no lane, and an issue in neither input is a
@@ -5307,6 +5425,11 @@ def main() -> int:
         "--dor", type=int, metavar="N", help="check issue N's Programme Definition of ready"
     )
     parser.add_argument(
+        "--bundle",
+        metavar="FILE",
+        help="with --dor: read every issue fact from one contract-bundle/v1 JSON file, no `gh`",
+    )
+    parser.add_argument(
         "--contract",
         type=int,
         metavar="N",
@@ -5565,6 +5688,8 @@ def main() -> int:
         return 0
     if not args.repo:
         parser.error("--repo is required unless --self-test or --contract-body")
+    if args.bundle is not None and args.dor is None:
+        parser.error("--bundle requires --dor")
     if args.override_reason is not None and args.claim_check is None:
         parser.error("--override-reason requires --claim-check")
     if args.lane_count:
@@ -5602,7 +5727,12 @@ def main() -> int:
         )
     if args.dor is not None:
         return check_dor(
-            args.repo, args.dor, args.json, tranche=online_tranche, sequencing=online_sequencing
+            args.repo,
+            args.dor,
+            args.json,
+            tranche=online_tranche,
+            sequencing=online_sequencing,
+            bundle_path=args.bundle,
         )
 
     try:
@@ -5653,9 +5783,14 @@ def main() -> int:
         if str(pr.get("state") or "OPEN").strip().upper() not in ("CLOSED", "MERGED")
     ]
     candidates = active_lanes(branches, open_prs)
-    closed = closed_lane_numbers(
-        args.repo, candidates, {issue["number"] for issue in open_issues}
-    )
+    try:
+        closed = closed_lane_numbers(
+            args.repo, candidates, {issue["number"] for issue in open_issues}
+        )
+    except RuntimeError as error:
+        # The queue section is a report: it must not stop the board's fixes.
+        print(f"board: {error}; closed-issue lanes are counted below", file=sys.stderr)
+        closed = set()
     lane_numbers = active_lanes(branches, open_prs, closed)
     lanes = lane_report(lane_numbers)
     idles = lane_idles(lane_numbers, open_issues, open_prs, now)

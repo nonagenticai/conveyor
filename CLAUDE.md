@@ -65,7 +65,7 @@ work packages are commits (or nested issues) inside that PR, never their own PR.
   (hierarchy targets: `issue/<n>-*`→`main`, `wp/...`→`project/<KEY>`, `project/<KEY>`→`tranche/...`
   with `Rolls-up: project <KEY>`, `tranche/...`→`main` with `Rolls-up: tranche <n>`; refuses
   wrong bases, `task/...` and a claim commit for an issue the body does not close),
-  `block-over-cap-lane.py` (WIP cap fifty, `WIP_OVERRIDE`; roll-up branches excluded),
+  `block-over-cap-lane.py` (WIP cap one hundred, `WIP_OVERRIDE`; roll-up branches excluded),
   `block-unready-claim.py` (DoR gate, `DOR_OVERRIDE`; roll-up branches admitted by the record),
   `block-unsigned-commit.py` (no unsigned commit; DCO is step `id: dco` in `policy`, required
   through `checks`), `block-unfinished-push.py` (no `wip`/`fixup!`/unmerged index push,

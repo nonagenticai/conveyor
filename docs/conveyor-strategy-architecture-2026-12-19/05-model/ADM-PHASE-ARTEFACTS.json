@@ -3124,8 +3124,8 @@
       {
         "id": "TECH-B-11",
         "kind": "system_software",
-        "name": "Rust 1.100.0 toolchain on Debian 12 slim",
-        "description": "Rust 1.100.0 (edition 2024; rustfmt and clippy components) on mirror.gcr.io/library/debian:12-slim pinned by digest; Dockerfile ARG RUST_TOOLCHAIN=1.100.0",
+        "name": "Rust 1.101.0 toolchain on Debian 12 slim",
+        "description": "Rust 1.101.0 (edition 2024; rustfmt and clippy components) on mirror.gcr.io/library/debian:12-slim pinned by digest; Dockerfile ARG RUST_TOOLCHAIN=1.101.0",
         "source": "rust-toolchain.toml; Cargo.toml; Dockerfile"
       },
       {
@@ -3260,7 +3260,7 @@
         "id": "TECH-T-12",
         "kind": "artifact",
         "name": "Technology standards catalogue (Phase D, HLD)",
-        "description": "this technology_standards artefact is the applied standard set for build and runtime (Rust 1.100.0, PostgreSQL 19, PgBouncer, Redis, MinIO, Leptos, Bevy, rmcp, Debian 12 slim, port 8930)",
+        "description": "this technology_standards artefact is the applied standard set for build and runtime (Rust 1.101.0, PostgreSQL 19, PgBouncer, Redis, MinIO, Leptos, Bevy, rmcp, Debian 12 slim, port 8930)",
         "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1; crates/store/src/architecture.rs seed_standard_tx"
       }
     ],
@@ -3285,8 +3285,8 @@
           "position": 0,
           "value": {
             "category": "language-toolchain",
-            "standard": "Rust toolchain pinned 1.100.0",
-            "value": "channel 1.100.0; edition 2024; workspace package rust-version 1.100.0; components rustfmt, clippy; Dockerfile ARG RUST_TOOLCHAIN=1.100.0",
+            "standard": "Rust toolchain pinned 1.101.0",
+            "value": "channel 1.101.0; edition 2024; workspace package rust-version 1.101.0; components rustfmt, clippy; Dockerfile ARG RUST_TOOLCHAIN=1.101.0",
             "status": "applied in the repository",
             "source": "rust-toolchain.toml; Cargo.toml; Dockerfile"
           }
@@ -3694,10 +3694,10 @@
             "axis_b": "",
             "position": 10,
             "value": {
-              "name": "Rust 1.100.0 toolchain on Debian 12 slim",
+              "name": "Rust 1.101.0 toolchain on Debian 12 slim",
               "kind": "system_software",
               "set": "baseline",
-              "description": "Rust 1.100.0 (edition 2024; rustfmt and clippy components) on mirror.gcr.io/library/debian:12-slim pinned by digest; Dockerfile ARG RUST_TOOLCHAIN=1.100.0",
+              "description": "Rust 1.101.0 (edition 2024; rustfmt and clippy components) on mirror.gcr.io/library/debian:12-slim pinned by digest; Dockerfile ARG RUST_TOOLCHAIN=1.101.0",
               "model_element": "tech-b-11",
               "source": "rust-toolchain.toml; Cargo.toml; Dockerfile"
             }
@@ -3944,7 +3944,7 @@
               "name": "Technology standards catalogue (Phase D, HLD)",
               "kind": "artifact",
               "set": "target",
-              "description": "this technology_standards artefact is the applied standard set for build and runtime (Rust 1.100.0, PostgreSQL 19, PgBouncer, Redis, MinIO, Leptos, Bevy, rmcp, Debian 12 slim, port 8930)",
+              "description": "this technology_standards artefact is the applied standard set for build and runtime (Rust 1.101.0, PostgreSQL 19, PgBouncer, Redis, MinIO, Leptos, Bevy, rmcp, Debian 12 slim, port 8930)",
               "model_element": "tech-t-12",
               "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1; crates/store/src/architecture.rs seed_standard_tx"
             }
@@ -4078,7 +4078,7 @@
               "application": "TECH-B-10",
               "technology": "TECH-B-11",
               "relationship": "built with",
-              "evidence": "Rust 1.100.0 (edition 2024) on Debian 12 slim; one image serves API + static web + walk wasm",
+              "evidence": "Rust 1.101.0 (edition 2024) on Debian 12 slim; one image serves API + static web + walk wasm",
               "source": "docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.1 TECH-B-11; docs/conveyor-strategy-architecture-2026-12-19/05-model/ADM-PHASES.md §1.3 TS-17"
             },
             "cell": "TECH-B-10"
