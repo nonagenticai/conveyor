@@ -187,7 +187,17 @@ command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh svc-3
 #   01a2c1aa-7c39-7a8c-b136-03421e345ca4 campaign is a regular MSP programme (RQ-13)
 #   01a27f48-3792-70b7-8c98-6ec35955ff0b milestone, wave B
 #   01a27f48-7cf9-7cf5-8532-f964b35ee831 milestone, wave D
-#   the 11 phase nodes (preliminary, a to h, architecture and contract, delivery and closure)
+#   01a24d28-ff82-7395-84dc-77a7c3ecb91b phase preliminary
+#   01a24d28-ffb5-7f41-b558-931cb3615267 phase a
+#   01a24d28-ffe9-7284-9e8f-a36dd2a11782 phase b
+#   01a24d29-001f-798b-a559-237b13ff5a88 phase c
+#   01a24d29-0059-73a5-88a8-4018f5fdedb5 phase d
+#   01a24d29-008d-7050-a138-95a7bc744e7b phase e
+#   01a24d29-00c1-7c8b-a7bb-e585e587ff13 phase f
+#   01a24d29-00f5-789f-b662-9457d40948c2 phase g
+#   01a24d29-0128-77fc-b07f-8c2b170a1e64 phase h
+#   01a2c1aa-11fc-7728-8823-9345f5cb9ff4 phase, architecture and contract
+#   01a2c1aa-1b5e-785f-9307-d649cce19961 phase, delivery and closure
 # OPEN GAP: the declared output documents are not mapped. No scenario reads their content;
 # BLOG-PROGRAMME.2 only records that their provenance gap is open:
 #   BLOG-PROGRAMME:project-brief

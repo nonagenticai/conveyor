@@ -126,7 +126,8 @@ bash scripts/ci/tests/svc_closure_batch.sh || fail=1
 # ledger's project probes name their manifests' current gate checks (B4/B7).
 bash scripts/ci/tests/evidence_receipts.sh || fail=1
 # conveyor (T0 delivery #4339): the BLOG-PROGRAMME and CONTENT acceptance-manifest backfill —
-# the manifests, their offline proof harness and the scope_coverage pass on a fixture snapshot.
+# the manifests, their offline proof harness and the scope coverage on a fixture snapshot, and the
+# same manifest guard for REMED (BCMC.4).
 bash scripts/ci/tests/blog_content_manifest_coverage.sh || fail=1
 # the BLOG-PROGRAMME and CONTENT closure packages (declared outputs + closure review + receipts).
 bash scripts/ci/tests/blog_content_projects_closure_package.sh || fail=1

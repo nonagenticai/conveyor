@@ -444,7 +444,17 @@ command = "bash scripts/ci/tests/blog_content_projects_acceptance_proof.sh CONTE
 # scenario on their own subject, so CONTENT-scope-coverage stays red:
 #   01a2c1aa-f792-7039-b0e0-2c2b77882533 every model call ledgered and budgeted (RQ-08)
 #   01a2c1aa-dc87-74e7-8b2e-4390a6279365 architecture contract and scope baseline
-#   the 11 phase nodes (preliminary, a to h, architecture and contract, delivery and closure)
+#   01a2b632-100f-732b-be7a-288ee3be42d3 phase preliminary
+#   01a2b632-1028-7adb-8071-decc9f312ff0 phase a
+#   01a2b632-1042-7110-a134-abf4a555c914 phase b
+#   01a2b632-105b-7947-a399-aa136b6c6c59 phase c
+#   01a2b632-1074-7daa-adad-78c60653d104 phase d
+#   01a2b632-108f-7426-bfcf-1f3b5ecfff7e phase e
+#   01a2b632-10a7-7790-b4d1-28d89594b6ed phase f
+#   01a2b632-10c0-77a2-bd56-36f0d6ca2d67 phase g
+#   01a2b632-10d9-7ab7-9a64-4fc6dda8ef94 phase h
+#   01a2c1aa-9f01-719d-be3d-dfb492a357ab phase, architecture and contract
+#   01a2c1aa-a874-71ae-84ec-aba5798f56e9 phase, delivery and closure
 # OPEN GAP: the declared output documents are not mapped. No scenario reads their content:
 #   CONTENT:project-brief
 #   CONTENT:evidence

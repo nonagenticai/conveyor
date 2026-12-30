@@ -8,22 +8,23 @@
 # This fixture proves the backfilled manifests: each declares evidence_class behavioural, its
 # scope-coverage check and its behavioural @verify scenarios bound to the offline proof harness;
 # each scenario command runs at HEAD and prints its ok line. A scope item is mapped only to the
-# scenarios that test its own subject (SUBJECT_ROWS). Every other requirement, deliverable and
+# scenarios that test its whole subject (SUBJECT_ROWS). Every other requirement, deliverable and
 # declared output of the plan is a named open gap, so verify-project.py:check_scope_coverage must
 # fail for both projects on exactly those gaps; it passes only on a fixture copy that maps them.
 #
-# @verify=BCMC.1 — each BLOG-PROGRAMME/CONTENT manifest declares evidence_class behavioural, <KEY>-scope-coverage and its behavioural scenarios bound to the proof harness, maps a scope item only to the scenarios that test its subject, names every other requirement, deliverable and declared output of the plan as an open gap and refuses a row for one, records that no prior id was dropped, and CONTENT binds CONTENT.4–13 to the committed offline harnesses (CONTENT.10 to content_wp4.sh contentwp4.10) and CONTENT.1–11 and .13 to the CI evidence pin with the exact check id, test filters and merge SHA of the proof harness
+# @verify=BCMC.1 — each BLOG-PROGRAMME/CONTENT manifest declares evidence_class behavioural, its behavioural scenarios bound to the proof harness and exactly the expected checks, whole commands (with the CI evidence pin check id, filters and merge SHA), severities and gate_checks, maps a scope item at most once and only to the scenarios that test its whole subject, names every other requirement, deliverable, declared output and live node as an open gap, records that no prior id was dropped, and every tampered copy is refused
 # @verify=BCMC.2 — every BLOG-PROGRAMME/CONTENT manifest scenario command runs at HEAD, exits 0 and prints ok: <scenario-id>; the proof harness refuses an unknown filter and a named Rust test that is ignored or missing
 # @verify=BCMC.3 — verify-project.py:check_scope_coverage fails for BLOG-PROGRAMME and CONTENT on exactly their unmapped requirements and deliverable on a fixture snapshot whose approved frozen scope baseline carries them, passes on a fixture copy that maps those items, and then fails naming the uncovered requirement or scenario when a scope row or a run is removed
+# @verify=BCMC.4 — the REMED manifest passes the same guard as BCMC.1: exactly the expected scenarios, checks, commands, severities and gate_checks, no scope row for an item a scenario tests only in part, every requirement, deliverable and live node named as an open gap, and every tampered copy refused
 #
 # Offline: temp snapshots and receipts only; no network, no database, no compile.
-# Usage: bash scripts/ci/tests/blog_content_manifest_coverage.sh [BCMC.1|BCMC.2|BCMC.3]
+# Usage: bash scripts/ci/tests/blog_content_manifest_coverage.sh [BCMC.1|BCMC.2|BCMC.3|BCMC.4]
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)" || exit 1
 
 only="${1:-}"
 case "$only" in
-  ""|BCMC.1|BCMC.2|BCMC.3) ;;
+  ""|BCMC.1|BCMC.2|BCMC.3|BCMC.4) ;;
   *) echo "blog_content_manifest_coverage: unknown scenario $only" >&2; exit 2 ;;
 esac
 
@@ -35,7 +36,6 @@ import importlib.util
 import json
 import pathlib
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -48,6 +48,8 @@ SNAPSHOT_SHA = "a" * 40
 SOURCE_SHA = "c" * 40
 PROOF = "scripts/ci/tests/blog_content_projects_acceptance_proof.sh"
 PLAN = ROOT / "docs" / "plans" / "architecture" / "a3-remediation-plan.json"
+REMED_PROOF = "scripts/ci/tests/remed_acceptance_proof.sh"
+PROOFS = {"BLOG-PROGRAMME": PROOF, "CONTENT": PROOF, "REMED": REMED_PROOF}
 KEYS = ["BLOG-PROGRAMME", "CONTENT"]
 EXPECTED = {
     "BLOG-PROGRAMME": [
@@ -55,8 +57,10 @@ EXPECTED = {
         "svc-32.1", "svc-32.2", "svc-32.3", "svc-32.4",
     ],
     "CONTENT": [f"CONTENT.{n}" for n in range(1, 14)],
+    "REMED": [f"REMED.{n}" for n in range(1, 12)],
 }
-# The scope rows allowed today: an item is listed only when a scenario tests its own subject.
+# The scope rows allowed today: an item is listed only when a scenario tests its whole subject,
+# because check_scope_coverage counts any row as covered.
 # Everything else in the plan is an open gap that the manifest must name. To map another item,
 # first add the scenario that fails when the item is not delivered, then list the item here.
 SUBJECT_ROWS = {
@@ -66,22 +70,163 @@ SUBJECT_ROWS = {
         ("requirement", "CON-01"): ["CONTENT.10"],
         ("output", "01a2c1aa-c6a5-7058-acdd-09ce46c0fc08"): ["CONTENT.10"],
     },
+    "REMED": {},
+}
+# Every live WBS node of the approved scope baselines (and REMED's later tranche-0 closeout node).
+LIVE_NODES = {
+    "BLOG-PROGRAMME": [
+        "01a2c1aa-24a6-7f44-bd3a-6405fa566899",
+        "01a2c1aa-3a3e-7f2e-8016-1328f67b2448",
+        "01a2c1aa-5038-7adf-ab9a-1258d6376542",
+        "01a2c1aa-66ea-7af2-9ce5-99f09b4ff966",
+        "01a2c1aa-7c39-7a8c-b136-03421e345ca4",
+        "01a27f48-3792-70b7-8c98-6ec35955ff0b",
+        "01a27f48-7cf9-7cf5-8532-f964b35ee831",
+        "01a24d28-ff82-7395-84dc-77a7c3ecb91b",
+        "01a24d28-ffb5-7f41-b558-931cb3615267",
+        "01a24d28-ffe9-7284-9e8f-a36dd2a11782",
+        "01a24d29-001f-798b-a559-237b13ff5a88",
+        "01a24d29-0059-73a5-88a8-4018f5fdedb5",
+        "01a24d29-008d-7050-a138-95a7bc744e7b",
+        "01a24d29-00c1-7c8b-a7bb-e585e587ff13",
+        "01a24d29-00f5-789f-b662-9457d40948c2",
+        "01a24d29-0128-77fc-b07f-8c2b170a1e64",
+        "01a2c1aa-11fc-7728-8823-9345f5cb9ff4",
+        "01a2c1aa-1b5e-785f-9307-d649cce19961",
+    ],
+    "CONTENT": [
+        "01a2c1aa-b191-71b6-b68b-54a6a8a0d6f1",
+        "01a2c1aa-f792-7039-b0e0-2c2b77882533",
+        "01a2c1aa-dc87-74e7-8b2e-4390a6279365",
+        "01a2b632-100f-732b-be7a-288ee3be42d3",
+        "01a2b632-1028-7adb-8071-decc9f312ff0",
+        "01a2b632-1042-7110-a134-abf4a555c914",
+        "01a2b632-105b-7947-a399-aa136b6c6c59",
+        "01a2b632-1074-7daa-adad-78c60653d104",
+        "01a2b632-108f-7426-bfcf-1f3b5ecfff7e",
+        "01a2b632-10a7-7790-b4d1-28d89594b6ed",
+        "01a2b632-10c0-77a2-bd56-36f0d6ca2d67",
+        "01a2b632-10d9-7ab7-9a64-4fc6dda8ef94",
+        "01a2c1aa-9f01-719d-be3d-dfb492a357ab",
+        "01a2c1aa-a874-71ae-84ec-aba5798f56e9",
+        "01a2c1aa-c6a5-7058-acdd-09ce46c0fc08",
+    ],
+    "REMED": [
+        "01a2c1ad-e7a9-71bd-b099-33120073ff14",
+        "01a2c1ad-dd6e-7ef0-9ecd-db549e428f0b",
+        "01a2c1ad-fcfc-75f3-9493-79a83888800c",
+        "01a2c1ae-1111-7466-99d7-6a6ff0ede08b",
+        "01a2c1ae-252f-7c22-b759-d17937c80271",
+        "01a2c1ae-3a05-731a-8613-241bff34a22d",
+        "01a2c1ae-50e1-7c0c-a269-c6c1265eecea",
+        "01a2c1ae-6a28-718b-be15-d2532436374f",
+        "01a2c1ae-8427-727d-895b-99ca809d7371",
+        "01a2c1ae-9984-7adc-ae20-61fceedbe044",
+        "01a2c1ae-b04a-7cc8-acf9-fbf0dac42f57",
+        "01a2c1ae-c41e-7ce2-83d4-7abdb1cf431c",
+        "01a2c53b-aa36-7aa9-95ac-8fdf748d015d",
+        "01a2c19f-226b-7703-8513-429b546970ab",
+        "01a2c19f-2286-71ff-8061-9579238a0d40",
+        "01a2c19f-22a2-7ef9-b4dc-7890e8547994",
+        "01a2c19f-22bc-770f-bbf4-7a438b600570",
+        "01a2c19f-22d8-77d4-9479-add734fe1866",
+        "01a2c19f-22f0-7df9-8cd0-7c517e4e1d26",
+        "01a2c19f-2309-79eb-ae6b-c36ff43394c8",
+        "01a2c19f-2322-7260-927a-d3706d98ffd2",
+        "01a2c19f-233b-7165-8495-8b65926c5519",
+        "01a2c1ad-c055-7c0e-a41c-80f0ff1d4279",
+        "01a2c1ad-c924-74f2-809d-befd71ef2605",
+    ],
+}
+# The snapshot checks every manifest declares: (id suffix, check, severity).
+SNAPSHOT_CHECKS = [
+    ("project", "project", "P0"),
+    ("baseline", "project_baseline", "P0"),
+    ("contract", "contract", "P0"),
+    ("review", "review", "P0"),
+    ("waivers", "waivers", "P0"),
+    ("pi-cadence", "pi_cadence", "P0"),
+    ("wsjf", "wsjf", "P0"),
+    ("demo-credits", "demo_credits", "P0"),
+    ("product", "product_findings", "P0"),
+    ("artefact-standard", "artefact_standard", "P1"),
+    ("rework", "rework_resolution", "P0"),
+    ("scope-coverage", "scope_coverage", "P0"),
+    ("benefit-measurement", "benefit_measurement", "P1"),
+]
+# Check rows that a manifest declares outside gate_checks.
+UNGATED_CHECKS = {"CONTENT": ["PIN.1", "PIN.2"]}
+# The one CI evidence pin of BLOG-PROGRAMME and of REMED: (filters, merge SHA).
+PROJECT_PINS = {
+    "BLOG-PROGRAMME": (
+        [
+            "crates/actions/tests/blog_start.rs::brief_document_attached",
+            "crates/actions/tests/blog_start.rs::replay_returns_same_ids",
+            "crates/actions/tests/blog_render.rs::seven_beats_render_into_the_article_shape",
+            "crates/actions/tests/blog_render.rs::unregistered_citation_refused",
+            "crates/actions/tests/blog_publish.rs::one_pr_no_merge",
+            "crates/actions/tests/blog_verify_retrieval.rs::unmerged_refused_queued_unverified",
+            "crates/actions/tests/blog_verify_retrieval.rs::reads_merge_sha",
+        ],
+        "bded11bbf2ad623bb4795051c840d6cbc58665a5",
+    ),
+    "REMED": (
+        [
+            "scripts/ci/tests/branch_model.sh::BM.1",
+            "crates/actions/tests/keybind_gap_coding_toolkit.rs"
+            "::codet_8_fresh_agent_reads_a_repo_file_and_answers_from_it",
+        ],
+        "ccadabac0b9fcf760b311d175358786bdd0d6c0a",
+    ),
 }
 CONTENT_PIN_MERGE_SHA = "ccadabac0b9fcf760b311d175358786bdd0d6c0a"
 RUST_ROW_ID = "CONTENT.1"
 RUST_ROW_FILE = "crates/actions/tests/content_spec.rs"
 RUST_ROW_FN = "spec_v2_and_legacy_v1"
-CONTENT_HARNESS_CHECKS = {
-    "CONTENT.4": "content_wp2.sh",
-    "CONTENT.5": "content_wp2.sh",
-    "CONTENT.6": "content_wp3.sh",
-    "CONTENT.7": "content_wp4.sh",
-    "CONTENT.8": "content_wp4.sh",
-    "CONTENT.9": "content_wp4.sh",
-    "CONTENT.10": "content_wp4.sh contentwp4.10",
-    "CONTENT.11": "content_wp2.sh",
-    "CONTENT.12": "check-content-plan.py",
-    "CONTENT.13": "content_wp5.sh",
+# The offline harness scenarios each CONTENT row runs before its pin.
+CONTENT_HARNESS_CALLS = {
+    "CONTENT.4": [
+        ("content_wp2.sh", "contentwp2.1"),
+        ("content_wp2.sh", "contentwp2.2"),
+        ("content_wp2.sh", "contentwp2.3"),
+    ],
+    "CONTENT.5": [
+        ("content_wp2.sh", "contentwp2.4"),
+        ("content_wp2.sh", "contentwp2.5"),
+    ],
+    "CONTENT.6": [
+        ("content_wp3.sh", "contentwp3.1"),
+        ("content_wp3.sh", "contentwp3.2"),
+        ("content_wp3.sh", "contentwp3.3"),
+    ],
+    "CONTENT.7": [
+        ("content_wp3.sh", "contentwp3.4"),
+        ("content_wp3.sh", "contentwp3.5"),
+        ("content_wp4.sh", "contentwp4.4"),
+        ("content_wp4.sh", "contentwp4.5"),
+        ("content_wp4.sh", "contentwp4.6"),
+    ],
+    "CONTENT.8": [
+        ("content_wp4.sh", "contentwp4.1"),
+        ("content_wp4.sh", "contentwp4.2"),
+        ("content_wp4.sh", "contentwp4.3"),
+    ],
+    "CONTENT.9": [
+        ("content_wp4.sh", "contentwp4.8"),
+        ("content_wp4.sh", "contentwp4.9"),
+    ],
+    "CONTENT.10": [
+        ("content_wp4.sh", "contentwp4.10"),
+    ],
+    "CONTENT.11": [
+        ("content_wp2.sh", "contentwp2.6"),
+        ("content_wp2.sh", "contentwp2.7"),
+        ("content_wp2.sh", "contentwp2.8"),
+    ],
+    "CONTENT.13": [
+        ("content_wp5.sh", "contentwp5.6"),
+        ("content_wp5.sh", "contentwp5.7"),
+    ],
 }
 # The tests each CONTENT row must find in the CI evidence pin, as <file stem>::<fn>.
 CONTENT_PIN_TESTS = {
@@ -206,49 +351,282 @@ def named_gaps(raw: str) -> set[str]:
     return names
 
 
-def content_pin_problem(identifier: str, command: str) -> str:
-    """Why a CONTENT row's CI-evidence-pin call is not the expected one; empty when it is."""
-    calls = [
-        line for line in command.splitlines()
-        if "--ci-evidence-pin" in line and not line.lstrip().startswith("#")
+def pin_call(key: str, check_id: str, filters: list[str], merge_sha: str) -> str:
+    listed = " ".join(f"--filter '{item}'" for item in filters)
+    return (
+        f"python3 -I scripts/verify-project.py --ci-evidence-pin {key} --check-id {check_id} "
+        f"{listed} --merge-sha {merge_sha}"
+    )
+
+
+def content_filters(identifier: str) -> list[str]:
+    return [
+        "crates/actions/tests/{}.rs::{}".format(*test.split("::"))
+        for test in CONTENT_PIN_TESTS[identifier]
     ]
-    if len(calls) != 1:
-        return f"makes {len(calls)} CI-evidence-pin calls, expected 1"
-    head, separator, handler = calls[0].partition("||")
-    if separator and handler.strip() != "{":
-        return f"handles a pin failure with {handler.strip()!r}"
-    if separator and "\n    exit 1\n" not in command:
-        return "does not exit 1 when the pin call fails"
-    argv = shlex.split(head)
-    if argv[:3] != ["python3", "-I", "scripts/verify-project.py"] or len(argv) % 2 != 1:
-        return f"pin call is {head.strip()!r}"
-    options: dict[str, list[str]] = {}
-    for flag, value in zip(argv[3::2], argv[4::2]):
-        options.setdefault(flag, []).append(value)
-    expected = {
-        "--ci-evidence-pin": ["CONTENT"],
-        "--check-id": [identifier],
-        "--filter": sorted(
-            "crates/actions/tests/{}.rs::{}".format(*test.split("::"))
-            for test in CONTENT_PIN_TESTS[identifier]
-        ),
-        "--merge-sha": [CONTENT_PIN_MERGE_SHA],
+
+
+def content_command(identifier: str) -> str:
+    """The whole command of one Rust-backed CONTENT row."""
+    lines = ["set -e"]
+    lines += [
+        f"bash scripts/ci/tests/{script} {scenario}"
+        for script, scenario in CONTENT_HARNESS_CALLS.get(identifier, [])
+    ]
+    tests = " + ".join(f"test(={test})" for test in CONTENT_PIN_TESTS[identifier])
+    pin = pin_call("CONTENT", identifier, content_filters(identifier), CONTENT_PIN_MERGE_SHA)
+    lines += [
+        'if [ "${CONVEYOR_ALLOW_LOCAL_COMPILE:-0}" = 1 ]; then',
+        "  cargo nextest run --no-tests=fail --locked --color never -p conveyor-actions "
+        f"--test integration -E '{tests}'",
+        "else",
+        f"  {pin} || {{",
+        "    rc=$?",
+        f'    if [ "$rc" -eq 3 ]; then echo "{identifier}: not executed — local Rust compilation '
+        "is withheld (owner direction 2026-11-20) and no CI evidence pin is recorded for "
+        'CONTENT"; fi',
+        "    exit 1",
+        "  }",
+        "fi",
+    ]
+    return "\n".join(lines)
+
+
+def expected_checks(key: str) -> dict[str, dict]:
+    """Every [[check]] row of one manifest, without its description."""
+    rows = {
+        f"{key}-{suffix}": {"check": check, "severity": severity}
+        for suffix, check, severity in SNAPSHOT_CHECKS
     }
-    options["--filter"] = sorted(options.get("--filter") or [])
-    for flag in sorted(set(expected) | set(options)):
-        if options.get(flag) != expected.get(flag):
-            return f"pin call has {flag} {options.get(flag)}, expected {expected.get(flag)}"
+    rows[f"{key}-baseline"]["require_approved"] = True
+    commands = {}
+    if key == "CONTENT":
+        rows["CONTENT-project"]["status"] = "active"
+        commands = {identifier: content_command(identifier) for identifier in CONTENT_PIN_TESTS}
+        commands["CONTENT.12"] = "python3 -I scripts/ci/check-content-plan.py --continuity"
+        commands["CONTENT-plan"] = "python3 -I scripts/ci/check-content-plan.py --definition"
+        for identifier in UNGATED_CHECKS["CONTENT"]:
+            commands[identifier] = f"bash scripts/ci/tests/merqi_ci_evidence_pin.sh {identifier}"
+    else:
+        if key == "BLOG-PROGRAMME":
+            commands[f"{key}-capability-gate"] = (
+                "python3 -I scripts/check-blog-programme-gate.py --self-test"
+            )
+        filters, merge_sha = PROJECT_PINS[key]
+        check_id = f"{key}-ci-evidence-pin"
+        commands[check_id] = pin_call(key, check_id, filters, merge_sha)
+    for identifier, command in commands.items():
+        rows[identifier] = {"kind": "command", "severity": "P0", "command": command}
+    return {identifier: {"id": identifier, **row} for identifier, row in rows.items()}
+
+
+def checks_problem(key: str, manifest: dict) -> str:
+    """Why the [[check]] rows or gate_checks are not the expected ones; empty when they are."""
+    expected = expected_checks(key)
+    rows = manifest.get("check") or []
+    ids = [str(row.get("id")) for row in rows]
+    if sorted(ids) != sorted(expected):
+        return f"check ids differ from the expected ones: {sorted(set(ids) ^ set(expected)) or 'a duplicate id'}"
+    for row in rows:
+        want = expected[str(row["id"])]
+        have = {field: value for field, value in row.items() if field != "description"}
+        for field in sorted(set(want) | set(have)):
+            if have.get(field) != want.get(field):
+                return (
+                    f"{row['id']} has {field} {have.get(field)!r}, expected {want.get(field)!r}"
+                )
+    gates = [str(item) for item in (manifest.get("project") or {}).get("gate_checks") or []]
+    wanted = sorted(set(expected) - set(UNGATED_CHECKS.get(key, ())))
+    if sorted(gates) != wanted:
+        return f"gate_checks differ from the expected ones: {sorted(set(gates) ^ set(wanted)) or 'a duplicate id'}"
     return ""
 
 
-def proof_pins() -> tuple[str, dict[str, list[str]]]:
-    """The proof harness's pin merge SHA and the tests each of its `pin` rows names."""
-    raw = (ROOT / PROOF).read_text(encoding="utf-8")
-    sha = re.search(r'^CONTENT_PIN_MERGE_SHA="([^"]*)"$', raw, re.M)
-    rows = {}
-    for identifier, spec in re.findall(r'^  "([^"|]+)\|pin\|([^"|]*)\|', raw, re.M):
-        rows[identifier] = spec.split(";", 1)[1].split(",")
-    return (sha.group(1) if sha else ""), rows
+def scope_problem(key: str, manifest: dict, raw: str, plan: dict) -> str:
+    """Why the scope map or its named gaps are wrong; empty when they are right."""
+    allowed = SUBJECT_ROWS[key]
+    scope = manifest.get("scope") or []
+    if not isinstance(scope, list):
+        return "scope is not a list of [[scope]] rows"
+    seen = set()
+    for row in scope:
+        if set(row) != {"kind", "id", "scenarios"}:
+            return f"scope row has fields {sorted(row)}"
+        item = (row["kind"], row["id"])
+        if item in seen:
+            return f"maps {item[0]} {item[1]} more than once"
+        seen.add(item)
+        if item not in allowed:
+            return f"maps {item[0]} {item[1]}, but no scenario tests its whole subject"
+        if row["scenarios"] != allowed[item]:
+            return f"maps {item[0]} {item[1]} to {row['scenarios']}; only {allowed[item]} test it"
+    missing = sorted(set(allowed) - seen)
+    if missing:
+        return f"no [[scope]] row maps {missing[0][0]} {missing[0][1]}"
+    gaps = named_gaps(raw)
+    items = plan_scope_items(plan, key) + [("output", node) for node in LIVE_NODES[key]]
+    for item in items:
+        if item in allowed:
+            if item[1] in gaps:
+                return f"both maps {item[1]} and names it as an open gap"
+        elif item[1] not in gaps:
+            return f"does not name its unmapped {item[0]} {item[1]} as an open gap"
+    return ""
+
+
+def proof_problem(proof: str) -> str:
+    """Why the proof harness's CONTENT pin rows are not the expected ones; empty when they are."""
+    sha = re.findall(r'^CONTENT_PIN_MERGE_SHA="([^"]*)"$', proof, re.M)
+    if sha != [CONTENT_PIN_MERGE_SHA]:
+        return f"the proof harness pins merge SHA {sha}, expected {CONTENT_PIN_MERGE_SHA}"
+    rows = dict(re.findall(r'^  "([^"|]+)\|pin\|([^"|]*)\|', proof, re.M))
+    for identifier in sorted(set(rows) | set(CONTENT_PIN_TESTS)):
+        calls: dict[str, list[str]] = {}
+        for script, scenario in CONTENT_HARNESS_CALLS.get(identifier, []):
+            calls.setdefault(script, []).append(scenario)
+        harness = "+".join(f"{script}:{','.join(ids)}" for script, ids in calls.items())
+        want = (
+            f"{harness};{','.join(content_filters(identifier))}"
+            if identifier in CONTENT_PIN_TESTS else None
+        )
+        if rows.get(identifier) != want:
+            return f"the proof harness has pin row {rows.get(identifier)!r} for {identifier}, expected {want!r}"
+    return ""
+
+
+def manifest_problem(key: str, raw: str, proof: str, plan: dict) -> str:
+    """The first reason to refuse one manifest; empty when it is acceptable."""
+    try:
+        manifest = tomllib.loads(raw)
+    except tomllib.TOMLDecodeError as error:
+        return f"is not valid TOML: {error}"
+    project = manifest.get("project") or {}
+    if project.get("key") != key:
+        return f"manifest key is {project.get('key')!r}"
+    if project.get("evidence_class") != "behavioural":
+        return f"evidence_class is {project.get('evidence_class')!r}, expected behavioural"
+    rows = manifest.get("scenario") or []
+    ids = [str(row.get("id") or "") for row in rows]
+    if sorted(ids) != sorted(EXPECTED[key]):
+        return f"scenario ids are {sorted(ids)}, expected {sorted(EXPECTED[key])}"
+    for row in rows:
+        if row.get("command") != f"bash {PROOFS[key]} {row['id']}":
+            return f"{row['id']} command {row.get('command')!r} does not run the proof harness"
+    if key in KEYS and "Prior ids: none dropped" not in raw:
+        return "does not record that no prior id was dropped"
+    return (
+        checks_problem(key, manifest)
+        or scope_problem(key, manifest, raw, plan)
+        or (proof_problem(proof) if key == "CONTENT" else "")
+    )
+
+
+# ── the negative controls: every tampered copy must be refused for its own reason ─────────
+
+
+def scope_row(kind: str, ref: str, scenario: str) -> str:
+    return f'\n[[scope]]\nkind = "{kind}"\nid = "{ref}"\nscenarios = ["{scenario}"]\n'
+
+
+def pin_controls(key: str, check_id: str, raw: str) -> list[tuple[str, str, str]]:
+    """Tampered copies of one pin row: (name, manifest text, expected reason)."""
+    row = [c for c in tomllib.loads(raw)["check"] if c["id"] == check_id][0]
+    command = row["command"]
+    first = re.search(r" --filter '[^']*'", command).group(0)
+    sha = re.search(r"--merge-sha (\w+)", command).group(1)
+    variants = {
+        "wrong check id": command.replace(f"--check-id {check_id}", "--check-id X"),
+        "wrong filter": command.replace(first, " --filter 'crates/actions/tests/x.rs::x'"),
+        "dropped filter": command.replace(first, ""),
+        "wrong merge SHA": command.replace(sha, "b" * 40),
+        "no merge SHA": command.replace(f" --merge-sha {sha}", ""),
+        "exit 0 before the pin": f"exit 0\n{command}",
+        "exit 0 after the pin": f"{command}\nexit 0",
+        "masked pin": f"{command} || true",
+        "command true": "true",
+    }
+    if "    exit 1\n" in command:
+        variants["pin failure exits 0"] = command.replace("    exit 1\n", "    exit 0\n")
+    start = raw.index(f'[[check]]\nid = "{check_id}"\n')
+    end = raw.find("\n[[", start + 1)
+    end = len(raw) if end < 0 else end
+    controls = []
+    for name, variant in variants.items():
+        body = f'[[check]]\nid = "{check_id}"\nkind = "command"\nseverity = "P0"\ncommand = {json.dumps(variant)}\n'
+        controls.append((f"{check_id}: {name}", raw[:start] + body + raw[end:], f"{check_id} has command"))
+    block = raw[start:end]
+    controls.append((
+        f"{check_id}: severity P2",
+        raw[:start] + block.replace('severity = "P0"', 'severity = "P2"') + raw[end:],
+        f"{check_id} has severity",
+    ))
+    controls.append((f"{check_id}: row twice", raw + "\n" + block + "\n", "check ids differ"))
+    controls.append((f"{check_id}: row removed", raw[:start] + raw[end:], "check ids differ"))
+    controls.append((
+        f"{check_id}: out of gate_checks",
+        re.sub(rf'^(gate_checks = .*?)(?:, "{re.escape(check_id)}"|"{re.escape(check_id)}", )', r"\1", raw, count=1, flags=re.M),
+        "gate_checks differ",
+    ))
+    return controls
+
+
+def controls(key: str, raw: str, plan: dict) -> list[tuple[str, str, str]]:
+    first = EXPECTED[key][0]
+    result = []
+    items = plan_scope_items(plan, key) + [("output", node) for node in LIVE_NODES[key]]
+    for kind, ref in items:
+        if (kind, ref) in SUBJECT_ROWS[key]:
+            continue
+        result.append((f"{ref} mapped", raw + scope_row(kind, ref, first), f"maps {kind} {ref}, but"))
+        dropped = re.sub(rf"^#   {re.escape(ref)}(?=\s)", "#   x", raw, flags=re.M)
+        result.append((f"{ref} gap dropped", dropped, f"does not name its unmapped {kind} {ref} "))
+    requirement = [ref for kind, ref in items if kind == "requirement"][-1]
+    result.append(("kind alias", raw + scope_row("requirements", requirement, first), "maps requirements"))
+    result.append((
+        "ref instead of id",
+        raw + scope_row("requirement", requirement, first).replace("\nid =", "\nref ="),
+        "scope row has fields",
+    ))
+    for (kind, ref), scenarios in SUBJECT_ROWS[key].items():
+        right = scope_row(kind, ref, scenarios[0])
+        wrong = scope_row(kind, ref, first)
+        at = raw.index("\n[[scope]]\n") + 1
+        result += [
+            (f"{ref} duplicate, wrong first", raw[:at] + wrong.lstrip() + "\n" + raw[at:], f"maps {kind} {ref} to"),
+            (f"{ref} duplicate, wrong last", raw + wrong, f"maps {kind} {ref} more than once"),
+            (f"{ref} unmapped", raw.replace(right.lstrip(), "", 1), f"no [[scope]] row maps {kind} {ref}"),
+        ]
+    pins = sorted(CONTENT_PIN_TESTS) if key == "CONTENT" else [f"{key}-ci-evidence-pin"]
+    for check_id in pins:
+        result += pin_controls(key, check_id, raw)
+    return result
+
+
+def guard(identifier: str, key: str, plan: dict) -> int:
+    """Accept the committed manifest, refuse every tampered copy; the number of copies refused."""
+    path = manifest_path(key)
+    if not path.is_file():
+        fail(f"{identifier} no manifest at acceptance/programme/{key}.toml")
+    raw = path.read_text(encoding="utf-8")
+    proof = (ROOT / PROOF).read_text(encoding="utf-8")
+    problem = manifest_problem(key, raw, proof, plan)
+    if problem:
+        fail(f"{identifier} {key} {problem}")
+    if manifest_problem(key, raw + "\n# x\n", proof, plan):
+        fail(f"{identifier} {key} a harmless comment is refused")
+    tampered = [(name, text, proof, reason) for name, text, reason in controls(key, raw, plan)]
+    if key == "CONTENT":
+        tampered += [
+            ("harness merge SHA", raw, proof.replace(CONTENT_PIN_MERGE_SHA, "b" * 40), "the proof harness pins"),
+            ("harness filter", raw, proof.replace("content_e2e.rs::orchestration_slice_proof", "content_e2e.rs::x"), "the proof harness has"),
+        ]
+    for name, text, harness, reason in tampered:
+        if (text, harness) == (raw, proof):
+            fail(f"{identifier} {key} control `{name}` changes nothing")
+        problem = manifest_problem(key, text, harness, plan)
+        if reason not in problem:
+            fail(f"{identifier} {key} control `{name}` was not refused with `{reason}`: {problem or 'accepted'}")
+    return len(tampered)
 
 
 # ── BCMC.1 — each manifest declares only executable scenarios and maps its scope ──────────
@@ -256,107 +634,28 @@ def proof_pins() -> tuple[str, dict[str, list[str]]]:
 
 def scenario_bcmc1() -> None:
     plan = load_plan()
-    for key in KEYS:
-        path = manifest_path(key)
-        if not path.is_file():
-            fail(f"BCMC.1 no manifest at acceptance/programme/{key}.toml")
-        manifest = load_manifest(key)
-        project = manifest.get("project") or {}
-        if project.get("key") != key:
-            fail(f"BCMC.1 {key} manifest key is {project.get('key')!r}")
-        if project.get("evidence_class") != "behavioural":
-            fail(f"BCMC.1 {key} evidence_class is {project.get('evidence_class')!r}, expected behavioural")
-        check_id = f"{key}-scope-coverage"
-        if check_id not in (project.get("gate_checks") or []):
-            fail(f"BCMC.1 {key} gate_checks carries no {check_id}")
-        checks = {str(row.get("id")): row for row in manifest.get("check") or []}
-        scope_check = checks.get(check_id) or {}
-        if scope_check.get("check") != "scope_coverage":
-            fail(f"BCMC.1 {key} {check_id} check is {scope_check.get('check')!r}, expected scope_coverage")
-        for gate_check in project.get("gate_checks") or []:
-            if str(gate_check) not in checks:
-                fail(f"BCMC.1 {key} gate_checks names {gate_check!r} with no [[check]] row")
-
-        rows = manifest.get("scenario") or []
-        ids = [str(row.get("id") or "") for row in rows]
-        if sorted(ids) != sorted(EXPECTED[key]):
-            fail(f"BCMC.1 {key} scenario ids are {sorted(ids)}, expected {sorted(EXPECTED[key])}")
-        for row in rows:
-            sid = str(row.get("id"))
-            command = str(row.get("command") or "")
-            if command != f"bash {PROOF} {sid}":
-                fail(f"BCMC.1 {key} {sid} command {command!r} does not run the proof harness for {sid}")
-
-        raw = path.read_text(encoding="utf-8")
-        if "Prior ids: none dropped" not in raw:
-            fail(f"BCMC.1 {key} does not record that no prior id was dropped")
-
-        declared = set(ids)
-        mapping: dict[tuple[str, str], list[str]] = {}
-        for row in manifest.get("scope") or []:
-            kind = str(row.get("kind") or "")
-            ref = str(row.get("id") or "")
-            scenarios = [str(item) for item in (row.get("scenarios") or [])]
-            if not scenarios:
-                fail(f"BCMC.1 {key} scope row {(kind, ref)} maps to no scenario")
-            unknown = sorted(set(scenarios) - declared)
-            if unknown:
-                fail(f"BCMC.1 {key} scope row {(kind, ref)} names undeclared scenario(s) {unknown}")
-            mapping[(kind, ref)] = scenarios
-        allowed = SUBJECT_ROWS[key]
-        for item, scenarios in sorted(mapping.items()):
-            if item not in allowed:
-                fail(f"BCMC.1 {key} maps {item[0]} {item[1]}, but no scenario tests its subject")
-            if scenarios != allowed[item]:
-                fail(
-                    f"BCMC.1 {key} maps {item[0]} {item[1]} to {scenarios}; only "
-                    f"{allowed[item]} test its subject"
-                )
-        for item in allowed:
-            if item not in mapping:
-                fail(f"BCMC.1 {key} no [[scope]] row maps {item[0]} {item[1]}")
-        gaps = named_gaps(raw)
-        for item in plan_scope_items(plan, key):
-            if item not in allowed and item[1] not in gaps:
-                fail(f"BCMC.1 {key} does not name its unmapped {item[0]} {item[1]} as an open gap")
-
-        if key == "BLOG-PROGRAMME":
-            if "BLOG-PROGRAMME-capability-gate" not in checks:
-                fail("BCMC.1 BLOG-PROGRAMME lost the BLOG-PROGRAMME-capability-gate check row")
-            if "BLOG-PROGRAMME-capability-gate" not in (project.get("gate_checks") or []):
-                fail("BCMC.1 BLOG-PROGRAMME gate_checks lost BLOG-PROGRAMME-capability-gate")
-        if key == "CONTENT":
-            for identifier, needle in CONTENT_HARNESS_CHECKS.items():
-                row = checks.get(identifier) or {}
-                command = str(row.get("command") or "")
-                if needle not in command:
-                    fail(
-                        f"BCMC.1 CONTENT {identifier} check command does not bind {needle}: {command!r}"
-                    )
-                if "pathlib" in command or "acceptance target present" in command:
-                    fail(f"BCMC.1 CONTENT {identifier} is still a file-existence paperwork check")
-            harness_sha, harness_pins = proof_pins()
-            if harness_sha != CONTENT_PIN_MERGE_SHA:
-                fail(f"BCMC.1 the proof harness pins merge SHA {harness_sha!r}, expected {CONTENT_PIN_MERGE_SHA}")
-            if sorted(harness_pins) != sorted(CONTENT_PIN_TESTS):
-                fail(f"BCMC.1 the proof harness has pin rows {sorted(harness_pins)}")
-            for identifier, tests in CONTENT_PIN_TESTS.items():
-                problem = content_pin_problem(
-                    identifier, str((checks.get(identifier) or {}).get("command") or "")
-                )
-                if problem:
-                    fail(f"BCMC.1 CONTENT {identifier} {problem}")
-                wanted = sorted("crates/actions/tests/{}.rs::{}".format(*t.split("::")) for t in tests)
-                if sorted(harness_pins[identifier]) != wanted:
-                    fail(f"BCMC.1 the proof harness pins {harness_pins[identifier]} for {identifier}, expected {wanted}")
+    counts = {key: guard("BCMC.1", key, plan) for key in KEYS}
     ok(
         "BCMC.1",
-        "the BLOG-PROGRAMME and CONTENT manifests declare evidence_class behavioural, "
-        "<KEY>-scope-coverage and their behavioural scenarios bound to the proof harness, map "
-        "only the scope items whose subject a scenario tests, name every other requirement, "
-        "deliverable and declared output as an open gap, record that no prior id was dropped, "
-        "and CONTENT binds CONTENT.4–13 to the offline harnesses and every Rust-backed row to "
-        "its CI evidence pin with the exact check id, test filters and merge SHA",
+        "the BLOG-PROGRAMME and CONTENT manifests declare their behavioural scenarios bound to the "
+        "proof harness and exactly the expected checks, commands, severities and gate_checks, map "
+        "only the scope items whose whole subject a scenario tests, and name every other "
+        "requirement, deliverable, declared output and live node as an open gap; "
+        + ", ".join(f"{count} tampered copies of {key}" for key, count in counts.items())
+        + " refused",
+    )
+
+
+# ── BCMC.4 — the same guard for REMED ─────────────────────────────────────────────────────
+
+
+def scenario_bcmc4() -> None:
+    count = guard("BCMC.4", "REMED", load_plan())
+    ok(
+        "BCMC.4",
+        "the REMED manifest declares exactly the expected scenarios, checks, commands, severities "
+        "and gate_checks, maps no scope item that a scenario tests only in part, and names every "
+        f"requirement, deliverable and live node as an open gap; {count} tampered copies refused",
     )
 
 
@@ -601,7 +900,7 @@ def scenario_bcmc3() -> None:
     )
 
 
-SCENARIOS = {"BCMC.1": scenario_bcmc1, "BCMC.2": scenario_bcmc2, "BCMC.3": scenario_bcmc3}
+SCENARIOS = {"BCMC.1": scenario_bcmc1, "BCMC.2": scenario_bcmc2, "BCMC.3": scenario_bcmc3, "BCMC.4": scenario_bcmc4}
 
 for identifier, run in SCENARIOS.items():
     if ONLY and ONLY != identifier:
