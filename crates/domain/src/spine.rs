@@ -325,6 +325,17 @@ pub enum PlanError {
         /// The state the caller asked for.
         to: String,
     },
+    /// An approved PI plan is immutable, as an approved architecture artefact is: what was
+    /// approved is what materialises.
+    #[error(
+        "the PI plan is approved (approval {approval_id}) and cannot be edited; a plan that is \
+         not materialised yet can be returned with cadences.approve_plan decision=reject, then \
+         edited and approved again"
+    )]
+    CadenceApprovedImmutable {
+        /// The approval that stands on the plan.
+        approval_id: Uuid,
+    },
     /// A cadence names no target board in its metadata.
     #[error("the cadence names no target board in meta.board_id")]
     CadenceBoardMissing,

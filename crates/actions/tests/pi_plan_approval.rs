@@ -833,22 +833,27 @@ async fn another_person_approves_the_plan_its_preparer_requested() {
     assert_eq!(approval_status(&pg, approval).await, "approved");
 }
 
+/// Edit the plan through `cadences.update` at its current version.
+async fn update_plan(
+    pg: &support::Pg,
+    f: &Fixture,
+    actor: Uuid,
+    mut patch: Value,
+) -> Result<InvokeOutcome, conveyor_actions::ActionError> {
+    let (_, version, _, _) = plan_facts(pg, f).await;
+    patch["id"] = json!(f.cadence);
+    let mut edit = request(actor, "user", Authority::Role, "cadences.update", patch);
+    edit.precondition = Some(Precondition::Version(version));
+    invoke(&pg.runtime, registry(), f.tenant, edit).await
+}
+
 /// T10-RQ06.4 — editing the plan is preparing it: the editor cannot approve their own version.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_person_who_edited_the_plan_cannot_approve_it() {
     let (pg, seeded, base) = tenant_fixture().await;
     let f = prepared_plan(&pg, &base, seeded.user_id).await;
     let reviewer = support::reviewer_id(&pg).await;
-    let (_, version, _, _) = plan_facts(&pg, &f).await;
-    let mut edit = request(
-        reviewer,
-        "user",
-        Authority::Role,
-        "cadences.update",
-        json!({ "id": f.cadence, "ends_on": "2027-02-19" }),
-    );
-    edit.precondition = Some(Precondition::Version(version));
-    let edited = invoke(&pg.runtime, registry(), f.tenant, edit)
+    let edited = update_plan(&pg, &f, reviewer, json!({ "ends_on": "2027-02-19" }))
         .await
         .expect("the reviewer edits the plan");
     assert_eq!(edited.status, 200, "{}", edited.body);
@@ -899,4 +904,99 @@ async fn a_plan_with_no_recorded_author_needs_a_second_person() {
         .await
         .expect("two people took part: one asked, the other approved");
     assert_eq!(approval_status(&pg, approval).await, "approved");
+}
+
+/// T10-RQ06.4 — an approved plan is what its approver saw: no content edit gets in behind the
+/// approval, and the refusal changes nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_approved_plan_cannot_be_edited() {
+    let (pg, seeded, base) = tenant_fixture().await;
+    let f = prepared_plan(&pg, &base, seeded.user_id).await;
+    let reviewer = support::reviewer_id(&pg).await;
+    decide_plan(&pg, &f, reviewer, "user", Authority::Role, "approve")
+        .await
+        .expect("another authorised person approves the plan");
+    let before = plan_facts(&pg, &f).await;
+
+    for patch in [
+        json!({ "ends_on": "2027-02-19" }),
+        json!({ "starts_on": "2027-01-11" }),
+        json!({ "period": "PI 3" }),
+        json!({ "meta": { "board_id": Uuid::now_v7(), "card_type_code": "feature" } }),
+        // Returning the plan and changing it in one write would keep the approval too.
+        json!({ "state": "rejected", "ends_on": "2027-02-19" }),
+    ] {
+        let refused = update_plan(&pg, &f, seeded.user_id, patch.clone())
+            .await
+            .expect_err("an approved plan is immutable");
+        assert_eq!(refused.status, 409, "{patch}: {}", refused.detail);
+        assert_eq!(refused.code, "plan_approved_immutable", "{patch}");
+        assert_eq!(
+            plan_facts(&pg, &f).await,
+            before,
+            "{patch}: nothing changed"
+        );
+    }
+
+    let materialised = materialise(&pg, &f)
+        .await
+        .expect("the approval still stands for the plan it was given for");
+    assert_eq!(materialised.cards.len(), 2, "one draft per backlog row");
+
+    // Its cards are drafted, so only its lifecycle moves on.
+    let refused = update_plan(&pg, &f, seeded.user_id, json!({ "period": "PI 3" }))
+        .await
+        .expect_err("a materialised plan keeps its content");
+    assert_eq!(
+        refused.code, "plan_approved_immutable",
+        "{}",
+        refused.detail
+    );
+    update_plan(&pg, &f, seeded.user_id, json!({ "state": "closed" }))
+        .await
+        .expect("a materialised plan closes");
+    assert_eq!(cadence_state(&pg, &f).await, "closed");
+}
+
+/// T10-RQ06.4 — returning an approved plan withdraws its approval. The plan can then be edited,
+/// and it needs a new approval, again from somebody who did not prepare it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_returned_plan_needs_a_new_approval() {
+    let (pg, seeded, base) = tenant_fixture().await;
+    let f = prepared_plan(&pg, &base, seeded.user_id).await;
+    let reviewer = support::reviewer_id(&pg).await;
+    let first = decide_plan(&pg, &f, reviewer, "user", Authority::Role, "approve")
+        .await
+        .expect("another authorised person approves the plan");
+    let first = approval_id(&first);
+    decide_plan(&pg, &f, reviewer, "user", Authority::Role, "reject")
+        .await
+        .expect("the approver returns the plan");
+
+    // Moving the state back does not bring the withdrawn approval back.
+    update_plan(
+        &pg,
+        &f,
+        seeded.user_id,
+        json!({ "ends_on": "2027-02-19", "state": "awaiting_approval" }),
+    )
+    .await
+    .expect("a returned plan can be edited");
+    let refused = materialise(&pg, &f).await;
+    assert!(
+        matches!(&refused, Err(PlanStoreError::PiPlanNotApproved)),
+        "the old approval does not cover the changed plan: {refused:?}"
+    );
+    assert_eq!(drafted(&pg, &f).await, 0, "no card is drafted");
+
+    assert_cannot_approve(&pg, &f, seeded.user_id).await;
+    let second = request_approval(&pg, &seeded, &f).await;
+    assert_ne!(second, first, "the changed plan gets its own gate");
+    decide_plan(&pg, &f, reviewer, "user", Authority::Role, "approve")
+        .await
+        .expect("the changed plan is approved again");
+    let materialised = materialise(&pg, &f)
+        .await
+        .expect("the new approval covers the changed plan");
+    assert_eq!(materialised.cards.len(), 2, "one draft per backlog row");
 }

@@ -4845,6 +4845,19 @@ pub struct CadencePatch {
     pub meeting_type_key: Option<String>,
 }
 
+impl CadencePatch {
+    /// Whether the edit changes anything but the state.
+    fn changes_content(&self, current: &CadenceRecord) -> bool {
+        self.period.as_ref().is_some_and(|to| *to != current.period)
+            || (self.tranche_id.is_some() && self.tranche_id != current.tranche_id)
+            || (self.starts_on.is_some() && self.starts_on != current.starts_on)
+            || (self.ends_on.is_some() && self.ends_on != current.ends_on)
+            || self.meta.as_ref().is_some_and(|to| *to != current.meta)
+            || (self.meeting_type_key.is_some()
+                && self.meeting_type_key != current.meeting_type_key)
+    }
+}
+
 /// Edit a cadence row.
 pub async fn update_cadence_tx(
     conn: &mut PgConnection,
@@ -4876,6 +4889,22 @@ pub async fn update_cadence_tx(
                 to: to.clone(),
             },
         ));
+    }
+    // An approved plan is immutable (as `ArchitectureRule::ApprovedImmutable` is for an
+    // artefact): an edit behind the approval would materialise a plan nobody approved. The row
+    // lock pairs with the one every decision takes (`pi_plan_preparers_for_approval_tx`), so an
+    // edit and an approval see each other whichever commits first.
+    if current.kind == "pi" && patch.changes_content(&current) {
+        sqlx::query("SELECT 1 FROM programme_cadence WHERE tenant_id = $1 AND id = $2 FOR UPDATE")
+            .bind(tenant.as_uuid())
+            .bind(id)
+            .execute(&mut *conn)
+            .await?;
+        if let Some(approval_id) = pi_plan_human_approval_tx(&mut *conn, tenant, id).await? {
+            return Err(PlanStoreError::Illegal(
+                PlanError::CadenceApprovedImmutable { approval_id },
+            ));
+        }
     }
     let sql = format!(
         "UPDATE programme_cadence SET
@@ -4983,6 +5012,9 @@ pub async fn pending_pi_plan_approval_tx(
 
 /// The approved PI-plan gate whose approving decision is a person's or a delegated rule's.
 ///
+/// A later reject of the same plan withdraws the approval: the plan was returned, so it may be
+/// edited and needs a new one. Decision ids are UUIDv7, so they order the decisions.
+///
 /// A `human` approve always qualifies; a `rule` approve qualifies only when
 /// `via.delegation_ref` names an active, published `category='decision'` document (the same
 /// shape `tranches.resume` accepts). A service or an undelegated agent can decide a gate
@@ -5011,7 +5043,15 @@ pub async fn pi_plan_human_approval_tx(
                                    AND doc.id::text = d.via->>'delegation_ref'
                                    AND doc.status = 'active'
                                    AND doc.published_at IS NOT NULL
-                                   AND doc.category = 'decision'))))
+                                   AND doc.category = 'decision')))
+                   AND NOT EXISTS (
+                       SELECT 1 FROM approval_decision r
+                         JOIN approval returned
+                           ON returned.tenant_id = r.tenant_id AND returned.id = r.approval_id
+                        WHERE r.tenant_id = a.tenant_id AND r.decision = 'reject'
+                          AND returned.gate = a.gate AND returned.status = 'rejected'
+                          AND returned.meta->>'target' = a.meta->>'target'
+                          AND r.id > d.id))
           ORDER BY a.created_at, a.id
           LIMIT 1",
     )
@@ -5081,10 +5121,17 @@ pub async fn pi_plan_preparers_for_approval_tx(
     .bind(PI_PLAN_APPROVAL_GATE)
     .fetch_optional(&mut *conn)
     .await?;
-    match target.flatten().and_then(|raw| Uuid::parse_str(&raw).ok()) {
-        Some(cadence_id) => pi_plan_preparers_tx(conn, tenant, cadence_id).await,
-        None => Ok(Vec::new()),
-    }
+    let Some(cadence_id) = target.flatten().and_then(|raw| Uuid::parse_str(&raw).ok()) else {
+        return Ok(Vec::new());
+    };
+    // Hold the plan still until the decision commits: an edit in flight is seen here, a later
+    // one sees the decision.
+    sqlx::query("SELECT 1 FROM programme_cadence WHERE tenant_id = $1 AND id = $2 FOR SHARE")
+        .bind(tenant.as_uuid())
+        .bind(cadence_id)
+        .execute(&mut *conn)
+        .await?;
+    pi_plan_preparers_tx(conn, tenant, cadence_id).await
 }
 
 /// Open — or return — the pending gate for a PI plan.

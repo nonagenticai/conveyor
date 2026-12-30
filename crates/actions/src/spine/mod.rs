@@ -122,6 +122,9 @@ pub(crate) fn spine_error(error: PlanStoreError, action: &str) -> ActionError {
                 format!("the cadence is {from}; it cannot move to {to}"),
             )
         }
+        PlanStoreError::Illegal(error @ PlanError::CadenceApprovedImmutable { .. }) => {
+            ActionError::new(409, "plan_approved_immutable", error.to_string())
+        }
         PlanStoreError::Illegal(PlanError::DemoDeliverableNotComplete) => invalid(
             "deliverable_id",
             "deliverable_not_accepted",
