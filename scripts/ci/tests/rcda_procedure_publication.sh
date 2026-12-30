@@ -2,29 +2,33 @@
 # conveyor#3155 — WP-2: RCDA procedure drafts publication and architecture runway backlog harness.
 #
 # One scenario per `@verify` id. Run from anywhere in the repository:
+#   bash scripts/ci/tests/rcda_procedure_publication.sh            # both scenarios
 #   bash scripts/ci/tests/rcda_procedure_publication.sh RCDAP.1
 #   bash scripts/ci/tests/rcda_procedure_publication.sh RCDAP.2
 # Reads committed files only: no network, no clock, no database, no cargo compile. Each
 # scenario also refuses a tampered in-memory copy with a named error (fail-closed).
 # Exit codes: 0 pass, 1 check failed, 2 usage / unsupported scenario.
 #
-# @verify=RCDAP.1 draft authored (local, checked): PR-ARCH-09 (RCDA decision cycle) and PR-ARCH-10
-#                  (architecture runway) are authored in
-#                  docs/plans/procedures/architecture-and-pm-procedures.md with steps, gates,
-#                  outputs, failure branches, unique Gherkin @verify tags, consistent
-#                  catalogue/totals and resolving action names; the prepared publication evidence
-#                  names the governed T17 route, the human review gate and the publish actions and
-#                  stays pending. published-in-tenant (human review gate, live-pending) is NOT
-#                  satisfied: no procedure row is published and no procedures.publish call occurred.
+# @verify=RCDAP.1 PR-ARCH-09 (RCDA decision cycle) and PR-ARCH-10 (architecture runway) are
+#                  authored in docs/plans/procedures/architecture-and-pm-procedures.md with steps,
+#                  gates, outputs, failure branches, unique Gherkin @verify tags, consistent
+#                  catalogue/totals and resolving action names; the publication evidence records
+#                  the live read-back (2026-12-29): PR-ARCH-09 01a2b152-84a1-7759-917e-26ec5586cc5a
+#                  and PR-ARCH-10 01a2b152-9999-719e-8a9a-492a60d45341 published 2026-12-26
+#                  (procedures.get: status published, version 1, lock_version 2), naming the
+#                  governed T17 route, the human review gate and the publish actions; rcda-practice
+#                  records the live published state.
 # @verify=RCDAP.2 the architecture-runway instruments exist (0145 architecture enabler_kind, 0148
 #                  NFR columns/checks, runway/features/trace actions, trace_link END_TYPES and
 #                  end_table admitting feature and architecture_artifact); the integration test
 #                  crates/actions/tests/architecture_runway.rs is instrument proof (ephemeral
 #                  Postgres, local) exercising the enabler, the measurable NFR, the
 #                  feature -> architecture_artifact trace round-trip and the refusal cases; the
-#                  prepared runway evidence is pending, cites a recorded concern, carries exact
-#                  payloads and does not claim a live backlog or receipt; no tenant row was
-#                  created and the tenant backlog read-back is live-pending.
+#                  runway evidence records the live read-back (2026-12-29): feature RUNWAY-ART16
+#                  01a2c1cc-239d-79d0-a109-975638e8a28b, artefact 01a2c1cc-38c8-7fdf-b830-013635a1cc3d,
+#                  NFR NFR-ART16-UNIQUE-GROUP 01a2c1cc-4eb6-7282-b42c-6ecea02d7fbc and trace link
+#                  01a2c1cc-5619-71bf-90d3-05a59535662c, cites the recorded concern and carries the
+#                  exact invoked payloads.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -92,8 +96,18 @@ def validate(procedures, registry_text, publication, practice):
         low = procedures.lower()
         if "publishes itself" not in low:
             errors.append("architecture-and-pm-procedures.md lost the 'publishes itself' phrase")
-        if "none is published" not in low and "not published" not in low:
-            errors.append("architecture-and-pm-procedures.md no longer states its drafts are not published")
+        for proc_id in (
+            "01a2b152-84a1-7759-917e-26ec5586cc5a",
+            "01a2b152-9999-719e-8a9a-492a60d45341",
+        ):
+            if proc_id not in procedures:
+                errors.append(f"architecture-and-pm-procedures.md does not record published procedure id {proc_id}")
+        for phrase in ("2026-12-26", "published", "lock_version 2"):
+            if phrase not in low:
+                errors.append(f"architecture-and-pm-procedures.md does not record the live state phrase {phrase!r}")
+        for stale in ("none is published", "no procedure row is published by this lane", "are drafted, not published"):
+            if stale in low:
+                errors.append(f"architecture-and-pm-procedures.md still claims the stale pending state: {stale!r}")
 
         sections = re.split(r"^### (PR-ARCH-\d+) — ", procedures, flags=re.M)
         section_bodies = {}
@@ -225,9 +239,9 @@ def validate(procedures, registry_text, publication, practice):
     if publication:
         low = publication.lower()
         fm = frontmatter(publication)
-        if fm.get("status") != "pending":
+        if fm.get("status") != "published":
             errors.append(
-                f"rcda-procedures-publication-prepared.md frontmatter status is {fm.get('status')!r}, expected 'pending'"
+                f"rcda-procedures-publication-prepared.md frontmatter status is {fm.get('status')!r}, expected 'published'"
             )
         if fm.get("owner") != "programme-architect":
             errors.append(
@@ -250,26 +264,32 @@ def validate(procedures, registry_text, publication, practice):
             "human review gate",
             "PR-ARCH-09",
             "PR-ARCH-10",
-            "pending",
-            "live-pending",
+            "published",
+            "2026-12-26",
+            "lock_version 2",
+            "live read-back 2026-12-29",
             "draft authored (local, checked)",
-            "published-in-tenant (human review gate, live-pending)",
+            "01a2b152-84a1-7759-917e-26ec5586cc5a",
+            "01a2b152-9999-719e-8a9a-492a60d45341",
         ):
             if needle not in publication.lower() and needle not in publication:
                 errors.append(f"rcda-procedures-publication-prepared.md is missing {needle!r}")
-        if "no procedure row" not in low and "nothing is published" not in low:
-            errors.append("rcda-procedures-publication-prepared.md does not state that no procedure row is published")
-        if "no `procedures.publish` call occurred" not in low:
-            errors.append("rcda-procedures-publication-prepared.md does not state that no procedures.publish call occurred")
-        if "human review gate" not in low or "publish step" not in low:
-            errors.append("rcda-procedures-publication-prepared.md does not keep the human review gate and publish step pending")
-        for claim in ("has been published", "is now published", "was published", "status: published", "already published"):
-            if claim in low:
-                errors.append(f"rcda-procedures-publication-prepared.md claims a published state: {claim!r}")
+        for stale in (
+            "status: pending",
+            "no procedure row exists",
+            "no `procedures.publish` call occurred",
+            "published-in-tenant (human review gate, live-pending)",
+            "live-pending, not satisfied",
+            "nothing is published",
+        ):
+            if stale in low:
+                errors.append(f"rcda-procedures-publication-prepared.md still claims the stale pending state: {stale!r}")
+        if "human review gate" not in low:
+            errors.append("rcda-procedures-publication-prepared.md does not keep the human review gate")
         for proc in ("PR-ARCH-09", "PR-ARCH-10"):
-            if not re.search(rf"^\s*\|\s*{proc}\b.*\|\s*pending\s*\|", publication, re.M):
+            if not re.search(rf"^\s*\|\s*{proc}\b.*\|\s*published\s*\|", publication, re.M):
                 errors.append(
-                    f"rcda-procedures-publication-prepared.md completion row for {proc} is not pending"
+                    f"rcda-procedures-publication-prepared.md completion row for {proc} is not published"
                 )
         for action in (
             "authoring.intake", "authoring.draft", "procedures.validate", "authoring.review",
@@ -307,8 +327,22 @@ def validate(procedures, registry_text, publication, practice):
                 errors.append(f"rcda-practice.md lost {label} phrase {phrase!r}")
         if "PR-ARCH-09" not in practice or "PR-ARCH-10" not in practice:
             errors.append("rcda-practice.md no longer names PR-ARCH-09 and PR-ARCH-10")
-        if "authored" not in low or "pending" not in low:
-            errors.append("rcda-practice.md does not record the PR-ARCH-09/10 drafts authored and publication prepared/pending")
+        for needle in (
+            "published",
+            "2026-12-26",
+            "01a2b152-84a1-7759-917e-26ec5586cc5a",
+            "01a2b152-9999-719e-8a9a-492a60d45341",
+            "01a2c1cc-239d-79d0-a109-975638e8a28b",
+            "01a2c1cc-38c8-7fdf-b830-013635a1cc3d",
+            "01a2c1cc-4eb6-7282-b42c-6ecea02d7fbc",
+            "01a2c1cc-5619-71bf-90d3-05a59535662c",
+            "live read-back 2026-12-29",
+        ):
+            if needle.lower() not in low:
+                errors.append(f"rcda-practice.md does not record the live state {needle!r}")
+        for stale in ("live-pending", "not published in the tenant", "no procedure row is published"):
+            if stale in low:
+                errors.append(f"rcda-practice.md still claims the stale pending state: {stale!r}")
         if "PR-ARCH-01" not in procedures:
             errors.append("the procedures document lost PR-ARCH-01")
     return errors
@@ -326,12 +360,12 @@ expected = "is missing **Trigger.**"
 if not any(expected in error for error in tamper_errors):
     print(f"FAIL: RCDAP.1 negative fixture (missing procedure heading) was not refused with {expected!r}: {tamper_errors[:5]}")
     sys.exit(1)
-tampered_publication = publication.replace("status: pending", "status: published", 1)
+tampered_publication = publication.replace("status: published", "status: pending", 1)
 if tampered_publication != publication:
     publication_errors = validate(procedures, registry_text, tampered_publication, practice)
-    expected_pub = "frontmatter status is 'published', expected 'pending'"
+    expected_pub = "frontmatter status is 'pending', expected 'published'"
     if not any(expected_pub in error for error in publication_errors):
-        print(f"FAIL: RCDAP.1 negative fixture (published status claim) was not refused with {expected_pub!r}: {publication_errors[:5]}")
+        print(f"FAIL: RCDAP.1 negative fixture (pending status claim) was not refused with {expected_pub!r}: {publication_errors[:5]}")
         sys.exit(1)
 
 if errors:
@@ -339,16 +373,9 @@ if errors:
         print("FAIL:", error)
     sys.exit(1)
 print(
-    "ok: RCDAP.1 draft authored (local, checked): PR-ARCH-09/10 drafts with consistent "
-    "catalogue/totals/tags and resolving actions; prepared publication evidence names the T17 "
-    "route and human review gate and stays pending; rcda-practice.md updated with its RCDA "
-    "phrase checks intact"
-)
-print(
-    "live-pending: published-in-tenant (human review gate, live-pending): PR-ARCH-09 and "
-    "PR-ARCH-10 publication through authoring.review / procedures.review_source and "
-    "procedures.publish is pending; no procedure row published and no procedures.publish call "
-    "occurred"
+    "ok: RCDAP.1 PR-ARCH-09/10 published 2026-12-26 with consistent catalogue/totals/tags and "
+    "resolving actions; publication evidence records the live read-back (2026-12-29) and the "
+    "T17 route and human review gate; rcda-practice.md updated with its RCDA phrase checks intact"
 )
 PY
   then fail=1; fi
@@ -524,14 +551,14 @@ def validate(work_items, runway_sql, runway_rs, features_rs, trace_rs, registry_
             if needle not in test:
                 errors.append(f"crates/actions/tests/architecture_runway.rs does not exercise {needle!r}")
 
-    # 3. Prepared runway evidence is pending, grounded in a recorded concern, has exact payloads and
-    #    claims no live backlog or live receipt.
+    # 3. Runway evidence records the live read-back (2026-12-29), grounded in a recorded concern,
+    #    with the exact invoked payloads.
     if evidence:
         low = evidence.lower()
         fm = frontmatter(evidence)
-        if fm.get("status") != "pending":
+        if fm.get("status") != "executed":
             errors.append(
-                f"rcda-runway-backlog-prepared.md frontmatter status is {fm.get('status')!r}, expected 'pending'"
+                f"rcda-runway-backlog-prepared.md frontmatter status is {fm.get('status')!r}, expected 'executed'"
             )
         if fm.get("owner") != "programme-architect":
             errors.append(
@@ -540,14 +567,18 @@ def validate(work_items, runway_sql, runway_rs, features_rs, trace_rs, registry_
         if not fm.get("reviewer"):
             errors.append("rcda-runway-backlog-prepared.md has no reviewer")
         for needle in (
-            "pending",
-            "live-pending",
-            "not recorded live",
-            "live calls pending",
-            "no live receipt",
-            "no tenant row was created",
+            "executed",
+            "live read-back 2026-12-29",
+            "01a2c1cc-239d-79d0-a109-975638e8a28b",
+            "01a2c1cc-38c8-7fdf-b830-013635a1cc3d",
+            "01a2c1cc-4eb6-7282-b42c-6ecea02d7fbc",
+            "01a2c1cc-5619-71bf-90d3-05a59535662c",
+            "01a1e9e0-ced2-7769-b12f-f6fba0997914",
+            "01a29281-ea0a-765f-8ef6-2b5f0d015b7e",
+            "01a1f2c1-1399-75fe-b9ec-33018daf4067",
+            "RUNWAY-ART16",
+            "NFR-ART16-UNIQUE-GROUP",
             "instrument proof",
-            "tenant backlog read-back",
             "ephemeral postgres",
             "duplicate-group-20261210T194219Z.json",
             "01a1f2ca-fdf6-7698-b685-e1e94dd454be",
@@ -569,18 +600,16 @@ def validate(work_items, runway_sql, runway_rs, features_rs, trace_rs, registry_
         ):
             if needle not in evidence and needle.lower() not in low:
                 errors.append(f"rcda-runway-backlog-prepared.md is missing {needle!r}")
-        for claim in (
-            "has been recorded",
-            "was recorded",
-            "is now live",
-            "status: live",
-            "row is active",
-            "has been published",
-            "was published",
-            "live backlog is",
+        for stale in (
+            "status: pending",
+            "live-pending",
+            "not recorded live",
+            "live calls pending",
+            "no live receipt",
+            "the completion table below stays pending",
         ):
-            if claim in low:
-                errors.append(f"rcda-runway-backlog-prepared.md claims a live state: {claim!r}")
+            if stale in low:
+                errors.append(f"rcda-runway-backlog-prepared.md still claims the stale pending state: {stale!r}")
         blocks = re.findall(r"```json\s*\n(.*?)\n```", evidence, re.S)
         if len(blocks) < 4:
             errors.append(f"rcda-runway-backlog-prepared.md has {len(blocks)} JSON payload blocks, expected 4")
@@ -647,10 +676,9 @@ if errors:
 print(
     "ok: RCDAP.2 architecture-runway instruments present; integration test "
     "crates/actions/tests/architecture_runway.rs is instrument proof (ephemeral Postgres, local) "
-    "exercising the enabler/NFR/trace round-trip and refusals; prepared runway evidence is "
-    "pending with exact payloads, no tenant row created and no live claim"
+    "exercising the enabler/NFR/trace round-trip and refusals; runway evidence records the live "
+    "read-back (2026-12-29): RUNWAY-ART16 feature, artefact, NFR and trace link"
 )
-print("live-pending: tenant backlog read-back")
 PY
   then fail=1; fi
 }
@@ -658,8 +686,9 @@ PY
 case "$scenario" in
   RCDAP.1) check_rcdap1 ;;
   RCDAP.2) check_rcdap2 ;;
+  "") check_rcdap1; check_rcdap2 ;;
   *)
-    echo "usage: bash scripts/ci/tests/rcda_procedure_publication.sh RCDAP.1|RCDAP.2" >&2
+    echo "usage: bash scripts/ci/tests/rcda_procedure_publication.sh [RCDAP.1|RCDAP.2]" >&2
     exit 2
     ;;
 esac

@@ -1,0 +1,138 @@
+{
+ "schema": "arch-governance-reopen-identities/v1",
+ "read_back": "live record 2026-12-29 (approval, approval_decision, architecture_contract, architecture_compliance_review, architecture_waiver, architecture_review_calendar, model_validation_run, document, app_user)",
+ "principals": {
+  "01a1cf1e-09dd-7580-99cc-de395f3e86cc": {
+   "email": "fr-test@nonagentic.ai",
+   "display_name": "FR Test",
+   "kind": "human"
+  },
+  "01a1e8a7-8b23-76a9-9114-aafb95f7a545": {
+   "email": "conveyor-approver@nonagentic.ai",
+   "display_name": "conveyor-approver",
+   "kind": "human"
+  },
+  "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e": {
+   "email": "georgiedekker@gmail.com",
+   "display_name": "georgiedekker",
+   "kind": "human"
+  }
+ },
+ "delegation": {
+  "document": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+  "title": "Standing delegation extension — the U5 programme rework (2026-11-21)",
+  "created_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "published_by": "01a1efd4-c3e5-7b74-b32b-1b15683a8c4e",
+  "publish_gate": {
+   "approval": "01a2757d-f10c-78ad-8f1e-9844331f94cd",
+   "gate": "documents.publish",
+   "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+   "decided_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "decided_by_kind": "human",
+   "same_identity": false
+  }
+ },
+ "board_decisions": [
+  {
+   "act": "3153 design_board convene (architecture.board_decide subject_kind board)",
+   "approval": "01a2c1cb-4350-773f-b223-89b50c097eff",
+   "gate": "architecture_board",
+   "requested_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "decided_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "decided_by_kind": "rule",
+   "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+   "same_identity": true,
+   "independent_approval": false
+  },
+  {
+   "act": "3137 PF-1 v5 principles catalogue board decision",
+   "approval": "01a2c1cc-9aa6-7f1b-bc33-c363ab22e7f1",
+   "gate": "architecture_board",
+   "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+   "decided_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+   "decided_by_kind": "rule",
+   "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+   "same_identity": true,
+   "independent_approval": false
+  },
+  {
+   "act": "3137 GEMBA-WALK principles catalogue board decision",
+   "approval": "01a2c1cc-b137-7d8f-b328-eed8a548ae64",
+   "gate": "architecture_board",
+   "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+   "decided_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+   "decided_by_kind": "rule",
+   "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+   "same_identity": true,
+   "independent_approval": false
+  },
+  {
+   "act": "3111 CONVEYOR-STRATEGY model revision seq 4 board decision",
+   "approval": "01a2c1d3-5330-7088-b654-dd660e51e942",
+   "gate": "architecture_board",
+   "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+   "decided_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+   "decided_by_kind": "rule",
+   "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+   "same_identity": true,
+   "independent_approval": false
+  }
+ ],
+ "action_approvals": [
+  {
+   "act": "3154 architecture.assessments_remove",
+   "approval": "01a2c1cc-f73b-7d38-b9e5-a58c51cb812c",
+   "gate": "architecture.assessments_remove",
+   "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+   "decided_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "decided_by_kind": "rule",
+   "delegation_ref": "01a2757d-d272-74c5-ba5e-0c063c799f5b",
+   "same_identity": false,
+   "independent_approval": true,
+   "note": "different identities; decided by rule under the delegation by the human approver identity"
+  }
+ ],
+ "waiver_cycle": {
+  "contract": {
+   "id": "01a26100-44bd-70f7-bd43-3d1701600ed8",
+   "requested_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+   "approved_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "approved_at": "2026-12-10T18:29:03+01:00",
+   "same_identity": false
+  },
+  "review": {
+   "id": "01a2c1cb-8cbe-7880-bc06-7a7a6025ac60",
+   "reviewed_by": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "reviewer_distinct_from_contract_requester": true,
+   "review_act_actor": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "same_identity_as_reviewer": true,
+   "independent_approval": false
+  },
+  "waiver": {
+   "id": "01a2c1cb-9f0e-74bb-8364-75ab8fa9caad",
+   "owner_user_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+   "renewed_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+   "closed_by": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+   "owner_distinct_from_reviewer": true,
+   "same_identity_owned_renewed_closed": true,
+   "independent_approval": false
+  },
+  "calendar": {
+   "id": "01a2c1cb-9f46-7610-80d2-ddb4c49a081a",
+   "owner_user_id": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+   "reviewer_user_id": "01a1e8a7-8b23-76a9-9114-aafb95f7a545",
+   "status": "completed",
+   "version": 4
+  }
+ },
+ "validation": {
+  "run": "01a2c1d3-44d5-780f-b3c9-a054e94890e1",
+  "requested_by_actor": "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+  "executed_by": "ruleset conveyor-archimate-3.2-v1 version 2",
+  "status": "ok",
+  "human_validator": null,
+  "independent_human_approval": false,
+  "note": "model_validation_run has no actor column; the ruleset engine executed it"
+ },
+ "summary": "Every architecture_board decision in this reopen was requested and decided by the SAME identity by rule under delegation 01a2757d (human-approved by 01a1e8a7, distinct from the requester 01a1cf1e). They are recorded as decisions, not as independent approvals. The only different-identity approval is the 3154 assessments_remove approval (requested 01a1cf1e, decided 01a1e8a7)."
+}

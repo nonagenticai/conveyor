@@ -1,0 +1,22 @@
+{
+  "kind": "design_board",
+  "key": "conveyor-design-board",
+  "name": "Design Board",
+  "charter": "The Design Board receives the Architecture Board's approved change, developed into a solution architecture and submitted before implementation. It reviews a Request for Architecture Work (the business request with its Lean Canvas) and owns solution design and delivery commitments on the delivery_contract.",
+  "commissioning_authority": "the programme owner (the sponsor and decision-maker; the owner adopted the governance baseline P-BA-06 on 2026-12-19 and commissioned the Design Board through the governed path, 2026-12-29)",
+  "decision_limits": {
+    "from_handoff": [
+      "review a Request for Architecture Work (contract kind request_for_architecture) with its Lean Canvas",
+      "own solution design and delivery commitments on the delivery_contract",
+      "receive the Architecture Board's approved change, developed into a solution architecture, before implementation"
+    ],
+    "quorum": "not set by the adopted §2 hand-off",
+    "sitting_rules": "not set by the adopted §2 hand-off"
+  },
+  "members": [
+    {"seat": "programme-architect", "position": "programme architect", "person": null},
+    {"seat": "solution-architect", "position": "solution architect", "person": null},
+    {"seat": "delivery-lead", "position": "delivery lead", "person": null}
+  ],
+  "meeting_type_key": "conveyor-design-board"
+}

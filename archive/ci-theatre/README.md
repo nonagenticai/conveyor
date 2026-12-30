@@ -50,7 +50,7 @@ the 11 DATA/PRECHECK `check-*.cjs` checkers.
 
 ## Phase 3 — verify-key, design data gates and the gate-laden pack publisher (#4578)
 
-131 files. The `verify-key`, `design-precheck`, `design-pack-build`, `design-data` and `design-pack`
+126 files. The `verify-key`, `design-precheck`, `design-pack-build`, `design-data` and `design-pack`
 jobs and the 525-command DATA list left the PR and queue path. Archived here: harnesses whose only
 runner was that list or the `verify-key` job, and fixtures that assert the removed wiring.
 
@@ -85,7 +85,7 @@ runner was that list or the `verify-key` job, and fixtures that assert the remov
   `closure_record_reconciliation.sh`, `closure_t9_board_contracts.sh`, `coach_run_proof.sh`,
   `coverage_open_units.sh`, `diagram_development_process.sh`, `epic_register_keys.sh`,
   `fixtures/spec/spec_byo_missing_rule.md`, `fixtures/spec/spec_missing_row.md`,
-  `gap_ledger_group_test.sh`, `maturity_skills_hardening.sh`, `merqi_campaign_budget.sh`,
+  `gap_ledger_group_test.sh`, `merqi_campaign_budget.sh`,
   `merqi_campaign_management.sh`, `merqi_campaign_performance.sh`, `merqi_coverage_family.sh`,
   `merqi_discovery.sh`, `merqi_icp_gtm.sh`, `merqi_m6_m2.sh`, `merqi_pricing_acceptance.sh`,
   `merqi_web_strategy_reads.sh`, `model_artefacts_destructive_view.sh`,
@@ -95,7 +95,7 @@ runner was that list or the `verify-key` job, and fixtures that assert the remov
   `out_catalogue_edges.sh`, `p_series_refactor_reports.sh`, `package_c_review.sh`,
   `phase_g_compliance_coverage.sh`, `plateau_profile_extension.sh`,
   `preliminary_agent_roles.sh`, `principles_page_successor.sh`, `programme_surface_truth.sh`,
-  `projectless_artefact_links.sh`, `r04_catalogue_adoption.sh`, `rcda_procedure_publication.sh`,
+  `projectless_artefact_links.sh`, `r04_catalogue_adoption.sh`,
   `rework_live_inputs_evidence.sh`, `rework_owner_decisions_evidence.sh`,
   `rework_record_packages.sh`, `risk_review_renewal.sh`, `role_bindings.sh`,
   `s15_step5_record.py`, `safe_portfolio_sources.sh`, 
