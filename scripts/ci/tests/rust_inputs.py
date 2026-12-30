@@ -40,6 +40,7 @@ SOURCE = {
     "docs/plain.md": "x\n",
     "docs/evidence/claims.json": "{}\n",
 }
+GATE_SCRIPTS = ("gate-affected.sh", "preflight_verdict.py", "gate-stamp.sh", "pr_admission.py")
 failures: list[str] = []
 
 
@@ -143,6 +144,8 @@ def classification(repo: Path) -> None:
         ("a docs file named only in a comment", write("docs/commented.md"), ("true", "false")),
         ("the registry refresh's evidence", write("docs/evidence/claims.json"), ("true", "true")),
     ]
+    # The gate's own scripts, each alone, keep the job that runs gate_affected_scope.sh.
+    cases += [(name, write(f"scripts/ci/{name}"), ("false", "false")) for name in GATE_SCRIPTS]
     good = git(repo, "rev-parse", "origin/main")
     for event in ("pull_request", "merge_group"):
         for name, edit, expected in cases:

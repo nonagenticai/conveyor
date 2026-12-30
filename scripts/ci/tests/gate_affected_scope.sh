@@ -2,8 +2,10 @@
 # End-to-end fixture for gate-affected.sh: the diff's Rust surface needs the hosted compile/lint
 # verdict for exactly this HEAD, every other verdict state refuses, no case compiles Rust, and a
 # docs-only diff needs no verdict. The reusable ids are gate-hosted-verdict.1 (a green verdict at
-# this HEAD passes), .2 (missing, red, wrong-SHA and six more states refuse), .3 (affected packages
-# are named as not proved locally) and .4 (no compiling cargo or cargo-guard call in any case).
+# this HEAD passes), .2 (every other verdict state refuses), .3 (affected packages are named as not
+# proved locally), .4 (no compiling cargo or cargo-guard call in any case), .5 (the commit status
+# is self-reported and buys nothing), .6 (no workflow runs the gate), .7 (an empty diff gets no
+# stamp) and .8 (tracked files that differ from HEAD refuse).
 #
 # The real gate script and the real scripts/ci/preflight_verdict.py run end-to-end in a throwaway
 # git repository with the environment they cannot have here (a cargo workspace, GitHub, a full
@@ -78,6 +80,8 @@ printf '#!/usr/bin/env bash\nexit 0\n' > "$REPO/scripts/ci/tests/signoff.sh"
 printf '#!/usr/bin/env bash\nprintf "served-spec lock is STALE: fixture\\n" >&2\nexit 1\n' \
   > "$REPO/scripts/ci/served-spec-lock.sh"
 chmod +x "$REPO"/scripts/ci/*.sh "$REPO"/scripts/ci/tests/*.sh
+# As in the real repository: what the gate leaves behind is ignored, so no case commits it.
+printf '__pycache__/\n.gate-tmp/\n' > "$REPO/.gitignore"
 
 # The fixture decides the closure the gate sees.
 cat > "$REPO/scripts/ci/affected.sh" <<EOF
@@ -115,6 +119,7 @@ exit 0
 EOF
 
 # gh: `run list` and `run view` answer from $SB/preflight-state for the SHA the gate asked about.
+# `run list` answers only when it is filtered to preflight.yml: other workflows pass at this SHA too.
 cat > "$BIN/gh" <<EOF
 #!/usr/bin/env bash
 state="\$(cat "$SB/preflight-state" 2>/dev/null || echo green)"
@@ -125,8 +130,9 @@ other=0000000000000000000000000000000000000000
 case "\$1 \$2" in
   "run list")
     printf '%s\n' "\$sha" >> "$SB/verdict-shas"
+    case " \$* " in *" --workflow preflight.yml "*) ;; *) echo 'fixture: no workflow filter' >&2; exit 1 ;; esac
     case "\$state" in
-      green|no-clippy) printf '[%s]\n' "\$(run 7 "\$sha" completed success)" ;;
+      green|no-clippy|red-job) printf '[%s]\n' "\$(run 7 "\$sha" completed success)" ;;
       missing) echo '[]' ;;
       wrong-sha) printf '[%s]\n' "\$(run 7 "\$other" completed success)" ;;
       red) printf '[%s]\n' "\$(run 7 "\$sha" completed failure)" ;;
@@ -137,11 +143,13 @@ case "\$1 \$2" in
       running) printf '[%s]\n' "\$(run 7 "\$sha" in_progress '')" ;;
       skipped) printf '[%s]\n' "\$(run 7 "\$sha" completed skipped)" ;;
       cancelled) printf '[%s]\n' "\$(run 7 "\$sha" completed cancelled)" ;;
+      not-json) echo '<html>rate limited</html>' ;;
       unreadable) echo 'HTTP 401: Bad credentials' >&2; exit 1 ;;
     esac ;;
   "run view")
     step=success; [ "\$state" = no-clippy ] && step=skipped
-    printf '{"jobs":[{"conclusion":"success","steps":[{"name":"cargo clippy --all-targets -D warnings","conclusion":"%s"}]}]}\n' "\$step" ;;
+    job=success; [ "\$state" = red-job ] && job=failure
+    printf '{"jobs":[{"conclusion":"%s","steps":[{"name":"cargo clippy --all-targets -D warnings","conclusion":"%s"}]}]}\n' "\$job" "\$step" ;;
   "api -X")
     printf '%s\n' "\$*" >> "$SB/status-posts"
     [ ! -e "$SB/status-refused" ] || exit 1 ;;
@@ -234,7 +242,29 @@ refuses foreign-event 'was started by pull_request'
 refuses skipped 'concluded skipped'
 refuses cancelled 'was cancelled'
 refuses no-clippy 'did not pass'
+refuses red-job 'did not pass'
 refuses unreadable 'UNREADABLE'
+refuses not-json 'gh returned no JSON'
+# The gate treats every non-zero exit alike, so the two states a stub `gh` cannot show are read
+# from the verdict script: `gh` not installed, and `gh` hanging past its time limit.
+mkdir -p "$SB/no-gh"
+rc=0
+PATH="$SB/no-gh" "$(command -v python3)" -I "$REPO/scripts/ci/preflight_verdict.py" --sha "$head_sha" \
+  > "$SB/no-gh.log" 2>&1 || rc=$?
+[ "$rc" -eq 2 ] && grep -q 'UNREADABLE.*gh could not run' "$SB/no-gh.log" \
+  && ok "a missing gh is unreadable, not a pass" || { bad "a missing gh must exit 2 (got $rc)"; cat "$SB/no-gh.log"; }
+rc=0
+python3 -I - "$REPO/scripts/ci/preflight_verdict.py" "$head_sha" > "$SB/slow-gh.log" 2>&1 <<'PY' || rc=$?
+import runpy, subprocess, sys
+def hangs(argv, timeout=None, **_):
+    if timeout is None:
+        sys.exit("gh is called without a time limit")
+    raise subprocess.TimeoutExpired(argv, timeout)
+subprocess.run = hangs
+sys.exit(runpy.run_path(sys.argv[1])["main"](["--sha", sys.argv[2]]))
+PY
+[ "$rc" -eq 2 ] && grep -q 'UNREADABLE.*timed out' "$SB/slow-gh.log" \
+  && ok "a gh that hangs is unreadable, not a pass" || { bad "a hanging gh must exit 2 (got $rc)"; cat "$SB/slow-gh.log"; }
 # Control: the stamp the refusals must not write is written on a pass.
 run_gate "demo-pkg" && [ -s "$stamp" ] \
   && ok "control: a pass writes the gate stamp" || bad "control: a pass must write the gate stamp"
@@ -272,6 +302,50 @@ other_sha="$(git -C "$REPO" commit-tree -p HEAD -m other 'HEAD^{tree}')"
   && ok "judging another commit writes no stamp for this one" \
   || { bad "judging $other_sha must not stamp $head_sha"; tail -5 "$SB/out.log"; }
 
+# An empty diff judges nothing, so BASE=HEAD on a Rust branch must not produce a stamp.
+# @verify=gate-hosted-verdict.7
+rm -f "$stamp"
+echo missing > "$SB/preflight-state"
+rc=0
+( cd "$REPO" && env -u HEAD BASE=HEAD PATH="$BIN:$PATH" bash scripts/ci/gate-affected.sh --no-fetch ) \
+  > "$SB/out.log" 2>&1 || rc=$?
+[ "$rc" -eq 0 ] && [ ! -e "$stamp" ] && grep -q 'NO STAMP: the diff against HEAD is empty' "$SB/out.log" \
+  && ! grep -q 'the PR may open' "$SB/out.log" \
+  && ok "an empty diff writes no stamp and says so" \
+  || { bad "BASE=HEAD must write no stamp and say so (exit $rc)"; tail -5 "$SB/out.log"; }
+echo green > "$SB/preflight-state"
+
+# The static checks read the worktree and the stamp names HEAD, so the two must agree.
+# @verify=gate-hosted-verdict.8
+dirty_refused() { # <what> <file the refusal must name> <when it must be seen>
+  rm -f "$stamp"
+  if run_gate "demo-pkg"; then bad "$1 must refuse the gate"; else ok "$1 refuses the gate"; fi
+  grep -q 'failing: check 0: worktree differs from HEAD' "$SB/out.log" && grep -qE "^    .* $2\$" "$SB/out.log" \
+    && grep -q "differ from HEAD $3;" "$SB/out.log" \
+    && [ ! -e "$stamp" ] && ok "$1: seen $3, names $2, writes no stamp" \
+    || { bad "$1: must be seen $3, name $2 and write no stamp"; tail -5 "$SB/out.log"; }
+}
+printf 'edited\n' >> "$REPO/crates/demo/tests/value.rs"
+dirty_refused "an unstaged edit" crates/demo/tests/value.rs "at the start"
+git -C "$REPO" add crates/demo/tests/value.rs
+dirty_refused "a staged edit" crates/demo/tests/value.rs "at the start"
+git -C "$REPO" show HEAD:crates/demo/tests/value.rs > "$REPO/crates/demo/tests/value.rs"
+dirty_refused "a staged edit undone in the worktree only" crates/demo/tests/value.rs "at the start"
+git -C "$REPO" add crates/demo/tests/value.rs
+# check-migration-ledger.py runs in check 5: the hook edits a tracked file while the gate runs.
+printf 'import pathlib, sys\nif pathlib.Path("%s").exists():\n    open("scripts/proof/collect_units.py", "a").write("# late\\n")\nsys.exit(0)\n' \
+  "$SB/edit-midway" > "$REPO/scripts/check-migration-ledger.py"
+git -C "$REPO" commit -qam "a check with a hook"
+touch "$SB/edit-midway"
+dirty_refused "an edit while the checks run" scripts/proof/collect_units.py "after the checks ran"
+rm -f "$SB/edit-midway"
+git -C "$REPO" show HEAD:scripts/proof/collect_units.py > "$REPO/scripts/proof/collect_units.py"
+printf 'note\n' > "$REPO/scratch-note.txt"
+if run_gate "demo-pkg" && [ -s "$stamp" ] && grep -qx '    scratch-note.txt' "$SB/out.log"; then
+  ok "an untracked file is named and does not refuse"; else
+  bad "an untracked file must be named and must not refuse"; tail -5 "$SB/out.log"; fi
+rm -f "$REPO/scratch-note.txt"
+
 # A branch that changes preflight.yml cannot use its own run as the verdict of its Rust diff.
 git -C "$REPO" checkout -q -b own-preflight issue
 mkdir -p "$REPO/.github/workflows"
@@ -300,6 +374,20 @@ if run_gate "demo-pkg"; then bad "a compiled-in document must need the verdict";
 grep -q 'failing: check 1: clippy verdict' "$SB/out.log" \
   && ok "the compiled-in document is refused at check 1" \
   || { bad "the compiled-in document must be refused at check 1"; tail -5 "$SB/out.log"; }
+# No answer from rust_inputs.py counts as a Rust input, never as "no Rust here".
+git -C "$REPO" checkout -q -b opaque-base note-base
+printf 'pub const OPAQUE: &str = include_str!(WHERE);\n' >> "$REPO/crates/demo/src/lib.rs"
+git -C "$REPO" commit -qam "an include that cannot be resolved"
+git -C "$REPO" update-ref refs/remotes/origin/main HEAD
+git -C "$REPO" checkout -q -b opaque-change
+printf '# unrelated\n' > "$REPO/docs/unrelated.md"
+git -C "$REPO" add -A
+git -C "$REPO" commit -q -m opaque-change
+if run_gate "demo-pkg"; then bad "an unresolved Rust input must need the verdict"; else
+  ok "an unresolved Rust input needs the hosted verdict"; fi
+grep -q 'rust-inputs: UNRESOLVED' "$SB/out.log" && grep -q 'failing: check 1: clippy verdict' "$SB/out.log" \
+  && ok "the unresolved input is reported and refused at check 1" \
+  || { bad "the unresolved input must be reported and refused at check 1"; tail -5 "$SB/out.log"; }
 echo green > "$SB/preflight-state"
 git -C "$REPO" update-ref refs/remotes/origin/main "$base_main"
 # A docs-only diff needs no verdict: case 3 below runs with none.

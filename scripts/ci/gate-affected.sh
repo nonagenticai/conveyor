@@ -34,7 +34,9 @@
 # NOTHING HERE COMPILES RUST (owner direction 2026-11-20): cargo is called for `fmt` and
 # `metadata` only. scripts/ci/tests/gate_affected_scope.sh runs the gate end to end and
 # fails on any other cargo or cargo-guard call.
-# Exit 0 = the PR may open. Anything else names the check and the file.
+# Exit 0 with a stamp = the PR may open. An empty diff, or a HEAD that is not checked out, exits 0
+# and says NO STAMP. Tracked files that differ from HEAD refuse (check 0). Anything else names the
+# check and the file.
 #
 # It does not replace the PR's CI: a pass here means the static checks and the hosted compile/lint
 # verdict are green, not that the tests ran.
@@ -868,6 +870,23 @@ merge_conflict_paths() {
   return 2
 }
 
+# ── 0. the stamp vouches for HEAD, but the static checks read the worktree ────────────────────
+# So the two must agree. Untracked files are not part of HEAD either; they are named, not refused.
+refuse_changed_worktree() { # $1 = when the difference was seen
+  local tracked rc=0
+  tracked="$(git status --porcelain --untracked-files=no 2>&1)" || rc=$?
+  if [ "$rc" -eq 0 ] && [ -z "$tracked" ]; then return 0; fi
+  if [ "$rc" -ne 0 ]; then
+    echo "REFUSED check 0: git status could not compare the worktree with HEAD (exit $rc)"
+  else
+    echo "REFUSED check 0: tracked files differ from HEAD $1; the checks read the worktree and the stamp names HEAD:"
+  fi
+  printf '%s\n' "$tracked" | sed 's/^/    /'
+  echo "  Commit or restore them, then re-run"
+  failed=1; record_failure "check 0: worktree differs from HEAD"
+  refuse_now
+}
+
 # ── route ──────────────────────────────────────────────────────────────────────────────────────
 if [ "$FETCH" = 1 ]; then
   git fetch --quiet origin main 2>/dev/null || echo "WARN: could not fetch origin/main; using the local ref"
@@ -886,6 +905,13 @@ if [ "$MODE" = "design-check" ]; then
   if check_design_data; then exit 0; fi
   echo "REFUSED check 1b: the design pack's data checks failed (see above)"
   exit 1
+fi
+
+refuse_changed_worktree "at the start"
+UNTRACKED="$(git ls-files --others --exclude-standard)"
+if [ -n "$UNTRACKED" ]; then
+  echo "check 0: untracked files, not in HEAD and not vouched for: $(printf '%s\n' "$UNTRACKED" | wc -l | tr -d ' ')"
+  printf '%s\n' "$UNTRACKED" | sed -n '1,10s/^/    /p'
 fi
 
 # ── 1a. the base is current or its merge is clean — CI validates the merge ref ────────────────
@@ -1310,9 +1336,15 @@ if [ -n "$END_MAIN_TIP" ]; then
   echo "check 1a (end): origin/main $END_MAIN_TIP still merge-clean"
 fi
 
+refuse_changed_worktree "after the checks ran"
 # The stamp names the checked-out commit, so it may only follow a judgement of that commit.
 if [ "$HEAD_SHA" != "$(git rev-parse HEAD)" ]; then
   echo "gate-affected: OK for $HEAD_SHA — NO STAMP: the checkout is at $(git rev-parse HEAD)"
+  exit 0
+fi
+# With nothing between the base and HEAD, no change was judged: BASE=HEAD must not buy a stamp.
+if [ -z "$CHANGED" ]; then
+  echo "gate-affected: OK — NO STAMP: the diff against $BASE is empty, so no change was judged"
   exit 0
 fi
 # The stamp is the last write. Capture it so a failing gate-stamp.sh is named and recorded
