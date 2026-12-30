@@ -2927,3 +2927,249 @@ async fn a_terminal_failed_child_run_produces_no_execution_lesson() {
         "a terminal-failed root run records its execution lesson"
     );
 }
+
+// ── P4 — a T7 incident card is a verified lesson evidence reference (t8inc) ──────────────
+
+/// @verify=t8inc.1
+///
+/// A T7 incident is a card of the catalogue type `incident` (§9.2, §10.3). `lessons.propose`
+/// resolves an `incident` reference to that card, keeps it as kind `incident`, and counts it as
+/// one of two independent references.
+#[tokio::test]
+async fn an_incident_card_is_a_resolvable_evidence_reference() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({
+                "statement": "An incident card is a verified lesson evidence reference",
+                "evidence": [
+                    support::lesson::reference("incident", anchor.incident_a),
+                    support::lesson::reference("card", anchor.card_b),
+                ],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    assert_eq!(body["output"]["independent_count"], 2, "{body}");
+    let evidence = body["output"]["evidence"]
+        .as_array()
+        .expect("the stored evidence array");
+    assert!(
+        evidence.iter().any(|reference| {
+            reference["kind"] == "incident" && reference["id"] == anchor.incident_a.to_string()
+        }),
+        "the incident ref is kept as kind incident: {evidence:?}"
+    );
+    let stored: Value = sqlx::query_scalar("SELECT evidence FROM lesson WHERE tenant_id = $1")
+        .bind(tenant.as_uuid())
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the stored evidence");
+    assert!(
+        stored
+            .as_array()
+            .is_some_and(|refs| refs.iter().any(|reference| {
+                reference["kind"] == "incident" && reference["id"] == anchor.incident_a.to_string()
+            })),
+        "the incident ref is stored as kind incident: {stored}"
+    );
+
+    running.shutdown().await;
+}
+
+/// @verify=t8inc.2
+///
+/// An incident evidence reference naming no incident card in the tenant is refused as a typed
+/// `422 lesson_evidence_unknown` naming the incident and the id, and nothing is stored.
+#[tokio::test]
+async fn an_unknown_incident_reference_is_a_typed_422() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+    let unknown = Uuid::now_v7();
+
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({
+                "statement": "An unknown incident card is a typed 422",
+                "evidence": [
+                    support::lesson::reference("incident", unknown),
+                    support::lesson::reference("card", anchor.card_b),
+                ],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "lesson_evidence_unknown", "{body}");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains("incident"),
+        "the refusal names the incident: {body}"
+    );
+    assert!(
+        detail.contains(&unknown.to_string()),
+        "the refusal names the unknown id: {body}"
+    );
+    assert_eq!(
+        lesson_count(&pg, tenant).await,
+        0,
+        "a refused proposal stores nothing"
+    );
+
+    running.shutdown().await;
+}
+
+/// @verify=t8inc.3
+///
+/// A live card whose card type is not `incident` is not an incident reference: citing it with
+/// kind `incident` is `422 lesson_evidence_unknown` and stores nothing.
+#[tokio::test]
+async fn a_non_incident_card_is_not_an_incident_reference() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+
+    // `card_a` is a live card of the fixture's `lesson` card type, not an `incident` card.
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({
+                "statement": "A lesson card is not an incident reference",
+                "evidence": [
+                    support::lesson::reference("incident", anchor.card_a),
+                    support::lesson::reference("card", anchor.card_b),
+                ],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "lesson_evidence_unknown", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("incident")),
+        "the refusal names the incident kind: {body}"
+    );
+    assert_eq!(
+        lesson_count(&pg, tenant).await,
+        0,
+        "a non-incident card cited as incident stores nothing"
+    );
+
+    running.shutdown().await;
+}
+
+/// @verify=t8inc.4
+///
+/// An incident card of another tenant is refused as `422 lesson_evidence_unknown` and nothing
+/// is stored in either tenant.
+#[tokio::test]
+async fn an_incident_reference_is_tenant_scoped() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+    let other = support::seed(&pg, "dev-b", "bob", "Bob").await;
+    let foreign = support::lesson::incident_card(&pg, &other, "Another tenant's incident").await;
+
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({
+                "statement": "Another tenant's incident is not this tenant's evidence",
+                "evidence": [
+                    support::lesson::reference("incident", foreign),
+                    support::lesson::reference("card", anchor.card_b),
+                ],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "lesson_evidence_unknown", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("incident")),
+        "the refusal names the incident kind: {body}"
+    );
+    assert_eq!(
+        lesson_count(&pg, tenant).await,
+        0,
+        "another tenant's incident stores nothing in this tenant"
+    );
+    assert_eq!(
+        lesson_count(&pg, other.tenant).await,
+        0,
+        "and nothing in the incident's own tenant"
+    );
+
+    running.shutdown().await;
+}
+
+/// @verify=t8inc.5
+///
+/// An incident card cited once as `incident` and once as `card` is ONE independent reference:
+/// with only those two refs the proposal is `422 lesson_evidence_insufficient` counted 1.
+#[tokio::test]
+async fn a_card_and_its_incident_reference_are_one_independent_ref() {
+    let pg = support::Pg::fresh().await;
+    let anchor = support::lesson::anchor(&pg).await;
+    let tenant = anchor.seeded.tenant;
+    let running = support::Running::start(&pg).await;
+
+    let (status, body) = running
+        .invoke(
+            "lessons.propose",
+            "dev:alice",
+            json!({
+                "statement": "One incident card cited twice is one independent reference",
+                "evidence": [
+                    support::lesson::reference("incident", anchor.incident_a),
+                    support::lesson::reference("card", anchor.incident_a),
+                ],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], "lesson_evidence_insufficient", "{body}");
+    assert!(
+        body["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains("counted 1")),
+        "the refusal counts one independent reference: {body}"
+    );
+    assert_eq!(
+        lesson_count(&pg, tenant).await,
+        0,
+        "an insufficient proposal stores nothing"
+    );
+
+    running.shutdown().await;
+}
