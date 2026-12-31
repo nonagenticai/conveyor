@@ -1283,7 +1283,7 @@ async fn only_an_admin_changes_the_trusted_repositories() {
 }
 
 /// Two approvals that run at the same time judge the same test one after the other. The trigger
-/// keeps both decisions open at once.
+/// keeps each transaction open for a while after its judgement, just before it commits.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn two_approvals_at_the_same_time_cannot_share_a_test() {
     let world = World::new().await;
@@ -1312,8 +1312,8 @@ async fn two_approvals_at_the_same_time_cannot_share_a_test() {
     sqlx::raw_sql(
         "CREATE FUNCTION slow_approval() RETURNS trigger LANGUAGE plpgsql AS
              $$ BEGIN PERFORM pg_sleep(2); RETURN NEW; END $$;
-         CREATE TRIGGER slow_approval AFTER UPDATE ON approval FOR EACH ROW
-             WHEN (NEW.status = 'approved') EXECUTE FUNCTION slow_approval();",
+         CREATE CONSTRAINT TRIGGER slow_approval AFTER UPDATE ON approval
+             DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.status = 'approved') EXECUTE FUNCTION slow_approval();",
     )
     .execute(&pg.super_pool)
     .await
