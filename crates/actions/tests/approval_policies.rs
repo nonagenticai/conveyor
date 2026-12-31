@@ -308,12 +308,12 @@ async fn a_tenant_declared_non_governance_gate_accepts_a_job_decision() {
     let pg = support::Pg::fresh().await;
     let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
     let reviewer = support::reviewer_id(&pg).await;
-    let approval_id = pending(&pg, seeded.tenant, "ops.k8s_scale", seeded.user_id).await;
+    let approval_id = pending(&pg, seeded.tenant, "tranches.review", seeded.user_id).await;
     set_policy_kind(
         &pg,
         seeded.tenant,
         seeded.user_id,
-        "ops.k8s_scale",
+        "tranches.review",
         "required",
         "forbidden",
         "agent",

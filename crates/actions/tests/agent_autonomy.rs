@@ -7,8 +7,14 @@
 
 use crate::support;
 
-use conveyor_domain::RunStatus;
+use conveyor_actions::{
+    ActionError, Authority, InvokeOutcome, InvokeRequest, UsageContext, invoke, registry,
+};
+use conveyor_auth::Role;
+use conveyor_domain::development::ApproverKind;
+use conveyor_domain::{DeciderKind, Decision, DecisionKind, RunStatus};
 use conveyor_store as store;
+use conveyor_store::approval_policy::{ApprovalPolicy, ApprovalRequirement, SelfApproval};
 use serde_json::{Value, json};
 use support::close::*;
 use uuid::Uuid;
@@ -19,8 +25,8 @@ use crate::person_decides::{close_approval, close_with, closure_gate, decision_r
 const ROLES: [&str; 4] = ["quality", "release", "governance", "operations"];
 
 /// Gates that stay with a person whatever the tenant chose: payments, erasing for good, the
-/// setting itself, the repository gate set and what makes work visible outside.
-const PERSON_GATES: [&str; 14] = [
+/// setting itself and the repository gate set. [`FIXED_GATES`] is the whole list.
+const PERSON_GATES: [&str; 12] = [
     "erp.payment_create",
     "erp.payment_capture",
     "erp.payment_refund",
@@ -31,10 +37,8 @@ const PERSON_GATES: [&str; 14] = [
     "wbs.delete",
     "projects.deliverable_delete",
     "custom_fields.clear_value",
-    "members.remove",
     "approval_policies.set",
     "dev.gate_set_set",
-    "site.publish_page",
 ];
 
 /// An active admin of the tenant whose account is registered as an agent.
@@ -209,6 +213,17 @@ async fn card_made_by(
     .fetch_one(&pg.super_pool)
     .await
     .expect("insert the project");
+    card_on(pg, seeded, project, assignee, creator).await
+}
+
+/// A card with these recorded makers, on a board of its own in `project`.
+async fn card_on(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    project: Uuid,
+    assignee: Option<Uuid>,
+    creator: Option<Uuid>,
+) -> Uuid {
     let board: Uuid = sqlx::query_scalar(
         "INSERT INTO board (tenant_id, project_id, name, position)
          VALUES ($1, $2, 'Autonomy board', 0) RETURNING id",
@@ -771,77 +786,1056 @@ async fn the_same_requester_cannot_decide_through_another_recorded_role() {
 
 /// A publication carries the same choice: a person gives it to an agent role through
 /// `approval_policies.set`, the agent's approval then publishes, and an approval of an agent no
-/// longer publishes once the person takes the gate back.
+/// longer publishes once the person takes the gate back or the setting reaches its end date.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_publication_given_to_an_agent_role_is_published_on_its_decision() {
     let (pg, running, seeded) = fixture().await;
     let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
-    for (code, given_back, expected) in [
-        ("agent_publish", false, 200),
-        ("agent_publish_given_back", true, 403),
+    let person = Some(seeded.user_id);
+    for (key, then, expected) in [
+        ("agent-publish", "nothing", 200),
+        ("agent-publish-given-back", "given back", 403),
+        ("agent-publish-ended", "ended", 403),
     ] {
-        let set =
-            |input: Value| running.invoke("approval_policies.set", TOKEN, input, None, None, None);
-        let (status, body) = set(json!({
-            "action": "capabilities.publish", "approval": "required",
-            "self_approval": "forbidden", "approver_kind": "agent",
-            "conditions": {"agent_role": "quality"},
-        }))
-        .await;
+        let (status, body) = ask_for_the_setting(&running, "procedures.publish").await;
         assert_eq!(status, 200, "{body}");
 
-        let (status, body) = running
-            .invoke(
-                "capabilities.design",
-                TOKEN,
-                json!({"code": code, "label": "A capability"}),
-                None,
-                None,
-                None,
-            )
-            .await;
-        assert_eq!(status, 201, "{body}");
-        let capability = output(&body)["id"].clone();
-        let version = format!("\"{}\"", output(&body)["version"]);
-        let (status, body) = running
-            .invoke(
-                "approvals.request",
-                TOKEN,
-                json!({"gate": "capabilities.publish", "kind": "human_approval",
-                       "target": capability, "description": "publish the capability"}),
-                None,
-                None,
-                None,
-            )
-            .await;
-        assert_eq!(status, 200, "{body}");
-        let gate: Uuid = output(&body)["id"]
-            .as_str()
-            .and_then(|id| id.parse().ok())
-            .expect("the gate's id");
+        let procedure = derived_procedure(&pg, &running, &seeded, key, person, person).await;
+        let gate = publication_gate(&running, procedure).await;
         let (status, body) = decide(&running, &agent, gate, None).await;
         assert_eq!(status, 200, "{body}");
-        if given_back {
-            let (status, body) = set(json!({
-                "action": "capabilities.publish", "approval": "required",
-                "self_approval": "forbidden", "approver_kind": "human",
-            }))
-            .await;
+        if then == "given back" {
+            let (status, body) = running
+                .invoke(
+                    "approval_policies.set",
+                    TOKEN,
+                    json!({
+                        "action": "procedures.publish", "approval": "required",
+                        "self_approval": "forbidden", "approver_kind": "human",
+                    }),
+                    None,
+                    None,
+                    None,
+                )
+                .await;
             assert_eq!(status, 200, "{body}");
+        }
+        if then == "ended" {
+            let_the_policy_end(&pg, &seeded, "procedures.publish").await;
         }
 
         let (status, body) = running
             .invoke_approved(
-                "capabilities.publish",
+                "procedures.publish",
                 TOKEN,
-                json!({"capability_id": capability}),
-                Some(&version),
+                json!({"procedure_id": procedure}),
+                None,
                 gate,
             )
             .await;
-        assert_eq!(status, expected, "{code}: {body}");
+        assert_eq!(status, expected, "{key}: {body}");
         if expected == 403 {
             assert_eq!(body["type"], "human_decision_required", "{body}");
         }
     }
+}
+
+/// Why a gate stays with a person: the phrase of the approved change that covers it.
+const PAYMENT: &str = "gates for real payments";
+const ERASURE: &str = "gates for erasing for good";
+const SETTING: &str = "only a person of the tenant can change this setting";
+/// Decided by a person before the setting existed; the change keeps existing behaviour.
+const BEFORE: &str = "the rule of #4616 stays as it is";
+
+/// Every gate that stays with a person, with the phrase that covers it.
+const FIXED_GATES: [(&str, &str); 55] = [
+    ("erp.payment_cancel", PAYMENT),
+    ("erp.payment_capture", PAYMENT),
+    ("erp.payment_create", PAYMENT),
+    ("erp.payment_get", PAYMENT),
+    ("erp.payment_list", PAYMENT),
+    ("erp.payment_refund", PAYMENT),
+    ("erp.payment_update", PAYMENT),
+    ("architecture.artifacts_delete", ERASURE),
+    ("architecture.assessments_remove", ERASURE),
+    ("benefits.delete", ERASURE),
+    ("cadences.delete", ERASURE),
+    ("comments.delete", ERASURE),
+    ("custom_fields.clear_value", ERASURE),
+    ("custom_fields.delete", ERASURE),
+    ("documents.delete", ERASURE),
+    ("eval_cases.delete", ERASURE),
+    ("eval_metrics.delete", ERASURE),
+    ("labels.delete", ERASURE),
+    ("model_elements.delete", ERASURE),
+    ("model_relationships.delete", ERASURE),
+    ("model_views.delete", ERASURE),
+    ("models.delete", ERASURE),
+    ("project_dependencies.delete", ERASURE),
+    ("projects.deliverable_delete", ERASURE),
+    ("prompt_recipes.discard", ERASURE),
+    ("registers.delete", ERASURE),
+    ("repositories.delete", ERASURE),
+    ("secrets.delete", ERASURE),
+    // A rotation overwrites the old value, and nothing keeps it.
+    ("secrets.rotate", ERASURE),
+    ("stakeholders.delete", ERASURE),
+    ("stakeholders.profile_delete", ERASURE),
+    ("task_lists.delete", ERASURE),
+    ("tasks.delete", ERASURE),
+    ("trace_links.delete", ERASURE),
+    ("tranches.delete", ERASURE),
+    ("view_connections.delete", ERASURE),
+    ("view_objects.delete", ERASURE),
+    ("wbs.delete", ERASURE),
+    ("webhooks.delete", ERASURE),
+    ("approval_policies.set", SETTING),
+    ("dev.gate_set_set", BEFORE),
+    ("strategy.claim.approve", BEFORE),
+    ("strategy.brand_identity.approve", BEFORE),
+    ("research.protocol.lock", BEFORE),
+    ("research.observation.accept", BEFORE),
+    ("research.observation.supersede", BEFORE),
+    ("research.claim.accept", BEFORE),
+    ("research.claim.supersede", BEFORE),
+    ("research.screening.complete", BEFORE),
+    ("research.output.publish", BEFORE),
+    ("research.output.signoff", BEFORE),
+    ("research.extraction.accept", BEFORE),
+    ("research.appraisal.judge", BEFORE),
+    ("storyboards.asset_delete", ERASURE),
+    ("storyboards.snapshot_delete", ERASURE),
+];
+
+/// Deletions by name that open no gate. The rule on names covers them, so that a deletion added
+/// later stays with a person until somebody decides otherwise.
+const DELETIONS_WITHOUT_A_GATE: [&str; 2] = ["music.delete", "service_endpoint.delete"];
+
+/// Gates whose decision under an owner's delegation is accepted as a rule's, as before the
+/// setting existed. The setting cannot give them to an agent role.
+const DELEGATED_AS_BEFORE: [&str; 6] = [
+    "members.remove",
+    "site.publish_page",
+    "content.page_open_pr",
+    "content.page_merge",
+    "content.newsletter_send",
+    "development_projects.deploy_gate",
+];
+
+/// A person asks for the setting that gives `action` to an agent role.
+async fn ask_for_the_setting(running: &support::Running, action: &str) -> (u16, Value) {
+    running
+        .invoke(
+            "approval_policies.set",
+            TOKEN,
+            json!({
+                "action": action,
+                "approval": "required",
+                "self_approval": "forbidden",
+                "approver_kind": "agent",
+                "conditions": {"agent_role": "quality"},
+            }),
+            None,
+            None,
+            None,
+        )
+        .await
+}
+
+/// The setting is refused on `approver_kind`, nothing is stored, and a row that is stored anyway
+/// leaves the decision with a person.
+async fn the_setting_is_refused(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+    agent: &str,
+    gate: &str,
+) {
+    let (status, body) = ask_for_the_setting(running, gate).await;
+    assert_eq!(status, 422, "{gate}: {body}");
+    assert_eq!(
+        body["errors"][0]["field"], "approver_kind",
+        "{gate}: {body}"
+    );
+    assert!(
+        body["errors"][0]["detail"]
+            .as_str()
+            .is_some_and(|detail| detail.contains(gate) && detail.contains("person")),
+        "the refusal names the gate and who decides it: {body}"
+    );
+    assert_eq!(stored_policy(pg, seeded, gate).await, None, "{gate}");
+
+    role_chosen(pg, seeded, gate, "quality").await;
+    a_person_decides_and_the_agent_does_not(
+        pg,
+        running,
+        seeded,
+        agent,
+        gate,
+        "with a row for a gate that is not given away",
+    )
+    .await;
+}
+
+/// A governed asset of `kind`, owned by `owner` and written by `author`.
+async fn asset(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    kind: &str,
+    status: &str,
+    project: Option<Uuid>,
+    owner: Option<Uuid>,
+    author: Option<Uuid>,
+) -> Uuid {
+    let id: Uuid = sqlx::query_scalar(
+        "INSERT INTO governed_asset
+             (tenant_id, kind, key, title, body, status, project_id, owner_user_id)
+         VALUES ($1, $2, $3, 'An asset', 'The text.', $4, $5, $6) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(kind)
+    .bind(format!("asset-{}", Uuid::now_v7().simple()))
+    .bind(status)
+    .bind(project)
+    .bind(owner)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the asset");
+    sqlx::query(
+        "INSERT INTO revision
+             (tenant_id, entity_type, entity_id, seq, label, content_hash, author_id)
+         VALUES ($1, 'governed_asset', $2, 1, 'created', $3, $4)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(id)
+    .bind("0".repeat(64))
+    .bind(author)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the asset's first revision");
+    id
+}
+
+/// A draft procedure derived from an approved source with this owner and author, so that its
+/// publication needs an approval.
+async fn derived_procedure(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+    key: &str,
+    owner: Option<Uuid>,
+    author: Option<Uuid>,
+) -> Uuid {
+    let (status, body) = running
+        .invoke(
+            "procedures.create",
+            TOKEN,
+            json!({
+                "key": key,
+                "title": format!("Procedure {key}"),
+                "acceptance_criteria": ["the step's output is complete"],
+                "inspection": {"kind": "checker", "rule": "non_empty", "max_rejects": 3},
+                "outputs": [],
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 201, "{body}");
+    let procedure: Uuid = text(output(&body), "id").parse().expect("the id");
+    let source = asset(pg, seeded, "sop_source", "approved", None, owner, author).await;
+    sqlx::query("UPDATE procedure SET source_asset_id = $2 WHERE id = $1")
+        .bind(procedure)
+        .bind(source)
+        .execute(&pg.super_pool)
+        .await
+        .expect("name the procedure's source");
+    procedure
+}
+
+/// The publication gate of a procedure, requested by a person.
+async fn publication_gate(running: &support::Running, procedure: Uuid) -> Uuid {
+    let (status, body) = running
+        .invoke(
+            "approvals.request",
+            TOKEN,
+            json!({"gate": "procedures.publish", "kind": "human_approval",
+                   "target": procedure, "description": "publish the procedure"}),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "{body}");
+    text(output(&body), "id").parse().expect("the gate's id")
+}
+
+/// A pending gate that names its subject in `meta`, requested by a person.
+async fn gate_about(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    gate: &str,
+    project: Option<Uuid>,
+    meta: &Value,
+) -> Uuid {
+    sqlx::query_scalar(
+        "INSERT INTO approval (tenant_id, gate, kind, status, requested_by, project_id, meta)
+         VALUES ($1, $2, 'gate', 'pending', $3, $4, $5) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(gate)
+    .bind(seeded.user_id)
+    .bind(project)
+    .bind(meta)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the gate")
+}
+
+/// The recorded maker is refused on `gate`, and an agent the record does not name decides it.
+async fn the_maker_does_not_decide_and_another_agent_does(
+    pg: &support::Pg,
+    running: &support::Running,
+    maker: &str,
+    judge: &str,
+    gate: Uuid,
+    what: &str,
+) {
+    let (status, body) = decide(running, maker, gate, None).await;
+    assert_eq!(status, 403, "{what}: {body}");
+    assert_eq!(body["type"], "implementer_cannot_decide", "{what}: {body}");
+    still_pending(pg, gate, what).await;
+    let (status, body) = decide(running, judge, gate, None).await;
+    assert_eq!(status, 200, "an independent agent after {what}: {body}");
+}
+
+/// Move the end date of a stored policy into the past. `approval_policies.set` refuses a past
+/// date, so a test creates a valid row first and lets it age here.
+async fn let_the_policy_end(pg: &support::Pg, seeded: &support::Seeded, gate: &str) {
+    let aged = sqlx::query(
+        "UPDATE approval_policy SET expires_at = now() - interval '1 hour'
+          WHERE tenant_id = $1 AND action = $2",
+    )
+    .bind(seeded.tenant_id)
+    .bind(gate)
+    .execute(&pg.super_pool)
+    .await
+    .expect("let the policy end");
+    assert_eq!(aged.rows_affected(), 1, "one policy for {gate}");
+}
+
+/// Store a policy with an `auto` approver that is in force until tomorrow.
+async fn auto_policy(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    gate: &str,
+    approval: ApprovalRequirement,
+    self_approval: SelfApproval,
+) {
+    let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("scope the policy");
+    store::approval_policy::set(
+        &mut tx,
+        seeded.tenant,
+        &ApprovalPolicy {
+            action: gate.to_owned(),
+            approval,
+            self_approval,
+            approver_kind: ApproverKind::Auto,
+            conditions: json!({"max_reverts": 0}),
+            expires_at: Some(chrono::Utc::now() + chrono::Duration::days(1)),
+            required_decisions: 1,
+        },
+        Some(seeded.user_id),
+    )
+    .await
+    .expect("store the policy");
+    tx.commit().await.expect("commit the policy");
+}
+
+/// The owner and the author of the source a procedure was derived from do not decide its
+/// publication when somebody else asked for it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_owner_of_a_procedure_does_not_decide_its_publication() {
+    let (pg, running, seeded) = fixture().await;
+    let (maker_id, maker) = agent_account(&pg, &seeded, "maker-agent").await;
+    let (_, judge) = agent_account(&pg, &seeded, "judge-agent").await;
+    let (status, body) = ask_for_the_setting(&running, "procedures.publish").await;
+    assert_eq!(status, 200, "{body}");
+    let person = Some(seeded.user_id);
+    for (key, what, owner, author) in [
+        ("owned", "the owner of the source", Some(maker_id), person),
+        (
+            "authored",
+            "the author of the source",
+            person,
+            Some(maker_id),
+        ),
+    ] {
+        let procedure = derived_procedure(&pg, &running, &seeded, key, owner, author).await;
+        let gate = publication_gate(&running, procedure).await;
+        the_maker_does_not_decide_and_another_agent_does(&pg, &running, &maker, &judge, gate, what)
+            .await;
+    }
+
+    // A source without an owner and an author names no maker, so a person decides.
+    let procedure = derived_procedure(&pg, &running, &seeded, "nobody", None, None).await;
+    let gate = publication_gate(&running, procedure).await;
+    let (status, body) = decide(&running, &judge, gate, None).await;
+    assert_eq!(status, 403, "no recorded maker: {body}");
+    assert_eq!(body["type"], "human_only_gate", "{body}");
+    still_pending(&pg, gate, "no recorded maker").await;
+    let (status, body) = decide(&running, REVIEWER, gate, None).await;
+    assert_eq!(status, 200, "a person decides it: {body}");
+}
+
+/// On every other gate kind that can be given to an agent role, the record of the gate's own
+/// subject names its maker, and that agent does not decide.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_recorded_maker_of_a_gates_subject_does_not_decide() {
+    let (pg, running, seeded) = fixture().await;
+    let (maker_id, maker) = agent_account(&pg, &seeded, "maker-agent").await;
+    let (_, judge) = agent_account(&pg, &seeded, "judge-agent").await;
+    let person = Some(seeded.user_id);
+    let made = Some(maker_id);
+
+    let programme: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme (tenant_id, name) VALUES ($1, 'Autonomy programme') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the programme");
+    let tranche: Uuid = sqlx::query_scalar(
+        "INSERT INTO programme_tranche (tenant_id, programme_id, number)
+         VALUES ($1, $2, 1) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the tranche");
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id)
+         VALUES ($1, 'AUTO-MAKERS', 'Autonomy makers', $2) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(programme)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the project");
+    sqlx::query(
+        "INSERT INTO document (tenant_id, project_id, title, category, body, created_by)
+         VALUES ($1, $2, 'Tranche review', 'tranche-review', 'The review.', $3)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .bind(maker_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the tranche review");
+    let process: Uuid = sqlx::query_scalar(
+        "INSERT INTO process (tenant_id, key, title, owner_user_id)
+         VALUES ($1, 'autonomy-process', 'Autonomy process', $2) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(maker_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the process");
+    let baseline: Uuid = sqlx::query_scalar(
+        "INSERT INTO project_baseline (tenant_id, project_id, kind, snapshot, taken_by)
+         VALUES ($1, $2, 'scope', '{}'::jsonb, $3) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .bind(maker_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the baseline");
+    let exception: Uuid = sqlx::query_scalar(
+        "INSERT INTO compliance_exception
+             (tenant_id, accepting_owner_user_id, requested_by, reason, compensating_control,
+              risk_level, expires_on)
+         VALUES ($1, $2, $3, 'a deviation', 'a weekly review', 'low', CURRENT_DATE + 20)
+         RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(maker_id)
+    .bind(seeded.user_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the exception");
+    let eval: Uuid = sqlx::query_scalar(
+        "INSERT INTO eval (tenant_id, name, subject_kind, entry_action, created_by)
+         VALUES ($1, 'autonomy eval', 'completions', 'completions.create', $2) RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(maker_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the eval");
+    let charter = asset(
+        &pg,
+        &seeded,
+        "charter",
+        "draft",
+        Some(project),
+        made,
+        person,
+    )
+    .await;
+    let draft = asset(&pg, &seeded, "tool_draft", "draft", None, None, made).await;
+    let card = card_made_by(&pg, &seeded, made, person).await;
+
+    for (gate, project, meta) in [
+        ("processes.publish", None, json!({"target": process})),
+        (
+            "tools.publish",
+            None,
+            json!({"target": draft, "draft_id": draft}),
+        ),
+        (
+            "cards.archive",
+            None,
+            json!({"target": format!("card/{card}/archive")}),
+        ),
+        (
+            "evals.retire",
+            None,
+            json!({"target": format!("eval/{eval}/retire")}),
+        ),
+        (
+            "charter",
+            Some(project),
+            json!({"charter_asset_id": charter}),
+        ),
+        ("baseline", Some(project), json!({"baseline_id": baseline})),
+        (
+            "compliance_exception",
+            None,
+            json!({"subject_kind": "compliance_exception", "subject_id": exception}),
+        ),
+        (
+            "tranches.review",
+            None,
+            json!({"target": format!("tranche/{tranche}/review")}),
+        ),
+    ] {
+        let (status, body) = ask_for_the_setting(&running, gate).await;
+        assert_eq!(status, 200, "{gate} can be given to an agent role: {body}");
+        let approval = gate_about(&pg, &seeded, gate, project, &meta).await;
+        the_maker_does_not_decide_and_another_agent_does(
+            &pg, &running, &maker, &judge, approval, gate,
+        )
+        .await;
+
+        // A gate whose record names no maker leaves the decision with a person.
+        if !store::approval::is_closure_gate(gate) {
+            a_person_decides_and_the_agent_does_not(
+                &pg,
+                &running,
+                &seeded,
+                &judge,
+                gate,
+                "without a recorded maker",
+            )
+            .await;
+        }
+    }
+}
+
+/// The record of these gate kinds names nobody as the maker of what they judge, so the engine
+/// could not keep the maker from deciding: the setting is refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_gate_kind_without_a_recorded_maker_is_not_given_to_an_agent_role() {
+    let (pg, running, seeded) = fixture().await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    for gate in [
+        "change",
+        "design",
+        "capabilities.publish",
+        "decks.render",
+        "produce.deck",
+        "ops.k8s_scale",
+        "benefits.unlink",
+        "repositories.unlink",
+        "channels.unbind",
+        "authority.autonomy_set",
+        "authority.halt_set",
+    ] {
+        the_setting_is_refused(&pg, &running, &seeded, &agent, gate).await;
+    }
+}
+
+/// What reads these gates counts a person's decision only, so the setting would be saved and then
+/// have no effect: it is refused.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_setting_that_its_gate_would_ignore_is_refused() {
+    let (pg, running, seeded) = fixture().await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    for gate in [
+        "card_done",
+        "development_projects.review",
+        "development_projects.merge_gate",
+        "development_projects.deploy_gate",
+        "kata.adopt",
+    ] {
+        the_setting_is_refused(&pg, &running, &seeded, &agent, gate).await;
+    }
+}
+
+/// A waiver does not take the place of a person's decision on a gate that stays with a person:
+/// it is not saved, and one that is stored admits nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_waiver_does_not_replace_a_persons_decision() {
+    let (pg, running, seeded) = fixture().await;
+    for (action, input) in [
+        (
+            "custom_fields.clear_value",
+            json!({"card_id": Uuid::now_v7(), "custom_field_id": Uuid::now_v7()}),
+        ),
+        ("documents.delete", json!({"id": Uuid::now_v7()})),
+    ] {
+        let (status, body) = running
+            .invoke(
+                "approval_policies.set",
+                TOKEN,
+                json!({
+                    "action": action,
+                    "approval": "waived",
+                    "self_approval": "forbidden",
+                    "approver_kind": "auto",
+                    "conditions": {"max_reverts": 0},
+                    "expires_at": chrono::Utc::now() + chrono::Duration::days(1),
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 422, "{action}: {body}");
+        assert_eq!(stored_policy(&pg, &seeded, action).await, None, "{action}");
+
+        auto_policy(
+            &pg,
+            &seeded,
+            action,
+            ApprovalRequirement::Waived,
+            SelfApproval::Forbidden,
+        )
+        .await;
+        let (status, body) = running.invoke(action, TOKEN, input, None, None, None).await;
+        assert_eq!(status, 403, "{action} with a stored waiver: {body}");
+        assert_eq!(body["type"], "approval_required", "{action}: {body}");
+    }
+}
+
+/// The same holds for a call through the tool broker, whose waiver is one for all destructive
+/// tools: it does not cover a tool whose own action stays with a person.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_tool_waiver_does_not_replace_a_persons_decision() {
+    let (pg, running, seeded) = fixture().await;
+    let (status, body) = running
+        .invoke("toolkits.publish", TOKEN, json!({}), None, None, None)
+        .await;
+    assert_eq!(status, 200, "{body}");
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name)
+         VALUES ($1, 'AUTO-TOOLS', 'Autonomy tools') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the project");
+    let run: Uuid = sqlx::query_scalar(
+        "INSERT INTO run (tenant_id, project_id, status) VALUES ($1, $2, 'running') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(project)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the run");
+    let toolkit: Uuid =
+        sqlx::query_scalar("SELECT id FROM toolkit WHERE tenant_id = $1 AND key = 'erp'")
+            .bind(seeded.tenant_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the published erp toolkit");
+    // The shipped tool is of the class `spend`; the broker asks for its approval on the class
+    // `destructive`, which a toolkit's author chooses.
+    sqlx::query(
+        "UPDATE tool SET effect = 'destructive'
+          WHERE tenant_id = $1 AND toolkit_id = $2 AND key = 'payment_refund'",
+    )
+    .bind(seeded.tenant_id)
+    .bind(toolkit)
+    .execute(&pg.super_pool)
+    .await
+    .expect("class the tool as destructive");
+    sqlx::query(
+        "INSERT INTO tool_binding (tenant_id, run_id, toolkit_id, effect_ceiling, enabled)
+         VALUES ($1, $2, $3, 'destructive', true)",
+    )
+    .bind(seeded.tenant_id)
+    .bind(run)
+    .bind(toolkit)
+    .execute(&pg.super_pool)
+    .await
+    .expect("bind the toolkit to the run");
+    auto_policy(
+        &pg,
+        &seeded,
+        "tools.call",
+        ApprovalRequirement::Waived,
+        SelfApproval::Forbidden,
+    )
+    .await;
+
+    let (status, body) = running
+        .invoke(
+            "tools.call",
+            TOKEN,
+            json!({
+                "run_id": run,
+                "tool": "erp.payment_refund",
+                "input": {"payment_id": Uuid::now_v7(), "amount_minor": 100, "run_id": run},
+            }),
+            None,
+            Some("autonomy-tool-waiver"),
+            None,
+        )
+        .await;
+    assert_eq!(status, 403, "{body}");
+    assert_eq!(body["type"], "approval_required", "{body}");
+}
+
+/// The makers that a run and a project name: the agent the run executes as, the owner of the
+/// closure asset, and the assignee of a card of the project that closes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_makers_a_run_and_a_project_name_do_not_decide() {
+    let (pg, running, seeded) = fixture().await;
+    let project = closable_project(&pg, &running, &seeded).await;
+    let (maker_id, maker) = agent_account(&pg, &seeded, "maker-agent").await;
+    let (judge_id, judge) = agent_account(&pg, &seeded, "judge-agent").await;
+    for gate in ["work_accepted", "closure"] {
+        role_chosen(&pg, &seeded, gate, "quality").await;
+    }
+
+    // The run's agent has an account of its own, which signs in with no token of these tests: its
+    // decision goes to the action directly.
+    let key = "autonomy.builder";
+    let run_agent: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (oidc_subject, email, display_name, kind)
+         VALUES ($1, 'builder@dev.invalid', 'builder', 'agent') RETURNING id",
+    )
+    .bind(store::identity::agent_subject(seeded.tenant, key))
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the run agent's account");
+    let capability: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability (tenant_id, code, label, status)
+         VALUES ($1, 'autonomy.build', 'Build', 'active') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the capability");
+    let configured: Uuid = sqlx::query_scalar(
+        "INSERT INTO capability_agent (tenant_id, capability_id, key, role, status, model_ref)
+         VALUES ($1, $2, $3, 'tool_agent', 'active', 'local-llm') RETURNING id",
+    )
+    .bind(seeded.tenant_id)
+    .bind(capability)
+    .bind(key)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("insert the capability agent");
+    let gate = gate_on_a_run(
+        &pg,
+        &seeded,
+        "work_accepted",
+        seeded.user_id,
+        seeded.user_id,
+    )
+    .await;
+    sqlx::query(
+        "UPDATE run SET capability_agent_id = $2, capability_id = $3
+          WHERE id = (SELECT run_id FROM approval WHERE id = $1)",
+    )
+    .bind(gate)
+    .bind(configured)
+    .bind(capability)
+    .execute(&pg.super_pool)
+    .await
+    .expect("the run executes as the agent");
+    let refused = decide_as_agent(&pg, &seeded, run_agent, gate)
+        .await
+        .expect_err("the agent the run executes as does not decide");
+    assert_eq!(refused.status, 403, "{}", refused.detail);
+    assert_eq!(refused.code, "implementer_cannot_decide");
+    still_pending(&pg, gate, "the run's agent").await;
+    decide_as_agent(&pg, &seeded, judge_id, gate)
+        .await
+        .expect("an agent the run does not name decides");
+
+    // The owner of the closure asset.
+    let gate = reopen_closure_gate(&pg, &project).await;
+    let owned = sqlx::query(
+        "UPDATE governed_asset SET owner_user_id = $2
+          WHERE id = (SELECT (meta->>'closure_asset_id')::uuid FROM approval WHERE id = $1)",
+    )
+    .bind(gate)
+    .bind(maker_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("name the asset's owner");
+    assert_eq!(owned.rows_affected(), 1, "the gate names its closure asset");
+    let (status, body) = decide(&running, &maker, gate, None).await;
+    assert_eq!(status, 403, "the owner of the closure asset: {body}");
+    assert_eq!(body["type"], "implementer_cannot_decide", "{body}");
+    still_pending(&pg, gate, "the owner of the closure asset").await;
+
+    // The assignee of a card of the project, and nothing else on the record.
+    sqlx::query(
+        "UPDATE governed_asset SET owner_user_id = $2
+          WHERE id = (SELECT (meta->>'closure_asset_id')::uuid FROM approval WHERE id = $1)",
+    )
+    .bind(gate)
+    .bind(seeded.user_id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("give the asset back");
+    let project_id: Uuid = project.parse().expect("the project's id");
+    card_on(&pg, &seeded, project_id, Some(maker_id), None).await;
+    let (status, body) = decide(&running, &maker, gate, None).await;
+    assert_eq!(status, 403, "the assignee of a card of the project: {body}");
+    assert_eq!(body["type"], "implementer_cannot_decide", "{body}");
+    still_pending(&pg, gate, "the assignee of a card of the project").await;
+
+    let (status, body) = decide(&running, &judge, gate, None).await;
+    assert_eq!(status, 200, "an independent agent: {body}");
+}
+
+/// `approvals.decide` by an account of the kind agent, called on the registry itself.
+async fn decide_as_agent(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    agent: Uuid,
+    approval: Uuid,
+) -> Result<InvokeOutcome, ActionError> {
+    invoke(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        InvokeRequest {
+            credential_alias: None,
+            action: "approvals.decide".to_owned(),
+            input: json!({"approval_id": approval, "decision": "approve"}),
+            precondition: None,
+            idempotency_key: None,
+            approval_id: None,
+            actor_id: agent,
+            actor_kind: "agent".to_owned(),
+            role: Role::Admin,
+            policy: Default::default(),
+            authority: Authority::Internal,
+            request_id: Some("rid-agent-autonomy".to_owned()),
+            trace_id: Some("trace-agent-autonomy".to_owned()),
+            depth: 0,
+            app_key: "conveyor-test".to_owned(),
+            usage: None::<UsageContext>,
+        },
+    )
+    .await
+}
+
+/// The gates that stay with a person are exactly the ones the approved change covers: each has
+/// its phrase, no action of the registry is on the list without one, and an agent decides none
+/// of them, also not under a delegation.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn every_gate_that_stays_with_a_person_is_covered_by_the_change() {
+    let always_person = store::approval_policy::always_person;
+    for (gate, phrase) in FIXED_GATES {
+        assert!(always_person(gate), "{gate} stays with a person: {phrase}");
+    }
+    for name in registry().names() {
+        let covered = FIXED_GATES.iter().any(|(gate, _)| *gate == name)
+            || DELETIONS_WITHOUT_A_GATE.contains(&name);
+        assert_eq!(always_person(name), covered, "{name}");
+    }
+
+    let (pg, running, seeded) = fixture().await;
+    let delegation = support::delegation_ref(&running, TOKEN).await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    for (gate, phrase) in FIXED_GATES {
+        role_chosen(&pg, &seeded, gate, "governance").await;
+        let approval = gate_for(&pg, &seeded, gate, seeded.user_id, None).await;
+        for delegation in [None, Some(delegation.as_str())] {
+            let (status, body) = decide(&running, &agent, approval, delegation).await;
+            assert_eq!(status, 403, "{gate}, {phrase}: {body}");
+            assert_eq!(body["type"], "human_only_gate", "{gate}: {body}");
+            still_pending(&pg, approval, gate).await;
+        }
+    }
+}
+
+/// The change leaves other gates as they were: a decision under an owner's delegation is a
+/// rule's and is accepted, an agent without one is refused, and the setting changes neither.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_delegated_decision_outside_the_fixed_gates_is_accepted_as_before() {
+    let (pg, running, seeded) = fixture().await;
+    let delegation = support::delegation_ref(&running, TOKEN).await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    for gate in DELEGATED_AS_BEFORE {
+        let (status, body) = ask_for_the_setting(&running, gate).await;
+        assert_eq!(status, 422, "{gate} is not given to an agent role: {body}");
+        assert_eq!(stored_policy(&pg, &seeded, gate).await, None, "{gate}");
+
+        for row in [false, true] {
+            if row {
+                role_chosen(&pg, &seeded, gate, "operations").await;
+            }
+            a_person_decides_and_the_agent_does_not(
+                &pg,
+                &running,
+                &seeded,
+                &agent,
+                gate,
+                "without a delegation",
+            )
+            .await;
+            let approval = gate_for(&pg, &seeded, gate, seeded.user_id, None).await;
+            let (status, body) = decide(&running, &agent, approval, Some(&delegation)).await;
+            assert_eq!(status, 200, "{gate} under a delegation: {body}");
+            let rows = decision_rows(&pg, approval).await;
+            assert_eq!(rows.len(), 1, "{rows:?}");
+            assert_eq!(rows[0]["decided_by_kind"], "rule", "{gate}: {rows:?}");
+            assert_eq!(
+                rows[0]["via"]["agent_role"],
+                Value::Null,
+                "{gate}: {rows:?}"
+            );
+        }
+    }
+}
+
+/// A setting applies until its end date: a policy with an `auto` approver admits a rule's
+/// decision while it is in force, and from its end date a person decides.
+///
+/// `approvals.decide` records a rule's decision only under a delegation, which does not need the
+/// policy, so this one goes to the one decision writer behind every action.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_rule_decides_until_the_end_date_of_the_setting() {
+    let (pg, running, seeded) = fixture().await;
+    let gate = "development_projects.merge_gate";
+    let rule = support::reviewer_id(&pg).await;
+    auto_policy(
+        &pg,
+        &seeded,
+        gate,
+        ApprovalRequirement::Required,
+        SelfApproval::Forbidden,
+    )
+    .await;
+    for ended in [false, true] {
+        if ended {
+            let_the_policy_end(&pg, &seeded, gate).await;
+        }
+        let approval = gate_for(&pg, &seeded, gate, seeded.user_id, None).await;
+        let mut tx = store::begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("scope the decision");
+        let decided = store::approval::record_decision_tx(
+            &mut tx,
+            seeded.tenant,
+            approval,
+            &Decision {
+                approver_id: rule,
+                kind: DecisionKind::Approve,
+                note: "the conditions are met".to_owned(),
+                decided_by_kind: DeciderKind::Rule,
+                via: None,
+                item_decisions: None,
+            },
+            false,
+        )
+        .await;
+        if ended {
+            assert!(
+                matches!(
+                    decided,
+                    Err(store::ApprovalStoreError::HumanOnlyGate { .. })
+                ),
+                "after the end date a person decides: {decided:?}"
+            );
+            tx.rollback().await.expect("roll back");
+            still_pending(&pg, approval, "after the end date").await;
+            let (status, body) = decide(&running, REVIEWER, approval, None).await;
+            assert_eq!(status, 200, "a person: {body}");
+        } else {
+            decided.expect("the setting is in force");
+            tx.commit().await.expect("commit the decision");
+            assert_eq!(gate_status(&pg, approval).await, "approved");
+        }
+    }
+}
+
+/// A setting applies until its end date: from then on an agent role no longer decides, and a
+/// person does.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_agent_role_decides_until_the_end_date_of_the_setting() {
+    let (pg, running, seeded) = fixture().await;
+    let (_, agent) = agent_account(&pg, &seeded, "role-agent").await;
+    let (status, body) = ask_for_the_setting(&running, "closure").await;
+    assert_eq!(status, 200, "{body}");
+    let gate = gate_for(&pg, &seeded, "closure", seeded.user_id, None).await;
+    let (status, body) = decide(&running, &agent, gate, None).await;
+    assert_eq!(status, 200, "the setting stands: {body}");
+
+    // The action saves an agent's setting without an end date; the reader is strict on a row
+    // that has one.
+    let_the_policy_end(&pg, &seeded, "closure").await;
+    a_person_decides_and_the_agent_does_not(
+        &pg,
+        &running,
+        &seeded,
+        &agent,
+        "closure",
+        "after the end date",
+    )
+    .await;
+}
+
+/// A setting applies until its end date: the only person of a tenant decides a gate they asked
+/// for while the policy that allows it is in force, and not after.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_requester_decides_until_the_end_date_of_the_setting() {
+    let (pg, running, seeded) = fixture().await;
+    sqlx::query("DELETE FROM membership WHERE tenant_id = $1 AND user_id <> $2")
+        .bind(seeded.tenant_id)
+        .bind(seeded.user_id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("leave one person in the tenant");
+    let gate = "development_projects.merge_gate";
+    auto_policy(
+        &pg,
+        &seeded,
+        gate,
+        ApprovalRequirement::Required,
+        SelfApproval::Allowed,
+    )
+    .await;
+    let approval = gate_for(&pg, &seeded, gate, seeded.user_id, None).await;
+    let (status, body) = decide(&running, TOKEN, approval, None).await;
+    assert_eq!(status, 200, "the setting is in force: {body}");
+
+    let_the_policy_end(&pg, &seeded, gate).await;
+    let approval = gate_for(&pg, &seeded, gate, seeded.user_id, None).await;
+    let (status, body) = decide(&running, TOKEN, approval, None).await;
+    assert_eq!(status, 409, "after the end date: {body}");
+    still_pending(&pg, approval, "after the end date").await;
 }
