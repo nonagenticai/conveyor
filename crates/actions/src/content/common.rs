@@ -381,9 +381,9 @@ pub fn is_server_owned_meta_key(key: &str) -> bool {
 
 /// The persons who approved one gate, ordered deterministically.
 ///
-/// A person is an account registered as one (`app_user.kind = 'human'`), the rule
-/// `store::approval::approved_by_persons_tx` answers with yes or no. The decision's own label is
-/// not enough: an account registered as an agent afterwards no longer counts.
+/// A person is an account registered as one (`app_user.kind = 'human'`) when this is read. The
+/// decision's own label is not enough: an account registered as an agent afterwards no longer
+/// counts.
 pub async fn human_approvers_tx(
     conn: &mut PgConnection,
     tenant: TenantId,

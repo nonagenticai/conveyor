@@ -467,12 +467,9 @@ fn inside(
             if let Some(op) = &op {
                 gateway_document(object, op, class, pointer, on_gateway, out);
             }
-            // Only the gateway's own body is closed: its `query` is a search and its `path` a file.
-            // A gateway operation named anywhere else says nothing about the fields beside it.
-            let gateway_body = on_gateway && pointer.is_empty() && class.is_some();
-            if !gateway_body {
-                general_document(object, class.is_some(), carrier, out);
-            }
+            // An address or a tool name does not prove which service answers, so the fields beside a
+            // known operation are read like any other document's.
+            general_document(object, class.is_some(), carrier, out);
             for (key, child) in object {
                 let key = key.replace('~', "~0").replace('/', "~1");
                 let on_gateway = on_gateway && class.is_none();
@@ -988,7 +985,7 @@ mod tests {
         }
     }
 
-    /// @verify=PROTMERGE.16 — a gateway operation beside it does not hide a document.
+    /// @verify=PROTMERGE.16 — a document is read beside a gateway operation, whatever carries it.
     #[test]
     fn a_gateway_operation_does_not_hide_a_document() {
         const MUTATION: &str = "mutation { mergePullRequest(input: {}) { clientMutationId } }";
@@ -1009,8 +1006,10 @@ mod tests {
             assert_eq!(request("POST", elsewhere, body.clone()), want, "{body}");
             assert_eq!(in_tool("run", &body), want, "{body}");
         }
-        // Below the gateway's own body, a document is not the gateway's either.
+        // The gateway's address and tool name change nothing.
         for body in [
+            json!({"op": "pulls_get", "query": MUTATION}),
+            json!({"op": "code_search", "repo": "a/b", "query": MUTATION}),
             json!({"op": "pulls_get", "input": {"op": "pulls_get", "query": MUTATION}}),
             json!({"input": {"op": "pulls_get", "query": MUTATION}}),
             json!([{"op": "pulls_get", "query": MUTATION}]),
@@ -1019,10 +1018,12 @@ mod tests {
             assert_eq!(request("POST", gateway, body.clone()), want, "{body}");
             assert_eq!(in_tool("github_call", &body), want, "{body}");
         }
-        // The gateway's own body holds a search text and a file path, and neither is sent on.
+        // A search text, a file path and a comment are none of them a document that merges.
         for body in [
-            json!({"op": "code_search", "repo": "a/b", "query": MUTATION}),
-            json!({"op": "repo_contents", "repo": "a/b", "path": "repos/a/b/pulls/7/merge"}),
+            json!({"op": "code_search", "repo": "a/b", "query": "mutation mergePullRequest"}),
+            json!({"op": "code_search", "repo": "a/b", "query": "fn merge() { path:src"}),
+            json!({"op": "repo_contents", "repo": "a/b", "path": "docs/pulls/merge.md"}),
+            json!({"op": "repo_contents", "repo": "a/b", "path": ".github/workflows/merge.yml"}),
             json!({"op": "issues_comment", "repo": "a/b", "issue_number": 7, "body": MUTATION}),
         ] {
             assert_eq!(request("POST", gateway, body.clone()), vec![], "{body}");

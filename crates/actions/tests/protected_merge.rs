@@ -831,6 +831,12 @@ async fn a_merge_without_a_checked_head_is_refused_by_name() {
         ),
         (
             "POST",
+            GATEWAY,
+            json!({"op": "pulls_get", "query": graphql("mergePullRequest")["query"]}),
+            "mergePullRequest",
+        ),
+        (
+            "POST",
             "/repos/acme/site/merges",
             json!({"base": "main"}),
             "/repos/acme/site/merges",
@@ -868,7 +874,7 @@ async fn a_merge_without_a_checked_head_is_refused_by_name() {
         (
             "POST",
             GATEWAY,
-            json!({"op": "code_search", "repo": SITE, "query": graphql("mergePullRequest")["query"]}),
+            json!({"op": "code_search", "repo": SITE, "query": "mutation mergePullRequest"}),
         ),
         ("POST", GATEWAY, op("pulls_merge_queue_dequeue", SITE)),
         (
