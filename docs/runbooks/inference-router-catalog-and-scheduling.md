@@ -48,10 +48,12 @@ There is no cross-replica limiter.
   is refused in both states.
   - `false`: a paid call spends the shared budget.
   - `true`: a paid call reserves with `scope: paid_only` and its `license_id`, and its cost event
-    carries `budget_scope: paid_only`. No active add-on is a 429 `no_active_budget` in every gate
-    mode; a used-up one is `over_budget`. A billing that does not confirm the scope counts as no
-    add-on. There is no fallback to the shared budget. When billing cannot be reached the call is
-    allowed, as for any other budget.
+    carries `budget_scope: paid_only`. There is no fallback to the shared budget. Only an allowed
+    reservation lets the call through, in every gate mode. Anything else is a 429 whose `reason`
+    says why: `no_active_budget` (also when billing does not confirm the scope), `over_budget`,
+    `tenant_archived`, or a billing fault such as `timeout`, `bad_status` or `circuit_open`. With
+    `INFERENCE_ROUTER_BUDGET_GATE_MODE=off` nothing is reserved, so every paid call is refused
+    (`disabled`). A 4xx on a paid reserve does not count towards the breaker.
 - `INFERENCE_ROUTER_LAYA_MIN_TOP_PROBABILITY` and `INFERENCE_ROUTER_LAYA_MIN_MARGIN` (default 0)
   make the shadow classifier record an abstain (metric plus `abstain_*` in the shadow row's error
   field) instead of a level. Routing never reads Laya.

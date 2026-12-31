@@ -100,8 +100,9 @@ pub struct Config {
     /// the reserve before one half-open probe is allowed.
     pub budget_gate_breaker_cooldown_seconds: f64,
     /// `INFERENCE_ROUTER_PAID_ADDON_REQUIRED` (default false) — when `true`, a paid tier needs the
-    /// licence's active paid-only add-on and spends only that. Otherwise a paid call spends the
-    /// shared budget. It grants nothing: the tier's plan entitlement is required either way.
+    /// licence's active paid-only add-on and an allowed reservation from it, in every gate mode.
+    /// Otherwise a paid call spends the shared budget. It grants nothing: the tier's plan
+    /// entitlement is required either way.
     pub paid_addon_required: bool,
     /// `INFERENCE_ROUTER_POLICY_MODE` — `store` runs the store and admin API but routes globally.
     pub policy_mode: PolicyMode,

@@ -1,8 +1,8 @@
 //! The paid-only add-on (#4651 ADDON.5–ADDON.10): a paid-tier call reserves against the
-//! licence's own active paid-only add-on scope with the cap and remaining introspection
-//! reported; an exhausted or absent add-on refuses paid calls with the existing budget refusal
-//! and dials no paid provider; local models keep working and are neither charged to nor rate
-//! limited by the paid add-on; each licence's paid add-on is isolated from another's.
+//! licence's own active paid-only budget in billing; an exhausted or absent add-on refuses paid
+//! calls with the existing budget refusal and dials no paid provider; local models keep working
+//! and are neither charged to nor rate limited by the paid add-on; each licence's paid add-on is
+//! isolated from another's.
 
 use crate::byo_providers::{ISSUER, SA_AZP, SA_URL, SlotJwks, USER_URL, kek_base64};
 
@@ -162,17 +162,15 @@ struct ReserveCall {
     paid: bool,
     scope: Option<String>,
     license_id: Option<String>,
-    cap_tokens: Option<i64>,
-    remaining_tokens: Option<i64>,
 }
 
-/// Records every reservation and answers like billing: an add-on with zero remaining answers
-/// `over_budget`, any other active add-on allows, and the shared budget always allows.
+/// Records every reservation and answers like billing: an exhausted licence is `over_budget`, any
+/// other paid-only budget allows, and the shared budget always allows.
 #[derive(Clone, Default)]
 struct RecordingGate {
     calls: Arc<Mutex<Vec<ReserveCall>>>,
-    /// When true, every paid reservation is answered `over_budget`.
-    deny_paid: bool,
+    /// The licences whose paid-only budget is used up.
+    exhausted: Vec<&'static str>,
 }
 
 impl RecordingGate {
@@ -180,10 +178,10 @@ impl RecordingGate {
         Self::default()
     }
 
-    fn denying_paid() -> Self {
+    fn exhausted(licence: &'static str) -> Self {
         Self {
             calls: Arc::default(),
-            deny_paid: true,
+            exhausted: vec![licence],
         }
     }
 
@@ -212,8 +210,6 @@ impl BudgetGate for RecordingGate {
             paid: false,
             scope: None,
             license_id: None,
-            cap_tokens: None,
-            remaining_tokens: None,
         });
         Box::pin(async {
             GateDecision {
@@ -237,25 +233,20 @@ impl BudgetGate for RecordingGate {
             paid: true,
             scope: Some(scope.scope.to_owned()),
             license_id: Some(scope.license_id.to_owned()),
-            cap_tokens: scope.cap_tokens,
-            remaining_tokens: scope.remaining_tokens,
         });
-        let deny = self.deny_paid || scope.remaining_tokens == Some(0);
-        let decision = if deny {
+        let decision = if self.exhausted.contains(&scope.license_id) {
             GateDecision {
                 reason: GateReason::OverBudget,
                 reservation_id: None,
                 remaining_tokens: Some(0),
-                cap_tokens: scope.cap_tokens,
+                cap_tokens: Some(1_000_000_000),
             }
         } else {
             GateDecision {
                 reason: GateReason::Ok,
                 reservation_id: Some("00000000-0000-4000-8000-0000000000d1".to_owned()),
-                remaining_tokens: scope
-                    .remaining_tokens
-                    .map(|remaining| (remaining - estimated_tokens).max(0)),
-                cap_tokens: scope.cap_tokens,
+                remaining_tokens: Some(900_000_000 - estimated_tokens),
+                cap_tokens: Some(1_000_000_000),
             }
         };
         Box::pin(async move { decision })
@@ -490,8 +481,6 @@ async fn a_paid_tier_request_reserves_against_the_paid_addon_scope() {
         assert!(call.estimated_tokens >= 1, "{model}");
         assert_eq!(call.scope.as_deref(), Some("paid_only"), "{model}");
         assert_eq!(call.license_id.as_deref(), Some(LICENSE_A), "{model}");
-        assert_eq!(call.cap_tokens, Some(1_000_000_000), "{model}");
-        assert_eq!(call.remaining_tokens, Some(900_000_000), "{model}");
     }
     assert_eq!(
         fleet.large.models().len(),
@@ -500,7 +489,7 @@ async fn a_paid_tier_request_reserves_against_the_paid_addon_scope() {
     );
 
     // The paid provider is dialled only when the reservation is allowed.
-    let denying = Arc::new(RecordingGate::denying_paid());
+    let denying = Arc::new(RecordingGate::exhausted(LICENSE_A));
     let refused_state = fleet.state(licences, Arc::clone(&denying));
     let answer = ask(&refused_state, TOKEN_A, "large").await;
     assert_eq!(
@@ -535,7 +524,7 @@ async fn an_exhausted_paid_addon_refuses_paid_calls_with_the_existing_budget_ref
         ),
     )])
     .await;
-    let gate = Arc::new(RecordingGate::new());
+    let gate = Arc::new(RecordingGate::exhausted(LICENSE_A));
     let state = fleet.state(licences, Arc::clone(&gate));
 
     for model in [
@@ -596,8 +585,7 @@ async fn an_exhausted_paid_addon_refuses_paid_calls_with_the_existing_budget_ref
     assert_eq!(paid.len(), 4);
     for call in &paid {
         assert_eq!(call.scope.as_deref(), Some("paid_only"));
-        assert_eq!(call.cap_tokens, Some(1_000_000_000));
-        assert_eq!(call.remaining_tokens, Some(0));
+        assert_eq!(call.license_id.as_deref(), Some(LICENSE_A));
     }
     assert!(
         gate.shared_calls().is_empty(),
@@ -620,7 +608,7 @@ async fn local_models_keep_working_and_do_not_spend_the_paid_addon() {
         ),
     )])
     .await;
-    let gate = Arc::new(RecordingGate::new());
+    let gate = Arc::new(RecordingGate::exhausted(LICENSE_A));
     let state = fleet.state(licences, Arc::clone(&gate));
 
     for (model, provider) in [("small", "small-host"), ("medium", "pgx-local")] {
@@ -774,7 +762,7 @@ async fn one_licence_exhausting_its_paid_addon_does_not_affect_another() {
         ),
     ])
     .await;
-    let gate = Arc::new(RecordingGate::new());
+    let gate = Arc::new(RecordingGate::exhausted(LICENSE_A));
     let state = fleet.state(licences, Arc::clone(&gate));
 
     // Licence A's paid add-on is exhausted: over budget, no paid provider dialled.
@@ -814,13 +802,9 @@ async fn one_licence_exhausting_its_paid_addon_does_not_affect_another() {
     assert_eq!(paid[0].tenant, TENANT);
     assert_eq!(paid[0].scope.as_deref(), Some("paid_only"));
     assert_eq!(paid[0].license_id.as_deref(), Some(LICENSE_A));
-    assert_eq!(paid[0].cap_tokens, Some(1_000_000_000));
-    assert_eq!(paid[0].remaining_tokens, Some(0));
     assert_eq!(paid[1].tenant, TENANT);
     assert_eq!(paid[1].scope.as_deref(), Some("paid_only"));
     assert_eq!(paid[1].license_id.as_deref(), Some(LICENSE_B));
-    assert_eq!(paid[1].cap_tokens, Some(1_000_000_000));
-    assert_eq!(paid[1].remaining_tokens, Some(500_000_000));
 }
 
 // ── the billing wire, and the setting ─────────────────────────────────────────────────────────
@@ -986,8 +970,16 @@ async fn every_billing_call_of_a_paid_tier_names_the_paid_only_budget_and_its_li
                     assert_eq!(reserves.len(), 1, "{case}");
                     let (tenant, body) = &reserves[0];
                     assert_eq!(tenant, TENANT, "{case}");
-                    assert_eq!(body["scope"], "paid_only", "{case}");
-                    assert_eq!(body["license_id"], licence, "{case}");
+                    assert_eq!(
+                        body,
+                        &json!({
+                            "estimated_tokens": 1,
+                            "ttl_seconds": 60,
+                            "scope": "paid_only",
+                            "license_id": licence
+                        }),
+                        "{case}"
+                    );
 
                     let events = cost.take();
                     assert!(!events.is_empty(), "{case}");
@@ -1232,4 +1224,181 @@ async fn by_default_no_tenant_has_access_to_a_paid_tier() {
     }
     assert!(paid_large.lock().expect("seen").is_empty());
     assert!(paid_extra_large.lock().expect("seen").is_empty());
+}
+
+/// How a scripted billing answers every reserve.
+#[derive(Clone, Copy)]
+enum Reply {
+    Answer(u16, &'static str),
+    /// Later than the gate waits.
+    Late,
+}
+
+/// A billing that always gives `reply` to a paid-only reserve and allows a shared one, and counts
+/// the shared ones.
+async fn scripted_billing(reply: Reply) -> (String, Arc<Mutex<usize>>) {
+    async fn reserve(
+        State((reply, shared)): State<(Reply, Arc<Mutex<usize>>)>,
+        Json(body): Json<Value>,
+    ) -> Response {
+        if body.get("scope").is_none() {
+            *shared.lock().expect("shared") += 1;
+            return Json(json!({"data": {"allowed": true}})).into_response();
+        }
+        match reply {
+            Reply::Answer(status, body) => {
+                (StatusCode::from_u16(status).expect("status"), body).into_response()
+            }
+            Reply::Late => {
+                tokio::time::sleep(Duration::from_secs(30)).await;
+                StatusCode::OK.into_response()
+            }
+        }
+    }
+    let shared = Arc::<Mutex<usize>>::default();
+    let app = Router::new()
+        .route("/api/budget/reserve", post(reserve))
+        .with_state((reply, Arc::clone(&shared)));
+    (format!("http://{}", serve(app).await), shared)
+}
+
+fn http_gate(base: String, breaker_threshold: u32) -> Arc<HttpBudgetGate> {
+    Arc::new(
+        HttpBudgetGate::new(base, Duration::from_millis(500), 60, GateMode::Enforce)
+            .expect("gate")
+            .with_breaker(breaker_threshold, Duration::from_secs(60)),
+    )
+}
+
+async fn assert_paid_refused(state: &AppState, reason: &str, case: &str) {
+    for stream in [false, true] {
+        let answer = ask_with(state, &caller(TOKEN_A), "large", stream).await;
+        let case = format!("{case} stream={stream}: {}", answer.text);
+        assert_eq!(answer.status, StatusCode::TOO_MANY_REQUESTS, "{case}");
+        assert_eq!(
+            answer.classification.as_deref(),
+            Some("budget_exceeded"),
+            "{case}"
+        );
+        assert_eq!(answer.body["detail"]["error"]["reason"], reason, "{case}");
+    }
+}
+
+/// @verify=ADDON.5
+/// @verify=ADDON.9
+#[tokio::test]
+async fn only_an_allowed_reservation_lets_a_paid_call_through() {
+    let fleet = Fleet::start().await;
+    let licences = two_licences().await;
+    let confirmed = r#"{"data": {"allowed": false, "scope": "paid_only"}}"#;
+    for (reply, reason) in [
+        (Reply::Answer(400, "{}"), "bad_status"),
+        (Reply::Answer(404, "{}"), "bad_status"),
+        (Reply::Answer(422, r#"{"detail": []}"#), "bad_status"),
+        (Reply::Answer(422, "not json"), "bad_body"),
+        (Reply::Answer(500, "{}"), "bad_status"),
+        (Reply::Answer(503, "not json"), "bad_body"),
+        (Reply::Answer(200, "not json"), "bad_body"),
+        (Reply::Answer(200, confirmed), "unexpected"),
+        (
+            Reply::Answer(200, r#"{"data": {"scope": "paid_only"}}"#),
+            "unexpected",
+        ),
+        (Reply::Answer(429, "{}"), "unexpected"),
+        (
+            Reply::Answer(
+                429,
+                r#"{"detail": {"reason": "redis_unavailable", "scope": "paid_only"}}"#,
+            ),
+            "redis_unavailable",
+        ),
+        (
+            Reply::Answer(
+                429,
+                r#"{"detail": {"reason": "tenant_archived", "scope": "paid_only"}}"#,
+            ),
+            "tenant_archived",
+        ),
+        (
+            Reply::Answer(
+                429,
+                r#"{"detail": {"reason": "over_budget", "scope": "paid_only"}}"#,
+            ),
+            "over_budget",
+        ),
+        (
+            Reply::Answer(
+                429,
+                r#"{"detail": {"reason": "no_active_budget", "scope": "paid_only"}}"#,
+            ),
+            "no_active_budget",
+        ),
+        (Reply::Late, "timeout"),
+    ] {
+        let (base, _) = scripted_billing(reply).await;
+        let state = fleet.state_with(
+            licences,
+            http_gate(base, 0),
+            Arc::new(NoopCostSink),
+            &[REQUIRED],
+        );
+        let case = match reply {
+            Reply::Answer(status, body) => format!("{status} {body}"),
+            Reply::Late => "late".to_owned(),
+        };
+        assert_paid_refused(&state, reason, &case).await;
+    }
+
+    // Nobody listens. A shared call keeps failing open, until and after the breaker opens.
+    let state = fleet.state_with(
+        licences,
+        http_gate("http://127.0.0.1:1".to_owned(), 3),
+        Arc::new(NoopCostSink),
+        &[REQUIRED],
+    );
+    assert_paid_refused(&state, "transport", "unreachable").await;
+    for _ in 0..2 {
+        let local = ask(&state, TOKEN_A, "medium").await;
+        assert_eq!(local.status, StatusCode::OK, "{}", local.text);
+    }
+    assert_paid_refused(&state, "circuit_open", "open breaker").await;
+    assert!(fleet.large.models().is_empty(), "no paid provider dialled");
+}
+
+/// A gate that never asks billing has reserved nothing, so it lets no paid call through.
+#[tokio::test]
+async fn a_gate_that_is_off_lets_no_paid_call_through() {
+    let fleet = Fleet::start().await;
+    let state = fleet.state_with(
+        two_licences().await,
+        Arc::new(conveyor_inference_router::billing::AllowAllGate),
+        Arc::new(NoopCostSink),
+        &[REQUIRED, ("INFERENCE_ROUTER_BUDGET_GATE_MODE", "off")],
+    );
+    assert_paid_refused(&state, "disabled", "gate off").await;
+    assert!(fleet.large.models().is_empty(), "no paid provider dialled");
+}
+
+/// Rejected paid reserves say nothing about billing's health: shared calls keep reserving.
+#[tokio::test]
+async fn a_rejected_paid_reserve_does_not_open_the_breaker() {
+    for reply in [
+        Reply::Answer(422, r#"{"detail": []}"#),
+        Reply::Answer(404, "not json"),
+        Reply::Answer(429, r#"{"detail": {"reason": "redis_unavailable"}}"#),
+    ] {
+        let (base, shared) = scripted_billing(reply).await;
+        let gate = http_gate(base, 2);
+        let scope = PaidScope {
+            scope: "paid_only",
+            license_id: LICENSE_A,
+        };
+        for _ in 0..5 {
+            let paid = gate.reserve_paid(TENANT, 1, scope).await;
+            assert_ne!(paid.reason, GateReason::Ok);
+            assert_ne!(paid.reason, GateReason::CircuitOpen);
+        }
+        assert_eq!(gate.reserve(TENANT, 1).await.reason, GateReason::Ok);
+        assert_eq!(*shared.lock().expect("shared"), 1);
+    }
 }

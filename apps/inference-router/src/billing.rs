@@ -7,6 +7,9 @@
 //! unlimited allowance. A slow billing must degrade to "allowed" quickly rather than hold the
 //! caller's request.
 //!
+//! A paid-only reserve is the exception: the caller must refuse it on anything but
+//! [`GateReason::Ok`], so a billing outage never gives a paid call away.
+//!
 //! `INFERENCE_ROUTER_BUDGET_GATE_MODE` has three states — `off` makes no call at all, `shadow`
 //! adjudicates and counts but never refuses, `enforce` (the default) refuses `over_budget` with
 //! 429. The metric that matters counts **adjudications**, not refusals: an armed gate that is
@@ -95,14 +98,12 @@ impl GateDecision {
 /// Licence introspection calls the same add-on [`crate::auth::PAID_ADDON_SCOPE`].
 pub const PAID_ONLY_SCOPE: &str = "paid_only";
 
-/// The paid-only budget a paid-tier request reserves against: billing's scope name, the licence
-/// that owns the budget, and the cap and remaining introspection reported for it.
+/// The paid-only budget a paid-tier request reserves against: billing's scope name and the licence
+/// that owns the budget. Billing alone knows what is left in it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PaidScope<'a> {
     pub scope: &'a str,
     pub license_id: &'a str,
-    pub cap_tokens: Option<i64>,
-    pub remaining_tokens: Option<i64>,
 }
 
 /// The reserve call. Called at admission — before any provider is dialled, and before the canary
@@ -114,7 +115,8 @@ pub trait BudgetGate: Send + Sync {
         estimated_tokens: i64,
     ) -> BoxFuture<'a, GateDecision>;
 
-    /// Reserve a paid-tier call from the licence's own paid-only add-on scope.
+    /// Reserve a paid-tier call from the licence's own paid-only budget. Only
+    /// [`GateReason::Ok`] lets the call through.
     fn reserve_paid<'a>(
         &'a self,
         tenant_id: &'a str,
@@ -251,8 +253,7 @@ impl HttpBudgetGate {
 
 impl HttpBudgetGate {
     /// The reserve body: a shared call keeps its captured shape; a paid-tier call names the
-    /// paid-only scope and the licence that owns it, with the cap and remaining introspection
-    /// reported.
+    /// paid-only scope and the licence that owns it.
     fn reserve_body(
         estimated_tokens: i64,
         ttl_seconds: i64,
@@ -264,8 +265,6 @@ impl HttpBudgetGate {
                 "ttl_seconds": ttl_seconds,
                 "scope": scope.scope,
                 "license_id": scope.license_id,
-                "cap_tokens": scope.cap_tokens,
-                "remaining_tokens": scope.remaining_tokens,
             }),
             None => serde_json::json!({
                 "estimated_tokens": estimated_tokens,
@@ -320,10 +319,15 @@ impl HttpBudgetGate {
             }
         };
         let status = response.status();
+        // A 4xx on a paid reserve is about that reserve, not about billing's health: counting it
+        // would open the breaker and let shared calls skip their own reserve.
+        let paid_rejection = scope.is_some() && status.is_client_error();
         let body: serde_json::Value = match response.json().await {
             Ok(body) => body,
             Err(_) => {
-                self.record_infra_failure();
+                if !paid_rejection {
+                    self.record_infra_failure();
+                }
                 return GateDecision::allow(GateReason::BadBody);
             }
         };
@@ -346,6 +350,9 @@ impl HttpBudgetGate {
                     cap_tokens: None,
                 };
             }
+            if scope.is_some() && details.get("allowed") != Some(&serde_json::Value::Bool(true)) {
+                return GateDecision::allow(GateReason::Unexpected);
+            }
             return GateDecision {
                 reason: GateReason::Ok,
                 reservation_id: details
@@ -366,7 +373,9 @@ impl HttpBudgetGate {
                 _ => GateReason::Unexpected,
             };
             if reason == GateReason::RedisUnavailable {
-                self.record_infra_failure();
+                if !paid_rejection {
+                    self.record_infra_failure();
+                }
             } else {
                 self.record_verdict();
             }
@@ -377,7 +386,9 @@ impl HttpBudgetGate {
                 cap_tokens: details.get("cap_tokens").and_then(|v| v.as_i64()),
             };
         }
-        self.record_infra_failure();
+        if !paid_rejection {
+            self.record_infra_failure();
+        }
         GateDecision::allow(GateReason::BadStatus)
     }
 }

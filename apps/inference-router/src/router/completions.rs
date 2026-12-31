@@ -389,9 +389,10 @@ fn budget_scope(
 /// The pre-spend admission for one request.
 ///
 /// With `paid_addon_required`, a paid tier (`large`, `extra-large`) reserves from the licence's
-/// own active paid-only add-on. Without one it is refused with the same body as billing's
-/// `no_active_budget`, in every gate mode, and it never falls back to the shared budget. Local
-/// tiers, and every tier when the setting is off, reserve from the shared budget.
+/// own active paid-only add-on, and only an allowed reservation lets it through: no add-on, a
+/// refusal, a billing outage and a gate that is off all refuse it, in every gate mode. It never
+/// falls back to the shared budget. Local tiers, and every tier when the setting is off, reserve
+/// from the shared budget.
 async fn admit_budget(
     state: &AppState,
     identity: &CallerIdentity,
@@ -400,7 +401,7 @@ async fn admit_budget(
 ) -> Result<crate::billing::GateDecision, crate::billing::GateDecision> {
     let estimated = estimate_tokens(request);
     if let Some(scope) = budget_scope(state.config(), request) {
-        let (Some(addon), Some(license_id)) =
+        let (Some(_), Some(license_id)) =
             (identity.active_paid_addon(), identity.license_id.as_deref())
         else {
             return Err(crate::billing::GateDecision {
@@ -410,21 +411,17 @@ async fn admit_budget(
                 cap_tokens: None,
             });
         };
-        let scope = crate::billing::PaidScope {
-            scope,
-            license_id,
-            cap_tokens: addon.cap_tokens,
-            remaining_tokens: addon.remaining_tokens,
-        };
+        let scope = crate::billing::PaidScope { scope, license_id };
         let gate = state
             .deps()
             .budget
             .reserve_paid(tenant, estimated, scope)
             .await;
-        if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
-            return Err(gate);
-        }
-        return Ok(gate);
+        return if gate.reason == crate::billing::GateReason::Ok {
+            Ok(gate)
+        } else {
+            Err(gate)
+        };
     }
     let gate = state.deps().budget.reserve(tenant, estimated).await;
     if state.config().budget_gate_mode == GateMode::Enforce && gate.reason.deniable() {
@@ -2540,5 +2537,43 @@ mod tests {
         // Neither present, or a malformed fallback: absent, never invented.
         assert_eq!(actor_id(&HeaderMap::new(), None), None);
         assert_eq!(actor_id(&HeaderMap::new(), Some("not-a-uuid")), None);
+    }
+
+    /// A verified licence with an active add-on but no licence id: billing would answer 422.
+    #[tokio::test]
+    async fn a_paid_call_without_a_licence_id_has_no_active_budget() {
+        let config = crate::config::Config::from_lookup(|key| {
+            (key == "INFERENCE_ROUTER_PAID_ADDON_REQUIRED").then(|| "true".to_owned())
+        })
+        .expect("config");
+        let catalog = Catalog::from_yaml(
+            "providers:\n  - name: pgx-local\n    enabled: true\n    protocol: openai\n    endpoint: http://127.0.0.1:1/v1\n    model: local-llm\ndefault_chain: [pgx-local]\n",
+        )
+        .expect("catalog");
+        let router =
+            RouterService::new(catalog, std::time::Duration::from_secs(1)).expect("router");
+        let state = AppState::new(config, router);
+        let identity = crate::auth::CallerIdentity {
+            tenant_id: Some("tenant".to_owned()),
+            license_id: None,
+            verified: true,
+            subject_id: None,
+            entitlements: vec![crate::tiers::LARGE_ENTITLEMENT.to_owned()],
+            addons: vec![crate::auth::Addon {
+                scope: crate::auth::PAID_ADDON_SCOPE.to_owned(),
+                cap_tokens: Some(5000),
+                remaining_tokens: Some(1000),
+                active: true,
+            }],
+        };
+        let request = serde_json::from_value(json!({
+            "model": "large",
+            "messages": [{"role": "user", "content": "hi"}]
+        }))
+        .expect("request");
+        let refused = super::admit_budget(&state, &identity, "tenant", &request)
+            .await
+            .expect_err("no licence, no paid budget");
+        assert_eq!(refused.reason, crate::billing::GateReason::NoActiveBudget);
     }
 }
