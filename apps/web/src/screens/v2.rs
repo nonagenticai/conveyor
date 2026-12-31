@@ -770,7 +770,22 @@ pub fn PortfolioScreen() -> impl IntoView {
                     }.into_any()
                 }
             }}
-        <WalkReads title="Portfolio (programme)".to_owned() actions=vec!["programmes.get"]/>
+        {move || {
+            // The walk screen reads `programmes.list` on /portfolio and `programmes.get` with
+            // the route's programme id on /portfolio/:programme_id; the panel passes that
+            // input instead of `{}` (which the programmes.get schema refuses).
+            let (actions, inputs) = match programme_scope() {
+                Some(id) => (
+                    vec!["programmes.get"],
+                    vec![("programmes.get", json!({ "id": id }))],
+                ),
+                None => (
+                    vec!["programmes.list"],
+                    vec![("programmes.list", json!({ "limit": 200 }))],
+                ),
+            };
+            view! { <WalkReads title="Portfolio (programme)".to_owned() actions=actions inputs=inputs/> }
+        }}
         </section>
     }
 }
