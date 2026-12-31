@@ -5371,8 +5371,7 @@ pub struct PiMaterialisation {
 /// board (by position) of the project that owns the WBS node, so a deliverable of project B is
 /// carded on project B's board; a project with no board refuses the materialisation rather
 /// than carding its work on another project's board. The selection is bounded by the configured
-/// board's active lane's effective `wip_limit` (null defaults to 3) minus the cards live there;
-/// the cadence then moves
+/// board's active lane's `wip_limit` minus the cards live there; the cadence then moves
 /// `planned → materialised` in the same transaction, so a second tick creates nothing. A tick
 /// with no free slot writes nothing and leaves the cadence un-materialised, so a later tick
 /// still drafts.
@@ -5482,10 +5481,10 @@ pub async fn materialise_pi_tx(
             .bind(active_id)
             .fetch_one(&mut *conn)
             .await?;
-            // One automatic limit helper: explicit wip_limit wins; NULL now defaults to 3
-            // active cards per board instead of unlimited (wip.pull uses the same function).
-            let limit = crate::list::automatic_wip_limit(*wip);
-            (i64::from(limit) - live).max(0)
+            match wip {
+                Some(limit) => (i64::from(*limit) - live).max(0),
+                None => i64::MAX,
+            }
         }
     };
     if slots == 0 {
