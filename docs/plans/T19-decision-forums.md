@@ -298,6 +298,10 @@ Participant-hours as the third D52 source; the seven instruments; the never-deci
 
 ## 6. Data model
 
+**Migration attribution:** the five meeting tables below are T19's and created by
+`migrations/0065_meetings.sql`; the `governance_body` convener seam is T9's and created by
+`migrations/0054_architecture.sql`.
+
 Five new tables, all tenant-scoped, `ENABLE`+`FORCE RLS`, with `created_at`/`updated_at`/`version`:
 
 | Table | Columns and constraints |

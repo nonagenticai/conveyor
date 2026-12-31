@@ -19,7 +19,7 @@ Programme project: T9 · issue #81
 mandatory artefacts approved and its contract live; a phase missing a mandatory artefact is
 refused; a delivery project without a live contract is refused at design; a compliance review
 records one level and a waiver names its owner and review date; an H review produces exactly one
-change or kata.
+change or kata candidate.
 
 ## 1. Objective
 
@@ -59,11 +59,16 @@ MinIO for artefact documents, `wbs_node` for phase nodes (T1), and the PM's gate
 
 ## 3. Scope
 
-**IN** — the eleven tables of SPEC_V2 §10.3; the `architecture.*` action family; the four contract
+**IN** — the eleven architecture tables of SPEC_V2 §10.3, created by `migrations/0054_architecture.sql` (T9); the `architecture.*` action family; the four contract
 kinds; the six compliance levels; the waiver register; the maturity and skills assessments; the
 Architecture Board as a governance body; the `architecture` project type with Preliminary and
 A–H as WBS nodes; the delivery design gate and the phase-G review; the Architecture destination in
 the console; the seed's T9 gate and the T9/P0 expected-output categories.
+
+**Ownership boundary (R-D06):** the architecture rows (`architecture_artifact`, `architecture_contract`,
+`governance_body`) are T9's and created by `migrations/0054_architecture.sql`; the meeting rows
+(`meeting_type`, `meeting`, `meeting_agenda_item`, `meeting_attendance`, `meeting_position`) are
+T19's and created by `migrations/0065_meetings.sql`.
 
 **OUT** — an ArchiMate editor or live metamodel (a diagram is a document plus typed metadata);
 rendering catalogues/matrices as live models; full TOGAF conformance; a portfolio optimiser; the

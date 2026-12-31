@@ -386,7 +386,7 @@ owner; the rest are supporting.
 | R-D03 | data-object | T0 |
 | R-D04 | data-object | T1 |
 | R-D05 | data-object | T10 |
-| R-D06 | data-object | T9 |
+| R-D06 | data-object | T9 (architecture rows, `0054_architecture.sql`); T19 (meeting rows, `0065_meetings.sql`) |
 | R-D07 | data-object | T20 |
 | R-D08 | data-object | T2 |
 | R-D09 | data-object | T1 |
