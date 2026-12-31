@@ -994,18 +994,33 @@ fn general_document(
         }
     }
     if methods.is_empty() {
-        methods.push(None);
+        let sends = |body: &Value| body.as_object().is_some_and(|body| !body.is_empty());
+        methods.push(match carrier.last().map(String::as_str) {
+            Some("get" | "head") => None,
+            Some(method @ ("delete" | "patch" | "put")) => Some(method),
+            _ => bodies.iter().any(sends).then_some("PUT"),
+        });
     }
     for (_, text) in ADDRESSES.iter().flat_map(|key| texts(object, key)) {
         // `PATCH /repos/...` says its method itself.
-        let (methods, text) = match text.trim().split_once(' ') {
-            Some((method, rest)) if METHODS.contains(&method) => (vec![Some(method)], rest),
-            _ => (methods.clone(), text),
+        let (methods, text, a_route) = match text.trim().split_once(' ') {
+            Some((method, rest)) if METHODS.contains(&method) => (vec![Some(method)], rest, true),
+            _ => (methods.clone(), text, false),
         };
-        for body in &bodies {
+        let (text, sent, hidden) = with_parameters(object, text, a_route, &bodies);
+        // Without a method it can be a description of the repository.
+        let bodies = if methods == [None] { &bodies } else { &sent };
+        for body in bodies {
             let found = methods
                 .iter()
-                .find_map(|method| address(*method, text, body));
+                .find_map(|method| address(*method, &text, body))
+                .map(|mut found| {
+                    if hidden {
+                        found.repo = found.repo.as_deref().and_then(slug);
+                        found = shown(found);
+                    }
+                    found
+                });
             if let Some(found) = found.filter(|found| !out.contains(found)) {
                 out.push(found);
             }
@@ -1097,6 +1112,74 @@ fn delivery_to(output: &Map<String, Value>, paths: Option<Vec<String>>) -> Optio
             paths: paths.filter(|_| whole),
         },
     })
+}
+
+/// The address `text` with its `{owner}` or `:owner` filled in from the members of `object`, what
+/// the request sends, and whether a name is left that is not given.
+///
+/// What a route does not name itself stands beside it, or in a member of its own such as
+/// `parameters`, and is sent as the body.
+fn with_parameters(
+    object: &Map<String, Value>,
+    text: &str,
+    mut a_route: bool,
+    bodies: &[Value],
+) -> (String, Vec<Value>, bool) {
+    fn joined(given: &[&Map<String, Value>]) -> Value {
+        let members = given.iter().flat_map(|members| members.iter());
+        Value::Object(
+            members
+                .map(|(key, value)| (key.clone(), value.clone()))
+                .collect(),
+        )
+    }
+    let nested = object.values().filter_map(Value::as_object);
+    let mut given: Vec<&Map<String, Value>> = std::iter::once(object)
+        .chain(nested)
+        .chain(bodies.iter().filter_map(Value::as_object))
+        .collect();
+    let mut hidden = false;
+    let parts: Vec<String> = text
+        .split('/')
+        .map(|part| {
+            let braced = part
+                .strip_prefix('{')
+                .and_then(|part| part.strip_suffix('}'));
+            let name = braced.map(|name| name.trim_start_matches('+'));
+            let Some(name) = name.or_else(|| part.strip_prefix(':')) else {
+                return part.to_owned();
+            };
+            a_route = true;
+            let value = given.iter().find_map(|members| match members.get(name)? {
+                Value::String(value) => Some(value.clone()),
+                Value::Number(value) => Some(value.to_string()),
+                _ => None,
+            });
+            hidden |= value.is_none();
+            value.map_or_else(
+                || part.to_owned(),
+                |value| {
+                    let value = value.replace('%', "%25");
+                    value.replace('?', "%3F").replace('#', "%23")
+                },
+            )
+        })
+        .collect();
+    let sent = if a_route {
+        // Which of two members with one name is sent is not known, so either may be.
+        let mut sent = vec![joined(&given)];
+        given.reverse();
+        let other = joined(&given);
+        if !sent.contains(&other) {
+            sent.push(other);
+        }
+        sent
+    } else if bodies.iter().all(Value::is_null) {
+        vec![Value::Object(object.clone())]
+    } else {
+        bodies.to_vec()
+    };
+    (parts.join("/"), sent, hidden)
 }
 
 /// Every body of the request that `object` describes, as a document; `null` for one that is absent
@@ -1952,8 +2035,13 @@ fn github_command(words: &[String]) -> Vec<Found> {
                 .map(|(name, value)| (name.to_owned(), Value::from(value)))
                 .collect();
             let body = Value::Object(body);
+            // Only a request to GraphQL asks what such a document says.
+            let asks = addresses
+                .iter()
+                .any(|text| is_graphql_address(text) || unseen(text));
             let asked: Vec<Found> = fields
                 .iter()
+                .filter(|_| asks)
                 .filter_map(|field| Some(field.split_once('=')?.1))
                 .filter_map(|text| {
                     let commit = commit_on_branch(text, Some(&body)).map(shown);
