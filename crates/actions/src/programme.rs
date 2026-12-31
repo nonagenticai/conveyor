@@ -4,7 +4,7 @@
 //! until every output it declares (`expected_outputs` and `closure_outputs`) is published.
 //!
 //! The dependency authority is the typed `project_dependency` table (#2604): a `blocks` edge
-//! `from A to B` says A blocks B, and B may not start until A is `closed` or `archived`. Legacy
+//! `from A to B` says A blocks B, and B may not start until A is FULLY DONE. Legacy
 //! `project.meta.depends_on` rows are backfilled to those edges by `seed_programme` and migration
 //! 0183 (`migrations/0183_project_dependency_backfill.sql`); the gate never reads the meta key.
 //! `project.meta.expected_outputs` remains the project's output standard. Both are enforced at
@@ -18,12 +18,15 @@
 //! The closure counterpart is enforced by `projects.close` (#302): the same declared outputs are
 //! re-read at close time, so a project cannot be closed with a missing output.
 //!
-//! A dependency is met when its project is `closed` or `archived` (an archived/superseded slice
-//! cannot gate a successor forever).
+//! A dependency is met when its project is FULLY DONE
+//! ([`conveyor_store::tranche_exit::project_fully_done_tx`]); an `archived` project is not.
 
 use std::collections::{BTreeSet, HashMap};
 
 use conveyor_domain::{AssetStatus, Project, project_meta};
+use conveyor_store::tranche_exit::{
+    closure_review_items_are_none, closure_review_open_items, project_fully_done_tx,
+};
 use conveyor_store::{
     TenantId, approval as approval_store, architecture as architecture_store, card as card_store,
     document as document_store, governance as governance_store, project as project_store,
@@ -74,7 +77,13 @@ pub(crate) async fn assert_dependencies_met(
     })?;
     let mut open: Vec<String> = Vec::new();
     for (blocker_id, key, status, meta) in blockers {
-        if !blocker_fully_done(&mut *tx, tenant, blocker_id, &status, &meta).await? {
+        let done = project_fully_done_tx(&mut *tx, tenant, blocker_id, &status, &meta)
+            .await
+            .map_err(|error| {
+                tracing::error!(%error, "programme: read the prerequisite closure reviews");
+                ActionError::internal()
+            })?;
+        if !done {
             open.push(key);
         }
     }
@@ -95,52 +104,6 @@ pub(crate) async fn assert_dependencies_met(
             open.join(", ")
         ),
     ))
-}
-
-/// Whether `blocker` is FULLY DONE on the G8 standard: a `closed` row (not `archived`), a
-/// published `closure-review` with no open item, and no `unproven` or `held-open` claim.
-async fn blocker_fully_done(
-    tx: &mut PgConnection,
-    tenant: TenantId,
-    project_id: Uuid,
-    status: &str,
-    meta: &Value,
-) -> Result<bool, ActionError> {
-    if status != "closed" {
-        return Ok(false);
-    }
-    if meta
-        .get("proof_status")
-        .and_then(Value::as_str)
-        .is_some_and(|value| value.to_lowercase().contains("unproven"))
-    {
-        return Ok(false);
-    }
-    if meta
-        .get("acceptance_status")
-        .and_then(Value::as_str)
-        .is_some_and(|value| value.eq_ignore_ascii_case("held-open"))
-    {
-        return Ok(false);
-    }
-    let reviews =
-        document_store::published_bodies_tx(&mut *tx, tenant, project_id, "closure-review")
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, "programme: read the prerequisite closure reviews");
-                ActionError::internal()
-            })?;
-    if reviews.is_empty() {
-        return Ok(false);
-    }
-    for (_, _, body) in reviews {
-        if !closure_review_open_items(&body)
-            .is_some_and(|items| closure_review_items_are_none(&items))
-        {
-            return Ok(false);
-        }
-    }
-    Ok(true)
 }
 
 /// The two inception categories the output standard declares for a delivery project (P0's
@@ -291,53 +254,6 @@ pub(crate) async fn assert_closure_reviews_carry_no_open_items(
         ));
     }
     Ok(())
-}
-
-/// The lines of a closure review's `## Open items` section, blank lines and HTML comments removed;
-/// `None` when the section is absent.
-///
-/// The extraction mirrors `scripts/ci/tests/closure_reviews.sh`'s `open_items` awk: the section
-/// starts at a line beginning `## Open items` and ends at the next level-two heading.
-fn closure_review_open_items(body: &str) -> Option<Vec<String>> {
-    let mut inside = false;
-    let mut items = Vec::new();
-    for line in body.lines() {
-        if !inside {
-            if line.starts_with("## Open items") {
-                inside = true;
-            }
-            continue;
-        }
-        if line.starts_with("## ") {
-            break;
-        }
-        let trimmed = line.trim();
-        if trimmed.is_empty() || trimmed.starts_with("<!--") {
-            continue;
-        }
-        items.push(trimmed.to_owned());
-    }
-    inside.then_some(items)
-}
-
-/// Whether the section records no open item: empty, or the one closed-set form.
-///
-/// The same set `closure_reviews.sh`'s `is_none` accepts — `none`, `no open items`, or `None.`,
-/// case-insensitive, with an optional trailing period. One closed-set line beside any other text is
-/// open: the review's own words decide, not a token somewhere in the section.
-fn closure_review_items_are_none(items: &[String]) -> bool {
-    match items {
-        [] => true,
-        [only] => {
-            let normalised = only
-                .trim()
-                .trim_end_matches('.')
-                .trim()
-                .to_ascii_lowercase();
-            normalised == "none" || normalised == "no open items"
-        }
-        _ => false,
-    }
 }
 
 /// Refuse with `409 closure_outputs_missing` unless every category the project declares —
@@ -698,7 +614,8 @@ pub(crate) async fn assert_project_can_close(
         return Ok(());
     }
     if project.programme_id.is_some() {
-        // #4677: closure is sequential. A project closes only in the closure turn — the
+        // #4677: temporary, until #4597 judges each tranche on its own work and dependencies.
+        // A project closes only in the closure turn — the
         // lowest-numbered non-retired tranche not yet closed; a retired or undeclared tranche
         // is refused as before.
         spine_store::assert_project_tranche_can_close_tx(&mut *tx, tenant, project_id)

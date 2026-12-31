@@ -616,6 +616,7 @@ pub async fn set_project_start_meta_tx(
             SET meta = (
                     CASE WHEN $4 THEN
                         coalesce(meta, '{}'::jsonb) - 'start_reason' - 'start_detail'
+                            - 'start_attempted_at'
                     ELSE
                         coalesce(meta, '{}'::jsonb)
                     END
@@ -627,6 +628,32 @@ pub async fn set_project_start_meta_tx(
     .bind(id)
     .bind(patch)
     .bind(clear_reason)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// Record that an unattended pass is about to try this project's start.
+///
+/// The next pass orders its candidates by this time, oldest first, so a project whose start keeps
+/// failing moves behind the ones not tried yet. A project that has started since is left alone.
+pub async fn mark_project_start_attempt_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<(), sqlx::Error> {
+    sqlx::query(
+        "UPDATE project
+            SET meta = coalesce(meta, '{}'::jsonb) || jsonb_build_object(
+                    'start_attempted_at',
+                    to_char(clock_timestamp() AT TIME ZONE 'UTC',
+                            'YYYY-MM-DD\"T\"HH24:MI:SS.US\"Z\"')),
+                updated_at = now()
+          WHERE tenant_id = $1 AND id = $2
+            AND meta->>'start_state' IS DISTINCT FROM 'started'",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
     .execute(&mut *conn)
     .await?;
     Ok(())

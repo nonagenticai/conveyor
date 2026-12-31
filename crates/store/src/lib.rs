@@ -392,6 +392,7 @@ pub mod tool_authoring;
 pub mod tenant_service_endpoint;
 pub mod tenants;
 pub mod trace_link;
+pub mod tranche_exit;
 pub mod validation;
 pub mod view;
 pub mod webhook;

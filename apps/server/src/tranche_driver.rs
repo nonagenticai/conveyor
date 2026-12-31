@@ -7,7 +7,8 @@
 //! are braked: only a member in the closure turn (the lowest-numbered non-retired, non-closed
 //! tranche) whose tranche state is `authorised` or `in_review` is auto-started, at most
 //! [`MAX_AUTO_STARTS_PER_TRANCHE_PASS`] starts per tranche per pass; members of other live
-//! tranches are work-authorised for human/session work but are never auto-started:
+//! tranches are work-authorised for human/session work but are never auto-started. The closure
+//! turn is a temporary limit on conveyor's own starts, removed by #4750:
 //!
 //! 1. It resolves the tranche's member projects (`project.tranche_id` wins, `meta.tranche` is
 //!    the legacy fallback — the same resolution `conveyor_store::spine::project_tranche_state_tx`
@@ -16,15 +17,20 @@
 //!    `backfill_project_dependency_blocks_tx` writes from `meta.depends_on` and the A3 record's
 //!    `needs` edges use: `from_project` is the prerequisite.
 //! 2. A member is **ready** when it is `active`, not yet started (`meta.start_state` is not
-//!    `started`) and every prerequisite is complete (`closed` or `archived`). Ready members are
-//!    handed to the one project-start seam
+//!    `started`) and every prerequisite is FULLY DONE
+//!    (`conveyor_store::tranche_exit::project_fully_done_tx`, the start seam's own rule). Ready
+//!    members are handed to the one project-start seam
 //!    (`conveyor_actions::board::projects::handoff_project_start` → `start_project_tx`) in
 //!    dependency order — a topological order over the member edges, with the project key as the
-//!    deterministic tiebreak — only when the tranche is the closure turn and authorised
-//!    (`authorised` or `in_review`) and the per-pass maximum is not reached. A member that is
-//!    not ready, not in the automatic-start turn, or past the maximum is skipped with a typed
-//!    reason and the seam is never called for it.
-//! 3. When every member project is complete it opens a **pending** `tranches.review` gate for
+//!    deterministic tiebreak, and the longest untried member first — only when the tranche is
+//!    the closure turn and authorised (`authorised` or `in_review`) and neither per-pass maximum
+//!    is reached. Only a new run counts as a start, so a member whose start keeps failing does
+//!    not block the ones behind it; [`MAX_UNATTENDED_START_ATTEMPTS_PER_PASS`] bounds the
+//!    attempts. A member that is not ready, not in the automatic-start turn, or past a maximum
+//!    is skipped with a typed reason and the seam is never called for it.
+//! 3. When every member project is complete, and the tranche is not `closed`, `paused` or
+//!    `stopped` (the engine refuses a review of those), it opens a **pending** `tranches.review`
+//!    gate for
 //!    `tranche/<id>/review` (`conveyor_actions::spine::tranche_review_target`) and records the
 //!    evidence it evaluated on the gate's `meta`. It never decides the gate and never writes an
 //!    `approval_decision`: the review is recorded by a distinct human approver, and
@@ -39,14 +45,16 @@
 //! target (pending, approved or rejected) is read back and reported instead of inserting a
 //! second row, under a transaction-scoped advisory lock so two concurrent passes serialise.
 //!
-//! With **no active tranche** — or more than one, when the sequencing gate is not in force —
-//! the pass writes nothing and reports the typed outcome.
+//! With **no non-retired tranche** the pass writes nothing and reports the typed outcome.
 
 use std::collections::{BTreeSet, HashMap};
 
-use conveyor_actions::board::projects::{StartOutcome, handoff_project_start};
+use conveyor_actions::board::projects::{
+    MAX_UNATTENDED_START_ATTEMPTS_PER_PASS, StartOutcome, handoff_project_start, mark_start_attempt,
+};
 use conveyor_domain::TenantId;
 use conveyor_store::spine::{AutomaticStartGate, automatic_start_gate_for_tranche};
+use conveyor_store::tranche_exit::project_fully_done_tx;
 use conveyor_store::{approval as approval_store, begin_scoped};
 use serde_json::{Value, json};
 use sqlx::PgPool;
@@ -57,15 +65,12 @@ use crate::worker::JobFailure;
 /// The job kind the worker dispatches (`apps/server/src/worker.rs`).
 pub const JOB_KIND: &str = "tranche.advance";
 
-/// The tranche states that made a tranche active before #4677. Kept for callers/tests that
-/// read the constant; the driver now iterates every non-retired tranche.
-pub const ACTIVE_TRANCHE_STATES: [&str; 2] = ["authorised", "in_review"];
-
-/// #4677 brake: the maximum automatic starts attempted per tranche per driver pass.
+/// #4677 brake: the maximum automatic starts per tranche per driver pass. Only a new run counts;
+/// a member that stays pending or is refused does not use up a start.
 pub const MAX_AUTO_STARTS_PER_TRANCHE_PASS: usize = 2;
 
-/// A project is complete when it is closed or archived — the predicate the dependency gate uses
-/// (`crates/actions/src/programme.rs:is_met`).
+/// A member no longer needs work when it is closed or archived. A *prerequisite* is judged by the
+/// stricter [`project_fully_done_tx`].
 fn complete(status: &str) -> bool {
     matches!(status, "closed" | "archived")
 }
@@ -192,7 +197,7 @@ pub enum SkipReason {
         /// The tranche's state.
         state: String,
     },
-    /// The per-pass automatic-start maximum was reached; the member starts on a later pass.
+    /// The per-pass maximum of new runs was reached; the member starts on a later pass.
     StartCapReached {
         /// The per-pass maximum.
         limit: usize,
@@ -286,6 +291,7 @@ struct MemberRow {
     key: String,
     status: String,
     start_state: Option<String>,
+    start_attempted_at: Option<String>,
 }
 
 #[derive(Clone, Debug, sqlx::FromRow)]
@@ -293,6 +299,7 @@ struct PrerequisiteRow {
     from_project: Uuid,
     from_key: String,
     from_status: String,
+    from_meta: Value,
     to_project: Uuid,
 }
 
@@ -455,10 +462,11 @@ async fn advance_tranche(
     tranche: &TrancheRow,
     closure_turn: Option<i32>,
 ) -> Result<TrancheAdvance, DriverError> {
-    let (members, prerequisites) = {
+    let (members, prerequisites, finished) = {
         let mut tx = begin_scoped(pool, tenant).await?;
         let members: Vec<MemberRow> = sqlx::query_as(
-            "SELECT id, key, status, meta->>'start_state' AS start_state
+            "SELECT id, key, status, meta->>'start_state' AS start_state,
+                    meta->>'start_attempted_at' AS start_attempted_at
                FROM project
               WHERE tenant_id = $1 AND programme_id = $2
                 AND (tranche_id = $3
@@ -479,7 +487,7 @@ async fn advance_tranche(
         } else {
             sqlx::query_as(
                 "SELECT d.from_project, blocker.\"key\" AS from_key, blocker.status AS from_status,
-                        d.to_project
+                        coalesce(blocker.meta, '{}'::jsonb) AS from_meta, d.to_project
                    FROM project_dependency d
                    JOIN project blocker
                      ON blocker.tenant_id = d.tenant_id AND blocker.id = d.from_project
@@ -493,8 +501,25 @@ async fn advance_tranche(
             .fetch_all(&mut *tx)
             .await?
         };
+        let mut finished: BTreeSet<Uuid> = BTreeSet::new();
+        let mut judged: BTreeSet<Uuid> = BTreeSet::new();
+        for edge in &prerequisites {
+            if judged.insert(edge.from_project)
+                && project_fully_done_tx(
+                    &mut tx,
+                    tenant,
+                    edge.from_project,
+                    &edge.from_status,
+                    &edge.from_meta,
+                )
+                .await
+                .map_err(|error| DriverError::Store(format!("prerequisite: {error}")))?
+            {
+                finished.insert(edge.from_project);
+            }
+        }
         tx.commit().await?;
-        (members, prerequisites)
+        (members, prerequisites, finished)
     };
 
     let all_projects_complete =
@@ -504,9 +529,10 @@ async fn advance_tranche(
     let mut skipped = Vec::new();
     // #4677 brake: every non-retired tranche is work-authorised for human/session work, but
     // this unattended pass auto-starts only the closure turn whose state is authorised/in_review
-    // and at most MAX_AUTO_STARTS_PER_TRANCHE_PASS members per tranche per pass.
+    // and at most MAX_AUTO_STARTS_PER_TRANCHE_PASS members per tranche per pass. Temporary: #4750
+    // starts work in every live tranche.
     let start_gate = automatic_start_gate_for_tranche(tranche.number, &tranche.state, closure_turn);
-    let mut start_attempts = 0usize;
+    let mut candidates: Vec<&MemberRow> = Vec::new();
     let order = order_members(&members, &prerequisites);
     for project_id in order {
         let Some(member) = members.iter().find(|member| member.id == project_id) else {
@@ -534,7 +560,7 @@ async fn advance_tranche(
         }
         let mut blockers: Vec<String> = prerequisites
             .iter()
-            .filter(|edge| edge.to_project == project_id && !complete(&edge.from_status))
+            .filter(|edge| edge.to_project == project_id && !finished.contains(&edge.from_project))
             .map(|edge| edge.from_key.clone())
             .collect();
         blockers.sort();
@@ -589,7 +615,16 @@ async fn advance_tranche(
                 continue;
             }
         }
-        if start_attempts >= MAX_AUTO_STARTS_PER_TRANCHE_PASS {
+        candidates.push(member);
+    }
+    // The longest untried member first; the sort is stable, so members not tried yet keep the
+    // dependency order.
+    candidates.sort_by(|a, b| a.start_attempted_at.cmp(&b.start_attempted_at));
+    let mut new_runs = 0usize;
+    let mut attempts = 0usize;
+    for member in candidates {
+        let project_id = member.id;
+        if new_runs >= MAX_AUTO_STARTS_PER_TRANCHE_PASS {
             skipped.push(ProjectSkip {
                 project_id,
                 key: member.key.clone(),
@@ -599,13 +634,29 @@ async fn advance_tranche(
             });
             continue;
         }
-        start_attempts += 1;
-        match handoff_project_start(pool, app_key, tenant, project_id).await {
-            Ok(outcome) => starts.push(ProjectStartOutcome {
+        if attempts >= MAX_UNATTENDED_START_ATTEMPTS_PER_PASS {
+            skipped.push(ProjectSkip {
                 project_id,
                 key: member.key.clone(),
-                outcome: start_attempt(outcome),
-            }),
+                reason: SkipReason::AttemptCapReached {
+                    limit: MAX_UNATTENDED_START_ATTEMPTS_PER_PASS,
+                },
+            });
+            continue;
+        }
+        attempts += 1;
+        mark_start_attempt(pool, tenant, project_id).await?;
+        match handoff_project_start(pool, app_key, tenant, project_id).await {
+            Ok(outcome) => {
+                if matches!(outcome, StartOutcome::Started { .. }) {
+                    new_runs += 1;
+                }
+                starts.push(ProjectStartOutcome {
+                    project_id,
+                    key: member.key.clone(),
+                    outcome: start_attempt(outcome),
+                });
+            }
             Err(error) => {
                 tracing::warn!(
                     %error,
@@ -632,6 +683,13 @@ async fn advance_tranche(
                 .iter()
                 .filter(|member| !complete(&member.status))
                 .count(),
+        }
+    } else if matches!(tranche.state.as_str(), "closed" | "paused" | "stopped") {
+        // The engine refuses every review of a closed tranche, and one of a paused or stopped
+        // tranche until its own gate reopens it: asking a person would be a question without an
+        // answer. A `planned` tranche is reviewable and is asked for.
+        ReviewOutcome::NotReviewable {
+            state: tranche.state.clone(),
         }
     } else {
         request_review(pool, tenant, programme_id, tranche, &members).await?
@@ -823,6 +881,7 @@ mod tests {
             key: key.to_owned(),
             status: "active".to_owned(),
             start_state: None,
+            start_attempted_at: None,
         }
     }
 
@@ -831,6 +890,7 @@ mod tests {
             from_project: from.id,
             from_key: from.key.clone(),
             from_status: "active".to_owned(),
+            from_meta: json!({}),
             to_project: to.id,
         }
     }
@@ -865,6 +925,7 @@ mod tests {
             key: "OUT".to_owned(),
             status: "active".to_owned(),
             start_state: None,
+            start_attempted_at: None,
         };
         let members = vec![a.clone(), b.clone()];
         let edges = vec![edge(&outside, &b)];

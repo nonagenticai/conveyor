@@ -6851,8 +6851,8 @@ pub async fn close_retro_tx(
 
 /// Refuse a project when its programme tranche is not work-authorised (#4677).
 ///
-/// Owner direction 2026-12-31: every planned/authorised/in_review/closed tranche is
-/// work-authorised automatically; `paused`, `stopped` and `retired` tranches refuse work, and
+/// Every planned/authorised/in_review/closed tranche is work-authorised automatically (the list
+/// of states is this package's own choice); `paused`, `stopped` and `retired` tranches refuse work, and
 /// a programme-bound project whose programme declares no row for its tranche (`Missing`) is
 /// refused (`PlanError::TrancheNotAuthorised`). A project outside a programme keeps its legacy
 /// allowance (`Standalone`). Closure order is a separate rule
@@ -6880,7 +6880,8 @@ pub async fn assert_project_tranche_authorised_tx(
 
 /// The one automatic-start brake (#4677/#4690): an unattended project start is permitted only
 /// when the project is standalone, or its tranche is the closure turn AND the tranche state is
-/// `authorised` or `in_review`. Explicit person starts (`projects.execute`) bypass this brake
+/// `authorised` or `in_review`. Temporary: #4750 removes the closure turn from this brake.
+/// Explicit person starts (`projects.execute`) bypass this brake
 /// and are governed only by the work-authorisation predicate above. Every automatic caller
 /// (driver, cadence tick/plan, activation handoff, pending retry, pull handoff) runs through
 /// `start_project_tx` in `Handoff` mode, which reads this gate before starting.
@@ -6961,7 +6962,8 @@ pub async fn automatic_project_start_gate_tx(
 
 /// Refuse a project closure outside the closure turn (#4677).
 ///
-/// Closure stays sequential: the closure turn is the lowest-numbered non-retired tranche that is
+/// Temporary, until #4597 judges each tranche on its own work and real dependencies: the closure
+/// turn is the lowest-numbered non-retired tranche that is
 /// not `closed`. A project whose tranche is not that turn (or is `retired` / undeclared) cannot
 /// close. A project outside a programme, or in a programme whose live tranches are all closed,
 /// is admitted.

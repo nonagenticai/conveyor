@@ -1691,9 +1691,9 @@ def post_reset_freeze(sequencing_table) -> bool:
 def work_tranches(sequencing_table) -> list[int]:
     """The work-authorised tranche numbers (#4677).
 
-    Owner direction 2026-12-31: work authorisation is automatic for every planned, authorised,
-    in_review or closed tranche, with no per-tranche authorisation gate. Paused, stopped and
-    retired tranches are not work-authorised (matching the engine predicate).
+    Work authorisation is automatic for every planned, authorised, in_review or closed tranche,
+    with no per-tranche authorisation gate; the list of states is this package's own choice.
+    Paused, stopped and retired tranches are not work-authorised (matching the engine predicate).
     """
     live: list[int] = []
     for row in _tranche_rows(sequencing_table):

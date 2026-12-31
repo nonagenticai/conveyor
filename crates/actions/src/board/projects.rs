@@ -1066,13 +1066,28 @@ pub async fn handoff_project_start(
     Ok(outcome)
 }
 
-/// #4677 brake: at most this many pending starts are attempted per cadence tick. Other eligible
+/// #4677 brake: at most this many pending projects are started per cadence tick. Only a new run
+/// counts; a project that stays pending or is refused does not use up a start. Other eligible
 /// pending projects stay pending for a later tick.
 pub const MAX_PENDING_START_RETRIES_PER_TICK: usize = 2;
 
 /// The most projects one unattended pass (the pending retry, or the driver for one tranche)
 /// tries to start, successful or not. It bounds what a pass costs when many projects are stuck.
 pub const MAX_UNATTENDED_START_ATTEMPTS_PER_PASS: usize = 10;
+
+/// Record, in its own transaction, that an unattended pass is about to try `project_id`.
+///
+/// It commits before the attempt: a refused start rolls its own transaction back, and the pass
+/// must still remember that it tried.
+pub async fn mark_start_attempt(
+    pool: &PgPool,
+    tenant: conveyor_store::TenantId,
+    project_id: Uuid,
+) -> Result<(), sqlx::Error> {
+    let mut tx = store::begin_scoped(pool, tenant).await?;
+    store::project::mark_project_start_attempt_tx(&mut tx, tenant, project_id).await?;
+    tx.commit().await
+}
 
 /// Retry every active project in `tenant` whose start is still pending (#2654 P9, UF9.1).
 ///
@@ -1089,8 +1104,9 @@ pub const MAX_UNATTENDED_START_ATTEMPTS_PER_PASS: usize = 10;
 /// lowest-numbered non-retired, non-closed tranche of its programme) and that tranche carries
 /// the pre-#4677 authorisation state (`authorised` or `in_review`); other programme-bound
 /// pending projects stay pending. A standalone project (no programme) keeps its legacy pending
-/// retry path. At most [`MAX_PENDING_START_RETRIES_PER_TICK`] starts are attempted per tick;
-/// other eligible pending projects remain pending for a later tick.
+/// retry path. One tick starts at most [`MAX_PENDING_START_RETRIES_PER_TICK`] projects and tries at
+/// most [`MAX_UNATTENDED_START_ATTEMPTS_PER_PASS`], the longest untried first, so projects whose
+/// start keeps failing neither block the ones behind them nor make a tick more expensive.
 ///
 /// The listing runs in a tenant-scoped transaction because `project` is FORCE-RLS. A failure on
 /// one project rolls that project back and is logged; the remaining projects are still retried.
@@ -1138,7 +1154,8 @@ pub async fn retry_pending_project_starts(
                                    LIMIT 1))
                      )
                 )
-              ORDER BY p.created_at, p.id",
+              ORDER BY (p.meta->>'start_attempted_at') COLLATE \"C\" NULLS FIRST,
+                       p.created_at, p.id",
         )
         .bind(tenant.as_uuid())
         .bind(START_STATE_PENDING)
@@ -1157,7 +1174,17 @@ pub async fn retry_pending_project_starts(
 
     let mut started = Vec::new();
     // Other eligible pending projects stay pending for a later tick (#4677 brake).
-    for project_id in pending.into_iter().take(MAX_PENDING_START_RETRIES_PER_TICK) {
+    for project_id in pending
+        .into_iter()
+        .take(MAX_UNATTENDED_START_ATTEMPTS_PER_PASS)
+    {
+        if started.len() >= MAX_PENDING_START_RETRIES_PER_TICK {
+            break;
+        }
+        if let Err(error) = mark_start_attempt(pool, tenant, project_id).await {
+            tracing::warn!(%error, %project_id, "projects.start: record the retry");
+            continue;
+        }
         let mut tx = match store::begin_scoped(pool, tenant).await {
             Ok(tx) => tx,
             Err(error) => {
