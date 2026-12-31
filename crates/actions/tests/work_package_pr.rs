@@ -370,6 +370,7 @@ fn route(
             200,
             json!({
                 "number": pull.number,
+                "body": pull.body,
                 "state": pull.state,
                 "merged": pull.merged,
                 "merge_commit_sha": null,
@@ -639,6 +640,11 @@ fn pr_body(anchor: u64, tasks: &[u64]) -> String {
     body
 }
 
+/// The Programme table that names a work package.
+fn programme_row(wp: Uuid) -> String {
+    format!("## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:{wp}` |\n")
+}
+
 fn open_input(wp: Uuid, branch: &str, base: &str, tasks: &[u64]) -> Value {
     json!({
         "work_package_id": wp,
@@ -646,7 +652,7 @@ fn open_input(wp: Uuid, branch: &str, base: &str, tasks: &[u64]) -> Value {
         "base": base,
         "anchor_issue": ANCHOR,
         "title": "C5: work-package PR actions",
-        "body": pr_body(ANCHOR, tasks),
+        "body": format!("{}\n{}", pr_body(ANCHOR, tasks), programme_row(wp)),
         "task_issues": tasks,
     })
 }
@@ -871,6 +877,90 @@ async fn open_pr_refuses_wrong_base_branch_and_body() {
     assert_eq!(f.stub.open_pull_calls(), 0, "no refusal opens a PR");
 }
 
+// ── WPID.6 ────────────────────────────────────────────────────────────────────────────────
+
+/// @verify=WPID.6 — a PR is opened, adopted and counted as a second one by the full id its body
+/// names, not by the characters its branch shares with other work packages.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn each_work_package_opens_its_own_pr() {
+    let f = fixture().await;
+    let project_id = project(&f, "SHARE", None, None).await;
+    link_repository(&f, project_id).await;
+    let wp = insert_wbs(&f, project_id, "work_package", "The second one").await;
+    let made = insert_wbs(&f, project_id, "work_package", "The first one").await;
+    let sibling = Uuid::parse_str(&format!(
+        "{}{}",
+        &wp.to_string()[..8],
+        &Uuid::new_v4().to_string()[8..]
+    ))
+    .expect("an id with the same start");
+    sqlx::query("UPDATE wbs_node SET id = $2 WHERE id = $1")
+        .bind(made)
+        .bind(sibling)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("give the sibling its id");
+    let base = "project/SHARE";
+    let branch = branch_for("SHARE", wp, "second");
+    let refused = async |input: Value| {
+        let (status, body) = f
+            .running
+            .invoke("work_package.pr_open", TOKEN, input, None, None, None)
+            .await;
+        assert!(status == 409 || status == 422, "{status}: {body}");
+        body["type"].as_str().expect("a refusal code").to_owned()
+    };
+
+    let mut unnamed = open_input(wp, &branch, base, &[]);
+    // A mention does not name it.
+    unnamed["body"] = json!(format!(
+        "{}\nThis builds on `wp:{wp}`.\n",
+        pr_body(ANCHOR, &[])
+    ));
+    assert_eq!(refused(unnamed).await, "work_package_id_missing");
+
+    // An open PR on a branch that may mean this work package, and that names none.
+    let other = branch_for("SHARE", sibling, "first");
+    f.stub.seed_pull(500, &other, base, "no id", "open");
+    let input = || open_input(wp, &branch, base, &[]);
+    assert_eq!(refused(input()).await, "open_pr_id_missing");
+
+    // The sibling's own PR on the very same branch is not adopted.
+    f.stub.set_pull_state(500, "closed");
+    f.stub
+        .seed_pull(501, &branch, base, &programme_row(sibling), "open");
+    assert_eq!(refused(input()).await, "work_package_id_missing");
+    assert_eq!(f.stub.open_pull_calls(), 0, "no refusal opens a PR");
+
+    // Nor is it merged as this work package's, even behind an approved gate.
+    let gate = request_and_approve(&f.running, GATE, &format!("wp:{wp}#501")).await;
+    let (status, body) = f
+        .running
+        .invoke(
+            "work_package.pr_merge",
+            TOKEN,
+            json!({
+                "work_package_id": wp,
+                "pr_number": 501,
+                "head_sha": "head-sha",
+                "approval_id": gate,
+            }),
+            None,
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 422, "{body}");
+    assert_eq!(body["type"], json!("work_package_id_missing"), "{body}");
+    assert_eq!(f.stub.merge_calls(), 0);
+
+    // On its own branch it does not stand in the way.
+    f.stub.set_pull_state(501, "closed");
+    f.stub
+        .seed_pull(502, &other, base, &programme_row(sibling), "open");
+    open_pr(&f, input()).await;
+}
+
 // ── WPACT.3 ───────────────────────────────────────────────────────────────────────────────
 
 /// @verify=WPACT.3
@@ -939,7 +1029,7 @@ async fn open_pr_refuses_duplicate_unknown_and_ungranted() {
         500,
         "wp/DUP-deadbeef-older",
         base,
-        &format!("wp:{wp}"),
+        &programme_row(wp),
         "open",
     );
     let (status, refused) = f

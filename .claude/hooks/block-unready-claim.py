@@ -126,12 +126,12 @@ def deny(reason: str) -> NoReturn:
     sys.exit(0)
 
 
-def override_reason(tokens: list[str]) -> str | None:
-    """The non-blank `DOR_OVERRIDE="<reason>"` prefix on this simple command, or None."""
+def prefix_value(tokens: list[str], variable: str) -> str | None:
+    """The non-blank `<variable>="<value>"` prefix on this simple command, or None."""
     for tok in tokens:
         name, sep, value = tok.partition("=")
         if sep and name.isidentifier():
-            if name == "DOR_OVERRIDE":
+            if name == variable:
                 return value.strip() or None
             continue
         if tok in cap.WRAPPERS:
@@ -504,8 +504,11 @@ def verdict(number: int) -> tuple[dict | None, bool]:
     return record, False
 
 
-def wp_verdict(lane: str) -> tuple[dict | None, bool]:
+def wp_verdict(lane: str, wp_id: str | None = None) -> tuple[dict | None, bool]:
     """The work-package claim record and whether the environment pinned it.
+
+    `wp_id` is the full id from a `WP_ID=<uuid>` prefix. It says which work package is meant when
+    several share the branch `wp8`; the instrument refuses such a branch without it.
 
     `WP_CLAIM_JSON` is the documented test/emergency pin (a `work-package-claim/v1` object with
     a boolean `ready`); otherwise `scripts/ci/work_package_claim.py --ref <lane> --json` is the
@@ -524,7 +527,8 @@ def wp_verdict(lane: str) -> tuple[dict | None, bool]:
     script = REPO_ROOT / "scripts" / "ci" / "work_package_claim.py"
     try:
         out = subprocess.run(
-            [sys.executable or "python3", str(script), "--repo", REPO, "--ref", lane, "--json"],
+            [sys.executable or "python3", str(script), "--repo", REPO, "--ref", lane, "--json",
+             *([f"--wp={wp_id}"] if wp_id else [])],
             capture_output=True, text=True, timeout=20, cwd=REPO_ROOT, check=False,
         )
     except (OSError, subprocess.SubprocessError):
@@ -555,6 +559,8 @@ def wp_deny_reason(lane: str, record: dict) -> str:
         "A work-package branch is `wp/<project-key>-<wp8>-<slug>` and resolves to its open",
         "work-package anchor issue (`work-package` + `wp:<uuid>` labels) and, when the",
         "sequencing gate is in force, the authorised active tranche's accepted scope baseline.",
+        "When several work packages share the wp8, say which one is meant:",
+        f"  WP_ID=<uuid> git switch -c {lane}",
         "",
         "A deliberate exception carries an audited reason:",
         f'  DOR_OVERRIDE="why this work-package lane starts" '
@@ -663,7 +669,8 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
         tokens = cap.tokens_of(part)
         if tokens is None:
             return True, "unparseable simple command — allowed (fail open)"
-        reason = override_reason(tokens)
+        reason = prefix_value(tokens, "DOR_OVERRIDE")
+        wp_id = prefix_value(tokens, "WP_ID")
         tokens = cap.strip_wrappers(tokens)
         if not tokens:
             continue
@@ -713,7 +720,7 @@ def decide(command: str, cwd: str, _depth: int = 0) -> tuple[bool, str]:
             if os.path.realpath(repo) != os.path.realpath(this_repo):
                 continue  # another repository: out of scope, silently
             if WP_REF_RE.match(lane):
-                wp_record, wp_pinned = wp_verdict(lane)
+                wp_record, wp_pinned = wp_verdict(lane, wp_id)
                 if wp_pinned:
                     log_override(
                         lane,

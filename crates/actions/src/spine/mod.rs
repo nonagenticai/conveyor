@@ -25,6 +25,8 @@ use conveyor_domain::spine::{
     ISSUE_CATEGORIES, ISSUE_SEVERITIES, PlanError, RESPONSE_CATEGORIES, WbsKind, WsjfInputs,
     tranche_review_has_evidence, wsjf,
 };
+use conveyor_domain::work_package_identity::named_work_packages;
+use conveyor_domain::work_package_spec::parse_feature;
 use conveyor_domain::{ApprovalError, DeciderKind, Decision, DecisionKind, ListKind};
 use conveyor_store as store;
 use rust_decimal::Decimal;
@@ -2239,14 +2241,17 @@ fn parse_work_package_acceptance(
 }
 
 /// Verify the acceptance against the tenant's synced GitHub PR facts: a merged PR at the merge
-/// SHA that carries this work package, with a receipt for every `@verify` scenario it names and
-/// no open sibling PR still delivering the work package.
+/// SHA that names this work package by its full id, with a receipt for each scenario that counts,
+/// and no open sibling PR still delivering the work package.
+///
+/// Answers which scenarios counted.
 async fn check_work_package_acceptance_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     node_id: Uuid,
+    card_id: Option<Uuid>,
     acceptance: &WorkPackageAcceptance,
-) -> Result<(), ActionError> {
+) -> Result<ScenarioRule, ActionError> {
     let refusal = |code: &str, detail: String| invalid("evidence", code, detail);
     let facts = store::work_package_lineage::pull_request_facts_by_number_tx(
         &mut *tx,
@@ -2264,14 +2269,13 @@ async fn check_work_package_acceptance_tx(
             ),
         ));
     }
-    let wp_key = node_id.to_string();
-    let wp8: String = wp_key.chars().take(8).collect();
-    let matches_wp = |fact: &store::work_package_lineage::PullRequestFact| {
-        fact.body.to_ascii_lowercase().contains(wp_key.as_str())
-            || fact
-                .head_ref
-                .to_ascii_lowercase()
-                .contains(format!("-{wp8}-").as_str())
+    let wp8: String = node_id.to_string().chars().take(8).collect();
+    // The branch carries only eight characters of the id, which other work packages share. It
+    // raises the question which work package the PR delivers; it never answers it.
+    let has_wp8 = |fact: &store::work_package_lineage::PullRequestFact| {
+        fact.head_ref
+            .to_ascii_lowercase()
+            .contains(format!("-{wp8}-").as_str())
     };
     let merged = facts.iter().find(|fact| {
         fact.merged
@@ -2305,37 +2309,32 @@ async fn check_work_package_acceptance_tx(
             ),
         ));
     };
-    if !matches_wp(fact) {
+    let named = named_work_packages(&fact.body);
+    if !named.contains(&node_id) {
+        if has_wp8(fact)
+            && !store::work_package_lineage::any_work_package_tx(&mut *tx, ctx.tenant, &named)
+                .await
+                .map_err(|error| store_error(error, ctx.action))?
+        {
+            return Err(refusal(
+                "acceptance_pr_id_missing",
+                format!(
+                    "PR #{} names no work package by its full id; its branch carries only the \
+                     first characters, which several work packages share",
+                    acceptance.pr_number
+                ),
+            ));
+        }
         return Err(refusal(
             "acceptance_pr_wrong_wp",
             format!(
-                "PR #{} carries no work package {node_id} identity in its body or branch",
+                "PR #{} does not name work package {node_id} in its Programme `Work package` row",
                 acceptance.pr_number
             ),
         ));
     }
-    let scenario_ids = verify_scenario_ids(&fact.body);
-    if scenario_ids.is_empty() {
-        return Err(refusal(
-            "acceptance_scenarios_absent",
-            format!(
-                "PR #{} carries no @verify scenarios to receipt",
-                acceptance.pr_number
-            ),
-        ));
-    }
-    for verify_id in &scenario_ids {
-        if !acceptance
-            .scenario_ids
-            .iter()
-            .any(|id| id.as_str() == verify_id.as_str())
-        {
-            return Err(refusal(
-                "scenario_receipt_missing",
-                format!("no acceptance receipt for scenario `{verify_id}`"),
-            ));
-        }
-    }
+    let rule =
+        check_acceptance_scenarios_tx(&mut *tx, ctx, node_id, card_id, acceptance, fact).await?;
     let open = store::work_package_lineage::open_pull_request_facts_tx(&mut *tx, ctx.tenant)
         .await
         .map_err(|error| store_error(error, ctx.action))?;
@@ -2343,7 +2342,8 @@ async fn check_work_package_acceptance_tx(
         if other.number == acceptance.pr_number {
             continue;
         }
-        if matches_wp(&other) {
+        let named = named_work_packages(&other.body);
+        if named.contains(&node_id) {
             return Err(refusal(
                 "acceptance_open_work_package_pr",
                 format!(
@@ -2353,8 +2353,133 @@ async fn check_work_package_acceptance_tx(
                 ),
             ));
         }
+        if has_wp8(&other)
+            && !store::work_package_lineage::any_work_package_tx(&mut *tx, ctx.tenant, &named)
+                .await
+                .map_err(|error| store_error(error, ctx.action))?
+        {
+            return Err(refusal(
+                "acceptance_open_pr_id_missing",
+                format!(
+                    "open PR #{} may deliver work package {node_id}: its branch carries the \
+                     first characters of the id and its body names no work package by its full id",
+                    other.number
+                ),
+            ));
+        }
     }
-    Ok(())
+    Ok(rule)
+}
+
+/// Which scenarios an acceptance needs a receipt for. It is stored with the acceptance, so a card
+/// without scenarios does not go unnoticed.
+#[derive(Clone, Copy, Debug)]
+enum ScenarioRule {
+    /// The card of the work package carries scenarios: exactly those.
+    Card,
+    /// It carries none: every scenario of the PR.
+    PullRequest,
+}
+
+impl ScenarioRule {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Card => "card",
+            Self::PullRequest => "pull_request",
+        }
+    }
+}
+
+/// Check the receipts against the scenarios that count for this work package.
+async fn check_acceptance_scenarios_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    node_id: Uuid,
+    card_id: Option<Uuid>,
+    acceptance: &WorkPackageAcceptance,
+    fact: &store::work_package_lineage::PullRequestFact,
+) -> Result<ScenarioRule, ActionError> {
+    let refusal = |code: &str, detail: String| invalid("evidence", code, detail);
+    let carried = verify_scenario_ids(&fact.body);
+    if carried.is_empty() {
+        return Err(refusal(
+            "acceptance_scenarios_absent",
+            format!(
+                "PR #{} carries no @verify scenarios to receipt",
+                acceptance.pr_number
+            ),
+        ));
+    }
+    let own = card_scenario_ids_tx(&mut *tx, ctx, node_id, card_id).await?;
+    let (rule, wanted) = if own.is_empty() {
+        (ScenarioRule::PullRequest, &carried)
+    } else {
+        (ScenarioRule::Card, &own)
+    };
+    if let Some(verify_id) = wanted.iter().find(|id| !carried.contains(id)) {
+        return Err(refusal(
+            "acceptance_scenario_not_in_pr",
+            format!(
+                "PR #{} does not carry scenario `{verify_id}` of work package {node_id}",
+                acceptance.pr_number
+            ),
+        ));
+    }
+    if let Some(verify_id) = wanted
+        .iter()
+        .find(|id| !acceptance.scenario_ids.contains(id))
+    {
+        return Err(refusal(
+            "scenario_receipt_missing",
+            format!("no acceptance receipt for scenario `{verify_id}`"),
+        ));
+    }
+    if matches!(rule, ScenarioRule::Card)
+        && let Some(verify_id) = acceptance.scenario_ids.iter().find(|id| !own.contains(id))
+    {
+        return Err(refusal(
+            "acceptance_scenario_not_own",
+            format!("scenario `{verify_id}` is not on the card of work package {node_id}"),
+        ));
+    }
+    Ok(rule)
+}
+
+/// The `@verify` ids on the work package's card; empty when it carries no scenarios. A card whose
+/// scenarios cannot be read is refused: it does not count as a card without them.
+async fn card_scenario_ids_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    node_id: Uuid,
+    card_id: Option<Uuid>,
+) -> Result<Vec<String>, ActionError> {
+    let Some(card_id) = card_id else {
+        return Ok(Vec::new());
+    };
+    let spec = store::work_package_spec::get_tx(&mut *tx, ctx.tenant, card_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, %card_id, "read the work package's scenarios");
+            ActionError::internal()
+        })?;
+    let Some(spec) = spec.filter(|spec| !spec.feature.trim().is_empty()) else {
+        return Ok(Vec::new());
+    };
+    let scenarios = parse_feature(&spec.feature).map_err(|error| {
+        invalid(
+            "evidence",
+            "acceptance_card_unreadable",
+            format!("the scenarios on the card of work package {node_id} cannot be read: {error}"),
+        )
+    })?;
+    let mut ids: Vec<String> = Vec::with_capacity(scenarios.len());
+    for scenario in scenarios {
+        // The rows of a scenario outline share one id.
+        if !ids.contains(&scenario.verify) {
+            ids.push(scenario.verify);
+        }
+    }
+    Ok(ids)
 }
 
 /// Edit a WBS node; `If-Match` is required.
@@ -2372,7 +2497,7 @@ async fn check_work_package_acceptance_tx(
 async fn wbs_update(
     tx: &mut PgConnection,
     ctx: HandlerCtx,
-    input: WbsUpdateIn,
+    mut input: WbsUpdateIn,
 ) -> Result<HandlerOutput<WbsOut>, ActionError> {
     let current = store::spine::get_wbs_tx(&mut *tx, ctx.tenant, input.id)
         .await
@@ -2450,7 +2575,23 @@ async fn wbs_update(
             ));
         }
         let acceptance = parse_work_package_acceptance(current.id, input.evidence.as_ref())?;
-        check_work_package_acceptance_tx(&mut *tx, &ctx, current.id, &acceptance).await?;
+        // The card decides which scenarios count, so the accepting call cannot replace it.
+        if let (Some(new), Some(held)) = (input.card_id, current.card_id)
+            && new != held
+        {
+            return Err(invalid(
+                "card_id",
+                "acceptance_card_changed",
+                "a work package is accepted on the card it has; change the card in another call",
+            ));
+        }
+        let card_id = current.card_id.or(input.card_id);
+        let rule =
+            check_work_package_acceptance_tx(&mut *tx, &ctx, current.id, card_id, &acceptance)
+                .await?;
+        if let Some(Value::Object(record)) = input.evidence.as_mut() {
+            record.insert("scenario_rule".to_owned(), rule.as_str().into());
+        }
     } else if input.status.as_deref() == Some("accepted")
         && !input.evidence.as_ref().is_some_and(carries_evidence)
         && !carries_evidence(&current.evidence)

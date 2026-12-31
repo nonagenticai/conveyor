@@ -66,8 +66,9 @@ git log origin/main --grep "#N" --oneline
 ```
 
 For a work-package anchor (2026-12-27; label `work-package` + `wp:<uuid>`) also check the
-project PR (one PR per project, owner direction 2026-12-28) and its branch, and treat any hit as
-the same work package:
+project PR (one PR per project, owner direction 2026-12-28) and its branch. A PR that names the
+full `wp:<uuid>` is the same work package. A branch hit is only a candidate, because several work
+packages may share the `wp8`: read its claim commit or PR for the full id.
 
 ```bash
 git ls-remote --heads origin "wp/*-<wp8>-*"

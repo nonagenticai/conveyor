@@ -67,6 +67,9 @@ COMPLETE_BODY = (
     "## Definition of done\n"
     "| Scenario | Evidence |\n|---|---|\n"
 )
+WP_BODY = COMPLETE_BODY + (
+    "\n## Programme\n\n| Work package | wp:11111111-0000-0000-0000-000000000000 |\n"
+)
 
 # The programme record fixture: tranche 0 has no dependency (active), tranche 2 depends on the
 # planned tranches 0 and 1 (so its order gaps are open); project T0 is in tranche 0 (ready) and
@@ -137,22 +140,22 @@ def scenario_hbm1() -> bool:
     with env_scope(CONVEYOR_PR_GATE=None, CONVEYOR_PR_ISSUES_JSON=anchor_pin):
         allowed, why = decide_allow(
             pr_guard,
-            f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
+            f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{WP_BODY}'",
         )
         ok &= check("HBM.1", "wp->project allow", allowed, why)
         allowed, why = decide_allow(
             pr_guard,
-            f"gh pr create --head wp/T1-11111111-smoke --base main --body '{COMPLETE_BODY}'",
+            f"gh pr create --head wp/T1-11111111-smoke --base main --body '{WP_BODY}'",
         )
         ok &= check("HBM.1", "wp->main refused wrong_base", (not allowed) and "wrong_base" in why, why[:80])
         # default base is main when --base is absent
         allowed, why = decide_allow(
-            pr_guard, f"gh pr create --head wp/T1-11111111-smoke --body '{COMPLETE_BODY}'"
+            pr_guard, f"gh pr create --head wp/T1-11111111-smoke --body '{WP_BODY}'"
         )
         ok &= check("HBM.1", "wp->default(main) refused wrong_base", (not allowed) and "wrong_base" in why, why[:80])
         allowed, why = decide_allow(
             pr_guard,
-            f"gh pr create --head wp/T1-11111111-smoke --base project/T2 --body '{COMPLETE_BODY}'",
+            f"gh pr create --head wp/T1-11111111-smoke --base project/T2 --body '{WP_BODY}'",
         )
         ok &= check("HBM.1", "wp->other project refused wrong_base", (not allowed) and "wrong_base" in why, why[:80])
         # the four headings + Closes still apply to a wp PR
@@ -179,7 +182,7 @@ def scenario_hbm1() -> bool:
         ok &= check("HBM.1", "second project PR via anchor refused", (not allowed) and "duplicate_work_package_pr" in why, why[:80])
         allowed, why = decide_allow(
             pr_guard,
-            f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
+            f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{WP_BODY}'",
         )
         ok &= check("HBM.1", "wp PR when project PR open refused", (not allowed) and "duplicate_work_package_pr" in why, why[:80])
     return ok

@@ -1,0 +1,295 @@
+[
+  {
+    "case": "the Programme row",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111"
+    ]
+  },
+  {
+    "case": "the row in bold, in capitals and with Windows line ends",
+    "body": "## Programme\r\n\r\n| Field | Value |\r\n|---|---|\r\n| **Work package** | **`WP:0190F3A1-1111-7AAA-8111-111111111111`** |\r\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111"
+    ]
+  },
+  {
+    "case": "two rows",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Work package | wp:0190f3a1-1111-7aaa-8111-111111111111 |\n| Work package | wp:0190f3a1-2222-7bbb-8222-222222222222 |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111",
+      "0190f3a1-2222-7bbb-8222-222222222222"
+    ]
+  },
+  {
+    "case": "two ids in one row",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Work packages | `wp:0190f3a1-1111-7aaa-8111-111111111111`, `wp:0190f3a1-2222-7bbb-8222-222222222222` |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111",
+      "0190f3a1-2222-7bbb-8222-222222222222"
+    ]
+  },
+  {
+    "case": "a dependency beside the id",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` (needs `wp:0190f3a1-2222-7bbb-8222-222222222222`) |\n",
+    "names": []
+  },
+  {
+    "case": "a row that only refers to a work package",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Work package | none, related to `wp:0190f3a1-1111-7aaa-8111-111111111111` |\n",
+    "names": []
+  },
+  {
+    "case": "another Programme row",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Package | `wp:0190f3a1-1111-7aaa-8111-111111111111` |\n| Depends on | `wp:0190f3a1-2222-7bbb-8222-222222222222` |\n",
+    "names": []
+  },
+  {
+    "case": "a table of work packages",
+    "body": "## Work packages\n\n| Project | WBS node id | Work package |\n|---|---|---|\n| T0 | `0190f3a1-1111-7aaa-8111-111111111111` | first, after `0190f3a1-2222-7bbb-8222-222222222222` |\n| T0 | `0190f3a1-2222-7bbb-8222-222222222222` | second |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111",
+      "0190f3a1-2222-7bbb-8222-222222222222"
+    ]
+  },
+  {
+    "case": "a second id in a table row",
+    "body": "## Work packages\n\n| Node | Needs |\n|---|---|\n| `0190f3a1-1111-7aaa-8111-111111111111` | `0190f3a1-2222-7bbb-8222-222222222222` |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111"
+    ]
+  },
+  {
+    "case": "a mention in running text",
+    "body": "This builds on `wp:0190f3a1-1111-7aaa-8111-111111111111`.\n\nwp:0190f3a1-2222-7bbb-8222-222222222222\n",
+    "names": []
+  },
+  {
+    "case": "a mention under the right heading",
+    "body": "## Work packages\n\nNot in this pull request: `wp:0190f3a1-1111-7aaa-8111-111111111111`.\n\n- `wp:0190f3a1-2222-7bbb-8222-222222222222`\n",
+    "names": []
+  },
+  {
+    "case": "a quoted row",
+    "body": "> ## Programme\n> | Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` |\n\n## Programme\n\n| Field | Value |\n|---|---|\n> | Work package | `wp:0190f3a1-2222-7bbb-8222-222222222222` |\n",
+    "names": []
+  },
+  {
+    "case": "a row in a code block",
+    "body": "```markdown\n## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` |\n```\n\n## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-2222-7bbb-8222-222222222222` |\n",
+    "names": [
+      "0190f3a1-2222-7bbb-8222-222222222222"
+    ]
+  },
+  {
+    "case": "a row in a comment",
+    "body": "## Programme\n\n<!--\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` |\n-->\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-2222-7bbb-8222-222222222222` |\n",
+    "names": [
+      "0190f3a1-2222-7bbb-8222-222222222222"
+    ]
+  },
+  {
+    "case": "a row under another heading",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n\n### Follow-up\n\n| Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` |\n",
+    "names": []
+  },
+  {
+    "case": "only the short id",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1` |\n",
+    "names": []
+  },
+  {
+    "case": "an id with something attached",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111-old` |\n",
+    "names": []
+  },
+  {
+    "case": "an indented row, which is code",
+    "body": "## Programme\n\n    | Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` |\n",
+    "names": []
+  },
+  {
+    "case": "two ids in one row, joined by a word",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Work packages | `wp:0190f3a1-1111-7aaa-8111-111111111111` and `wp:0190f3a1-2222-7bbb-8222-222222222222` |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111",
+      "0190f3a1-2222-7bbb-8222-222222222222"
+    ]
+  },
+  {
+    "case": "two ids in one row, joined by a line break",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Work packages | `wp:0190f3a1-1111-7aaa-8111-111111111111`<br>`wp:0190f3a1-2222-7bbb-8222-222222222222` |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111",
+      "0190f3a1-2222-7bbb-8222-222222222222"
+    ]
+  },
+  {
+    "case": "a second id after a word that is not a separator",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` and after `wp:0190f3a1-2222-7bbb-8222-222222222222` |\n",
+    "names": []
+  },
+  {
+    "case": "a dependency column before the id column",
+    "body": "## Work packages\n\n| Needs | Node |\n|---|---|\n| `0190f3a1-2222-7bbb-8222-222222222222` | `0190f3a1-1111-7aaa-8111-111111111111` |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111"
+    ]
+  },
+  {
+    "case": "a table without an id column",
+    "body": "## Work packages\n\n| Needs | Title |\n|---|---|\n| `0190f3a1-1111-7aaa-8111-111111111111` | first |\n",
+    "names": []
+  },
+  {
+    "case": "a heading that says more",
+    "body": "## Work packages (not delivered here)\n\n| Node | Title |\n|---|---|\n| `0190f3a1-1111-7aaa-8111-111111111111` | first |\n",
+    "names": []
+  },
+  {
+    "case": "a second table under the heading",
+    "body": "## Work packages\n\n| Node | Title |\n|---|---|\n| `0190f3a1-1111-7aaa-8111-111111111111` | first |\n\n| Needs | Title |\n|---|---|\n| `0190f3a1-2222-7bbb-8222-222222222222` | second |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111"
+    ]
+  },
+  {
+    "case": "a comment that starts after text",
+    "body": "Old text <!-- old\n## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` |\n-->\n## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-2222-7bbb-8222-222222222222` |\n",
+    "names": [
+      "0190f3a1-2222-7bbb-8222-222222222222"
+    ]
+  },
+  {
+    "case": "a comment inside the row",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` <!-- and `wp:0190f3a1-2222-7bbb-8222-222222222222` --> |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111"
+    ]
+  },
+  {
+    "case": "a row before a comment that starts on the same line",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` | <!-- old\n| Work package | `wp:0190f3a1-2222-7bbb-8222-222222222222` |\n-->\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111"
+    ]
+  },
+  {
+    "case": "a comment mark in a code span or never closed",
+    "body": "Write `<!--` and `-->`, or <!--\n\n## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111"
+    ]
+  },
+  {
+    "case": "code on one line with three marks",
+    "body": "```x```\n\n## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111"
+    ]
+  },
+  {
+    "case": "a dependency column with a longer heading",
+    "body": "## Work packages\n\n| Work package | Needs node |\n|---|---|\n| `0190f3a1-1111-7aaa-8111-111111111111` | `0190f3a1-2222-7bbb-8222-222222222222` |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111"
+    ]
+  },
+  {
+    "case": "a dependency column with a longer heading before the id column",
+    "body": "## Work packages\n\n| Needs node | Node |\n|---|---|\n| `0190f3a1-2222-7bbb-8222-222222222222` | `0190f3a1-1111-7aaa-8111-111111111111` |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111"
+    ]
+  },
+  {
+    "case": "a parent column before the id column",
+    "body": "## Work packages\n\n| Parent node | WBS node id |\n|---|---|\n| `0190f3a1-2222-7bbb-8222-222222222222` | `0190f3a1-1111-7aaa-8111-111111111111` |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111"
+    ]
+  },
+  {
+    "case": "two id columns",
+    "body": "## Work packages\n\n| Node | WBS node id |\n|---|---|\n| `0190f3a1-1111-7aaa-8111-111111111111` | `0190f3a1-2222-7bbb-8222-222222222222` |\n",
+    "names": []
+  },
+  {
+    "case": "an escaped bar in a title",
+    "body": "## Work packages\n\n| Title | Needs | Node |\n|---|---|\n| a \\| b | `0190f3a1-2222-7bbb-8222-222222222222` | `0190f3a1-1111-7aaa-8111-111111111111` |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111"
+    ]
+  },
+  {
+    "case": "a row that says it is not delivered",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` (not delivered here) |\n",
+    "names": []
+  },
+  {
+    "case": "a second table under Programme",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` |\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-2222-7bbb-8222-222222222222` |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111"
+    ]
+  },
+  {
+    "case": "text above the Programme table",
+    "body": "## Programme\n\nNot delivered here:\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` |\n",
+    "names": []
+  },
+  {
+    "case": "text below the Programme table",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` |\n\nNo architecture change.\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111"
+    ]
+  },
+  {
+    "case": "text above a table of work packages",
+    "body": "## Work packages\n\nNot delivered here:\n\n| Node | Title |\n|---|---|\n| `0190f3a1-1111-7aaa-8111-111111111111` | first |\n",
+    "names": []
+  },
+  {
+    "case": "text below a table of work packages",
+    "body": "## Work packages\n\n| Node | Title |\n|---|---|\n| `0190f3a1-1111-7aaa-8111-111111111111` | first |\n\nNone of these is delivered here.\n",
+    "names": []
+  },
+  {
+    "case": "text between two tables of work packages",
+    "body": "## Work packages\n\n| Node | Title |\n|---|---|\n| `0190f3a1-1111-7aaa-8111-111111111111` | first |\n\nLater:\n\n| Node | Title |\n|---|---|\n| `0190f3a1-2222-7bbb-8222-222222222222` | first |\n",
+    "names": []
+  },
+  {
+    "case": "two tables of work packages",
+    "body": "## Work packages\n\n| Node | Title |\n|---|---|\n| `0190f3a1-1111-7aaa-8111-111111111111` | first |\n\n| Node | Title |\n|---|---|\n| `0190f3a1-2222-7bbb-8222-222222222222` | first |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111",
+      "0190f3a1-2222-7bbb-8222-222222222222"
+    ]
+  },
+  {
+    "case": "a comment above a table of work packages",
+    "body": "## Work packages\n\n<!-- one row per package -->\n\n| Node | Title |\n|---|---|\n| `0190f3a1-1111-7aaa-8111-111111111111` | first |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111"
+    ]
+  },
+  {
+    "case": "a void section beside the Programme row",
+    "body": "## Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-1111-7aaa-8111-111111111111` |\n\n## Work packages\n\nLater:\n\n| Node | Title |\n|---|---|\n| `0190f3a1-2222-7bbb-8222-222222222222` | first |\n",
+    "names": [
+      "0190f3a1-1111-7aaa-8111-111111111111"
+    ]
+  },
+  {
+    "case": "the right heading below another one",
+    "body": "## Not delivered here\n\n### Work packages\n\n| Node | Title |\n|---|---|\n| `0190f3a1-1111-7aaa-8111-111111111111` | first |\n\n### Programme\n\n| Field | Value |\n|---|---|\n| Work package | `wp:0190f3a1-2222-7bbb-8222-222222222222` |\n",
+    "names": []
+  },
+  {
+    "case": "an empty body",
+    "body": "",
+    "names": []
+  }
+]

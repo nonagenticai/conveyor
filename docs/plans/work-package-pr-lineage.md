@@ -160,7 +160,29 @@ board does not write programme state.
 - **Branch:** `wp/<project-key>-<wp8>-<slug>` where `wp8` is the first 8 hex characters of the
   WBS node UUID (e.g. `wp/T0-01a20255-the-16-internal-actions`). Transitional form: a legacy
   `issue/<anchor>-<slug>` branch whose anchor issue carries `wp:<uuid>` on the same project is
-  accepted until the anchor migrates.
+  accepted until the anchor migrates. `wp8` only makes the branch readable: work packages created
+  within about a minute of each other share it, so it never identifies one.
+- **Identity:** the PR body names each work package it delivers by its full id, in one of two
+  places. The first is the `Work package` row (`wp:<uuid>`, nothing else in the cell) of the table
+  directly under `## Programme`. The second is a table under the heading `## Work packages`, when
+  that section holds nothing but tables: text above or below a table voids the section, because it
+  can say that the packages are not delivered. The table's one id column is headed `Node`,
+  `Node id`, `WBS node`, `WBS node id`, `Work package id` or `Work package node id` or, without any
+  of those, `Work package`, `WP`, `ID` or `UUID`. An id in any other place is a mention and links
+  nothing. A PR
+  whose branch carries a `wp8` and whose body names no work package is refused:
+  `work_package_id_missing` and `open_pr_id_missing` when a PR is opened or merged,
+  `acceptance_pr_id_missing` and `acceptance_open_pr_id_missing` at acceptance. A branch claim has
+  no PR yet: when several work packages of the project share the `wp8`, `work_package_claim.py`
+  refuses it with their full ids and takes the one meant from `--wp <uuid>`, or from
+  `WP_ID=<uuid>` in front of the git command that makes the branch.
+- **Scenarios that count at acceptance:** when the work package's card carries scenarios, there is
+  a receipt for each of them and for no other, and the PR carries them. When the card carries
+  none, there is a receipt for every `@verify` scenario of the PR. The stored acceptance says which
+  rule applied: `scenario_rule` is `card` or `pull_request`. A card whose scenarios cannot be read
+  is refused (`acceptance_card_unreadable`). `work_package_lineage.py` reads the cards from
+  `work.json` beside `msp.json` and refuses in the same way when the record does not hold the card.
+  The accepting call cannot replace the card (`acceptance_card_changed`).
 - **One branch, many commits:** one commit per task/slice/defect; commits are pushed to the
   branch while the PR is not yet open (branch pushes run only the free `preflight.yml`
   compile/lint loop). The PR opens once, non-draft, when the local `gate-affected.sh` gate is
