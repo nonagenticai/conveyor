@@ -42,7 +42,6 @@ pub mod unit_readiness;
 mod web;
 
 use axum::body::{Body, Bytes};
-use axum::extract::DefaultBodyLimit;
 use axum::extract::{FromRequest, Request, State};
 use axum::http::{Method, StatusCode, Uri, header};
 use axum::middleware::{self, Next};
@@ -53,6 +52,8 @@ use tower_http::trace::TraceLayer;
 use utoipa::OpenApi;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
+
+use crate::memory::{BodyLimit, limit_body};
 
 pub use config::{Config, ConfigError};
 pub use error::{ApiError, FieldError, ProblemDetail};
@@ -98,29 +99,38 @@ fn api_router() -> OpenApiRouter<AppState> {
     // `max_bytes` stays the actual per-output cap.
     let job_output = OpenApiRouter::new()
         .routes(routes!(job_routes::job_output))
-        .layer(DefaultBodyLimit::max(job_routes::MAX_JOB_OUTPUT_BYTES));
+        .layer(middleware::from_fn_with_state(
+            BodyLimit::raw(job_routes::MAX_JOB_OUTPUT_BYTES),
+            limit_body,
+        ));
     // #3353 P1: an authoring source upload may carry a video/package container up to the
     // document cap; the route-level envelope admits the multipart body (the document writer
     // still enforces the per-type byte cap).
     let authoring_sources = OpenApiRouter::new()
         .routes(routes!(authoring_sources::upload_source))
         .routes(routes!(authoring_sources::list_sources))
-        .layer(DefaultBodyLimit::max(
-            conveyor_actions::documents::MAX_VIDEO_UPLOAD_BYTES + 1024 * 1024,
+        .layer(middleware::from_fn_with_state(
+            BodyLimit::raw(conveyor_actions::documents::MAX_VIDEO_UPLOAD_BYTES + 1024 * 1024),
+            limit_body,
         ));
     let channel_inbound = OpenApiRouter::new()
         .routes(routes!(routes::channels::channel_inbound))
-        .layer(DefaultBodyLimit::max(
-            routes::channels::MAX_INBOUND_BODY_BYTES,
+        .layer(middleware::from_fn_with_state(
+            BodyLimit::json(routes::channels::MAX_INBOUND_BODY_BYTES).coded("update_too_large"),
+            limit_body,
         ));
     // The two signup doors take small JSON bodies, so each has a limit of its own size.
     let signup_intake = OpenApiRouter::new()
         .routes(routes!(routes::signup::intake))
-        .layer(DefaultBodyLimit::max(routes::signup::MAX_INTAKE_BODY_BYTES));
+        .layer(middleware::from_fn_with_state(
+            BodyLimit::json(routes::signup::MAX_INTAKE_BODY_BYTES),
+            limit_body,
+        ));
     let signup_decision = OpenApiRouter::new()
         .routes(routes!(routes::signup::telegram_decision))
-        .layer(DefaultBodyLimit::max(
-            routes::signup::MAX_DECISION_BODY_BYTES,
+        .layer(middleware::from_fn_with_state(
+            BodyLimit::json(routes::signup::MAX_DECISION_BODY_BYTES),
+            limit_body,
         ));
     OpenApiRouter::with_openapi(ApiDoc::openapi())
         .routes(routes!(routes::health::health))
@@ -255,15 +265,20 @@ pub fn app(state: AppState) -> Router {
         let mut route = post(actions::invoke_http);
         // `documents.create` can carry a real HD video (video/mp4 or application/zip) as a base64
         // JSON envelope; only this route gets the document-create envelope. The action's own
-        // byte cap (10 MiB ordinary, `MAX_DOCUMENT_CREATE_FILE_BYTES` video/package) stays the rule.
+        // byte cap (10 MiB ordinary, the configured limit for video/package) stays the rule.
         if spec.name.as_ref() == "documents.create" {
-            route = route.layer(DefaultBodyLimit::max(
-                conveyor_actions::documents::MAX_DOCUMENT_CREATE_BODY_BYTES,
+            let limit = state.config.document_create_limit;
+            route = route.layer(middleware::from_fn_with_state(
+                BodyLimit::create(limit),
+                limit_body,
             ));
         }
         // The andon cord has a small pool of its own, and needs no more than a reason.
         if memory::is_control(spec.name.as_ref()) {
-            route = route.layer(DefaultBodyLimit::max(MAX_CONTROL_BODY_BYTES));
+            route = route.layer(middleware::from_fn_with_state(
+                BodyLimit::json(MAX_CONTROL_BODY_BYTES),
+                limit_body,
+            ));
         }
         router = router.route(&spec.route_path(), route);
     }
@@ -277,7 +292,10 @@ pub fn app(state: AppState) -> Router {
             }),
         )
         .route_layer(middleware::from_fn_with_state(state.clone(), mcp_auth))
-        .layer(DefaultBodyLimit::max(conveyor_actions::mcp::MAX_BODY_BYTES));
+        .layer(middleware::from_fn_with_state(
+            BodyLimit::json(conveyor_actions::mcp::MAX_BODY_BYTES),
+            limit_body,
+        ));
     router = router.merge(mcp);
 
     router
@@ -296,7 +314,10 @@ pub fn app(state: AppState) -> Router {
         // ever saw it: the 10 MiB cap travels as base64 in JSON, i.e. ~14 MB of body. The limit here is the
         // transport envelope, not a rule — `documents.create` still enforces the 10 MiB byte cap, and this
         // only makes sure the request reaches it.
-        .layer(DefaultBodyLimit::max(16 * 1024 * 1024))
+        .layer(middleware::from_fn_with_state(
+            BodyLimit::json(16 * 1024 * 1024),
+            limit_body,
+        ))
         // Every body claims memory while it is read, whichever route reads it.
         .layer(middleware::from_fn_with_state(
             state.clone(),

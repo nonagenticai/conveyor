@@ -88,6 +88,7 @@ fn many_small_objects() -> String {
     )
 }
 
+/// @verify=REQMEM.1
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_body_of_too_many_values_is_refused_as_invalid_input() {
     let fixture = fixture().await;
@@ -102,6 +103,7 @@ async fn a_body_of_too_many_values_is_refused_as_invalid_input() {
     );
 }
 
+/// @verify=REQMEM.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_body_nested_too_deeply_is_refused_as_invalid_input() {
     let fixture = fixture().await;
@@ -137,6 +139,7 @@ async fn a_caller_without_a_credential_is_refused_before_the_body() {
     }
 }
 
+/// @verify=REQMEM.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_mcp_message_of_too_many_values_is_an_invalid_request() {
     let fixture = fixture().await;

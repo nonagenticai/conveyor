@@ -2711,6 +2711,7 @@ dependencies = [
  "http",
  "inventory",
  "jsonwebtoken",
+ "metrics",
  "object_store",
  "openapiv3",
  "quick-xml 0.42.0",

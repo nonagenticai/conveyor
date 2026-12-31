@@ -3782,11 +3782,14 @@ async fn detached(
             Ok(out) => {
                 let _ = tx.send(out);
             }
-            Err(_) => tracing::warn!(
-                limit_secs = limit.as_secs(),
-                "a metered call did not end after its action and is given up; its usage may not \
-                 be booked"
-            ),
+            Err(_) => {
+                metrics::counter!("conveyor_metered_calls_given_up_total").increment(1);
+                tracing::warn!(
+                    limit_secs = limit.as_secs(),
+                    "a metered call did not end after its action and is given up; its usage may \
+                     not be booked"
+                );
+            }
         }
     });
     match tokio::time::timeout(timeout, rx).await {
@@ -6453,6 +6456,9 @@ mod tests {
 
     #[tokio::test]
     async fn a_metered_call_that_never_ends_is_given_up() {
+        let metrics = conveyor_api::Metrics::install();
+        let counted = "conveyor_metered_calls_given_up_total 1";
+        assert!(!metrics.render().contains(counted));
         let (held, released) = tokio::sync::oneshot::channel::<()>();
         let work = async move {
             let _held = held;
@@ -6467,6 +6473,7 @@ mod tests {
             started.elapsed() >= Duration::from_millis(350),
             "not before its limit"
         );
+        assert!(metrics.render().contains(counted), "the call is counted");
     }
 
     /// #412 P1.3 — an unmetered call is abandoned when its caller leaves (no background spend).

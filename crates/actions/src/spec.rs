@@ -747,6 +747,38 @@ const MAX_LARGE: usize = 5;
 /// One place for each large validation of a request that runs or waits.
 static LARGE_PLACES: Semaphore = Semaphore::const_new(MAX_LARGE);
 
+/// Holds on the large validations of this process, for the integration tests of what a request gets
+/// while they are taken.
+#[doc(hidden)]
+pub mod large_validations {
+    use std::sync::{MutexGuard, PoisonError};
+
+    use tokio::sync::SemaphorePermit;
+
+    /// No large validation runs while this is held; the ones that have a place wait.
+    pub struct Turn {
+        _turn: MutexGuard<'static, ()>,
+    }
+
+    /// No large validation of a request gets a place while this is held.
+    pub struct Places {
+        _places: SemaphorePermit<'static>,
+    }
+
+    /// Take the turn, once the validation that has it has ended.
+    pub fn hold_turn() -> Turn {
+        Turn {
+            _turn: super::LARGE.lock().unwrap_or_else(PoisonError::into_inner),
+        }
+    }
+
+    /// Take every place, or `None` when a request has one.
+    pub fn hold_places() -> Option<Places> {
+        let places = super::LARGE_PLACES.try_acquire_many(super::MAX_LARGE as u32);
+        places.ok().map(|places| Places { _places: places })
+    }
+}
+
 const _: () = assert!(MAX_LARGE * 2 <= conveyor_store::MAX_CONNECTIONS as usize);
 
 /// The most errors one validation reports.
@@ -1933,22 +1965,6 @@ mod tests {
         assert!(!large.is_finished());
         drop(turn);
         assert_eq!(large.join().unwrap().len(), 1);
-    }
-
-    #[test]
-    fn a_large_request_without_a_place_is_refused_for_a_retry() {
-        let (schema, value) = large_input();
-        let places = LARGE_PLACES
-            .try_acquire_many(MAX_LARGE as u32)
-            .expect("all places are free");
-        let error = validate_request(&schema, &value).unwrap_err();
-        assert_eq!((error.status, error.code), (503, "validation_busy"));
-        assert_eq!(error.retry_after_secs, Some(5));
-        let small = validate_request(&json!({"type": "string"}), &json!(1));
-        assert_eq!(small.unwrap().len(), 1);
-        drop(places);
-        assert_eq!(validate_request(&schema, &value).unwrap().len(), 1);
-        assert_eq!(LARGE_PLACES.available_permits(), MAX_LARGE);
     }
 
     /// The set of one answers as a single pattern does, with capture groups and without them.

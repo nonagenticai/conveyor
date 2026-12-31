@@ -39,20 +39,65 @@ pub const MAX_UPLOAD_BYTES: usize = 10 * 1024 * 1024;
 /// ZIP it is delivered in need the same ceiling the media runner already writes to.
 pub const MAX_VIDEO_UPLOAD_BYTES: usize = 256 * 1024 * 1024;
 
-/// The largest file one `documents.create` call may carry: 120 MiB.
+/// The largest file one `documents.create` call may carry, in whole MiB. The setting
+/// `CONVEYOR_DOCUMENT_CREATE_MAX_MIB` holds it; unset it is [`CreateLimit::DEFAULT`].
 ///
-/// Temporary. The call holds the whole file in memory, as text, up to three times. An upload that
-/// stores the file piece by piece replaces this limit with [`MAX_VIDEO_UPLOAD_BYTES`]. What a media
-/// job writes keeps that larger cap today, because it does not come through this call.
-pub const MAX_DOCUMENT_CREATE_FILE_BYTES: usize = 120 * 1024 * 1024;
+/// It applies to the new file of a call. A stored document is read whatever its size, and what a
+/// media job writes keeps [`MAX_VIDEO_UPLOAD_BYTES`], because neither comes through this call.
+///
+/// The default is calculated, not measured. A call holds its body up to three times, and the body
+/// is the file as base64 (4/3 of it) with a thousandth of the file and 2 MiB for the JSON around
+/// it. The memory of one tenant is 512 MiB, of which 1 MiB is for the parsed values. That leaves
+/// room for `(512 - 1 - 3 * 2) / (3 * (4/3 + 1/1000))`, which is 126 MiB in whole MiB. The default
+/// stays a little under it. An upload that stores a file piece by piece will not need this limit.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CreateLimit {
+    mib: usize,
+}
 
-/// The largest base64 JSON envelope a video/ZIP `documents.create` call can produce: the 4/3
-/// base64 expansion of [`MAX_DOCUMENT_CREATE_FILE_BYTES`] plus JSON framing headroom. The HTTP
-/// router applies this only to the `documents.create` route; every other route stays at the 16 MiB
-/// transport envelope.
-pub const MAX_DOCUMENT_CREATE_BODY_BYTES: usize = MAX_DOCUMENT_CREATE_FILE_BYTES / 3 * 4
-    + MAX_DOCUMENT_CREATE_FILE_BYTES / 1000
-    + 2 * 1024 * 1024;
+impl CreateLimit {
+    /// 120 MiB.
+    pub const DEFAULT: Self = Self::of_mib(120);
+
+    /// A limit of `mib` MiB.
+    pub const fn of_mib(mib: usize) -> Self {
+        Self { mib }
+    }
+
+    /// Read the setting: a whole number of MiB, at least 1 and at most the cap of a video file.
+    pub fn parse(value: &str) -> Result<Self, String> {
+        let most = MAX_VIDEO_UPLOAD_BYTES / (1024 * 1024);
+        match value.trim().parse::<usize>() {
+            Ok(mib) if (1..=most).contains(&mib) => Ok(Self::of_mib(mib)),
+            _ => Err(format!(
+                "{value:?} is not a whole number of MiB from 1 to {most}"
+            )),
+        }
+    }
+
+    /// The limit in MiB.
+    pub const fn mib(self) -> usize {
+        self.mib
+    }
+
+    /// The most bytes of the file.
+    pub const fn file_bytes(self) -> usize {
+        self.mib * 1024 * 1024
+    }
+
+    /// The most bytes of the request body that carries the file: its base64 text and room for the
+    /// JSON around it. The HTTP router applies this only to the `documents.create` route; every
+    /// other route stays at the 16 MiB transport envelope.
+    pub const fn body_bytes(self) -> usize {
+        self.file_bytes() / 3 * 4 + self.file_bytes() / 1000 + 2 * 1024 * 1024
+    }
+}
+
+impl Default for CreateLimit {
+    fn default() -> Self {
+        Self::DEFAULT
+    }
+}
 
 /// The content types that carry real video/package bytes and therefore use the aligned 256 MiB
 /// cap instead of the ordinary 10 MiB document cap.
@@ -84,14 +129,17 @@ pub fn upload_cap_bytes(content_type: &str) -> usize {
 }
 
 /// Refuse a file of `len` bytes that is over the cap of its content type.
-pub(crate) fn ensure_upload_fits(content_type: &str, len: usize) -> Result<(), ActionError> {
+pub fn ensure_upload_fits(content_type: &str, len: usize) -> Result<(), ActionError> {
     ensure_fits(len, upload_cap_bytes(content_type))
 }
 
-/// [`ensure_upload_fits`] for a file that one `documents.create` call carries.
-pub(crate) fn ensure_created_file_fits(content_type: &str, len: usize) -> Result<(), ActionError> {
-    let cap = upload_cap_bytes(content_type).min(MAX_DOCUMENT_CREATE_FILE_BYTES);
-    ensure_fits(len, cap)
+/// [`ensure_upload_fits`] for a new file that one `documents.create` call carries.
+pub fn ensure_created_file_fits(
+    limit: CreateLimit,
+    content_type: &str,
+    len: usize,
+) -> Result<(), ActionError> {
+    ensure_fits(len, upload_cap_bytes(content_type).min(limit.file_bytes()))
 }
 
 fn ensure_fits(len: usize, cap: usize) -> Result<(), ActionError> {
@@ -361,19 +409,4 @@ pub fn invalid(field: &str, code: &str, detail: impl Into<String>) -> ActionErro
         code: code.to_owned(),
         detail: detail.into(),
     }])
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_file_in_one_call_has_a_lower_limit_than_a_media_output() {
-        let limit = MAX_DOCUMENT_CREATE_FILE_BYTES;
-        assert!(ensure_created_file_fits("video/mp4", limit).is_ok());
-        let error = ensure_created_file_fits("video/mp4", limit + 1).unwrap_err();
-        assert_eq!((error.status, error.code), (413, "payload_too_large"));
-        assert!(ensure_upload_fits("video/mp4", MAX_VIDEO_UPLOAD_BYTES).is_ok());
-        assert!(ensure_created_file_fits("text/plain", MAX_UPLOAD_BYTES + 1).is_err());
-    }
 }

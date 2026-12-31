@@ -12,7 +12,7 @@ use std::time::Duration;
 use axum::body::{Body, Bytes};
 use conveyor_api::memory::{Claim, Holder, Pool, RequestMemory};
 use serde_json::{Value, json};
-use tokio::io::AsyncWriteExt as _;
+use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio_stream::StreamExt as _;
 use uuid::Uuid;
 
@@ -22,6 +22,16 @@ const MIB: usize = 1024 * 1024;
 const FLOOR: usize = 64 * 1024;
 
 const INVOKE: &str = "/api/actions/departments.create/invocations";
+
+/// Two actions, the limit of their body, and what else the answer to a longer one names.
+const LIMITS: [(&str, usize, &str); 2] = [
+    ("departments.create", 16 * MIB, "limit"),
+    (
+        "documents.create",
+        conveyor_actions::documents::CreateLimit::DEFAULT.body_bytes(),
+        "a file of at most 120 MiB",
+    ),
+];
 
 const POOLS: [Pool; 4] = [Pool::General, Pool::Spare, Pool::Jobs, Pool::Control];
 
@@ -72,9 +82,59 @@ impl Fixture {
             .expect("the route answers")
     }
 
+    /// The answer to a request that declares a body of `length` bytes and sends none of it. A route
+    /// that waits for the body does not answer in this time.
+    async fn answer_before_the_body(&self, path: &str, length: usize) -> (String, Value) {
+        let mut socket = tokio::net::TcpStream::connect(self.running.addr)
+            .await
+            .expect("connect");
+        let head = format!(
+            "POST {path} HTTP/1.1\r\nhost: conveyor\r\nauthorization: Bearer dev:alice\r\n\
+             content-type: application/json\r\ncontent-length: {length}\r\n\
+             connection: close\r\n\r\n"
+        );
+        socket.write_all(head.as_bytes()).await.expect("the head");
+        let mut answer = String::new();
+        tokio::time::timeout(Duration::from_secs(20), socket.read_to_string(&mut answer))
+            .await
+            .expect("answered before the body")
+            .expect("the answer");
+        let (head, body) = answer.split_once("\r\n\r\n").expect("a head and a body");
+        let body = serde_json::from_str(body).expect("a problem");
+        (head.to_ascii_lowercase(), body)
+    }
+
+    /// Lock the table `department`, so that a call that creates one runs until this ends.
+    async fn lock_departments(&self) -> sqlx::Transaction<'static, sqlx::Postgres> {
+        let mut blocker = self.pg.super_pool.begin().await.expect("begin");
+        sqlx::query("LOCK TABLE department IN ACCESS EXCLUSIVE MODE")
+            .execute(&mut *blocker)
+            .await
+            .expect("lock the table");
+        blocker
+    }
+
+    /// Wait until a statement waits for the table `department`, which the test has locked.
+    async fn wait_for_the_locked_table(&self) {
+        for _ in 0..200 {
+            let waiting: bool = sqlx::query_scalar(
+                "SELECT EXISTS (SELECT 1 FROM pg_locks
+                 WHERE NOT granted AND relation = 'department'::regclass
+                   AND database = (SELECT oid FROM pg_database WHERE datname = current_database()))",
+            )
+            .fetch_one(&self.pg.super_pool)
+            .await
+            .expect("read the locks");
+            if waiting {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        panic!("no statement waits for the table");
+    }
+
     fn used(&self) -> usize {
-        let memory = &self.running.state.memory;
-        memory.used(Pool::General) + memory.used(Pool::Spare)
+        used(&self.running.state.memory)
     }
 
     /// Claim all of the general pool for two other tenants.
@@ -143,14 +203,23 @@ impl Fixture {
     /// Wait until `done` accepts what is claimed. A claim ends with its request, which can be
     /// just after the client has the answer.
     async fn wait_for(&self, what: &str, done: impl Fn(usize) -> bool) {
-        for _ in 0..200 {
-            if done(self.used()) {
-                return;
-            }
-            tokio::time::sleep(Duration::from_millis(50)).await;
-        }
-        panic!("{what}: {} bytes are claimed", self.used());
+        wait_until(&self.running.state.memory, what, done).await;
     }
+}
+
+fn used(memory: &RequestMemory) -> usize {
+    memory.used(Pool::General) + memory.used(Pool::Spare)
+}
+
+/// [`Fixture::wait_for`] on the books of another state.
+async fn wait_until(memory: &RequestMemory, what: &str, done: impl Fn(usize) -> bool) {
+    for _ in 0..200 {
+        if done(used(memory)) {
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    panic!("{what}: {} bytes are claimed", used(memory));
 }
 
 /// `count` small objects: a few bytes each on the wire, and far more once parsed.
@@ -174,6 +243,7 @@ async fn assert_overloaded(response: reqwest::Response) {
     assert_eq!(body["type"], "overloaded", "{body}");
 }
 
+/// @verify=REQMEM.4
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn every_json_route_measures_its_body() {
     let fixture = fixture().await;
@@ -211,6 +281,8 @@ async fn every_json_route_measures_its_body() {
 }
 
 /// 250,000 cells, each with a value, a formula and a format, through the action route.
+///
+/// @verify=REQMEM.5
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_largest_workbook_is_admitted() {
     let fixture = fixture().await;
@@ -240,6 +312,7 @@ async fn the_largest_workbook_is_admitted() {
     fixture.wait_for("after the export", |used| used == 0).await;
 }
 
+/// @verify=REQMEM.7
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_mcp_message_is_read_up_to_the_transport_limit() {
     let fixture = fixture().await;
@@ -254,10 +327,14 @@ async fn an_mcp_message_is_read_up_to_the_transport_limit() {
     assert_eq!(answer["jsonrpc"], "2.0");
     assert!(answer["id"].is_number());
 
-    let response = fixture
-        .post("/mcp", "dev:alice", " ".repeat(limit + 1))
-        .await;
-    assert_eq!(response.status().as_u16(), 413);
+    let (status, answer) = watched_body::post(
+        &fixture.running.state,
+        "/mcp",
+        &ALICE,
+        " ".repeat(limit + 1).into(),
+    )
+    .await;
+    assert_eq!(status, 413, "{answer}");
 }
 
 /// The session outlives its requests, and keeps nothing of them claimed.
@@ -278,8 +355,43 @@ async fn an_open_mcp_session_claims_nothing() {
     fixture
         .wait_for("after a refused call", |used| used == 0)
         .await;
+
+    // The same books do show a message that is still arriving.
+    let state = fixture.running.state.clone();
+    let message =
+        tokio::spawn(
+            async move { watched_body::post(&state, "/mcp", &ALICE, unfinished(1).0).await },
+        );
+    fixture
+        .wait_for("while a message arrives", |used| used >= FLOOR)
+        .await;
+    message.abort();
+    fixture
+        .wait_for("after the message", |used| used == 0)
+        .await;
 }
 
+/// @verify=REQMEM.26
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_mcp_call_holds_its_claim_while_it_runs() {
+    let fixture = fixture().await;
+    let mut mcp = support::Mcp::connect(&fixture.running, "dev:alice").await;
+    fixture.wait_for("after initialize", |used| used == 0).await;
+    let blocker = fixture.lock_departments().await;
+    let call = tokio::spawn(async move {
+        mcp.call("departments_create", json!({"name": "Operations"}), None)
+            .await
+    });
+    fixture.wait_for_the_locked_table().await;
+    assert_eq!(fixture.used(), FLOOR, "the running call holds its claim");
+
+    blocker.rollback().await.expect("release the table");
+    let answer = call.await.expect("the call ends");
+    assert_eq!(answer["isError"], false, "{answer}");
+    fixture.wait_for("after the call", |used| used == 0).await;
+}
+
+/// @verify=REQMEM.10
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_request_without_room_is_answered_with_retry_after() {
     let fixture = fixture().await;
@@ -307,6 +419,7 @@ async fn a_request_without_room_is_answered_with_retry_after() {
         .await;
 }
 
+/// @verify=REQMEM.12
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_andon_cord_and_sign_in_work_without_room() {
     let fixture = fixture().await;
@@ -347,6 +460,7 @@ async fn the_andon_cord_and_sign_in_work_without_room() {
     assert_eq!(login.status().as_u16(), 303);
 }
 
+/// @verify=REQMEM.11
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn one_tenant_at_its_share_leaves_room_for_another() {
     let fixture = fixture().await;
@@ -363,14 +477,12 @@ async fn one_tenant_at_its_share_leaves_room_for_another() {
 }
 
 /// The answer to an asynchronous invocation comes first; its room is free when its work ends.
+///
+/// @verify=REQMEM.13
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_asynchronous_invocation_keeps_its_claim_until_it_ends() {
     let fixture = fixture().await;
-    let mut blocker = fixture.pg.super_pool.begin().await.expect("begin");
-    sqlx::query("LOCK TABLE department IN ACCESS EXCLUSIVE MODE")
-        .execute(&mut *blocker)
-        .await
-        .expect("lock the table");
+    let blocker = fixture.lock_departments().await;
     let (status, body) = fixture
         .running
         .http(
@@ -382,13 +494,14 @@ async fn an_asynchronous_invocation_keeps_its_claim_until_it_ends() {
         )
         .await;
     assert_eq!(status, 202, "{body}");
-    tokio::time::sleep(Duration::from_millis(300)).await;
+    fixture.wait_for_the_locked_table().await;
     assert_eq!(fixture.used(), FLOOR, "the job still holds its claim");
 
     blocker.rollback().await.expect("release the table");
     fixture.wait_for("after the job", |used| used == 0).await;
 }
 
+/// @verify=REQMEM.14
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_broken_connection_releases_its_claim() {
     let fixture = fixture().await;
@@ -414,6 +527,8 @@ async fn a_broken_connection_releases_its_claim() {
 }
 
 /// The gateway sends the update again after a `503`, so nothing is lost.
+///
+/// @verify=REQMEM.15
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_channel_update_without_room_is_refused_for_a_retry() {
     let fixture = fixture().await;
@@ -439,27 +554,33 @@ async fn a_channel_update_without_room_is_refused_for_a_retry() {
 }
 
 /// A process with one processor has one worker thread, and a validation never yields.
+///
+/// @verify=REQMEM.18
 #[tokio::test(flavor = "multi_thread", worker_threads = 1)]
 async fn a_request_is_answered_while_a_large_validation_runs() {
     let fixture = fixture().await;
-    let mut branches = vec![json!({"type": "string"}); 1_000];
-    branches.push(json!({"type": "integer"}));
-    let schema = json!({"items": {"anyOf": branches}});
-    let input = json!(vec![1; 100_000]);
+    let schema = json!({"items": {"type": "string"}});
+    let mut input = vec![json!("a"); 300_000];
+    input.push(json!(1));
+    let input = Value::Array(input);
+    // It has started, and cannot end before the turn is free: how long it takes does not matter.
+    let turn = conveyor_actions::spec::large_validations::hold_turn();
     let (started, start) = tokio::sync::oneshot::channel();
     let validation = tokio::spawn(async move {
         started.send(()).expect("the test waits");
         conveyor_actions::validate_input(&schema, &input)
     });
     start.await.expect("the validation starts");
-    let response = reqwest::get(format!("{}/health", fixture.running.base()))
+    let health = reqwest::get(format!("{}/health", fixture.running.base()));
+    let response = tokio::time::timeout(Duration::from_secs(60), health)
         .await
+        .expect("answered while the validation is in progress")
         .expect("the route answers");
     assert_eq!(response.status().as_u16(), 200);
     assert!(!validation.is_finished(), "the request waited for it");
+    drop(turn);
     let errors = validation.await.expect("the validation ends");
     assert_eq!(errors.len(), 1);
-    assert_eq!(errors[0].field, "body");
 }
 
 /// Every received part is claimed with what keeping it takes, on top of its bytes.
@@ -497,6 +618,7 @@ async fn a_body_in_small_parts_is_claimed_by_its_parts() {
     assert_eq!(fixture.running.state.memory.used(Pool::Control), 0);
 }
 
+/// @verify=REQMEM.16
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_caller_without_a_credential_is_refused_while_its_body_is_open() {
     let fixture = fixture().await;
@@ -530,7 +652,7 @@ async fn a_caller_without_a_credential_is_refused_while_its_body_is_open() {
         let (body, polled) = unfinished(1_000);
         let answer = tokio::time::timeout(
             Duration::from_secs(20),
-            watched_body::post(&state, &path, &[], body),
+            watched_body::post(&state, &path, &[("content-length", "4000")], body),
         );
         let (status, answer) = answer.await.expect("answered while the body is open");
         assert_eq!(status, expected, "{path}: {answer}");
@@ -541,6 +663,7 @@ async fn a_caller_without_a_credential_is_refused_while_its_body_is_open() {
     }
 }
 
+/// @verify=REQMEM.17
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_body_that_arrives_too_slowly_is_answered_with_408() {
     let fixture = fixture().await;
@@ -568,17 +691,13 @@ async fn a_body_that_arrives_too_slowly_is_answered_with_408() {
 }
 
 /// A file past the limit of one call gets the answer that names the reason.
+///
+/// @verify=REQMEM.6
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_body_over_the_limit_of_its_action_is_answered_with_413() {
     const PIECE: usize = 64 * 1024;
     let fixture = fixture().await;
-    for (action, limit) in [
-        ("departments.create", 16 * MIB),
-        (
-            "documents.create",
-            conveyor_actions::documents::MAX_DOCUMENT_CREATE_BODY_BYTES,
-        ),
-    ] {
+    for (action, limit, named) in LIMITS {
         let pieces =
             (0..limit / PIECE + 1).map(|_| Ok::<_, Infallible>(Bytes::from_static(&[b' '; PIECE])));
         let (status, answer) = watched_body::post(
@@ -590,5 +709,98 @@ async fn a_body_over_the_limit_of_its_action_is_answered_with_413() {
         .await;
         assert_eq!(status, 413, "{action}: {answer}");
         assert_eq!(answer["type"], "payload_too_large", "{action}: {answer}");
+        let detail = answer["detail"].as_str().unwrap_or_default();
+        assert!(detail.contains(&format!("{limit} bytes")), "{answer}");
+        assert!(detail.contains(named), "{answer}");
     }
+}
+
+/// @verify=REQMEM.20
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_declared_length_over_the_limit_is_refused_before_the_body() {
+    let fixture = fixture().await;
+    for (action, limit, named) in LIMITS {
+        let path = format!("/api/actions/{action}/invocations");
+        let (head, answer) = fixture.answer_before_the_body(&path, limit + 1).await;
+        assert!(head.starts_with("http/1.1 413 "), "{action}: {head}");
+        assert_eq!(answer["type"], "payload_too_large", "{action}: {answer}");
+        let detail = answer["detail"].as_str().unwrap_or_default();
+        assert!(detail.contains(&format!("{limit} bytes")), "{answer}");
+        assert!(detail.contains(named), "{answer}");
+    }
+    fixture
+        .wait_for("after the refusals", |used| used == 0)
+        .await;
+}
+
+/// @verify=REQMEM.21
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_declared_length_without_room_is_refused_before_the_body() {
+    let fixture = fixture().await;
+    let _held = fixture.fill();
+    let held = fixture.used();
+    let (head, answer) = fixture.answer_before_the_body(INVOKE, 5_000_000).await;
+    assert!(head.starts_with("http/1.1 503 "), "{head}");
+    assert!(head.contains("retry-after: 5"), "{head}");
+    assert_eq!(answer["type"], "overloaded", "{answer}");
+    fixture
+        .wait_for("after the refusal", |used| used == held)
+        .await;
+}
+
+/// @verify=REQMEM.22
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_declared_length_is_claimed_once_and_what_arrives_is_counted() {
+    let fixture = fixture().await;
+    let mut state = fixture.running.state.clone();
+    let long = Duration::from_secs(600);
+    state.memory = Arc::new(RequestMemory::default().with_reservation(long));
+    for (declared, parts, claimed) in [("4194304", 1, 12 * MIB), ("10", 5_000, 5_000 * 97)] {
+        let state = state.clone();
+        let memory = state.memory.clone();
+        let request = tokio::spawn(async move {
+            let mut headers = ALICE.to_vec();
+            headers.push(("content-length", declared));
+            watched_body::post(&state, INVOKE, &headers, unfinished(parts).0).await
+        });
+        let what = format!("{declared} bytes are declared");
+        wait_until(&memory, &what, |used| used == claimed).await;
+        request.abort();
+        wait_until(&memory, "after the request", |used| used == 0).await;
+    }
+
+    // Three times this body fits in what is left of the share, and six times does not.
+    let _held = fixture
+        .running
+        .state
+        .memory
+        .hold(
+            Pool::General,
+            Holder::Tenant(fixture.seeded.tenant_id),
+            504 * MIB,
+        )
+        .expect("there is room");
+    let body = format!(r#"{{"input":{{"name":7}}}}{}"#, " ".repeat(2 * MIB));
+    let response = fixture.post(INVOKE, "dev:alice", body).await;
+    assert_eq!(response.status().as_u16(), 422);
+}
+
+/// @verify=REQMEM.23
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_slow_body_gives_its_reservation_back() {
+    let fixture = fixture().await;
+    let mut state = fixture.running.state.clone();
+    let short = Duration::from_millis(200);
+    state.memory = Arc::new(RequestMemory::default().with_reservation(short));
+    let memory = state.memory.clone();
+    let request = tokio::spawn(async move {
+        let mut headers = ALICE.to_vec();
+        headers.push(("content-length", "4194304"));
+        watched_body::post(&state, INVOKE, &headers, unfinished(1).0).await
+    });
+    // The first claim of this request is the whole reservation, so this is what is left of it.
+    wait_until(&memory, "after the reservation", |used| used == FLOOR).await;
+    assert!(!request.is_finished(), "the body may go on");
+    request.abort();
+    wait_until(&memory, "after the request", |used| used == 0).await;
 }

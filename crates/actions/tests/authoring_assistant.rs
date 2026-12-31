@@ -316,6 +316,8 @@ async fn upload(
 }
 
 /// A text over the cap of its type is refused by its size, and leaves no source behind.
+///
+/// @verify=REQMEM.8
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_source_over_its_size_limit_is_refused() {
     let pg = support::Pg::fresh().await;

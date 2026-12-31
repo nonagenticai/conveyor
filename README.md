@@ -252,6 +252,23 @@ defaults and may be omitted. The exact chapter fields (`source`, `seconds`, `nar
 `workflow_runs.start` input is the run's project parent and is separate from any
 `gate.project_id` an OTP-bearing `produce.walkthrough` node uses.
 
+## Request limits
+
+Every refusal is an RFC 9457 problem document. Nothing is sent again automatically: the caller
+decides.
+
+| Answer | When | What to do |
+|---|---|---|
+| `413` | The body is over the limit of its route, or a file is over the cap of its type; the text names the limit. A declared `Content-Length` over the limit is refused before the body is read, unless the body is small (1 MiB) | Send less |
+| `503` with `Retry-After` | There is no room for the request now (`overloaded`), or no place to check a large input (`validation_busy`) | Send the same request again after that time |
+| `408` | The body stopped arriving, or arrives too slowly | Send the request again |
+| `422` | A JSON body holds too many values, is nested too deeply, or needs more memory than one request may take | Send less |
+
+An ordinary JSON body may have 16 MiB and an MCP message 4 MiB. One `documents.create` call carries
+a new file of at most 10 MiB, or 120 MiB for a video or ZIP file; `CONVEYOR_DOCUMENT_CREATE_MAX_MIB`
+sets the second number. Documents that already exist stay readable and downloadable whatever their
+size.
+
 ## Runtime configuration
 
 Every runtime variable the service reads is listed here with its purpose, default and whether it
@@ -277,6 +294,7 @@ REPOSP3.1` fails when a code variable is missing here or a row is incomplete.
 | `CONVEYOR_DEPLOYED_DIGEST` | Serving image digest injected by the deployment | — | no |
 | `CONVEYOR_DESIGN_PACK_ROOT` | Git-synced design-pack root the committed issue-registry fallback reads before the image site root | — (image root) | no |
 | `CONVEYOR_DEV_AUTH` | Development bearer auth dev:<login>; refused outside development APP_ENV | false | no |
+| `CONVEYOR_DOCUMENT_CREATE_MAX_MIB` | Largest new file one documents.create call may carry, in whole MiB; a value that does not fit in the memory of one tenant is refused at startup | 120 | no |
 | `CONVEYOR_EXTERNAL_ASR_URL` | Transcription host base URL when the tenant has no service_endpoint row | — (transcription refuses 503) | no |
 | `CONVEYOR_EXTERNAL_CODING_URL` | Coding service base URL for coding_jobs calls | — (coding calls refuse 503) | no |
 | `CONVEYOR_EXTERNAL_TTS_URL` | Speech host base URL when the tenant has no service_endpoint row | — (speech refuses 503) | no |

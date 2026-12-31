@@ -5,6 +5,12 @@
 //! waits. Without room the answer is `503` with `Retry-After`, so requests cannot hold room while
 //! waiting for more of it.
 //!
+//! A request that declares its length is judged on it before its body is read: a length over the
+//! limit of the route is refused, and for a caller whose credential is checked the claim is raised
+//! at once to what a body of that length takes. That is a reservation, never a proof: what arrives
+//! is still counted, a claim only grows to the larger of the two, and a body that arrives slowly
+//! loses its reservation and goes on by what has arrived.
+//!
 //! The claim is released when its last [`Claim`] is dropped, however the request ends: the
 //! middleware holds one until the response is ready, a queued invocation takes one along, and an
 //! MCP call carries one in its request extensions.
@@ -23,12 +29,12 @@ use std::time::{Duration, Instant};
 
 use axum::body::{Body, BodyDataStream, Bytes, HttpBody};
 use axum::extract::rejection::JsonRejection;
-use axum::extract::{FromRequest, Request, State};
-use axum::http::{Extensions, StatusCode};
+use axum::extract::{DefaultBodyLimit, FromRequest, Request, State};
+use axum::http::{Extensions, StatusCode, header};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::{BoxError, Json};
-use conveyor_actions::documents::MAX_DOCUMENT_CREATE_BODY_BYTES;
+use conveyor_actions::documents::CreateLimit;
 use serde::de::DeserializeOwned;
 use tokio::time::Sleep;
 use tokio_stream::Stream;
@@ -63,6 +69,13 @@ const READ_GRACE: Duration = Duration::from_secs(60);
 
 /// The slowest average pace of a body past [`READ_GRACE`], in bytes per second: 1 Mbit/s.
 const READ_PACE: usize = 128 * KIB;
+
+/// How long a body keeps its reservation, before the time its size earns it.
+const RESERVED_GRACE: Duration = Duration::from_secs(10);
+
+/// The slowest average pace at which a body keeps its reservation past [`RESERVED_GRACE`], in
+/// bytes per second. A slower one is still read, down to [`READ_PACE`].
+const RESERVED_PACE: usize = MIB;
 
 /// Where a claim is booked. The pools are separate, so a full one leaves the others usable.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -174,6 +187,7 @@ pub struct RequestMemory {
     books: Mutex<Books>,
     pause: Duration,
     grace: Duration,
+    reserved: Duration,
 }
 
 impl Default for RequestMemory {
@@ -189,7 +203,14 @@ impl RequestMemory {
             books: Mutex::default(),
             pause,
             grace,
+            reserved: RESERVED_GRACE,
         }
+    }
+
+    /// The same, where a body keeps its reservation for `reserved` before its pace counts.
+    pub fn with_reservation(mut self, reserved: Duration) -> Self {
+        self.reserved = reserved;
+        self
     }
 
     /// How many bytes of `pool` are claimed now.
@@ -234,14 +255,31 @@ struct ClaimState {
     parts: usize,
     /// When the body was first asked for.
     started: Option<Instant>,
+    /// The limit of the route.
+    limit: Option<BodyLimit>,
+    /// The length the request declares. It may be wrong.
+    declared: Option<usize>,
+    /// The claim covers the declared length, ahead of the body.
+    reserved: bool,
     /// Why reading the body was stopped.
     stop: Option<Stop>,
+}
+
+impl ClaimState {
+    /// What the part of the body that has arrived takes.
+    fn arrived(&self) -> usize {
+        self.body
+            .saturating_add(self.parts.saturating_mul(PART_BYTES))
+    }
 }
 
 #[derive(Clone, Copy, Debug)]
 enum Stop {
     NoRoom,
+    /// The request takes more memory than its holder's whole share.
     TooLarge,
+    /// The body is longer than the limit of its route.
+    OverLimit,
     TooSlow,
 }
 
@@ -267,6 +305,9 @@ impl Claim {
                 body: 0,
                 parts: 0,
                 started: None,
+                limit: None,
+                declared: None,
+                reserved: false,
                 stop: None,
             }),
         }))
@@ -309,17 +350,66 @@ impl Claim {
         Err(Stop::NoRoom)
     }
 
-    /// Claim room for a part of the body that has arrived, and check the pace of the body.
+    /// Start to read the body: judge its declared length, before any of it is read.
+    ///
+    /// Callers whose credential is not checked share one small part of the pool, so a length that
+    /// one of them only declares reserves nothing. A small body over the limit is left to
+    /// [`Claim::arrived`]: it is read to the limit, and a client that is still sending it then gets
+    /// the answer instead of a closed connection.
+    fn begin(&self) -> Result<(), Stop> {
+        let bytes = {
+            let mut state = lock(&self.0.state);
+            state.started = Some(Instant::now());
+            let (Some(limit), Some(declared)) = (&state.limit, state.declared) else {
+                return Ok(());
+            };
+            if declared > limit.bytes {
+                return if declared > SMALL_BYTES {
+                    Err(Stop::OverLimit)
+                } else {
+                    Ok(())
+                };
+            }
+            if state.holder == Holder::Unknown {
+                return Ok(());
+            }
+            declared.saturating_mul(limit.copies)
+        };
+        self.grow(bytes)?;
+        lock(&self.0.state).reserved = true;
+        Ok(())
+    }
+
+    /// When the reservation ends, unless more of the body arrives before that.
+    fn reserved_until(&self) -> Option<Instant> {
+        let state = lock(&self.0.state);
+        let started = state.started.filter(|_| state.reserved)?;
+        let earned = Duration::from_secs((state.body / RESERVED_PACE) as u64);
+        Some(started + self.0.memory.reserved + earned)
+    }
+
+    /// Lower the claim to what has arrived. The body goes on, and claims as it arrives.
+    fn end_reservation(&self) {
+        let mut state = lock(&self.0.state);
+        state.reserved = false;
+        let bytes = state.arrived().max(FLOOR_BYTES).min(state.bytes);
+        lock(&self.0.memory.books).remove(state.pool, state.holder, state.bytes - bytes);
+        state.bytes = bytes;
+    }
+
+    /// Claim room for a part of the body that has arrived, and check its size and its pace.
     fn arrived(&self, bytes: usize) -> Result<(), Stop> {
         let (booked, late) = {
             let mut state = lock(&self.0.state);
             state.body = state.body.saturating_add(bytes);
             state.parts = state.parts.saturating_add(1);
+            let limit = state.limit.as_ref().map(|limit| limit.bytes);
+            if limit.is_some_and(|limit| state.body > limit) {
+                return Err(Stop::OverLimit);
+            }
             let earned = Duration::from_secs((state.body / READ_PACE) as u64);
             (
-                state
-                    .body
-                    .saturating_add(state.parts.saturating_mul(PART_BYTES)),
+                state.arrived(),
                 state
                     .started
                     .is_some_and(|started| started.elapsed() > self.0.memory.grace + earned),
@@ -334,10 +424,70 @@ impl Claim {
         match stop {
             Stop::NoRoom => "no memory for the request body",
             Stop::TooLarge => TOO_LARGE,
+            Stop::OverLimit => "the request body is over the limit of its route",
             Stop::TooSlow => "the request body arrives too slowly",
         }
         .into()
     }
+}
+
+/// The largest body of a route, and the answer to a longer one.
+#[derive(Clone, Debug)]
+pub(crate) struct BodyLimit {
+    bytes: usize,
+    /// How often the route holds the bytes of the body, before it parses anything.
+    copies: usize,
+    /// The type of the problem.
+    code: &'static str,
+    detail: Arc<str>,
+}
+
+impl BodyLimit {
+    /// The limit of a route that parses its body as JSON.
+    pub(crate) fn json(bytes: usize) -> Self {
+        Self {
+            bytes,
+            copies: TEXT_COPIES,
+            code: "payload_too_large",
+            detail: format!("the request body is larger than the limit of {bytes} bytes").into(),
+        }
+    }
+
+    /// The limit of a route that passes the bytes of its body on.
+    pub(crate) fn raw(bytes: usize) -> Self {
+        Self {
+            copies: 1,
+            ..Self::json(bytes)
+        }
+    }
+
+    /// The limit of `documents.create`, whose answer also names the limit of the file.
+    pub(crate) fn create(limit: CreateLimit) -> Self {
+        let body = Self::json(limit.body_bytes());
+        let detail = format!("{}: a file of at most {} MiB", body.detail, limit.mib());
+        Self {
+            detail: detail.into(),
+            ..body
+        }
+    }
+
+    /// The same limit, with the route's own type of problem.
+    pub(crate) fn coded(self, code: &'static str) -> Self {
+        Self { code, ..self }
+    }
+}
+
+/// Give a route its [`BodyLimit`], in place of the one of the router around it.
+pub(crate) async fn limit_body(
+    State(limit): State<BodyLimit>,
+    mut request: Request,
+    next: Next,
+) -> Response {
+    DefaultBodyLimit::max(limit.bytes).apply(&mut request);
+    if let Some(claim) = request.extensions().get::<Claim>() {
+        lock(&claim.0.state).limit = Some(limit);
+    }
+    next.run(request).await
 }
 
 /// A request body whose parts are claimed as they arrive. Both its clocks start when a handler
@@ -346,6 +496,8 @@ struct ClaimedBody {
     body: BodyDataStream,
     claim: Claim,
     pause: Option<Pin<Box<Sleep>>>,
+    /// Wakes the reader when the reservation ends.
+    reservation: Option<Pin<Box<Sleep>>>,
     waiting: bool,
 }
 
@@ -355,10 +507,23 @@ impl Stream for ClaimedBody {
     fn poll_next(mut self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<Option<Self::Item>> {
         let this = &mut *self;
         let limit = this.claim.0.memory.pause;
-        let pause = this.pause.get_or_insert_with(|| {
-            lock(&this.claim.0.state).started = Some(Instant::now());
-            Box::pin(tokio::time::sleep(limit))
-        });
+        let first = this.pause.is_none();
+        let pause = this
+            .pause
+            .get_or_insert_with(|| Box::pin(tokio::time::sleep(limit)));
+        if first && let Err(stop) = this.claim.begin() {
+            return Poll::Ready(Some(Err(this.claim.stop(stop))));
+        }
+        if let Some(until) = this.claim.reserved_until() {
+            let until = tokio::time::Instant::from(until);
+            let timer = this
+                .reservation
+                .get_or_insert_with(|| Box::pin(tokio::time::sleep_until(until)));
+            timer.as_mut().reset(until);
+            if timer.as_mut().poll(context).is_ready() {
+                this.claim.end_reservation();
+            }
+        }
         if !this.waiting {
             this.waiting = true;
             pause.as_mut().reset(tokio::time::Instant::now() + limit);
@@ -393,6 +558,11 @@ pub(crate) async fn claim_bodies(
     next: Next,
 ) -> Response {
     let claim = Claim::new(state.memory.clone(), Pool::of(request.uri().path()));
+    lock(&claim.0.state).declared = request
+        .headers()
+        .get(header::CONTENT_LENGTH)
+        .and_then(|length| length.to_str().ok())
+        .and_then(|length| length.parse().ok());
     request.extensions_mut().insert(claim.clone());
     let reader = claim.clone();
     let request = request.map(|body| {
@@ -403,11 +573,15 @@ pub(crate) async fn claim_bodies(
             body: body.into_data_stream(),
             claim: reader,
             pause: None,
+            reservation: None,
             waiting: false,
         })
     });
     let response = next.run(request).await;
-    let stop = lock(&claim.0.state).stop;
+    let (stop, limit) = {
+        let state = lock(&claim.0.state);
+        (state.stop, state.limit.clone())
+    };
     match stop {
         // The handler saw a body that broke off; this is why.
         Some(Stop::NoRoom) => ApiError::overloaded().into_response(),
@@ -415,10 +589,16 @@ pub(crate) async fn claim_bodies(
         Some(Stop::TooSlow) => ApiError::new(
             StatusCode::REQUEST_TIMEOUT,
             "request_timeout",
-            "the request body arrives too slowly",
+            "the request body arrived too slowly; send the request again",
         )
         .into_response(),
-        None => response,
+        // A handler that has a limit of its own has already said so.
+        Some(Stop::OverLimit) if response.status() != StatusCode::PAYLOAD_TOO_LARGE => limit
+            .map_or(response, |limit| {
+                let status = StatusCode::PAYLOAD_TOO_LARGE;
+                ApiError::new(status, limit.code, &*limit.detail).into_response()
+            }),
+        Some(Stop::OverLimit) | None => response,
     }
 }
 
@@ -466,16 +646,35 @@ impl Claim {
         let bytes = values.saturating_add(body.len().saturating_mul(TEXT_COPIES));
         self.grow(bytes).map_err(|stop| match stop {
             Stop::TooLarge => Unparsed::Values(TOO_LARGE),
-            Stop::NoRoom | Stop::TooSlow => Unparsed::NoRoom,
+            Stop::NoRoom | Stop::OverLimit | Stop::TooSlow => Unparsed::NoRoom,
         })
     }
 }
 
-/// The largest body any route parses is a file for `documents.create`, whose values are few. It
-/// fits in the share of one tenant.
-const _: () = assert!(
-    MAX_DOCUMENT_CREATE_BODY_BYTES * TEXT_COPIES + MIB <= Pool::General.share(Holder::Platform)
-);
+/// Whether the largest body of one `documents.create` call, whose values are few, fits in the
+/// share of one tenant. It is the largest body any route parses.
+const fn create_limit_fits(limit: CreateLimit) -> bool {
+    limit.body_bytes() * TEXT_COPIES + MIB <= Pool::General.share(Holder::Platform)
+}
+
+const _: () = assert!(create_limit_fits(CreateLimit::DEFAULT));
+
+/// The limit that the setting `value` names, or why this process cannot keep it.
+pub(crate) fn create_limit(value: &str) -> Result<CreateLimit, String> {
+    let limit = CreateLimit::parse(value)?;
+    if create_limit_fits(limit) {
+        return Ok(limit);
+    }
+    let largest = (1..limit.mib())
+        .rev()
+        .find(|mib| create_limit_fits(CreateLimit::of_mib(*mib)))
+        .unwrap_or_default();
+    Err(format!(
+        "a file of {} MiB does not fit in the memory one tenant may use at once; the largest \
+         value is {largest}",
+        limit.mib()
+    ))
+}
 
 /// `Json<T>` for a body that is measured, and whose memory is claimed, before it is parsed.
 ///
@@ -617,6 +816,34 @@ mod tests {
         }
         assert_eq!(memory.used(Pool::General), 10_000 * (1 + PART_BYTES));
         assert_eq!(lock(&claim.0.state).body, 10_000);
+    }
+
+    /// A length that nobody vouches for reserves nothing; a body that loses its reservation keeps
+    /// the claim of what has arrived.
+    #[test]
+    fn a_declared_length_is_reserved_for_a_known_caller() {
+        let memory = Arc::new(RequestMemory::default());
+        for (holder, reserved) in [(Holder::Unknown, 0), (tenant(1), 12 * MIB)] {
+            let claim = Claim::new(memory.clone(), Pool::General);
+            claim.attribute(holder);
+            {
+                let mut state = lock(&claim.0.state);
+                state.limit = Some(BodyLimit::json(16 * MIB));
+                state.declared = Some(4 * MIB);
+            }
+            assert!(claim.begin().is_ok());
+            assert_eq!(memory.used(Pool::General), reserved, "{holder:?}");
+            assert_eq!(claim.reserved_until().is_some(), reserved > 0);
+            assert!(claim.arrived(MIB).is_ok());
+            assert_eq!(
+                memory.used(Pool::General),
+                reserved.max(MIB + PART_BYTES),
+                "{holder:?}"
+            );
+            claim.end_reservation();
+            assert_eq!(memory.used(Pool::General), MIB + PART_BYTES, "{holder:?}");
+        }
+        assert_eq!(memory.used(Pool::General), 0);
     }
 
     /// Neither its text nor one copy of its values passes the share; together they do.

@@ -170,6 +170,7 @@ impl GhStub {
         IntegrationSources {
             github_read_token: Some("test-github-read-token".to_owned()),
             github_api_base: self.base.clone(),
+            ..Default::default()
         }
     }
 
@@ -921,6 +922,7 @@ async fn ghchp3_1_unit_state_read_from_synced_rows_without_github() {
     let dead_sources = IntegrationSources {
         github_read_token: None,
         github_api_base: "http://127.0.0.1:9".to_owned(),
+        ..Default::default()
     };
     let state = ok_with_sources(
         &pg,

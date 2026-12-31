@@ -129,6 +129,9 @@ impl FromRequestParts<AppState> for Invoiced {
 /// crate's own surface; the rejection is the same RFC 9457 `invalid_json` problem the handler
 /// always returned.
 ///
+/// A body over the limit, or one that arrives too slowly, gets its answer from
+/// the middleware in [`memory`].
+///
 /// The bytes are measured before they are parsed: a body whose values would take too much memory
 /// is refused as invalid input without building them, and one the process has no room for now as
 /// `503`. A malformed body past a limit is refused for the limit (`invalid_value`).
@@ -157,17 +160,7 @@ impl FromRequest<AppState> for ActionBody {
         let extensions = request.extensions().clone();
         let body = Bytes::from_request(request, state)
             .await
-            .map_err(|rejection| {
-                if rejection.status() == StatusCode::PAYLOAD_TOO_LARGE {
-                    let error = ActionError::new(
-                        413,
-                        "payload_too_large",
-                        "the request body is larger than this action accepts",
-                    );
-                    return problem(&error, &instance, &request_id);
-                }
-                refused("invalid_json", rejection.body_text())
-            })?;
+            .map_err(|rejection| refused("invalid_json", rejection.body_text()))?;
         match memory::admit(&extensions, &body, MAX_PARSED_BYTES, 1) {
             Ok(()) => {}
             Err(Unparsed::Values(detail)) => {

@@ -465,7 +465,11 @@ async fn documents_create(
     let bytes = base64::engine::general_purpose::STANDARD
         .decode(input.content_base64.trim())
         .map_err(|_| invalid("content_base64", "invalid_value", "not base64"))?;
-    ensure_created_file_fits(&content_type, bytes.len())?;
+    ensure_created_file_fits(
+        ctx.sources.document_create_limit,
+        &content_type,
+        bytes.len(),
+    )?;
     if !bytes_match_type(&content_type, &bytes) {
         return Err(ActionError::new(
             415,
