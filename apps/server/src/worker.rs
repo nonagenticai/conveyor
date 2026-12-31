@@ -1031,7 +1031,7 @@ async fn dispatch_group_3(
         // place and announced on its own topic (S06 §5.3's `project_request.timeout`).
         "project_request.timeout" => project_request_timeout(pool, tenant).await?,
         "copilot.proposal.sweep" => copilot_proposal_sweep(pool, tenant).await?,
-        "lead.held.sweep" => lead_held_sweep(pool, tenant).await?,
+        "lead.held.sweep" => lead_held_sweep(pool, tenant, config.lead_retention_apply).await?,
         "book.coaching.reap" => {
             invoke_scheduled_action(
                 pool,
@@ -3393,25 +3393,46 @@ async fn copilot_turn_reap(pool: &PgPool, tenant: TenantId) -> Result<(), JobFai
 /// `lead.held.sweep` — erase the undecided held enquiries that are due, announce the ones that will
 /// be, and tell people about new ones (#4618). Three transactions, so a notice that fails never
 /// undoes the erasure. The log carries counts only: the rows held a stranger's personal data.
-async fn lead_held_sweep(pool: &PgPool, tenant: TenantId) -> Result<(), JobFailure> {
-    use conveyor_actions::lead_held::{expire_held_tx, notify_expiring_tx, notify_held_tx};
+///
+/// `apply` is `CONVEYOR_LEAD_RETENTION_APPLY` (off by default). While it is off nothing is deleted:
+/// the sweep only counts and logs what it would delete, and the notices sent say that nothing is
+/// deleted automatically and carry no date. A notice sent while off never sets
+/// `expiry_notice_at`, so turning the switch on announces every such enquiry again with a date
+/// and keeps it at least 7 days from that notice.
+async fn lead_held_sweep(pool: &PgPool, tenant: TenantId, apply: bool) -> Result<(), JobFailure> {
+    use conveyor_actions::lead_held::{
+        expire_held_tx, notify_expiring_tx, notify_held_tx, would_expire_tx,
+    };
     let failed = |error: conveyor_actions::ActionError| {
         JobFailure::retryable(format!("lead.held.sweep: {}: {}", error.code, error.detail))
     };
-    let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
-    let expired = expire_held_tx(&mut tx, tenant).await.map_err(failed)?;
-    tx.commit().await.map_err(retryable)?;
-    if expired > 0 {
-        tracing::info!(
-            expired,
-            "lead: undecided held enquiries erased after 90 days"
-        );
+    if apply {
+        let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
+        let expired = expire_held_tx(&mut tx, tenant).await.map_err(failed)?;
+        tx.commit().await.map_err(retryable)?;
+        if expired > 0 {
+            tracing::info!(
+                expired,
+                "lead: undecided held enquiries erased after 90 days"
+            );
+        }
+    } else {
+        let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
+        let would_expire = would_expire_tx(&mut tx, tenant).await.map_err(failed)?;
+        tx.commit().await.map_err(retryable)?;
+        if would_expire > 0 {
+            tracing::info!(would_expire, "lead: retention off, nothing deleted");
+        }
     }
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
-    let warned = notify_expiring_tx(&mut tx, tenant).await.map_err(failed)?;
+    let warned = notify_expiring_tx(&mut tx, tenant, apply)
+        .await
+        .map_err(failed)?;
     tx.commit().await.map_err(retryable)?;
     let mut tx = store::begin_scoped(pool, tenant).await.map_err(retryable)?;
-    let told = notify_held_tx(&mut tx, tenant).await.map_err(failed)?;
+    let told = notify_held_tx(&mut tx, tenant, apply)
+        .await
+        .map_err(failed)?;
     tx.commit().await.map_err(retryable)?;
     if warned + told > 0 {
         tracing::info!(warned, told, "lead: people told about held enquiries");

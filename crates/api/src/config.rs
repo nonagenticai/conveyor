@@ -240,6 +240,10 @@ pub struct Config {
     pub admin_user_issuers: Vec<String>,
     /// `CONVEYOR_ADMIN_USER_ROLES` — portal realm roles accepted for the forwarded human.
     pub admin_user_roles: Vec<String>,
+    /// `CONVEYOR_LEAD_RETENTION_APPLY` — whether the held-enquiry retention job may delete
+    /// (#4618). Off unless deliberately set truthy; off counts and logs what it would delete
+    /// and sends undated advisory notices instead.
+    pub lead_retention_apply: bool,
 }
 
 impl Config {
@@ -272,6 +276,7 @@ impl Config {
                 .as_ref()
                 .map(|secret| secret.expose().to_owned()),
             github_api_base: self.github_api_base.clone(),
+            lead_retention_apply: self.lead_retention_apply,
         }
     }
 
@@ -454,6 +459,9 @@ impl Config {
             admin_door_role,
             admin_user_issuers,
             admin_user_roles,
+            lead_retention_apply: conveyor_actions::lead_held::parse_retention_apply(
+                get(conveyor_actions::lead_held::RETENTION_APPLY_ENV).as_deref(),
+            ),
         })
     }
 

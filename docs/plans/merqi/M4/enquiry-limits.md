@@ -90,24 +90,42 @@ decision deletes the tenant's stored replies of that list.
 
 **Retention.** Owner decision, 2026-12-30: an undecided enquiry is deleted automatically after 90
 days of 24 hours from the time of receipt, announced from day 60 (#4618). The job `lead.held.sweep`
-runs every five minutes and does both.
+runs every five minutes and does both. **Automatic deletion is behind an off-by-default switch:**
+`CONVEYOR_LEAD_RETENTION_APPLY`. Only a deliberately set truthy value (`1`, `true`, `yes` or `on`,
+any case) turns it on; unset, empty, `0`, `false` or anything else leaves it off.
 
-- **The notice.** From day 60 the Sales screen shows how many enquiries will be deleted and the
-  first date, and everybody whose role may decide gets the same in the inbox: at most once a day per
-  tenant, and once for each enquiry.
-- **Never without a notice.** An enquiry is deleted only 7 days or more after its inbox notice. One
+- **While the switch is off (the default) nothing is deleted.** The sweep only counts and logs
+  what it would delete (a count, never personal data: `lead: retention off, nothing deleted`) and
+  does not erase any enquiry. The day-60 inbox notice and the Sales screen still report how many
+  enquiries have waited the retention period, but they carry **no date** and say that nothing is
+  deleted automatically; the "waiting" notice also drops its deletion sentence. The advisory
+  notice is sent at most once a day per tenant and once for each enquiry that reaches day 60. It
+  does not set `expiry_notice_at` and never authorises a deletion later.
+- **While the switch is on,** the day-60 notice says how many enquiries will be deleted and the
+  first date, and the Sales screen shows the same. Everybody whose role may decide gets the same
+  in the inbox: at most once a day per tenant, and once for each enquiry.
+- **Never without a dated notice, and never on the strength of an off-mode one.** An enquiry is
+  deleted only 7 days or more after a notice that carried a date and set `expiry_notice_at`. One
   that is already older than 90 days when the job first runs, or after the worker stood still, is
-  announced first and then kept for those 7 days. The dates shown take this into account.
+  announced first and then kept for those 7 days. An enquiry that was only announced while the
+  switch was off has no `expiry_notice_at`: the first run with the switch on sends it a new dated
+  notice, deletes nothing on that run, and keeps it at least 7 days from that dated notice. The
+  dates shown take all this into account.
 - **When nobody can be told,** because no person who may decide has the web inbox open to them,
   nothing is deleted, however old, and the server log warns at every run. The enquiry then stays
   longer than 90 days until somebody can be told.
-- **Deleted:** the address, name, message, details and content fingerprint, and the stored replies
-  of `lead.held_list`.
+- **Deleted (switch on only):** the address, name, message, details and content fingerprint, and
+  the stored replies of `lead.held_list`.
 - **Kept:** the row with its source, reason, time of receipt, time of the notice and time of
   deletion, with the status `expired`, which tells it apart from a person's dismissal.
 - **Not reached:** a database backup made earlier (see below), and text the copilot already quoted,
   as with a dismissal.
 - **Not affected:** released enquiries, which are lead cards, and dismissed ones, already erased.
+
+The switch is read by the server process (`CONVEYOR_LEAD_RETENTION_APPLY`) and reaches both the
+worker sweep and the `lead.held_list` action. The web screen is a browser application with no
+server environment: it shows the dated notice only when `expires_from` is present, and the
+no-date notice otherwise, so switching the variable changes the screen without any other setting.
 
 **Backups.** What is configured and what is measured are two things:
 

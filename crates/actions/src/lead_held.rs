@@ -7,7 +7,12 @@
 //! releases them (they become leads) or dismisses them (address and content are erased).
 //! The `lead.held.sweep` job (#4618) tells the people who may decide that enquiries wait and, from
 //! day 60, that they will be deleted. It erases an undecided enquiry after 90 days, and never
-//! sooner than 7 days after that second notice.
+//! sooner than 7 days after that second notice — but only when `CONVEYOR_LEAD_RETENTION_APPLY` is
+//! deliberately set truthy. While the switch is off (the default) nothing is deleted: the sweep
+//! counts and logs what it would delete, and the day-60 notice and the Sales screen say that
+//! nothing is deleted automatically, with no date. A notice sent while off never authorises a
+//! deletion later: the first run with the switch on sends a new dated notice, and the enquiry is
+//! kept at least 7 days from that one.
 //!
 //! A held message is a stranger's text. Machine channels and unattended runs can neither read nor
 //! decide held enquiries, and a copilot can only propose a decision for a person to approve, so
@@ -59,8 +64,29 @@ pub const HELD_NOTICE_LEAD_HOURS: i32 = 7 * 24;
 pub const HELD_NOTICE_KIND: &str = "lead-held";
 /// The `message.kind` of the notice that enquiries will be deleted.
 pub const HELD_EXPIRY_NOTICE_KIND: &str = "lead-held-expiring";
+/// The `message.kind` of the advisory notice sent while automatic deletion is switched off. It
+/// carries the newest enquiry id it covers, like [`HELD_NOTICE_KIND`], and never sets
+/// `expiry_notice_at`, which is what authorises a deletion.
+pub const HELD_EXPIRY_PAUSED_NOTICE_KIND: &str = "lead-held-expiring-paused";
+/// The environment variable that switches automatic deletion on. Absent, empty, `0`, `false`,
+/// `no`, `off` or anything unrecognised means off.
+pub const RETENTION_APPLY_ENV: &str = "CONVEYOR_LEAD_RETENTION_APPLY";
 /// The most enquiries one decision may name.
 pub const MAX_DECISION_IDS: usize = 50;
+
+/// Whether `CONVEYOR_LEAD_RETENTION_APPLY` switches automatic deletion on.
+///
+/// Only a deliberately set truthy value (`1`, `true`, `yes`, `on`, any case, trimmed) turns it on.
+/// Every other value — unset, empty, `0`, `false`, a typo — is off: nothing is deleted.
+pub fn parse_retention_apply(raw: Option<&str>) -> bool {
+    raw.map(|value| {
+        matches!(
+            value.trim().to_ascii_lowercase().as_str(),
+            "1" | "true" | "yes" | "on"
+        )
+    })
+    .unwrap_or(false)
+}
 
 /// The soft limits in force for a tenant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -416,7 +442,8 @@ async fn lead_held_list(
             created_at,
         });
     }
-    let (expiring_total, expires_from) = expiring_tx(&mut *tx, ctx.tenant).await?;
+    let (expiring_total, expires_from) =
+        expiring_tx(&mut *tx, ctx.tenant, ctx.sources.lead_retention_apply).await?;
     Ok(HandlerOutput::ok(HeldEnquiriesOut {
         items,
         next_cursor,
@@ -442,8 +469,14 @@ fn details(meta: serde_json::Map<String, Value>) -> BTreeMap<String, String> {
 /// Tell the people who may decide that enquiries wait, and return how many were told.
 ///
 /// At most one notice per tenant in 24 hours, and only when an enquiry was held after the last
-/// one, so a list nobody clears does not repeat it.
-pub async fn notify_held_tx(tx: &mut PgConnection, tenant: TenantId) -> Result<usize, ActionError> {
+/// one, so a list nobody clears does not repeat it. With `apply` off the notice does not promise
+/// a deletion or name a date: enquiries older than the retention period are not deleted
+/// automatically.
+pub async fn notify_held_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    apply: bool,
+) -> Result<usize, ActionError> {
     let job = "lead.held.sweep";
     lock_intake(&mut *tx, tenant).await?;
     // Ids are assigned under the intake lock and increase, so the newest id tells what is new.
@@ -469,28 +502,44 @@ pub async fn notify_held_tx(tx: &mut PgConnection, tenant: TenantId) -> Result<u
         }
     }
     let (waiting, first) = waiting_tx(&mut *tx, tenant, 0, job).await?;
-    let body = format!(
-        "Website enquiries waiting for your review: {waiting}. The senders were told \"received\", \
-         but an enquiry becomes a lead only when somebody releases it on the Sales screen. Without \
-         a decision it is deleted after 90 days, the first from {} (UTC).",
-        day(first)
-    );
+    let body = if apply {
+        format!(
+            "Website enquiries waiting for your review: {waiting}. The senders were told \
+             \"received\", but an enquiry becomes a lead only when somebody releases it on the \
+             Sales screen. Without a decision it is deleted after 90 days, the first from {} \
+             (UTC).",
+            day(first)
+        )
+    } else {
+        format!(
+            "Website enquiries waiting for your review: {waiting}. The senders were told \
+             \"received\", but an enquiry becomes a lead only when somebody releases it on the \
+             Sales screen. Without a decision, enquiries older than the retention period are \
+             not deleted automatically."
+        )
+    };
     let meta = serde_json::json!({ "newest_held_id": newest });
     send_notice_tx(&mut *tx, tenant, HELD_NOTICE_KIND, body, meta, waiting, job).await
 }
 
 /// Tell the people who may decide that enquiries of 60 days and older will be deleted, and return
-/// how many were told.
+/// how many were told. With `apply` off the notice is advisory instead: it says the enquiries are
+/// older than the retention period and that nothing is deleted automatically, names no date and
+/// does not set `expiry_notice_at` (which is what authorises a deletion).
 ///
-/// At most one notice per tenant in 24 hours. It marks the enquiries it covers, and
-/// [`expire_held_tx`] erases only marked ones. When nobody can be told, nothing is marked, so
+/// At most one notice per tenant in 24 hours. With `apply` on it marks the enquiries it covers,
+/// and [`expire_held_tx`] erases only marked ones. When nobody can be told, nothing is marked, so
 /// nothing is erased, and the log warns.
 pub async fn notify_expiring_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
+    apply: bool,
 ) -> Result<usize, ActionError> {
     let job = "lead.held.sweep";
     lock_intake(&mut *tx, tenant).await?;
+    if !apply {
+        return notify_expiring_paused_tx(&mut *tx, tenant, job).await;
+    }
     let unannounced: bool = sqlx::query_scalar(
         "SELECT EXISTS (
              SELECT 1 FROM lead_held_enquiry
@@ -537,6 +586,61 @@ pub async fn notify_expiring_tx(
         .map_err(|error| store_error(error, job))?;
     }
     Ok(told)
+}
+
+/// The advisory day-60 notice, sent while automatic deletion is switched off.
+///
+/// At most one notice per tenant in 24 hours, and only when an enquiry reached day 60 after the
+/// last one: the notice's `meta` carries the newest enquiry id it covers, like
+/// [`notify_held_tx`]. It never sets `expiry_notice_at`, so a notice sent here can never
+/// authorise a deletion when the switch is turned on; the dated notice comes first.
+async fn notify_expiring_paused_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    job: &str,
+) -> Result<usize, ActionError> {
+    let newest: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id FROM lead_held_enquiry
+          WHERE tenant_id = $1 AND status = 'held'
+            AND created_at <= now() - make_interval(hours => $2)
+          ORDER BY id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(HELD_NOTICE_HOURS)
+    .fetch_optional(&mut *tx)
+    .await
+    .map_err(|error| store_error(error, job))?;
+    let Some(newest) = newest else {
+        return Ok(0);
+    };
+    if let Some((recent, meta)) =
+        last_notice_tx(&mut *tx, tenant, HELD_EXPIRY_PAUSED_NOTICE_KIND, job).await?
+    {
+        let told = meta["newest_held_id"]
+            .as_str()
+            .and_then(|id| Uuid::parse_str(id).ok());
+        if recent || told.is_some_and(|told| newest <= told) {
+            return Ok(0);
+        }
+    }
+    let (expiring, _) = waiting_tx(&mut *tx, tenant, HELD_NOTICE_HOURS, job).await?;
+    let body = format!(
+        "Website enquiries older than the retention period: {expiring}. They have waited 60 days \
+         or longer. Release the ones you want to keep on the Sales screen. Nothing is deleted \
+         automatically."
+    );
+    let meta = serde_json::json!({ "newest_held_id": newest });
+    send_notice_tx(
+        &mut *tx,
+        tenant,
+        HELD_EXPIRY_PAUSED_NOTICE_KIND,
+        body,
+        meta,
+        expiring,
+        job,
+    )
+    .await
 }
 
 fn day(time: Option<DateTime<Utc>>) -> String {
@@ -656,12 +760,17 @@ async fn deciders_tx(
 
 /// How many undecided enquiries have reached the notice period, and when the first is erased.
 ///
+/// With `apply` off the count is still reported but the date is `None`: nothing is deleted
+/// automatically, so a date would be a promise the server does not keep.
+///
 /// `now()` is the transaction's own time, so a test can place a row exactly on the boundary.
 pub async fn expiring_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
+    apply: bool,
 ) -> Result<(i64, Option<DateTime<Utc>>), ActionError> {
-    waiting_tx(&mut *tx, tenant, HELD_NOTICE_HOURS, "lead.held_list").await
+    let (count, first) = waiting_tx(&mut *tx, tenant, HELD_NOTICE_HOURS, "lead.held_list").await?;
+    Ok((count, if apply { first } else { None }))
 }
 
 /// How many undecided enquiries are at least `min_age_hours` old, and the earliest time one of them
@@ -688,6 +797,25 @@ async fn waiting_tx(
     .fetch_one(&mut *tx)
     .await
     .map_err(|error| store_error(error, action))
+}
+
+/// How many undecided enquiries [`expire_held_tx`] would erase right now: 90 days old and
+/// announced with a date at least 7 days ago. Counted for the log while the switch is off; this
+/// deletes nothing.
+pub async fn would_expire_tx(tx: &mut PgConnection, tenant: TenantId) -> Result<i64, ActionError> {
+    sqlx::query_scalar(
+        "SELECT count(*)
+           FROM lead_held_enquiry
+          WHERE tenant_id = $1 AND status = 'held'
+            AND created_at <= now() - make_interval(hours => $2)
+            AND expiry_notice_at <= now() - make_interval(hours => $3)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(HELD_EXPIRY_HOURS)
+    .bind(HELD_NOTICE_LEAD_HOURS)
+    .fetch_one(&mut *tx)
+    .await
+    .map_err(|error| store_error(error, "lead.held.sweep"))
 }
 
 /// Erase the undecided enquiries that have waited 90 days and were announced at least 7 days ago,
@@ -889,4 +1017,32 @@ async fn lead_held_decide(
     }
     delete_stored_lists_tx(&mut *tx, ctx.tenant, action).await?;
     Ok(HandlerOutput::ok(HeldDecideOut { items }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_retention_apply;
+
+    #[test]
+    fn the_retention_switch_is_off_unless_deliberately_truthy() {
+        for on in ["1", "true", "TRUE", "yes", " on "] {
+            assert!(
+                parse_retention_apply(Some(on)),
+                "{on:?} should switch it on"
+            );
+        }
+        for off in [
+            None,
+            Some(""),
+            Some("  "),
+            Some("0"),
+            Some("false"),
+            Some("no"),
+            Some("off"),
+            Some("enabled"),
+            Some("2"),
+        ] {
+            assert!(!parse_retention_apply(off), "{off:?} should leave it off");
+        }
+    }
 }

@@ -11,10 +11,12 @@ use crate::support;
 
 use std::time::Duration;
 
+use conveyor_actions::build::BuildIdentity;
 use conveyor_actions::lead_held::{
-    expire_held_tx, expiring_tx, notify_expiring_tx, notify_held_tx,
+    expire_held_tx, expiring_tx, notify_expiring_tx, notify_held_tx, would_expire_tx,
 };
-use conveyor_actions::{invoke, registry};
+use conveyor_actions::sources::IntegrationSources;
+use conveyor_actions::{invoke, invoke_with_build, registry};
 use conveyor_store::begin_scoped;
 use serde_json::{Value, json};
 use sqlx::PgConnection;
@@ -316,12 +318,16 @@ async fn the_notice_starts_at_exactly_sixty_days() {
         .expect("begin");
     held(&mut tx, &seeded, 60, -1.0).await;
     assert_eq!(
-        expiring_tx(&mut tx, seeded.tenant).await.expect("notice"),
+        expiring_tx(&mut tx, seeded.tenant, true)
+            .await
+            .expect("notice"),
         (0, None),
         "a second before day 60 there is no notice"
     );
     let due = held(&mut tx, &seeded, 60, 0.0).await;
-    let (count, first) = expiring_tx(&mut tx, seeded.tenant).await.expect("notice");
+    let (count, first) = expiring_tx(&mut tx, seeded.tenant, true)
+        .await
+        .expect("notice");
     assert_eq!(count, 1);
     let thirty_days_left: bool = sqlx::query_scalar(
         "SELECT $1 = now() + make_interval(hours => 30 * 24)
@@ -336,13 +342,32 @@ async fn the_notice_starts_at_exactly_sixty_days() {
     assert!(thirty_days_left, "erased 90 days after it was received");
     tx.commit().await.expect("commit");
 
-    // The list a person reads carries the same notice.
-    let list = held_list(&pg, &seeded).await;
+    // The list a person reads carries the same notice, with the date only when deletion is on.
+    let list = held_list_in(&pg, &seeded, true).await;
     assert!(
         list["expiring_total"].as_i64().is_some_and(|n| n >= 1),
         "{list}"
     );
     assert!(list["expires_from"].is_string(), "{list}");
+}
+
+/// `lead.held_list` with the retention switch set explicitly.
+async fn held_list_in(pg: &support::Pg, seeded: &support::Seeded, apply: bool) -> Value {
+    let request = request(seeded, "lead.held_list", "user", json!({}));
+    let outcome = invoke_with_build(
+        &pg.runtime,
+        registry(),
+        seeded.tenant,
+        request,
+        BuildIdentity::default(),
+        IntegrationSources {
+            lead_retention_apply: apply,
+            ..IntegrationSources::default()
+        },
+    )
+    .await
+    .unwrap_or_else(|error| panic!("lead.held_list: {} — {}", error.code, error.detail));
+    output(&outcome).clone()
 }
 
 /// Hold one enquiry in its own transaction.
@@ -357,10 +382,15 @@ async fn hold(pg: &support::Pg, seeded: &support::Seeded) -> Uuid {
 
 /// Send the notice in its own transaction, as the worker does; returns how many people were told.
 async fn notify(pg: &support::Pg, seeded: &support::Seeded) -> usize {
+    notify_mode(pg, seeded, true).await
+}
+
+/// The "waiting" notice with the retention switch set explicitly.
+async fn notify_mode(pg: &support::Pg, seeded: &support::Seeded, apply: bool) -> usize {
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("begin");
-    let told = notify_held_tx(&mut tx, seeded.tenant)
+    let told = notify_held_tx(&mut tx, seeded.tenant, apply)
         .await
         .unwrap_or_else(|error| panic!("notify: {} — {}", error.code, error.detail));
     tx.commit().await.expect("commit");
@@ -369,10 +399,15 @@ async fn notify(pg: &support::Pg, seeded: &support::Seeded) -> usize {
 
 /// Send the notice before deletion in its own transaction, as the worker does.
 async fn announce(pg: &support::Pg, seeded: &support::Seeded) -> usize {
+    announce_mode(pg, seeded, true).await
+}
+
+/// The day-60 notice with the retention switch set explicitly.
+async fn announce_mode(pg: &support::Pg, seeded: &support::Seeded, apply: bool) -> usize {
     let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
         .await
         .expect("begin");
-    let told = notify_expiring_tx(&mut tx, seeded.tenant)
+    let told = notify_expiring_tx(&mut tx, seeded.tenant, apply)
         .await
         .unwrap_or_else(|error| panic!("announce: {} — {}", error.code, error.detail));
     tx.commit().await.expect("commit");
@@ -480,10 +515,10 @@ async fn from_day_sixty_the_inbox_says_what_will_be_deleted() {
         .await
         .expect("begin");
     held(&mut tx, &seeded, 60, -1.0).await;
-    let told = notify_expiring_tx(&mut tx, seeded.tenant).await;
+    let told = notify_expiring_tx(&mut tx, seeded.tenant, true).await;
     assert_eq!(told.expect("notice"), 0, "a second before day 60");
     held(&mut tx, &seeded, 60, 0.0).await;
-    let told = notify_expiring_tx(&mut tx, seeded.tenant).await;
+    let told = notify_expiring_tx(&mut tx, seeded.tenant, true).await;
     assert_eq!(told.expect("notice"), 3, "every admin is told at day 60");
     tx.commit().await.expect("commit");
 
@@ -658,4 +693,175 @@ async fn staff_can_look_up_the_reference_a_sender_quotes() {
         card_reference(&pg, &held.body).await,
         output(&held)["capture_id"]
     );
+}
+
+/// @verify=LEADRET.18
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn off_mode_notice_has_no_date_and_nothing_is_deleted() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("begin");
+    let due = held(&mut tx, &seeded, 100, 0.0).await;
+    tx.commit().await.expect("commit");
+
+    assert_eq!(
+        announce_mode(&pg, &seeded, false).await,
+        3,
+        "while the switch is off the day-60 notice still goes out"
+    );
+    assert_eq!(
+        announce_mode(&pg, &seeded, false).await,
+        0,
+        "at most one a day"
+    );
+    let notices = inbox(&pg, &seeded).await;
+    let body = &notices[0];
+    assert!(body.contains("older than the retention period"), "{body}");
+    assert!(body.contains("Nothing is deleted automatically"), "{body}");
+    assert!(!body.contains("will be deleted"), "{body}");
+    assert!(!body.contains("the first from"), "{body}");
+    assert!(!body.contains(&day_in(&pg, 30).await), "{body}");
+    assert!(
+        !body.contains("ada@example.com") && !body.contains("secret words"),
+        "{body}"
+    );
+
+    // The "waiting" notice also drops the deletion sentence and the date.
+    assert_eq!(notify_mode(&pg, &seeded, false).await, 3);
+    let waiting = inbox(&pg, &seeded)
+        .await
+        .into_iter()
+        .find(|body| body.contains("waiting for your review"))
+        .expect("the waiting notice");
+    assert!(waiting.contains("not deleted automatically"), "{waiting}");
+    assert!(!waiting.contains("deleted after 90 days"), "{waiting}");
+    assert!(!waiting.contains("the first from"), "{waiting}");
+
+    let kept = row(&pg, &due.to_string()).await;
+    assert_eq!(
+        kept["status"],
+        json!("held"),
+        "the 100-day enquiry is not deleted"
+    );
+    assert_eq!(
+        kept["expiry_notice_at"],
+        Value::Null,
+        "a notice sent while off authorises nothing"
+    );
+    assert_eq!(kept["address"], json!("ada@example.com"));
+
+    // The Sales screen still reports how many have waited the period, with no date.
+    let list = held_list_in(&pg, &seeded, false).await;
+    assert!(
+        list["expiring_total"].as_i64().is_some_and(|n| n >= 1),
+        "{list}"
+    );
+    assert!(list["expires_from"].is_null(), "{list}");
+    let on = held_list_in(&pg, &seeded, true).await;
+    assert!(
+        on["expires_from"].is_string(),
+        "with the switch on the date is still reported: {on}"
+    );
+}
+
+/// @verify=LEADRET.19
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn switching_retention_on_sends_a_new_dated_notice_and_waits_seven_days() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("begin");
+    let old = held(&mut tx, &seeded, 100, 0.0).await.to_string();
+    let other = held(&mut tx, &seeded, 70, 0.0).await.to_string();
+    tx.commit().await.expect("commit");
+
+    // Off: the advisory notice goes out and sets nothing.
+    assert_eq!(announce_mode(&pg, &seeded, false).await, 3);
+    assert_eq!(
+        expire(&pg, &seeded).await,
+        0,
+        "an off-mode notice cannot authorise a deletion"
+    );
+    let kept = row(&pg, &old).await;
+    assert_eq!(kept["status"], json!("held"));
+    assert_eq!(kept["expiry_notice_at"], Value::Null);
+
+    // First on-run: a new dated notice covering every due enquiry, and nothing is deleted.
+    assert_eq!(
+        announce_mode(&pg, &seeded, true).await,
+        3,
+        "every due enquiry gets the dated notice"
+    );
+    let dated = inbox(&pg, &seeded)
+        .await
+        .into_iter()
+        .find(|body| body.contains("will be deleted"))
+        .expect("a dated notice");
+    assert!(dated.contains("will be deleted: 2."), "{dated}");
+    let first = format!("the first from {}", day_in(&pg, 7).await);
+    assert!(dated.contains(&first), "{dated}");
+    assert_eq!(
+        expire(&pg, &seeded).await,
+        0,
+        "not on the run that announced it, however old"
+    );
+    let kept = row(&pg, &old).await;
+    assert_eq!(kept["status"], json!("held"));
+    assert!(kept["expiry_notice_at"].is_string());
+
+    // Seven days after the dated notice the old one is deleted; the 70-day one stays.
+    for (seconds, erased) in [(-1.0, 0), (0.0, 1)] {
+        let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+            .await
+            .expect("begin");
+        sqlx::query(
+            "UPDATE lead_held_enquiry
+                SET expiry_notice_at = now() - make_interval(hours => 7 * 24, secs => $1)",
+        )
+        .bind(seconds)
+        .execute(&mut *tx)
+        .await
+        .expect("age the notice");
+        let expired = expire_held_tx(&mut tx, seeded.tenant).await;
+        assert_eq!(expired.expect("expire"), erased, "7 days, {seconds} s");
+        tx.commit().await.expect("commit");
+    }
+    assert_eq!(row(&pg, &old).await["status"], json!("expired"));
+    let still = row(&pg, &other).await;
+    assert_eq!(still["status"], json!("held"));
+    assert_eq!(still["address"], json!("ada@example.com"));
+}
+
+/// The off-mode count is what `expire_held_tx` would erase: only dated, long-announced enquiries.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_off_mode_count_matches_the_erasure_rule() {
+    let pg = support::Pg::fresh().await;
+    let seeded = support::seed(&pg, "dev-a", "alice", "Alice").await;
+    let mut tx = begin_scoped(&pg.runtime, seeded.tenant)
+        .await
+        .expect("begin");
+    let due = held(&mut tx, &seeded, 92, 0.0).await;
+    let unannounced = held(&mut tx, &seeded, 92, 0.0).await;
+    let too_young = held(&mut tx, &seeded, 89, 0.0).await;
+    sqlx::query(
+        "UPDATE lead_held_enquiry
+            SET expiry_notice_at = now() - interval '8 days'
+          WHERE id = $1 OR id = $2",
+    )
+    .bind(due)
+    .bind(too_young)
+    .execute(&mut *tx)
+    .await
+    .expect("announce two of them");
+    assert_eq!(
+        would_expire_tx(&mut tx, seeded.tenant)
+            .await
+            .expect("count"),
+        1,
+        "only the announced, old enough enquiry"
+    );
+    tx.commit().await.expect("commit");
 }

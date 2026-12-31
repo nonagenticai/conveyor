@@ -200,7 +200,7 @@ fn limits_note(output: &Value) -> String {
             .map_or_else(|| "—".to_owned(), |number| number.to_string())
     };
     format!(
-        "Limits in 24 hours: {} per address, {} per source, {} in total. The default numbers are estimates, not measurements; an administrator can change them under lead_intake in the tenant settings. An enquiry nobody decides is deleted after 90 days. From day 60 this screen and the inbox announce it, at least 7 days before.",
+        "Limits in 24 hours: {} per address, {} per source, {} in total. The default numbers are estimates, not measurements; an administrator can change them under lead_intake in the tenant settings. An enquiry nobody decides is kept for 90 days; from day 60 this screen and the inbox announce it. It is deleted after 90 days only when automatic deletion is switched on (CONVEYOR_LEAD_RETENTION_APPLY), at least 7 days after a dated notice; while the switch is off (the default) nothing is deleted automatically.",
         limit("per_address_daily"),
         limit("per_source_daily"),
         limit("per_tenant_daily"),
@@ -220,19 +220,29 @@ fn held_details(row: &Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// The warning that undecided enquiries will be deleted; `None` when no deletion is near.
+/// The warning about undecided enquiries that have waited the retention period; `None` when none
+/// has. The server omits `expires_from` (and sends no date anywhere) while automatic deletion is
+/// switched off: then the screen says so instead of promising a deletion. With the switch on the
+/// server sends the first deletion date and the notice names it.
 fn expiry_notice(output: &Value) -> Option<String> {
     let count = output
         .get("expiring_total")
         .and_then(Value::as_u64)
         .filter(|count| *count > 0)?;
-    let day = output
-        .get("expires_from")
-        .and_then(Value::as_str)
-        .and_then(|time| time.get(..10))?;
-    Some(format!(
-        "{count} of these have waited 60 days or longer and will be deleted automatically, the first on {day} (UTC). Release the ones you want to keep."
-    ))
+    Some(
+        match output
+            .get("expires_from")
+            .and_then(Value::as_str)
+            .and_then(|time| time.get(..10))
+        {
+            Some(day) => format!(
+                "{count} of these have waited 60 days or longer and will be deleted automatically, the first on {day} (UTC). Release the ones you want to keep."
+            ),
+            None => format!(
+                "{count} of these have waited 60 days or longer. Nothing is deleted automatically."
+            ),
+        },
+    )
 }
 
 /// Enquiries that arrived over a limit. Nothing runs for them until a person decides.
