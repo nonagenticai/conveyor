@@ -363,6 +363,15 @@ async fn a_project_closes_only_after_the_closure_gate() {
     let baseline_id = baselined(&pg, &running, bindings.pm, project_id).await;
 
     // ── the general route opens no closure gate, whoever asks ────────────────────────────
+    // An account registered as an agent acts through the `mcp` grant set, over HTTP too. The
+    // grant lets its call reach the rule under test.
+    let mut tx = store::begin_scoped(&pg.owner, seeded.tenant)
+        .await
+        .expect("scope the grant");
+    store::rbac::set_channel_policy_tx(&mut tx, seeded.tenant, "mcp", &[("pm.route_gate", true)])
+        .await
+        .expect("grant pm.route_gate");
+    tx.commit().await.expect("commit the grant");
     for kind in ["human", "agent"] {
         register(&pg, PM, kind).await;
         let (status, body) = running

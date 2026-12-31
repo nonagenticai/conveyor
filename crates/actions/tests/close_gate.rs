@@ -760,7 +760,8 @@ async fn an_older_approval_by_a_rule_or_an_agent_does_not_close() {
                 .execute(&pg.super_pool)
                 .await
                 .expect("store the decision under that kind");
-        assert_eq!(stored.rows_affected(), 1);
+        // `projects.close` asks for two approvals; both are stored under that kind.
+        assert_eq!(stored.rows_affected(), 2);
 
         let baseline = rebaseline(&pg, &running, &seeded, &project).await;
         let gate = close_request(&running, &project, &delegation).await;
