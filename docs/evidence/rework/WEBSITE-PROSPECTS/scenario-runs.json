@@ -94,13 +94,22 @@
       "scenario_keys": [
         "WEBSITEPROSPECTS.10"
       ]
+    },
+    {
+      "id": "WEBSITEPROSPECTS.11",
+      "status": "passed",
+      "exit": 0,
+      "command": "bash scripts/ci/tests/website_prospects_acceptance_proof.sh WEBSITEPROSPECTS.11",
+      "scenario_keys": [
+        "WEBSITEPROSPECTS.11"
+      ]
     }
   ],
-  "recorded_at": "2026-12-29T11:58:40Z",
-  "source_sha": "15b1ff9ccc3dc34dca8d4e63bb49cfc2c330eec5",
+  "recorded_at": "2026-12-31T12:29:28Z",
+  "source_sha": "6c1f466ec4e6546f2e00149a679865c10939596a",
   "scenario_files": {
-    "acceptance/programme/WEBSITE-PROSPECTS.toml": "sha256:b3e10f984c1ec6784743ee811eb5f8d74cd8023be4a6b49a5ac2e4043434abc4",
+    "acceptance/programme/WEBSITE-PROSPECTS.toml": "sha256:df4e905e4c13a5c34f98c1da525ed281b4b5ea386d9cf9b948ad8333d2eeb5e4",
     "scripts/check-website-prospects-gate.py": "sha256:f15fd0ba7f0d6963ef3035874989e39da31c2eea21243a8e801e72206c1e4e3e",
-    "scripts/ci/tests/website_prospects_acceptance_proof.sh": "sha256:6c625be9179d5b42cf1d93be1bbd448cdf0d0c81aa20739c99db4842633c8b14"
+    "scripts/ci/tests/website_prospects_acceptance_proof.sh": "sha256:fbf8c760f8ee758c739abe566d6f95818a6870d3e787d422525af996c327b569"
   }
 }

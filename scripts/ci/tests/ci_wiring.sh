@@ -53,6 +53,10 @@ bash scripts/ci/tests/arch_task_matrix.sh all || fail=1
 # reads; wired through this roll-up because the design-pack DATA list is a design input.
 bash scripts/ci/tests/scenario_runs_producer.sh || fail=1
 bash scripts/ci/tests/walk_game_touch_grep.sh || fail=1
+# conveyor#4142: the WEBSITE-PROSPECTS architecture contract and scope baseline rule — the
+# approved baseline, the live delivery contract and the live WBS hold the same packages; every
+# break (and a stale saved readback) is refused by name.
+python3 -I scripts/ci/tests/test_website_prospects_architecture_contract.py || fail=1  # WEBSITE-PROSPECTS #4142
 # #4305: the G1–G9 nine-gate evaluator fixture (close plan B8) — composed checkers over a fixture.
 bash scripts/ci/tests/nine_gate_evaluator.sh || fail=1
 # #4543: the evaluator's G3 accepts a DoD row only when it cites a recorded run that executed.
