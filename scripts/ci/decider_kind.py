@@ -9,9 +9,10 @@ same before and after a stored label is corrected.
 
 An account's kind comes from the record (`people` in the published `work.json`, or the same rows
 committed beside a receipt) and from the accounts the migrations register as an agent's
-(`migrations/*_register_agent_account.sql`). The registration wins: a snapshot published before
-the migration ran still says `human`. An account neither source names has no known kind and is
-never a person.
+(`migrations/*_register_agent_account.sql`). The registration list is the authority: with no
+registration migration in the tree a record's `human` row does not establish a person (the row
+may be stale), so it is treated as `unknown`; agent and service rows stay themselves and an
+account neither source names is `unknown`. An unknown account is never a person.
 
 Library use:
     from decider_kind import account_kinds, decided_by_person, decided_under_delegation
@@ -29,19 +30,35 @@ from collections.abc import Iterable, Mapping
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 REGISTRATIONS = "*_register_agent_account.sql"
+REGISTRATION_SUFFIX = "_register_agent_account.sql"
 UUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
 
 
 def registered_agents(root: pathlib.Path = ROOT) -> set[str]:
-    """The accounts a migration registers as an agent's; empty when no such migration is in the tree.
+    """The accounts a migration registers as an agent's.
 
-    The agent-account conversion migration belongs to its own unit; until it lands the tree
-    carries no registration file and the record's `people` kinds are the only source.
+    ONLY a present `migrations/` directory with no `*_register_agent_account.sql` returns the
+    empty set. A missing or unreadable migrations directory, a registration file that cannot be
+    read, or one that names no account raises: callers must refuse, never continue as if the
+    list were empty.
     """
-    files = sorted((root / "migrations").glob(REGISTRATIONS))
+    migrations = root / "migrations"
+    if not migrations.is_dir():
+        raise ValueError(f"migrations directory is missing or unreadable under {root}")
+    try:
+        candidates = list(migrations.iterdir())
+    except OSError as exc:
+        raise ValueError(f"migrations directory is unreadable under {root}: {exc}") from exc
+    files = sorted(
+        path for path in candidates if path.name.endswith(REGISTRATION_SUFFIX)
+    )
     accounts: set[str] = set()
     for path in files:
-        sql = re.sub(r"--[^\n]*", "", path.read_text(encoding="utf-8"))
+        try:
+            text = path.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise ValueError(f"cannot read migrations/{path.name}: {exc}") from exc
+        sql = re.sub(r"--[^\n]*", "", text)
         accounts.update(match.lower() for match in UUID.findall(sql))
     if files and not accounts:
         raise ValueError(f"migrations/{REGISTRATIONS} names no account")
@@ -51,12 +68,20 @@ def registered_agents(root: pathlib.Path = ROOT) -> set[str]:
 def account_kinds(
     root: pathlib.Path = ROOT, people: Iterable[Mapping] | None = None
 ) -> dict[str, str]:
-    """Account id -> `human`, `agent` or `service`, from the record and the registrations."""
+    """Account id -> `human`, `agent`, `service` or `unknown`, from the record and registrations.
+
+    With an empty registration list a record's `human` row does not establish a person: it is
+    `unknown` (agent and service rows stay themselves, absent rows stay unknown).
+    """
+    registrations = registered_agents(root)
     kinds: dict[str, str] = {}
     for person in people or []:
         if isinstance(person, Mapping) and person.get("id") and person.get("kind"):
-            kinds[str(person["id"]).lower()] = str(person["kind"]).lower()
-    kinds.update(dict.fromkeys(registered_agents(root), "agent"))
+            kind = str(person["kind"]).lower()
+            if kind == "human" and not registrations:
+                kind = "unknown"
+            kinds[str(person["id"]).lower()] = kind
+    kinds.update(dict.fromkeys(registrations, "agent"))
     return kinds
 
 

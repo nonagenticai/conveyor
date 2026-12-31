@@ -87,17 +87,63 @@ class DeciderKindTests(unittest.TestCase):
             kinds = dk.account_kinds(root, people)
             self.assertEqual(kinds, {PERSON: "human", AGENT: "agent"})
 
-    def test_a_missing_registration_is_empty_and_an_empty_one_is_an_error(self) -> None:
+    def test_a_missing_or_unreadable_registration_list_raises(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
-            (root / "migrations").mkdir()
+            # No migrations directory at all: a failed query, never an empty list.
+            with self.assertRaises(ValueError):
+                dk.registered_agents(root)
+            # A present migrations directory with no registration file is the ONLY empty set.
+            migrations = root / "migrations"
+            migrations.mkdir()
             self.assertEqual(dk.registered_agents(root), set())
-            (root / "migrations" / "0001_register_agent_account.sql").write_text("SELECT 1;\n")
+            # A registration file that cannot be read (here: a directory of that name) raises.
+            unreadable = migrations / "0001_register_agent_account.sql"
+            unreadable.mkdir()
+            with self.assertRaises(ValueError):
+                dk.registered_agents(root)
+            unreadable.rmdir()
+            # A registration file naming no account raises.
+            unreadable.write_text("SELECT 1;\n", encoding="utf-8")
             with self.assertRaises(ValueError):
                 dk.registered_agents(root)
 
+    def test_with_no_registration_a_record_human_row_is_unknown_not_a_person(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            (root / "migrations").mkdir()
+            people = [
+                {"id": AGENT, "kind": "human"},
+                {"id": SERVICE, "kind": "service"},
+                {"id": PERSON, "kind": "human"},
+                {"id": "00000000-0000-7000-8000-000000000006", "kind": "agent"},
+            ]
+            kinds = dk.account_kinds(root, people)
+            self.assertEqual(
+                kinds,
+                {
+                    AGENT: "unknown",
+                    SERVICE: "service",
+                    PERSON: "unknown",
+                    "00000000-0000-7000-8000-000000000006": "agent",
+                },
+            )
+            # An agent account deciding with the stored label human and no delegation is not a
+            # person and its kind is unknown.
+            row = decision(AGENT, "human")
+            self.assertFalse(dk.decided_by_person(row, kinds), row)
+            problem = dk.decider_problem(row, kinds, person_only=True)
+            self.assertIsNotNone(problem, row)
+            self.assertIn("unknown", problem)
+            self.assertFalse(dk.decided_by_person(decision(PERSON, "human"), kinds), "human row")
+            # Absent rows stay unknown.
+            absent = decision(UNKNOWN, "human")
+            self.assertFalse(dk.decided_by_person(absent, kinds), absent)
+            self.assertIsNotNone(dk.decider_problem(absent, kinds, person_only=True), absent)
+
     def test_the_repository_has_no_agent_registration_migration(self) -> None:
-        # The conversion unit owns the registration migration; UNIT 1 reads the record's kinds.
+        # The conversion unit owns the registration migration; UNIT 1's tree has a migrations
+        # directory with no registration file, so the empty set is the honest answer.
         self.assertEqual(dk.registered_agents(ROOT), set())
 
 

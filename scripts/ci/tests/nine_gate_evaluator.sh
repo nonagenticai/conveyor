@@ -31,8 +31,10 @@
 # @verify=NINEGATE.7 G6 is PASS only when a person decided the closure: the approval of an account
 #   registered as an agent's, a service's or an account the record does not know FAILs it, whether
 #   the stored label says human or has been corrected, and a two-person gate needs two persons. A
-#   rejected, superseded or outdated closure and one its requester decided FAIL it too. The cases
-#   are the engine test's own (crates/actions/tests/fixtures/closure_decision_cases.json).
+#   rejected, superseded or outdated closure and one its requester decided FAIL it too. With no
+#   registration migration in the tree a record's human row is unknown, so even the engine's
+#   closing cases are refused until the conversion migration lands. The cases are the engine
+#   test's own (crates/actions/tests/fixtures/closure_decision_cases.json).
 #   (@verify=PERSON.7, conveyor#4616)
 #
 # Offline: builds temporary snapshots, manifests, receipts and a pin; runs the real evaluator,
@@ -720,11 +722,16 @@ def scenario_1() -> None:
                 fail(f"NINEGATE.1 {gate_id} carries no exit code or receipt path")
         expected = {
             "G1": "PASS", "G2": "PASS", "G3": "PASS", "G4": "PASS", "G5": "PASS",
-            "G6": "PASS", "G7": "PASS", "G8": "PASS", "G9": "PASS",
+            # No registration migration is in this tree yet, so the record's human row is
+            # unknown and G6 refuses the closure: the composed engine close names the missing
+            # person approval.
+            "G6": "FAIL", "G7": "PASS", "G8": "PASS", "G9": "PASS",
         }
         for gate_id, verdict in expected.items():
             if gates[gate_id]["verdict"] != verdict:
                 fail(f"NINEGATE.1 {gate_id} is {gates[gate_id]['verdict']}, expected {verdict}: {gates[gate_id].get('detail')}")
+        if "approvals by a person" not in str(gates["G6"].get("detail")):
+            fail(f"NINEGATE.1 G6 does not name the missing person approval: {gates['G6'].get('detail')!r}")
         summary = ((doc.get("projects") or {}).get(KEY) or {}).get("summary") or {}
         for verdict in ("PASS", "FAIL", "UNKNOWN"):
             count = sum(1 for g in gates.values() if g.get("verdict") == verdict)
@@ -942,14 +949,21 @@ def scenario_7() -> None:
             if doc is None:
                 return
             g6 = gate(doc, "G6")
-            expected = "PASS" if case["closes"] else "FAIL"
-            if g6.get("verdict") != expected:
-                fail(f"NINEGATE.7 {case['case']}: G6 is {g6.get('verdict')}, expected {expected}: {g6.get('detail')}")
-            elif expected == "FAIL" and case["evaluator"] not in str(g6.get("detail")):
+            if case["closes"]:
+                # With no registration migration in the tree the record's human row is unknown,
+                # so even the engine-closing cases are refused by G6 as not a person's approval.
+                if g6.get("verdict") != "FAIL" or "approvals by a person" not in str(g6.get("detail")):
+                    fail(f"NINEGATE.7 {case['case']}: G6 is {g6.get('verdict')}, expected FAIL naming approvals by a person: {g6.get('detail')}")
+            elif g6.get("verdict") != "FAIL":
+                fail(f"NINEGATE.7 {case['case']}: G6 is {g6.get('verdict')}, expected FAIL: {g6.get('detail')}")
+            elif (
+                case["evaluator"] not in str(g6.get("detail"))
+                and "approvals by a person" not in str(g6.get("detail"))
+            ):
                 fail(f"NINEGATE.7 {case['case']}: the G6 detail does not say why: {g6.get('detail')!r}")
     if FAILURES:
         return
-    ok("NINEGATE.7", f"G6 gives the engine's answer in {len(runs) - 1} shared cases, and refuses an account the record does not know")
+    ok("NINEGATE.7", f"G6 refuses every record-human closure as unknown without a registration migration across {len(runs)} cases, and answers the engine's refused reasons")
 
 
 SCENARIOS = {
