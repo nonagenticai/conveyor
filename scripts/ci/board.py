@@ -2209,7 +2209,7 @@ def readiness_verdict(
             )
         return 0, [], (
             f"#{number}: work-package anchor; ready to claim — the four delivery artefacts "
-            "live on the work-package PR."
+            "live on the project PR."
         )
     if UNIT not in labels:
         return 0, [], f"#{number}: not a `{UNIT}` issue; no Programme requirement."

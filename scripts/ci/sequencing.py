@@ -160,6 +160,10 @@ WP_BRANCH_RE = re.compile(
 )
 
 
+# A branch may carry the full id, `wp/<project-key>-<uuid>-<slug>`; then only that package fits.
+FULL_ID_RE = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
+
+
 def branch_work_package(ref: str | None, table: dict | None) -> dict | None:
     """Resolve a `wp/<project-key>-<wp8>-<slug>` branch to its WBS work_package node.
 
@@ -173,6 +177,8 @@ def branch_work_package(ref: str | None, table: dict | None) -> dict | None:
     project_key = match.group("project")
     wp8 = match.group("wp8").lower()
     slug = match.group("slug")
+    named = FULL_ID_RE.match(f"{wp8}-{slug}")
+    full = named.group(0) if named else None
     result: dict = {
         "project_key": project_key,
         "wp8": wp8,
@@ -198,7 +204,7 @@ def branch_work_package(ref: str | None, table: dict | None) -> dict | None:
         if str(node.get("kind") or "").strip().lower() != "work_package":
             continue
         node_id = str(node.get("id"))
-        if not node_id.lower().startswith(wp8):
+        if not node_id.lower().startswith(full or wp8):
             continue
         if project_id is not None and str(node.get("project_id")) != project_id:
             continue

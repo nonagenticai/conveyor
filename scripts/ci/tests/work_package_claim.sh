@@ -11,7 +11,7 @@
 #
 # @verify=WPC.1 a wp/ branch resolves to its open work-package anchor; a missing or closed anchor is refused
 # @verify=WPC.2 the sequencing gate refuses a work package outside the active tranche's accepted scope baseline
-# @verify=WPC.3 the PR hook allows a wp/ head closing its anchor, refuses a task-owned PR, and keeps legacy issue/
+# @verify=WPC.3 the PR hook refuses a wp/ head and a task-owned PR, and keeps legacy issue/
 # @verify=WPC.4 a wp/ branch claim runs the work-package readiness check and counts at the WIP cap
 # @verify=WPC.5 the docs and skills state the work-package claim protocol
 # @verify=WPC.6 the legacy issue/ head, claim and cap rules still work and the guard suite carries the wp/ cases
@@ -177,16 +177,8 @@ def pr_case(guard, head, closes, base=None):
 def wp_pr_cases():
     guard = load("block_unissued_pr", "block-unissued-pr.py")
     failures = []
-    if not pr_case(guard, "wp/ARCH-BIZ-b9e20b7d-example", 4000, base="project/ARCH-BIZ"):
-        failures.append("wp anchor allowed")
-    if not pr_case(guard, "wp/ARCH-BIZ-b9e20b7d-example", "4000\nCloses #4001", base="project/ARCH-BIZ"):
-        failures.append("wp anchor + task allowed")
-    if pr_case(guard, "wp/ARCH-BIZ-b9e20b7d-example", 4001, base="project/ARCH-BIZ"):
-        failures.append("wp task-only refused")
-    if pr_case(guard, "wp/ARCH-BIZ-b9e20b7d-example", 39, base="project/ARCH-BIZ"):
-        failures.append("wp non-anchor refused")
-    if pr_case(guard, "wp/ARCH-BIZ-deadbeef-example", 4000, base="project/ARCH-BIZ"):
-        failures.append("wp wp8 mismatch refused")
+    if pr_case(guard, "wp/ARCH-BIZ-b9e20b7d-example", 4000, base="project/ARCH-BIZ"):
+        failures.append("wp with its anchor refused")
     if pr_case(guard, "issue/4001-x", 4001):
         failures.append("legacy task head refused")
     if not pr_case(guard, "issue/39-x", 39):
@@ -271,7 +263,7 @@ sys.exit(0)
 PY
 export TMPDIR_FOR_CASES="$tmp"
 
-# ---- WPC.3 the PR hook: wp anchor allowed, task refused, legacy kept -------------------------
+# ---- WPC.3 the PR hook: wp refused, task refused, legacy kept -------------------------
 if runs WPC.3; then
   if python3 "$tmp/hook_cases.py" pr >/dev/null; then ok WPC.3; else bad WPC.3; fi
 fi
@@ -317,7 +309,7 @@ fi
 if runs WPC.6; then
   w6_fail=0
   python3 "$tmp/hook_cases.py" legacy >/dev/null || w6_fail=1
-  grep -q 'pr-wp-anchor-allow' .claude/hooks/tests/test-guards.py || w6_fail=1
+  grep -q 'pr-wp-anchor-deny' .claude/hooks/tests/test-guards.py || w6_fail=1
   grep -q 'wp-unready-switch-deny' .claude/hooks/tests/test-guards.py || w6_fail=1
   grep -q 'wp-lane-' .claude/hooks/tests/test-guards.py || w6_fail=1
   if [ "$w6_fail" -eq 0 ]; then ok WPC.6; else bad WPC.6; fi

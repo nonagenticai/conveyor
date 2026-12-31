@@ -22,12 +22,11 @@ and merged contributions are credited in [`CONTRIBUTORS.md`](CONTRIBUTORS.md) un
 opts out.
 
 Behaviour changes start from a maintainer-triaged GitHub unit issue. The queue is
-`gh issue list --label unit --state open`. From 2026-12-27 (owner direction 2026-12-27, ADR 0043)
-new work is a work package = one PR: anchor issue `work-package` + `wp:<uuid>`, branch
-`wp/<project-key>-<wp8>-<slug>`, tasks as commits or nested issues; in-flight pre-2026-12-27 lanes
-keep the legacy one issue = one branch `issue/<n>-<slug>` = one PR. A work-package PR targets its
-`project/<KEY>` branch; finished projects roll up into their tranche and finished tranches into `main`
-(ADR 0044, amended 2026-12-30). A
+`gh issue list --label unit --state open`. New work is a project = one PR (ADR 0044, amended
+2026-12-31): `project/<KEY>` into its tranche, listing its work packages. Each package has an anchor issue
+`work-package` + `wp:<uuid>` and lands on the project branch without a PR of its own; finished tranches go
+into `main`. In-flight pre-2026-12-27 lanes keep the legacy one issue = one branch `issue/<n>-<slug>` =
+one PR. A
 change that does not alter behaviour — a typo, a broken link, a docs clarification — can go straight
 to a pull request; see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 

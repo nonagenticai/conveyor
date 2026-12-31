@@ -302,7 +302,8 @@ def scenario_4():
 
 def scenario_5():
     rollup = {"head": "project/ALPHA", "base": "tranche/0-x"}
-    marked = "Rolls-up: project ALPHA\nCloses #1\n\n" + part(1)
+    listed = f"\n## Parts and acceptance criteria\n\n### `wp:{WP}` the package\n\n{scenario(1)}\n"
+    marked = "Rolls-up: project ALPHA\nCloses #1\n\n" + part(1) + listed
     code, out = judge(marked, [ANCHOR], **rollup)
     check("a marked project roll-up with its anchor's artefacts passes", code == 0, out)
     code, out = judge(marked.replace("Rolls-up: project ALPHA", ""), [ANCHOR], **rollup)

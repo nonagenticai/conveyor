@@ -91,6 +91,9 @@ UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]
 UUID_IN_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 CLOSES_RE = re.compile(r"(?i)\b(?:closes|fixes|resolves)\s*:?\s*#(\d+)\b")
 HEADING_RE = re.compile(r"^(#{2,3})\s+(.*?)\s*$")
+# One entry of a project PR's package list: `### `wp:<full uuid>` <title>`.
+PACKAGE_HEADING_RE = re.compile(r"^###\s+(?:work\s+package\s+)?`?wp:(?P<id>[^\s`]*)`?", re.IGNORECASE)
+COMMENT_RE = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
 TABLE_ROW_RE = re.compile(r"^\s*\|(.+)\|\s*$")
 
 
@@ -178,10 +181,14 @@ def parse_branch(ref: str) -> dict[str, Any] | None:
     text = (ref or "").strip()
     match = WP_BRANCH_RE.match(text)
     if match:
+        # `wp8` is a hint for people: most packages share it with another one. Only a branch that
+        # carries the full id, `wp/<project-key>-<uuid>-<slug>`, names its package by itself.
+        full = UUID_IN_RE.match(f"{match.group('wp8')}-{match.group('slug')}")
         return {
             "kind": "wp",
             "project_key": match.group("project"),
             "wp8": match.group("wp8"),
+            "wp_id": full.group(0) if full else None,
             "slug": match.group("slug"),
         }
     match = PROJECT_BRANCH_RE.match(text)
@@ -575,7 +582,7 @@ def resolve_work_package(
                     Gap(
                         "task_pr_forbidden",
                         f"issue #{branch['issue']} is a task; it may not own a PR/branch — commit "
-                        f"it on the work-package PR for {wp_id or 'its work package'}",
+                        f"it on the project PR for {wp_id or 'its work package'}",
                     )
                 )
             if wp_id and wp_id not in anchor_wps:
@@ -1046,25 +1053,82 @@ def _wp_ids_of_pr(
             for value in issue_index.get(int(number), ()):
                 if value not in ids:
                     ids.append(value)
+    branch = parse_branch(_string(pr.get("head_ref") or pr.get("head")))
+    if branch and branch["kind"] == "wp" and not ids:
+        # The full id in the branch, or the one full id in the body that fits the branch.
+        found = {branch["wp_id"]} if branch["wp_id"] else {
+            value.lower() for value in UUID_IN_RE.findall(_string(pr.get("body")))
+            if value.lower().startswith(branch["wp8"])
+        }
+        if len(found) == 1:
+            ids.extend(found)
     return ids
 
 
-def _branch_wp8(pr: dict[str, Any]) -> str | None:
-    branch = parse_branch(_string(pr.get("head_ref") or pr.get("head")))
-    if branch and branch["kind"] == "wp":
-        return branch["wp8"].lower()
-    return None
+def package_list(body: str | None) -> tuple[list[dict[str, Any]], list[Gap]]:
+    """The packages a project PR lists, with the text and the `@verify` ids of each, and what is wrong.
+
+    The list is the `## Parts and acceptance criteria` section, with one `### `wp:<full uuid>` <title>`
+    entry per package. A comment and a code block hold no entry.
+    """
+    lines = contract.section_lines(COMMENT_RE.sub(" ", _string(body)), "Parts and acceptance criteria")
+    entries: list[dict[str, Any]] = []
+    gaps: list[Gap] = []
+    before: list[str] = []
+    into, fence = before, ""
+    for line in lines or []:
+        mark = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        if mark and not fence:
+            fence = mark.group(1)
+        elif mark and mark.group(1).startswith(fence):
+            fence = ""
+        elif not fence and line.startswith("### "):
+            named = PACKAGE_HEADING_RE.match(line)
+            if named:
+                into = []
+                entries.append({"id": named.group("id").lower(), "lines": into})
+                continue
+            into = before
+        into.append(line)
+    if contract.scenario_verify_ids("## Parts and acceptance criteria\n" + "\n".join(before)):
+        gaps.append(Gap("scenario_without_package", "a scenario of the list stands under no package heading"))
+    owners: dict[str, set[str]] = {}
+    seen: set[str] = set()
+    for entry in entries:
+        name = entry["id"]
+        entry["text"] = "## Parts and acceptance criteria\n\n" + "\n".join(entry.pop("lines")) + "\n"
+        entry["scenarios"] = contract.scenario_verify_ids(entry["text"])
+        if not UUID_RE.match(name):
+            gaps.append(Gap("package_id_not_full", f"the list names {name!r}; write the full id of the package"))
+        if name in seen:
+            gaps.append(Gap("package_listed_twice", f"the list names work package {name} twice"))
+        seen.add(name)
+        if not entry["scenarios"]:
+            gaps.append(Gap("package_without_scenario", f"work package {name} is listed without a `@verify` scenario"))
+        for said in contract.scenario_gaps(entry["text"]) if entry["scenarios"] else ():
+            gaps.append(Gap("package_scenario_incomplete", f"work package {name}: {said}"))
+        for verify_id in entry["scenarios"]:
+            owners.setdefault(verify_id, set()).add(name)
+    # A shared scenario may support a package, but it proves no package on its own.
+    for entry in entries:
+        if entry["scenarios"] and all(len(owners[verify_id]) > 1 for verify_id in entry["scenarios"]):
+            gaps.append(Gap("package_scenario_shared",
+                            f"work package {entry['id']} has only scenarios of other packages "
+                            f"({', '.join(sorted(entry['scenarios']))}); it needs at least one of its own"))
+    return entries, _dedupe(gaps)
 
 
 def _pr_matches_wp(
     pr: dict[str, Any], wp_id: str, issue_index: dict[int, list[str]] | None = None
 ) -> bool:
-    """Whether any identity on the PR (wp: label, body UUID, closing anchor, branch wp8) names wp_id."""
+    """Whether a full id on the PR names wp_id: a label, its Programme row, an anchor, or a project's list."""
     target = str(wp_id).strip().lower()
     if any(identity.strip().lower() == target for identity in _wp_ids_of_pr(pr, issue_index)):
         return True
-    wp8 = _branch_wp8(pr)
-    return bool(wp8 and target.startswith(wp8))
+    branch = parse_branch(_string(pr.get("head_ref") or pr.get("head")))
+    return bool(branch and branch["kind"] == "project") and any(
+        entry["id"] == target for entry in package_list(pr.get("body"))[0]
+    )
 
 
 def _wp_id_of_pr(
@@ -1075,16 +1139,13 @@ def _wp_id_of_pr(
     """Best-effort work-package identity of a PR for multiplicity and board projection.
 
     When candidate work-package ids are supplied (the board projection passes every WBS
-    `work_package` id of the project) a branch `wp/<project-key>-<wp8>-<slug>` resolves by
-    its wp8 prefix even without a label, Programme row or closing anchor. The PR's own
-    identities are computed once, not per candidate.
+    `work_package` id of the project) the PR names the first of them that it carries in full.
+    The PR's own identities are computed once, not per candidate.
     """
     ids = _wp_ids_of_pr(pr, issue_index)
     lowered = {identity.strip().lower() for identity in ids}
-    wp8 = _branch_wp8(pr)
     for candidate in sorted(str(value) for value in (candidates or ())):
-        target = candidate.strip().lower()
-        if target in lowered or (wp8 and target.startswith(wp8)):
+        if candidate.strip().lower() in lowered:
             return candidate
     if ids:
         return ids[0]
@@ -1282,11 +1343,10 @@ def multiplicity_gaps(
                         f"work package {wp_id}; combine the two: put this work on that PR's branch",
                     )
                 )
-    # One open PR per project at a time (ADR 0044, amended 2026-12-30): each work package has its
-    # own PR into project/<KEY>, one after the other, and the roll-up follows. A second OPEN PR
-    # naming the same project — another project/<KEY> head, a wp/<KEY>-… head, or any PR carrying
-    # a wp of the project — is refused duplicate_work_package_pr; a merged one is not in the way of
-    # the next package. The transitional anchor lanes
+    # A project has one PR (ADR 0044, amended 2026-12-31): project/<KEY> -> its tranche. A second OPEN
+    # PR naming the same project — another project/<KEY> head, a wp/<KEY>-… head from before the change,
+    # or any PR carrying a wp of the project — is refused duplicate_work_package_pr. The transitional
+    # anchor lanes
     # (`issue/<anchor>-<slug>`) are accepted side by side until the project PR path is wired.
     keys: list[str] = []
     raw_keys = list(project_keys or [])
@@ -1325,7 +1385,7 @@ def multiplicity_gaps(
                     "duplicate_work_package_pr",
                     f"PR #{other.get('number')} "
                     f"({other.get('head_ref') or other.get('head')}) already delivers project "
-                    f"{shared[0]}; a project has one open PR at a time, so merge or close that one first",
+                    f"{shared[0]}; a project has one PR, so put this work on its branch or finish that one first",
                 )
             )
     branch = parse_branch(_string(pr.get("head_ref")))
@@ -1338,7 +1398,7 @@ def multiplicity_gaps(
                     Gap(
                         "task_pr_forbidden",
                         f"issue #{branch['issue']} is a task; it may not own a PR/branch — "
-                        f"commit it on the work-package PR for {wp_id or (issue_wps[0] if issue_wps else 'its work package')}",
+                        f"commit it on the project PR for {wp_id or (issue_wps[0] if issue_wps else 'its work package')}",
                     )
                 )
     return gaps
@@ -1380,7 +1440,7 @@ def task_gaps(
             gaps.append(
                 Gap(
                     "anchor_not_closed",
-                    f"the work-package PR body does not close anchor issue #{number}",
+                    f"the project PR body does not close anchor issue #{number}",
                 )
             )
     for task in tasks:
@@ -1393,7 +1453,7 @@ def task_gaps(
             gaps.append(
                 Gap(
                     "task_not_closed",
-                    f"the work-package PR body does not close task issue #{number}",
+                    f"the project PR body does not close task issue #{number}",
                 )
             )
     return gaps
@@ -1563,7 +1623,7 @@ def lineage_verdict(
                     Gap(
                         "task_branch_forbidden",
                         f"task issue #{parsed['issue']} has its own branch {ref}; commit it on "
-                        "the work-package PR",
+                        "the project PR",
                     )
                 )
     gaps = _dedupe(gaps)
@@ -1652,7 +1712,7 @@ def acceptance_gaps(
             Gap(
                 "acceptance_evidence_missing",
                 "acceptance requires typed evidence {pr_number, merge_sha, scenarios} naming "
-                "the merged work-package PR and its merge SHA",
+                "the merged project PR and its merge SHA",
             )
         )
         return gaps
@@ -1662,7 +1722,7 @@ def acceptance_gaps(
     )
     if pr_number is None:
         gaps.append(
-            Gap("acceptance_pr_missing", "acceptance evidence names no merged work-package PR")
+            Gap("acceptance_pr_missing", "acceptance evidence names no merged project PR")
         )
     if not merge_sha:
         gaps.append(

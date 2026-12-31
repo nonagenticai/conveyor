@@ -40,6 +40,13 @@ want = {
 needs = re.search(r"^    needs: \[(.*)\]$", checks, re.M).group(1).split(", ")
 for name in ("secret-scan", "image", "service-image", "checks-fast", "no-private-refs"):
     want[f"checks must need the required context {name}"] = name in needs
+# #4626: branch-model is no required context, so `checks` must carry its verdict.
+want["checks must need branch-model"] = "branch-model" in needs
+job_if = re.search(r"(?ms)^  branch-model:\n.*?^    if: (.*?)$", text).group(1)
+for side, prefixes in (("base", ("project/", "tranche/")), ("head", ("wp/", "project/", "tranche/"))):
+    for prefix in prefixes:
+        want[f"branch-model must run for {side} {prefix}"] = (
+            f"startsWith(github.event.pull_request.{side}.ref, '{prefix}')" in job_if)
 bad = [k for k, v in want.items() if not v]
 if bad:
     sys.exit("FAIL: " + "; ".join(bad))
@@ -95,9 +102,10 @@ def run(id, jobs, conclusion="success"):
 
 
 def suite(id=1, contract="success", at="10:00", gates="success", shard="success", image="success",
-          conclusion="success"):
+          conclusion="success", model="skipped"):
     jobs = [j("classify", "success"), j("policy", "success"), j("pr-contract", contract, at),
-            j("checks-shard (1)", shard), j("image", image), j("lean-model", "skipped")]
+            j("checks-shard (1)", shard), j("image", image), j("lean-model", "skipped"),
+            j("branch-model", model)]
     if gates != "absent":
         jobs.append(j("checks", None if conclusion is None else conclusion, "10:40",
                       [{"name": STEP, "status": "completed" if gates else "in_progress",
@@ -124,6 +132,7 @@ expect() {
   table "$tmp/fix" "$@"
   out=$(PATH="$tmp/bin:$PATH" FIX="$tmp/fix" REPO=o/r HEAD_SHA=headsha RUN_ID="$id" \
     PR_CONTRACT_RESULT="$contract" EVENT_ACTION="$action" PR_CHECKS_RETRY_DELAY=0 \
+    HEAD_REF="${HEAD:-issue/1-x}" BASE_REF="${BASE:-main}" BRANCH_MODEL_RESULT="${MODEL:-skipped}" \
     bash "$tmp/step-fast.sh" 2>&1) || rc=$?
   if [ "$rc" -ne "$want" ] || [[ "$out" != *"$text"* ]]; then
     echo "FAIL: $name: exit $rc (want $want), text '$text' in: $out"
@@ -186,6 +195,22 @@ expect 1 "suite: an edit still being judged is not green" "still judging a newer
   "suite(conclusion=None)" "edit(9, None, '10:20', None)"
 expect 0 "suite: a rerun that read the body after the edit uses its own verdict" "holds" synchronize 1 success \
   "suite(at='12:00', conclusion=None)" "edit(9, 'failure', '10:20', 'failure')"
+
+# ── a project or tranche PR needs a branch-model that ran and passed (#4626) ─────────────────────
+HEAD=project/T1 BASE=tranche/1-x MODEL=success \
+  expect 0 "project PR: a passed branch-model is green" "holds" synchronize 1 success "suite(model='success', conclusion=None)"
+for model in skipped failure cancelled; do
+  for way in "project/T1 tranche/1-x" "tranche/1-x main" "wp/T1-11111111-x project/T1" "issue/1-x tranche/1-x"; do
+    HEAD="${way% *}" BASE="${way#* }" MODEL="$model" \
+      expect 1 "$way: branch-model '$model' is red" "branch-model finished '$model'" synchronize 1 success "suite(conclusion=None)"
+  done
+done
+MODEL=failure expect 1 "ordinary PR: a branch-model that ran and failed is red" "branch-model finished 'failure'" \
+  synchronize 1 success "suite(conclusion=None)"
+HEAD=project/T1 BASE=tranche/1-x expect 0 "edited project PR: the suite's own branch-model passed" "holds" edited 9 success \
+  "suite(model='success')" "edit(9, conclusion=None)"
+HEAD=project/T1 BASE=tranche/1-x expect 1 "edited into the hierarchy: the suite never ran branch-model" "branch-model finished 'skipped'" \
+  edited 9 success "suite()" "edit(9, conclusion=None)"
 
 # ── an unreadable API is red in both modes ───────────────────────────────────────────────────
 export STUB_DOWN=1

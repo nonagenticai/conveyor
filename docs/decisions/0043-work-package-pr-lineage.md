@@ -1,13 +1,13 @@
 # 0043 — Delivery lineage: a project is a GitHub Project, a work package is a PR, a task is an issue or commit
 
 **Status:** Superseded · Date: 2026-12-26 · Issue: #3800 · Adoption: #3834 (2026-12-26)
-Superseded by ADR 0044, as amended on 2026-12-30: a work package is still one PR, but it targets its project branch and not `main`. The record below is kept as history.
+Superseded by ADR 0044, as amended on 2026-12-31: a project has one PR, and a work package has none of its own. The record below is kept as history.
 - **Adoption:** owner direction 2026-12-26 (programme remediation), adopted 2026-12-26 by #3834:
   all five open decisions resolved using the recommended options (§ Adoption record below).
 - **Superseded by:** ADR 0044 `docs/decisions/0044-hierarchical-branch-merge-ci.md` (accepted
-  2026-12-29, amended 2026-12-30): `wp/...` → `project/<KEY>` → `tranche/<n>-<slug>` → `main`. The
-  work-package identity below (anchor issue `work-package` + `wp:<uuid>`, one PR per work package,
-  task = issue or commit, BDD artefacts, `work_package_acceptance/v1`) remains.
+  2026-12-29, amended 2026-12-31): `project/<KEY>` → `tranche/<n>-<slug>` → `main`. The work-package
+  identity below (anchor issue `work-package` + `wp:<uuid>`, task = issue or commit, BDD artefacts,
+  `work_package_acceptance/v1`) remains. The PR for each package and its `wp8` identity are replaced.
 - **Scope:** the delivery lineage model in `docs/plans/work-package-pr-lineage.md`, the pure
   resolver `scripts/ci/work_package_lineage.py` and its offline harness
   `scripts/ci/tests/work_package_lineage.sh`.
@@ -57,7 +57,7 @@ stays in the conveyor record and the evidence ledger:
 | Work package | `wbs_node(kind='work_package')` row (id, `project_id`, status `open→accepted`, `card_id` → `work_package_spec`) | **One PR** on one branch, many commits; an anchor issue (label `work-package`, `wp:<uuid>`) carries claim/discussion/task nesting and is closed by the PR | WBS row = plan identity; PR = delivery, CI conclusion and merge SHA; DoD acceptance moves the WBS row to `accepted` |
 | Task | `task` issues (label `task`, `wp:<uuid>`) and commits on the work-package branch | task issue nested under the anchor (native sub-issue) and commit; `Closes #<task>` in the PR body | issue/commit; never its own branch or PR |
 
-1. **A work package is one PR.** One branch `wp/<project-key>-<wp8>-<slug>` (or, in transition, a
+1. **A work package is one PR.** (Replaced on 2026-12-31: a project has one PR, ADR 0044.) One branch `wp/<project-key>-<wp8>-<slug>` (or, in transition, a
    legacy `issue/<anchor>-<slug>` resolved through the anchor's `wp:<uuid>` label), many commits —
    one per task/slice — and one non-draft PR. Task issues are nested under the anchor issue and
    close via `Closes #<task>` lines in the PR body; they never get a branch or a PR of their own.

@@ -12,6 +12,10 @@ it hid a failed suite on the same commit (measured on d60e57b256: suite `checks`
     --mode suite    green only when the newest pr-contract verdict on this SHA is a success: a
                     body edited while the suite ran is judged on the edit's verdict, both ways.
 
+A PR of the branch hierarchy (`wp/`, `project/`, `tranche/` head, or a `project/`, `tranche/` base) also
+needs a `branch-model` job that ran and passed in its suite. No ruleset requires that context, so only
+`checks` can hold it; a skip counts for any other PR alone (#4626).
+
 A run is an edited run when `classify` succeeded and `policy` was skipped: `policy` runs on every
 other pull_request event. Anything unreadable is red. Read-only: `gh api` GETs.
 
@@ -31,6 +35,7 @@ WORKFLOW = "ci-public.yml"
 SUITE_STEP = "the gates for this event passed"
 CONTRACT_JOB = "pr-contract"
 CHECKS_JOB = "checks"
+BRANCH_JOB = "branch-model"
 GOOD = {"success", "skipped"}
 # What the aggregate has always tolerated for its own pr-contract: `cancelled` is a superseded
 # run, not a verdict.
@@ -62,6 +67,14 @@ def gh_lines(path: str, jq: str) -> list[dict]:
     raise ApiError(f"cannot read {path}: {error}")
 
 
+def branch_problem(head: str, base: str, result: str | None) -> str | None:
+    """Why the branch-model result does not let this PR pass; None when it does."""
+    hierarchy = head.startswith(("wp/", "project/", "tranche/")) or base.startswith(("project/", "tranche/"))
+    if result == "success" or (not hierarchy and result == "skipped"):
+        return None
+    return f"{BRANCH_JOB} finished '{result}', not 'success', on {head} -> {base}"
+
+
 def load_runs(repo: str, sha: str) -> list[dict]:
     """Every pull_request `ci` run on this SHA, newest first, each with its latest jobs."""
     runs = gh_lines(
@@ -89,13 +102,17 @@ def is_edited_run(run: dict) -> bool:
     )
 
 
+def newest_suite(runs: list[dict], own_id: int) -> dict | None:
+    return next((r for r in runs if r["id"] != own_id and not is_edited_run(r)), None)
+
+
 def suite_state(runs: list[dict], own_id: int) -> tuple[str, str]:
     """(`passed`|`failed`|`running`|`settling`|`missing`, reason) of the newest real suite run.
 
     `settling`: only the suite's own `checks` is outstanding, or a run too young to tell apart
     from another body edit. Both resolve within a minute or two, so the caller may wait briefly.
     """
-    suite = next((r for r in runs if r["id"] != own_id and not is_edited_run(r)), None)
+    suite = newest_suite(runs, own_id)
     if suite is None:
         return "missing", "no suite run exists for this commit"
     label = f"suite run {suite['id']}"
@@ -158,6 +175,9 @@ def main() -> int:
     parser.add_argument("--sha", required=True, help="the pull request head SHA")
     parser.add_argument("--run-id", type=int, required=True)
     parser.add_argument("--contract-result", required=True, help="needs.pr-contract.result")
+    parser.add_argument("--head-ref", required=True)
+    parser.add_argument("--base-ref", required=True)
+    parser.add_argument("--branch-model-result", required=True, help="needs.branch-model.result")
     parser.add_argument("--wait", type=float, default=0, help="seconds a finishing suite may take")
     parser.add_argument("--interval", type=float, default=15)
     args = parser.parse_args()
@@ -181,6 +201,15 @@ def main() -> int:
                 )
             elif state != "passed":
                 problems.append(f"the suite did not pass on this commit: {reason}")
+        # An edited run skips the job; the suite it stands on must have run it. A PR moved into the
+        # hierarchy by an edit of its base has no such suite.
+        result = args.branch_model_result
+        if args.mode == "edited":
+            result = job(newest_suite(runs, args.run_id) or {"jobs": []}, BRANCH_JOB).get("conclusion")
+        if args.mode == "suite" or state == "passed":
+            wrong = branch_problem(args.head_ref, args.base_ref, result)
+            if wrong:
+                problems.append(wrong)
         problem = contract_problem(runs, args.run_id, args.contract_result, args.mode)
         if problem:
             problems.append(problem)

@@ -57,7 +57,7 @@ acceptance criteria and definition of done — and links the report rather than 
 - One unit issue = one branch in your fork = one pull request with `Closes #<n>`. A pull request that
   closes more than one issue carries each issue's four artefacts under its own `## #<n>` heading, and
   CI checks every one of them.
-- With write access, new work is a work-package PR from `wp/...` into its `project/<KEY>` branch
+- With write access, new work lands on its `project/<KEY>` branch, which has one PR into its tranche
   ([`03-DELIVERY.md`](docs/plans/03-DELIVERY.md#which-branch-may-target-main)). From 31 December 2026
   only finished tranches reach `main`, so an `issue/<n>-<slug>` branch no longer does.
 

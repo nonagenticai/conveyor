@@ -240,11 +240,12 @@ def branch_target_gaps(
     record: dict | None = None,
     record_source: str | None = None,
     record_error: str | None = None,
+    created_at: str | None = None,
 ) -> list[str]:
     """The ADR 0044 PR-target and roll-up gaps for one head/base pair (empty = valid).
 
-    A `wp/<project-key>-<wp8>-<slug>` head must target `project/<KEY>` (`wp/` -> `main` is
-    refused `wrong_base`); a `project/<KEY>` or `tranche/<n>-<slug>` head is a roll-up and is
+    A `wp/<project-key>-<wp8>-<slug>` head has no PR (`package_pr_retired`), except one opened before
+    `branch_model.PACKAGE_PR_UNTIL`, which targets `project/<KEY>`; a `project/<KEY>` or `tranche/<n>-<slug>` head is a roll-up and is
     delegated to `branch_model.rollup_verdict` (target, completeness, `Rolls-up:` marker); a
     legacy `issue/<n>-<slug>` head targets `main` (grandfathered). `record=None` keeps the
     shape-only target check and fails closed on a roll-up.
@@ -267,6 +268,7 @@ def branch_target_gaps(
         payload = branch_model.rollup_verdict(record, head_ref, base_ref, body=pr_body)
     else:
         payload = branch_model.target_verdict(head_ref, base_ref, record)
+        payload["gaps"] += [gap.as_dict() for gap in branch_model.package_pr_gaps(head_ref, created_at)]
     return [f"`{gap['code']}`: {gap['message']}" for gap in payload.get("gaps") or []]
 
 
@@ -1275,8 +1277,9 @@ def _judge(args: argparse.Namespace, work: Path) -> int:
         is_batch_branch(head_ref) and (len(issues) > 1 or not every_issue)
     )
     pr_gaps = ([] if exempt else docs_only_pr_gaps(changed, None)) + branch_target_gaps(
-        pr_facts.live_text(body), head_ref, base_ref, record=record,
+        body, head_ref, base_ref, record=record,
         record_source=args.record or DEFAULT_RECORD_SOURCE, record_error=record_error,
+        created_at=pull.get("created_at"),
     )
     pr_gaps += [
         f"`closes_other_repository`: {name} cannot be judged here; link it without a closing keyword"
@@ -1393,7 +1396,7 @@ def lineage_pr_gaps(
         target = f"wp:{wp_ids[0]}" if wp_ids else "its work package"
         gaps.append(
             f"`task_pr_forbidden`: issue #{issue_number} is a task; it may not own a PR/branch "
-            f"— commit it on the work-package PR for {target}"
+            f"— commit it on the project PR for {target}"
         )
     project_keys: list[str] = []
     for key in lineage.project_keys_of_labels(labels, sequencing_table):
@@ -1786,6 +1789,10 @@ def _check(args: argparse.Namespace, bundle: contract_bundle.Bundle | None = Non
     # branch_model.rollup_verdict (a roll-up PR carries no `Closes #N`).
     branch_gaps: list[str] = []
     if args.head_ref and args.base_ref:
+        try:
+            created_at = _resolve_pr(args, pr_body)[0].get("created_at")
+        except ValueError:
+            created_at = None  # `--pr-file` is refused below; without a date a package PR is refused here
         record, record_error = load_branch_record(args.record)
         branch_gaps = branch_target_gaps(
             pr_body,
@@ -1794,6 +1801,7 @@ def _check(args: argparse.Namespace, bundle: contract_bundle.Bundle | None = Non
             record=record,
             record_source=args.record or DEFAULT_RECORD_SOURCE,
             record_error=record_error,
+            created_at=created_at,
         )
 
     # Owner directive 2026-12-28: a docs-only PR is refused before any issue check, whether or

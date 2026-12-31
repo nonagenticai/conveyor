@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The way of a work package to main. Offline: a stub `gh` and the real workflow steps (#4626).
+"""The way of a project to main. Offline: a stub `gh` and the real workflow steps (#4626).
 
   bash scripts/ci/tests/rollup_scenarios.sh [RSCN.N]
 """
@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import textwrap
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -21,13 +22,16 @@ os.chdir(ROOT)
 sys.path.insert(0, str(ROOT / "scripts/ci"))
 import branch_model  # noqa: E402
 import pr_facts  # noqa: E402
+import sequencing  # noqa: E402
+import work_package_claim  # noqa: E402
 import work_package_lineage as lineage  # noqa: E402
 
 SB = Path(tempfile.mkdtemp(prefix="rollup-scenarios."))
 REPO, HEAD_SHA, BASE_SHA = "nonagenticai/conveyor", "a" * 40, "b" * 40
 FLOW = Path(".github/workflows/ci-public.yml").read_text(encoding="utf-8")
 LIVE, MADE = "9" * 40, "2027-01-04T08:00:00Z"
-A1, A2, B1 = (f"{n * 8}-2222-4333-8444-555555555555" for n in "123")
+# A1 and A2 share their first 8 characters, as 335 of the 352 open packages do.
+A1, A2, B1 = "11111111-2222-4333-8444-555555555555", "11111111-9999-4333-8444-555555555555", "33333333-2222-4333-8444-555555555555"
 TITLES = {A1: "first", A2: "second", B1: "third"}
 failed = False
 
@@ -55,6 +59,8 @@ else:
 if key not in known:
     print("gh: Not Found (HTTP 404) " + key, file=sys.stderr); sys.exit(1)
 value = known[key]
+if isinstance(value, dict) and "$file" in value:
+    sys.stdout.buffer.write(open(value["$file"], "rb").read()); sys.exit(0)
 text = value if isinstance(value, str) else json.dumps(value)
 if "--jq" in args:
     done = subprocess.run(["jq", "-rc", args[args.index("--jq") + 1]], input=text, capture_output=True, text=True)
@@ -69,17 +75,21 @@ def case_name(name):
     return "case_" + name.lower().replace(".", "_")
 
 
-def issue(number, ids=(), labels=("unit",), state="open"):
-    body = "## Parts and acceptance criteria\n\n" + "".join(
+def scenarios(ids):
+    return "".join(
         f"```gherkin\n@verify={i}\nScenario: {i}\n  Given a\n  When b\n  Then c\n```\n"
         f"Verify: `crates/actions/tests/fixture.rs::{case_name(i)}` — {i}\n\n" for i in ids)
+
+
+def issue(number, ids=(), labels=("unit",), state="open"):
+    body = "## Parts and acceptance criteria\n\n" + scenarios(ids)
     # Created before the readiness gate: this file tests the way to main, not that gate.
     return {"number": number, "state": state, "created_at": "2026-12-05T09:00:00Z", "body": body, "labels": [{"name": name} for name in labels]}
 
 
 def pull(number, head, base, body="", source=REPO, **over):
     return {"number": number, "state": "open", "merged": False, "merged_at": None, "merge_commit_sha": None,
-            "title": "x", "created_at": "2027-01-04T09:00:00Z", "body": body, "labels": [], "changed_files": 1,
+            "title": "x", "created_at": "2027-01-04T07:00:00Z", "body": body, "labels": [], "changed_files": 1,
             "commits": 1, "user": {"login": "someone", "type": "User"},
             "head": {"ref": head, "sha": HEAD_SHA, "repo": {"full_name": source}},
             "base": {"ref": base, "sha": BASE_SHA}, **over}
@@ -90,13 +100,25 @@ def merged(number, head, base, body, sha):
                 merge_commit_sha=sha)
 
 
-# Tranche 0: ALPHA with two packages, BETA with one; each accepted on its own merged PR.
-PROOF = {A1: (11, "1" * 40, ["FIX.1", "FIX.2"], 21), A2: (12, "2" * 40, ["FIX.3"], 22), B1: (13, "3" * 40, ["FIX.4"], 23)}
+# Tranche 0: ALPHA with two packages, both accepted on the one merged PR of the project; BETA with one,
+# accepted on a package PR from before the change of 31 December.
+OWN = {A1: ["FIX.1", "FIX.2"], A2: ["FIX.3"], B1: ["FIX.4"]}
+PROOF = {A1: (12, "2" * 40, OWN[A1] + OWN[A2], None), A2: (12, "2" * 40, OWN[A1] + OWN[A2], None), B1: (13, "3" * 40, OWN[B1], 23)}
 KEY = {A1: "ALPHA", A2: "ALPHA", B1: "BETA"}
 
 
 def wp_branch(wp):
     return f"wp/{KEY[wp]}-{wp[:8]}-{TITLES[wp]}"
+
+
+def listing(own):
+    """The package list of a project PR: one `###` entry per full uuid, with its scenarios."""
+    return "\n\n## Parts and acceptance criteria\n\n" + "".join(
+        f"### `wp:{wp}` {TITLES.get(wp, 'x')}\n\n{scenarios(ids)}" for wp, ids in own.items())
+
+
+def project_body(own=None):
+    return "Rolls-up: project ALPHA" + listing({A1: OWN[A1], A2: OWN[A2]} if own is None else own)
 
 
 def package(wp, status="accepted"):
@@ -128,13 +150,12 @@ def links(*numbers):
 
 def world():
     """What GitHub says about the packages that are merged. It lists no closed issue below main."""
-    known = {}
-    for wp, (number, sha, ids, closes) in PROOF.items():
-        known[f"repos/{REPO}/pulls/{number}"] = merged(
-            number, wp_branch(wp), f"project/{KEY[wp]}", f"Closes #{closes}\nwork package {wp}", sha)
-        known[f"graphql/{number}"] = links()
-        known[f"repos/{REPO}/issues/{closes}"] = issue(closes, ids, state="closed")
-    return known
+    return {
+        f"repos/{REPO}/pulls/12": merged(12, "project/ALPHA", "tranche/0-start", project_body(), "2" * 40),
+        f"repos/{REPO}/pulls/13": merged(13, wp_branch(B1), "project/BETA", f"Closes #23\nwork package {B1}", "3" * 40),
+        f"repos/{REPO}/issues/23": issue(23, OWN[B1], state="closed"),
+        "graphql/12": links(), "graphql/13": links(),
+        f"repos/{REPO}/pulls?state=closed&base=project/ALPHA&per_page=100": []}
 
 
 def show(known, row, files=("scripts/ci/x.py",), message="x", closes=()):
@@ -231,7 +252,10 @@ def contract(row, issues, others=(), files=("scripts/ci/x.py",), known=None, rec
 
 
 ALL = {f"FIX.{n}": "pass" for n in range(1, 5)}
-ALPHA = ("project/ALPHA", "tranche/0-start", "Rolls-up: project ALPHA")
+ALPHA = ("project/ALPHA", "tranche/0-start", project_body())
+# No package of ALPHA is accepted before its project PR has merged.
+WAITING = {"A1": "open", "A2": "open"}
+BEFORE = "2026-12-31T09:18:54Z"  # #4693, the last package PR that was open when the rule changed
 TRANCHE = ("tranche/0-start", "main", "Rolls-up: tranche 0")
 
 
@@ -242,11 +266,11 @@ def rollup(head, base, marker, rec=None, results=None, change=None):
     return attest(known, 50, rec or record(), ALL if results is None else results)
 
 
-def unit(body, issues, results=None, closes=(), head=wp_branch(A2), base="project/ALPHA", message="x"):
+def unit(body, issues, results=None, closes=(), head=wp_branch(A2), base="project/ALPHA", message="x", opened=BEFORE):
     known = world()
     for row in issues:
         known[f"repos/{REPO}/issues/{row['number']}"] = row
-    return attest(show(known, pull(50, head, base, body), closes=closes, message=message), 50,
+    return attest(show(known, pull(50, head, base, body, created_at=opened), closes=closes, message=message), 50,
                   record(A2="open"), {"FIX.7": "pass"} if results is None else results)
 
 
@@ -270,6 +294,10 @@ def scenario_2():
     code, out = unit("Closes #31\nCloses #32" + dod("FIX.7"),
                      [issue(31, labels=("work-package",)), issue(32, ["FIX.7"])])
     check("an anchor beside an issue with a scenario passes", code == 0, out)
+    for opened in ("2026-12-31T11:00:00Z", "2027-01-04T09:00:00Z"):
+        code, out = unit("Closes #31" + dod("FIX.7"), [issue(31, ["FIX.7"])], opened=opened)
+        check(f"a package PR opened at {opened} is refused: its work goes on the project branch",
+              code == 1 and "package_pr_retired" in out, out)
 
 
 def scenario_3():
@@ -284,13 +312,60 @@ def scenario_3():
 
 
 def scenario_4():
-    code, out = rollup(*ALPHA)
-    check("a project roll-up judges the packages of its project", code == 0 and "2 package(s)" in out and "3 judged" in out, out)
+    code, out = rollup(*ALPHA, rec=record(**WAITING))
+    check("a project PR proves the packages it lists, before any is accepted", code == 0 and "2 package(s)" in out and "3 judged" in out, out)
     code, out = rollup(*TRANCHE)
     check("a tranche roll-up judges the packages of every project", code == 0 and "3 package(s)" in out and "4 judged" in out, out)
 
 
+def refused_list(name, want, body, rec=None, change=None):
+    code, out = rollup(*ALPHA[:2], body, rec=rec or record(**WAITING), change=change)
+    check(name, code == 1 and want in out, out)
+
+
 def scenario_5():
+    top, full = "Rolls-up: project ALPHA", project_body()
+    refused_list("a project PR without a list is refused", "package_list_empty", top)
+    refused_list("an empty list is refused", "package_list_empty", top + "\n\n## Parts and acceptance criteria\n")
+    refused_list("a list inside a comment is no list", "package_list_empty", f"{top}\n<!--{listing(OWN)}-->")
+    refused_list("a list inside a code block is no list", "package_list_empty",
+                 f"{top}\n\n## Parts and acceptance criteria\n\n```text\n### `wp:{A1}` first\n### `wp:{A2}` second\n```\n")
+    refused_list("a package that is not listed is refused, and named", f"package_missing`: work package {A2}", project_body({A1: OWN[A1]}))
+    refused_list("the first 8 characters name no package", "package_id_not_full", full.replace(A2, A2[:8]))
+    refused_list("a package of another project is refused", "package_unknown", project_body({**{w: OWN[w] for w in (A1, A2)}, B1: OWN[B1]}))
+    refused_list("a package listed twice is refused", "package_listed_twice", full + listing({A2: ["FIX.9"]}).split("criteria\n\n")[1])
+    refused_list("a listed package without a scenario is refused", "package_without_scenario", project_body({A1: OWN[A1], A2: []}))
+    refused_list("a scenario without its steps is refused", "package_scenario_incomplete", full.replace("  Then c\n", "", 1))
+    refused_list("a package whose only scenario is another's is refused, and named", f"package_scenario_shared`: work package {A2}",
+                 project_body({A1: OWN[A1], A2: ["FIX.1"]}))
+    same = project_body({A1: ["FIX.1"], A2: ["FIX.1"]})
+    refused_list("two packages that share their one scenario: the first is refused", f"package_scenario_shared`: work package {A1}", same)
+    refused_list("and so is the second", f"package_scenario_shared`: work package {A2}", same)
+    both = ("project/ALPHA", "tranche/0-start", project_body({A1: OWN[A1], A2: [*OWN[A2], "FIX.1"]}))
+    code, out = rollup(*both, rec=record(**WAITING))
+    check("a shared scenario may support a package that has its own", code == 0 and "2 package(s)" in out, out)
+    code, out = rollup(*both, rec=record(**WAITING), results={**ALL, "FIX.3": "fail"})
+    check("but it does not stand in for that own scenario when it fails", code == 1 and "FIX.3" in out, out)
+    refused_list("a scenario above the first package is refused", "scenario_without_package",
+                 top + "\n\n## Parts and acceptance criteria\n\n" + scenarios(["FIX.4"]) + listing({w: OWN[w] for w in (A1, A2)}).split("criteria\n\n")[1])
+    refused_list("an id in the prose that no package lists is refused", "package_scenario_unlisted", full + "\nSee `@verify=FIX.9`.\n")
+    declared = record(**WAITING)
+    declared["wbs_nodes"][1]["scenarios"] = ["FIX.3", "FIX.8"]
+    refused_list("a scenario of the record that the list leaves out is refused", "FIX.8", full, rec=declared)
+
+    def own_pr(known):
+        known[f"repos/{REPO}/pulls?state=closed&base=project/ALPHA&per_page=100"] = [
+            merged(11, wp_branch(A1), "project/ALPHA", issue(1, ["FIX.1", "FIX.5"])["body"], "1" * 40),
+            pull(10, wp_branch(A1), "project/ALPHA", issue(1, ["FIX.6"])["body"], state="closed")]
+
+    refused_list("a scenario of a package PR that merged earlier may not disappear", "FIX.5", full, change=own_pr)
+    code, out = rollup(*ALPHA, rec=record(**WAITING), change=own_pr)
+    check("one of a PR that was closed without a merge is not asked for", "FIX.6" not in out, out)
+
+    def closing(known):
+        known[f"repos/{REPO}/issues/31"] = issue(31, ["FIX.7"])
+
+    refused_list("a scenario of an issue this PR closes may not be missing", "FIX.7", full + "\nCloses #31\n", change=closing)
     code, out = rollup(*TRANCHE, rec=record(B1="open"))
     check("one open package stops the tranche", code == 1 and "tranche_incomplete" in out and "BETA" in out, out)
     bare = record()
@@ -321,6 +396,9 @@ def scenario_6():
                           ("was not run", {k: v for k, v in ALL.items() if k != "FIX.4"})):
         code, out = rollup(*TRANCHE, results=results)
         check(f"a scenario that {said} stops the roll-up", code == 1 and "FIX.4" in out, out)
+        code, out = rollup(*ALPHA, rec=record(**WAITING), results={**results, "FIX.3": results.get("FIX.4", "pass")} if "FIX.4" in results
+                           else {k: v for k, v in ALL.items() if k != "FIX.3"})
+        check(f"a listed scenario that {said} stops the project PR", code == 1 and "FIX.3" in out, out)
     plan, attested = SB / "plan.json", SB / "attested.json"
     plan.write_text(json.dumps({"required": {"p": ["FIX.1"]}}), encoding="utf-8")
     for said, rows, want in (("passed", [{"id": "FIX.1", "passed": True}], 0),
@@ -334,14 +412,14 @@ def scenario_6():
 
 def scenario_7():
     for head, base, marker, want in (
-        ("project/ALPHA", "main", "Rolls-up: project ALPHA", "wrong_base"),
+        ("project/ALPHA", "main", project_body(), "wrong_base"),
         ("tranche/0-start", "project/ALPHA", "Rolls-up: tranche 0", "wrong_base"),
-        ("project/ALPHA", "tranche/0-start", "nothing", "rollup_marker_missing"),
-        ("project/ALPHA", "tranche/0-start", "<!-- Rolls-up: project ALPHA -->", "rollup_marker_missing"),
+        ("project/ALPHA", "tranche/0-start", project_body()[24:], "rollup_marker_missing"),
+        ("project/ALPHA", "tranche/0-start", "<!-- Rolls-up: project ALPHA -->" + project_body()[24:], "rollup_marker_missing"),
         ("project/GAMMA", "tranche/0-start", "Rolls-up: project GAMMA", "unknown_project"),
     ):
         code, out = rollup(head, base, marker)
-        check(f"{head} to {base} with {marker!r}: {want}", code == 1 and want in out, out)
+        check(f"{head} to {base} with {marker[:32]!r}: {want}", code == 1 and want in out, out)
     code, out = unit("Closes #31" + dod("FIX.7"), [issue(31, ["FIX.7"])], base="tranche/0-start")
     check("a package PR may not skip its project branch", code == 1 and "wrong_base" in out, out)
 
@@ -378,34 +456,76 @@ def flat(row):
     return {**row, "head_ref": row["head"]["ref"]}
 
 
+def receipt(known, number, attested, head_sha=HEAD_SHA, **run):
+    """Run `rollup_scenarios.py receipt` for a merged PR whose CI run left the record `attested`."""
+    name, box = f"unit-verification-{head_sha}", SB / "artifact.zip"
+    with zipfile.ZipFile(box, "w") as archive:
+        archive.writestr("unit-verification.json", json.dumps(attested))
+    known = {**known, f"repos/{REPO}/actions/artifacts": {"artifacts": [
+                 {"id": 7, "name": name, "expired": False, "created_at": "2027-01-03T08:00:00Z", "workflow_run": {"id": 70, "head_sha": head_sha}}]},
+             f"repos/{REPO}/actions/artifacts/7/zip": {"$file": str(box)},
+             f"repos/{REPO}/actions/runs/70": {"path": ".github/workflows/ci-public.yml", "event": "pull_request",
+                                              "head_sha": head_sha, "status": "completed", "conclusion": "success", **run}}
+    (SB / "gh.json").write_text(json.dumps(known), encoding="utf-8")
+    out = Path(tempfile.mkdtemp(dir=SB)) / "receipt.json"
+    done = subprocess.run([sys.executable, "scripts/ci/rollup_scenarios.py", "receipt", "--repo", REPO, "--pr", str(number),
+                           "--out", str(out)], capture_output=True, text=True, env=GH_ENV)
+    return done.returncode, json.loads(out.read_text()) if out.exists() else None, done.stdout + done.stderr
+
+
+def trees(merge="t" * 40):
+    return {f"repos/{REPO}/git/commits/{'2' * 40}": {"tree": {"sha": merge}},
+            f"repos/{REPO}/git/commits/{HEAD_SHA}": {"tree": {"sha": "t" * 40}}}
+
+
+def attested_rows(**change):
+    rows = [{"id": f"FIX.{n}", "passed": True, "deferred": False, "detail": ""} for n in (1, 2, 3)]
+    rows[2].update(change)
+    return {"schema": "unit-verification/v1", "producer": "scenario-attest", "head_sha": HEAD_SHA, "scenarios": rows}
+
+
 def scenario_9():
-    first = flat(pull(11, wp_branch(A1), "project/ALPHA", f"work package {A1}"))
-    second = flat(pull(12, wp_branch(A2), "project/ALPHA", f"work package {A2}"))
-    verdict = branch_model.target_verdict(wp_branch(A1), "project/ALPHA", record())
-    check("the first package PR of a project may open", verdict["ready"] and not multiplicity(first, [], A1), verdict)
-    check("a second open PR of the project waits for the first",
-          multiplicity(second, [first], A2) == ["duplicate_work_package_pr"], multiplicity(second, [first], A2))
-    landed = {**first, "state": "closed", "merged_at": "2027-01-03T09:00:00Z"}
-    check("after that merge the next package has its own PR", multiplicity(second, [landed], A2) == [], multiplicity(second, [landed], A2))
-    accepted = package(A1)["evidence"]
-    accepted = {**accepted, **accepted["evidence"]}
-    gaps = [gap.code for gap in lineage.acceptance_gaps(record(A1="open"), accepted, [
-        {**landed, "merge_commit_sha": "1" * 40, "body": f"work package {A1}\n" + issue(21, ["FIX.1", "FIX.2"])["body"]}])]
-    check("the package is accepted on its PR and that merge commit", gaps == [], gaps)
-    code, out = rollup(*ALPHA, rec=record(A2="open"))
-    check("the project waits for its last package", code == 1 and "project_incomplete" in out and A2 in out, out)
-    code, out = rollup(*ALPHA, rec=record(B1="open"))
-    check("a finished project enters the tranche while another project is open", code == 0, out)
+    """The whole way: commits on the project branch, one PR, acceptance on its merge, the tranche, main."""
+    code, out = rollup(*ALPHA, rec=record(**WAITING, B1="open"))
+    check("1. the project PR passes while none of its packages is accepted", code == 0 and "2 package(s)" in out, out)
+    code, out = rollup(*TRANCHE, rec=record(**WAITING, B1="open"))
+    check("2. the tranche does not enter main on that", code == 1 and "tranche_incomplete" in out and A1 in out, out)
+    known = {**world(), **trees()}
+    code, proof, out = receipt(known, 12, attested_rows())
+    check("3. after the merge the tested tree gives a receipt at the merge commit",
+          code == 0 and proof["merge_sha"] == "2" * 40 and sorted(proof["scenarios"]) == ["FIX.1", "FIX.2", "FIX.3"]
+          and all(row["sha"] == "2" * 40 and row["proven_at"] == HEAD_SHA for row in proof["scenarios"].values()), out)
+    landed = {**flat(known[f"repos/{REPO}/pulls/12"])}
+    for wp in (A1, A2):
+        gaps = lineage.acceptance_gaps(record(**WAITING), {"work_package_id": wp, "status": "accepted", "evidence": proof}, [landed])
+        check(f"4. {TITLES[wp]} is accepted on that one PR and merge commit", gaps == [], gaps)
+    gaps = [gap.code for gap in lineage.acceptance_gaps(record(B1="open"), {"work_package_id": B1, "evidence": proof}, [landed])]
+    check("   a package the PR does not list is not", gaps == ["acceptance_pr_wrong_wp"], gaps)
     code, out = rollup(*TRANCHE, rec=record(B1="open"))
-    check("the tranche waits for that project", code == 1 and "tranche_incomplete" in out, out)
+    check("5. the tranche waits for the other project", code == 1 and "tranche_incomplete" in out and B1 in out, out)
     code, out = rollup(*TRANCHE)
-    check("the finished tranche enters main", code == 0, out)
+    check("6. the finished tranche enters main", code == 0, out)
+    for name, args, want in (
+        ("a merge commit with another tree than the tested one", ({**world(), **trees("u" * 40)}, 12, attested_rows()), "receipt_tree_differs"),
+        ("a scenario that did not pass", (known, 12, attested_rows(passed=False)), "receipt_scenario_unproven"),
+        ("a postponed scenario", (known, 12, attested_rows(deferred=True)), "receipt_scenario_unproven"),
+        ("a scenario the record does not name", (known, 12, {**attested_rows(), "scenarios": attested_rows()["scenarios"][:2]}), "receipt_scenario_unproven"),
+        ("a record of another commit", (known, 12, {**attested_rows(), "head_sha": "c" * 40}), "receipt_record_missing"),
+    ):
+        code, proof, out = receipt(*args)
+        check(f"no receipt for {name}", code == 1 and proof is None and want in out, out)
+    for change in ({"conclusion": "failure"}, {"path": ".github/workflows/other.yml"}, {"event": "workflow_dispatch"}, {"head_sha": "c" * 40}):
+        code, proof, out = receipt(known, 12, attested_rows(), **change)
+        check(f"no receipt from a run with {change}", code == 1 and proof is None and "receipt_record_missing" in out, out)
+    code, proof, out = receipt({**known, f"repos/{REPO}/pulls/12": pull(12, *ALPHA)}, 12, attested_rows())
+    check("no receipt before the merge", code == 1 and proof is None and "receipt_pr_not_merged" in out, out)
 
 
 OLD_RULE = re.compile(
-    r"project\s*(=|is)\s*one\s+PR|project's\s+one\s+PR|one\s+PR\s+per\s+project\b(?!\s+at)|work[ -]packages?\b[^.;(>\"]{0,160}never\s+(gets?\s+)?(its|their)\s+own\s+PR|"
-    r"no\s+PR\s+of\s+its\s+own|merges?\s+locally\s+into|commits-into-project|"
-    r"each\s+unit\s+as\s+commits\s+on\s+its\s+`?project/", re.I)
+    r"(every|each|a)\s+work[ -]package\s+(has|gets|is|=)\s+(its\s+own|one|exactly\s+one)\s+(PR|pull\s+request)|"
+    r"work[ -]package\s*=\s*one\s+PR|one\s+(open\s+)?PR\s+per\s+(work[ -])?package|(exactly\s+)?one\s+PR\s+per\s+work[ -]package|"
+    r"project\s+has\s+one\s+open\s+PR\s+at\s+a\s+time|"
+    r"accepted\s+on\s+its\s+own\s+(merged\s+)?PR", re.I)
 NAMES_IT = ("test_rollup_scenarios.py", "test_owner_decisions_2026_12_29.py",
             "owner-decisions-2026-12-29.md")  # the last two are the decision of 29 December
 HISTORY = ("archive/", "docs/evidence/", "docs/design/", "docs/research/")
@@ -416,8 +536,8 @@ def scenario_10():
                             capture_output=True, text=True, check=True).stdout.split("\n")
     left = []
     for name in listed:
-        # CLAUDE.md is the owner's to change, and the listed files name the old rule on purpose.
-        if not name or name == "CLAUDE.md" or name.startswith(HISTORY) or name.endswith(NAMES_IT):
+        # The listed files name the old rule on purpose.
+        if not name or name.startswith(HISTORY) or name.endswith(NAMES_IT):
             continue
         text = Path(name).read_text(encoding="utf-8", errors="replace")
         for hit in OLD_RULE.finditer(text):
@@ -425,7 +545,7 @@ def scenario_10():
                 left.append(f"{name}:{text.count(chr(10), 0, hit.start()) + 1}: {' '.join(hit.group(0).split())}")
     check("no text states the rule that was replaced", not left, "\n".join(left))
     adr = Path("docs/decisions/0044-hierarchical-branch-merge-ci.md").read_text(encoding="utf-8")
-    check("ADR 0044 states the rule that holds", "Every work package has its own PR" in adr)
+    check("ADR 0044 states the rule that holds", "A project has one PR" in adr and "one PR per project makes more sense to me" in adr)
 
 
 def scenario_11():
@@ -435,9 +555,10 @@ def scenario_11():
     code, out = rollup(*ALPHA, rec=rec)
     check("packages outside the scope baseline are counted and named so",
           code == 1 and "2 work package(s)" in out and "approved scope baseline" in out, out)
-    code, out = rollup(*ALPHA, rec=record(A2="cancelled"))
-    check("a cancelled package still blocks, and the way out is named",
-          code == 1 and "cancelled, not accepted" in out and "change request" in out, out)
+    for way in (ALPHA, TRANCHE):
+        code, out = rollup(*way, rec=record(A2="cancelled"))
+        check(f"a cancelled package still blocks {way[0]}, and the way out is named",
+              code == 1 and "cancelled" in out and "change request" in out, out)
 
 
 def scenario_12():
@@ -454,11 +575,32 @@ def scenario_12():
     other = {"number": 51, "head_ref": wp_branch(A1), "state": "open", "body": f"work package {A1}"}
     check("another package of the project is admitted", multiplicity(other, [done], A1) == [])
     # The contract must read the merged PRs of the project branch, or none of this is ever judged.
-    row = pull(50, wp_branch(A2), "project/ALPHA", f"Closes #22\nwork package {A2}")
+    row = pull(50, wp_branch(A2), "project/ALPHA", f"Closes #22\nwork package {A2}", created_at=BEFORE)
     code, out = contract(row, [issue(22, ["FIX.3"])], [done])
     check("pr_contract reads the merged PRs of the project branch", code == 1 and "was merged for work package" in out, out)
     code, out = contract(row, [issue(22, ["FIX.3"])])
     check("and does not say so without one", "was merged for work package" not in out, out)
+    # The first 8 characters are shared, so they neither prove a package nor block another one.
+    def named(number, wp, state="open", **over):
+        return {"number": number, "head_ref": f"wp/ALPHA-{wp[:8]}-x", "state": state, "body": "", "labels": [f"wp:{wp}"], **over}
+
+    first = named(51, A1, state="closed", merged_at="2026-12-31T08:00:00Z")
+    check("a merged package does not block the one that shares its first 8 characters", multiplicity(named(50, A2), [first], A2) == [])
+    check("the same package is still refused", multiplicity(named(50, A1), [first], A1) == refused)
+    bare = {"number": 52, "head_ref": wp_branch(A1), "body": issue(1, ["FIX.1"])["body"], "merged_at": "x", "state": "MERGED", "merge_commit_sha": "1" * 40}
+    said = {"work_package_id": A1, "evidence": {"pr_number": 52, "merge_sha": "1" * 40, "scenarios": {"FIX.1": {"result": "pass", "sha": "1" * 40}}}}
+    gaps = [gap.code for gap in lineage.acceptance_gaps(record(**WAITING), said, [bare])]
+    check("a branch name with 8 characters accepts nothing", gaps == ["acceptance_pr_wrong_wp"], gaps)
+    anchors = [{"number": n, "state": "OPEN", "labels": ["work-package", "ALPHA", f"wp:{wp}"]} for n, wp in ((41, A1), (42, A2))]
+    both = work_package_claim.verdict(wp_branch(A1), anchors)
+    check("8 characters that fit two anchors claim neither, and both are named",
+          not both["ready"] and both["wp_id"] is None and A1 in str(both["gaps"]) and A2 in str(both["gaps"]), both)
+    for number, wp in ((41, A1), (42, A2)):
+        one = work_package_claim.verdict(f"wp/ALPHA-{wp}-x", anchors)
+        check(f"the full id in the branch name claims #{number}", one["ready"] and one["anchor"] == number and one["wp_id"] == wp, one)
+    table = {**record(**WAITING)}
+    check("the record resolves a full id and no shared prefix",
+          sequencing.wp_ids_from_branch(f"wp/ALPHA-{A2}-x", table) == [A2] and sequencing.wp_ids_from_branch(wp_branch(A2), table) == [])
 
 
 def scenario_13():
@@ -491,11 +633,11 @@ def scenario_13():
              lambda known, name=name: known.update({f"repos/{REPO}/contents/docs/design/data/{name}": '{"x": 1}'}))
     for gone in (push, runs, f"repos/{REPO}/contents/docs/design/data/programme.json"):
         read("unreadable", f"no answer for {gone.split('/')[-1]} is no pass", lambda known, gone=gone: known.pop(gone))
-    code, out = rollup(*ALPHA, change=lambda known: known[f"repos/{REPO}/pulls/11"].update(merged_at="2027-01-04T08:00:01Z"))
+    code, out = rollup(*TRANCHE, change=lambda known: known[f"repos/{REPO}/pulls/12"].update(merged_at="2027-01-04T08:00:01Z"))
     check("a record older than the merge of a package is refused", code == 1 and "older than the merge" in out, out)
     for name, change in (("whose PR is not merged", {"merged": False}), ("merged as another commit", {"merge_commit_sha": "7" * 40})):
-        code, out = rollup(*ALPHA, change=lambda known, change=change: known[f"repos/{REPO}/pulls/11"].update(change))
-        check(f"a package {name} is refused", code == 1 and "PR #11 is not merged as" in out, out)
+        code, out = rollup(*TRANCHE, change=lambda known, change=change: known[f"repos/{REPO}/pulls/12"].update(change))
+        check(f"a package {name} is refused", code == 1 and "PR #12 is not merged as" in out, out)
     known = {**show(world(), pull(50, *ALPHA)), **published(record())}
     (SB / "gh.json").write_text(json.dumps(known), encoding="utf-8")
     pinned = Path(tempfile.mkdtemp(dir=SB))
@@ -518,8 +660,9 @@ def scenario_14():
         ("PROMPT-PARTS", "8d12c895-ded5-5b52-9701-229c02ffd0c7", "01a2c509-fa81-7844-9788-22b5113c1276"),
     ):
         text = json.dumps(record()).replace("id-ALPHA", live).replace('"ALPHA"', f'"{key}"')
-        way = (f"project/{key}", "tranche/0-start", f"Rolls-up: project {key}")
-        code, out = rollup(*way, rec=json.loads(text))
+        way = (f"project/{key}", "tranche/0-start", project_body().replace("ALPHA", key))
+        code, out = rollup(*way, rec=json.loads(text), change=lambda known, key=key: known.update(
+            {f"repos/{REPO}/pulls?state=closed&base=project/{key}&per_page=100": []}))
         check(f"{key} is found by its key under its live id", code == 0 and "2 package(s)" in out, out)
         mixed = json.loads(text)
         for row in mixed["projects"]:
@@ -527,6 +670,61 @@ def scenario_14():
         code, out = rollup(*way, rec=mixed)
         check(f"{key} with its plan id beside live packages is refused, both ids named",
               code == 1 and "project_ids_disagree" in out and plan in out and live in out, out)
+
+
+def scenario_17():
+    """Ids of the plan, packages without a PR, and a record that is behind."""
+    plan = json.loads(Path("docs/plans/architecture/a3-remediation-plan.json").read_text(encoding="utf-8"))
+    keys = {row["id"]: row["key"] for row in plan["projects"]}
+    old = next(row for row in plan["wbs_nodes"] if row["kind"] == "work_package" and keys.get(row["project_id"]) == "S00")
+    text = json.dumps(record(**WAITING)).replace('"ALPHA"', '"S00"').replace(json.dumps(TITLES[A1]), json.dumps(old["title"]))
+    body = project_body().replace("ALPHA", "S00")
+    no_prs = {f"repos/{REPO}/pulls?state=closed&base=project/S00&per_page=100": []}
+    way = ("project/S00", "tranche/0-start")
+    code, out = rollup(*way, body.replace(A1, old["id"]), rec=json.loads(text))
+    check("an id of the plan is refused, and the live id is named",
+          code == 1 and "package_id_replaced" in out and old["id"] in out and f"its live id is {A1}" in out, out)
+    code, out = rollup(*way, body.replace(A1, old["id"]), rec=json.loads(text.replace(json.dumps(old["title"]), '"renamed"')))
+    check("without a live package of that title it is refused too, and no id is guessed",
+          code == 1 and "package_id_replaced" in out and "its live id is" not in out, out)
+
+    # 17 packages of T6, T7, T11, T13 and T16 were pushed to their project branch and never had a PR.
+    code, out = rollup(*way, body, rec=json.loads(text), change=lambda known: known.update(no_prs))
+    check("packages that never had a PR pass on the project PR", code == 0 and "2 package(s)" in out, out)
+    code, proof, out = receipt({**world(), **trees()}, 12, attested_rows())
+    landed = flat(world()[f"repos/{REPO}/pulls/12"])
+    for wp in (A1, A2):
+        gaps = lineage.acceptance_gaps(json.loads(text), {"work_package_id": wp, "status": "accepted", "evidence": proof}, [landed])
+        check(f"and {wp} is accepted on the project merge commit", code == 0 and gaps == [], gaps or out)
+
+    empty = json.loads(text)
+    empty["wbs_nodes"] = [row for row in empty["wbs_nodes"] if KEY[row["id"]] != "ALPHA"]
+    empty["project_baselines"] = empty["project_baselines"][1:]
+    code, out = rollup(*way, body, rec=empty)
+    check("a record without the packages the plan has is out of date, not an empty project",
+          code == 1 and "record_out_of_date" in out and "project_no_work_packages" not in out, out)
+    empty["projects"] = empty["projects"][1:]
+    code, out = rollup(*way, body, rec=empty)
+    check("so is a record without the project", code == 1 and "record_out_of_date" in out, out)
+    refused_list("a complete list is no pass against a record from before the PR", "record_out_of_date", project_body(),
+                 change=lambda known: known[f"repos/{REPO}/pulls/50"].update(created_at="2027-01-04T08:00:01Z"))
+
+    # PR #4691 was green on "the PR closes no issue": GitHub lists none for a PR below main.
+    code, out = rollup(*ALPHA[:2], "Rolls-up: project ALPHA\nCloses #21\nCloses #22\nCloses #23", rec=record(**WAITING),
+                       change=lambda known: known.update({"graphql/50": links()}))
+    check("closing lines that GitHub does not list are no way around the list",
+          code == 1 and "package_list_empty" in out and "not applicable" not in out, out)
+    # `pr-contract` judges these PRs too, though they close no issue.
+    for name, (head, base, body), want in (
+            ("a project PR without a closing line or a list", (*ALPHA[:2], "Rolls-up: project ALPHA"), "package_list_empty"),
+            ("a tranche PR to main without a closing line, one package not accepted", TRANCHE, "tranche_incomplete")):
+        code, out = contract(pull(50, head, base, body), [], rec=record(**WAITING))
+        check(f"{name}, is refused by pr-contract", code == 1 and want in out, out)
+    code, out = contract(pull(50, "automation/issue-registry-1", "main", "no issue"), [])
+    check("an ordinary PR to main that closes no issue still passes there", code == 0, out)
+    done = subprocess.run([sys.executable, "-I", "scripts/ci/branch_model.py", "rollup", "--record", "docs/plans/architecture/a3-remediation-plan.json",
+                           "--head", "project/S00", "--base", "tranche/0-start"], capture_output=True, text=True)
+    check("the plan is no record of what is accepted or in scope", done.returncode == 1 and "record_not_published" in done.stdout, done.stdout + done.stderr)
 
 
 WHY = "Urgent-fix: the login page answers 500 for every tenant"
@@ -601,6 +799,7 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         check(name, good, said[-2500:])
 
     def package_pr(wp, number):
+        # One of the package PRs that were open when the rule changed.
         rows = "\n".join(f"| {name} | yes | the unit's own evidence, measured |" for name in (
             "Independent", "Negotiable", "Valuable", "Estimable", "Small", "Testable"))
         return pull(50, wp_branch(wp), f"project/{KEY[wp]}", f"""Closes #{number}
@@ -621,13 +820,15 @@ As a maintainer, I want the package on its project branch, so that it is accepte
 | Scenario | Command | Result | SHA |
 |---|---|---|---|
 | `@verify=FIX.{number}` | `bash scripts/ci/tests/fixture.sh` | pass | {HEAD_SHA[:10]} |
-""")
+""", created_at=BEFORE)
 
     work = lambda wp, number: issue(number, [f"FIX.{number}"], ("unit", f"wp:{wp}"))
-    way(None, "the first package PR enters its project branch", package_pr(A2, 32), record(A2="open", B1="open"), [work(A2, 32)])
+    way(None, "a package PR that was already open enters its project branch", package_pr(A2, 32), record(A2="open", B1="open"), [work(A2, 32)])
     way("unknown_project", "a project the old snapshot does not know waits for the newer pin", package_pr(B1, 33), record(A2="open", B1="open"), [work(B1, 33)])
-    way("project_incomplete", "a project with an open package is refused, in the published record", pull(50, *ALPHA), record(A2="open"))
-    way(None, "after the last acceptance the project enters the tranche", pull(50, *ALPHA), record(B1="open"))
+    late = {**package_pr(A2, 32), "created_at": "2026-12-31T11:00:00Z"}
+    way("package_pr_retired", "one opened after the change is refused", late, record(A2="open", B1="open"), [work(A2, 32)])
+    way("package_missing", "a project PR that leaves out a package is refused", pull(50, *ALPHA[:2], project_body({A1: OWN[A1]})), record(**WAITING))
+    way(None, "the project PR that lists them all enters the tranche, before any acceptance", pull(50, *ALPHA), record(**WAITING, B1="open"))
     way("tranche_incomplete", "the tranche waits for its last project", pull(50, *TRANCHE), record(B1="open"))
     way(None, "the finished tranche enters main, whatever main pins", pull(50, *TRANCHE), record())
 
@@ -635,7 +836,7 @@ As a maintainer, I want the package on its project branch, so that it is accepte
 def main():
     global failed
     any_failed = False
-    for name in sys.argv[1:] or [f"RSCN.{n}" for n in range(1, 17)]:
+    for name in sys.argv[1:] or [f"RSCN.{n}" for n in range(1, 18)]:
         failed = False
         print(f"── {name}")
         globals()[f"scenario_{name.split('.')[1]}"]()

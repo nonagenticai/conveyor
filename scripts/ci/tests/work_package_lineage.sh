@@ -388,7 +388,7 @@ pr_duplicate = pr(
 pr_closed_sibling = dict(pr_duplicate, number=4018, state="CLOSED")
 pr_branch_sibling = dict(
     pr_duplicate, number=4019,
-    head_ref=f"wp/T1-{WPS['ok'][:8]}-branch-only-sibling",
+    head_ref=f"wp/T1-{WPS['ok']}-branch-only-sibling",
     labels=["T1"], body=good_body("ok", include_wp=False),
 )
 pr_reordered_sibling = dict(
@@ -451,7 +451,7 @@ pr_wrong_wp = pr(
     project="T0", tranche=0, closes=("#5017",), milestone="T0",
     state="MERGED", merged_at="2026-12-27T10:00:00Z", merge_commit_sha="abc1234",
 )
-# A project has one open PR at a time (ADR 0044); a second PR for the same project (another project/<KEY> or a wp/<KEY>-… sibling) is
+# A project has one PR (ADR 0044); a second PR for the same project (another project/<KEY> or a wp/<KEY>-… sibling) is
 # refused duplicate_work_package_pr.
 pr_project = pr(
     4040, "project/T1", None, include_wp=False, labels=["T1"],
@@ -705,7 +705,7 @@ if wants WPPR.3; then
   run_cli "$tmp/o3taskclose" --record "$tmp/record.json" --pr "$tmp/pr_no_task_close.json" \
     --issues "$tmp/issues.json" --json
   expect_refused "$tmp/o3taskclose" task_not_closed "WPPR.3 task not closed" || w3=0
-  # A project has one open PR at a time (ADR 0044). A single project/<KEY> PR is ready; a
+  # A project has one PR (ADR 0044). A single project/<KEY> PR is ready; a
   # second PR for the same project (project head, wp head, or a sibling work package) is
   # refused; PRs in different projects do not collide.
   run_cli "$tmp/o3proj" --record "$tmp/record.json" --pr "$tmp/pr_project.json" \
@@ -731,7 +731,7 @@ if wants WPPR.3; then
   run_cli "$tmp/o3anchorproj" --record "$tmp/record.json" --pr "$tmp/pr_legacy_anchor.json" \
     --issues "$tmp/issues.json" --prs "$tmp/prs_project_vs_wp.json" --head-sha abc1234 --json
   expect_refused "$tmp/o3anchorproj" duplicate_work_package_pr "WPPR.3 anchor lane where the project PR exists" || w3=0
-  [ "$w3" -eq 1 ] && ok "WPPR.3 one PR per work package and one open PR per project; a second PR (same work package or same project) or a task-owned PR/branch is refused; transitional anchor lanes are accepted side by side"
+  [ "$w3" -eq 1 ] && ok "WPPR.3 one PR per project; a second PR (same work package or same project) or a task-owned PR/branch is refused; transitional anchor lanes are accepted side by side"
 fi
 
 # ---------------------------------------------------------------- WPPR.4
@@ -1113,7 +1113,7 @@ Verify: `bash scripts/ci/tests/work_package_lineage.sh WPLG.1`
 ## Definition of ready
 - [x] **Independent** — a fixture issue body only
 - [x] **Negotiable** — the outcome is fixed; wording settled at delivery
-- [x] **Valuable** — enforces one PR per work package at the PR gate
+- [x] **Valuable** — enforces one delivery PR at the PR gate
 - [x] **Estimable** — baseline main@4b68fda4a1 and one fixture tree
 - [x] **Small** — one fixture body and one check
 - [x] **Testable** — WPLG.1 runs the lineage harness
@@ -1175,7 +1175,7 @@ Scenario: the PR contract decides the work package
 ## Definition of ready
 - [x] **Independent** — one fixture file, no blocked-by
 - [x] **Negotiable** — the outcome is fixed; wording settled at delivery
-- [x] **Valuable** — enforces one PR per work package at the PR gate
+- [x] **Valuable** — enforces one delivery PR at the PR gate
 - [x] **Estimable** — baseline main@4b68fda4a1 and one fixture tree
 - [x] **Small** — one issue, one PR
 - [x] **Testable** — WPLG.1 runs the lineage harness
@@ -1466,7 +1466,7 @@ if wants WPL.5; then
     wpl5=0
     bad "WPL.5 a second open PR for the same work package was not refused (rc=$RC): $(head -c 500 "$tmp/wpl-o5")"
   fi
-  # A project has one open PR at a time (ADR 0044). A sibling work package of the same
+  # A project has one PR (ADR 0044). A sibling work package of the same
   # project, a project/<KEY> PR of the same project and a current project/<KEY> PR duplicated
   # are refused; a PR of another project is not.
   run_pr_contract "$tmp/wpl-o5sibling" "$tmp/wpl-p-anchor.json" "$tmp/wpl-prs-project-sibling.json" \

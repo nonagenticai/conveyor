@@ -2164,7 +2164,7 @@ def lineage_gaps(
         if claim:
             target = f"wp:{info['wp_ids'][0]}" if info["wp_ids"] else "its work package"
             gaps.append(
-                "a `task` issue may not own a branch or PR — commit it on the work-package PR "
+                "a `task` issue may not own a branch or PR — commit it on the project PR "
                 f"for {target}"
             )
         return gaps

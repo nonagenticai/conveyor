@@ -5,11 +5,10 @@ Read, in order: `docs/SPEC.md` → `docs/plans/00-INDEX.md` → `docs/plans/03-D
 
 **Work is claimed by a GitHub issue, never by conversation or by a branch you create first.**
 
-**Project PR lineage — owner direction 2026-12-28 (supersedes ADR 0043's work-package PR rule, introduced under owner direction 2026-12-27; ADR 0044, accepted 2026-12-29, supersedes ADR 0043 where they conflict).**
-New work is a **project = one PR** — one project is delivered by exactly one non-draft PR; its
-work packages are commits (or nested issues) inside that PR, never their own PR. Read
-`docs/decisions/0043-work-package-pr-lineage.md`, `docs/plans/work-package-pr-lineage.md` and
-`scripts/ci/work_package_lineage.py` for the lineage record:
+**Project PR lineage — owner decision 2026-12-31 (ADR 0044 § Amendment; it replaces ADR 0043's rule of a PR for each work package).**
+New work is a **project = one PR**, `project/<KEY>` → `tranche/<n>-<slug>`. A work package has no PR of
+its own. The identity of a work package is from `docs/decisions/0043-work-package-pr-lineage.md`; the
+checks are `scripts/ci/branch_model.py` and `scripts/ci/work_package_lineage.py`:
 
 - **Hierarchy (ADR 0044).** `main` ← `tranche/<n>-<slug>` ← `project/<KEY>` ←
   `wp/<project-key>-<wp8>-<slug>` ← task commits. A work package branch merges into
@@ -20,11 +19,17 @@ work packages are commits (or nested issues) inside that PR, never their own PR.
   `task_branch_forbidden`. `gh pr merge --squash` is allowed only when the PR base is not `main`.
   Creating a `project/...`/`tranche/...` branch is a roll-up action, not a unit claim, and is
   excluded from the WIP lane count.
-- **One PR per project.** The delivery unit is the project: one non-draft PR (`project/<KEY>` →
-  `tranche/<n>-<slug>`) carries all of its work packages as commits (one per task/slice/defect).
-  A work package no longer gets its own PR; a second PR for the same project — or a PR naming a
-  `wp:<uuid>` work package whose project already has its PR — is refused
-  `duplicate_work_package_pr`; add the commits to the project's one PR or resume it.
+- **The project PR lists every work package in scope**, under `## Parts and acceptance criteria`, one
+  ``### `wp:<full uuid>` <title>`` each with its `@verify` scenarios. The id is the live WBS id, in full:
+  the first 8 characters are shared by many packages and prove nothing, and an id of the A3 plan is
+  refused `package_id_replaced`. A package that is not listed (`package_missing`), a scenario that did not
+  run or pass at the head (`rollup_scenario_unproven`), or a record from before the PR
+  (`record_out_of_date`) refuses the PR.
+- **Acceptance follows the merge**: `rollup_scenarios.py receipt` writes the evidence, and each package is
+  accepted on that one merge commit. A tranche enters `main` when all its packages are accepted.
+- A second PR for the project, or for a `wp:<uuid>` that is delivered, is refused
+  `duplicate_work_package_pr`; a new PR from a `wp/` branch `package_pr_retired` (one opened before
+  2026-12-31T11:00:00Z may finish).
 - The **anchor issue** carries the `work-package` label and the `wp:<uuid>` label (claim,
   discussion, task nesting); the project PR closes it with `Closes #<anchor>`. A **task** issue
   (`task` + `wp:<uuid>`) nests under the anchor (native sub-issue) or lands as a commit in the
@@ -62,9 +67,9 @@ work packages are commits (or nested issues) inside that PR, never their own PR.
   suite (`ci-public.yml`) runs on `pull_request`, `merge_group` and `push: main` only.
 - The repo-level `PreToolUse` guards are registered in `.claude/settings.json` (eleven):
   `block-shared-root-commit.py` (no `git commit` in the shared root), `block-unissued-pr.py`
-  (hierarchy targets: `issue/<n>-*`→`main`, `wp/...`→`project/<KEY>`, `project/<KEY>`→`tranche/...`
+  (hierarchy targets: `issue/<n>-*`→`main`, `project/<KEY>`→`tranche/...`
   with `Rolls-up: project <KEY>`, `tranche/...`→`main` with `Rolls-up: tranche <n>`; refuses
-  wrong bases, `task/...` and a claim commit for an issue the body does not close),
+  wrong bases, `wp/...`, `task/...` and a claim commit for an issue the body does not close),
   `block-over-cap-lane.py` (WIP cap one hundred, `WIP_OVERRIDE`; roll-up branches excluded),
   `block-unready-claim.py` (DoR gate, `DOR_OVERRIDE`; roll-up branches admitted by the record),
   `block-unsigned-commit.py` (no unsigned commit; DCO is step `id: dco` in `policy`, required

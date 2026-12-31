@@ -71,8 +71,8 @@ call `channels.*` — a grant change is a person's act, made once by the operato
     "implementer_id":"<uuid>","description":"<the unit's user story and its scenario count>",
     "acceptance_command":"<the acceptance scenario's `Verify:` line, exactly as the issue states it>"}
    ```
-   The `lane` is the work-package PR's branch for new work (one work package = one PR, ADR 0044;
-   anchor issue `work-package` + `wp:<uuid>`, tasks as commits/nested issues);
+   The `lane` is `project/<KEY>` for new work (one project = one PR, ADR 0044;
+   anchor issue `work-package` + `wp:<uuid>`, work packages and tasks as commits/nested issues);
    legacy in-flight lanes keep `issue/<n>-<slug>`.
    The same repo/lane/implementer/issue replays to the same row; a different one is refused
    `409 charter_mismatch`. Read it back with `development_projects.get`. The charter's

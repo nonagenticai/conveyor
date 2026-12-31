@@ -49,7 +49,7 @@ on:
 # its own group via github.run_id; a pull_request keeps one shared group per ref with
 # cancel-in-progress so a newer commit supersedes the older suite. The `image` job carries its own
 # `image-deploy-main` lock so main deploys still serialise without holding the whole run.
-# ADR 0043 CI budget: one ci-public pull_request run per work-package PR (branch wp/** or the
+# ADR 0043 CI budget: one ci-public pull_request run per project PR (branch project/<KEY> or the
 # legacy issue/**) — a new push to the same PR/branch cancels the superseded in-progress run;
 # one merge_group validation and at most one fix run; push-to-main and merge_group runs are
 # never cancelled. The concurrency group is keyed by github.ref, which for every pull_request
@@ -2600,7 +2600,7 @@ jobs:
           case "$BASE_REF" in project/*|tranche/*) hierarchy=true ;; esac
           args=(--head-sha "$HEAD_SHA")
           if [ "$hierarchy" = "true" ]; then
-            # A roll-up counts its packages in the newest published record; a package PR has no count.
+            # A project or tranche PR reads its scope in the newest published record.
             record=docs/design/data
             case "$HEAD_REF" in
               project/*|tranche/*)
@@ -2785,15 +2785,16 @@ jobs:
           fi
           echo "merge queue: the archive build, eight shards and doctests passed on the merged diff"
 
-  # THE HIERARCHICAL BRANCH/MERGE CONTRACT (ADR 0044, issue #4197). A work-package PR targets
-  # its project branch (project/<KEY>), a project roll-up targets its tranche branch
+  # THE HIERARCHICAL BRANCH/MERGE CONTRACT (ADR 0044, issue #4197). A project has one PR, into its
+  # tranche branch
   # (tranche/<n>-<slug>) and a tranche roll-up targets main. This job runs
   # `scripts/ci/branch_model.py` for every PR that touches the hierarchy — base project/** or
   # tranche/**, or head wp/**, project/** or tranche/** — and emits the `branch-model` context:
-  # `target` for a work-package (or wrong-target) PR and `rollup` (completeness + the
+  # `target` for a package PR from before 2026-12-31 (or a wrong target) and `rollup` (the list + the
   # `Rolls-up:` marker) for a project or tranche roll-up. `classify` and the shard plan are
-  # unchanged; the per-level CI plan is `branch_model.ci_plan` (design §5). The main branch's
-  # eight required contexts are unchanged; the project/** and tranche/** rulesets add this one.
+  # unchanged; the per-level CI plan is `branch_model.ci_plan` (design §5). No ruleset requires
+  # this context, and the merge queue does not run it. `checks`, which every level requires, needs it
+  # and refuses a project or tranche PR on which it did not run and pass (#4626).
   branch-model:
     # #3561: a PR body edit run skips every job except classify, pr-contract and checks.
     if: ${{ !github.event.repository.private && github.event_name == 'pull_request' && github.event.action != 'edited' && (startsWith(github.event.pull_request.base.ref, 'project/') || startsWith(github.event.pull_request.base.ref, 'tranche/') || startsWith(github.event.pull_request.head.ref, 'wp/') || startsWith(github.event.pull_request.head.ref, 'project/') || startsWith(github.event.pull_request.head.ref, 'tranche/')) }}
@@ -2833,16 +2834,17 @@ jobs:
           gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .body > "$work/pr.md"
           case "$HEAD_REF" in
             project/*|tranche/*)
-              # A roll-up PR: target + project/tranche completeness + the Rolls-up: marker. A package
-              # is accepted after its PR merged, so later than any snapshot a branch can pin: a
-              # roll-up counts them in the newest published record (#4626).
+              # A project PR lists every package of its scope; a tranche needs each one accepted. Both
+              # read the newest published record: a branch can pin only an older one (#4626).
               python3 scripts/ci/live_record.py --repo "$REPO" --out "$work/live-record"
               python3 scripts/ci/branch_model.py rollup --record "$work/live-record" \
                 --head "$HEAD_REF" --base "$BASE_REF" --body "$work/pr.md" ;;
             *)
-              # A work-package PR (or a wrong-target PR): the target check (wp/ -> project/<KEY>).
+              # A package PR from before the change of 2026-12-31, or a wrong target. A newer
+              # package PR is refused: a project has one PR (ADR 0044).
+              opened=$(gh api "repos/${REPO}/pulls/${PR_NUMBER}" --jq .created_at)
               python3 scripts/ci/branch_model.py target --record docs/design/data \
-                --head "$HEAD_REF" --base "$BASE_REF" ;;
+                --head "$HEAD_REF" --base "$BASE_REF" --created-at "$opened" ;;
           esac
 
   # The PR body carries the linked issue's four delivery artefacts (#1233 P2). `issue-dor.yml`
@@ -3016,7 +3018,7 @@ jobs:
     # #4353: `secret-scan`, `image` and `service-image` are required contexts of their own, but an
     # `edited` run posts a newer `skipped` under those names, which GitHub accepts. `checks` reads
     # them so a body edit cannot hide their failure. On a pull request they end before the shards.
-    needs: [classify, checks-early, checks-fast, checks-lint, checks-build, checks-build-cache, checks-shard, checks-doc, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, pr-contract, lean-model, no-private-refs, secret-scan, image, service-image]
+    needs: [classify, checks-early, checks-fast, checks-lint, checks-build, checks-build-cache, checks-shard, checks-doc, shard-plan, scenario-attest, walk-game-touch, checks-merge, policy, pr-contract, branch-model, lean-model, no-private-refs, secret-scan, image, service-image]
     if: ${{ always() && !github.event.repository.private }}
     # Only a push to main, or a PR headed in this repository, runs the trusted pool. NOT merge_group:
     # its ref carries the pull request's own workflow file, and a fork can edit `runs-on` inside it,
@@ -3359,9 +3361,9 @@ jobs:
           fi
           echo "every gate for ${EVENT_NAME} passed"
 
-      # #4612: a queued PR may have been judged days ago, so the queue judges its branch again, by the
-      # time at this step. It is the last test before the merge and it covers every PR of the group.
       - name: every branch in this merge group may target main
+        # #4612: a queued PR may have been judged days ago, so the queue judges its branch again, by the
+        # time at this step. It is the last test before the merge and it covers every PR of the group.
         if: ${{ github.event_name == 'merge_group' }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -3384,6 +3386,9 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           RUN_ID: ${{ github.run_id }}
           PR_CONTRACT_RESULT: ${{ needs.pr-contract.result }}
+          BRANCH_MODEL_RESULT: ${{ needs.branch-model.result }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
           EVENT_ACTION: ${{ github.event.action }}
         run: |
           set -euo pipefail
@@ -3392,7 +3397,8 @@ jobs:
             mode=edited
           fi
           python3 -I scripts/ci/pr_checks_verdict.py --mode "$mode" --repo "$REPO" \
-            --sha "$HEAD_SHA" --run-id "$RUN_ID" --contract-result "$PR_CONTRACT_RESULT" --wait 150
+            --sha "$HEAD_SHA" --run-id "$RUN_ID" --contract-result "$PR_CONTRACT_RESULT" \
+            --head-ref "$HEAD_REF" --base-ref "$BASE_REF" --branch-model-result "$BRANCH_MODEL_RESULT" --wait 150
 
       # #17 P4: the queue wait and the wall clock are READ from this run's own record — the
       # created_at and the first job start, never `run_started_at`, which equals created_at on

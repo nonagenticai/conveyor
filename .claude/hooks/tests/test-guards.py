@@ -327,11 +327,11 @@ def main() -> int:
     add("pr-missing-sections-deny", pr_guard, "gh pr create --head issue/39-x --body 'Closes #39'", SHARED_ROOT, False)
     # ---- ADR 0044 hierarchy targets (HBM.1..HBM.3) ----
     add(
-        "pr-wp-project-allow",
+        "pr-wp-project-deny",
         pr_guard,
         f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
         SHARED_ROOT,
-        True,
+        False,
     )
     add(
         "pr-wp-main-deny",
@@ -484,22 +484,22 @@ def main() -> int:
 
     # ---- work-package (ADR 0043) PR cases ------------------------------------------------
     # (WPC.3 is tagged in scripts/ci/tests/work_package_claim.sh, the one binding for the id.)
-    # A wp/ head closing its work-package anchor is allowed, a task-only or non-anchor body is
-    # refused, and the legacy issue/ rules still hold.
+    # A work package has no PR of its own (owner decision of 2026-12-31): every wp/ head is refused,
+    # whatever its body closes, and the legacy issue/ rules still hold.
     add(
-        "pr-wp-anchor-allow",
+        "pr-wp-anchor-deny",
         pr_guard,
         f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --base project/ARCH-BIZ --body '{WP_ANCHOR_BODY}'",
         SHARED_ROOT,
-        True,
+        False,
         {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
     )
     add(
-        "pr-wp-anchor-and-task-allow",
+        "pr-wp-anchor-and-task-deny",
         pr_guard,
         f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --base project/ARCH-BIZ --body '{WP_ANCHOR_TASK_BODY}'",
         SHARED_ROOT,
-        True,
+        False,
         {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
     )
     add(
@@ -551,15 +551,15 @@ def main() -> int:
         {"CONVEYOR_PR_ISSUES_JSON": WP_ANCHOR_ISSUES},
     )
     add(
-        "pr-wp-unreadable-allow",
+        "pr-wp-unreadable-deny",
         pr_guard,
         f"gh pr create --head wp/ARCH-BIZ-b9e20b7d-example --base project/ARCH-BIZ --body '{WP_ANCHOR_BODY}'",
         SHARED_ROOT,
-        True,
+        False,
         {"CONVEYOR_PR_ISSUES_JSON": "not-json"},
     )
 
-    # ---- a project has one open PR at a time (ADR 0044) ------------------------------
+    # ---- a project has one PR (ADR 0044) ------------------------------
     # The open-PR list is pinned via CONVEYOR_PR_OPEN_PRS_JSON (offline, no gh).
     add(
         "pr-project-duplicate-deny",
@@ -602,11 +602,11 @@ def main() -> int:
         {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 81, "head_ref": "project/T1"}])},
     )
     add(
-        "pr-wp-other-project-open-allow",
+        "pr-wp-other-project-open-deny",
         pr_guard,
         f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
         SHARED_ROOT,
-        True,
+        False,
         {"CONVEYOR_PR_OPEN_PRS_JSON": json.dumps([{"number": 82, "head_ref": "project/T0"}])},
     )
     add(

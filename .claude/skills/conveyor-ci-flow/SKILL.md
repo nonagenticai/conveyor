@@ -7,8 +7,8 @@ description: Use when deciding what CI runs for a conveyor change, reading the t
 
 The authority is `docs/plans/03-DELIVERY.md` § "CI budget" and § "Work and gate";
 `.github/workflows/ci-public.yml` and `.github/workflows/preflight.yml` are the live triggers.
-**Work-package PR lineage (ADR 0043; ADR 0044, amended 2026-12-30).**
-A work package is **one PR** into its `project/<KEY>` branch (anchor issue `work-package` +
+**Project PR lineage (ADR 0044, amended 2026-12-31).**
+A project is **one PR** into its tranche, and its work packages have none (anchor issue `work-package` +
 `wp:<uuid>`; tasks as commits pushed before the PR opens); the CI budget is per PR. Legacy in-flight
 pre-2026-12-27 lanes keep the per-issue budget. This card describes what is live on 2026-12-22: U1–U6 are landed, the #3281 latency fast paths
 are live, and the #2917 superseded-generation sweep is restored (`queue-alarm.yml` `sweep` job on
@@ -59,14 +59,14 @@ PR shards restore it from the shared `checks` key.
 
 ## The CI budget
 
-**1 full pipeline run per work-package PR and per roll-up PR** (legacy in-flight lanes: 2 per issue,
+**1 full pipeline run per project PR and per tranche PR** (legacy in-flight lanes: 2 per issue,
 the PR run and the merge run), plus **at most one fix run** after a red. Only a PR into `main` also
-has a merge run. One work package = one PR; its tasks are commits (or nested issues); task commits
+has a merge run. One project = one PR; its packages and tasks are commits (or nested issues); task commits
 are pushed before the PR opens and pay only the free `preflight.yml` loop. A `preflight` dispatch is the
 compile loop and is **not counted**. Never push to probe.
 
-**Work-package PR budget** (ADR 0043, #3832): one `ci-public` `pull_request` run per
-`wp/<project-key>-<wp8>-<slug>` PR, one `merge_group` validation and at most one fix run; a
+**Project PR budget** (ADR 0044, #3832): one `ci-public` `pull_request` run per
+`project/<KEY>` PR and at most one fix run, no `merge_group` validation; a
 push to a `wp/**` branch runs only the free `preflight.yml` trigger, and a same-head
 `edited` run skips `pr-contract` only when an in-flight code run will read the live body.
 
@@ -177,21 +177,23 @@ From 2026-12-27 (`docs/decisions/0044-hierarchical-branch-merge-ci.md`,
 main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slug>  <-  task commits
 ```
 
-- **One PR per work package (ADR 0044, amended 2026-12-30):** `wp/<project-key>-<wp8>-<slug>` →
-  `project/<KEY>`, the project's single integration branch, squash-merged and accepted on that merge
-  commit. A project has one open PR at a time. A task is a commit or nested sub-issue, never a branch or PR.
+- **One PR per project (ADR 0044, amended 2026-12-31):** `project/<KEY>` → `tranche/<n>-<slug>`,
+  squash-merged. Its body lists every work package by its full live `wp:<uuid>` with its scenarios.
+  A `wp/<project-key>-<wp8>-<slug>` branch is merged into `project/<KEY>`, the project's single integration branch, without a PR (`package_pr_retired`). A task is a commit
+  or nested sub-issue, never a branch or PR.
 - `project/<KEY>` rolls up into `tranche/<n>-<slug>` with `Rolls-up: project <KEY>`; a tranche
   branch rolls up into `main` with `Rolls-up: tranche <n>`. A wrong base is refused `wrong_base`,
   a missing marker `rollup_marker_missing`, a task branch `task_branch_forbidden`.
-- Roll-up ladder: a project rolls up only when every scoped work package is `accepted`; a tranche
-  rolls up only when every project and every `depends_on_tranches` prerequisite is complete.
+- Roll-up ladder: a project rolls up only when its PR lists every scoped work package and every
+  listed scenario passed at the head. Each package is accepted on that merge commit. A tranche
+  rolls up only when every package is `accepted`, every project and every `depends_on_tranches` prerequisite is complete.
   Order comes from the record's `needs` edges (`branch_model.py:order_verdict`).
-- Per-level CI: task commits push `wp/**` (free `preflight.yml` only); a work-package PR and
-  a project roll-up each run one `ci-public` `pull_request` suite + `branch-model` with no merge queue
+- Per-level CI: task commits push `wp/**` (free `preflight.yml` only); a project PR
+  runs one `ci-public` `pull_request` suite + `branch-model` with no merge queue
   and squash; a tranche→main PR runs one
   `pull_request` suite + the
   main merge queue (HEADGREEN/build-1) + one push-to-main validation. `project/**` and
-  `tranche/**` have no push CI — they move only by merged roll-up PRs. `--squash` is allowed only
+  `tranche/**` have no push CI. `--squash` is allowed only
   when the PR base is not `main`.
 - Roll-up branch creation (`project/<KEY>`, `tranche/<n>-<slug>`) is a roll-up action, not a unit
   claim: admitted when the record says the project/tranche is active or the branch exists, and
@@ -206,5 +208,5 @@ main  <-  tranche/<n>-<slug>  <-  project/<KEY>  <-  wp/<project-key>-<wp8>-<slu
   interactive-only on m4, never a gate).
 - Merge a `main`-based PR with `--squash` or any PR with `--delete-branch`; on `main` enqueue
   with `gh pr merge <n> --auto`. A project/tranche roll-up (base not `main`) may use `--squash`.
-- Open a second PR for a project while one is open, a work-package PR against `main`, or a
+- Open a second PR for a project while one is open, any PR from a `wp/` branch, or a
   project/tranche roll-up without its `Rolls-up:` marker.

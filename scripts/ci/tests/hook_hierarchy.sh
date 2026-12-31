@@ -4,7 +4,7 @@
 # Pure and offline: drives the four PreToolUse hooks through their `decide()` functions with
 # temp fixtures and documented env pins (no network, no GitHub, no live programme record).
 #
-# @verify=HBM.1 a work-package PR targets its project branch with the four headings and a Closes
+# @verify=HBM.1 a work package gets no PR of its own, on any base
 # @verify=HBM.2 project and tranche roll-up PRs carry their Rolls-up marker and target their parent
 # @verify=HBM.3 a task branch is refused and the legacy issue branch still targets main
 # @verify=HBM.4 squash is allowed on a roll-up base and denied on main
@@ -135,39 +135,13 @@ def scenario_hbm1() -> bool:
         }
     )
     with env_scope(CONVEYOR_PR_GATE=None, CONVEYOR_PR_ISSUES_JSON=anchor_pin):
-        allowed, why = decide_allow(
-            pr_guard,
-            f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
-        )
-        ok &= check("HBM.1", "wp->project allow", allowed, why)
-        allowed, why = decide_allow(
-            pr_guard,
-            f"gh pr create --head wp/T1-11111111-smoke --base main --body '{COMPLETE_BODY}'",
-        )
-        ok &= check("HBM.1", "wp->main refused wrong_base", (not allowed) and "wrong_base" in why, why[:80])
-        # default base is main when --base is absent
-        allowed, why = decide_allow(
-            pr_guard, f"gh pr create --head wp/T1-11111111-smoke --body '{COMPLETE_BODY}'"
-        )
-        ok &= check("HBM.1", "wp->default(main) refused wrong_base", (not allowed) and "wrong_base" in why, why[:80])
-        allowed, why = decide_allow(
-            pr_guard,
-            f"gh pr create --head wp/T1-11111111-smoke --base project/T2 --body '{COMPLETE_BODY}'",
-        )
-        ok &= check("HBM.1", "wp->other project refused wrong_base", (not allowed) and "wrong_base" in why, why[:80])
-        # the four headings + Closes still apply to a wp PR
-        allowed, why = decide_allow(
-            pr_guard,
-            "gh pr create --head wp/T1-11111111-smoke --base project/T1 --body 'nothing'",
-        )
-        ok &= check("HBM.1", "wp without Closes refused", (not allowed) and "Closes" in why, why[:80])
-        allowed, why = decide_allow(
-            pr_guard,
-            "gh pr create --head wp/T1-11111111-smoke --base project/T1 --body 'Closes #39'",
-        )
-        ok &= check("HBM.1", "wp missing headings refused", (not allowed) and "Definition of done" in why, why[:80])
-    # A project has one open PR at a time (ADR 0044). A transitional issue/<anchor> lane of T1
-    # and a wp/<KEY>-… PR are refused when T1 already has its open PR.
+        for label, base in (("its project", "--base project/T1"), ("main", "--base main"), ("the default base", ""), ("another project", "--base project/T2")):
+            allowed, why = decide_allow(
+                pr_guard, f"gh pr create --head wp/T1-11111111-smoke {base} --body '{COMPLETE_BODY}'"
+            )
+            ok &= check("HBM.1", f"wp PR to {label} refused", (not allowed) and "package_pr_retired" in why and "project/T1" in why, why[:80])
+    # A project has one PR (ADR 0044). A transitional issue/<anchor> lane of T1
+    # is refused when T1 already has its open PR.
     with env_scope(
         CONVEYOR_PR_GATE=None,
         CONVEYOR_PR_ISSUES_JSON=anchor_pin,
@@ -177,11 +151,6 @@ def scenario_hbm1() -> bool:
             pr_guard, f"gh pr create --head issue/39-x --base main --body '{COMPLETE_BODY}'"
         )
         ok &= check("HBM.1", "second project PR via anchor refused", (not allowed) and "duplicate_work_package_pr" in why, why[:80])
-        allowed, why = decide_allow(
-            pr_guard,
-            f"gh pr create --head wp/T1-11111111-smoke --base project/T1 --body '{COMPLETE_BODY}'",
-        )
-        ok &= check("HBM.1", "wp PR when project PR open refused", (not allowed) and "duplicate_work_package_pr" in why, why[:80])
     return ok
 
 
@@ -229,7 +198,7 @@ def scenario_hbm2() -> bool:
             "gh pr create --head tranche/2-tranche-2 --base project/T1 --body 'Rolls-up: tranche 2'",
         )
         ok &= check("HBM.2", "tranche->project refused wrong_base", (not allowed) and "wrong_base" in why, why[:80])
-    # A project has one open PR at a time (ADR 0044). A sibling wp PR or a second project/<KEY>
+    # A project has one PR (ADR 0044). A sibling wp PR or a second project/<KEY>
     # PR of the same project is refused; another project's open PR does not collide.
     with env_scope(
         CONVEYOR_PR_GATE=None,

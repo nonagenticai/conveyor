@@ -2,15 +2,16 @@
 
 **Status:** superseded design supporting ADR `0043-work-package-pr-lineage.md` · Date: 2026-12-26 ·
 Issue: #3800 · Owner direction: 2026-12-26 (programme remediation) · Superseded 2026-12-29 by
-ADR `0044-hierarchical-branch-merge-ci.md`, amended 2026-12-30.
+ADR `0044-hierarchical-branch-merge-ci.md`, amended 2026-12-31.
 
 This document is the design evidence for ADR 0043. It measures the current mechanics, defines the
 target mapping, lists the gap between the current gates/contracts and the target, records the
 migration/compatibility rule for in-flight work, and names what is implemented in this unit and
 what is deferred to the contested R2 sequencing unit (#3788) or to an owner decision.
 
-**Superseded in part.** A work package is still one PR, but that PR targets its `project/<KEY>` branch
-and not `main` (ADR 0044). The sections below are kept as history.
+**Superseded in part.** A project has one PR, `project/<KEY>` → `tranche/<n>-<slug>`, that lists its work
+packages by full id; a package has no PR of its own (ADR 0044, amended 2026-12-31). Where the sections
+below give a package a PR, or identify it by `wp8`, that is replaced. They are kept as history.
 
 ## Where to see the programme
 
@@ -164,7 +165,7 @@ board does not write programme state.
   delivery artefacts: `## User story`, `## Acceptance criteria` Gherkin with a unique
   `@verify=<id>` per scenario, `## Definition of ready` (six INVEST rows with this work package's
   evidence), `## Definition of done` (one row per scenario with command, result, SHA, `Verify:`).
-- **One PR per work package:** a second PR naming the same `wp:<uuid>` is refused with
+- **One PR for each work package (replaced 2026-12-31):** a second PR naming the same `wp:<uuid>` is refused with
   `duplicate_work_package_pr`; a task issue with its own branch/PR is refused with
   `task_pr_forbidden`.
 

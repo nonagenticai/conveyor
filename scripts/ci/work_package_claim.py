@@ -100,15 +100,15 @@ def parse_ref(ref: str) -> dict[str, Any] | None:
 
 
 def matching_anchors(ref: str, anchors: Any) -> list[dict[str, Any]]:
-    """The anchor issues (`work-package` + `wp:<uuid>` whose UUID starts with wp8) for `ref`.
+    """The anchor issues (`work-package` + `wp:<uuid>`) that the id in `ref` fits.
 
-    Pure over its inputs. The branch `wp8` must prefix the anchor's `wp:<uuid>`; the anchor is
-    the work-package identity the branch delivers.
+    Pure over its inputs. A branch with the full id fits that package only. The first 8 characters
+    may fit several anchors, and `anchor_gaps` then refuses to choose.
     """
     parsed = parse_ref(ref)
     if parsed is None:
         return []
-    wp8 = parsed["wp8"].lower()
+    wanted = parsed["wp_id"] or parsed["wp8"].lower()
     out: list[dict[str, Any]] = []
     for issue in anchors or []:
         if not isinstance(issue, dict):
@@ -116,7 +116,7 @@ def matching_anchors(ref: str, anchors: Any) -> list[dict[str, Any]]:
         labels = _labels(issue)
         if WORK_PACKAGE_LABEL not in labels:
             continue
-        if not any(wp_id.startswith(wp8) for wp_id in _wp_ids(labels)):
+        if not any(wp_id.startswith(wanted) for wp_id in _wp_ids(labels)):
             continue
         out.append(issue)
     return out
@@ -156,6 +156,18 @@ def anchor_gaps(ref: str, anchors: Any) -> list[str]:
             f"work-package anchor {numbers or wp8} does not carry the project-key label "
             f"`{project}` for branch `{ref}`"
         ]
+    named = {
+        wp_id: issue.get("number")
+        for issue in project_matches
+        for wp_id in _wp_ids(_labels(issue))
+        if wp_id.startswith(parsed["wp_id"] or wp8)
+    }
+    if len(named) > 1:
+        fits = ", ".join(f"#{number} `wp:{wp_id}`" for wp_id, number in sorted(named.items()))
+        return [
+            f"`{wp8}` fits {len(named)} open work packages of {project}: {fits}; name the full id in "
+            f"the branch, `wp/{project}-<uuid>-<slug>`"
+        ]
     return []
 
 
@@ -183,8 +195,8 @@ def claim_gaps(
     anchor = resolve_anchor(ref, anchors)
     parsed = parse_ref(ref)
     assert parsed is not None
-    wp8 = parsed["wp8"].lower()
-    labels = [f"wp:{wp_id}" for wp_id in _wp_ids(_labels(anchor)) if wp_id.startswith(wp8)]
+    wanted = parsed["wp_id"] or parsed["wp8"].lower()
+    labels = [f"wp:{wp_id}" for wp_id in _wp_ids(_labels(anchor)) if wp_id.startswith(wanted)]
     if not labels:
         return [f"work-package anchor #{anchor.get('number')} carries no `wp:<uuid>` label"]
     gaps.extend(contract.wp_baseline_gaps(labels, sequencing_table))
@@ -206,7 +218,8 @@ def verdict(
     wp_id = None
     if anchor is not None:
         wp_ids = _wp_ids(_labels(anchor))
-        wp_id = next((value for value in wp_ids if parsed and value.startswith(parsed["wp8"].lower())), None)
+        wanted = (parsed["wp_id"] or parsed["wp8"].lower()) if parsed else ""
+        wp_id = next((value for value in wp_ids if parsed and value.startswith(wanted)), None)
     moment = at or dt.datetime.now(dt.timezone.utc)
     record: dict[str, Any] = {
         "schema": SCHEMA,

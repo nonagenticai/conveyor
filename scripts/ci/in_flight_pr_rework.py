@@ -28,7 +28,7 @@ THE RULES
 - Forward-only boundary: a PR created before `--effective-since` (default
   `2026-12-27T00:00:00Z`, ADR 0043 `EFFECTIVE_SINCE_TS`) is `legacy_grandfathered`; nothing is
   reopened and no second PR is created for it.
-- One PR per work package: two open PRs naming the same A3 work package are both flagged
+- One PR delivers a work package: two open PRs naming the same A3 work package are both flagged
   `duplicate_work_package_pr` (naming the other). Two open PRs closing the same issue are
   `duplicate_closing_issue`. Neither is closed here.
 - Branch convention: `wp/<project-key>-<wp8>-<slug>`; a legacy `issue/<n>-<slug>` or other branch
@@ -400,7 +400,8 @@ def _resolve_work_package(
             continue
         add(node["id"], "wp_label")
 
-    if branch["kind"] == "wp":
+    if branch["kind"] == "wp" and not candidates:
+        # The branch carries 8 characters, which several packages share: it never outvotes a full id.
         branch_project = project or branch["project_key"]
         hits = [
             wp
@@ -581,7 +582,7 @@ def _comment_text(row: dict[str, Any]) -> str:
     if added:
         lines.append("Labels added: " + ", ".join(f"`{label}`" for label in added) + ".")
     lines.append(
-        "Going forward (ADR 0043): one PR per work package — anchor issue labelled `work-package` "
+        "Going forward (ADR 0044): one PR per project — each package has an anchor issue labelled `work-package` "
         "+ `wp:<uuid>`, branch `wp/<project-key>-<wp8>-<slug>`; tasks are commits or sub-issues "
         "under the anchor and never own a PR. Report: "
         "`docs/evidence/lineage/in-flight-pr-rework-2026-12-27.json` (unit #3851)."

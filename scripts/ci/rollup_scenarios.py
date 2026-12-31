@@ -1,20 +1,29 @@
 #!/usr/bin/env python3
-"""Which scenarios a pull request below main, or a roll-up, must prove (#4626).
+"""Which scenarios a project PR, a tranche PR or an old package PR must prove (#4626).
 
   rollup_scenarios.py plan  --repo OWNER/NAME --pr N --record PATH --out DIR
   rollup_scenarios.py prove --plan DIR/plan.json --attested unit-verification.json
+  rollup_scenarios.py receipt --repo OWNER/NAME --pr N --out receipt.json
 
 The `scenario-attest` job runs `plan`, then `scenario_attest.py` with the arguments `plan` wrote, then
 `prove`. It does so for every PR whose head or base is a `project/` or `tranche/` branch (ADR 0044).
 Every other PR keeps the rule of the job itself.
 
-  * A roll-up (head `project/<KEY>` or `tranche/<n>-<slug>`) closes no issue. Its scenarios come from
-    the programme record: each package in scope names the merged PR it was accepted on and its
-    scenarios. The author lists nothing, so nothing can be left out. The base branch, the
-    completeness of the project or tranche and the `Rolls-up:` line are judged here too, because
-    `checks` needs this job and does not need `branch-model`.
-  * Any other PR is judged on the issues it closes, read by `pr_facts.py`. GitHub keeps no list of
-    closed issues for a base other than main (measured on #4287), so an empty list is no answer.
+  * A project PR (head `project/<KEY>`) lists every package of the project by full id with its
+    scenarios. The published record says which packages belong there, so none can be left out. A
+    scenario that the record, a merged package PR or an issue this PR closes gives may not be left out
+    either. Every listed scenario runs and passes at the PR head.
+  * A tranche PR (head `tranche/<n>-<slug>`) takes its scenarios from the programme record: each
+    package names the merged PR it was accepted on and its scenarios.
+  * A package PR (head `wp/`) exists only from before `branch_model.PACKAGE_PR_UNTIL`. It is judged on
+    the issues it closes, read by `pr_facts.py`. GitHub keeps no list of closed issues for a base other
+    than main (measured on #4287), so an empty list is no answer.
+  * The base branch and the `Rolls-up:` line are judged here too, because `checks` needs this job and
+    does not need `branch-model`.
+
+`receipt` runs after the merge of a project PR. No workflow runs on that merge commit. The tranche
+branch takes a squash merge of an up-to-date head only, so the commit holds the very tree that CI
+tested; `receipt` checks that on GitHub and then writes the acceptance evidence for the packages.
 
 Exit 0 planned or proven, 1 refused (each reason named), 2 an unreadable fact or file.
 """
@@ -22,8 +31,12 @@ Exit 0 planned or proven, 1 refused (each reason named), 2 an unreadable fact or
 from __future__ import annotations
 
 import argparse
+import io
 import json
+import re
+import subprocess
 import sys
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -33,9 +46,13 @@ import branch_model  # noqa: E402
 import issue_contract as contract  # noqa: E402
 import live_record  # noqa: E402
 import pr_facts  # noqa: E402
+import work_package_lineage as lineage  # noqa: E402
 from scenario_attest import log_line  # noqa: E402
 
 LEVELS = ("project/", "tranche/")
+# How the engine reads a merged PR body: it wants a receipt for each of these, in prose or not
+# (`verify_scenario_ids`, crates/actions/src/spine/mod.rs).
+ENGINE_ID_RE = re.compile(r"@verify=([A-Za-z0-9._:-]+)")
 
 
 def accepted_on(package: dict) -> tuple[int, str, list[str]] | None:
@@ -81,9 +98,46 @@ def package_sources(repo: str, number: int, sha: str, wanted: set[str], made: st
     return found, ""
 
 
-def plan_rollup(repo: str, pull: dict, head: dict, record: Any, made: str) -> tuple[dict[str, str], dict, list[str]]:
-    base, body = pull["base"]["ref"], pr_facts.live_text(pull.get("body"))
+def plan_project(repo: str, pull: dict, head: dict, record: Any, made: str) -> tuple[dict[str, str], dict, list[str]]:
+    """The scenarios of the packages that the one PR of a project lists."""
+    body, base = pull.get("body") or "", pull["base"]["ref"]
     verdict = branch_model.rollup_verdict(record, pull["head"]["ref"], base, body=body)
+    gaps = [f"`{gap['code']}`: {gap['message']}" for gap in verdict["gaps"]]
+    if gaps:
+        return {}, {}, gaps
+    # The list was compared with the scope in this record, so an older scope proves nothing.
+    if pr_facts.when(made) < pr_facts.when(pull["created_at"]):
+        return {}, {}, [f"`record_out_of_date`: the record is of {made}, from before this PR opened at "
+                        f"{pull['created_at']}; refresh its data, let publish-pack.yml publish it from main, "
+                        "then run this check again"]
+    entries = lineage.package_list(body)[0]
+    listed = {name for entry in entries for name in entry["scenarios"]}
+    stray = set(ENGINE_ID_RE.findall(body)) - listed
+    if stray:
+        gaps.append(f"`package_scenario_unlisted`: the body also names {', '.join(sorted(stray))} outside the list; "
+                    "no package could be accepted on this PR, because the engine wants a result for each id")
+    declared: dict[str, set[str]] = {}
+    for row in pr_facts.gh_rows(
+        "the merged package PRs", f"repos/{repo}/pulls?state=closed&base=project/{head['project_key']}&per_page=100",
+        "--jq", ".[] | {number, merged_at, body} | tojson"):
+        if row["merged_at"]:
+            text = row["body"] or ""
+            specs = {spec["id"] for spec in lineage.scenario_specs(text) if spec["id"]}
+            declared[f"PR #{row['number']}, merged into this project,"] = specs | set(contract.scenario_verify_ids(text))
+    for row in pr_facts.collect(repo, pull["number"])["closing_issues"]:
+        declared[f"issue #{row['number']}, which this PR closes,"] = set(contract.scenario_verify_ids(row.get("body") or ""))
+    for where, names in declared.items():
+        if names - listed:
+            gaps.append(f"`package_scenario_missing`: {where} has {', '.join(sorted(names - listed))}; "
+                        "list it under its package")
+    return ({f"package-{entry['id']}": entry["text"] for entry in entries},
+            {entry["id"]: entry["scenarios"] for entry in entries}, gaps)
+
+
+def plan_rollup(repo: str, pull: dict, head: dict, record: Any, made: str) -> tuple[dict[str, str], dict, list[str]]:
+    if head["kind"] == "project":
+        return plan_project(repo, pull, head, record, made)
+    verdict = branch_model.rollup_verdict(record, pull["head"]["ref"], pull["base"]["ref"], body=pull.get("body") or "")
     gaps = [f"`{gap['code']}`: {gap['message']}" for gap in verdict["gaps"]]
     if gaps:
         return {}, {}, gaps
@@ -113,7 +167,8 @@ def plan_rollup(repo: str, pull: dict, head: dict, record: Any, made: str) -> tu
 
 def plan_unit(repo: str, number: int, pull: dict, record: Any) -> tuple[dict[str, str], list[str]]:
     verdict = branch_model.target_verdict(pull["head"]["ref"], pull["base"]["ref"], record)
-    gaps = [f"`{gap['code']}`: {gap['message']}" for gap in verdict["gaps"]]
+    late = branch_model.package_pr_gaps(pull["head"]["ref"], pull.get("created_at"))
+    gaps = [f"`{gap['code']}`: {gap['message']}" for gap in verdict["gaps"] + [one.as_dict() for one in late]]
     if gaps:
         return {}, gaps
     facts = pr_facts.collect(repo, number)
@@ -195,6 +250,57 @@ def prove(args: argparse.Namespace) -> int:
     return 1 if gaps else 0
 
 
+def tested_record(repo: str, head_sha: str) -> dict | None:
+    """What the `scenario-attest` job of a finished, successful CI run recorded at this PR head."""
+    name = f"unit-verification-{head_sha}"
+    listed = pr_facts.gh_object("the artifacts", f"repos/{repo}/actions/artifacts?name={name}&per_page=100")["artifacts"]
+    for row in sorted(listed, key=lambda one: one["created_at"], reverse=True):
+        if row["name"] != name or row["expired"]:
+            continue
+        run = pr_facts.gh_object("its run", f"repos/{repo}/actions/runs/{row['workflow_run']['id']}")
+        if (run["path"].split("@")[0], run["event"], run["conclusion"], run["head_sha"]) != (
+                ".github/workflows/ci-public.yml", "pull_request", "success", head_sha):
+            continue
+        done = subprocess.run(["gh", "api", f"repos/{repo}/actions/artifacts/{row['id']}/zip"],
+                              capture_output=True, timeout=60)
+        if done.returncode:
+            raise pr_facts.Unreadable(f"artifact {row['id']}: {done.stderr.decode(errors='replace')[-200:]}")
+        with zipfile.ZipFile(io.BytesIO(done.stdout)) as box:
+            record = json.loads(box.read("unit-verification.json"))
+        if record.get("producer") == "scenario-attest" and record.get("head_sha") == head_sha:
+            return record
+    return None
+
+
+def receipt(args: argparse.Namespace) -> int:
+    """The acceptance evidence of a merged PR: what passed on the tree its merge commit holds."""
+    pull = pr_facts.gh_object("the pull request", f"repos/{args.repo}/pulls/{args.pr}")
+    merge, head = pull.get("merge_commit_sha"), pull["head"]["sha"]
+    if not pull.get("merged") or not merge:
+        print(f"refused: `receipt_pr_not_merged`: PR #{args.pr} has no merge commit yet")
+        return 1
+    trees = [pr_facts.gh_object(f"commit {sha[:12]}", f"repos/{args.repo}/git/commits/{sha}")["tree"]["sha"]
+             for sha in (merge, head)]
+    if trees[0] != trees[1]:
+        print(f"refused: `receipt_tree_differs`: merge commit {merge[:12]} does not hold the tree tested at {head[:12]}")
+        return 1
+    record = tested_record(args.repo, head)
+    if record is None:
+        print(f"refused: `receipt_record_missing`: no successful CI run left a scenario record at {head[:12]}")
+        return 1
+    rows = {row["id"]: row for row in record["scenarios"]}
+    wanted = ENGINE_ID_RE.findall(pull.get("body") or "")
+    left = [name for name in wanted if rows.get(name, {}).get("passed") is not True or rows[name].get("deferred")]
+    if left or not wanted:
+        print(log_line(f"refused: `receipt_scenario_unproven`: {', '.join(left) or 'the PR names no scenario'}"))
+        return 1
+    proof = {"result": "pass", "sha": merge, "proven_at": head, "tree": trees[0]}
+    Path(args.out).write_text(json.dumps({
+        "pr_number": args.pr, "merge_sha": merge, "scenarios": dict.fromkeys(wanted, proof)}, indent=2) + "\n", encoding="utf-8")
+    print(f"receipt: {len(set(wanted))} scenario(s) of PR #{args.pr} at merge commit {merge}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -206,10 +312,14 @@ def main(argv: list[str] | None = None) -> int:
     two = commands.add_parser("prove")
     two.add_argument("--plan", required=True)
     two.add_argument("--attested", required=True)
+    three = commands.add_parser("receipt")
+    three.add_argument("--repo", required=True)
+    three.add_argument("--pr", required=True, type=int)
+    three.add_argument("--out", required=True)
     args = parser.parse_args(argv)
     try:
-        return plan(args) if args.command == "plan" else prove(args)
-    except (pr_facts.Unreadable, OSError, ValueError, KeyError, TypeError) as error:
+        return {"plan": plan, "prove": prove, "receipt": receipt}[args.command](args)
+    except (pr_facts.Unreadable, OSError, subprocess.SubprocessError, zipfile.BadZipFile, ValueError, KeyError, TypeError) as error:
         print(log_line(f"rollup-scenarios: unreadable: {type(error).__name__}: {error}"), file=sys.stderr)
         return 2
 

@@ -10,15 +10,15 @@ anything. The shape is `.github/ISSUE_TEMPLATE/unit.md`. Load `bdd-delivery` bef
 body: one story, a Gherkin scenario with `@verify` per part, six INVEST rows with the unit's own
 evidence, and one DoD row per scenario are what this skill writes.
 
-**Work-package PR lineage (ADR 0043; ADR 0044, amended 2026-12-30).**
-For new work the delivery unit is a **work package = one PR**: create or join its anchor
+**Project PR lineage (ADR 0044, amended 2026-12-31).**
+New work is a **project = one PR**; each work package has an anchor: create or join that anchor
 issue (`work-package` label + `wp:<uuid>` from the WBS record) and create `task` issues (`task` +
 `wp:<uuid>`) nested under the anchor for each task — a task is a light issue (title and scope)
 and never gets its own branch or PR.
 The branch hierarchy is `main` ← `tranche/<n>-<slug>` ← `project/<KEY>` ←
-`wp/<project-key>-<wp8>-<slug>` ← task commits (ADR 0044): a work-package PR targets
-`project/<KEY>`. The four BDD artefacts (story, Gherkin, INVEST DoR,
-per-scenario DoD) bind to the work-package PR body (`docs/plans/work-package-pr-lineage.md` §2.2);
+`wp/<project-key>-<wp8>-<slug>` ← task commits (ADR 0044): a work package lands on
+`project/<KEY>` without a PR. The four BDD artefacts (story, Gherkin, INVEST DoR,
+per-scenario DoD) bind to the project PR body (`docs/plans/work-package-pr-lineage.md` §2.2);
 the unit-issue contract below stays the legacy protocol for in-flight pre-2026-12-27 lanes and
 the anchor's own record.
 
