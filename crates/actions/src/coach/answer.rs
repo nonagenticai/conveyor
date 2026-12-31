@@ -1,0 +1,562 @@
+//! What the answer to one of the coach's questions does (#4593).
+//!
+//! A question records the one piece of work it is about and what the card, its job and its process
+//! looked like. A yes starts exactly that work, in the decision's own transaction, so a decision
+//! that starts nothing is never stored as one that did and a second answer finds the question
+//! closed. When something it was about has changed, the yes no longer applies: nothing starts and a
+//! person is asked again. A no holds the card until a person starts it or answers a later question
+//! with yes ([`store::coach::dispatch_refusal_tx`]).
+
+use conveyor_domain::{ListKind, TenantId};
+use conveyor_store as store;
+use serde_json::{Value, json};
+use sqlx::PgConnection;
+use uuid::Uuid;
+
+use super::{ASK_OWNER_GATE, WIP_PULL_KIND, start_process_tx, store_failure};
+use crate::control::run_create::{BoundRun, create_bound_run_tx};
+use crate::invoke::{ActionError, HandlerCtx};
+use crate::spec::sha256_hex;
+
+/// The action a start carries when the engine carries out a yes. No caller can name it: an action's
+/// name comes from the registry, and this one is not in it.
+pub(crate) const ACTION: &str = "coach.answer";
+
+/// Start the failed process again.
+const RERUN: &str = "rerun";
+/// Start the failed delivery run again.
+const DELIVER: &str = "deliver";
+/// Pull the card out of intake.
+const PULL: &str = "pull";
+/// Nothing to start: the card only becomes free for its next run.
+const RELEASE: &str = "release";
+
+/// The one piece of work a question is about, and the facts a yes to it rests on.
+pub(super) async fn asked_for_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    interruption: &store::coach::CoachInterruption,
+    card: &store::card::CardRecord,
+) -> Result<Value, ActionError> {
+    let lane = store::list::get_list_tx(&mut *conn, tenant, card.card.list_id)
+        .await
+        .map_err(|error| store_failure("coach: read the card's lane", error))?
+        .ok_or_else(|| ActionError::resource_not_found("list"))?;
+    let mut process_key = None;
+    let work = match interruption.failed_run_id {
+        _ if lane.kind == ListKind::Intake => PULL,
+        None => RELEASE,
+        Some(run_id) => {
+            process_key = store::run::process_key_of_run_tx(&mut *conn, tenant, run_id)
+                .await
+                .map_err(|error| store_failure("coach: read the failed run's process", error))?;
+            match &process_key {
+                Some(key) => {
+                    let published = store::process::published_by_key_tx(&mut *conn, tenant, key)
+                        .await
+                        .map_err(|error| store_failure("coach: read the process", error))?;
+                    if published.is_some() { RERUN } else { RELEASE }
+                }
+                None if store::coach::is_delivery_run_tx(&mut *conn, tenant, run_id)
+                    .await
+                    .map_err(|error| store_failure("coach: read the failed run", error))? =>
+                {
+                    DELIVER
+                }
+                None => RELEASE,
+            }
+        }
+    };
+    let basis = basis_tx(conn, tenant, card, work, process_key.as_deref()).await?;
+    Ok(json!({
+        "work": work,
+        "process_key": process_key,
+        "failed_run_id": interruption.failed_run_id,
+        "basis": basis,
+    }))
+}
+
+/// The facts a yes rests on. Each member is named as a person would name it, because a question
+/// that is asked again says which of them changed.
+async fn basis_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card: &store::card::CardRecord,
+    work: &str,
+    process_key: Option<&str>,
+) -> Result<Value, ActionError> {
+    let specification = store::work_package_spec::get_tx(&mut *conn, tenant, card.card.id)
+        .await
+        .map_err(|error| store_failure("coach: read the card's specification", error))?
+        .map(|spec| spec.version);
+    let latest_run = store::coach::latest_root_run_tx(&mut *conn, tenant, card.card.id)
+        .await
+        .map_err(|error| store_failure("coach: read the card's latest run", error))?;
+    let process = match (work, process_key) {
+        (RERUN, Some(key)) => store::process::published_by_key_tx(&mut *conn, tenant, key)
+            .await
+            .map_err(|error| store_failure("coach: read the process", error))?,
+        (PULL, _) => {
+            crate::board::delivery::development_process_for_lane_tx(
+                &mut *conn,
+                tenant,
+                card,
+                ListKind::Active,
+            )
+            .await?
+        }
+        _ => None,
+    };
+    let process = match process {
+        Some(process) => Some(process_basis_tx(&mut *conn, tenant, card, &process).await?),
+        None => None,
+    };
+    let job = match card.job_binding_id {
+        Some(id) => {
+            let binding = store::organisation::job_binding_get_tx(&mut *conn, tenant, id)
+                .await
+                .map_err(|error| store_failure("coach: read the card's job", error))?;
+            let agent = agent_basis_tx(&mut *conn, tenant, binding.capability_agent_id).await?;
+            Some(json!({
+                "id": id,
+                "status": binding.status,
+                "release": binding.release_hash,
+                "process": binding.process_id,
+                "agent": agent,
+            }))
+        }
+        None => None,
+    };
+    Ok(json!({
+        "name": card.name,
+        "description": sha256_hex(card.description.as_bytes()),
+        "type": card.card.card_type_id,
+        "lane": card.card.list_id,
+        "archived": card.card.archived_at.is_some(),
+        "specification": specification,
+        "latest run": latest_run,
+        "process": process,
+        "job": job,
+    }))
+}
+
+/// What a process would do: its version, its steps and what their agents may call.
+async fn process_basis_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card: &store::card::CardRecord,
+    process: &store::process::ProcessRecord,
+) -> Result<Value, ActionError> {
+    let executor = match crate::process::runs::resolve_start_context(
+        &mut *conn,
+        tenant,
+        card.card.card_type_id,
+        process,
+    )
+    .await
+    {
+        Ok(context) => context.capability_agent_id(),
+        Err(error) if error.status >= 500 => return Err(error),
+        // A capability that is not ready names no agent now; the start itself refuses it.
+        Err(_) => None,
+    };
+    let steps = store::process::list_steps_tx(&mut *conn, tenant, process.id)
+        .await
+        .map_err(|error| store_failure("coach: read the process's steps", error))?;
+    let mut agents = Vec::new();
+    for step in steps.iter().filter(|step| step.kind == "agent") {
+        agents.push(agent_basis_tx(&mut *conn, tenant, step.process_agent_id.or(executor)).await?);
+    }
+    // A published version's steps do not change, so its id stands for them.
+    Ok(json!({ "id": process.id, "agents": agents }))
+}
+
+/// What an agent is and may call; `null` for no agent.
+async fn agent_basis_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    agent_id: Option<Uuid>,
+) -> Result<Value, ActionError> {
+    let Some(agent_id) = agent_id else {
+        return Ok(Value::Null);
+    };
+    let agent = store::capability::get_agent_tx(&mut *conn, tenant, agent_id)
+        .await
+        .map_err(|error| store_failure("coach: read the step's agent", error))?;
+    Ok(agent.map_or(Value::Null, |agent| {
+        let mut actions = agent.allowed_actions;
+        actions.sort();
+        json!({
+            "id": agent.id,
+            "status": agent.status,
+            "model": agent.model_ref,
+            "prompt": agent.prompt_ref,
+            "actions": actions,
+        })
+    }))
+}
+
+/// The question a person reads: what happened, why the coach asks, and what each answer does.
+pub(super) fn question(
+    interruption: &store::coach::CoachInterruption,
+    card_name: &str,
+    why: &str,
+    asked_for: &Value,
+) -> String {
+    let yes = match asked_for["work"].as_str() {
+        Some(RERUN) => format!(
+            "Yes starts the process `{}` on this card again, once.",
+            asked_for["process_key"].as_str().unwrap_or_default()
+        ),
+        Some(DELIVER) => "Yes starts the delivery of this card again, once.".to_owned(),
+        Some(PULL) => {
+            "Yes pulls this card out of intake and starts its work, once there is room.".to_owned()
+        }
+        _ => "Yes only frees the card for its next run; nothing starts by itself.".to_owned(),
+    };
+    format!(
+        "The card \"{card_name}\" was interrupted ({}). The coach reads it as {}: {} It asks \
+         because {why}. What should happen with this card? {yes} No holds the card until a person \
+         starts it. It starts no new run until this is answered.",
+        interruption.signature,
+        interruption.triage_class.as_deref().unwrap_or("untriaged"),
+        interruption
+            .narrative
+            .as_deref()
+            .unwrap_or("no diagnosis was recorded."),
+    )
+}
+
+/// The members of a question's basis that are no longer what they were.
+async fn changed_since_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card: &store::card::CardRecord,
+    asked_for: &Value,
+) -> Result<Vec<String>, ActionError> {
+    let now = basis_tx(
+        conn,
+        tenant,
+        card,
+        asked_for["work"].as_str().unwrap_or(RELEASE),
+        asked_for["process_key"].as_str(),
+    )
+    .await?;
+    Ok(now
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter(|(member, value)| asked_for["basis"].get(member.as_str()) != Some(*value))
+        .map(|(member, _)| member.clone())
+        .collect())
+}
+
+/// Do what a yes to a question means, in the decision's transaction.
+///
+/// A question without a recorded piece of work (one opened before it was recorded) only stops
+/// holding the card. A refusal to start is returned, so the decision is not stored and the
+/// question stays open with the reason in the answer.
+pub(crate) async fn apply_yes_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    record: &store::approval::ApprovalRecord,
+) -> Result<(), ActionError> {
+    let asked_for = &record.meta["asked_for"];
+    let Some(card_id) = record
+        .approval
+        .card_id
+        .filter(|_| store::coach::is_ask_gate(&record.approval.gate) && asked_for.is_object())
+    else {
+        return Ok(());
+    };
+    let Some(card) = locked_card_tx(&mut *tx, ctx.tenant, card_id).await? else {
+        return Ok(());
+    };
+    let changed = changed_since_tx(&mut *tx, ctx.tenant, &card, asked_for).await?;
+    if !changed.is_empty() {
+        return ask_again_tx(tx, ctx.tenant, record, &card, changed).await;
+    }
+    let work = asked_for["work"].as_str().unwrap_or(RELEASE);
+    if work != RELEASE
+        && let Some(live) = store::run::live_run_for_card_tx(&mut *tx, ctx.tenant, card_id)
+            .await
+            .map_err(|error| store_failure("coach: read the card's live run", error))?
+    {
+        return Err(ActionError::new(
+            409,
+            "coach.card_busy",
+            format!(
+                "run {} on this card has not ended; answer the question when it has",
+                live.id
+            ),
+        ));
+    }
+    ensure_yes_counts_tx(&mut *tx, ctx, record, card_id).await?;
+    // The engine does the work, not whoever answered.
+    let engine = crate::executor::service_ctx(ctx.tenant, None, &ctx.app_key, ACTION);
+    let mut outcome = match work {
+        RERUN => {
+            let process_id = asked_for["basis"]["process"]["id"]
+                .as_str()
+                .and_then(|raw| Uuid::parse_str(raw).ok())
+                .ok_or_else(ActionError::internal)?;
+            let failed = failed_run_tx(&mut *tx, ctx.tenant, asked_for).await?;
+            let run = start_process_tx(tx, &engine, card_id, process_id, failed.inputs).await?;
+            json!({ "state": "started", "run_id": run })
+        }
+        DELIVER => {
+            let failed = failed_run_tx(&mut *tx, ctx.tenant, asked_for).await?;
+            let (plan, _version) = crate::control::run_create::card_plan_tx(
+                &mut *tx,
+                ctx.tenant,
+                card_id,
+                engine.action,
+            )
+            .await?;
+            let (run, _out) = create_bound_run_tx(
+                &mut *tx,
+                &engine,
+                &card.card,
+                BoundRun {
+                    job_binding_id: card.job_binding_id,
+                    correlation_id: None,
+                    release_hash: None,
+                    inputs: failed.inputs,
+                    scenario_keys: Some(plan),
+                },
+                engine.action,
+            )
+            .await?;
+            json!({ "state": "started", "run_id": run.run.id })
+        }
+        PULL => {
+            store::jobs::enqueue_tx(
+                &mut *tx,
+                ctx.tenant,
+                WIP_PULL_KIND,
+                &format!(
+                    "{WIP_PULL_KIND}:{}:{}",
+                    card.card.board_id, record.approval.id
+                ),
+                json!({ "board_id": card.card.board_id, "card_id": card_id }),
+                None,
+                3,
+            )
+            .await
+            .map_err(|error| store_failure("coach: queue the card's pull", error))?;
+            json!({ "state": "queued" })
+        }
+        _ => json!({ "state": "released" }),
+    };
+    // Questions that joined this one were about other failures; the yes started none of them.
+    let joined: Vec<&Value> = record.meta["joined"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|joined| &joined["interruption_id"])
+        .collect();
+    if !joined.is_empty() {
+        outcome["not_started"] = json!(joined);
+    }
+    record_outcome_tx(tx, ctx.tenant, record.approval.id, &outcome).await
+}
+
+/// Refuse a yes that another answer or question about the card outweighs.
+///
+/// A yes to the owner's question is a person's, so it lifts an earlier no and may pass a question
+/// an agent could answer. A yes to [`super::ASK_GATE`] does neither.
+async fn ensure_yes_counts_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    record: &store::approval::ApprovalRecord,
+    card_id: Uuid,
+) -> Result<(), ActionError> {
+    if record.approval.gate == ASK_OWNER_GATE {
+        store::coach::release_refused_asks_tx(
+            &mut *tx,
+            ctx.tenant,
+            card_id,
+            Some(record.created_at),
+            &json!({ "by": ctx.actor_id, "approval_id": record.approval.id }),
+        )
+        .await
+        .map_err(|error| store_failure("coach: lift the earlier no", error))?;
+    }
+    match crate::process::runs::ensure_coach_admits_tx(tx, ctx.tenant, card_id, ACTION).await {
+        Err(error)
+            if error.code == "coach_ask_pending" && record.approval.gate == ASK_OWNER_GATE =>
+        {
+            Ok(())
+        }
+        admitted => admitted,
+    }
+}
+
+/// Ask a person again: the yes was about a card or a process that has changed since.
+async fn ask_again_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    record: &store::approval::ApprovalRecord,
+    card: &store::card::CardRecord,
+    changed: Vec<String>,
+) -> Result<(), ActionError> {
+    let interruption = record.meta["interruption_id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .ok_or_else(ActionError::internal)?;
+    let interruption = store::coach::get_interruption_tx(&mut *tx, tenant, interruption)
+        .await
+        .map_err(|error| store_failure("coach: read the interruption", error))?
+        .ok_or_else(|| ActionError::resource_not_found("coach interruption"))?;
+    let asked_for = asked_for_tx(&mut *tx, tenant, &interruption, card).await?;
+    let why = format!(
+        "this changed after the earlier question was asked: {}",
+        changed.join(", ")
+    );
+    let mut meta = record.meta.clone();
+    if let Some(members) = meta.as_object_mut() {
+        members.remove("outcome");
+    }
+    meta["description"] = json!(question(&interruption, &card.name, &why, &asked_for));
+    meta["asked_for"] = asked_for;
+    meta["owner_only"] = json!(why);
+    meta["why"] = json!(why);
+    meta["asked_again_after"] = json!(record.approval.id);
+    let open = store::coach::pending_ask_for_update_tx(&mut *tx, tenant, card.card.id)
+        .await
+        .map_err(|error| store_failure("coach: read the card's open ask", error))?;
+    let again = match open {
+        Some((open, gate)) if gate == ASK_OWNER_GATE => {
+            store::coach::append_ask_meta_tx(&mut *tx, tenant, open, "joined", &meta)
+                .await
+                .map_err(|error| store_failure("coach: join the open ask", error))?;
+            open
+        }
+        _ => {
+            let mut approval = store::approval::NewApproval::new(ASK_OWNER_GATE, "human_approval");
+            approval.card_id = record.approval.card_id;
+            approval.project_id = record.approval.project_id;
+            approval.requested_by = record.requested_by;
+            approval.meta = meta;
+            store::approval::insert_approval_tx(&mut *tx, tenant, &approval)
+                .await
+                .map_err(|error| store_failure("coach: ask again", error))?
+                .id
+        }
+    };
+    store::coach::move_ask_tx(&mut *tx, tenant, record.approval.id, again)
+        .await
+        .map_err(|error| store_failure("coach: point the interruptions at the ask", error))?;
+    record_outcome_tx(
+        tx,
+        tenant,
+        record.approval.id,
+        &json!({ "state": "lapsed", "changed": changed, "asked_again": again }),
+    )
+    .await
+}
+
+/// Whether the pull may take this card out of intake.
+///
+/// The hold comes first. A card that waits for its pull after a yes is compared with what the
+/// question was about once more, because it may have waited for room.
+pub(crate) async fn admits_pull_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    card: &store::card::CardRecord,
+    action: &str,
+) -> Result<(), ActionError> {
+    crate::process::runs::ensure_coach_admits_tx(&mut *tx, tenant, card.card.id, action).await?;
+    let Some(record) = queued_ask_tx(&mut *tx, tenant, card.card.id).await? else {
+        return Ok(());
+    };
+    let changed = changed_since_tx(&mut *tx, tenant, card, &record.meta["asked_for"]).await?;
+    if changed.is_empty() {
+        return Ok(());
+    }
+    let detail = format!(
+        "the card changed after the yes ({}); a person is asked again",
+        changed.join(", ")
+    );
+    ask_again_tx(tx, tenant, &record, card, changed).await?;
+    Err(ActionError::new(409, "coach_ask_pending", detail))
+}
+
+/// Record that the pull a yes queued has handed the card on, so the yes is used up.
+pub(crate) async fn settle_pull_tx(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    run_id: Uuid,
+) -> Result<(), ActionError> {
+    match queued_ask_tx(&mut *tx, tenant, card_id).await? {
+        Some(record) => {
+            record_outcome_tx(
+                tx,
+                tenant,
+                record.approval.id,
+                &json!({ "state": "started", "run_id": run_id }),
+            )
+            .await
+        }
+        None => Ok(()),
+    }
+}
+
+/// The answered question whose pull has not happened yet, when the card has one.
+async fn queued_ask_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<Option<store::approval::ApprovalRecord>, ActionError> {
+    let Some(id) = store::coach::queued_ask_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| store_failure("coach: read the card's queued answer", error))?
+    else {
+        return Ok(None);
+    };
+    store::approval::get_approval_tx(conn, tenant, id)
+        .await
+        .map_err(|error| store_failure("coach: read the answered question", error))
+}
+
+/// The run whose failure the question is about.
+async fn failed_run_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    asked_for: &Value,
+) -> Result<store::run::RunDetail, ActionError> {
+    let run_id = asked_for["failed_run_id"]
+        .as_str()
+        .and_then(|raw| Uuid::parse_str(raw).ok())
+        .ok_or_else(ActionError::internal)?;
+    store::run::get_run_detail_tx(conn, tenant, run_id)
+        .await
+        .map_err(|error| store_failure("coach: read the failed run", error))?
+        .ok_or_else(|| ActionError::resource_not_found("run"))
+}
+
+/// The card, locked, so two answers about it are applied one after the other.
+async fn locked_card_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<Option<store::card::CardRecord>, ActionError> {
+    store::card::lock_card_tx(&mut *conn, tenant, card_id)
+        .await
+        .map_err(|error| store_failure("coach: lock the card", error))?;
+    store::card::get_card_record_tx(conn, tenant, card_id)
+        .await
+        .map_err(|error| store_failure("coach: read the card", error))
+}
+
+async fn record_outcome_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+    outcome: &Value,
+) -> Result<(), ActionError> {
+    store::coach::record_answer_outcome_tx(conn, tenant, approval_id, outcome)
+        .await
+        .map_err(|error| store_failure("coach: record what the answer did", error))
+}

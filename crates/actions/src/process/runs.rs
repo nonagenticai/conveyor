@@ -267,7 +267,8 @@ fn capability_error(error: conveyor_store::capability::CapabilityStoreError) -> 
     }
 }
 
-/// Refuse a new root run on a card the coach blocked, or whose question is still open.
+/// Refuse to start or pull a card the coach blocks, whose question is open, or whose question was
+/// answered no.
 pub(crate) async fn ensure_coach_admits_tx(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -286,12 +287,78 @@ pub(crate) async fn ensure_coach_admits_tx(
             "coach_blocked",
             "the card's coach remedy blocks the next run; a retry remedy lifts it",
         )),
-        Some(store::coach::RemedyEffect::AskPending) => Err(ActionError::new(
+        Some(store::coach::RemedyEffect::AskPending) => {
+            Err(ask_pending(&mut *tx, tenant, card_id, action).await?)
+        }
+        Some(store::coach::RemedyEffect::AskRefused) => Err(ActionError::new(
             409,
-            "coach_ask_pending",
-            "the card's coach remedy asks a human; the gate must approve before the next run",
+            "coach_answered_no",
+            "a person answered the coach's question about this card with no; it starts when a \
+             person starts it or answers a later question with yes",
         )),
         _ => Ok(()),
+    }
+}
+
+/// The refusal that shows the open question, so whoever wanted the start can answer it instead.
+async fn ask_pending(
+    tx: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    action: &str,
+) -> Result<ActionError, ActionError> {
+    let question = store::coach::open_question_tx(tx, tenant, card_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(error = %error, action, "coach remedy: read the open question");
+            ActionError::internal()
+        })?;
+    Ok(ActionError::new(
+        409,
+        "coach_ask_pending",
+        match question {
+            Some((id, text)) => format!(
+                "the coach asked about this card and approval {id} must be answered before the \
+                 next run: {text}"
+            ),
+            None => "the card's coach remedy asks a human; the gate must approve before the next \
+                     run"
+            .to_owned(),
+        },
+    ))
+}
+
+/// [`ensure_coach_admits_tx`] for a new root run, which also knows who starts it.
+///
+/// A person's own start lifts an earlier no, because the no holds the card for a person. An open
+/// question is answered, never started past. The engine carrying out a yes
+/// ([`crate::coach::answer::ACTION`]) has made its own check of the card's questions.
+pub(crate) async fn ensure_coach_admits_start_tx(
+    tx: &mut PgConnection,
+    ctx: &HandlerCtx,
+    card_id: Uuid,
+    action: &str,
+) -> Result<(), ActionError> {
+    let refused = match ensure_coach_admits_tx(&mut *tx, ctx.tenant, card_id, action).await {
+        Ok(()) => return Ok(()),
+        Err(error) => error,
+    };
+    let person = ctx.actor_kind == "user" && ctx.channel.is_none();
+    match refused.code {
+        "coach_ask_pending" if ctx.action == crate::coach::answer::ACTION => Ok(()),
+        "coach_answered_no" if person => store::coach::release_refused_asks_tx(
+            tx,
+            ctx.tenant,
+            card_id,
+            None,
+            &serde_json::json!({ "by": ctx.actor_id, "action": action }),
+        )
+        .await
+        .map_err(|error| {
+            tracing::error!(error = %error, action, "coach remedy: lift the no");
+            ActionError::internal()
+        }),
+        _ => Err(refused),
     }
 }
 
@@ -407,8 +474,8 @@ pub(crate) async fn process_runs_start(
         )
         .await?;
         // v1-p6-1: the coach's remedy was applied when it was recorded; the dispatch enforces
-        // it. A block and a pending ask refuse the run.
-        ensure_coach_admits_tx(&mut *tx, ctx.tenant, input.card_id, ACTION).await?;
+        // it. A block, a pending ask and a standing no refuse the run.
+        ensure_coach_admits_start_tx(&mut *tx, &ctx, input.card_id, ACTION).await?;
     }
 
     let process = resolve_version(&mut *tx, ctx.tenant, &input).await?;

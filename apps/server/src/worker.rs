@@ -1886,8 +1886,8 @@ async fn workflow_start(
 
 /// `wip.pull` — the old R346 WIP pull, as a platform job.
 ///
-/// The payload names the board; the selection and every move live in
-/// [`conveyor_actions::board::pull::wip_pull`], because a move must go through the action (the
+/// The payload names the board, and one card when only that card may be pulled; the selection and
+/// every move live in [`conveyor_actions::board::pull`], because a move must go through the action (the
 /// matrix, the position and the event), not through a second writer.
 async fn wip_pull(
     pool: &PgPool,
@@ -1895,16 +1895,24 @@ async fn wip_pull(
     tenant: TenantId,
     payload: &Value,
 ) -> Result<(), JobFailure> {
+    use conveyor_actions::board::pull;
+
     let board_id = want_uuid(payload, "board_id", "wip.pull")?;
-    let outcome = conveyor_actions::board::pull::wip_pull(pool, &config.app_key, tenant, board_id)
-        .await
-        .map_err(|error| {
-            if error.status >= 500 {
-                JobFailure::retryable(error.to_string())
-            } else {
-                JobFailure::permanent(error.to_string())
-            }
-        })?;
+    let app_key = &config.app_key;
+    // A yes to the coach's question names its one card (#4593).
+    let pulled = if payload.get("card_id").is_some() {
+        let card_id = want_uuid(payload, "card_id", "wip.pull")?;
+        pull::wip_pull_card(pool, app_key, tenant, board_id, card_id).await
+    } else {
+        pull::wip_pull(pool, app_key, tenant, board_id).await
+    };
+    let outcome = pulled.map_err(|error| {
+        if error.status >= 500 {
+            JobFailure::retryable(error.to_string())
+        } else {
+            JobFailure::permanent(error.to_string())
+        }
+    })?;
     tracing::info!(
         %board_id,
         busy = outcome.busy,

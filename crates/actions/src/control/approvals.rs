@@ -287,6 +287,9 @@ async fn approvals_decide(
         // version in the same transaction).
         crate::research::apply_research_gate_effect_tx(&mut *tx, ctx.tenant, &record, ctx.actor_id)
             .await?;
+        // #4593: a yes to the coach's question starts the work the question names, or asks again
+        // when the card or its process has changed. A refused start rolls the decision back.
+        crate::coach::answer::apply_yes_tx(&mut *tx, &ctx, &record).await?;
     }
 
     // Only a gate that actually resolved announces it: a first approve under a two-person

@@ -970,9 +970,10 @@ async fn missing_start_card(
 }
 
 /// The only start refusals a handoff may hold as a pending start: the tenant's start content is
-/// missing or not ready, or the project/tranche is not startable yet. A card-type mismatch, an
-/// open dependency, an unpublished inception output, an engaged andon cord, a coach block and
-/// every other 4xx are real refusals and are surfaced to the caller.
+/// missing or not ready, the project/tranche is not startable yet, or the coach holds the start
+/// card (#4593: one held card must not stop the pull of the whole board). A card-type mismatch, an
+/// open dependency, an unpublished inception output, an engaged andon cord and every other 4xx are
+/// real refusals and are surfaced to the caller.
 fn is_pending_prerequisite(error: &ActionError) -> bool {
     error.status == 409
         && matches!(
@@ -981,6 +982,9 @@ fn is_pending_prerequisite(error: &ActionError) -> bool {
                 | "capability_not_ready"
                 | "project_not_active"
                 | "tranche_not_authorised"
+                | "coach_blocked"
+                | "coach_ask_pending"
+                | "coach_answered_no"
         )
 }
 

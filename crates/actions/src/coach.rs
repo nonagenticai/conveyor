@@ -58,6 +58,13 @@
 //! contact, and for everything the engine cannot classify: only a person decides it, whatever the
 //! policy says. An [`ASK_GATE`] nobody answers in time becomes an [`ASK_OWNER_GATE`]; the owner's
 //! gate does not expire, and the card starts no new run while either is open.
+//!
+//! # What the answer does (#4593)
+//!
+//! The question names one piece of work. A yes starts it once, in the decision's transaction, or
+//! asks a person again when the card or its process has changed since ([`answer`]). A no holds the
+//! card: no remedy, pull or automatic start begins its work. A person's own start lifts it, and so
+//! does a person's yes to a later question of the coach.
 
 use chrono::{DateTime, Duration, Utc};
 use conveyor_domain::ladder::{FailAction, Outcome};
@@ -78,6 +85,7 @@ use crate::registry::registry;
 use crate::spec::{Effect, HandlerOutput, HandlerRef};
 use crate::views::{Page, PageIn};
 
+pub(crate) mod answer;
 pub mod reads;
 
 use reads::INTERNAL_READS;
@@ -124,6 +132,9 @@ const INTERNAL_WRITES: [&str; 7] = [
 
 /// The refusal of a remedy that would start a process only a person may start again.
 pub const RERUN_NEEDS_PERSON: &str = "coach.rerun_needs_person";
+
+/// The refusal of a start on a card whose question was answered no.
+const ANSWERED_NO: &str = "coach_answered_no";
 
 /// The gate a systemic class opens when the policy cannot name a kata instrument.
 pub const KATA_ESCALATION_GATE: &str = "coach.kata";
@@ -408,6 +419,7 @@ fn remedy_cannot_apply(error: &ActionError) -> bool {
             | "coach.no_waiting_lane"
             // An earlier ask holds the card: a retry waits for the same answer (#4593).
             | "coach_ask_pending"
+            | ANSWERED_NO
             | RERUN_NEEDS_PERSON
             // The version that was judged is no longer the published one.
             | "process.not_published"
@@ -501,6 +513,12 @@ async fn owner_only_tx(
     interruption: &store::coach::CoachInterruption,
 ) -> Result<Option<String>, ActionError> {
     let unknown = |what: &str| Ok(Some(what.to_owned()));
+    if store::coach::standing_no_tx(&mut *conn, tenant, interruption.interrupted_card_id)
+        .await
+        .map_err(|error| store_failure("coach: read the card's answers", error))?
+    {
+        return unknown("a person answered an earlier question about this card with no");
+    }
     let Some(run_id) = interruption.failed_run_id else {
         return unknown("no failed run says what the card would do next");
     };
@@ -673,7 +691,7 @@ async fn open_or_join_ask_tx(
     conn: &mut PgConnection,
     ctx: &HandlerCtx,
     interruption: &store::coach::CoachInterruption,
-    card_name: &str,
+    card: &store::card::CardRecord,
     project_id: Uuid,
     reason: AskReason<'_>,
     wait: Duration,
@@ -691,8 +709,10 @@ async fn open_or_join_ask_tx(
         .into_iter()
         .chain(interruption.triaged_by())
         .collect();
+    let asked_for = answer::asked_for_tx(&mut *conn, ctx.tenant, interruption, card).await?;
     let mut meta = json!({
         "asked_by": asked_by,
+        "asked_for": asked_for,
         "interruption_id": interruption.id,
         "signature": interruption.signature,
         "triage_class": class,
@@ -721,16 +741,7 @@ async fn open_or_join_ask_tx(
     }
     meta["requires_answer"] = json!(true);
     meta["owner_only"] = json!(owner_only);
-    meta["description"] = json!(format!(
-        "The card \"{card_name}\" was interrupted ({}). The coach reads it as {class}: {} \
-         It asks because {why}. What should happen with this card? It starts no new run until \
-         this is answered.",
-        interruption.signature,
-        interruption
-            .narrative
-            .as_deref()
-            .unwrap_or("no diagnosis was recorded."),
-    ));
+    meta["description"] = json!(answer::question(interruption, &card.name, why, &asked_for));
     let gate = if owner_only.is_some() {
         ASK_OWNER_GATE
     } else {
@@ -869,6 +880,16 @@ async fn apply_effect_tx(
         .await
         .map_err(|error| store_failure("coach.remedy: read the board", error))?
         .ok_or_else(|| ActionError::resource_not_found("board"))?;
+    // Naming a remedy is not a person starting the card, so a hold refuses these for everyone.
+    if matches!(remedy_class, "retry" | "repull" | "move") {
+        crate::process::runs::ensure_coach_admits_tx(
+            &mut *tx,
+            ctx.tenant,
+            card.card.id,
+            ctx.action,
+        )
+        .await?;
+    }
     match remedy_class {
         // The rerun guard is `process_runs.start`'s own `uq_run_live`: a retry while another
         // execution is live is refused, and the remedy is not written.
@@ -1028,7 +1049,7 @@ async fn apply_effect_tx(
                 &mut *tx,
                 ctx,
                 interruption,
-                &card.name,
+                &card,
                 board.project_id,
                 reason,
                 ask_wait,
@@ -2259,6 +2280,12 @@ async fn coach_remedy(
                     why: "its work may act outside the board, or cannot be classified, so a \
                           person decides whether it runs again",
                     owner_only: Some(error.detail),
+                }
+            } else if error.code == ANSWERED_NO {
+                AskReason {
+                    why: "a person answered an earlier question about this card with no, and it \
+                          was interrupted for a reason that question did not cover",
+                    owner_only: None,
                 }
             } else {
                 AskReason {

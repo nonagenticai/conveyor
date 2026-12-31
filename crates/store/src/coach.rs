@@ -665,6 +665,8 @@ pub enum RemedyEffect {
     Repulled,
     /// The remedy is `ask` and its human gate is still pending.
     AskPending,
+    /// A person answered an ask with no, and nothing has lifted that since.
+    AskRefused,
     /// The remedy is `note`; it carries information, not an action.
     Noted,
 }
@@ -678,6 +680,7 @@ impl RemedyEffect {
             Self::Retry => "retry",
             Self::Repulled => "repulled",
             Self::AskPending => "ask_pending",
+            Self::AskRefused => "ask_refused",
             Self::Noted => "noted",
         }
     }
@@ -859,8 +862,9 @@ pub async fn apply_remedy_tx(
 ///
 /// The effect itself was applied when the remedy was recorded (`apply_remedy_tx`); this read
 /// enforces it. A blocked card refuses; an `ask` that is still pending refuses, also when a
-/// repeated signature has since pointed the interruption at its escalation (#4593); everything
-/// else dispatches. No write here, so a refusal never rolls a remedy back.
+/// repeated signature has since pointed the interruption at its escalation (#4593); a no refuses
+/// until [`release_refused_asks_tx`] lifts it; everything else dispatches. No write here, so a
+/// refusal never rolls a remedy back.
 pub async fn dispatch_refusal_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -900,7 +904,160 @@ pub async fn dispatch_refusal_tx(
     if pending_ask {
         return Ok(Some(RemedyEffect::AskPending));
     }
-    Ok(None)
+    let refused = standing_no_tx(conn, tenant, card_id).await?;
+    Ok(refused.then_some(RemedyEffect::AskRefused))
+}
+
+/// Whether an ask about this card was answered no and nothing has lifted that since.
+pub async fn standing_no_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<bool, CoachStoreError> {
+    let refused = sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1 FROM approval
+             WHERE tenant_id = $1 AND card_id = $2 AND status = 'rejected'
+               AND gate IN ($3, $4) AND NOT (meta ? 'released'))",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .bind(ASK_GATE)
+    .bind(ASK_OWNER_GATE)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(refused)
+}
+
+/// Lift every no on a card, or only those asked before `before`, and record what lifted them.
+pub async fn release_refused_asks_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+    before: Option<DateTime<Utc>>,
+    by: &serde_json::Value,
+) -> Result<(), CoachStoreError> {
+    sqlx::query(
+        "UPDATE approval
+            SET meta = meta || jsonb_build_object(
+                    'released', $5::jsonb || jsonb_build_object('at', now())),
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND card_id = $2 AND status = 'rejected'
+            AND gate IN ($3, $4) AND NOT (meta ? 'released')
+            AND ($6::timestamptz IS NULL OR created_at < $6)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .bind(ASK_GATE)
+    .bind(ASK_OWNER_GATE)
+    .bind(by)
+    .bind(before)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// The question open on a card, the owner's first: its approval and what it asks.
+pub async fn open_question_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<Option<(Uuid, String)>, CoachStoreError> {
+    let question = sqlx::query_as(
+        "SELECT id, coalesce(meta->>'description', '') FROM approval
+          WHERE tenant_id = $1 AND card_id = $2 AND status = 'pending' AND gate IN ($3, $4)
+          ORDER BY (gate = $4) DESC, created_at, id
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .bind(ASK_GATE)
+    .bind(ASK_OWNER_GATE)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(question)
+}
+
+/// The answered ask whose pull has not taken the card out of intake yet.
+pub async fn queued_ask_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<Option<Uuid>, CoachStoreError> {
+    let queued = sqlx::query_scalar(
+        "SELECT id FROM approval
+          WHERE tenant_id = $1 AND card_id = $2 AND status = 'approved'
+            AND gate IN ($3, $4) AND meta->'outcome'->>'state' = 'queued'
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .bind(ASK_GATE)
+    .bind(ASK_OWNER_GATE)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(queued)
+}
+
+/// Record on an answered ask what its answer did.
+pub async fn record_answer_outcome_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+    outcome: &serde_json::Value,
+) -> Result<(), CoachStoreError> {
+    sqlx::query(
+        "UPDATE approval
+            SET meta = meta || jsonb_build_object('outcome', $3::jsonb),
+                version = version + 1, updated_at = now()
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .bind(outcome)
+    .execute(&mut *conn)
+    .await?;
+    Ok(())
+}
+
+/// The card's newest root run, whatever its state.
+pub async fn latest_root_run_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    card_id: Uuid,
+) -> Result<Option<Uuid>, CoachStoreError> {
+    let run = sqlx::query_scalar(
+        "SELECT id FROM run
+          WHERE tenant_id = $1 AND card_id = $2 AND parent_run_id IS NULL
+          ORDER BY created_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(card_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(run)
+}
+
+/// Whether a run is a card's own delivery: a root run that neither a process nor a workflow
+/// drives.
+pub async fn is_delivery_run_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    run_id: Uuid,
+) -> Result<bool, CoachStoreError> {
+    let delivery = sqlx::query_scalar(
+        "SELECT EXISTS (
+            SELECT 1 FROM run
+             WHERE tenant_id = $1 AND id = $2 AND card_id IS NOT NULL
+               AND parent_run_id IS NULL AND process_id IS NULL AND workflow_id IS NULL)",
+    )
+    .bind(tenant.as_uuid())
+    .bind(run_id)
+    .fetch_one(&mut *conn)
+    .await?;
+    Ok(delivery)
 }
 
 /// Mark the interruption escalated, naming the approval that carries the decision.
