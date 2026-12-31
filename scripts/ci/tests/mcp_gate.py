@@ -74,6 +74,11 @@ def scenario_1():
     for head, marker in (("project/PLATFORM", "Rolls-up: project PLATFORM"), ("tranche/0-x", "Rolls-up: tranche 0")):
         code, out = admit({"body": marker, "head": {"ref": head, "sha": SHA}})
         check(f"a {head.split('/')[0]} roll-up is exempt", code == 0, out)
+    for head in ("batch-x", "issue/1-batch-y"):
+        code, out = admit({"body": "several units", "head": {"ref": head, "sha": SHA}})
+        check(f"{head} is not exempt: a batch names its units", code == 1 and "unit_reference_missing" in out, out)
+    code, out = admit({"body": "Closes #12\nCloses #13", "head": {"ref": "issue/12-batch-y", "sha": SHA}})
+    check("a batch that closes its units is admitted", code == 0 and "::error" not in out, out)
     code, out = admit(rows=[{"sha": SHA, "commit": {"message": "wip%0A\r::error::x"}}])
     check("an unfinished subject is a notice and cannot inject a workflow command",
           code == 0 and "unfinished commit subject" in out and "\n::error" not in out, out)
@@ -362,6 +367,9 @@ wanted = sys.argv[1]
 for number, scenario in enumerate((scenario_1, scenario_2, scenario_3, scenario_4), 1):
     if wanted in ("all", f"MCPGATE.{number}"):
         print(f"── MCPGATE.{number}")
+        before = failed
         scenario()
+        if failed == before:
+            print(f"ok: MCPGATE.{number}")
 print("mcp_gate: FAILED" if failed else "mcp_gate: all cases passed")
 sys.exit(1 if failed else 0)

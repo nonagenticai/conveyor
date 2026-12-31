@@ -1145,6 +1145,21 @@ fi
 # an unrelated diff pays nothing; a diff that moves a claim source or the ledger runs it.
 if printf '%s\n' "$CHANGED" | grep -Eq '^(scripts/verify-claims\.py|scripts/build-coverage\.py|docs/evidence/claims\.json|docs/design/scripts/check-coverage\.cjs|scripts/claims/action-residuals\.(py|json)|scripts/claims/write-bindings\.json|scripts/claims/generate-write-bindings\.py|scripts/ci/tests/test_action_residuals\.py|scripts/claims/remediation-map\.json|scripts/ci/check-claims-feed\.py|scripts/ci/tests/test_claims_feed\.py|docs/design/data/coverage\.json|docs/design/data/coverage\.js)$'; then
   run_named "check 5: claims ledger" python3 -I scripts/verify-claims.py --check
+  # The CI wiring fixtures above install the pinned design-pack snapshot when the checkout has
+  # none, and that bundle carries the coverage.json of its own commit. Derive it again from this
+  # tree, in the same loop as build-design-pack.sh, before the ledger tests read it (measured
+  # 2026-12-30: two ledger tests red on main 4e18afdec9 with the pinned bundle, green after the
+  # rebuild). coverage.json and coverage.js are gitignored; no tracked file changes.
+  if [ -f docs/design/docs/outputs.js ] && [ -f docs/design/data/manifest.json ]; then
+    run_named "check 5: coverage rebuild on the installed snapshot" bash -c '
+      set -euo pipefail
+      for _ in 1 2 3; do
+        python3 -I scripts/build-coverage.py
+        if python3 -I scripts/build-coverage.py --check; then exit 0; fi
+      done
+      echo "coverage rebuild: no fixpoint after three rounds" >&2
+      exit 1'
+  fi
   run_named "check 5: claims ledger tests" python3 -I scripts/ci/tests/test_verify_claims.py
   # #2495: the published coverage document's claim feed is held to the ledger and the registry.
   run_named "check 5: claims feed" python3 -I scripts/ci/check-claims-feed.py

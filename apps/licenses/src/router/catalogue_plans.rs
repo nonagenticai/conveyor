@@ -59,7 +59,7 @@ const READ_ROLES: [&str; 2] = ["license-admin", "license-reader"];
 /// `PlanCreate` (`main.py:3154`), the captured schema.
 ///
 /// `quota_monthly` / `token_budget_monthly` default to the METERED values (1,000,000 and
-/// 50,000,000) when omitted; an explicit `null` is the only way to ask for unlimited. The
+/// 1,000,000,000) when omitted; an explicit `null` is the only way to ask for unlimited. The
 /// defaults live in the parser, not on these fields: Pydantic places them beside the nullable
 /// `anyOf`, which the contract projection ignores, and duplicating them here would invite a
 /// second source of truth.
@@ -478,7 +478,7 @@ fn parse_plan_create(body: &Bytes) -> Result<PlanCreateValues, Refusal> {
         Some(value) => value,
     };
     let token_budget_monthly = match optional_int(&object, "token_budget_monthly", true)? {
-        None => Some(50_000_000),
+        None => Some(catalogue_plans::DEFAULT_TOKEN_BUDGET_MONTHLY),
         Some(value) => value,
     };
     let entitlements = optional_string_list(&object, "entitlements")?.unwrap_or_default();

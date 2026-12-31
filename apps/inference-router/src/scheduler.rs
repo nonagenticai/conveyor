@@ -246,7 +246,8 @@ fn rank(tier: QualityTier) -> u8 {
     match tier {
         QualityTier::Small => 0,
         QualityTier::Medium => 1,
-        QualityTier::High => 2,
+        QualityTier::Large => 2,
+        QualityTier::ExtraLarge => 3,
     }
 }
 
@@ -316,6 +317,21 @@ fn requirements(request: &ChatCompletionRequest, alias: Option<&RoutingAlias>) -
     requirements.tokens = requirements.tokens.saturating_add((chars / 4 + 1) as u32);
     requirements.max_output = request.max_tokens.unwrap_or(0);
     requirements
+}
+
+/// Why a provider with these capabilities cannot serve `request`, or `None` when it can.
+///
+/// The prompt is counted at three characters per token instead of the scheduler's four: this
+/// answers for one small window, where an estimate that is too low means a truncated or refused
+/// prompt and one that is too high only means the larger free model answers.
+pub(crate) fn unfit_reason(
+    capabilities: &crate::catalog::Capabilities,
+    request: &ChatCompletionRequest,
+) -> Option<&'static str> {
+    let mut needed = requirements(request, None);
+    let tokens = crate::router::messages::estimate_prompt_tokens(request);
+    needed.tokens = u32::try_from(tokens).unwrap_or(u32::MAX);
+    hard_filter(capabilities, &needed)
 }
 
 fn hard_filter(

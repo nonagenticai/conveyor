@@ -183,7 +183,7 @@ pub fn publish() {
 }
 
 /// The status the panel and the spec read
-/// (`booting`, `signed-out`, `tenant-required`, `signed-in`, `error`).
+/// (`booting`, `signed-out`, `tenant-required`, `signed-in`, `no-workspace`, `error`).
 pub fn status() -> &'static str {
     runtime::with(|rt| rt.status.as_str())
 }

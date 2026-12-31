@@ -693,6 +693,57 @@ async fn a_supersede_across_projects_is_refused_and_writes_neither_row() {
     tx.rollback().await.expect("rollback");
 }
 
+/// A replacement is a revision of the same instrument: another kind or another phase is refused
+/// and writes neither the retirement nor the new row.
+#[tokio::test]
+async fn a_supersede_across_kinds_or_phases_is_refused_and_writes_neither_row() {
+    let db = support::TestDb::fresh().await;
+    let seeded = support::seed_tenant(&db.super_pool, "contract-supersede-kind").await;
+    let tenant = TenantId::from_uuid(seeded.tenant).expect("tenant");
+    let home = project(&db.super_pool, seeded.tenant).await;
+
+    let mut tx = begin_scoped(&db.runtime, tenant).await.expect("scope");
+    let old = request_contract_tx(&mut tx, tenant, &contract(home, seeded.user))
+        .await
+        .expect("the project's delivery contract for phase f");
+
+    let mut other_kind = contract(home, seeded.user);
+    other_kind.kind = "statement_of_intent".to_owned();
+    let mut other_phase = contract(home, seeded.user);
+    other_phase.phase_code = "g".to_owned();
+    for (label, mut foreign) in [("kind", other_kind), ("phase", other_phase)] {
+        foreign.supersedes_id = Some(old.id);
+        let refused = request_contract_tx(&mut tx, tenant, &foreign).await;
+        assert!(
+            is_conflict(refused),
+            "a contract of another {label} may not supersede this one"
+        );
+        let unchanged = get_contract_tx(&mut tx, tenant, old.id)
+            .await
+            .expect("read the contract")
+            .expect("the contract");
+        assert_eq!(
+            (unchanged.status.as_str(), unchanged.version),
+            ("draft", 1),
+            "the refused {label} change retired the old contract"
+        );
+        assert!(
+            unchanged.superseded_by_id.is_none(),
+            "the refused {label} change wrote the reverse link: {unchanged:?}"
+        );
+    }
+    let rows: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM architecture_contract WHERE tenant_id = $1 AND project_id = $2",
+    )
+    .bind(seeded.tenant)
+    .bind(home)
+    .fetch_one(&mut *tx)
+    .await
+    .expect("count the project's contracts");
+    assert_eq!(rows, 1, "a refused supersede wrote a replacement row");
+    tx.rollback().await.expect("rollback");
+}
+
 #[tokio::test]
 async fn an_adopted_profile_needs_an_existing_board_decision() {
     let db = support::TestDb::fresh().await;

@@ -74,6 +74,8 @@ mod routing_budget;
 mod stage_metrics;
 #[path = "telemetry_writer.rs"]
 mod telemetry_writer;
+#[path = "tier_routing.rs"]
+mod tier_routing;
 #[path = "usage_attribution.rs"]
 mod usage_attribution;
 #[path = "write_path.rs"]

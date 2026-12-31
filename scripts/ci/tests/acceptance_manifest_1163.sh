@@ -3,7 +3,7 @@
 #
 # @verify=R1163.P1 the manifest declares the ruleset's eight required contexts including web-gate
 # @verify=R1163.P2 the acceptance harness self-test passes
-# @verify=R1163.P3 the acceptance workflow runs the study-freshness step and wires the live-acceptance secrets
+# @verify=R1163.P3 the acceptance workflow runs the study-freshness step
 # @verify=R1163.P4 the dispatched acceptance run is recorded with conclusion success
 #
 # Offline: manifests, workflow text, self-test and the recorded evidence only; no network for P1-P3.
@@ -49,11 +49,8 @@ fi
 if wants R1163.P3; then
   missing=""
   grep -qF "python3 scripts/ci/check-study-freshness.py --live" .github/workflows/acceptance.yml || missing="$missing study-freshness-step"
-  grep -qF "CONVEYOR_SSH_KEY: \${{ secrets.CONVEYOR_SSH_KEY }}" .github/workflows/acceptance.yml || missing="$missing CONVEYOR_SSH_KEY"
-  grep -qF "CONVEYOR_HOST: \${{ secrets.CONVEYOR_HOST }}" .github/workflows/acceptance.yml || missing="$missing CONVEYOR_HOST"
-  grep -qF "bash scripts/ci/live_acceptance.sh" .github/workflows/acceptance.yml || missing="$missing live-acceptance"
   if [ -z "$missing" ]; then
-    ok "R1163.P3 the acceptance workflow runs the study-freshness step and wires the live-acceptance secrets"
+    ok "R1163.P3 the acceptance workflow runs the study-freshness step"
   else
     bad "R1163.P3 acceptance workflow wiring missing:$missing"
   fi

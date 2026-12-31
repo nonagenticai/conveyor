@@ -46,6 +46,8 @@ if [ -n "${RUSTUP_TOOLCHAIN:-}" ]; then clean_env+=("RUSTUP_TOOLCHAIN=$RUSTUP_TO
 bash scripts/ci/tests/preflight_affected_tests.sh || fail=1
 # #3261: the static currency check for the preflight reusable-workflow SHA pin.
 bash scripts/ci/tests/preflight_pin_currency.sh || fail=1
+# #4553: the development project type's architecture_task lane matrix (MATRIX.1–MATRIX.3).
+bash scripts/ci/tests/arch_task_matrix.sh all || fail=1
 # conveyor#4289: the scenario-runs/v1 receipt producer fixture (scripts/ci/scenario_runs.py) —
 # the runner executes a manifest's @verify scenarios at HEAD and writes the receipt the verifier
 # reads; wired through this roll-up because the design-pack DATA list is a design input.
@@ -53,8 +55,11 @@ bash scripts/ci/tests/scenario_runs_producer.sh || fail=1
 bash scripts/ci/tests/walk_game_touch_grep.sh || fail=1
 # #4305: the G1–G9 nine-gate evaluator fixture (close plan B8) — composed checkers over a fixture.
 bash scripts/ci/tests/nine_gate_evaluator.sh || fail=1
+# #4543: the evaluator's G3 accepts a DoD row only when it cites a recorded run that executed.
+bash scripts/ci/tests/dod_evidence_shape.sh || fail=1
 # #4515: the owner decisions of 2026-12-29 record and its offline harness (ODR29.1–ODR29.4).
 bash scripts/ci/tests/owner_decisions_2026_12_29.sh || fail=1
+bash scripts/ci/tests/process_flow_probe.sh || fail=1
 bash scripts/ci/tests/work_package_ci_budget.sh || fail=1
 grep -q 'python3 -I scripts/check-skills.py --check' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run check-skills in a CI step"; fail=1; }
@@ -116,6 +121,10 @@ bash scripts/ci/tests/t9_closure_batch.sh || fail=1
 # scenario commands, the scenario-run receipts and the rebuilt claims ledger); wired through
 # this roll-up because the design-pack DATA list is a design input.
 bash scripts/ci/tests/svc_closure_batch.sh || fail=1
+# conveyor#4494: the svc unproven-gap harness (the S17 benchmark gate bound to its hermetic
+# proofs and re-probed receipt, the T11 risk rows, the seven projects' WSJF inputs, the T19 links
+# and the verified T4 epic and T19 review).
+bash scripts/ci/tests/svc_unproven_gaps.sh || fail=1
 # conveyor#4490: the B4 CI-evidence pins for CONTENT, M4, M8 and W1 validate at the pinned
 # snapshot merge SHA for every --ci-evidence-pin check their manifests declare, and the claims
 # ledger's project probes name their manifests' current gate checks (B4/B7).
@@ -139,13 +148,19 @@ python3 -I scripts/ci/tests/test_audit_t0.py || fail=1
 # the PR's CI actually executes them.
 bash scripts/ci/tests/service_image_cache.sh || fail=1
 bash scripts/ci/tests/dep_bot_single.sh || fail=1
+# conveyor#4504: the record_page / readiness / snapshot-read latency contract (@verify DB.LAT.1-4).
+bash scripts/ci/tests/conveyor_db_latency.sh || fail=1
 # conveyor#4416 (batch): the slow-pages read harness (@verify WMODES.1/.2, WPROG.1/.2) — runs
 # the walk destination tests, so the scenarios are executed in the PR's CI.
 bash scripts/ci/tests/walk_page_reads.sh || fail=1
+# conveyor#4430: the game and console auth-session harness (its twelve @verify scenarios) — offline,
+# bash + python3 + node only; the browser specs it names run in the web and walk gates.
+bash scripts/ci/tests/walk_auth_session.sh || fail=1
 
 # conveyor#4330 (close plan B5): the evidence checkers run against the real tree — the
 # remediation plan checker and its fixture harness, and the development-project deliveries
 # checker fixture. The DATA-list wiring fixture was archived with the 525-command list (#4578).
+bash scripts/ci/tests/promote_latest.sh || fail=1  # conveyor#4620 (@verify LATEST.1-5)
 bash scripts/ci/tests/remediation_plan.sh all || fail=1
 bash scripts/ci/tests/project_deliveries_gate.sh || fail=1
 
@@ -1636,19 +1651,12 @@ def image_push_gaps(text: str) -> list[str]:
         (j for j in range(start + 1, len(block)) if re.match(r"^      - ", block[j])),
         len(block),
     )
-    step = "\n".join(block[start:end])
+    step = "\n".join(block[start:end]) + "\n"
     for needle, message in (
-        ("GH_TOKEN: ${{ github.token }}", "image push step lost the GH_TOKEN env for gh api"),
-        ("REPO: ${{ github.repository }}", "image push step lost the REPO env for gh api"),
-        ("gh api \"repos/${REPO}/git/ref/heads/main\" --jq .object.sha",
-         "image push does not read the current refs/heads/main tip"),
-        ("attempt=0", "image push lost the 3-attempt main-tip retry"),
-        ('while [ "$attempt" -lt 3 ]; do', "image push main-tip retry is not 3 attempts"),
-        ("sleep 3", "image push main-tip retry has no backoff"),
-        ('if [ -z "$tip" ]; then', "image push does not fail closed when the main-tip read fails"),
-        ('[ "$tip" = "$GITHUB_SHA" ]', "image push does not gate latest on the main tip SHA"),
+        ("REPO: ${{ github.repository }}", "image push step lost the REPO env"),
+        ('\n          python3 -I scripts/ci/promote_latest.py --image "$ref" --built "$GITHUB_SHA"\n',
+         "image push does not promote latest through promote_latest.py"),
         ('for tag in "$sha" "$run"; do', "image push no longer pushes immutable sha/run tags unconditionally"),
-        ("docker push \"$ref:latest\"", "image push lost the conditional latest push"),
         ('docker login ghcr.io -u "$GH_ACTOR" --password-stdin', "image push lost the ghcr login"),
         ('sha="sha-${GITHUB_SHA::7}"', "image push changed the sha tag shape"),
         ('run="$(printf \'main-%06d\' "${{ github.run_number }}")"', "image push changed the main-* tag shape"),
@@ -1657,20 +1665,12 @@ def image_push_gaps(text: str) -> list[str]:
             gaps.append(message)
     if re.search(r"for tag in[^;]*\blatest\b", step):
         gaps.append("image push has an unconditional latest in the tag loop")
-    if_marker = 'if [ "$tip" = "$GITHUB_SHA" ]; then'
-    retry_at = step.find('while [ "$attempt" -lt 3 ]; do')
-    tip_at = step.find('gh api "repos/${REPO}/git/ref/heads/main"')
-    fail_at = step.find('if [ -z "$tip" ]; then')
-    if retry_at >= 0 and tip_at >= 0 and not (retry_at < tip_at):
-        gaps.append("image push main-tip read is outside the retry loop")
-    if fail_at >= 0 and if_marker in step and not (fail_at < step.find(if_marker)):
-        gaps.append("image push fail-closed check does not precede the latest guard")
-    if if_marker in step:
-        before_if, _, after_if = step.partition(if_marker)
-        if re.search(r'"\$ref:latest"', before_if) or "docker push \"$ref:latest\"" in before_if:
-            gaps.append("image push pushes latest before the main-tip guard")
-        if after_if.find("docker push \"$ref:latest\"") < 0 and after_if.find('"$ref:latest"') < 0:
-            gaps.append("image push does not push latest inside the main-tip guard")
+    if re.search(r":latest\b", step):
+        gaps.append("image push writes latest itself instead of through promote_latest.py")
+    tags_at = step.find('for tag in "$sha" "$run"; do')
+    promote_at = step.find("scripts/ci/promote_latest.py --image")
+    if 0 <= promote_at < tags_at:
+        gaps.append("image push promotes latest before the immutable tags are pushed")
     return gaps
 
 
@@ -1681,7 +1681,7 @@ c2 += image_push_gaps(wf_text)
 report(
     "ci-followup.image-cost.2",
     c2,
-    "push-main runs do not serialise or cancel, image has no job-level concurrency lock, and latest is tip-ordered with a retry",
+    "push-main runs do not serialise or cancel, image has no job-level concurrency lock, and only promote_latest.py moves latest, after the immutable tags",
 )
 # Mutation controls, each must be refused by name.
 mutants_c2 = []
@@ -1726,6 +1726,25 @@ if mut_latest == wf_text:
     failures.append("ci-followup.image-cost.2")
 else:
     mutants_c2.append(("unconditional latest", image_push_gaps(mut_latest), ("unconditional latest",)))
+promote_line = '          python3 -I scripts/ci/promote_latest.py --image "$ref" --built "$GITHUB_SHA"\n'
+tag_loop = '          for tag in "$sha" "$run"; do\n'
+for label, mutant, keyword in (
+    ("promotion removed", wf_text.replace(promote_line, "", 1), "does not promote latest"),
+    ("promotion commented out",
+     wf_text.replace(promote_line, promote_line.replace("python3", ": # python3"), 1),
+     "does not promote latest"),
+    ("direct latest push",
+     wf_text.replace(promote_line, promote_line + '          docker push "$ref:latest"\n', 1),
+     "writes latest itself"),
+    ("promotion before the immutable tags",
+     wf_text.replace(promote_line, "", 1).replace(tag_loop, promote_line + tag_loop, 1),
+     "before the immutable tags"),
+):
+    if mutant == wf_text:
+        print(f"FAIL: ci-followup.image-cost.2 mutation anchor missing ({label})")
+        failures.append("ci-followup.image-cost.2")
+    else:
+        mutants_c2.append((label, image_push_gaps(mutant), (keyword,)))
 for name, mgaps, keywords in mutants_c2:
     joined = " ".join(mgaps)
     if not mgaps or not any(k in joined for k in keywords):
@@ -2061,7 +2080,13 @@ if not latency_skill_gaps(ci_flow_skill, queue_ops_skill.replace("checks-doc", "
     failures.append("CI-LATENCY.8")
 
 # ── walk-forkguard.1: the live corpus reaches the self-hosted pool only from main ───────────
-OPERATOR_SECRETS = ("WALK_API_TOKEN", "WALK_LOGIN_JSON", "CONVEYOR_SSH_KEY", "CONVEYOR_HOST")
+OPERATOR_SECRETS = (
+    "WALK_API_TOKEN",
+    "WALK_LOGIN_JSON",
+    "CONVEYOR_CI_SSH_KEY",
+    "CONVEYOR_CI_KNOWN_HOSTS",
+    "CONVEYOR_CI_HOST",
+)
 
 
 def walk_live_guard_gaps(live: str, premerge: str) -> list[str]:
@@ -2105,6 +2130,108 @@ for label, old, new in (
     if mutant == walk_live_text or not walk_live_guard_gaps(mutant, walk_text):
         print(f"FAIL: walk-forkguard.1 mutation control did not refuse {label}")
         failures.append("walk-forkguard.1")
+
+
+# ── cikey: CI holds a restricted key, never the operator's (conveyor#4637) ──────────────────
+# @verify=cikey.1 — the corpus job uses the restricted login with a pinned host key.
+# @verify=cikey.2 — no workflow reads the operator key; one that does is refused.
+def uncommented(text: str) -> str:
+    """The text without `#` comments, so a value that only a comment names does not count."""
+    return re.sub(r"(?m)(^|\s)#.*$", r"\1", text)
+
+
+# The one line that may touch the key: into the 0600 file, never to the log.
+KEY_LINE = """if [ -n "$CONVEYOR_CI_SSH_KEY" ]; then printf '%s\\n' "$CONVEYOR_CI_SSH_KEY" > "$key"; fi"""
+
+
+def restricted_key_gaps(live: str) -> list[str]:
+    """cikey.1: the corpus uses the restricted login, with the host key pinned."""
+    raw = "\n".join(job_block(live, "walk-corpus"))
+    block = uncommented(raw)
+    gaps = [
+        f"walk-corpus does not read secrets.{name}"
+        for name in ("CONVEYOR_CI_SSH_KEY", "CONVEYOR_CI_KNOWN_HOSTS", "CONVEYOR_CI_HOST")
+        if f"secrets.{name}" not in block
+    ]
+    for needle in ("StrictHostKeyChecking=yes", "UserKnownHostsFile=$WALK_KNOWN_HOSTS_FILE"):
+        if needle not in block:
+            gaps.append(f"walk-corpus does not set {needle}")
+        # ssh takes the first value it sees, in any letter case and also as `-oName=`, so a second
+        # one is refused.
+        if len(re.findall(rf"{needle.split('=')[0]}\b", raw, re.I)) != 1:
+            gaps.append(f"walk-corpus sets {needle.split('=')[0]} more than once, or not at all")
+    if "ACCEPT_NEW" in raw or re.search(r"ssh-keyscan", raw, re.I):
+        gaps.append("walk-corpus trusts a host key on first contact")
+    uses = [l.strip() for l in block.splitlines() if re.search(r"\$\{?CONVEYOR_CI_SSH_KEY\b", l)]
+    if uses != [KEY_LINE]:
+        gaps.append("walk-corpus uses the key outside the line that writes its file")
+    return gaps
+
+
+def operator_key_gaps(workflows: dict[str, str]) -> list[str]:
+    """cikey.2: no workflow reads the operator key or its login, by name or with all secrets.
+
+    GitHub ignores the case of a secret's name and expands `${{ }}` inside comments of a `run`
+    block too, so comments stay in."""
+    literal = r"\s*\[\s*(?:'\w+'|\"\w+\")\s*\]"
+    forms = (
+        ("the operator's administrator login",
+         r"\bsecrets\s*(?:\.\s*|\[\s*['\"])(?:CONVEYOR_SSH_KEY|CONVEYOR_HOST)\b"),
+        ("every secret at once", r"\btoJSON\s*\(\s*secrets\s*\)|\bsecrets\s*\.\s*\*"),
+        ("every secret of the caller", r"\bsecrets['\"]?\s*:\s*['\"]?inherit\b"),
+        ("a secret whose name is computed", rf"\bsecrets(?!{literal})\s*\["),
+    )
+    return [
+        f"{name} reads {what}"
+        for name, text in sorted(workflows.items())
+        for what, form in forms
+        if re.search(form, text, re.I)
+    ]
+
+
+report("cikey.1", restricted_key_gaps(walk_live_text),
+       "the live corpus uses the restricted login with a pinned host key")
+STRICT = "-o StrictHostKeyChecking=yes"
+CI_HOST = "CONVEYOR_HOST: ${{ secrets.CONVEYOR_CI_HOST }}"
+for old, new in (
+    ("secrets.CONVEYOR_CI_SSH_KEY", "secrets.CONVEYOR_SSH_KEY"),
+    (STRICT, "-o StrictHostKeyChecking=accept-new"),
+    (f'{STRICT}"', '-o StrictHostKeyChecking=no"  # StrictHostKeyChecking=yes'),
+    (STRICT, f"-o StrictHostKeyChecking=no {STRICT}"),
+    (STRICT, f"-o stricthostkeychecking=no {STRICT}"),
+    (STRICT, f"-oStrictHostKeyChecking=no {STRICT}"),
+    (STRICT, f"-oUserKnownHostsFile=/dev/null {STRICT}"),
+    (KEY_LINE, f'{KEY_LINE}\n          ssh-keyscan "$CONVEYOR_HOST" >> "$known_hosts"'),
+    (CI_HOST, "CONVEYOR_HOST: ${{ secrets.OTHER_HOST }}  # secrets.CONVEYOR_CI_HOST"),
+    (KEY_LINE, f'{KEY_LINE}\n          echo "$CONVEYOR_CI_SSH_KEY" | base64'),
+):
+    mutant = walk_live_text.replace(old, new, 1)
+    if mutant == walk_live_text or not restricted_key_gaps(mutant):
+        print(f"FAIL: cikey.1 mutation control accepted {new}")
+        failures.append("cikey.1")
+
+workflow_texts = {
+    str(p): p.read_text(encoding="utf-8")
+    for pattern in ("workflows/*.y*ml", "actions/**/*.y*ml")
+    for p in Path(".github").glob(pattern)
+}
+report("cikey.2", operator_key_gaps(workflow_texts), "no workflow reads the operator key")
+for mutant in (
+    "KEY: ${{ secrets.CONVEYOR_SSH_KEY }}",
+    "KEY: ${{ secrets['CONVEYOR_SSH_KEY'] }}",
+    "KEY: ${{ secrets.conveyor_ssh_key }}",
+    "KEY: ${{ secrets[format('CONVEYOR_{0}', 'SSH_KEY')] }}",
+    "KEY: ${{ secrets[matrix.name] }}",
+    "ALL: ${{ toJSON(secrets) }}",
+    "secrets: inherit",
+):
+    if not operator_key_gaps({"mutant.yml": mutant}):
+        print(f"FAIL: cikey.2 mutation control accepted {mutant}")
+        failures.append("cikey.2")
+for allowed in ("KEY: ${{ secrets.CONVEYOR_CI_SSH_KEY }}", "KEY: ${{ secrets['GITHUB_TOKEN'] }}"):
+    if operator_key_gaps({"allowed.yml": allowed}):
+        print(f"FAIL: cikey.2 refused {allowed}, which names another secret")
+        failures.append("cikey.2")
 
 
 # ── walk-live-fixtures.1: the live-corpus fixtures run on every pull request ────────────────

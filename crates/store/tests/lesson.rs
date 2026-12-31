@@ -122,6 +122,56 @@ fn anchors_canonicalise_uuid_spellings_and_cross_shape_refs() {
     );
 }
 
+/// @verify=t8inc.6
+///
+/// A T7 incident is a card of the catalogue type `incident` (§9.2, §10.3), so an `incident`
+/// reference anchors to its card identity (`card:<id>`): the same card cited as `card` and as
+/// `incident` is one independent reference, and two distinct incident ids are two anchors.
+#[test]
+fn an_incident_anchor_is_its_card_identity() {
+    let id = Uuid::parse_str("550e8400-e29b-41d4-a716-446655440000").expect("a UUID");
+    let same = json!([
+        {"kind": "card", "id": id.to_string()},
+        {"kind": "incident", "id": id.to_string()},
+    ]);
+    assert_eq!(
+        independent_anchors(&same),
+        vec![format!("card:{id}")],
+        "an incident reference anchors to its card identity and card+incident are one object"
+    );
+    assert_eq!(independent_count(&same), 1);
+
+    let incident_only = json!([{"kind": "incident", "id": id.to_string()}]);
+    assert_eq!(
+        independent_anchors(&incident_only),
+        vec![format!("card:{id}")],
+        "an incident-only reference anchors as the card"
+    );
+
+    let retro_shape = json!([
+        {"incident_id": id.to_string()},
+        {"kind": "card", "id": id.to_string()},
+    ]);
+    assert_eq!(
+        independent_anchors(&retro_shape),
+        vec![format!("card:{id}")],
+        "the incident_id retro shape names the same card"
+    );
+
+    let first = Uuid::now_v7();
+    let second = Uuid::now_v7();
+    let two = json!([
+        {"kind": "incident", "id": first.to_string()},
+        {"kind": "incident", "id": second.to_string()},
+    ]);
+    assert_eq!(
+        independent_anchors(&two).len(),
+        2,
+        "two distinct incident ids yield two anchors"
+    );
+    assert_eq!(independent_count(&two), 2);
+}
+
 #[tokio::test]
 async fn the_database_refuses_a_lesson_with_one_independent_ref() {
     let db = support::TestDb::fresh().await;

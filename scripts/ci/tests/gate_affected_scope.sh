@@ -806,4 +806,13 @@ else
   bad "the gate made a compiling call:"; sort "$SB/compile-calls" | uniq -c
 fi
 
+# scenario_attest reads the harness's `ok: <id>` lines; name the reusable scenarios only when
+# every case above passed (a red exit proves none of them).
+if [ "$fail" -eq 0 ] && [ "$MODE" = all ]; then
+  for id in gate-hosted-verdict.1 gate-hosted-verdict.2 gate-hosted-verdict.3 gate-hosted-verdict.4 \
+            gate-hosted-verdict.5 gate-hosted-verdict.6 gate-hosted-verdict.7 gate-hosted-verdict.8; do
+    echo "ok: $id"
+  done
+fi
+
 exit "$fail"

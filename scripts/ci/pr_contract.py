@@ -1169,12 +1169,16 @@ def lineage_pr_gaps(
     sequencing_table: dict | None,
     other_prs: list[dict] | None,
 ) -> list[str]:
-    """ADR 0043 one-PR-per-work-package and task-PR refusal at the PR gate.
+    """ADR 0043 work-package identity and task-PR refusal at the PR gate, and the owner
+    direction 2026-12-28 rule one project = one PR.
 
     The work-package identity is fed consistently from the anchor issue's `wp:<uuid>` labels,
     the PR body/labels and the `wp/<project-key>-<wp8>-<slug>` head branch slug. A `task` issue
     owning a PR is refused `task_pr_forbidden`; an open sibling PR naming the same work package
-    is refused `duplicate_work_package_pr` through `work_package_lineage.multiplicity_gaps`.
+    or the same project is refused `duplicate_work_package_pr` through
+    `work_package_lineage.multiplicity_gaps` (one project = one PR). The project key is read
+    from the head branch (`project/<KEY>`, `wp/<KEY>-…`), the linked issue and PR labels, the
+    Programme `Project` row and each `wp:<uuid>` work package through the sequencing table.
     """
     gaps: list[str] = []
     labels = contract.normalize_labels(issue_labels)
@@ -1193,7 +1197,18 @@ def lineage_pr_gaps(
             f"`task_pr_forbidden`: issue #{issue_number} is a task; it may not own a PR/branch "
             f"— commit it on the work-package PR for {target}"
         )
-    if other_prs is not None and wp_ids:
+    project_keys: list[str] = []
+    for key in lineage.project_keys_of_labels(labels, sequencing_table):
+        if key not in project_keys:
+            project_keys.append(key)
+    for wp_id in wp_ids:
+        key = lineage.project_key_of_wp(wp_id, sequencing_table)
+        if key and key not in project_keys:
+            project_keys.append(key)
+    for key in lineage.pr_project_keys(pr, sequencing_table):
+        if key not in project_keys:
+            project_keys.append(key)
+    if other_prs is not None and (wp_ids or project_keys):
         pr_ident = dict(pr)
         ident_labels = list(contract.normalize_labels(pr.get("labels")))
         for wp_id in wp_ids:
@@ -1201,9 +1216,23 @@ def lineage_pr_gaps(
             if name not in ident_labels:
                 ident_labels.append(name)
         pr_ident["labels"] = ident_labels
-        for wp_id in wp_ids:
+        if wp_ids:
+            for wp_id in wp_ids:
+                for gap in lineage.multiplicity_gaps(
+                    {"wp_id": wp_id, "project_keys": project_keys},
+                    pr_ident,
+                    (),
+                    other_prs,
+                    record=sequencing_table,
+                ):
+                    gaps.append(f"`{gap.code}`: {gap.message}")
+        else:
             for gap in lineage.multiplicity_gaps(
-                {"wp_id": wp_id}, pr_ident, (), other_prs
+                {"project_keys": project_keys},
+                pr_ident,
+                (),
+                other_prs,
+                record=sequencing_table,
             ):
                 gaps.append(f"`{gap.code}`: {gap.message}")
     return list(dict.fromkeys(gaps))
