@@ -1,9 +1,13 @@
-//! The paid-only add-on: migration 0009, the claude-code plan entitlement, the separate
-//! `scope: paid_only` billing budget push, and the introspection `addons` array.
+//! The paid-only add-on: migration 0009, the plan entitlement, the separate `scope: paid_only`
+//! billing budget push, and the introspection `addons` array.
+//!
+//! Migration 0009 is storage only: it grants the add-on to no plan and no licence. A test that
+//! needs a granted licence grants it itself with [`grant_paid_addon`].
 //!
 //! Covered scenarios (issue #4651, T11):
-//! - `@verify=ADDON.1` migration 0009 adds the add-on storage and grants it only to claude-code.
-//! - `@verify=ADDON.2` the claude-code plan carries the paid-addon entitlement; dev-unlimited
+//! - `@verify=ADDON.1` migration 0009 adds the add-on storage, grants nothing, and a replay keeps
+//!   an explicit grant as it is.
+//! - `@verify=ADDON.2` a plan granted the paid-addon entitlement carries it; dev-unlimited
 //!   carries none.
 //! - `@verify=ADDON.3` metering pushes the paid-only add-on as a separate budget scope.
 //! - `@verify=ADDON.4` introspection exposes the add-on beside `plan.token_budget_monthly`.
@@ -12,13 +16,14 @@ use crate::common;
 
 use std::sync::{Arc, Mutex};
 
+use axum::body::Bytes;
 use axum::extract::{Path, State as AxumState};
 use axum::http::StatusCode;
 use axum::routing::{get, post as route_post};
 use axum::{Json, Router};
 use chrono::{DateTime, Utc};
 use conveyor_licenses::auth::{JwtVerifier, UnavailableJwks};
-use conveyor_licenses::billing::metering::MeteringProvisioner;
+use conveyor_licenses::billing::metering::{MeteringProvisioner, UNLIMITED_TOKEN_BUDGET_CAP};
 use conveyor_licenses::commands::reconcile_metering::{Settings, run_with};
 use conveyor_licenses::config::Config;
 use conveyor_licenses::db;
@@ -43,6 +48,13 @@ const SUBJECT_DEV_UNLIMITED: Uuid = Uuid::from_u128(0x0000_0000_0000_4651_8000_0
 const LICENCE_CLAUDE_CODE: Uuid = Uuid::from_u128(0x0000_0000_0000_4651_8000_0000_0000_0031);
 const LICENCE_STANDARD: Uuid = Uuid::from_u128(0x0000_0000_0000_4651_8000_0000_0000_0032);
 const LICENCE_DEV_UNLIMITED: Uuid = Uuid::from_u128(0x0000_0000_0000_4651_8000_0000_0000_0033);
+const PLAN_UNLIMITED: Uuid = Uuid::from_u128(0x0000_0000_0000_4651_8000_0000_0000_0014);
+const SUBJECT_UNLIMITED: Uuid = Uuid::from_u128(0x0000_0000_0000_4651_8000_0000_0000_0024);
+const SUBJECT_OVERRIDDEN: Uuid = Uuid::from_u128(0x0000_0000_0000_4651_8000_0000_0000_0025);
+const LICENCE_UNLIMITED: Uuid = Uuid::from_u128(0x0000_0000_0000_4651_8000_0000_0000_0034);
+const LICENCE_OVERRIDDEN: Uuid = Uuid::from_u128(0x0000_0000_0000_4651_8000_0000_0000_0035);
+const TOKEN_UNLIMITED: Uuid = Uuid::from_u128(0x0000_0000_0000_4651_8000_0000_0000_0044);
+const TOKEN_OVERRIDDEN: Uuid = Uuid::from_u128(0x0000_0000_0000_4651_8000_0000_0000_0045);
 const TOKEN_CLAUDE_CODE: Uuid = Uuid::from_u128(0x0000_0000_0000_4651_8000_0000_0000_0041);
 const TOKEN_STANDARD: Uuid = Uuid::from_u128(0x0000_0000_0000_4651_8000_0000_0000_0042);
 const TOKEN_DEV_UNLIMITED: Uuid = Uuid::from_u128(0x0000_0000_0000_4651_8000_0000_0000_0043);
@@ -50,6 +62,8 @@ const TOKEN_DEV_UNLIMITED: Uuid = Uuid::from_u128(0x0000_0000_0000_4651_8000_000
 const RAW_CLAUDE_CODE: &str = "raw-paid-addon-claude-code";
 const RAW_STANDARD: &str = "raw-paid-addon-standard";
 const RAW_DEV_UNLIMITED: &str = "raw-paid-addon-dev-unlimited";
+const RAW_UNLIMITED: &str = "raw-paid-addon-unlimited";
+const RAW_OVERRIDDEN: &str = "raw-paid-addon-overridden";
 
 const PAID_ADDON_ENTITLEMENT: &str = "inference-router:paid-addon";
 const PAID_ADDON_CAP: i64 = 1_000_000_000;
@@ -112,6 +126,112 @@ async fn apply_0009(pool: &PgPool) {
         .execute(pool)
         .await
         .expect("apply migration 0009");
+}
+
+/// Grant the paid add-on to the ONE claude-code licence: the entitlement on its plan and the
+/// add-on row on the licence. Migration 0009 grants neither, so a granted case says so itself.
+async fn grant_paid_addon(pool: &PgPool) {
+    let plans = sqlx::query(
+        "UPDATE plan SET entitlements = array_append(entitlements, $2)
+          WHERE id = $1 AND NOT ($2 = ANY(entitlements))",
+    )
+    .bind(PLAN_CLAUDE_CODE)
+    .bind(PAID_ADDON_ENTITLEMENT)
+    .execute(pool)
+    .await
+    .expect("grant the plan entitlement");
+    assert_eq!(
+        plans.rows_affected(),
+        1,
+        "the plan had no entitlement before"
+    );
+    sqlx::query(
+        "INSERT INTO license_addon (license_id, code, scope, cap_tokens, remaining_tokens, active)
+         VALUES ($1, 'paid-addon', 'paid', $2, $2, true)",
+    )
+    .bind(LICENCE_CLAUDE_CODE)
+    .bind(PAID_ADDON_CAP)
+    .execute(pool)
+    .await
+    .expect("grant the licence add-on");
+}
+
+/// Two more licences beside [`seeded_through_0008`]: one on an `unlimited` plan (no budget, no
+/// quota) and one on the claude-code plan with its own budget and quota overrides.
+async fn seed_unlimited_and_overridden(pool: &PgPool) {
+    sqlx::query(
+        "INSERT INTO plan (id, app_id, code, name, created_at,
+                           rate_limit_rpm, rate_limit_burst, quota_monthly, token_budget_monthly)
+         VALUES ($1, $2, 'unlimited', 'Unlimited', now(), 2147483647, 2147483647, NULL, NULL)",
+    )
+    .bind(PLAN_UNLIMITED)
+    .bind(APP)
+    .execute(pool)
+    .await
+    .expect("unlimited plan");
+    sqlx::query(
+        "INSERT INTO subject (id, keycloak_sub, keycloak_realm, created_at)
+         VALUES ($1, '0195f48b-d000-7000-8000-000000004654', 'portal', now()),
+                ($2, '0195f48b-d000-7000-8000-000000004655', 'portal', now())",
+    )
+    .bind(SUBJECT_UNLIMITED)
+    .bind(SUBJECT_OVERRIDDEN)
+    .execute(pool)
+    .await
+    .expect("subjects");
+    sqlx::query(
+        "INSERT INTO license (id, subject_id, app_id, plan_id, status, starts_at, tenant_id,
+                              token_budget_override, quota_override)
+         VALUES ($1, $2, $5, $6, 'active', now(), $8, NULL, NULL),
+                ($3, $4, $5, $7, 'active', now(), $8, 7000000, 1234)",
+    )
+    .bind(LICENCE_UNLIMITED)
+    .bind(SUBJECT_UNLIMITED)
+    .bind(LICENCE_OVERRIDDEN)
+    .bind(SUBJECT_OVERRIDDEN)
+    .bind(APP)
+    .bind(PLAN_UNLIMITED)
+    .bind(PLAN_CLAUDE_CODE)
+    .bind(TENANT)
+    .execute(pool)
+    .await
+    .expect("licences");
+    sqlx::query(
+        "INSERT INTO token (id, license_id, token_hash, token_type, created_at)
+         VALUES ($1, $3, $5, 'api', now()),
+                ($2, $4, $6, 'api', now())",
+    )
+    .bind(TOKEN_UNLIMITED)
+    .bind(TOKEN_OVERRIDDEN)
+    .bind(LICENCE_UNLIMITED)
+    .bind(LICENCE_OVERRIDDEN)
+    .bind(db::tokens::hash_token(RAW_UNLIMITED))
+    .bind(db::tokens::hash_token(RAW_OVERRIDDEN))
+    .execute(pool)
+    .await
+    .expect("tokens");
+}
+
+/// Every column of every plan and every licence, in a stable order.
+async fn plans_and_licences(pool: &PgPool) -> Vec<Value> {
+    sqlx::query_scalar(
+        "SELECT row FROM (
+             SELECT 1 AS kind, p.id, to_jsonb(p) AS row FROM plan p
+             UNION ALL
+             SELECT 2 AS kind, l.id, to_jsonb(l) AS row FROM license l
+         ) rows ORDER BY kind, id",
+    )
+    .fetch_all(pool)
+    .await
+    .expect("every plan and licence")
+}
+
+async fn entitled_plans(pool: &PgPool) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM plan WHERE $1 = ANY(entitlements)")
+        .bind(PAID_ADDON_ENTITLEMENT)
+        .fetch_one(pool)
+        .await
+        .expect("count the entitled plans")
 }
 
 /// One tenant, one app, three plans (claude-code / standard / dev-unlimited) each with its own
@@ -333,9 +453,10 @@ async fn addon_table_rows(pool: &PgPool) -> Vec<AddonTableRow> {
     .expect("all addon rows")
 }
 
-/// @verify=ADDON.1 — migration 0009 adds the paid add-on storage additively, grants the
-/// 1,000,000,000 tokens/month paid-only add-on to the claude-code licence and never to
-/// dev-unlimited, changes no existing plan/licence/budget value, and is idempotent.
+/// @verify=ADDON.1 — migration 0009 adds the paid add-on storage additively, grants it to no plan
+/// and no licence, changes no existing plan/licence/budget value, and is idempotent: a replay
+/// keeps an explicit 1,000,000,000 tokens/month grant on the claude-code licence as it is and
+/// never adds one to standard or dev-unlimited.
 #[tokio::test]
 async fn migration_0009_adds_the_paid_addon_and_never_to_dev_unlimited() {
     let database = seeded_through_0008().await;
@@ -363,8 +484,20 @@ async fn migration_0009_adds_the_paid_addon_and_never_to_dev_unlimited() {
         "the raw migration re-run does not touch the ledger"
     );
 
-    // Existing plans: standard and dev-unlimited are untouched; claude-code keeps every limit
+    // The migration alone changes no plan and grants no add-on.
+    assert_eq!(
+        plan_state(pool, PLAN_CLAUDE_CODE).await,
+        claude_plan_before,
+        "the migration leaves the claude-code plan untouched"
+    );
+    assert!(
+        addon_table_rows(pool).await.is_empty(),
+        "the migration grants no add-on"
+    );
+
+    // An explicit grant: standard and dev-unlimited stay untouched; claude-code keeps every limit
     // and only gains the paid-addon entitlement appended to its existing entitlements.
+    grant_paid_addon(pool).await;
     assert_eq!(
         claude_plan_before,
         (
@@ -480,13 +613,14 @@ async fn migration_0009_adds_the_paid_addon_and_never_to_dev_unlimited() {
     assert_eq!(addon_rows(pool, LICENCE_CLAUDE_CODE).await.len(), 1);
 }
 
-/// @verify=ADDON.2 — the claude-code plan carries the paid-addon entitlement, dev-unlimited and
-/// its licences carry none, and a licence without the entitlement shows no paid add-on.
+/// @verify=ADDON.2 — the granted claude-code plan carries the paid-addon entitlement, dev-unlimited
+/// and its licences carry none, and a licence without the entitlement shows no paid add-on.
 #[tokio::test]
 async fn the_claude_code_plan_carries_the_paid_addon_entitlement() {
     let database = seeded_through_0008().await;
     let pool = &database.pool;
     apply_0009(pool).await;
+    grant_paid_addon(pool).await;
 
     let plans = catalogue_plans::list_plans(pool, Some(APP), None)
         .await
@@ -590,6 +724,8 @@ struct Call {
 #[derive(Clone)]
 struct Stub {
     calls: Arc<Mutex<Vec<Call>>>,
+    /// The exact bytes of every `POST /api/budget` body.
+    raw_budgets: Arc<Mutex<Vec<String>>>,
     budget_rows: Arc<Mutex<Vec<Value>>>,
     quota_monthly: Arc<Mutex<Value>>,
 }
@@ -598,6 +734,7 @@ impl Stub {
     fn new(budget_rows: Vec<Value>, quota_monthly: Value) -> Self {
         Self {
             calls: Arc::new(Mutex::new(Vec::new())),
+            raw_budgets: Arc::new(Mutex::new(Vec::new())),
             budget_rows: Arc::new(Mutex::new(budget_rows)),
             quota_monthly: Arc::new(Mutex::new(quota_monthly)),
         }
@@ -605,6 +742,12 @@ impl Stub {
 
     fn calls(&self) -> Vec<Call> {
         self.calls.lock().expect("stub lock").clone()
+    }
+
+    fn sorted_raw_budgets(&self) -> Vec<String> {
+        let mut raw = self.raw_budgets.lock().expect("stub lock").clone();
+        raw.sort();
+        raw
     }
 }
 
@@ -615,7 +758,14 @@ fn record(stub: &Stub, method: &'static str, path: &'static str, body: Option<Va
         .push(Call { method, path, body });
 }
 
-async fn budget_push(AxumState(stub): AxumState<Stub>, Json(body): Json<Value>) -> StatusCode {
+async fn budget_push(AxumState(stub): AxumState<Stub>, raw: Bytes) -> StatusCode {
+    let Ok(body) = serde_json::from_slice::<Value>(&raw) else {
+        return StatusCode::UNPROCESSABLE_ENTITY;
+    };
+    stub.raw_budgets
+        .lock()
+        .expect("stub lock")
+        .push(String::from_utf8(raw.to_vec()).expect("a JSON body is UTF-8"));
     record(&stub, "POST", "/api/budget", Some(body));
     StatusCode::OK
 }
@@ -685,6 +835,7 @@ async fn the_paid_addon_pushes_a_separate_paid_only_budget_scope() {
     let database = seeded_through_0008().await;
     let pool = &database.pool;
     apply_0009(pool).await;
+    grant_paid_addon(pool).await;
 
     let claude_id = LICENCE_CLAUDE_CODE.to_string();
     let standard_id = LICENCE_STANDARD.to_string();
@@ -871,6 +1022,7 @@ async fn introspection_exposes_the_paid_addon_and_the_local_budget_separately() 
     let database = seeded_through_0008().await;
     let pool = &database.pool;
     apply_0009(pool).await;
+    grant_paid_addon(pool).await;
 
     sqlx::query(
         "UPDATE license_addon
@@ -916,4 +1068,143 @@ async fn introspection_exposes_the_paid_addon_and_the_local_budget_separately() 
         json!([]),
         "a licence without the add-on returns []"
     );
+}
+
+/// Migration 0009 grants nothing: on a database holding claude-code, standard, dev-unlimited,
+/// unlimited and overridden licences no licence has an add-on, no plan has the entitlement, every
+/// plan and licence column is what it was, and a replay changes nothing.
+#[tokio::test]
+async fn migration_0009_grants_the_paid_addon_to_no_plan_and_no_licence() {
+    let database = seeded_through_0008().await;
+    let pool = &database.pool;
+    seed_unlimited_and_overridden(pool).await;
+
+    let before = plans_and_licences(pool).await;
+    assert_eq!(before.len(), 9, "four plans and five licences");
+
+    for run in ["first run", "replay"] {
+        apply_0009(pool).await;
+        assert!(table_exists(pool).await, "{run}: the storage exists");
+        assert_eq!(
+            addon_table_rows(pool).await,
+            Vec::new(),
+            "{run}: no licence has an add-on"
+        );
+        assert_eq!(
+            entitled_plans(pool).await,
+            0,
+            "{run}: no plan has the entitlement"
+        );
+        assert_eq!(
+            plans_and_licences(pool).await,
+            before,
+            "{run}: no plan or licence column changes"
+        );
+    }
+}
+
+/// With no add-on, provisioning and reconcile push only the shared licence budget, byte for byte
+/// the five-field body, for every kind of licence, and neither creates an add-on.
+#[tokio::test]
+async fn without_an_addon_only_the_unchanged_shared_budget_is_pushed() {
+    let database = seeded_through_0008().await;
+    let pool = &database.pool;
+    seed_unlimited_and_overridden(pool).await;
+    apply_0009(pool).await;
+
+    let licences = [
+        (LICENCE_CLAUDE_CODE, PLAN_CLAUDE_CODE, 50_000_000),
+        (LICENCE_STANDARD, PLAN_STANDARD, 50_000_000),
+        (LICENCE_DEV_UNLIMITED, PLAN_DEV_UNLIMITED, 2_147_483_647),
+        (
+            LICENCE_UNLIMITED,
+            PLAN_UNLIMITED,
+            UNLIMITED_TOKEN_BUDGET_CAP,
+        ),
+        (LICENCE_OVERRIDDEN, PLAN_CLAUDE_CODE, 7_000_000),
+    ];
+    let mut expected: Vec<String> = licences
+        .iter()
+        .map(|(licence, _, budget)| {
+            json!({
+                "tenant_id": TENANT.to_string(),
+                "license_id": licence.to_string(),
+                "budget_tokens": budget,
+                "period": "monthly",
+                "source": "license_sync",
+            })
+            .to_string()
+        })
+        .collect();
+    expected.sort();
+
+    let stub = Stub::new(Vec::new(), Value::Null);
+    let provisioner = metering_for(&start_stub(stub.clone()).await);
+    for (licence, plan, _) in licences {
+        provisioner
+            .provision(pool, licence, TENANT, plan, Some(APP))
+            .await
+            .expect("licence provisioned");
+    }
+    assert_eq!(stub.sorted_raw_budgets(), expected, "provision");
+
+    sqlx::query("UPDATE license SET metering_verified_at = NULL, updated_at = now()")
+        .execute(pool)
+        .await
+        .expect("clear the verification stamps");
+    let reconcile_stub = Stub::new(Vec::new(), Value::Null);
+    let outcome = run_with(
+        Some(database.url.clone()),
+        Settings {
+            limit: 500,
+            revalidate: false,
+            force_plan_quota: false,
+            dry_run: false,
+            license_id: None,
+            actor: "test-paid-addon".to_owned(),
+        },
+        Some(metering_for(&start_stub(reconcile_stub.clone()).await)),
+    )
+    .await;
+    assert_eq!(outcome.code, 0, "reconcile outcome: {}", outcome.payload);
+    assert_eq!(reconcile_stub.sorted_raw_budgets(), expected, "reconcile");
+
+    assert_eq!(
+        addon_table_rows(pool).await,
+        Vec::new(),
+        "neither path creates an add-on"
+    );
+    assert_eq!(entitled_plans(pool).await, 0);
+}
+
+/// Introspection answers an empty `addons` for every licence after the migration, and a grant to
+/// one licence shows on that licence only, not on another licence of the same plan.
+#[tokio::test]
+async fn introspection_shows_no_addon_until_one_licence_is_granted_it() {
+    let database = seeded_through_0008().await;
+    let pool = &database.pool;
+    seed_unlimited_and_overridden(pool).await;
+    apply_0009(pool).await;
+    let app = router::router(state(pool.clone()));
+
+    for raw in [
+        RAW_CLAUDE_CODE,
+        RAW_STANDARD,
+        RAW_DEV_UNLIMITED,
+        RAW_UNLIMITED,
+        RAW_OVERRIDDEN,
+    ] {
+        let (status, body) = post_introspect(app.clone(), raw).await;
+        assert_eq!(status, StatusCode::OK, "{raw}: {body}");
+        assert_eq!(body["active"], true, "{raw}: {body}");
+        assert_eq!(body["addons"], json!([]), "{raw}: {body}");
+    }
+
+    grant_paid_addon(pool).await;
+
+    let (_, granted) = post_introspect(app.clone(), RAW_CLAUDE_CODE).await;
+    assert_eq!(granted["addons"][0]["code"], "paid-addon", "{granted}");
+    let (_, same_plan) = post_introspect(app, RAW_OVERRIDDEN).await;
+    assert_eq!(same_plan["plan"]["code"], "claude-code", "{same_plan}");
+    assert_eq!(same_plan["addons"], json!([]), "{same_plan}");
 }
