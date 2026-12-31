@@ -21,9 +21,9 @@ Project `DESIGN-PUBLISH` `01a1d039-0d39-7414-b43c-450de170ffe1` · issue #2856.
   `provenance.commit` recorded on 0/48 (48/48 render `data-provenance-commit="unrecorded"`);
   owner `georgiedekker` on 48/48; 48/48 pages exist; 0 pages carry TODO/TBD/placeholder markers;
   31/48 outputs are retrospective-titled bulk authoring; 4/48 are attachment-only rendered-svg pages.
-- Evidence: `docs/evidence/rework/DESIGN-PUBLISH/p2-provenance-gap.json` and
-  `docs/evidence/rework/DESIGN-PUBLISH/output-provenance.json`.
-- Owner: **#4451**, since 2026-12-31. The current count is in `p2-provenance-gap.json`. The earlier
+- Current: `docs/evidence/rework/DESIGN-PUBLISH/p2-provenance-gap.json`.
+- History only: `docs/evidence/rework/DESIGN-PUBLISH/output-provenance.json`, measured on 2026-12-17.
+- Owner: **#4451**, since 2026-12-31. The earlier
   owner #2918 (`issue/2918-output-provenance`, PR #2923) is closed; it was for recording commit
   provenance and making `check-outputs.cjs` require gate and commit.
   This lane does not touch its files and does not claim P2 passed. The 31 retrospective and 4 attachment-only outputs were not mass re-authored

@@ -10,6 +10,7 @@
   "attachment_only_rendered_svg": 4,
   "commit_recorded": 49,
   "gate_recorded": 49,
+  "history": "Measured on 2026-12-17 on an older design pack and not updated since. No test reads it. Current: docs/evidence/rework/DESIGN-PUBLISH/p2-provenance-gap.json",
   "issue": 2856,
   "measured_on": "2026-12-17",
   "outputs": [

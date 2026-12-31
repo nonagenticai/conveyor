@@ -140,8 +140,11 @@ def design_publish_work_packages() -> dict:
 
 MARKER = r"(?:TODO|TBD|FIXME|lorem ipsum|gate unrecorded|placeholder output)"
 PLACEHOLDER = re.compile(rf"\b(?!TODO){MARKER}\b", re.IGNORECASE)
-# TODO is also a word a page can write about, so it counts only alone or at the start of a sentence.
-STARTS_WITH_TODO = re.compile(r"\W*TODO\b", re.IGNORECASE)
+# TODO is also a word a page can write about. It is a placeholder at the start or the end of a sentence, in
+# brackets and in a heading, and not in the middle of a sentence.
+TODO_LEFT = re.compile(r"^\W*TODO\b|\bTODO\W*$|[(\[{][^)\]}]*\bTODO\b", re.IGNORECASE)
+TODO = re.compile(r"\bTODO\b", re.IGNORECASE)
+HEADING = re.compile(r"<(title|h[1-6])\b[^>]*>(.*?)</\1>", re.S | re.I)
 # A sentence that says no marker is left. Only these forms count; any other use of a marker is a placeholder.
 NO_PLACEHOLDER = re.compile(
     rf"\b(?:no|zero|without(?: any)?) {MARKER}(?:(?:, | or | and |, or ){MARKER})* (?:outputs?|pages?|markers?|text)\b"
@@ -153,7 +156,10 @@ NO_PLACEHOLDER = re.compile(
 def has_placeholder(page: str) -> bool:
     if PLACEHOLDER.search(NO_PLACEHOLDER.sub(" ", visible_text(page))):
         return True
-    return any(STARTS_WITH_TODO.match(sentence) for sentence in sentences(page))
+    headings = (visible_text(text) for _, text in HEADING.findall(SCRIPTS.sub(" ", page)))
+    return any(TODO.search(NO_PLACEHOLDER.sub(" ", heading)) for heading in headings) or any(
+        TODO_LEFT.search(NO_PLACEHOLDER.sub(" ", sentence)) for sentence in sentences(page)
+    )
 
 
 def load_by_path(name: str, path: Path):
@@ -377,7 +383,7 @@ def claim_problems(claim: dict, p1: list[str], measured: dict, bundle: str) -> l
 
 
 def capability_problems(gate_checks: list[str], result: str, reviews: list[str]) -> list[str]:
-    """P1: the manifest carries the capability check, it passes, and one of `reviews` is not false."""
+    """P1: the manifest carries the capability check, it passes, and a closure review counts."""
     problems = []
     if CHECK_ID not in gate_checks:
         problems.append(f"{CHECK_ID} is not in the manifest's gate_checks")
@@ -396,18 +402,24 @@ def when(text: object) -> datetime | None:
     return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
 
 
-def says_nothing_is_open(page: str) -> bool:
-    """The page has the section "Open items", and it is empty or says only "None" or "No open items".
+def open_items(page: str) -> list[str] | None:
+    """The lines of a closure review's section "Open items", or None when it has no such section.
 
-    The answers are those of `closure_review_items_are_none` in crates/actions/src/programme.rs, read here
-    from the rendered page. A review without the section does not say that nothing is open.
+    As `closure_review_open_items` in crates/actions/src/programme.rs, which wants a line that starts with
+    exactly "## Open items" and reads up to the next "## ". Read here from the rendered page: a level two
+    heading, the same capitals.
     """
     section = re.search(r"<h2\b[^>]*>\s*Open items.*?</h2>(.*?)(?=<h2\b|\Z)", main_part(page), re.S)
     if not section:
-        return False
+        return None
     lines = BLOCK.sub("\n", re.sub(r"<!--.*?-->", " ", section.group(1), flags=re.S)).splitlines()
-    items = [line for line in map(visible_text, lines) if line and not line.startswith("<!--")]
-    return not items or (len(items) == 1 and items[0].rstrip(".").strip().lower() in ("none", "no open items"))
+    return [line for line in map(visible_text, lines) if line and not line.startswith("<!--")]
+
+
+def says_nothing_is_open(page: str) -> bool:
+    """The section is empty or says only "None" or "No open items": `closure_review_items_are_none` there."""
+    items = open_items(page)
+    return items == [] or items is not None and (len(items) == 1 and items[0].rstrip(".").strip().lower() in ("none", "no open items"))
 
 
 def false_reviews(row: dict, reviews: list[dict], pages: dict[str, str]) -> list[str]:
@@ -418,6 +430,16 @@ def false_reviews(row: dict, reviews: list[dict], pages: dict[str, str]) -> list
         for review in reviews
         if (since is None or (when(review.get("published_at")) or since) > since)
         and says_nothing_is_open(pages.get(str(review["id"]), ""))
+    ]
+
+
+def counting_reviews(row: dict, reviews: list[dict], pages: dict[str, str], gap: bool) -> list[str]:
+    """The closure reviews that may count for P1: with the section "Open items", and not false about P2's gap."""
+    false = false_reviews(row, reviews, pages) if gap else []
+    return [
+        str(review["id"])
+        for review in reviews
+        if str(review["id"]) not in false and open_items(pages.get(str(review["id"]), "")) is not None
     ]
 
 
@@ -535,12 +557,10 @@ def measured_capability(outputs: list[dict], pages: dict[str, str], measured: di
     )
     if done.returncode:
         print(done.stdout + done.stderr, file=sys.stderr)
-    reviews = closure_reviews(outputs)
-    false = false_reviews(snapshot_row(), reviews, pages) if measured["defects"] else []
     return capability_problems(
         load_toml(MANIFEST)["project"]["gate_checks"],
         "fail" if done.returncode else "pass",
-        [review["id"] for review in reviews if review["id"] not in false],
+        counting_reviews(snapshot_row(), closure_reviews(outputs), pages, bool(measured["defects"])),
     )
 
 
@@ -878,15 +898,23 @@ class ProvenanceRuleTests(unittest.TestCase):
                 self.assertEqual(self.judge(body=f"<p>{TEXT}</p><p>{text}</p>"), [])
 
     def test_a_placeholder_is_refused_and_a_sentence_that_none_is_left_is_not(self):
-        for text in ("TODO", "[TODO]", "TODO: write this part.", "Gate unrecorded", "No owner yet. TODO",
-                     "Not done, TBD", "No TODO output remains. FIXME", "None of this is written: TODO"):
+        for text in ("TODO", "[TODO]", "TODO: write this part.", "TODO write this part.", "Gate unrecorded",
+                     "No owner yet. TODO",
+                     "Not done, TBD", "No TODO output remains. FIXME", "None of this is written: TODO",
+                     "The rest is TODO.", "There is no design, TODO", "Risks (TODO)", "Risks (still TODO) follow here.",
+                     "Risks [TODO: ask] follow here."):
             with self.subTest(text=text):
                 self.assertEqual(self.judge(body=f"<p>{TEXT}</p><p>{text}</p>"), ["placeholder"])
         for text in ("No TODO or Gate unrecorded output remains.", "None of the pages contains a TODO.",
                      "The pack is without any placeholder output text.",
-                     "The check refuses a page with a TODO in it.", "Every open TODO has an owner."):
+                     "The check refuses a page with a TODO in it.", "Every open TODO has an owner.",
+                     "The check (see above) refuses a TODO in any page."):
             with self.subTest(text=text):
                 self.assertEqual(self.judge(body=f"<p>{TEXT}</p><p>{text}</p>"), [])
+        for heading, defects in (("Risks TODO", ["placeholder"]), ("Risks (TODO)", ["placeholder"]),
+                                 ("What TODO means here", ["placeholder"]), ("No TODO output remains", []), ("Risks", [])):
+            with self.subTest(heading=heading):
+                self.assertEqual(self.judge(body=f"<h2>{heading}</h2><p>{TEXT}</p>"), defects)
 
     def test_sound_outputs_are_closed_and_every_defect_opens_the_gap(self):
         rows, pages = sound_outputs()
@@ -1027,11 +1055,25 @@ class StatusRuleTests(unittest.TestCase):
     def test_p1_needs_the_check_its_pass_and_evidence_that_may_count(self):
         self.assertEqual(capability_problems([CHECK_ID], "pass", ["r1"]), [])
         self.assertEqual(len(capability_problems([CHECK_ID], "pass", [])), 1)
-        # measured_capability leaves out the reviews that are false while a gap of P2 is open.
-        page = {"r1": "<main><h2>Open items</h2><p>None.</p></main>"}
-        for published, false in ((self.AFTER, ["r1"]), (self.BEFORE, [])):
+
+    def test_a_closure_review_counts_with_its_section_and_when_it_is_not_false(self):
+        def counts(body, published=self.BEFORE, gap=True):
             review = {"id": "r1", "published_at": published}
-            self.assertEqual(false_reviews({"meta": self.META}, [review], page), false)
+            return counting_reviews({"meta": self.META}, [review], {"r1": f"<main>{body}</main>"}, gap) == ["r1"]
+
+        none, listed = "<h2>Open items</h2><p>None.</p>", "<h2>Open items</h2><ul><li>The brief.</li></ul>"
+        self.assertTrue(counts(none))
+        self.assertFalse(counts(none, self.AFTER), "false while a gap of P2 is open")
+        self.assertTrue(counts(none, self.AFTER, gap=False))
+        self.assertTrue(counts(listed, self.AFTER))
+        self.assertTrue(counts("<h2>Open items (two)</h2><p>1. The brief.</p>"), "the engine reads the start")
+        for body in ("", "<p>Open items: none.</p>", "<h2>Decision</h2><p>Close.</p>", "<h3>Open items</h3><p>None.</p>",
+                     "<h1>Open items</h1><p>None.</p>", "<h2>Open Items</h2><p>None.</p>",
+                     "<h2>All Open items</h2><p>None.</p>", "<h2>Remaining items</h2><p>None.</p>"):
+            for gap in (True, False):
+                with self.subTest(body=body, gap=gap):
+                    self.assertFalse(counts(body, gap=gap))
+        self.assertEqual(counting_reviews({}, [{"id": "r1"}], {}, False), [], "it has no page")
         self.assertEqual(len(capability_problems([CHECK_ID], "fail", ["r1"])), 1)
         self.assertEqual(len(capability_problems([], "pass", ["r1"])), 1)
 
