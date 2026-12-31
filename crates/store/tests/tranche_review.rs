@@ -942,7 +942,9 @@ async fn automatic_start_gate_requires_closure_turn_and_authorisation() {
     let f = fixture(&db).await;
 
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    let planned = spine::automatic_project_start_gate_tx(&mut tx, f.tenant, f.project).await;
+    let planned = spine::automatic_project_start_gate_tx(&mut tx, f.tenant, f.project)
+        .await
+        .expect("automatic start gate");
     tx.commit().await.expect("commit");
     assert!(
         matches!(
@@ -961,7 +963,9 @@ async fn automatic_start_gate_requires_closure_turn_and_authorisation() {
         .await
         .expect("close tranche 0");
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    let planned = spine::automatic_project_start_gate_tx(&mut tx, f.tenant, f.project).await;
+    let planned = spine::automatic_project_start_gate_tx(&mut tx, f.tenant, f.project)
+        .await
+        .expect("automatic start gate");
     tx.commit().await.expect("commit");
     assert!(
         matches!(
@@ -977,7 +981,9 @@ async fn automatic_start_gate_requires_closure_turn_and_authorisation() {
         .await
         .expect("authorise tranche 1");
     let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-    let allowed = spine::automatic_project_start_gate_tx(&mut tx, f.tenant, f.project).await;
+    let allowed = spine::automatic_project_start_gate_tx(&mut tx, f.tenant, f.project)
+        .await
+        .expect("automatic start gate");
     tx.commit().await.expect("commit");
     assert_eq!(allowed, spine::AutomaticStartGate::Allowed);
 
@@ -989,7 +995,9 @@ async fn automatic_start_gate_requires_closure_turn_and_authorisation() {
             .await
             .expect("set tranche state");
         let mut tx = begin_scoped(&db.owner, f.tenant).await.expect("scope");
-        let refused = spine::automatic_project_start_gate_tx(&mut tx, f.tenant, f.project).await;
+        let refused = spine::automatic_project_start_gate_tx(&mut tx, f.tenant, f.project)
+            .await
+            .expect("automatic start gate");
         tx.rollback().await.expect("rollback");
         assert!(
             matches!(

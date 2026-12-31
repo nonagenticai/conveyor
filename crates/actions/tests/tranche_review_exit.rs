@@ -114,58 +114,75 @@ async fn an_unmet_exit_set_blocks_the_review() {
     let (pg, running, seeded) = fixture().await;
     let programme = create_programme(&running, "Exit programme").await;
     let tranche = create_last_tranche(&running, &programme).await;
+    let tranche_uuid = Uuid::parse_str(&tranche).expect("the tranche id");
     let delegation = support::delegation_ref(&running, "dev:alice").await;
     let document = support::tranche_review_document(&running, "dev:alice", &programme).await;
-
-    // A close with no exit-set assessment is refused.
-    let input = review_input(&pg, &seeded, &tranche, &delegation, &document, Value::Null).await;
-    let gate = support::review_gate(&running, "dev:alice", &input).await;
-    let (status, refused) = running
-        .invoke_approved("tranches.review", "dev:alice", input, None, gate)
-        .await;
-    assert_eq!(status, 422, "{refused}");
-    assert!(
-        refused.to_string().contains("tranche_exit_set_unmet"),
-        "the refusal names the unmet criterion: {refused}"
-    );
-
-    // An assessment that names the criterion but marks it unmet is refused too.
-    let input = review_input(
-        &pg,
-        &seeded,
-        &tranche,
-        &delegation,
-        &document,
-        json!([{"criterion": "definition set accepted", "met": false, "evidence": "not yet"}]),
+    let before_row: (String, Option<Uuid>) = sqlx::query_as(
+        "SELECT state, authorisation_review_id FROM programme_tranche
+          WHERE tenant_id = $1 AND id = $2",
     )
-    .await;
-    let gate = support::review_gate(&running, "dev:alice", &input).await;
-    let (status, refused) = running
-        .invoke_approved("tranches.review", "dev:alice", input, None, gate)
-        .await;
-    assert_eq!(status, 422, "{refused}");
-    assert!(
-        refused.to_string().contains("tranche_exit_set_unmet"),
-        "{refused}"
-    );
-
-    // Every declared criterion met: the close is recorded.
-    let input = review_input(
-        &pg,
-        &seeded,
-        &tranche,
-        &delegation,
-        &document,
-        json!([{"criterion": "definition set accepted", "met": true,
-                "evidence": "the definition set is accepted"}]),
+    .bind(seeded.tenant_id)
+    .bind(tranche_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the tranche row");
+    let before_reviews: i64 = sqlx::query_scalar(
+        "SELECT count(*) FROM programme_tranche_review
+          WHERE tenant_id = $1 AND tranche_id = $2",
     )
-    .await;
-    let gate = support::review_gate(&running, "dev:alice", &input).await;
-    let (status, reviewed) = running
-        .invoke_approved("tranches.review", "dev:alice", input, None, gate)
-        .await;
-    assert_eq!(status, 200, "{reviewed}");
-    assert_eq!(output(&reviewed)["state"], "closed");
+    .bind(seeded.tenant_id)
+    .bind(tranche_uuid)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("count the review rows");
+
+    let cases = [
+        ("no exit set", Value::Null),
+        (
+            "unmet exit set",
+            json!([{"criterion": "definition set accepted", "met": false, "evidence": "not yet"}]),
+        ),
+        (
+            "all met",
+            json!([{"criterion": "definition set accepted", "met": true,
+                    "evidence": "the definition set is accepted"}]),
+        ),
+    ];
+    for (label, exit_set) in cases {
+        let input = review_input(&pg, &seeded, &tranche, &delegation, &document, exit_set).await;
+        let gate = support::review_gate(&running, "dev:alice", &input).await;
+        let (status, refused) = running
+            .invoke_approved("tranches.review", "dev:alice", input, None, gate)
+            .await;
+        assert_eq!(status, 409, "{label}: {refused}");
+        assert_eq!(
+            refused["type"], "tranche_exit_gate_unavailable",
+            "{label}: {refused}"
+        );
+        let text = refused.to_string();
+        assert!(text.contains("#4677/#4597"), "{label}: {text}");
+        assert!(text.contains("not built yet"), "{label}: {text}");
+        let row: (String, Option<Uuid>) = sqlx::query_as(
+            "SELECT state, authorisation_review_id FROM programme_tranche
+              WHERE tenant_id = $1 AND id = $2",
+        )
+        .bind(seeded.tenant_id)
+        .bind(tranche_uuid)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("read the tranche row");
+        assert_eq!(row, before_row, "{label}: tranche changed");
+        let reviews: i64 = sqlx::query_scalar(
+            "SELECT count(*) FROM programme_tranche_review
+              WHERE tenant_id = $1 AND tranche_id = $2",
+        )
+        .bind(seeded.tenant_id)
+        .bind(tranche_uuid)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count review rows");
+        assert_eq!(reviews, before_reviews, "{label}: review row written");
+    }
 }
 
 /// @verify=LIFE.4 — PMP §8.4: the closure reads and names every baseline, not only the scope

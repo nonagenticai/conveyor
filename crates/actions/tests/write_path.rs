@@ -444,6 +444,9 @@ async fn every_automatic_start_caller_routes_through_the_shared_brake() {
             );
         }
     }
+    // `handoff_delivery` is intentionally not in this project-start caller list: it never
+    // starts a project. It refuses the project start card (StartCard) and only admits a
+    // delivery run for a moved card, so it cannot bypass the project-start brake.
     let expected: BTreeSet<String> = [
         "apps/server/src/cadence.rs",
         "apps/server/src/tranche_driver.rs",
