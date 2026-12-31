@@ -43,6 +43,8 @@ struct Named {
     link: Uuid,
     card: Uuid,
     approval: Uuid,
+    review: Uuid,
+    unit: Uuid,
 }
 
 struct Fixture {
@@ -135,8 +137,9 @@ async fn named_rows(f: &Fixture, capability: &Capability, tag: &str) -> Named {
     .await
     .expect("insert the process step");
     let run: Uuid = sqlx::query_scalar(
-        "INSERT INTO run (tenant_id, project_id, process_id, capability_id, capability_agent_id)
-         VALUES ($1, $2, $3, $4, $5) RETURNING id",
+        "INSERT INTO run (tenant_id, project_id, process_id, capability_id, capability_agent_id,
+                          status)
+         VALUES ($1, $2, $3, $4, $5, 'succeeded') RETURNING id",
     )
     .bind(f.seeded.tenant)
     .bind(f.seeded.project)
@@ -271,6 +274,7 @@ async fn named_rows(f: &Fixture, capability: &Capability, tag: &str) -> Named {
     .execute(pool)
     .await
     .expect("insert the decision");
+    let (review, unit) = reviewed_rows(f, capability, approval.id, tag).await;
     Named {
         process,
         step,
@@ -281,7 +285,82 @@ async fn named_rows(f: &Fixture, capability: &Capability, tag: &str) -> Named {
         link,
         card,
         approval: approval.id,
+        review,
+        unit,
     }
+}
+
+/// A tranche review and a closed delivery unit the capability's agent reviewed. The review names
+/// its reviewer beside an id; the closure carries the name alone.
+async fn reviewed_rows(
+    f: &Fixture,
+    capability: &Capability,
+    approval: Uuid,
+    tag: &str,
+) -> (Uuid, Uuid) {
+    let pool = &f.db.super_pool;
+    let principal: Uuid = sqlx::query_scalar(
+        "SELECT id FROM app_user WHERE oidc_subject = 'agent:' || $1::uuid::text || ':' || $2",
+    )
+    .bind(f.seeded.tenant)
+    .bind(capability.agent_key)
+    .fetch_one(pool)
+    .await
+    .expect("the agent's principal");
+    let review: Uuid = sqlx::query_scalar(
+        "WITH tranche AS (
+             INSERT INTO programme_tranche (tenant_id, programme_id, number)
+             SELECT $1, $2, count(*)::int + 40 FROM programme_tranche WHERE tenant_id = $1
+             RETURNING id)
+         INSERT INTO programme_tranche_review (tenant_id, tranche_id, decision, evidence, reviewed_by)
+         SELECT $1, tranche.id, 'continue', '{\"seen\": true}'::jsonb, $3 FROM tranche
+         RETURNING id",
+    )
+    .bind(f.seeded.tenant)
+    .bind(f.seeded.programme)
+    .bind(principal)
+    .fetch_one(pool)
+    .await
+    .expect("insert the tranche review");
+    let project: Uuid = sqlx::query_scalar(
+        "INSERT INTO project (tenant_id, key, name, programme_id, project_type_code, owner_user_id)
+         SELECT tenant_id, $2, $2, programme_id, project_type_code, owner_user_id
+           FROM project WHERE id = $1
+         RETURNING id",
+    )
+    .bind(f.seeded.project)
+    .bind(format!("unit-{tag}"))
+    .fetch_one(pool)
+    .await
+    .expect("insert the unit's project");
+    let unit: Uuid = sqlx::query_scalar(
+        "INSERT INTO development_project
+             (tenant_id, project_id, repo, lane, implementer_id, acceptance_command)
+         VALUES ($1, $2, 'nonagenticai/conveyor', $3, $4, 'true') RETURNING id",
+    )
+    .bind(f.seeded.tenant)
+    .bind(project)
+    .bind(format!("issue/{tag}"))
+    .bind(f.seeded.user)
+    .fetch_one(pool)
+    .await
+    .expect("insert the unit");
+    sqlx::query(
+        "INSERT INTO development_closure
+             (tenant_id, development_project_id, review_approval_id, merge_approval_id,
+              deploy_approval_id, lane, pr_url, ci_run_id, ci_verdict, reviewer_id, merge_sha,
+              deployed_digest, live_check, closure)
+         VALUES ($1, $2, $3, $3, $3, 'lane', 'https://example.test/pull/1', '1', 'green', $4,
+                 'abc123', 'sha256:feed', '{}'::jsonb, '{}'::jsonb)",
+    )
+    .bind(f.seeded.tenant)
+    .bind(unit)
+    .bind(approval)
+    .bind(principal)
+    .execute(pool)
+    .await
+    .expect("insert the closure");
+    (review, unit)
 }
 
 async fn export(f: &Fixture) -> SnapshotData {
@@ -293,7 +372,7 @@ async fn export(f: &Fixture) -> SnapshotData {
     data
 }
 
-fn find<'a>(section: &'a Value, id: Uuid) -> Option<&'a Value> {
+fn find(section: &Value, id: Uuid) -> Option<&Value> {
     section
         .as_array()
         .expect("a section array")
@@ -301,7 +380,7 @@ fn find<'a>(section: &'a Value, id: Uuid) -> Option<&'a Value> {
         .find(|row| row["id"] == json!(id))
 }
 
-fn row<'a>(section: &'a Value, id: Uuid) -> &'a Value {
+fn row(section: &Value, id: Uuid) -> &Value {
     find(section, id).unwrap_or_else(|| panic!("{id} is in the section: {section}"))
 }
 
@@ -453,6 +532,15 @@ async fn the_other_rows_agree_with_the_lists() {
     let cards = &data.work["cards"];
     assert_eq!(row(cards, kept.card)["assignee_name"], "harbour-agent");
     assert_eq!(row(cards, emptied.card)["assignee_name"], Value::Null);
+    let reviews = &data.msp["tranche_reviews"];
+    assert_eq!(row(reviews, kept.review)["reviewer_name"], "harbour-agent");
+    assert_eq!(row(reviews, emptied.review)["reviewer_name"], Value::Null);
+    let units = &data.delivery["units"];
+    assert_eq!(
+        row(units, kept.unit)["closure"]["reviewer"],
+        "harbour-agent"
+    );
+    assert_eq!(row(units, emptied.unit)["closure"]["reviewer"], Value::Null);
     row(&data.work["approvals"], kept.approval);
     let decisions = data.work["approval_decisions"].to_string();
     assert!(decisions.contains(&kept.approval.to_string()));

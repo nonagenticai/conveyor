@@ -26,6 +26,8 @@ struct Unlisted {
     ids: HashSet<String>,
     /// Capability codes: the name a benefit or a job release uses.
     codes: HashSet<String>,
+    /// The names those agents act under: a reviewer, an owner, an assignee.
+    names: HashSet<String>,
 }
 
 /// Bring the assembled export into agreement with its capability lists.
@@ -49,9 +51,9 @@ async fn read_tx(conn: &mut PgConnection, tenant: TenantId) -> Result<Unlisted, 
     .bind(tenant.as_uuid())
     .fetch_all(&mut *conn)
     .await?;
-    // The principal is the `app_user` an agent acts as; its display name is the agent's key.
-    let agents: Vec<(String, Option<String>)> = sqlx::query_as(
-        "SELECT a.id::text, u.id::text
+    // The principal is the `app_user` an agent acts as.
+    let agents: Vec<(String, String, Option<String>, Option<String>)> = sqlx::query_as(
+        "SELECT a.id::text, a.key, u.id::text, u.display_name
            FROM capability_agent a
            JOIN capability c ON c.id = a.capability_id AND c.tenant_id = a.tenant_id
            LEFT JOIN app_user u
@@ -67,22 +69,27 @@ async fn read_tx(conn: &mut PgConnection, tenant: TenantId) -> Result<Unlisted, 
         unlisted.ids.insert(id);
         unlisted.codes.insert(code);
     }
-    for (id, principal) in agents {
+    for (id, key, principal, display_name) in agents {
         unlisted.ids.insert(id);
         unlisted.ids.extend(principal);
+        unlisted.names.insert(key);
+        unlisted.names.extend(display_name);
     }
     Ok(unlisted)
 }
 
 impl Unlisted {
     fn apply(&mut self, data: &mut SnapshotData) {
-        let approvals: HashSet<String> = data.work["approvals"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|row| self.is_subject_of(row))
-            .filter_map(|row| row["id"].as_str().map(str::to_owned))
-            .collect();
+        let approvals: HashSet<String> = [
+            &data.work["approvals"],
+            &data.architecture["board_decisions"],
+        ]
+        .into_iter()
+        .filter_map(Value::as_array)
+        .flatten()
+        .filter(|row| self.is_subject_of(row))
+        .filter_map(|row| row["id"].as_str().map(str::to_owned))
+        .collect();
         drop_rows(&mut data.work, "approvals", "id", &approvals);
         drop_rows(
             &mut data.work,
@@ -90,6 +97,7 @@ impl Unlisted {
             "approval_id",
             &approvals,
         );
+        drop_rows(&mut data.architecture, "board_decisions", "id", &approvals);
         self.ids.extend(approvals);
         drop_rows(&mut data.work, "people", "id", &self.ids);
 
@@ -167,21 +175,17 @@ impl Unlisted {
         }
     }
 
-    /// The display name beside an id goes with it (`assignee_id` and `assignee_name`).
+    /// A principal's name is rendered as `<role>_name`, or as a closure's `reviewer`, with or
+    /// without its id beside it.
     fn empty_fields(&self, fields: &mut Map<String, Value>) {
-        let mut beside: Vec<String> = Vec::new();
         for (field, value) in fields.iter_mut() {
-            if self.has_id(value) {
+            let is_name = field.ends_with("_name") || field == "reviewer";
+            let is_unlisted_name =
+                is_name && value.as_str().is_some_and(|name| self.names.contains(name));
+            if is_unlisted_name || self.has_id(value) {
                 *value = Value::Null;
-                let stem = field.strip_suffix("_id").unwrap_or(field);
-                beside.push(format!("{stem}_name"));
             } else {
                 self.empty_names(value);
-            }
-        }
-        for field in beside {
-            if let Some(name) = fields.get_mut(&field) {
-                *name = Value::Null;
             }
         }
     }
