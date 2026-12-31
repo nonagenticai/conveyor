@@ -467,6 +467,15 @@ pub struct ApprovalDecideIn {
     /// and a gate that requires a person accepts it only by naming its delegation.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub delegation_ref: Option<Uuid>,
+    /// For a closure decision: the closure-review document it relies on.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub closure_document_id: Option<Uuid>,
+    /// The closure-review document's revision (`version`) the decision saw.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub closure_document_revision: Option<i64>,
+    /// The closure-review document's content hash the decision saw.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub closure_document_content_hash: Option<String>,
 }
 
 /// One acceptance scenario's evidence for a work package's `card_done` gate.

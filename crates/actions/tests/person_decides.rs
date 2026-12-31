@@ -759,10 +759,37 @@ async fn record_closure(pg: &support::Pg, project: &str, gate: Uuid, case: &Clos
             .await
             .expect("insert the account")
         };
+        let (document_id, revision, content_hash, published_at, updated_at): (
+            Uuid,
+            i64,
+            Option<String>,
+            chrono::DateTime<chrono::Utc>,
+            chrono::DateTime<chrono::Utc>,
+        ) = sqlx::query_as(
+            "SELECT d.id, d.version, d.content_hash, d.published_at, d.updated_at
+               FROM document d
+              WHERE d.tenant_id = (SELECT tenant_id FROM approval WHERE id = $1)
+                AND d.project_id = (SELECT project_id FROM approval WHERE id = $1)
+                AND d.category = 'closure-review'
+                AND d.published_at IS NOT NULL AND d.status = 'active'
+              ORDER BY d.updated_at DESC, d.id DESC LIMIT 1",
+        )
+        .bind(gate)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("the project's published closure review");
+        let closure_document = json!({
+            "id": document_id.to_string(),
+            "revision": revision,
+            "content_hash": content_hash.unwrap_or_default(),
+            "published_at": published_at.to_rfc3339(),
+            "updated_at": updated_at.to_rfc3339(),
+        });
         let via = if decision.delegation {
-            json!({"channel": "internal", "delegation_ref": Uuid::now_v7()})
+            json!({"channel": "internal", "delegation_ref": Uuid::now_v7(),
+                   "closure_document": closure_document})
         } else {
-            json!({"channel": "web"})
+            json!({"channel": "web", "closure_document": closure_document})
         };
         sqlx::query(
             "INSERT INTO approval_decision
@@ -1059,5 +1086,137 @@ async fn an_agent_accounts_approval_does_not_publish_a_capability() {
         if expected == 403 {
             assert_eq!(body["type"], "human_decision_required", "{body}");
         }
+    }
+}
+
+/// A closure decision is tied to the closure-review document's revision and content hash it
+/// saw: an approved and unchanged document closes, and an edit after the approval is stale.
+/// @verify=PERSON.8
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_closure_decision_is_tied_to_the_closure_review_revision() {
+    let (pg, running, seeded) = fixture().await;
+    // Approved and unchanged: the decision records the document revision and the close succeeds.
+    let project = closable_project(&pg, &running, &seeded).await;
+    let gate = closure_gate(&pg, &project).await;
+    let rows = decision_rows(&pg, gate).await;
+    let document = &rows[0]["via"]["closure_document"];
+    assert!(document["id"].is_string(), "{rows:?}");
+    assert!(document["revision"].is_i64(), "{rows:?}");
+    assert!(document["content_hash"].is_string(), "{rows:?}");
+    let document_id: Uuid = document["id"]
+        .as_str()
+        .expect("a document id")
+        .parse()
+        .expect("a uuid");
+    let (version, content_hash): (i64, Option<String>) =
+        sqlx::query_as("SELECT version, content_hash FROM document WHERE id = $1")
+            .bind(document_id)
+            .fetch_one(&pg.super_pool)
+            .await
+            .expect("the closure-review document");
+    assert_eq!(Some(version), document["revision"].as_i64(), "{rows:?}");
+    assert_eq!(
+        content_hash.as_deref(),
+        document["content_hash"].as_str(),
+        "{rows:?}"
+    );
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 200, "approved and unchanged closes: {body}");
+
+    // An edit after the approval changes the document's revision/content hash: the close refuses.
+    let edited = closable_project(&pg, &running, &seeded).await;
+    let edited_gate = closure_gate(&pg, &edited).await;
+    let (document_id, version): (Uuid, i64) = sqlx::query_as(
+        "SELECT id, version FROM document
+          WHERE tenant_id = $1 AND project_id = $2::uuid AND category = 'closure-review'
+            AND published_at IS NOT NULL AND status = 'active'
+          ORDER BY updated_at DESC, id DESC LIMIT 1",
+    )
+    .bind(seeded.tenant_id)
+    .bind(&edited)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the project's published closure review");
+    let (status, body) = running
+        .invoke(
+            "documents.update",
+            TOKEN,
+            json!({
+                "id": document_id,
+                "body": "# Closure review\n\n## Outcome vs acceptance\n\nMet after an edit.\n\n\
+                         ## Evidence\n\nThe edited review.\n\n## Open items\n\nNone.\n\n\
+                         ## Decision\n\nClose.\n",
+            }),
+            Some(&format!("\"{version}\"")),
+            None,
+            None,
+        )
+        .await;
+    assert_eq!(status, 200, "edit the closure review: {body}");
+    let before = decision_rows(&pg, edited_gate).await;
+    let (status, body) = close(&pg, &running, &seeded, &edited).await;
+    assert_eq!(
+        status, 409,
+        "an edited closure review makes the decision stale: {body}"
+    );
+    assert_eq!(body["type"], "closure_document_stale", "{body}");
+    assert_eq!(project_status(&running, &edited).await, "active");
+    assert_eq!(
+        decision_rows(&pg, edited_gate).await,
+        before,
+        "the stored decision stays as it was"
+    );
+}
+
+/// A closure or tranche-review policy cannot name a non-human approver: the agent route does
+/// not exist yet. A human policy stays allowed as today.
+/// @verify=PERSON.9
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_closure_or_tranche_review_policy_refuses_a_non_human_approver() {
+    let (_pg, running, _seeded) = fixture().await;
+    for gate in ["closure", "tranches.review"] {
+        for kind in ["agent", "service", "rule", "auto", "triage_agent"] {
+            let (status, body) = running
+                .invoke(
+                    "approval_policies.set",
+                    TOKEN,
+                    json!({
+                        "action": gate,
+                        "approval": "required",
+                        "self_approval": "forbidden",
+                        "approver_kind": kind,
+                    }),
+                    None,
+                    None,
+                    None,
+                )
+                .await;
+            assert_eq!(status, 422, "{gate} naming {kind}: {body}");
+            assert_eq!(
+                body["errors"][0]["field"].as_str(),
+                Some("approver_kind"),
+                "{gate} naming {kind}: {body}"
+            );
+            assert!(
+                body.to_string().contains("does not exist yet"),
+                "{gate} naming {kind}: {body}"
+            );
+        }
+        let (status, body) = running
+            .invoke(
+                "approval_policies.set",
+                TOKEN,
+                json!({
+                    "action": gate,
+                    "approval": "required",
+                    "self_approval": "forbidden",
+                    "approver_kind": "human",
+                }),
+                None,
+                None,
+                None,
+            )
+            .await;
+        assert_eq!(status, 200, "{gate} naming human stays allowed: {body}");
     }
 }

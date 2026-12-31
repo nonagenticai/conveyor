@@ -1480,7 +1480,7 @@ async fn projects_close_request(
         // decided before the current scope baseline is the same dead end (#4608). A rejected,
         // expired or voided gate cannot be decided again either, so the closure is requested
         // anew; that gate and its decisions stay as they are.
-        let human = store::approval::approved_by_persons_tx(&mut *tx, ctx.tenant, gate_id)
+        let human = store::approval::approved_for_closure_tx(&mut *tx, ctx.tenant, gate_id)
             .await
             .map_err(|error| {
                 tracing::error!(%error, "projects.close_request: read the closure decisions");
@@ -2039,6 +2039,7 @@ async fn projects_archive(
                 }
                 let decider = crate::control::approvals::decider_kind_tx(&mut *tx, &ctx).await?;
                 crate::control::approvals::require_person(
+                    &ctx,
                     decider,
                     "an active or paused project is archived",
                 )?;

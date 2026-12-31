@@ -132,6 +132,13 @@ pub enum ApprovalStoreError {
         /// The gate that was refused.
         gate: String,
     },
+    /// A closure or tranche-review gate was offered a decision through the admin command:
+    /// those gates accept only a logged-in web session's own decision.
+    #[error("gate {gate:?} requires a person's own logged-in decision")]
+    ClosurePersonRequired {
+        /// The gate that refused the decision.
+        gate: String,
+    },
     /// An `executor` gate was offered a machine decision (S21 step 5, ADR 0011). It is L3.
     #[error("an executor gate must be decided by a human, not a machine")]
     ExecutorGateHumanOnly,
@@ -1649,6 +1656,132 @@ pub fn is_closure_gate(gate: &str) -> bool {
     CLOSURE_GATES.contains(&gate)
 }
 
+/// Whether a decision's `via` says it was taken through the admin command on behalf of a member.
+///
+/// `ActionCaller::human_as` records `actor_kind = "human"` and the engine adds this marker; a
+/// person-required act accepts only a logged-in web session's own decision, never this route.
+pub fn decision_via_is_admin_command(via: Option<&Value>) -> bool {
+    via.and_then(|via| via.get("admin_command"))
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+}
+
+/// Whether this stored decision counts as a person's approving decision on a closure gate:
+/// an approve by a logged-in person's account, not through the admin command.
+pub async fn decision_is_persons_tx(
+    conn: &mut PgConnection,
+    decision: &ApprovalDecisionRecord,
+) -> Result<bool, sqlx::Error> {
+    if decision.decision != "approve"
+        || decision_via_is_admin_command(decision.via.as_ref())
+        || decision.decided_by_kind != "human"
+    {
+        return Ok(false);
+    }
+    account_is_person_tx(&mut *conn, decision.approver_id).await
+}
+
+/// Whether persons approved this gate: at least `required_decisions` approving decisions stored
+/// as `human` by accounts registered as people and never taken through the admin command.
+///
+/// Read when the approval is used, so a decision stored before its account was registered as an
+/// agent does not count. The stored rows are not changed.
+pub async fn approved_for_closure_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    approval_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let approved: Option<bool> = sqlx::query_scalar(
+        "SELECT (SELECT count(*)
+                   FROM approval_decision d
+                   JOIN app_user u ON u.id = d.approver_id
+                  WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
+                    AND d.decision = 'approve' AND d.decided_by_kind = 'human'
+                    AND u.kind = 'human'
+                    AND COALESCE(d.via->>'admin_command', 'false') <> 'true')
+                >= GREATEST(a.required_decisions, 1)
+           FROM approval a
+          WHERE a.tenant_id = $1 AND a.id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(approved.unwrap_or(false))
+}
+
+/// The closure-review document and the revision/content hash a closure decision saw.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ClosureDocumentRef {
+    /// The document row id.
+    pub id: Uuid,
+    /// The document row's `version` (its revision) the decision saw.
+    pub revision: i64,
+    /// The document row's `content_hash` the decision saw.
+    pub content_hash: String,
+    /// The row's `published_at` (RFC 3339) the decision saw.
+    pub published_at: String,
+    /// The row's `updated_at` (RFC 3339) the decision saw.
+    pub updated_at: String,
+}
+
+/// A document row's closure-reference fields, in RFC 3339 for the decision's `via`.
+pub async fn closure_document_ref_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    id: Uuid,
+) -> Result<Option<ClosureDocumentRef>, sqlx::Error> {
+    let row: Option<(
+        Uuid,
+        i64,
+        Option<String>,
+        Option<chrono::DateTime<chrono::Utc>>,
+        chrono::DateTime<chrono::Utc>,
+    )> = sqlx::query_as(
+        "SELECT id, version, content_hash, published_at, updated_at
+           FROM document
+          WHERE tenant_id = $1 AND id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    Ok(row.map(
+        |(id, revision, content_hash, published_at, updated_at)| ClosureDocumentRef {
+            id,
+            revision,
+            content_hash: content_hash.unwrap_or_default(),
+            published_at: published_at.map(|at| at.to_rfc3339()).unwrap_or_default(),
+            updated_at: updated_at.to_rfc3339(),
+        },
+    ))
+}
+
+/// The newest published, active `closure-review` document of a project, with its current
+/// revision, content_hash, published_at and updated_at.
+pub async fn latest_closure_review_document_tx(
+    conn: &mut PgConnection,
+    tenant: TenantId,
+    project_id: Uuid,
+) -> Result<Option<ClosureDocumentRef>, sqlx::Error> {
+    let id: Option<Uuid> = sqlx::query_scalar(
+        "SELECT id
+           FROM document
+          WHERE tenant_id = $1 AND project_id = $2 AND category = 'closure-review'
+            AND published_at IS NOT NULL AND status = 'active'
+          ORDER BY updated_at DESC, id DESC
+          LIMIT 1",
+    )
+    .bind(tenant.as_uuid())
+    .bind(project_id)
+    .fetch_optional(&mut *conn)
+    .await?;
+    let Some(id) = id else {
+        return Ok(None);
+    };
+    closure_document_ref_tx(&mut *conn, tenant, id).await
+}
+
 /// Whether the account is registered as a person: `app_user.kind = 'human'`.
 ///
 /// The registered kind decides, not the way the account signed in. An account that does not
@@ -1660,33 +1793,6 @@ pub async fn account_is_person_tx(
     Ok(app_user_principal_tx(conn, user_id)
         .await?
         .is_some_and(|account| account.kind == "human"))
-}
-
-/// Whether persons approved this gate: at least `required_decisions` approving decisions that are
-/// stored as `human` and were made by an account registered as a person.
-///
-/// Read when a closure is used, so a decision stored before its account was registered as an agent
-/// does not count. The stored rows are not changed.
-pub async fn approved_by_persons_tx(
-    conn: &mut PgConnection,
-    tenant: TenantId,
-    approval_id: Uuid,
-) -> Result<bool, sqlx::Error> {
-    let approved: Option<bool> = sqlx::query_scalar(
-        "SELECT (SELECT count(*)
-                   FROM approval_decision d
-                   JOIN app_user u ON u.id = d.approver_id
-                  WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
-                    AND d.decision = 'approve' AND d.decided_by_kind = 'human'
-                    AND u.kind = 'human') >= GREATEST(a.required_decisions, 1)
-           FROM approval a
-          WHERE a.tenant_id = $1 AND a.id = $2",
-    )
-    .bind(tenant.as_uuid())
-    .bind(approval_id)
-    .fetch_optional(&mut *conn)
-    .await?;
-    Ok(approved.unwrap_or(false))
 }
 
 /// A record that is approved in place, without an approval gate.
@@ -2153,25 +2259,33 @@ pub async fn record_decision_tx(
     // R2/R3 of the research capability (conveyor#3423): protocol lock, observation/claim
     // acceptance and supersession, screening completion, output publish and sign-off are
     // person-only acts too — a machine proposes, a person accepts.
-    // A project or tranche closure is a person's decision too (owner decision 2026-12-30).
-    if (is_closure_gate(&gate)
-        || matches!(
-            gate.as_str(),
-            "strategy.claim.approve"
-                | "strategy.brand_identity.approve"
-                | "dev.gate_set_set"
-                | "research.protocol.lock"
-                | "research.observation.accept"
-                | "research.observation.supersede"
-                | "research.claim.accept"
-                | "research.claim.supersede"
-                | "research.screening.complete"
-                | "research.output.publish"
-                | "research.output.signoff"
-                | "research.extraction.accept"
-                | "research.appraisal.judge"
-        ))
-        && decision.decided_by_kind != DeciderKind::Human
+    // A closure or tranche-review gate is a person's own logged-in decision: the admin command
+    // (`human_as`) is refused there whichever member is named, and no machine decides it.
+    if is_closure_gate(&gate) {
+        if decision_via_is_admin_command(decision.via.as_ref()) {
+            return Err(ApprovalStoreError::ClosurePersonRequired { gate: gate.clone() });
+        }
+        if decision.decided_by_kind != DeciderKind::Human {
+            return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });
+        }
+    }
+    // The other named gates are person-only, unconditionally.
+    if matches!(
+        gate.as_str(),
+        "strategy.claim.approve"
+            | "strategy.brand_identity.approve"
+            | "dev.gate_set_set"
+            | "research.protocol.lock"
+            | "research.observation.accept"
+            | "research.observation.supersede"
+            | "research.claim.accept"
+            | "research.claim.supersede"
+            | "research.screening.complete"
+            | "research.output.publish"
+            | "research.output.signoff"
+            | "research.extraction.accept"
+            | "research.appraisal.judge"
+    ) && decision.decided_by_kind != DeciderKind::Human
     {
         return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });
     }

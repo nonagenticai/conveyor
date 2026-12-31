@@ -259,6 +259,15 @@ async fn approval_policies_set(
             )
         })?,
     };
+    // A closure or tranche-review gate still needs a person: no tenant may name a non-human
+    // approver for it while the agent route does not exist.
+    if store::approval::is_closure_gate(&input.action) && approver_kind != ApproverKind::Human {
+        return Err(invalid(
+            "approver_kind",
+            "invalid_value",
+            "a closure or tranche-review gate needs a person; the route for agents does not exist yet",
+        ));
+    }
     if gate_policy {
         // A project gate's policy names who decides and how many decisions resolve it; it can
         // neither waive the gate nor carry an auto-merge condition set. The development merge
