@@ -343,7 +343,8 @@ async fn architecture_project(
 }
 
 /// @verify=ARCHCLS.1 — an architecture project owes its class documents. `user-stories` is asked
-/// for by the class alone: no mandatory project template names it.
+/// for by the class alone: its mandatory template is a `Delivery` one, and the gate applies those
+/// only to a project that declares the document itself.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_architecture_project_cannot_close_without_a_class_document() {
     let (pg, running, seeded) = fixture().await;
