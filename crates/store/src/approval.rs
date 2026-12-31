@@ -1888,14 +1888,17 @@ pub async fn record_decision_tx(
     // `meta.requires_answer`; a decision that records no note answers nothing. This is the one
     // writer every decision path traverses, so no channel can lose the answer. A yes/no gate
     // does not set the marker and is unchanged.
-    let requires_answer: bool = sqlx::query_scalar(
-        "SELECT COALESCE(meta->>'requires_answer' = 'true', false)
-           FROM approval WHERE tenant_id = $1 AND id = $2",
-    )
-    .bind(tenant.as_uuid())
-    .bind(approval_id)
-    .fetch_one(&mut *conn)
-    .await?;
+    let row_meta: Value =
+        sqlx::query_scalar("SELECT meta FROM approval WHERE tenant_id = $1 AND id = $2")
+            .bind(tenant.as_uuid())
+            .bind(approval_id)
+            .fetch_one(&mut *conn)
+            .await?;
+    let requires_answer = match &row_meta["requires_answer"] {
+        Value::Bool(marked) => *marked,
+        Value::String(marked) => marked == "true",
+        _ => false,
+    };
     if requires_answer && decision.note.trim().is_empty() {
         return Err(ApprovalStoreError::AnswerMissing);
     }
@@ -1905,6 +1908,17 @@ pub async fn record_decision_tx(
     // declare non-governance.
     if row.kind == "executor" && decision.decided_by_kind != DeciderKind::Human {
         return Err(ApprovalStoreError::ExecutorGateHumanOnly);
+    }
+    // A type question asks a person what they meant (conveyor#4714). No delegation and no policy
+    // row lets a machine answer or decline it, and the account must be registered as a person.
+    if crate::type_question::Subject::of(&row.kind, &row_meta).is_some() {
+        let person = decision.decided_by_kind == DeciderKind::Human
+            && app_user_principal_tx(&mut *conn, decision.approver_id)
+                .await?
+                .is_some_and(|account| account.active && account.kind == "human");
+        if !person {
+            return Err(ApprovalStoreError::HumanOnlyGate { gate: row.gate });
+        }
     }
     // The gate's own state is the primary conflict: a resolved gate accepts no decision,
     // whoever asks. Checked before the card_done chain so an already-decided gate answers

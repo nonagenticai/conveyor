@@ -101,11 +101,16 @@ pub(crate) fn outage() -> ActionError {
 }
 
 /// Open the question about a project without a type, unless one is open already.
+///
+/// `may_open` is false when nobody is in front of the call (the worker or the tranche driver starts
+/// projects by itself): many old projects have no type, and one pass over them must not put a
+/// question about each before a person. Such a project says on its own page that it needs a type.
 pub(crate) async fn ask_project_tx(
     tx: &mut PgConnection,
     ctx: &HandlerCtx,
     project_id: Uuid,
     decision_id: Option<Uuid>,
+    may_open: bool,
 ) -> Result<Asked, ActionError> {
     store::type_question::lock_project_tx(&mut *tx, ctx.tenant, project_id)
         .await
@@ -120,8 +125,12 @@ pub(crate) async fn ask_project_tx(
         .filter(|text| !text.trim().is_empty())
         .unwrap_or(&project.name)
         .to_owned();
-    let choices = project_choices_tx(&mut *tx, ctx, decision_id).await?;
-    // The worker's retry has nobody in front of it: it never repeats a question a person declined.
+    let choices = if may_open {
+        project_choices_tx(&mut *tx, ctx, decision_id).await?
+    } else {
+        Vec::new()
+    };
+    // A machine that sends the same idea again never repeats a question a person declined.
     let after_decline = ctx.actor_kind != "service";
     let open = ask_tx(
         &mut *tx,

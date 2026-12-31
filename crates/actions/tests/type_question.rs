@@ -503,6 +503,97 @@ async fn an_agent_cannot_answer_its_own_question() {
     trial.running.shutdown().await;
 }
 
+/// Neither a published delegation nor a policy row that admits agents lets a machine answer.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn no_delegation_or_policy_lets_a_machine_answer() {
+    let _guard = STUBS.lock().await;
+    let trial = Trial::unsure("improvement").await;
+    let (_, draft) = trial.idea(ALICE, IDEA).await;
+    let project = id(&draft);
+    let request = id(&trial.request("ask-7", IDEA).await);
+    let delegation: Uuid = sqlx::query_scalar(
+        "INSERT INTO document (tenant_id, project_id, title, kind, status, category, publishable,
+                               published_at, published_by)
+         VALUES ($1, $2::uuid, 'Standing delegation', 'document', 'active', 'decision', true,
+                 now(), $3)
+         RETURNING id",
+    )
+    .bind(trial.seeded.tenant_id)
+    .bind(&project)
+    .bind(trial.seeded.user_id)
+    .fetch_one(&trial.pg.super_pool)
+    .await
+    .expect("publish the delegation");
+    let agent: Uuid = sqlx::query_scalar(
+        "INSERT INTO app_user (oidc_subject, email, display_name, kind)
+         VALUES ('dev:seat', 'seat@dev.invalid', 'Seat', 'agent') RETURNING id",
+    )
+    .fetch_one(&trial.pg.super_pool)
+    .await
+    .expect("insert the approver seat");
+    sqlx::query("INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'admin')")
+        .bind(trial.seeded.tenant_id)
+        .bind(agent)
+        .execute(&trial.pg.super_pool)
+        .await
+        .expect("make the seat a member");
+
+    for (subject, gate) in [
+        (&project, "project.clarify"),
+        (&request, "project_request.clarify"),
+    ] {
+        let question = trial.only_question(subject).await.id;
+        let input = json!({"approval_id": question, "decision": "delegate", "note": "1",
+                           "delegation_ref": delegation});
+        for token in ["dev:seat", ALICE] {
+            let (status, refused) = trial.call("approvals.decide", token, input.clone()).await;
+            assert_eq!(status, 403, "{gate} delegated by {token}: {refused}");
+            assert_eq!(refused["type"], "human_only_gate", "{refused}");
+        }
+        sqlx::query(
+            "INSERT INTO approval_policy (tenant_id, action, approval, self_approval, approver_kind)
+             VALUES ($1, $2, 'required', 'forbidden', 'agent')",
+        )
+        .bind(trial.seeded.tenant_id)
+        .bind(gate)
+        .execute(&trial.pg.super_pool)
+        .await
+        .expect("a policy that admits agents");
+        // Through the login of the seat, and as the machine decision the policy row admits.
+        let (status, refused) = trial.answer("dev:seat", question, "approve", "1").await;
+        assert_eq!(status, 403, "{gate} by policy: {refused}");
+        for kind in [
+            conveyor_domain::DecisionKind::Approve,
+            conveyor_domain::DecisionKind::Reject,
+        ] {
+            let mut tx = conveyor_store::begin_scoped(&trial.pg.runtime, trial.seeded.tenant)
+                .await
+                .expect("open a transaction");
+            let refused = conveyor_store::approval::record_decision_tx(
+                &mut tx,
+                trial.seeded.tenant,
+                question,
+                &conveyor_domain::Decision {
+                    approver_id: agent,
+                    kind,
+                    note: "1".to_owned(),
+                    decided_by_kind: conveyor_domain::DeciderKind::Agent,
+                    via: None,
+                    item_decisions: None,
+                },
+                false,
+            )
+            .await
+            .expect_err("an agent's decision");
+            assert!(refused.to_string().contains("human"), "{refused}");
+        }
+        assert_eq!(trial.only_question(subject).await.status, "pending");
+        let (status, decided) = trial.answer(ALICE, question, "approve", "1").await;
+        assert_eq!(status, 200, "a person answers it: {decided}");
+    }
+    trial.running.shutdown().await;
+}
+
 /// @verify=ASKTYPE.9
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_project_without_a_type_is_asked_before_its_first_run() {
@@ -563,6 +654,24 @@ async fn a_project_without_a_type_is_asked_before_its_first_run() {
     let asked = trial.questions(&project).await;
     assert_eq!(asked.len(), 2);
     assert_eq!(asked[1].status, "pending", "the refusal kept the question");
+
+    // The worker opens no question of its own: old projects without a type must not flood a
+    // person. The project itself says what it needs.
+    let (_, created) = trial
+        .call("projects.create", ALICE, json!({"title": "Old project"}))
+        .await;
+    let project = id(&created);
+    sqlx::query("DELETE FROM approval WHERE id = $1")
+        .bind(trial.only_question(&project).await.id)
+        .execute(&trial.pg.super_pool)
+        .await
+        .expect("make it a project nobody was asked about");
+    assert!(retry().await.expect("the worker's retry").is_empty());
+    assert_eq!(trial.questions(&project).await.len(), 0);
+    let meta = trial.project(&project).await["meta"].clone();
+    assert_eq!(meta["start_reason"], "project_type_required", "{meta}");
+    let told = meta["start_detail"].as_str().expect("a reason");
+    assert!(told.contains("Choose its type"), "{told}");
     trial.running.shutdown().await;
 }
 

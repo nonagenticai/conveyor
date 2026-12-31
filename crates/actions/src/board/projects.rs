@@ -691,7 +691,7 @@ async fn asked_draft_tx(
     project_id: Uuid,
     decision_id: Option<Uuid>,
 ) -> Result<HandlerOutput<ProjectOut>, ActionError> {
-    ask_and_wait_tx(&mut *tx, ctx, project_id, decision_id).await?;
+    ask_and_wait_tx(&mut *tx, ctx, project_id, decision_id, true).await?;
     let project = load_project(tx, ctx.tenant, project_id).await?;
     Ok(HandlerOutput::ok(project_out(&project)).with_etag(project.version.etag()))
 }
@@ -1046,7 +1046,10 @@ async fn ask_for_type_tx(
     }
 
     let asked = match mode {
-        StartProjectMode::Handoff => ask_and_wait_tx(&mut *tx, ctx, project_id, None).await?,
+        StartProjectMode::Handoff => {
+            let may_open = ctx.actor_kind != "service";
+            ask_and_wait_tx(&mut *tx, ctx, project_id, None, may_open).await?
+        }
         // An explicit start is refused, and a refusal rolls this transaction back; the question
         // is kept by its own.
         StartProjectMode::Execute => {
@@ -1065,7 +1068,7 @@ async fn ask_for_type_tx(
                 .execute(&mut *own)
                 .await
                 .map_err(|error| store_error(error, ctx.action))?;
-            let asked = ask_and_wait_tx(&mut own, ctx, project_id, None).await?;
+            let asked = ask_and_wait_tx(&mut own, ctx, project_id, None, true).await?;
             own.commit()
                 .await
                 .map_err(|error| store_error(error, ctx.action))?;
@@ -1093,8 +1096,10 @@ async fn ask_and_wait_tx(
     ctx: &HandlerCtx,
     project_id: Uuid,
     decision_id: Option<Uuid>,
+    may_open: bool,
 ) -> Result<type_question::Asked, ActionError> {
-    let asked = type_question::ask_project_tx(&mut *tx, ctx, project_id, decision_id).await?;
+    let asked =
+        type_question::ask_project_tx(&mut *tx, ctx, project_id, decision_id, may_open).await?;
     if asked != type_question::Asked::Known {
         record_pending_start(
             tx,

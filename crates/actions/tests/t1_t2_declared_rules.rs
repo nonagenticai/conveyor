@@ -1218,6 +1218,20 @@ async fn an_unavailable_project_type_decision_is_an_error_not_a_question() {
             .is_some_and(|detail| detail.contains("not answering right now")),
         "the refusal says what is wrong in plain words: {refused}"
     );
+    let fail_policy: String = sqlx::query_scalar(
+        "SELECT p.fail_policy FROM decision d
+           JOIN decision_policy p ON p.tenant_id = d.tenant_id AND p.id = d.policy_id
+          WHERE d.tenant_id = $1 AND d.kind = 'project.type' AND d.answer = 'unavailable'",
+    )
+    .bind(seeded.tenant_id)
+    .fetch_one(&pg.super_pool)
+    .await
+    .expect("the policy the refusal enforced");
+    assert_eq!(
+        format!("fail_policy={fail_policy}"),
+        "fail_policy=closed",
+        "the refusal enforces the closed fail policy"
+    );
     let (projects, questions): (i64, i64) = sqlx::query_as(
         "SELECT (SELECT count(*) FROM project WHERE tenant_id = $1),
                 (SELECT count(*) FROM approval WHERE tenant_id = $1)",

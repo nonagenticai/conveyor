@@ -321,6 +321,7 @@ if runs RULESP4.2; then
   done
   have_text RULESP4.2 "$TESTS" "assert_laya_decision" || true
   have_text RULESP4.2 "$TESTS" '"coach.remedy", "note"' || true
+  have_text RULESP4.2 "$TESTS" "fail_policy=closed" || true
   have_text RULESP4.2 "$TESTS" "project.clarify" || true
   have_text RULESP4.2 "$TESTS" "gate_unavailable" || true
   have_text RULESP4.2 "$TESTS" '"unavailable"' || true
