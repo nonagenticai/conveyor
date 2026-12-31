@@ -87,18 +87,18 @@ class DeciderKindTests(unittest.TestCase):
             kinds = dk.account_kinds(root, people)
             self.assertEqual(kinds, {PERSON: "human", AGENT: "agent"})
 
-    def test_a_missing_or_empty_registration_is_an_error(self) -> None:
+    def test_a_missing_registration_is_empty_and_an_empty_one_is_an_error(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = pathlib.Path(tmp)
             (root / "migrations").mkdir()
-            with self.assertRaises(ValueError):
-                dk.registered_agents(root)
+            self.assertEqual(dk.registered_agents(root), set())
             (root / "migrations" / "0001_register_agent_account.sql").write_text("SELECT 1;\n")
             with self.assertRaises(ValueError):
                 dk.registered_agents(root)
 
-    def test_the_repository_registers_an_account(self) -> None:
-        self.assertGreaterEqual(len(dk.registered_agents(ROOT)), 1)
+    def test_the_repository_has_no_agent_registration_migration(self) -> None:
+        # The conversion unit owns the registration migration; UNIT 1 reads the record's kinds.
+        self.assertEqual(dk.registered_agents(ROOT), set())
 
 
 if __name__ == "__main__":
