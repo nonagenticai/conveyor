@@ -1842,6 +1842,9 @@ async fn ensure_ci_evidence_proves(
         .and_then(Value::as_array)
         .map(Vec::as_slice)
         .unwrap_or_default();
+    ci_evidence::lock_tests_tx(&mut *conn, tenant, evidence)
+        .await
+        .map_err(|error| store_error(error, "approvals.decide"))?;
     let items: Vec<ScenarioEvidenceIn> = evidence
         .iter()
         .filter(|item| item.get(ci_evidence::RESULTS).is_some())
