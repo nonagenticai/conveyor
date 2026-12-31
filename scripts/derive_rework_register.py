@@ -422,11 +422,19 @@ def ensure() -> str:
     return f"{outcome} {describe(register)}"
 
 
+# An error can carry any text, not only record text: these are masked in a reason beside MASKS.
+CREDENTIAL = re.compile(
+    r"""(?i)((?:password|passwd|secret|token|api[_-]?key)["']?\s*[:=]\s*)["']?[^\s"',;]+"""
+    r"""|\bsk-[a-z0-9_-]{8,}"""
+)
+
+
 def public_reason(error: BaseException) -> str:
     """Why there is no register, safe to publish: masked like the register, or withheld."""
     known = isinstance(error, (RegisterError, SystemExit))
     text = str(error) if known else f"{type(error).__name__}: {error}"
     text = " ".join(text.replace(f"{ROOT}/", "").split()) or type(error).__name__
+    text = CREDENTIAL.sub(lambda match: f"{match[1] or ''}[redacted]", text)
     try:
         masked = str(json.loads(published({"reason": text}))["reason"])
         # The start names the step that failed, the end of an output names the error.
