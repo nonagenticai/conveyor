@@ -1029,6 +1029,45 @@ pub struct ChannelTestOut {
     pub delivery_id: String,
 }
 
+/// `channels.webhook_repair` input.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ChannelWebhookRepairIn {
+    /// The binding whose bot webhook should be registered.
+    pub binding_id: Uuid,
+}
+
+/// Telegram `getWebhookInfo` health for a binding.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ChannelWebhookHealthOut {
+    /// The URL Telegram reports as registered, if any.
+    pub url: Option<String>,
+    /// How many updates Telegram is still holding for delivery.
+    pub pending_update_count: i64,
+    /// Unix timestamp of the last delivery error, if any.
+    pub last_error_date: Option<i64>,
+    /// The last delivery error message, if any.
+    pub last_error_message: Option<String>,
+    /// True when the registered URL matches this binding and there is no recorded error.
+    pub healthy: bool,
+}
+
+/// `channels.webhook_repair` output.
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+pub struct ChannelWebhookRepairOut {
+    /// The binding id.
+    pub binding_id: String,
+    /// The bot id Telegram `getMe` reported.
+    pub external_id: String,
+    /// The bot username, when Telegram reports one.
+    pub bot_username: Option<String>,
+    /// The public inbound URL registered with `setWebhook`.
+    pub webhook_url: String,
+    /// True when `setWebhook` succeeded.
+    pub set_webhook: bool,
+    /// `getWebhookInfo` health after registration.
+    pub webhook_info: ChannelWebhookHealthOut,
+}
+
 /// One cell of the connector × action matrix.
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
 pub struct ChannelPolicyAction {

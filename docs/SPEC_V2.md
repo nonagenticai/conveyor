@@ -980,6 +980,8 @@ the job tested the scenario, and it does not cover every way to close a package:
   the scenario. The artifact is kept for 90 days, so an older commit can no longer be recorded.
 - Unlinking a repository and linking it again makes every spec of that project too old, without a warning.
 - A waiver still closes the card. The nine-gate evaluator's G3 then fails, because no scenario was run.
+- The comparison with the issue carries no weight today: on 2026-12-31 only 1 of 341 work-package issues held scenario
+  text. For all others the approver reads that there is nothing to compare with.
 
 **Gate order and refusal.** DoR at run start → work → DoD at done. The domain validator refuses first, the action
 returns the typed 422, and the database CHECK is the second door. The refusal codes are
