@@ -917,6 +917,30 @@ async fn push_plan_metering(
                 None => false,
             },
         };
+        match crate::db::addons::active_paid_addon_cap(&pool, license_id).await {
+            Ok(Some(addon_cap)) => {
+                budget_ok = budget_ok
+                    && metering
+                        .push_paid_only_budget(
+                            license_id,
+                            tenant,
+                            addon_cap,
+                            authorization.as_deref(),
+                        )
+                        .await;
+            }
+            Ok(None) => {}
+            Err(error) => {
+                tracing::error!(
+                    marker = METERING_FAILURE_MARKER,
+                    license = %license_id,
+                    %error,
+                    repair = METERING_RECONCILE_PATH,
+                    "plan-change paid add-on lookup failed"
+                );
+                budget_ok = false;
+            }
+        }
     }
 
     let quota_ok = match effective_quota {
@@ -1089,7 +1113,7 @@ async fn push_effective_budget(
         return;
     }
 
-    let applied = match licence_budget_cap(&row.plan_code, budget) {
+    let mut applied = match licence_budget_cap(&row.plan_code, budget) {
         Some(budget_tokens) => {
             let authorization = metering.authorization().await;
             metering
@@ -1109,6 +1133,31 @@ async fn push_effective_budget(
             None => false,
         },
     };
+    match crate::db::addons::active_paid_addon_cap(&pool, license_id).await {
+        Ok(Some(addon_cap)) => {
+            let authorization = metering.authorization().await;
+            applied = applied
+                && metering
+                    .push_paid_only_budget(
+                        license_id,
+                        tenant,
+                        addon_cap,
+                        authorization.as_deref(),
+                    )
+                    .await;
+        }
+        Ok(None) => {}
+        Err(error) => {
+            tracing::error!(
+                marker = METERING_FAILURE_MARKER,
+                license = %license_id,
+                %error,
+                repair = METERING_RECONCILE_PATH,
+                "token budget re-push paid add-on lookup failed"
+            );
+            applied = false;
+        }
+    }
 
     if applied {
         tracing::info!(

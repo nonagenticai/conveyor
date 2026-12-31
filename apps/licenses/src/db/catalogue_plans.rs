@@ -455,7 +455,7 @@ pub async fn push_effective_token_budgets(
 
         let cap = licence_budget_cap(&plan_code, budget);
         let owed_teardown = cap.is_none();
-        let ok = match cap {
+        let mut ok = match cap {
             None => match billing {
                 Some(billing) => billing.teardown_budget(&tenant, &license).await,
                 None => false,
@@ -469,6 +469,32 @@ pub async fn push_effective_token_budgets(
                 None => false,
             },
         };
+        if ok {
+            match crate::db::addons::active_paid_addon_cap(pool, license_id).await {
+                Ok(Some(addon_cap)) => match metering {
+                    Some(metering) => {
+                        ok = metering
+                            .push_paid_only_budget(
+                                license_id,
+                                tenant_id,
+                                addon_cap,
+                                authorization.as_deref(),
+                            )
+                            .await;
+                    }
+                    None => ok = false,
+                },
+                Ok(None) => {}
+                Err(error) => {
+                    tracing::error!(
+                        %error,
+                        license = %license,
+                        "paid add-on token budget re-push lookup failed"
+                    );
+                    ok = false;
+                }
+            }
+        }
 
         if ok {
             if owed_teardown {

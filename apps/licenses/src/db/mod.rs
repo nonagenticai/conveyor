@@ -14,6 +14,7 @@
 //! truth, and `migrations/0001_baseline.sql` is its `pg_dump --schema-only`.
 
 pub mod active;
+pub mod addons;
 pub mod bundle_apply_rows;
 pub mod bundle_ensure;
 pub mod bundle_ensure_apply;

@@ -22,7 +22,7 @@ use crate::auth::{
 use crate::error::Refusal;
 use crate::router::health::ErrorResponse;
 use crate::router::schemas::HTTPValidationError;
-use crate::router::tokens::TokenIntrospectResponse;
+use crate::router::tokens::{AddonInfo, TokenIntrospectResponse};
 use crate::state::AppState;
 
 /// The route's query parameters. Required fields are `Option` here so a missing one produces the
@@ -152,6 +152,12 @@ pub async fn active(
 
     let (picked, subject_matched) =
         crate::db::active::select(&candidates, query.subject_id.as_deref());
+    let addons = crate::db::addons::for_license(pool, picked.license_id)
+        .await
+        .map_err(|error| {
+            tracing::error!(%error, "Active license add-on lookup failed");
+            Refusal::detail(StatusCode::INTERNAL_SERVER_ERROR, "Internal server error")
+        })?;
     let ambiguous = candidates.len() > 1 && !subject_matched;
     if ambiguous {
         tracing::warn!(
@@ -174,6 +180,7 @@ pub async fn active(
         subject_kind: None,
         app: Some(picked.app.clone()),
         plan: Some(picked.plan.clone()),
+        addons: Some(addons.into_iter().map(AddonInfo::from).collect()),
         status: Some(picked.status.clone()),
         starts_at: Some(picked.starts_at.clone()),
         expires_at: picked.expires_at.clone(),

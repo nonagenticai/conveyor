@@ -214,8 +214,8 @@ async fn migration_adds_entitlements_and_registers_large_model() {
 async fn migration_is_safe_on_a_fresh_database() {
     let database = common::fresh().await;
     db::migrate(&database.pool).await.expect("migrate");
-    // 0001 baseline through 0008 the 1B standard cap and the unlimited plans.
-    assert_eq!(applied(&database.pool).await, 8);
+    // 0001 baseline through 0009 the paid-only add-on storage and the claude-code grant.
+    assert_eq!(applied(&database.pool).await, 9);
     assert_entitlements_column(&database.pool).await;
 
     let large_model: i64 =

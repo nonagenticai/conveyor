@@ -221,6 +221,7 @@ pub const ROUTES: &[(&str, &str)] = &[
         tenants_crud::TenantRegister,
         tenants_crud::TenantRename,
         tenants_crud::TenantResponse,
+        tokens::AddonInfo,
         tokens::TokenIntrospectRequest,
         tokens::TokenIntrospectResponse,
         tokens::TokenRevokeRequest,

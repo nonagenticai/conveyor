@@ -49,6 +49,36 @@ pub enum SubjectKind {
     Member,
 }
 
+/// One paid-only add-on entry on licensing introspection.
+#[derive(Debug, Clone, Serialize, ToSchema)]
+pub struct AddonInfo {
+    /// Add-on code (`paid-addon`).
+    pub code: String,
+    /// Add-on name (`paid-addon`).
+    pub name: String,
+    /// Add-on scope (`paid`).
+    pub scope: String,
+    /// Monthly token cap.
+    pub cap_tokens: i64,
+    /// Tokens remaining in the current monthly period.
+    pub remaining_tokens: i64,
+    /// Whether the add-on is active for the licence.
+    pub active: bool,
+}
+
+impl From<crate::db::addons::LicenceAddon> for AddonInfo {
+    fn from(addon: crate::db::addons::LicenceAddon) -> Self {
+        Self {
+            name: addon.code.clone(),
+            code: addon.code,
+            scope: addon.scope,
+            cap_tokens: addon.cap_tokens,
+            remaining_tokens: addon.remaining_tokens,
+            active: addon.active,
+        }
+    }
+}
+
 /// The captured `TokenIntrospectResponse`, field for field and in the model's order.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct TokenIntrospectResponse {
@@ -64,6 +94,9 @@ pub struct TokenIntrospectResponse {
     pub app: Option<Value>,
     #[schema(value_type = Option<Object>)]
     pub plan: Option<Value>,
+    /// The licence's paid-only add-ons, named with scope, cap and remaining tokens; `[]` when
+    /// the licence carries none, `null` on an inactive answer.
+    pub addons: Option<Vec<AddonInfo>>,
     pub status: Option<String>,
     pub starts_at: Option<String>,
     pub expires_at: Option<String>,
@@ -91,6 +124,7 @@ impl TokenIntrospectResponse {
             subject_kind: None,
             app: None,
             plan: None,
+            addons: None,
             status: None,
             starts_at: None,
             expires_at: None,
@@ -117,6 +151,7 @@ impl TokenIntrospectResponse {
             subject_kind: data.subject_kind,
             app: Some(data.app),
             plan: Some(data.plan),
+            addons: Some(data.addons.into_iter().map(AddonInfo::from).collect()),
             status: Some(data.status),
             starts_at: Some(data.starts_at),
             expires_at: data.expires_at,

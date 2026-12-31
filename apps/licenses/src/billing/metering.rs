@@ -296,6 +296,36 @@ impl MeteringProvisioner {
             }
         }
 
+        // The paid-only add-on is a SEPARATE budget row beside the shared licence budget, marked
+        // with the additive `scope: paid_only` field. A licence with no active add-on pushes no
+        // paid-only row; the shared row above is untouched.
+        if let Some(addon_cap) = snapshot.paid_addon_cap {
+            let tenant_key = tenant_id.to_string();
+            if let Some(currency) = snapshot.budget_currency.as_deref() {
+                tracing::info!(
+                    license = %license_id,
+                    tenant = %tenant_id,
+                    budget_currency = currency,
+                    "paid_addon_budget_skipped_money_tenant: no paid-only budget pushed"
+                );
+            } else if BILLING_SENTINEL_TENANT_IDS.contains(&tenant_key.as_str()) {
+                tracing::info!(
+                    license = %license_id,
+                    tenant = %tenant_id,
+                    "skipping paid-only budget for sentinel tenant; billing refuses budgets by design"
+                );
+            } else if !self
+                .push_paid_only_budget(license_id, tenant_id, addon_cap, authorization.as_deref())
+                .await
+            {
+                tracing::warn!(
+                    license = %license_id,
+                    "failed to provision paid add-on token budget"
+                );
+                budget_ok = false;
+            }
+        }
+
         // An unlimited quota is pushed as `null`, never skipped: billing attributes spend to a
         // licence through this row. Only a corrupt negative value owes nothing.
         if effective_quota.is_none_or(|value| value >= 0) {
@@ -478,14 +508,16 @@ impl MeteringProvisioner {
     /// `GET /api/budget/list/{tenant}` — the reference's `_fetch_license_sync_budget_ids`.
     ///
     /// Maps each licence billing already covers with an ACTIVE `source='license_sync'` budget to
-    /// that row's `budget_tokens` for the monthly period, or `None` when the licence is covered but
-    /// no monthly value could be read. `None` for the whole map means billing did not answer:
-    /// "unknown" is NOT "empty", and creating on an unknown state is how a duplicate row happens.
+    /// that row's `budget_tokens` for the monthly period, split into the shared licence budget and
+    /// the separate `scope: paid_only` add-on row; `None` inside a map means the licence is
+    /// covered but no monthly value could be read. `None` for the whole result means billing did
+    /// not answer: "unknown" is NOT "empty", and creating on an unknown state is how a duplicate
+    /// row happens.
     pub async fn fetch_license_sync_budget_ids(
         &self,
         tenant_id: Uuid,
         authorization: Option<&str>,
-    ) -> Option<HashMap<String, Option<i64>>> {
+    ) -> Option<LicenceSyncBudgets> {
         let path = format!("/api/budget/list/{tenant_id}");
         let value = match self.get_json(&path, tenant_id, authorization).await {
             Ok(value) => value,
@@ -580,6 +612,29 @@ impl MeteringProvisioner {
             .is_ok()
     }
 
+    /// `POST /api/budget` for the PAID-ONLY add-on scope: the same monthly `license_sync` upsert
+    /// carrying the additive `scope: "paid_only"` field, beside the shared licence budget row.
+    /// True iff accepted.
+    pub async fn push_paid_only_budget(
+        &self,
+        license_id: Uuid,
+        tenant_id: Uuid,
+        budget_tokens: i64,
+        authorization: Option<&str>,
+    ) -> bool {
+        let body = json!({
+            "tenant_id": tenant_id.to_string(),
+            "license_id": license_id.to_string(),
+            "budget_tokens": budget_tokens,
+            "period": "monthly",
+            "source": "license_sync",
+            "scope": crate::db::addons::PAID_ONLY_BUDGET_SCOPE,
+        });
+        self.post("/api/budget", tenant_id, &body, authorization)
+            .await
+            .is_ok()
+    }
+
     /// `POST /api/quota/config` — create a missing row, or (force_plan_quota only) overwrite a
     /// differing one. `None` stores an unlimited quota. True iff accepted.
     ///
@@ -666,6 +721,19 @@ impl MeteringProvisioner {
     }
 }
 
+/// What billing holds for one tenant's active `license_sync` budgets, by scope.
+///
+/// The shared licence budget and the paid-only add-on row are separate scopes on the same
+/// `(licence, period)` upsert, so they are tracked separately: the shared map keeps the original
+/// no-scope comparison and the `paid_only` map compares the add-on cap.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct LicenceSyncBudgets {
+    /// licence id → monthly `budget_tokens` of the shared licence budget row.
+    pub shared: HashMap<String, Option<i64>>,
+    /// licence id → monthly `budget_tokens` of the `scope: paid_only` add-on row.
+    pub paid_only: HashMap<String, Option<i64>>,
+}
+
 /// What the licence, its plan and its tenant owe, snapshotted BEFORE any HTTP call.
 struct Snapshot {
     plan_code: String,
@@ -674,9 +742,11 @@ struct Snapshot {
     license_token_budget_override: Option<i32>,
     license_quota_override: Option<i32>,
     budget_currency: Option<String>,
+    /// The active paid-only add-on's monthly cap, when the licence carries one.
+    paid_addon_cap: Option<i64>,
 }
 
-/// The six scalars [`read_snapshot`] selects, in column order.
+/// The seven scalars [`read_snapshot`] selects, in column order.
 type SnapshotRow = (
     String,
     Option<i32>,
@@ -684,6 +754,7 @@ type SnapshotRow = (
     Option<i32>,
     Option<i32>,
     Option<String>,
+    Option<i64>,
 );
 
 /// One round-trip for the plan, the licence's overrides and the tenant's currency.
@@ -703,7 +774,16 @@ async fn read_snapshot(
                     p.quota_monthly,
                     l.token_budget_override,
                     l.quota_override,
-                    t.budget_currency::text
+                    t.budget_currency::text,
+                    (SELECT la.cap_tokens
+                       FROM license_addon la
+                      WHERE la.license_id = l.id
+                        AND la.code = $4
+                        AND la.scope = $5
+                        AND la.active = true
+                        AND $6 = ANY(p.entitlements)
+                      ORDER BY la.code
+                      LIMIT 1)
                FROM plan p
                LEFT JOIN license l ON l.id = $2
                LEFT JOIN tenants t ON t.id = $3
@@ -712,6 +792,9 @@ async fn read_snapshot(
     .bind(plan_id)
     .bind(license_id)
     .bind(tenant_id)
+    .bind(crate::db::addons::PAID_ADDON_CODE)
+    .bind(crate::db::addons::PAID_ADDON_SCOPE)
+    .bind(crate::db::addons::PAID_ADDON_ENTITLEMENT)
     .fetch_optional(pool)
     .await
     .map_err(|error| {
@@ -728,6 +811,7 @@ async fn read_snapshot(
             license_token_budget_override,
             license_quota_override,
             budget_currency,
+            paid_addon_cap,
         )| Snapshot {
             plan_code,
             plan_token_budget_monthly,
@@ -735,6 +819,7 @@ async fn read_snapshot(
             license_token_budget_override,
             license_quota_override,
             budget_currency,
+            paid_addon_cap,
         },
     ))
 }
@@ -845,12 +930,12 @@ fn parse_quota_check(value: &Value) -> QuotaRead {
     }
 }
 
-/// The reference's `_fetch_license_sync_budget_ids` payload parse: licence id → monthly
-/// `budget_tokens`, or `None` for a covered licence whose monthly value could not be read.
+/// The reference's `_fetch_license_sync_budget_ids` payload parse, split by scope.
 ///
-/// Only `active` rows with `source='license_sync'` count as coverage. `None` means the payload
-/// could not be read at all (an unknown, never an empty list).
-fn license_sync_budget_values(value: &Value) -> Option<HashMap<String, Option<i64>>> {
+/// Only `active` rows with `source='license_sync'` count as coverage. A row carrying
+/// `scope: paid_only` is the paid-only add-on budget; every other row is the shared licence
+/// budget. `None` means the payload could not be read at all (an unknown, never an empty list).
+fn license_sync_budget_values(value: &Value) -> Option<LicenceSyncBudgets> {
     let empty = Value::Array(Vec::new());
     // The reference: `payload.get("data") if isinstance(payload, dict) else payload`, then
     // `rows or []` — so an object without `data` folds to empty, exactly as it does there.
@@ -859,7 +944,7 @@ fn license_sync_budget_values(value: &Value) -> Option<HashMap<String, Option<i6
         other => other,
     };
     let array = rows.as_array()?;
-    let mut covered: HashMap<String, Option<i64>> = HashMap::new();
+    let mut covered = LicenceSyncBudgets::default();
     for row in array {
         let Value::Object(row) = row else { continue };
         if row.get("source").and_then(Value::as_str) != Some("license_sync") {
@@ -880,12 +965,19 @@ fn license_sync_budget_values(value: &Value) -> Option<HashMap<String, Option<i6
             .and_then(Value::as_str)
             .unwrap_or("monthly")
             == "monthly";
+        let paid_only = row.get("scope").and_then(Value::as_str)
+            == Some(crate::db::addons::PAID_ONLY_BUDGET_SCOPE);
+        let map = if paid_only {
+            &mut covered.paid_only
+        } else {
+            &mut covered.shared
+        };
         match (monthly, row.get("budget_tokens")) {
             (true, Some(value)) if !value.is_null() => {
-                covered.insert(key, Some(json_int(value)?));
+                map.insert(key, Some(json_int(value)?));
             }
             _ => {
-                covered.entry(key).or_insert(None);
+                map.entry(key).or_insert(None);
             }
         }
     }
