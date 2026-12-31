@@ -860,8 +860,7 @@ const PATTERN_SIZES: [(usize, usize); 4] = [
 /// The work of compiling a `pattern` of an ordinary size.
 const PATTERN_WORK: usize = 100_000;
 
-/// The work of parsing one byte of a `pattern`. Two bytes can name a class of several kilobytes,
-/// and the size limit applies only after parsing.
+/// The work of parsing one byte of a `pattern`. The size limit applies only after parsing.
 const PATTERN_LENGTH_WORK: usize = 200;
 
 /// Matching takes the length of the text times the size of the pattern. For each byte of the text

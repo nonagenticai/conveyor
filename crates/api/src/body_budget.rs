@@ -2,10 +2,9 @@
 //! How much memory a JSON body takes once it is parsed, estimated from its bytes before it is
 //! parsed.
 //!
-//! The transport limit bounds the bytes of a body, but a parsed `serde_json::Value` can take many
-//! times those bytes: every object, however small, allocates a whole tree node. This pass walks
-//! the bytes once, keeps nothing but the open containers, and refuses a body whose values would
-//! take more than [`MAX_PARSED_BYTES`].
+//! The transport limit bounds the bytes of a body, and this pass the size of its parsed
+//! `serde_json::Value`. It walks the bytes once, keeps nothing but the open containers, and refuses
+//! a body whose values would take more than [`MAX_PARSED_BYTES`].
 //!
 //! The text inside strings is not counted: it takes about the bytes it has in the body, which the
 //! transport limit already bounds.

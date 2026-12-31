@@ -91,8 +91,18 @@ async fn fixture_with(memory: RequestMemory) -> Fixture {
 
 impl Fixture {
     async fn post(&self, path: &str, token: &str, body: String) -> reqwest::Response {
+        self.send(reqwest::Method::POST, path, token, body).await
+    }
+
+    async fn send(
+        &self,
+        method: reqwest::Method,
+        path: &str,
+        token: &str,
+        body: String,
+    ) -> reqwest::Response {
         reqwest::Client::new()
-            .post(format!("{}{path}", self.running.base()))
+            .request(method, format!("{}{path}", self.running.base()))
             .header("authorization", format!("Bearer {token}"))
             .header("accept", "application/json, text/event-stream")
             .header("content-type", "application/json")
@@ -169,6 +179,17 @@ impl Fixture {
 
     fn hold(&self, claims: &[(Pool, u128, usize)]) -> Vec<Claim> {
         hold(&self.running.state.memory, claims)
+    }
+
+    async fn grant_platform_admin(&self) {
+        sqlx::query(
+            "INSERT INTO platform_admin (user_id)
+             SELECT id FROM app_user WHERE oidc_subject = 'dev:alice'
+             ON CONFLICT (user_id) DO NOTHING",
+        )
+        .execute(&self.pg.owner)
+        .await
+        .expect("grant platform_admin");
     }
 
     /// A bound telegram route whose caller presents `gateway`.
@@ -271,26 +292,31 @@ async fn assert_overloaded(response: reqwest::Response) {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn every_json_route_measures_its_body() {
     let fixture = fixture().await;
-    sqlx::query(
-        "INSERT INTO platform_admin (user_id)
-         SELECT id FROM app_user WHERE oidc_subject = 'dev:alice'
-         ON CONFLICT (user_id) DO NOTHING",
-    )
-    .execute(&fixture.pg.owner)
-    .await
-    .expect("grant platform_admin");
+    fixture.grant_platform_admin().await;
     let id = Uuid::from_u128(7);
     let body = format!("[{}]", small_objects(400_000));
-    for path in [
-        "/api/copilot/conversations".to_owned(),
-        format!("/api/copilot/conversations/{id}/ask"),
-        format!("/api/copilot/conversations/{id}/turns"),
-        format!("/api/copilot/conversations/{id}/surface/actions"),
-        "/api/platform/tenants".to_owned(),
-        format!("/api/platform/tenants/{id}/invite-admin"),
-        format!("/api/authoring/intakes/{id}/sources/{id}/promote"),
+    let post = reqwest::Method::POST;
+    let patch = reqwest::Method::PATCH;
+    for (method, path) in [
+        (&post, "/api/copilot/conversations".to_owned()),
+        (&post, format!("/api/copilot/conversations/{id}/ask")),
+        (&post, format!("/api/copilot/conversations/{id}/turns")),
+        (
+            &post,
+            format!("/api/copilot/conversations/{id}/surface/actions"),
+        ),
+        (&post, "/api/platform/tenants".to_owned()),
+        (&post, format!("/api/platform/tenants/{id}/invite-admin")),
+        (&post, format!("/api/platform/tenants/{id}/invites")),
+        (&patch, format!("/api/platform/tenants/{id}/members/{id}")),
+        (
+            &post,
+            format!("/api/authoring/intakes/{id}/sources/{id}/promote"),
+        ),
     ] {
-        let response = fixture.post(&path, "dev:alice", body.clone()).await;
+        let response = fixture
+            .send(method.clone(), &path, "dev:alice", body.clone())
+            .await;
         let status = response.status().as_u16();
         let answer: Value = response.json().await.expect("a problem");
         assert_eq!(status, 422, "{path}: {answer}");
@@ -748,6 +774,26 @@ async fn a_body_over_the_limit_of_its_action_is_answered_with_413() {
         assert!(detail.contains(&format!("{limit} bytes")), "{answer}");
         assert!(detail.contains(named), "{answer}");
     }
+}
+
+/// The routes on which an operator decides a signup take a small body.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_signup_decision_has_a_small_body_limit() {
+    let fixture = fixture().await;
+    fixture.grant_platform_admin().await;
+    let id = Uuid::from_u128(7);
+    for route in ["approve", "removal", "resolve"] {
+        let path = format!("/api/signup-approvals/{id}/{route}");
+        let body = " ".repeat(128 * 1024 + 1);
+        let response = fixture.post(&path, "dev:alice", body).await;
+        let status = response.status().as_u16();
+        let answer: Value = response.json().await.expect("a problem");
+        assert_eq!(status, 413, "{route}: {answer}");
+        assert_eq!(answer["type"], "payload_too_large", "{route}: {answer}");
+    }
+    fixture
+        .wait_for("after the refusals", |used| used == 0)
+        .await;
 }
 
 /// @verify=REQMEM.20

@@ -105,6 +105,10 @@ pub const MAX_INTAKE_BODY_BYTES: usize = 128 * 1024;
 /// The transport limit of the decision route, whose body is an action and a user id.
 pub const MAX_DECISION_BODY_BYTES: usize = 4 * 1024;
 
+/// The largest body of the routes on which an operator approves, removes or resolves a signup: a
+/// name, or a reason and a few references.
+pub const MAX_OPERATOR_BODY_BYTES: usize = 128 * 1024;
+
 // ── service-token doors ─────────────────────────────────────────────────────────────────────
 
 #[derive(Clone, Copy)]

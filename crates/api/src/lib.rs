@@ -119,7 +119,7 @@ fn api_router() -> OpenApiRouter<AppState> {
             BodyLimit::json(routes::channels::MAX_INBOUND_BODY_BYTES).coded("update_too_large"),
             limit_body,
         ));
-    // The two signup doors take small JSON bodies, so each has a limit of its own size.
+    // The signup routes take small JSON bodies, so they have limits of their own size.
     let signup_intake = OpenApiRouter::new()
         .routes(routes!(routes::signup::intake))
         .layer(middleware::from_fn_with_state(
@@ -130,6 +130,14 @@ fn api_router() -> OpenApiRouter<AppState> {
         .routes(routes!(routes::signup::telegram_decision))
         .layer(middleware::from_fn_with_state(
             BodyLimit::json(routes::signup::MAX_DECISION_BODY_BYTES),
+            limit_body,
+        ));
+    let signup_operator = OpenApiRouter::new()
+        .routes(routes!(routes::signup::approve))
+        .routes(routes!(routes::signup::removal))
+        .routes(routes!(routes::signup::resolve))
+        .layer(middleware::from_fn_with_state(
+            BodyLimit::json(routes::signup::MAX_OPERATOR_BODY_BYTES),
             limit_body,
         ));
     OpenApiRouter::with_openapi(ApiDoc::openapi())
@@ -206,14 +214,12 @@ fn api_router() -> OpenApiRouter<AppState> {
         // super-admin queue.
         .merge(signup_intake)
         .merge(signup_decision)
+        .merge(signup_operator)
         .routes(routes!(routes::signup::list))
         .routes(routes!(routes::signup::detail))
-        .routes(routes!(routes::signup::approve))
         .routes(routes!(routes::signup::reject))
         .routes(routes!(routes::signup::retry))
-        .routes(routes!(routes::signup::removal))
         .routes(routes!(routes::signup::removal_retry))
-        .routes(routes!(routes::signup::resolve))
         // Portal-admin tenant services (the `tenant_service_endpoint` registry).
         .routes(routes!(routes::tenant_services::catalog))
         .routes(routes!(routes::tenant_services::list_services))
