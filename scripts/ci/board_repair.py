@@ -47,7 +47,6 @@ import pr_contract  # noqa: E402
 
 SCHEMA = "board-repair/v1"
 DOCS_PATH_RE = re.compile(r"`(docs/[A-Za-z0-9_./-]+\.md)`")
-TRANCHE_LABEL_RE = re.compile(r"^T(\d+)$")
 SECTION_RE = re.compile(r"^(#{1,3})[ \t]+(.+?)[ \t]*#*[ \t]*$")
 PROGRAMME_SECTION = "Programme"
 
@@ -393,6 +392,7 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
     branches = data["branches"]
     blocker_state = data["blocker_state"]
     tranche_ctx = data.get("tranche")
+    projects = board.project_tranches(data.get("snapshot"))
     now: dt.datetime = data["now"]
     decisions: dict[str, Any] = data.get("decisions") or {}
     unique_commits: dict[str, Any] = data.get("branch_unique_commits") or {}
@@ -776,11 +776,10 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
         values: dict[str, str] = {}
         tranche = str(choice.get("tranche") or "").strip()
         if not tranche:
-            for label in issue["labels"]:
-                match = TRANCHE_LABEL_RE.match(label)
-                if match:
-                    tranche = match.group(1)
-                    break
+            from_label = board.label_tranche_number(
+                issue["labels"], board.issue_milestone_title(issue), projects
+            )
+            tranche = "" if from_label is None else str(from_label)
         if tranche:
             values["Tranche"] = tranche
         brief = str(choice.get("brief") or "").strip() or _backticked_doc_path(body) or ""
@@ -1234,7 +1233,7 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
                 argv = ["gh", "issue", "edit", str(number), "--repo", repo]
                 for wrong in wrong_labels:
                     argv += ["--remove-label", f"T{wrong}"]
-                if body_tranche not in label_tranches:
+                if body_tranche not in label_tranches and not info.get("project_labels"):
                     argv += ["--add-label", f"T{body_tranche}"]
                 if milestone_tranche != body_tranche:
                     argv += ["--milestone", f"T{body_tranche}"]
@@ -1257,6 +1256,20 @@ def plan_repairs(data: dict[str, Any]) -> dict[str, Any]:
                                 "commands": [align_command],
                             },
                             "add an extension tranche / rescope the branch to settle the T18/T20 scope",
+                        ],
+                    )
+                elif not info.get("project_record") and any(
+                    wrong != milestone_tranche for wrong in wrong_labels
+                ):
+                    # Only the programme record tells a project key from a tranche label.
+                    decision(
+                        "governance-tranche-label",
+                        number,
+                        f"{why}; the programme record was not read, so the label can be the "
+                        "unit's project key",
+                        options=[
+                            {"action": "align-label-milestone", "commands": [align_command]},
+                            "read the programme record and plan again",
                         ],
                     )
                 else:

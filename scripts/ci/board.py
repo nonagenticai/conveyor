@@ -683,7 +683,32 @@ def programme_tranche_number(body: str) -> int | None:
     return None
 
 
-def unit_tranche_number(body: str, labels, milestone: str | None = None) -> int | None:
+def project_tranches(snapshot) -> dict[str, int]:
+    """Project key -> tranche number, from the programme record; empty without one.
+
+    `T0`-`T20` are project keys as well as tranche labels, and most of those projects are in a
+    tranche with another number (T15 is in tranche 12), so a `T<n>` label alone is ambiguous.
+    """
+    rows = (snapshot or {}).get("programme_projects") or []
+    return {
+        str(row["key"]): row["tranche"] for row in rows
+        if isinstance(row, dict) and row.get("key") and isinstance(row.get("tranche"), int)
+    }
+
+
+def label_tranche_number(labels, milestone=None, projects=None) -> int | None:
+    """The tranche the first T<n> label stands for: its project's, unless the milestone is T<n>."""
+    numbers = tranche_numbers_in_labels(labels)
+    if not numbers:
+        return None
+    if numbers[0] == milestone_tranche_number(milestone):
+        return numbers[0]
+    return (projects or {}).get(f"T{numbers[0]}", numbers[0])
+
+
+def unit_tranche_number(
+    body: str, labels, milestone: str | None = None, projects: dict[str, int] | None = None
+) -> int | None:
     """The unit's tranche: Programme row first, then a T<n> label, then the milestone.
 
     Explicit None checks, never `or`: tranche 0 is a real tranche (the programme board tooling
@@ -692,9 +717,9 @@ def unit_tranche_number(body: str, labels, milestone: str | None = None) -> int 
     body_tranche = programme_tranche_number(body)
     if body_tranche is not None:
         return body_tranche
-    label_tranches = tranche_numbers_in_labels(labels)
-    if label_tranches:
-        return label_tranches[0]
+    label_tranche = label_tranche_number(labels, milestone, projects)
+    if label_tranche is not None:
+        return label_tranche
     return milestone_tranche_number(milestone)
 
 
@@ -990,6 +1015,8 @@ def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_
         if issue_state(issue) == "OPEN":
             open_rollups.setdefault(tranche_number, int(issue["number"]))
 
+    projects = project_tranches(snapshot)
+
     # Rollup child count also honours child_count on the rollup row.
     for issue in issues:
         if not is_rollup_issue(issue):
@@ -1071,7 +1098,13 @@ def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_
             label_tranches = tranche_numbers_in_labels(labels)
             milestone_tranche = milestone_tranche_number(milestone)
             if body_tranche is not None:
-                wrong_labels = [n for n in label_tranches if n != body_tranche]
+                project_labels = [
+                    n for n in label_tranches
+                    if n != body_tranche and projects.get(f"T{n}") == body_tranche
+                ]
+                wrong_labels = [
+                    n for n in label_tranches if n != body_tranche and n not in project_labels
+                ]
                 # A milestone that names no tranche milestone ("Sprint 1") contradicts the
                 # Programme Tranche row as much as a T-number that disagrees with it.
                 milestone_wrong = (
@@ -1099,6 +1132,8 @@ def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_
                                 "body_tranche": body_tranche,
                                 "label_tranches": label_tranches,
                                 "wrong_labels": wrong_labels,
+                                "project_labels": project_labels,
+                                "project_record": bool(projects),
                                 "milestone": milestone,
                                 "milestone_tranche": milestone_tranche,
                             },
@@ -1107,7 +1142,7 @@ def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_
 
         if state == "OPEN" and unit:
             # The derived tranche for a repair: body Programme row first, then label/milestone.
-            derived_tranche = unit_tranche_number(body, labels, milestone)
+            derived_tranche = unit_tranche_number(body, labels, milestone, projects)
             if milestone is None:
                 why_g4 = "open unit has no milestone (expected the tranche milestone T<n>)"
             elif milestone_tranche is None:
@@ -1169,7 +1204,7 @@ def governance_reports(issues, prs=None, tranche=None, snapshot=None, programme_
 
         if parent == programme_issue:
             if unit:
-                unit_tranche = unit_tranche_number(body, labels, milestone)
+                unit_tranche = unit_tranche_number(body, labels, milestone, projects)
                 reports.append(
                     {
                         "rule": "G9",

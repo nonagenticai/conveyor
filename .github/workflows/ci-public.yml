@@ -562,7 +562,9 @@ jobs:
           bash scripts/ci/tests/mcp_gate.sh all
 
       - name: programme structure rules
-        run: bash scripts/ci/tests/programme_structure_rules.sh
+        run: |
+          bash scripts/ci/tests/programme_structure_rules.sh
+          python3 scripts/ci/tests/test_project_key_label.py
 
       - name: programme governance decisions (static record)
         run: bash scripts/ci/tests/programme_governance_decisions.sh GOVDEC.1
