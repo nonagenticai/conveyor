@@ -34,6 +34,11 @@ entries, links). Current-state rows cite `path:symbol`; every future claim is ph
 
 `statement-of-architecture-work` is **not** part of the V2 five's set: it is a T9-only contract kind.
 
+**T6** also carries [`T6/03-architecture-analysis.md`](T6/03-architecture-analysis.md), category
+`architecture-analysis` (Current state, Options considered, Risks, Dependency map). The remediation plan
+declares it as an output of work package #4124. It is a draft of 2026-12-30; this file has no published
+version. The programme does publish a short retrospective T6 analysis of 2026-11-28 in the same category.
+
 **GEMBA-WALK** is the exception to the three-category shape: its `programme` class requires the
 brief and evidence, and ADR 0021's architecture adds the PSA/HLD set, the artefact register, the MSP
 profile, the SAFe epic and the Phase-A statement of architecture work. Its documents are drafts
@@ -65,6 +70,10 @@ outputs-index filters that treated `publishable` as publication.
 | T17 | project-brief | `01a1e008-58e9-772a-87a3-ad2e9a1e8354` |
 | T17 | inception-analysis | `01a1ee42-312b-770c-bdae-36a1b077d2e6` |
 | T17 | architecture-design | `01a1ee42-3aca-7179-867c-000d986a865e` |
+
+T6's `01-inception-analysis.md` in this folder is a 1.1 draft (#4123, 2026-12-30). The live document is
+still version 1.0, so the byte comparison under Verification does not hold for it until the draft is
+reviewed and published. The same holds for T6's `02-architecture-design.md`, a 1.1 draft of #4120.
 
 ## Publication and what follows
 

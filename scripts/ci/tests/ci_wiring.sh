@@ -7,12 +7,12 @@
 # @verify=ci-policy.consolidate.1 one policy job carries the four gates
 # @verify=ci-policy.consolidate.2 the classify path gate runs its own self-test
 # @verify=ci-policy.gate.1 the classify self-test proves the fail-safe and batch path gates
-# @verify=ci-policy.gate.2 design-pack and lean-model carry their path gates
+# @verify=ci-policy.gate.2 lean-model carries its path gate
 # @verify=ci-policy.protect.1 the workflow comment names the live required set
 # @verify=ci-policy.static.1 the four sub-second static checks run in the always-on policy job
 # @verify=ci-policy.fastfail.1 the cheap invariants refuse before the compile and the suites
 # @verify=ci-policy.fastfail.2 the merge gate needs policy, so a policy red skips the compile
-# @verify=CI-HK.2 the required-set contract names the live nine contexts (workflow, DELIVERY, stale seven refused)
+# @verify=CI-HK.2 the required-set contract names the live eight contexts (workflow, DELIVERY, stale seven refused)
 # @verify=ci-flow.queue-audit.4 checks-fast always runs the three merge-queue attribution fixtures
 # @verify=ci-flow.queue-batch.6 image and service-image skip at job level on merge_group
 # @verify=ci-flow.push-proof.5 checks-fast runs on merge_group and the proven-push gate skip is wired
@@ -43,22 +43,23 @@ clean_env=(PATH="$PATH" HOME="$HOME")
 if [ -n "${RUSTUP_HOME:-}" ]; then clean_env+=("RUSTUP_HOME=$RUSTUP_HOME"); fi
 if [ -n "${CARGO_HOME:-}" ]; then clean_env+=("CARGO_HOME=$CARGO_HOME"); fi
 if [ -n "${RUSTUP_TOOLCHAIN:-}" ]; then clean_env+=("RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN"); fi
-# #2636: checks-fast runs this script, so the design-pack-publish main-only guard fixture is
-# wired into CI through it (ci-public.yml job bodies are owned by #2635).
-bash scripts/ci/tests/design_pack_publish_guard.sh || fail=1
 bash scripts/ci/tests/preflight_affected_tests.sh || fail=1
 # #3261: the static currency check for the preflight reusable-workflow SHA pin.
 bash scripts/ci/tests/preflight_pin_currency.sh || fail=1
+# #4553: the development project type's architecture_task lane matrix (MATRIX.1–MATRIX.3).
+bash scripts/ci/tests/arch_task_matrix.sh all || fail=1
 # conveyor#4289: the scenario-runs/v1 receipt producer fixture (scripts/ci/scenario_runs.py) —
 # the runner executes a manifest's @verify scenarios at HEAD and writes the receipt the verifier
 # reads; wired through this roll-up because the design-pack DATA list is a design input.
 bash scripts/ci/tests/scenario_runs_producer.sh || fail=1
 bash scripts/ci/tests/walk_game_touch_grep.sh || fail=1
+python3 -I scripts/ci/tests/test_t6_architecture_contract.py || fail=1  # T6 #4120
 # #4305: the G1–G9 nine-gate evaluator fixture (close plan B8) — composed checkers over a fixture.
 bash scripts/ci/tests/nine_gate_evaluator.sh || fail=1
 python3 -I scripts/ci/tests/test_t6_one_database.py || fail=1  # T6 #4121
 # #4515: the owner decisions of 2026-12-29 record and its offline harness (ODR29.1–ODR29.4).
 bash scripts/ci/tests/owner_decisions_2026_12_29.sh || fail=1
+python3 -I scripts/ci/tests/test_t6_hosted_compile.py || fail=1  # T6 #4122
 bash scripts/ci/tests/work_package_ci_budget.sh || fail=1
 grep -q 'python3 -I scripts/check-skills.py --check' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run check-skills in a CI step"; fail=1; }
@@ -143,17 +144,17 @@ python3 -I scripts/ci/tests/test_audit_t0.py || fail=1
 # the PR's CI actually executes them.
 bash scripts/ci/tests/service_image_cache.sh || fail=1
 bash scripts/ci/tests/dep_bot_single.sh || fail=1
+# conveyor#4504: the record_page / readiness / snapshot-read latency contract (@verify DB.LAT.1-4).
+bash scripts/ci/tests/conveyor_db_latency.sh || fail=1
 # conveyor#4416 (batch): the slow-pages read harness (@verify WMODES.1/.2, WPROG.1/.2) — runs
 # the walk destination tests, so the scenarios are executed in the PR's CI.
 bash scripts/ci/tests/walk_page_reads.sh || fail=1
 
-# conveyor#4330 (close plan B5): the evidence checkers run against the real tree through the
-# design-pack DATA list — the remediation plan checker and its fixture harness, the
-# development-project deliveries checker fixture, and the wiring fixture that asserts all
-# three DATA entries (with mutation controls).
+# conveyor#4330 (close plan B5): the evidence checkers run against the real tree — the
+# remediation plan checker and its fixture harness, and the development-project deliveries
+# checker fixture. The DATA-list wiring fixture was archived with the 525-command list (#4578).
 bash scripts/ci/tests/remediation_plan.sh all || fail=1
 bash scripts/ci/tests/project_deliveries_gate.sh || fail=1
-bash scripts/ci/tests/evidence_checkers_wiring.sh || fail=1
 
 [ "$fail" -eq 0 ] || exit 1
 
@@ -201,7 +202,7 @@ rm -f "$guards_out"
 # ---- #2470 Phase 0b: each gate the policy job carries ships an executed self-test --------------
 # The two tags above bind these runs. `check-data-architecture.py` is the delivery-governance
 # data-drift gate; its own `--self-test` proves the replay/scanner/lifecycle/wiring cases.
-# `classify_paths.py` computes the design/lean path gates; its `--self-test` proves the
+# `classify_paths.py` computes the lean/service-image path gates; its `--self-test` proves the
 # fail-safe and batch cases. Running them here makes the tag an executed test, not a prose
 # mention, in a file this pull request changes.
 python3 -I scripts/check-data-architecture.py --self-test || fail=1
@@ -262,7 +263,7 @@ early_gaps() { # <workflow> -> every missing early-gate assertion, one per line
     && out+="checks-fast still runs cargo fmt; "
   grep -qF -- 'cargo fmt --all -- --check' <<<"$fast" \
     && out+="checks-fast still runs cargo fmt --all -- --check; "
-  grep -qF -- 'needs: [classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build]' <<<"$shard" \
+  grep -qF -- 'needs: [classify, policy, no-private-refs, checks-early, shard-plan, checks-build]' <<<"$shard" \
     || out+="checks-shard needs checks-early; "
   grep -qF -- "(needs.checks-early.result == 'success' || needs.checks-early.result == 'skipped')" <<<"$shard" \
     || out+="checks-shard does not gate on checks-early result; "
@@ -299,21 +300,15 @@ staging_gaps() {
   # history. Without it, `git rev-list BASE..HEAD` fails on a depth-1 clone and dco passes
   # vacuously.
   grep -q 'fetch-depth: 0' <<<"$policy" || out+="the policy checkout must fetch full history (fetch-depth: 0); "
-  grep -q 'needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build\]' "$wf" \
-    || out+="checks-shard does not need design-precheck, checks-early, shard-plan and checks-build; "
+  grep -q 'needs: \[classify, policy, no-private-refs, checks-early, shard-plan, checks-build\]' "$wf" \
+    || out+="checks-shard does not need checks-early, shard-plan and checks-build; "
   checks_shard="$(job_block checks-shard "$wf")"
   grep -q 'needs.policy.result' <<<"$checks_shard" || out+="checks-shard does not read policy; "
-  grep -q 'needs.design-precheck.result' <<<"$checks_shard" || out+="checks-shard does not read design-precheck; "
-  grep -q 'needs.design-pack.result' <<<"$checks_shard" && out+="checks-shard still waits on the full design-pack (#2657); "
-  grep -q 'needs.classify.outputs.design_needed' <<<"$(job_block design-precheck "$wf")" \
-    || out+="design-precheck carries no design_needed gate; "
   # The queue's shards are expensive (a full package group compile). Gating the queue aggregate
   # on `policy` keeps the same fast-stop the shard has: a DCO/lint refusal in a queued entry
   # must not pay the compile. #2575: the aggregate also needs the four shards it reports on.
   grep -q 'needs: \[classify, policy, checks-build, checks-shard, checks-doc, checks-early, shard-plan\]' <<<"$(job_block checks-merge "$wf")" \
     || out+="checks-merge does not need policy, checks-build, checks-shard, checks-doc, checks-early and shard-plan (a policy- or early-red queue entry pays the whole gate); "
-  grep -q 'needs.classify.outputs.design_needed' <<<"$(job_block design-pack "$wf")" \
-    || out+="design-pack carries no design_needed gate; "
   grep -q 'needs.classify.outputs.lean_needed' <<<"$(job_block lean-model "$wf")" \
     || out+="lean-model carries no lean_needed gate; "
   local img svc
@@ -323,19 +318,18 @@ staging_gaps() {
     || out+="image still runs on merge_group; "
   grep -q "^    if:.*github.event_name != 'merge_group'" <<<"$svc" \
     || out+="service-image still runs on merge_group; "
-  grep -q 'classify_paths.py design' "$wf" || out+="classify does not compute design_needed; "
   grep -q 'classify_paths.py lean' "$wf" || out+="classify does not compute lean_needed; "
   local required stale flat_wf flat_doc
-  required='no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks'
+  required='checks, checks-fast, no-private-refs, secret-scan, image, service-image, web-gate and walk-gate'
   stale='checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate'
   # Collapse line wrapping and comment markers so the assertion tests the contract text, not its
   # line breaks; the mutation controls still substitute the exact phrase on one line.
   flat_wf="$(sed 's/^[[:space:]]*#\{1,2\}[[:space:]]*//' "$wf" | tr '\n' ' ' | tr -s ' ')"
   flat_doc="$(sed 's/^[[:space:]]*//' "$doc" | tr '\n' ' ' | tr -s ' ')"
   grep -qF -- "$required" <<<"$flat_wf" \
-    || out+="the required-set comment does not name the live nine contexts; "
+    || out+="the required-set comment does not name the live eight contexts; "
   grep -qF -- "$required" <<<"$flat_doc" \
-    || out+="docs/plans/03-DELIVERY.md does not name the live nine contexts; "
+    || out+="docs/plans/03-DELIVERY.md does not name the live eight contexts; "
   grep -qF -- "$stale" <<<"$flat_wf" \
     && out+="the old seven-context required list is back in the workflow; "
   grep -qF -- "$stale" <<<"$flat_doc" \
@@ -355,7 +349,7 @@ proven_gaps() { # <workflow> -> missing parts, one per line
     || out+="classify has no merge_proven output"$'\n'
   grep -q 'checks-fast finished .* on the merge queue' "$wf" \
     || out+="checks does not require checks-fast on merge_group"$'\n'
-  for g in checks-fast policy design-pack design-precheck secret-scan no-private-refs; do
+  for g in checks-fast checks-lint policy secret-scan no-private-refs; do
     grep -q "^    if:.*merge_proven == 'true'" <<<"$(job_block "$g" "$wf")" \
       || out+="$g has no merge-proven push skip"$'\n'
   done
@@ -406,11 +400,6 @@ grep -v '^  policy:$' "$workflow" > "$tmpd/no-policy.yml"
 if staging_gaps "$tmpd/no-policy.yml" >/dev/null; then
   echo "FAIL: mutation control (a) was not refused"; fail=1
 fi
-# Mutation (b): design-pack loses its gate -> the gate case must fail.
-sed 's/needs.classify.outputs.design_needed == .true./false/' "$workflow" > "$tmpd/no-gate.yml"
-if staging_gaps "$tmpd/no-gate.yml" >/dev/null; then
-  echo "FAIL: mutation control (b) was not refused"; fail=1
-fi
 # Mutation (d): the always-on static checks removed -> the static case must fail.
 sed '/name: "lint: perf budgets + platform evidence"/d' "$workflow" > "$tmpd/no-statics.yml"
 if staging_gaps "$tmpd/no-statics.yml" >/dev/null; then
@@ -427,33 +416,28 @@ if staging_gaps "$tmpd/no-merge-gate.yml" >/dev/null; then
   echo "FAIL: mutation control (h) was not refused"; fail=1
 fi
 # Mutation (c): the stale required-set claim reintroduced -> the comment case must fail.
-sed 's/no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks/ruleset 27178695 (active) requires lint/' \
+sed 's/checks, checks-fast, no-private-refs, secret-scan, image, service-image, web-gate and walk-gate/ruleset 27178695 (active) requires lint/' \
   "$workflow" > "$tmpd/stale-set.yml"
 if staging_gaps "$tmpd/stale-set.yml" >/dev/null; then
   echo "FAIL: mutation control (c) was not refused"; fail=1
 fi
 # Mutation (i): the old seven-context list reintroduced -> refused even though it names contexts.
-sed 's/no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks/checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate/' \
+sed 's/checks, checks-fast, no-private-refs, secret-scan, image, service-image, web-gate and walk-gate/checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate/' \
   "$workflow" > "$tmpd/old-seven.yml"
 if staging_gaps "$tmpd/old-seven.yml" >/dev/null; then
   echo "FAIL: mutation control (i) was not refused"; fail=1
 fi
-# Mutation (j): docs/plans/03-DELIVERY.md drops the live nine -> the doc case must fail.
-sed 's/no-private-refs, image, secret-scan, service-image, walk-gate, web-gate, design-pack, checks-fast and checks/checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate/' \
+# Mutation (j): docs/plans/03-DELIVERY.md drops the live eight -> the doc case must fail.
+sed 's/checks, checks-fast, no-private-refs, secret-scan, image, service-image, web-gate and walk-gate/checks, image, no-private-refs, secret-scan, service-image, walk-gate and web-gate/' \
   docs/plans/03-DELIVERY.md > "$tmpd/doc-old-seven.md"
 if staging_gaps "$workflow" "$tmpd/doc-old-seven.md" >/dev/null; then
   echo "FAIL: mutation control (j) was not refused"; fail=1
 fi
-# Mutation (k): the old serial pack need restored -> refused (#2657).
-sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build\]/needs: [classify, policy, no-private-refs, design-pack]/' \
+# Mutation: the old checks-shard need restored (no checks-build) -> refused.
+sed 's/needs: \[classify, policy, no-private-refs, checks-early, shard-plan, checks-build\]/needs: [classify, policy, no-private-refs, checks-early, shard-plan]/' \
   "$workflow" > "$tmpd/old-serial-need.yml"
 if staging_gaps "$tmpd/old-serial-need.yml" >/dev/null; then
-  echo "FAIL: mutation control (k) was not refused"; fail=1
-fi
-# #2657 @verify=ci-flow.precheck.5 — the wiring fixture refuses the restored serial design-pack
-# need and a missing design-precheck gate.
-if [ "$fail" -eq 0 ]; then
-  echo "ok: ci-flow.precheck.5 the wiring fixture refuses checks-shard needing design-pack and a missing precheck gate"
+  echo "FAIL: mutation control (shard need) was not refused"; fail=1
 fi
 
 # Mutation (k): image/service-image lose the merge_group job skip -> the queue-job case fails.
@@ -487,7 +471,7 @@ if [ -z "$emut" ] || [[ "$emut" != *"ubuntu-latest"* ]]; then
   echo "FAIL: mutation control (checks-early arc-medium) was not refused with its assertion named"; fail=1
 fi
 # Mutation: checks-shard drops its checks-early need -> refused, naming the shard need.
-sed 's/needs: \[classify, policy, no-private-refs, design-precheck, checks-early, shard-plan, checks-build\]/needs: [classify, policy, no-private-refs, design-precheck, shard-plan]/' \
+sed 's/needs: \[classify, policy, no-private-refs, checks-early, shard-plan, checks-build\]/needs: [classify, policy, no-private-refs, shard-plan, checks-build]/' \
   "$workflow" > "$tmpd/shard-no-early.yml"
 emut="$(early_gaps "$tmpd/shard-no-early.yml")"
 if [ -z "$emut" ] || [[ "$emut" != *"checks-shard needs checks-early"* ]]; then
@@ -575,8 +559,6 @@ classify_fixture() { # <workflow> <dir> -> the GITHUB_OUTPUT lines for a chained
 c_real="$(classify_fixture "$workflow" "$tmpd/classify-real")" || { echo "FAIL: classify fixture did not run"; fail=1; }
 grep -qx 'generated_only=false' <<<"$c_real" \
   || { echo "FAIL: a chained merge_group stack classified as generated-only (the last entry leaked into classify): $c_real"; fail=1; }
-grep -qx 'design_needed=true' <<<"$c_real" \
-  || { echo "FAIL: chained stack lost design_needed: $c_real"; fail=1; }
 grep -qx 'image_needed=false' <<<"$c_real" \
   || { echo "FAIL: chained stack mis-set image_needed: $c_real"; fail=1; }
 # Mutation control: restore the old base_sha..head range -> the same chained stack becomes
@@ -1368,7 +1350,7 @@ def classify_output_keys(text: str) -> set[str]:
 
 EXPECTED_CLASSIFY_OUTPUTS = {
     "merge_proven", "docs_only", "generated_only", "image_needed",
-    "service_image_needed", "design_needed", "lean_needed", "game_touch",
+    "service_image_needed", "lean_needed", "game_touch",
     "service_matrix", "shard_plan", "shard_of", "shard_matrix",
     "shard_plan_matrix",
 }
@@ -1962,7 +1944,10 @@ def eval_gh_expr(value: str | None, ctx: dict):
 def cache_gaps(ci_text: str) -> list[str]:
     gaps = []
     contexts = cache_contexts()
-    for job in ("checks-fast", "checks-build", "checks-doc"):
+    # #4584: checks-fast compiles nothing; a save from it would take the key checks-lint restores.
+    if "Swatinem/rust-cache@" in "\n".join(job_block(ci_text, "checks-fast")):
+        gaps.append("checks-fast carries a rust-cache step but compiles nothing")
+    for job in ("checks-lint", "checks-build", "checks-doc"):
         try:
             block = job_block(ci_text, job)
         except ValueError as exc:
@@ -2039,7 +2024,9 @@ else:
          "save-if: ${{ github.ref == 'refs/heads/main' }}",
          "save-if: ${{ github.ref == 'refs/heads/main' || github.event_name == 'merge_group' }}"),
     ):
-        mutant = wf_text.replace(old, new, 1)
+        # Mutate a job the check reads (the first match in the file may be another job).
+        head, mark, tail = wf_text.partition("\n  checks-lint:\n")
+        mutant = head + mark + tail.replace(old, new, 1)
         if mutant == wf_text or not cache_gaps(mutant):
             print(f"FAIL: CI-LATENCY.7 mutation control did not refuse {label}")
             failures.append("CI-LATENCY.7")
@@ -2048,7 +2035,7 @@ else:
 def latency_skill_gaps(ci_flow: str, queue_ops: str) -> list[str]:
     gaps = []
     ci_needles = (
-        "docs-only", "merge_group", "design-data", "checks-doc",
+        "docs-only", "merge_group", "checks-doc",
         "checks-pr-", "shard-plan (docs-only)", "measured nextest weights",
         "web-gate", "walk-gate", "paths:",
     )
@@ -2056,7 +2043,7 @@ def latency_skill_gaps(ci_flow: str, queue_ops: str) -> list[str]:
         if needle not in ci_flow:
             gaps.append(f"conveyor-ci-flow skill lacks {needle!r}")
     queue_needles = (
-        "checks-doc", "design-data", "docs-only", "merge_group",
+        "checks-doc", "docs-only", "merge_group",
         "web-gate", "walk-gate",
     )
     for needle in queue_needles:
@@ -2071,7 +2058,7 @@ lat8 = latency_skill_gaps(ci_flow_skill, queue_ops_skill)
 report(
     "CI-LATENCY.8",
     lat8,
-    "conveyor-ci-flow and queue-operations document docs-only merge_group, parallel design-pack, checks-doc, folded gates, path filters and PR-scoped cache",
+    "conveyor-ci-flow and queue-operations document docs-only merge_group, checks-doc, folded gates, path filters and PR-scoped cache",
 )
 if not latency_skill_gaps(ci_flow_skill.replace("checks-doc", ""), queue_ops_skill):
     print("FAIL: CI-LATENCY.8 mutation control accepted the skill without checks-doc")
@@ -2155,5 +2142,5 @@ else
 fi
 
 [ "$fail" -eq 0 ] || exit 1
-echo "ok: CI-HK.2 the required-set contract names the live nine contexts in the workflow and DELIVERY and refuses the old seven"
+echo "ok: CI-HK.2 the required-set contract names the live eight contexts in the workflow and DELIVERY and refuses the old seven"
 echo "ci_wiring: OK"

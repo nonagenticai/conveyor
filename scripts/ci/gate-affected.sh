@@ -14,10 +14,8 @@
 #   3.  a migration version added on BOTH this branch and origin/main (a collision);
 #   3b. a published migration file edited or deleted by this diff (#2070) — cheap git checks
 #       before the design-pack build and any compile;
-#   1b. the design-pack data list from its one source, scripts/ci/design-pack.sh — the same
-#       commands CI runs (#1086), but only when the diff touches a design input per
-#       scripts/ci/classify_paths.py's `design` predicate, with the snapshot pinned to the diff's
-#       base commit via PACK_DATA_PIN=1/PACK_BASE_SHA (#3464; conveyor#3463);
+#   1b. the design pack's core invariants from their one source, scripts/ci/design-pack.sh
+#       --core (coverage schema, standards generation, action registry consistency; conveyor#4578);
 #   5.  fmt, cargo metadata --locked, the migration-ledger check, the perf-budget ledger and the
 #       gate-text test, git diff --check, check-docs, collect_units, the offline parity fixtures
 #       (claims, registry invariants, migration ledger);
@@ -944,37 +942,21 @@ check_walk_coverage() {
   return 0
 }
 
-# ── 1b helper: design-pack data, diff-scoped and base-pinned (#3464) ──────────────────────────
-# The `design` predicate from scripts/ci/classify_paths.py is the one classifier (the same one
-# ci-public.yml's classify job calls). No design input in the diff -> a named skip and no
-# design-pack command at all. A design-touching diff runs the full data list with
-# PACK_DATA_PIN=1 and PACK_BASE_SHA pinned to the base commit the diff is computed against (the
-# merge-base of $BASE and $HEAD), so design-pack materialises the base's immutable snapshot tag
-# (conveyor#3463) instead of a moving ref. Fail-safe: an absent classifier or an unreadable diff
-# yields no "false" verdict, so the data list runs rather than silently skipping.
-# Whether check 1b built the design pack for THIS checkout (#3584): check 5's check-docs reads
-# the generated design-pack data, which is a build output
-# and is gitignored. When 1b skips (no design input) nothing has regenerated that index for this
-# commit, so on a reused checkout (the m1 gate host) it can only belong to another branch's build
-# (measured 2026-12-24: check-docs failed on README.md and t14/live-gate.md that
-# another branch had regenerated). CI never runs check-docs on a non-design diff either: the
-# design-data jobs are skipped for the same path predicate. The flag is set only by a successful
-# build, so check-docs still runs (and can fail) whenever the pack was built for this commit.
+# ── 1b helper: design-pack core invariants (conveyor#4578) ───────────────────────────────────
+# The PR-path design-pack data jobs and the classify_paths `design` predicate were removed in
+# conveyor#4578. Check 1b runs the offline core invariants from their one source,
+# scripts/ci/design-pack.sh --core: the coverage schema, standards generation and action
+# registry consistency. It is cheap and needs no snapshot or network.
+#
+# Whether check 1b rebuilt the generated design-pack docs index for THIS checkout (#3584): it
+# does not. Check 5's check-docs reads the generated docs index, a gitignored build output; with
+# no pack build in this gate the index can only belong to another branch's build (measured
+# 2026-12-24 on the shared m1 gate host), so check-docs stays skipped by name. The flag is set
+# only by a successful pack build, so a gate that builds one still runs check-docs.
 DESIGN_BUILT=0
 check_design_data() {
-  local need pin_base
-  need="$(git diff --name-only "$BASE...$HEAD" | python3 -I scripts/ci/classify_paths.py design 2>/dev/null || true)"
-  if [ "$need" = "false" ]; then
-    echo "check 1b: skipped — the diff has no design input"
-    return 0
-  fi
-  if [ "$need" != "true" ]; then
-    echo "check 1b: design verdict unavailable (classify_paths.py) — running the data list (fail-safe)" >&2
-  fi
-  pin_base="$(git merge-base "$HEAD" "$BASE")"
-  echo "check 1b: design-pack data — diff touches a design input; snapshot pinned to base ${pin_base:0:9}"
-  PACK_DATA_PIN=1 PACK_BASE_SHA="$pin_base" bash scripts/ci/design-pack.sh --data || return $?
-  DESIGN_BUILT=1
+  echo "check 1b: design-pack core invariants (scripts/ci/design-pack.sh --core)"
+  bash scripts/ci/design-pack.sh --core || return $?
 }
 
 # ── 1a helper: merge cleanliness against the base tip (#3464) ─────────────────────────────────
@@ -1015,7 +997,7 @@ fi
 # paying for the other checks.
 if [ "$MODE" = "design-check" ]; then
   if check_design_data; then exit 0; fi
-  echo "REFUSED check 1b: the design pack's data checks failed (see above)"
+  echo "REFUSED check 1b: the design pack's core invariants failed (see above)"
   exit 1
 fi
 
@@ -1111,12 +1093,12 @@ if [ -n "$EDITED_MIGRATIONS" ]; then
 else
   echo "check 3b: no applied migration edited or deleted"
 fi
-# The migration checks are pure git and run before the ~10-minute design-pack build.
+# The migration checks are pure git and run before the design-pack build and any compile.
 refuse_now
 
-# ── 1b. the design-pack data list — only for a design-touching diff, pinned to the base ──────
+# ── 1b. the design-pack core invariants — offline on the checked-out tree ─────────────────────
 if ! check_design_data; then
-  echo "REFUSED check 1b: the design pack's data checks failed (see above)"
+  echo "REFUSED check 1b: the design pack's core invariants failed (see above)"
   exit 1
 fi
 
@@ -1199,14 +1181,13 @@ fi
 check5_specs+=("signoff|bash scripts/ci/check-signoff.sh $(printf '%q' "$BASE") $(printf '%q' "$HEAD")")
 check5_specs+=("signoff (fixtures)|bash scripts/ci/tests/signoff.sh")
 check5_specs+=("git diff --check|git diff --check $(printf '%q' "$BASE...$HEAD")")
-# #3584: check-docs reads the generated docs index, which only check 1b's design-pack build
-# makes valid for this commit. Without a design input the index belongs to whatever build last
-# ran in this checkout (the shared m1 gate host) or to the bootstrap snapshot; skip it by name,
-# as CI skips design-data for the same predicate.
+# #3584: check-docs reads the generated docs index, a build output that check 1b no longer
+# rebuilds (it runs the core invariants only, conveyor#4578). The index belongs to whatever
+# build last ran in this checkout or to the bootstrap snapshot; skip check-docs by name.
 if [ "${DESIGN_BUILT:-0}" = 1 ]; then
   check5_specs+=("check-docs|node docs/design/scripts/check-docs.cjs")
 else
-  echo "check 5: check-docs — skipped (no design input; the generated docs index is built by check 1b's design pack)"
+  echo "check 5: check-docs — skipped (the generated docs index is not rebuilt by check 1b's core invariants)"
 fi
 # Offline parity with the full gate / host PR gate: private-reference scan and the static
 # registry invariants. Both are offline; neither touches GitHub. Guarded for the sandbox
@@ -1712,7 +1693,7 @@ run_package_tests() {
 }
 
 # ── 1c. the served-spec lock matches the document the built binary emits ─────────────────────
-# CI's `checks-fast` job regenerates the lock from the built binary and fails when the committed
+# CI's `checks-lint` job regenerates the lock from the built binary and fails when the committed
 # file differs (#1396). Before this check a schema change passed the local gate and reded only in
 # CI (the 2026-11-30 shape; #2164/#2173 and #2192/#2197 needed a local build). The same script and
 # flags run on both sides — scripts/ci/served-spec-lock.sh is the one source.

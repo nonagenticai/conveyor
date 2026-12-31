@@ -38,7 +38,7 @@ want = {
         "HEAD_SHA: ${{ github.event.pull_request.head.sha }}" in verdict,
 }
 needs = re.search(r"^    needs: \[(.*)\]$", checks, re.M).group(1).split(", ")
-for name in ("secret-scan", "image", "service-image", "checks-fast", "design-pack", "no-private-refs"):
+for name in ("secret-scan", "image", "service-image", "checks-fast", "no-private-refs"):
     want[f"checks must need the required context {name}"] = name in needs
 bad = [k for k, v in want.items() if not v]
 if bad:

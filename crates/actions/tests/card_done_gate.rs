@@ -415,10 +415,21 @@ async fn put_spec(
     card: &str,
     dor: Value,
 ) -> Result<InvokeOutcome, ActionError> {
+    put_spec_at(pg, seeded, card, dor, None).await
+}
+
+/// `put_spec` naming the spec version it edits; a first write names none.
+async fn put_spec_at(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+    card: &str,
+    dor: Value,
+    version: Option<i64>,
+) -> Result<InvokeOutcome, ActionError> {
     call(
         pg,
         seeded,
-        request(
+        request_with(
             seeded.user_id,
             "cards.spec_put",
             json!({
@@ -429,6 +440,7 @@ async fn put_spec(
                 "feature": FEATURE,
                 "dor": dor,
             }),
+            version.map(Precondition::Version),
         ),
     )
     .await
@@ -604,6 +616,17 @@ async fn request_scenario_gate(
     .await
 }
 
+/// How many runs the card has.
+async fn run_count(pg: &support::Pg, seeded: &support::Seeded, card: &str) -> i64 {
+    sqlx::query_scalar("SELECT count(*) FROM run WHERE tenant_id = $1 AND card_id = $2::uuid")
+        .bind(seeded.tenant_id)
+        .bind(card)
+        .fetch_one(&pg.super_pool)
+        .await
+        .expect("count the card's runs")
+}
+
+/// @verify=T6-WP3.1 — a work-package card with no spec starts no run.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_run_on_a_work_package_with_no_spec_is_refused() {
     let (pg, seeded) = fixture().await;
@@ -616,8 +639,16 @@ async fn a_run_on_a_work_package_with_no_spec_is_refused() {
         .expect_err("a work package with no spec is not ready to start");
     assert_eq!(refused.status, 422, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_dor_unmet");
+    // An unmet definition of ready shares the code, so the cause is read from the detail.
+    assert!(
+        refused.detail.contains("has no spec"),
+        "the refusal names the missing spec: {}",
+        refused.detail
+    );
+    assert_eq!(run_count(&pg, &seeded, &card).await, 0, "no run is written");
 }
 
+/// @verify=T6-WP3.2 — an unmet INVEST row refuses the run; the same card starts once it is met.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_run_on_a_work_package_with_an_unmet_invest_criterion_is_refused() {
     let (pg, seeded) = fixture().await;
@@ -636,6 +667,24 @@ async fn a_run_on_a_work_package_with_an_unmet_invest_criterion_is_refused() {
         .expect_err("an unmet INVEST criterion refuses the start");
     assert_eq!(refused.status, 422, "{}", refused.detail);
     assert_eq!(refused.code, "work_package_dor_unmet");
+    assert!(
+        refused.detail.contains("definition of ready is unmet"),
+        "the refusal names the unmet definition of ready, not a missing spec: {}",
+        refused.detail
+    );
+    assert_eq!(run_count(&pg, &seeded, &card).await, 0, "no run is written");
+
+    // The control: the unmet criterion is the only thing that changes, and the run starts.
+    let version = output(&stored.body)["spec"]["version"].as_i64();
+    let met = put_spec_at(&pg, &seeded, &card, ready_dor(), version)
+        .await
+        .expect("the criterion is met");
+    assert_eq!(met.status, 200, "{}", met.body);
+    let created = create_run(&pg, &seeded, &card)
+        .await
+        .expect("the same card starts once the criterion is met");
+    assert_eq!(created.status, 201, "{}", created.body);
+    assert_eq!(run_count(&pg, &seeded, &card).await, 1);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -661,6 +710,7 @@ async fn a_run_on_a_ready_work_package_is_created() {
     );
 }
 
+/// @verify=T6-WP3.3 — one scenario without evidence keeps the card out of done.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_work_package_with_one_uncovered_scenario_cannot_enter_done() {
     let (pg, seeded) = fixture().await;
@@ -697,6 +747,7 @@ async fn a_work_package_with_one_uncovered_scenario_cannot_enter_done() {
     );
 }
 
+/// @verify=T6-WP3.4 — evidence for every scenario lets the card enter done.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_work_package_with_every_scenario_evidenced_enters_done() {
     let (pg, seeded) = fixture().await;

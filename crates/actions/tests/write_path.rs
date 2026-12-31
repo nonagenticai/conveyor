@@ -1007,6 +1007,7 @@ async fn contract_records_requester() {
     let _ = pg;
 }
 
+/// @verify=T6-WP0.4 — a contract is refused when its requester approves it.
 #[tokio::test]
 async fn contract_cannot_self_approve() {
     let (_pg, running, _seeded) = fixture().await;

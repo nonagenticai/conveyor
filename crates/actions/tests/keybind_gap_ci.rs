@@ -681,40 +681,14 @@ fn image_job_installs_pinned_pandoc_release_instead_of_distro_apt() {
         "pandoc must be installed before build-design-pack.sh: {pack_text}"
     );
 
-    // #3332: the pack is built once by design-pack-build and the design-data groups consume the
-    // prebuilt artifact. The studio's rendered pages are gone, so design-pack-build installs no
-    // pandoc of its own.
+    // #4578: the design data jobs left the PR path, so the image job is the one pack build in
+    // this workflow.
     assert_eq!(
         workflow
-            .matches("pandoc (the pages are rendered from source)")
+            .matches("bash scripts/ci/build-design-pack.sh")
             .count(),
-        0,
-        "design-pack-build no longer renders pages, so it installs no pandoc"
-    );
-    let build = job_block(&workflow, "design-pack-build");
-    assert!(
-        !build
-            .iter()
-            .any(|line| line.contains("install-tool.sh pandoc")),
-        "design-pack-build installs no pandoc after the studio removal"
-    );
-    assert!(
-        workflow.contains("build the design pack once (pinned snapshot + source-derived half)"),
-        "design-pack-build still builds the pack once"
-    );
-
-    let (job, checks_name) = ("design-data", "the pack's data and claims");
-    let block = job_block(&workflow, job);
-    let steps = job_steps(&block);
-    let prebuilt = step_index(&steps, "download the prebuilt design pack");
-    let checks = step_index(&steps, checks_name);
-    assert!(
-        prebuilt < checks,
-        "{job} must unpack the prebuilt pack before its checks"
-    );
-    assert!(
-        job_text(&workflow, job).contains("DESIGN_PACK_PREBUILT: \"1\""),
-        "{job} must run with DESIGN_PACK_PREBUILT=1 so build_pack does not rebuild it"
+        1,
+        "only the image job builds the design pack"
     );
 
     // The installer pins PANDOC_VERSION, fetches the upstream release asset, and verifies its
@@ -812,7 +786,7 @@ fn image_job_installs_pinned_pandoc_release_instead_of_distro_apt() {
 
     // Residual: the actual release-asset download/extraction and the `:latest` image publish
     // are network/CI outcomes; offline this test proves the pin, hash verification contract and
-    // the workflow installs it in every design-pack job instead of apt.
+    // the workflow installs it in the image job instead of apt.
 }
 
 // ── shared workspace / shard helpers (#2546, #2635, #2805, #3281) ────────────────────────────

@@ -71,6 +71,9 @@ type StepRow = (i32, String, String, Value, Option<String>, Vec<String>);
 // ── the coding + GitHub gateway stub ────────────────────────────────────────────────────────
 
 struct StubState {
+    /// `METHOD path` of every request that arrived, answered or not.
+    requests: Mutex<Vec<String>>,
+    /// The path and body of each POST the coding service and the gateway answered.
     calls: Mutex<Vec<(String, Value)>>,
     implement_polls: Mutex<VecDeque<String>>,
     test_polls: Mutex<VecDeque<String>>,
@@ -328,9 +331,29 @@ async fn github_rest(
     (axum::http::StatusCode::OK, axum::Json(answer))
 }
 
+/// Record every request before it is routed: a GitHub read, an undeclared route and a wrong
+/// method on a declared one all count as an external call.
+async fn record_request(
+    axum::extract::State(state): axum::extract::State<Arc<StubState>>,
+    request: axum::extract::Request,
+    next: axum::middleware::Next,
+) -> axum::response::Response {
+    state.requests.lock().expect("requests").push(format!(
+        "{} {}",
+        request.method(),
+        request.uri().path()
+    ));
+    next.run(request).await
+}
+
+async fn undeclared() -> axum::http::StatusCode {
+    axum::http::StatusCode::NOT_FOUND
+}
+
 impl DeliveryStub {
     async fn start() -> DeliveryStub {
         let state = Arc::new(StubState {
+            requests: Mutex::new(Vec::new()),
             calls: Mutex::new(Vec::new()),
             implement_polls: Mutex::new(VecDeque::new()),
             test_polls: Mutex::new(VecDeque::new()),
@@ -369,6 +392,12 @@ impl DeliveryStub {
                 "/repos/{owner}/{repo}/{*rest}",
                 axum::routing::get(github_rest),
             )
+            .fallback(undeclared)
+            // After every route and the fallback: a layer covers only what is already declared.
+            .layer(axum::middleware::from_fn_with_state(
+                Arc::clone(&state),
+                record_request,
+            ))
             .with_state(Arc::clone(&state));
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0")
             .await
@@ -384,15 +413,20 @@ impl DeliveryStub {
         }
     }
 
-    fn calls(&self) -> Vec<(String, Value)> {
-        self.state.calls.lock().expect("calls").clone()
+    /// Every request that reached the stub, as `METHOD path`.
+    fn requests(&self) -> Vec<String> {
+        self.state.requests.lock().expect("requests").clone()
     }
 
+    /// The bodies POSTed to one declared endpoint; `requests` is the "no external call" reading.
     fn calls_to(&self, path: &str) -> Vec<Value> {
-        self.calls()
-            .into_iter()
+        self.state
+            .calls
+            .lock()
+            .expect("calls")
+            .iter()
             .filter(|(seen, _)| seen.as_str() == path)
-            .map(|(_, body)| body)
+            .map(|(_, body)| body.clone())
             .collect()
     }
 
@@ -1011,6 +1045,7 @@ impl Harness {
 
 // ── the chain ───────────────────────────────────────────────────────────────────────────────
 
+/// @verify=T6-WP4.3 — the implementer cannot decide its own review gate in a delivery run.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_bound_delivery_run_drives_the_chain_through_the_human_gates() {
     let _serial = SERIAL.lock().await;
@@ -1178,6 +1213,13 @@ async fn a_bound_delivery_run_drives_the_chain_through_the_human_gates() {
         github[1]["sha"],
         json!(HEAD_SHA),
         "the merge is pinned to the reviewed head"
+    );
+    let requests = h.stub.requests();
+    assert!(
+        requests
+            .iter()
+            .any(|seen| seen == "GET /repos/nonagenticai/conveyor/pulls"),
+        "the executor's own GitHub reads are recorded: {requests:?}"
     );
 
     assert_eq!(
@@ -1489,7 +1531,11 @@ async fn a_repository_whose_ci_cannot_be_verified_is_refused_before_any_call() {
         let (status, seen) = h.run_row(run).await;
         assert_eq!((status.as_str(), seen.as_deref()), ("failed", Some(class)));
         assert!(h.steps(run).await.is_empty(), "{class}: no step");
-        assert!(h.stub.calls().is_empty(), "{class}: no external call");
+        assert_eq!(
+            h.stub.requests(),
+            Vec::<String>::new(),
+            "{class}: no external call"
+        );
     }
 }
 
@@ -1723,6 +1769,36 @@ async fn a_gate_decision_restarts_the_deadline_window_for_the_next_deferral() {
     );
 }
 
+/// The control for every "no external call" assertion: the stub sees a GitHub read, an undeclared
+/// route and a wrong method, not only the four POST endpoints.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_stub_records_every_request_it_receives() {
+    let stub = DeliveryStub::start().await;
+    assert_eq!(stub.requests(), Vec::<String>::new());
+    let client = reqwest::Client::new();
+    for (method, path, status) in [
+        (reqwest::Method::GET, "/repos/o/r/pulls", 200),
+        (reqwest::Method::POST, "/api/nobody-declared-this", 404),
+        (reqwest::Method::GET, "/api/jobs", 405),
+    ] {
+        let answer = client
+            .request(method, format!("{}{path}", stub.base))
+            .send()
+            .await
+            .expect("the stub answers");
+        assert_eq!(answer.status().as_u16(), status, "{path}");
+    }
+    assert_eq!(
+        stub.requests(),
+        [
+            "GET /repos/o/r/pulls",
+            "POST /api/nobody-declared-this",
+            "GET /api/jobs",
+        ]
+    );
+}
+
+/// @verify=T6-WP3.5 — a delivery run created on a card with no spec fails before any step or call.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_delivery_run_without_a_work_package_spec_is_refused() {
     let _serial = SERIAL.lock().await;
@@ -1785,7 +1861,11 @@ async fn a_delivery_run_without_a_work_package_spec_is_refused() {
     assert_eq!(status, "failed");
     assert_eq!(class.as_deref(), Some("work_package_spec_missing"));
     assert!(h.steps(run).await.is_empty(), "no step was written");
-    assert!(h.stub.calls().is_empty(), "no external call was made");
+    assert_eq!(
+        h.stub.requests(),
+        Vec::<String>::new(),
+        "no external call was made"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1800,7 +1880,11 @@ async fn a_delivery_run_whose_release_grants_nothing_is_refused() {
     assert_eq!(status, "failed");
     assert_eq!(class.as_deref(), Some("delivery_grant_missing"));
     assert!(h.steps(run).await.is_empty(), "no step was written");
-    assert!(h.stub.calls().is_empty(), "no external call was made");
+    assert_eq!(
+        h.stub.requests(),
+        Vec::<String>::new(),
+        "no external call was made"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

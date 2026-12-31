@@ -48,6 +48,91 @@ Kept live: the app data path (`/design/data/*`, standards pages, coverage/standa
 Dockerfile data copies, `studio.css`, `scope.js`, `architecture/`, `assets/`, `docs.css`) and
 the 11 DATA/PRECHECK `check-*.cjs` checkers.
 
+## Phase 3 — verify-key, design data gates and the gate-laden pack publisher (#4578)
+
+125 files. The `verify-key`, `design-precheck`, `design-pack-build`, `design-data` and `design-pack`
+jobs and the 525-command DATA list left the PR and queue path. Archived here: harnesses whose only
+runner was that list or the `verify-key` job, and fixtures that assert the removed wiring.
+
+- `.github/workflows/design-pack-publish.yml` — it ran the DATA list before publishing, so a red
+  document check stopped publication. `publish-pack.yml` replaces it: production pods sync
+  `refs/heads/design-pack-live`, and the image build, `release.yml` and the PR pin start from that
+  ref, so the ref keeps one writer (main only, not a required context).
+- `scripts/ci/`: `check-record-analysis-page-untracked.sh`, `check-record-asset-authoring-untracked.sh`
+  and `check-walk-coverage-untracked.sh` (tracked-file guards for gitignored build output),
+  `check-record-freshness.sh` (its workflow left in Phase 4), `design-pack-assessment.py` (wrote
+  `assessment.json` for the removed mock; no app screen reads it), `design-pack-teardown.sh` (browser
+  cleanup for the removed job) and `pmo-review.py` (its workflow left in Phase 4).
+- Pack job fixtures:
+  `design_pack.sh`, `design_pack_assessment.sh`, `design_pack_cap.sh`,
+  `design_pack_publish_guard.sh`, `design_pack_ref.sh`, `design_pack_teardown.sh`
+- `verify-key` harnesses (the Rust `keybind_gap_*` tests still run in the shards):
+  `keybind_gap_c2-signup.sh`, `keybind_gap_coding-toolkit.sh`, `keybind_gap_connections.sh`,
+  `keybind_gap_content-estate.sh`, `keybind_gap_governance-claims.sh`, `keybind_gap_media.sh`,
+  `keybind_gap_produce-decks.sh`, `keybind_gap_provisioning-lsr.sh`,
+  `keybind_gap_readiness_cause.py`, `keybind_gap_spec-evidence.sh`, `keybind_gap_superseded-fixes.sh`, `test_keybind_gap_readiness_cause.py`, `test_keybind_gap_walk.py`
+- Closed-unit record, evidence, document and roll-up checks. They read committed text or run a
+  record tool; none compiles, migrates or calls the product. Where one greps Rust or SQL
+  (`merqi_*`, `arch_*`), the behaviour itself is tested by the crates' own suites:
+  `arch3100_architecture_package.sh`, `arch_artifact_type_extent.sh`,
+  `arch_campaign_anchor_validation.sh`, `arch_capability_reconcile.sh`,
+  `arch_companion_projects.sh`, `arch_drop_business_capability.sh`, `arch_kpi_heatmap_view.sh`,
+  `arch_live_acts_prepared.sh`, `arch_procedure_acceptance.sh`, `arch_service_bdd.sh`,
+  `arch_skills_assessment.sh`, `arch_technology_model.sh`, `arch_uml_profile_full.sh`,
+  `archi_roundtrip_evidence.sh`, `architecture_links_evidence.sh`,
+  `architecture_roles_split.sh`, `asset_authoring_register.sh`, `benefit_baselines_pt1.sh`,
+  `check-p0-notation.sh`, `check-tranche-close-live-evidence.sh`,
+  `closure_record_reconciliation.sh`, `closure_t9_board_contracts.sh`, `coach_run_proof.sh`,
+  `coverage_open_units.sh`, `diagram_development_process.sh`, `epic_register_keys.sh`,
+  `fixtures/spec/spec_byo_missing_rule.md`, `fixtures/spec/spec_missing_row.md`,
+  `gap_ledger_group_test.sh`, `merqi_campaign_budget.sh`,
+  `merqi_campaign_management.sh`, `merqi_campaign_performance.sh`, `merqi_coverage_family.sh`,
+  `merqi_discovery.sh`, `merqi_icp_gtm.sh`, `merqi_m6_m2.sh`, `merqi_pricing_acceptance.sh`,
+  `merqi_web_strategy_reads.sh`, `model_artefacts_destructive_view.sh`,
+  `model_artefacts_endpoints.sh`, `model_artefacts_link_key.sh`,
+  `model_artefacts_processless_sop.sh`, `model_artefacts_spec_v2_uml.sh`,
+  `model_artefacts_stale_process.sh`, `msp_plan_documents.sh`,
+  `out_catalogue_edges.sh`, `p_series_refactor_reports.sh`, `package_c_review.sh`,
+  `phase_g_compliance_coverage.sh`,
+  `preliminary_agent_roles.sh`, `principles_page_successor.sh`, `programme_surface_truth.sh`,
+  `projectless_artefact_links.sh`, `r04_catalogue_adoption.sh`,
+  `rework_live_inputs_evidence.sh`, `rework_owner_decisions_evidence.sh`,
+  `rework_record_packages.sh`, `risk_review_renewal.sh`, `role_bindings.sh`,
+  `s15_step5_record.py`, `safe_portfolio_sources.sh`,
+  `slice_prose_caps.py`, `spec_covers_register.sh`, `spec_v2_open_questions.py`,
+  `standards_artefact_claims.sh`, `standards_decisions.sh`, `studio_rollup.sh`, `t0_project_brief.sh`, `table_c_artefacts.sh`, `test_audit_t16.py`,
+  `test_audit_t4.py`, `test_demo_credit_kind.py`, `test_rework_register_inputs.py`,
+  `togaf_artefact_instances_evidence.sh`, `togaf_taxonomy_metadata.sh`,
+  `tranche17_activation.sh`, `use_case_owners.sh`, `v2_coverage_current.sh`
+
+Archived although the name suggests product or deploy behaviour:
+
+| File | Why it is not product coverage |
+|---|---|
+| `licence_resync_runbook.sh` | greps a runbook and one source string; it never runs the resync |
+| `live_contract_reviews.sh` | reads 23 committed review receipts |
+| `merge_gate_budget.sh` | greps workflow and gate text; `ci_shard_contract.sh` and the Rust disk tests hold the shard contract |
+| `coding_surface_proof.sh` | greps committed proof files; `proof.yml` builds the proof |
+| `yaml_lock.sh`, `serde_json_audit.sh` | read the lock for fixed advisories; `cargo audit` in `checks-fast` is the gate |
+| `tools_publish_gate.sh` | replays migration 0166, which the applied-migration guard keeps immutable |
+| `web_trace_upload.sh`, `prepush_actionlint.sh` | workflow text; `policy` runs actionlint |
+| `scientific_cutover.sh` | evidence rows plus a live probe that is a SKIP in CI |
+| `live_record_browser.sh` | needs a deployment and a bearer; a SKIP in CI |
+| `output_provenance.sh` | tests the pack document checker, which no longer gates |
+| `record_transfer.sh` | self-tests of the archived freshness fetch |
+| `pre_merge_validation.sh`, `evidence_checkers_wiring.sh`, `standing_gates.sh`, `seed_scaffolding_retired.sh`, `pmo_review_card.sh`, `shortcut_rollup.sh`, `shortcut_rollup_checks.py` | assert the DATA list or the removed jobs |
+
+Kept live with a `checks-fast` step because they cover product, deploy or acceptance behaviour:
+`media_images.sh`, `image_cache_auth.sh`, `golden_bytes.sh`, `record_ref.sh`, `design_pack_data.sh`,
+`design_pack_pin.sh`, `acceptance_contexts.sh`, `acceptance_pages.sh`, `acceptance_probes.sh`,
+`gate_affected_scope.sh`, `gate_1a_end.sh`, `no_second_vector_store.sh`, `test_gate_evidence.py`,
+`verify_project_behavioural_checks.sh`, `check_acceptance_targets.py` and
+`load/tests/smoke_contract.sh`.
+
+Kept live on the manifest allowlist because a machine-read record binds their scenarios:
+`safet_tranches_15_17.sh` (`acceptance/programme/T10.toml`), `msp_plan_artefacts.sh` and
+`studio_roadmap.sh` (`a3-remediation-plan.json`).
+
 ## Phase 4 — process-theatre gates, cron workflows and gate-remote wrappers (#4369)
 
 - Process-automation cron workflows (10) — `queue-alarm.yml`, `board.yml`, `issue-registry.yml`,

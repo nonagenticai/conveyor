@@ -11,9 +11,10 @@
 # @verify=svc-29.3 — a failed deploy is rolled back
 # @verify=svc-29.4 — opening a lane without a claimed unit is refused
 #
-# Offline: asserts that each named Rust test is defined in its file and is not #[ignore]d, and
-# that the AS service design still declares the scenario. The Rust proofs themselves run in
-# preflight.yml / ci-public; this harness never compiles.
+# Offline: asserts that each named Rust test is a #[test] in its file and is not #[ignore]d (a row
+# may name several, all required), that this check notices when one is gone, and that the AS
+# service design still declares the scenario. The Rust proofs themselves run in preflight.yml /
+# ci-public; this harness never compiles.
 #
 # Usage: bash scripts/ci/tests/t6_svc_proof.sh [<rust-test-ref>|<scenario-id>]
 #   <rust-test-ref> is the filter the T6 manifest's [[scenario]] commands pass
@@ -30,7 +31,7 @@ ROWS=(
   "svc-09.1|crates/actions/tests/development_project.rs|a_development_project_records_every_step_from_lane_to_live_verify|a development project records every step in order and refuses a skipped step"
   "svc-09.2|crates/actions/tests/development_project.rs|a_red_ci_run_refuses_the_merge_gate|a red CI run refuses the merge gate"
   "svc-09.3|crates/actions/tests/development_project.rs|the_implementer_cannot_decide_its_own_merge_gate|the implementer cannot decide its own merge gate"
-  "svc-09.4|crates/actions/tests/development_closure_receipt.rs||closure resolves the CI run and merge sha and refuses a fabricated run"
+  "svc-09.4|crates/actions/tests/development_closure_receipt.rs|a_fabricated_run_id_is_refused a_resolved_run_and_merge_close|closure resolves the CI run and merge sha and refuses a fabricated run"
   "svc-29.1|crates/actions/tests/dev_family.rs|dev_verify_records_a_verdict_and_merge_pins_the_exact_ci_head|a unit is merged only after its gate is green"
   "svc-29.2|crates/actions/tests/dev_family.rs|dev_merge_on_red_ci_is_refused_with_409|a merge before a green verdict is refused"
   "svc-29.3|crates/actions/tests/dev_family.rs|dev_rollback_restores_the_previous_revision_after_a_failed_probe|a failed deploy is rolled back"
@@ -42,9 +43,9 @@ AS_DOCS=(
   docs/plans/architecture/services/AS-29-development-execution.md
 )
 
-not_ignored() { # <file> <fn-name>: exit 0 when the test is not #[ignore]d
+is_live_test() { # <file> <fn-name>: exit 0 when <fn-name> is a #[test] that is not #[ignore]d
   python3 -I - "$1" "$2" <<'PY'
-import importlib.util, sys
+import importlib.util, re, sys
 from pathlib import Path
 path, name = sys.argv[1], sys.argv[2]
 script = Path("scripts/ci/gate_evidence.py").resolve()
@@ -53,28 +54,16 @@ module = importlib.util.module_from_spec(spec)
 sys.dont_write_bytecode = True
 spec.loader.exec_module(module)
 source = Path(path).read_text(encoding="utf-8")
-if module.rust_test_ignored(source, name):
-    raise SystemExit(1)
-PY
-}
-
-file_has_test() { # <file>: exit 0 when the file defines at least one non-ignored test fn
-  python3 -I - "$1" <<'PY'
-import importlib.util, re, sys
-from pathlib import Path
-path = sys.argv[1]
-script = Path("scripts/ci/gate_evidence.py").resolve()
-spec = importlib.util.spec_from_file_location("gate_evidence", script)
-module = importlib.util.module_from_spec(spec)
-sys.dont_write_bytecode = True
-spec.loader.exec_module(module)
-source = Path(path).read_text(encoding="utf-8")
-names = re.findall(
-    r"#\[(?:tokio::)?test\b[^\]]*\]\s*(?:pub\s+)?(?:async\s+)?fn\s+([A-Za-z_]\w*)\s*\(",
+declared = re.search(
+    r"^#\[(?:tokio::)?test\b[^\]]*\]\s*(?:#\[[^\]]*\]\s*)*(?:pub\s+)?(?:async\s+)?fn\s+"
+    + re.escape(name) + r"\s*\(",
     source,
+    re.MULTILINE,
 )
-if not any(not module.rust_test_ignored(source, name) for name in names):
-    raise SystemExit(1)
+if not declared:
+    raise SystemExit(f"does not define the test {name}")
+if module.rust_test_ignored(source, name):
+    raise SystemExit(f"{name} is #[ignore]d (an ignored test proves nothing)")
 PY
 }
 
@@ -88,45 +77,54 @@ as_declares() { # <id>: exit 0 when one of this project's AS designs carries @ve
   return 1
 }
 
-run_scenario() { # <id> <file> <fn> <description>
-  local id="$1" file="$2" fn="$3" desc="$4"
+run_scenario() { # <id> <file> <fns> <description>
+  local id="$1" file="$2" fns="$3" desc="$4" fn why
   if [ ! -f "$file" ]; then
     bad "$id — missing $file"
     return
   fi
-  if [ -z "$fn" ]; then
-    if ! file_has_test "$file"; then
-      bad "$id — $file defines no non-ignored #[test]/#[tokio::test] function"
-      return
-    fi
-  else
-    if ! grep -Eq "(async )?fn ${fn}\(" "$file"; then
-      bad "$id — $file does not define $fn"
-      return
-    fi
-    if ! not_ignored "$file" "$fn"; then
-      bad "$id — $file::$fn is #[ignore]d (an ignored test proves nothing)"
-      return
-    fi
+  if [ -z "$fns" ]; then
+    bad "$id — the row names no test"
+    return
   fi
+  for fn in $fns; do
+    if ! why="$(is_live_test "$file" "$fn" 2>&1)"; then
+      bad "$id — $file: $why"
+      return
+    fi
+    # The control: the same file without this one test is refused.
+    sed "s/fn ${fn}(/fn removed(/" "$file" >"$planted"
+    if is_live_test "$planted" "$fn" 2>/dev/null; then
+      bad "$id — the check does not notice that $file::$fn is gone"
+      return
+    fi
+  done
   if ! as_declares "$id"; then
     bad "$id — no AS-09/AS-29 design carries @verify=$id"
     return
   fi
-  if [ -z "$fn" ]; then
-    ok "$id $desc — $file defines a non-ignored test"
-  else
-    ok "$id $desc — $file::$fn is defined and un-ignored"
-  fi
+  ok "$id $desc — $file defines un-ignored: $fns"
   echo "ok: $id"
 }
 
+planted="$(mktemp)" || exit 1
+trap 'rm -f "$planted"' EXIT
+
 matched=0
 for row in "${ROWS[@]}"; do
-  IFS='|' read -r id file fn desc <<<"$row"
-  if [ -z "$only" ] || [ "$only" = "$id" ] || { [ -n "$fn" ] && [ "$only" = "$file::$fn" ]; }; then
+  IFS='|' read -r id file fns desc <<<"$row"
+  selected=0
+  if [ -z "$only" ] || [ "$only" = "$id" ]; then
+    selected=1
+  fi
+  for fn in $fns; do
+    if [ "$only" = "$file::$fn" ]; then
+      selected=1
+    fi
+  done
+  if [ "$selected" -eq 1 ]; then
     matched=1
-    run_scenario "$id" "$file" "$fn" "$desc"
+    run_scenario "$id" "$file" "$fns" "$desc"
   fi
 done
 

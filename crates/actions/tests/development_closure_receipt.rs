@@ -305,6 +305,7 @@ async fn project_meta(p: &Prepared) -> Value {
 }
 
 /// @verify=CR.1 — a fabricated run id is refused, and no closure is written.
+/// @verify=T6-WP2.3 — a closure names a hosted CI run that resolves, or is refused.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_fabricated_run_id_is_refused() {
     let p = prepared("ahead").await;
