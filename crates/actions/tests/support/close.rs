@@ -354,6 +354,16 @@ pub async fn baseline_kind_wbs(
 }
 
 pub async fn board(pg: &super::Pg, tenant: Uuid) -> Uuid {
+    if let Some(id) = sqlx::query_scalar::<_, Uuid>(
+        "SELECT id FROM governance_body WHERE tenant_id = $1 AND key = 'board'",
+    )
+    .bind(tenant)
+    .fetch_optional(&pg.super_pool)
+    .await
+    .expect("read the board")
+    {
+        return id;
+    }
     sqlx::query_scalar(
         "INSERT INTO governance_body
              (tenant_id, kind, key, name, charter, commissioning_authority, decision_limits,

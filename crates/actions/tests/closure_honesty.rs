@@ -721,6 +721,26 @@ async fn insert_change_row(
     .expect("insert the change row")
 }
 
+/// A closable project under an already-created standing delegation (the P0 definition project
+/// is created once per tenant).
+async fn closable_with_delegation(
+    pg: &support::Pg,
+    running: &support::Running,
+    seeded: &support::Seeded,
+    delegation: &str,
+) -> String {
+    let project = programme_project(pg, running, seeded).await;
+    charter(running, &project).await;
+    baseline(pg, running, seeded, &project).await;
+    let contract_id = contract(pg, running, seeded, &project, delegation).await;
+    review(running, &project, &contract_id, delegation).await;
+    satisfy_mandatory_set(pg, running, seeded, &project, None).await;
+    satisfy_closure_completeness(pg, seeded, &project).await;
+    let gate = close_request(running, &project, delegation).await;
+    approve(running, &gate).await;
+    project
+}
+
 /// @verify=CLOSEGATE.3 — an open package or an unaccepted deliverable refuses the close,
 /// naming the open node; a cancelled node counts as done only with an approved change naming
 /// it.
@@ -805,32 +825,25 @@ async fn an_open_work_package_refuses_closure_even_with_an_accepted_deliverable(
         "the refusal names the cancelled deliverable: {body}"
     );
 
+    // A change that names only the cancelled deliverable does not cover the cancelled work
+    // package: the close still refuses and names the open package.
+    set_wbs_status(&pg, &seeded, wp, "cancelled").await;
     insert_change_row(&pg, &seeded, &project, "CHG-DEL", "approved", &[deliverable]).await;
+    let (status, body) = close(&pg, &running, &seeded, &project).await;
+    assert_eq!(status, 409, "the cancelled work package is still open: {body}");
+    assert_eq!(body["type"], "closure_work_package_open", "{body}");
+    let detail = body["detail"].as_str().unwrap_or_default();
+    assert!(
+        detail.contains(&wp.to_string()) && detail.contains("cancelled"),
+        "the refusal names the cancelled work package: {body}"
+    );
+
+    // An approved change naming each cancelled node by id counts them as done.
+    insert_change_row(&pg, &seeded, &project, "CHG-WP", "approved", &[wp]).await;
     let (status, body) = close(&pg, &running, &seeded, &project).await;
     assert_eq!(
         status, 200,
-        "the cancelled deliverable is named by an approved change: {body}"
-    );
-    assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
-
-    // A cancelled work package named by an approved change counts as done.
-    let second = closable_project(&pg, &running, &seeded).await;
-    let wp2: Uuid = sqlx::query_scalar(
-        "SELECT id FROM wbs_node
-          WHERE tenant_id = $1 AND project_id = $2::uuid AND kind = 'work_package'
-          ORDER BY id LIMIT 1",
-    )
-    .bind(seeded.tenant_id)
-    .bind(&second)
-    .fetch_one(&pg.super_pool)
-    .await
-    .expect("the second project's work package");
-    set_wbs_status(&pg, &seeded, wp2, "cancelled").await;
-    insert_change_row(&pg, &seeded, &second, "CHG-WP", "approved", &[wp2]).await;
-    let (status, body) = close(&pg, &running, &seeded, &second).await;
-    assert_eq!(
-        status, 200,
-        "the cancelled work package is named by an approved change: {body}"
+        "the cancelled nodes are named by approved changes: {body}"
     );
     assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
 }
@@ -916,9 +929,10 @@ async fn a_baseline_over_an_empty_plan_does_not_count() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn an_open_change_does_not_count_as_change_control() {
     let (pg, running, seeded) = fixture().await;
+    let delegation = support::delegation_ref(&running, TOKEN).await;
 
     // Scope equal to the approved baseline: closes with no change row.
-    let equal = closable_project(&pg, &running, &seeded).await;
+    let equal = closable_with_delegation(&pg, &running, &seeded, &delegation).await;
     let deleted = sqlx::query(
         "DELETE FROM project_register_item
           WHERE tenant_id = $1 AND project_id = $2::uuid AND kind = 'change'",
@@ -948,7 +962,7 @@ async fn an_open_change_does_not_count_as_change_control() {
     assert_eq!(output(&body)["project"]["status"], "closed", "{body}");
 
     // Scope differs and no approved change names the differing node: refused, listing the id.
-    let project = closable_project(&pg, &running, &seeded).await;
+    let project = closable_with_delegation(&pg, &running, &seeded, &delegation).await;
     let added = insert_wbs_node(
         &pg,
         &seeded,
@@ -1003,7 +1017,7 @@ async fn an_open_change_does_not_count_as_change_control() {
 
     // Compliant way (b): a newer scope baseline, approved by someone other than its requester,
     // whose snapshot contains the current scope and whose approval request names the change.
-    let (way_b, delegation) = closable_project_with_delegation(&pg, &running, &seeded).await;
+    let way_b = closable_with_delegation(&pg, &running, &seeded, &delegation).await;
     let added_b = insert_wbs_node(
         &pg,
         &seeded,
@@ -1141,7 +1155,7 @@ async fn a_compliance_review_without_findings_refuses_closure() {
                 "project_id": other,
                 "contract_id": other_contract,
                 "level": "compliant",
-                "delegation_ref": delegation,
+                "delegation_ref": delegation.clone(),
                 "findings": [],
                 "evidence": {},
             }),
@@ -1153,7 +1167,7 @@ async fn a_compliance_review_without_findings_refuses_closure() {
     assert_eq!(status, 422, "an empty review is refused at the writer: {body}");
     assert_eq!(body["type"], "review_empty", "{body}");
 
-    let project = closable_project(&pg, &running, &seeded).await;
+    let project = closable_with_delegation(&pg, &running, &seeded, &delegation).await;
     let (review_id, delegation_ref): (Uuid, String) = sqlx::query_as(
         "SELECT id, evidence->>'delegation_ref' FROM architecture_compliance_review
           WHERE tenant_id = $1 AND project_id = $2::uuid LIMIT 1",
