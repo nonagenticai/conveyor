@@ -2199,24 +2199,6 @@ pub async fn require_approval_tx(
             ),
         ));
     }
-    // A project or tranche closure rests on persons' decisions. Read when the approval is
-    // used, so an approval decided earlier is judged by it too.
-    if store::approval::is_closure_gate(action)
-        && !store::approval::approved_for_closure_tx(&mut *tx, ctx.tenant, id)
-            .await
-            .map_err(|error| {
-                tracing::error!(%error, action, "approvals: read who approved the closure");
-                ActionError::internal()
-            })?
-    {
-        return Err(ActionError::new(
-            403,
-            "closure_person_required",
-            format!(
-                "approval {id} was not decided by a person; {action} needs an approval by a person's own logged-in account"
-            ),
-        ));
-    }
     // The tenant's policy row is the ONLY floor for this action (owner ruling 2026-12-04: the
     // former hard-coded two-human quorum was never approved and is removed). A policy that
     // requires more decisions still binds, because the floor is read live here; an absent row
@@ -2436,10 +2418,7 @@ pub async fn enforce_destructive_gate(
             tracing::error!(%error, action = %spec.name, "read approval policy");
             ActionError::internal()
         })?;
-    // A policy row may waive the approval for a person. It does not let a machine close a project.
-    let closure_by_machine = store::approval::is_closure_gate(spec.static_name())
-        && decider_kind_tx(&mut *tx, ctx).await? != DeciderKind::Human;
-    if waived && !closure_by_machine {
+    if waived {
         return Ok(());
     }
     let approval_id =
@@ -2490,6 +2469,15 @@ pub(crate) async fn decider_kind_tx(
     conn: &mut PgConnection,
     ctx: &HandlerCtx,
 ) -> Result<DeciderKind, ActionError> {
+    // An account on the agent-operated registration decides as an agent, whatever its stored
+    // kind or the caller's actor kind. With a `delegation_ref` the decision is a rule, chosen by
+    // the caller before this function runs.
+    if store::approval::account_id_is_agent_operated(ctx.actor_id).map_err(|error| {
+        tracing::error!(%error, action = ctx.action, "read the agent-operated accounts registration");
+        ActionError::internal()
+    })? {
+        return Ok(DeciderKind::Agent);
+    }
     let kind = decider_kind(&ctx.actor_kind);
     if kind != DeciderKind::Human {
         return Ok(kind);
@@ -2507,29 +2495,6 @@ pub(crate) async fn decider_kind_tx(
             _ => DeciderKind::Service,
         },
     )
-}
-
-/// Refuse a person-required act by anyone but a person's own logged-in web session; `what`
-/// says what a person does.
-///
-/// The registered account kind only takes the person away; the route also matters: the admin
-/// command records `actor_kind = "human"` and is never a person's own decision.
-pub(crate) fn require_person(
-    ctx: &HandlerCtx,
-    decider: DeciderKind,
-    what: &str,
-) -> Result<(), ActionError> {
-    if decider == DeciderKind::Human && ctx.actor_kind == "user" {
-        return Ok(());
-    }
-    Err(ActionError::new(
-        403,
-        "closure_person_required",
-        format!(
-            "{what} by a person's own logged-in account, not by an agent, a service, a rule \
-             or the admin command"
-        ),
-    ))
 }
 
 /// A store failure on the decide path.

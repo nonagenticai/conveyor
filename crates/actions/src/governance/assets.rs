@@ -1450,11 +1450,6 @@ async fn governed_assets_approve(
         }
     }
     let decider = crate::control::approvals::decider_kind_tx(&mut *tx, &ctx).await?;
-    // An approved closure asset carries a closure, so a person approves it. The decision on the
-    // closure gate approves the asset it names by itself and does not pass here.
-    if record.kind == AssetKind::Closure {
-        crate::control::approvals::require_person(&ctx, decider, "a closure asset is approved")?;
-    }
     store::approval::record_approver_tx(
         &mut *tx,
         ctx.tenant,

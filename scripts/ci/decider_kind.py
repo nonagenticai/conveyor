@@ -8,11 +8,15 @@ counts only under a standing delegation, whatever its label says. The answer is 
 same before and after a stored label is corrected.
 
 An account's kind comes from the record (`people` in the published `work.json`, or the same rows
-committed beside a receipt) and from the accounts the migrations register as an agent's
-(`migrations/*_register_agent_account.sql`). The registration list is the authority: with no
-registration migration in the tree a record's `human` row does not establish a person (the row
-may be stale), so it is treated as `unknown`; agent and service rows stay themselves and an
-account neither source names is `unknown`. An unknown account is never a person.
+committed beside a receipt), from the checked-in agent-operated registration
+(`seed/agent_operated_accounts.json`: accounts used by AI agents or automated tests) and from any
+account a migration registers as an agent's (`migrations/*_register_agent_account.sql`, read when
+the migrations directory is present). The registrations are the authority: a registered
+agent-operated account is `agent` whatever the record says, and with an empty registration list a
+record's `human` row does not establish a person (the row may be stale), so it is treated as
+`unknown`; agent and service rows stay themselves and an account neither source names is
+`unknown`. An unknown account is never a person. A missing or malformed registration file fails
+closed: `registered_agents` raises and callers refuse.
 
 Library use:
     from decider_kind import account_kinds, decided_by_person, decided_under_delegation
@@ -24,44 +28,78 @@ Library use:
 
 from __future__ import annotations
 
+import json
 import pathlib
 import re
 from collections.abc import Iterable, Mapping
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+AGENT_OPERATED_FILE = pathlib.Path("seed") / "agent_operated_accounts.json"
+AGENT_OPERATED_SCHEMA = "agent-operated-accounts/v1"
 REGISTRATIONS = "*_register_agent_account.sql"
 REGISTRATION_SUFFIX = "_register_agent_account.sql"
 UUID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.IGNORECASE)
 
 
 def registered_agents(root: pathlib.Path = ROOT) -> set[str]:
-    """The accounts a migration registers as an agent's.
+    """The accounts registered as operated by AI agents or automated tests.
 
-    ONLY a present `migrations/` directory with no `*_register_agent_account.sql` returns the
-    empty set. A missing or unreadable migrations directory, a registration file that cannot be
-    read, or one that names no account raises: callers must refuse, never continue as if the
-    list were empty.
+    The registration file (`seed/agent_operated_accounts.json`) is required and is the primary
+    source: a missing, unreadable or malformed file, or one naming no account, raises. Any
+    `migrations/*_register_agent_account.sql` files present are added (an unreadable file or one
+    naming no account raises). Callers must refuse on an error, never continue as if the list
+    were empty.
     """
-    migrations = root / "migrations"
-    if not migrations.is_dir():
-        raise ValueError(f"migrations directory is missing or unreadable under {root}")
+    path = root / AGENT_OPERATED_FILE
     try:
-        candidates = list(migrations.iterdir())
+        text = path.read_text(encoding="utf-8")
     except OSError as exc:
-        raise ValueError(f"migrations directory is unreadable under {root}: {exc}") from exc
-    files = sorted(
-        path for path in candidates if path.name.endswith(REGISTRATION_SUFFIX)
-    )
+        raise ValueError(f"agent-operated accounts registration is missing or unreadable: {path}: {exc}") from exc
+    try:
+        document = json.loads(text)
+    except ValueError as exc:
+        raise ValueError(f"agent-operated accounts registration is malformed: {path}: {exc}") from exc
+    if not isinstance(document, Mapping) or document.get("schema") != AGENT_OPERATED_SCHEMA:
+        raise ValueError(f"agent-operated accounts registration has no {AGENT_OPERATED_SCHEMA!r} schema: {path}")
+    rows = document.get("accounts")
+    if not isinstance(rows, list) or not rows:
+        raise ValueError(f"agent-operated accounts registration names no account: {path}")
     accounts: set[str] = set()
-    for path in files:
+    for row in rows:
+        if not isinstance(row, Mapping):
+            raise ValueError(f"agent-operated accounts registration row is not an object: {row!r}")
+        account = str(row.get("id") or "").strip().lower()
+        if not UUID.fullmatch(account):
+            raise ValueError(f"agent-operated accounts registration id {row.get('id')!r} is not a uuid")
+        if not str(row.get("display_name") or "").strip():
+            raise ValueError(f"agent-operated accounts registration account {account} has no display_name")
+        if not str(row.get("why") or "").strip():
+            raise ValueError(f"agent-operated accounts registration account {account} has no why")
+        if account in accounts:
+            raise ValueError(f"agent-operated accounts registration lists account {account} twice")
+        accounts.add(account)
+    migrations = root / "migrations"
+    if migrations.exists():
+        if not migrations.is_dir():
+            raise ValueError(f"migrations path is not a directory under {root}")
         try:
-            text = path.read_text(encoding="utf-8")
+            candidates = list(migrations.iterdir())
         except OSError as exc:
-            raise ValueError(f"cannot read migrations/{path.name}: {exc}") from exc
-        sql = re.sub(r"--[^\n]*", "", text)
-        accounts.update(match.lower() for match in UUID.findall(sql))
-    if files and not accounts:
-        raise ValueError(f"migrations/{REGISTRATIONS} names no account")
+            raise ValueError(f"migrations directory is unreadable under {root}: {exc}") from exc
+        files = sorted(
+            candidate for candidate in candidates if candidate.name.endswith(REGISTRATION_SUFFIX)
+        )
+        migration_accounts: set[str] = set()
+        for candidate in files:
+            try:
+                sql_text = candidate.read_text(encoding="utf-8")
+            except OSError as exc:
+                raise ValueError(f"cannot read migrations/{candidate.name}: {exc}") from exc
+            sql = re.sub(r"--[^\n]*", "", sql_text)
+            migration_accounts.update(match.lower() for match in UUID.findall(sql))
+        if files and not migration_accounts:
+            raise ValueError(f"migrations/{REGISTRATIONS} names no account")
+        accounts.update(migration_accounts)
     return accounts
 
 

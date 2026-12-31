@@ -546,7 +546,7 @@ pub(crate) async fn approved_gate(
 ///
 /// A closure gate that names no closure asset was not opened by `projects.close_request` and
 /// cannot close anything, so it does not hide the gate that can. A rejected one does count: a
-/// person refused the closure, and an older approval must not close the project after that. For
+/// decision refused the closure, and an older approval must not close the project after that. For
 /// a gate that names its asset every status counts.
 pub(crate) async fn latest_gate_tx(
     conn: &mut PgConnection,
@@ -601,7 +601,8 @@ pub(crate) async fn refuse_pending_closure_gate_tx(
         return Err(ActionError::new(
             409,
             "closure_gate_pending",
-            "a closure gate on the project is pending; a person must decide it first",
+            "a closure gate on the project is pending; by default, until the tenant setting \
+             exists, a person's approval must decide it first",
         ));
     }
     Ok(())

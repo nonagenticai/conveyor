@@ -545,8 +545,9 @@ impl StaleApproval {
 /// or an earlier lifecycle and does not authorise a close. The newer of the two events is named.
 ///
 /// The approval's time is its earliest approving decision by a person, the ones a close
-/// counts, so a quorum that spans the event is stale too. A project never reopened and
-/// with no approved scope baseline has no stale approval.
+/// counts by default until the tenant setting of #4717 exists, so a quorum that spans the event
+/// is stale too. A project never reopened and with no approved scope baseline has no stale
+/// approval.
 pub(crate) async fn stale_close_approval(
     tx: &mut PgConnection,
     tenant: TenantId,
@@ -728,9 +729,9 @@ pub(crate) async fn assert_project_can_close(
             "the actor who requested the closure gate also decided it",
         ));
     }
-    // close_gate.bpmn's "record the owner or SRO decision": a closure is a person's own
-    // logged-in decision. At least one approving decision on this gate must be stored as human,
-    // by an account registered as a person now, and not taken through the admin command.
+    // close_gate.bpmn's "record the owner or SRO decision": by default, until the tenant setting
+    // of #4717 exists, a closure needs at least one approving decision on this gate stored as
+    // human by an account registered as a person now.
     let human_approved = approval_store::approved_for_closure_tx(&mut *tx, tenant, gate_id)
         .await
         .map_err(|error| {
@@ -741,8 +742,9 @@ pub(crate) async fn assert_project_can_close(
         return Err(ActionError::new(
             409,
             "closure_human_decision_required",
-            "the closure gate carries no human approval decision; the process records the owner \
-             or SRO decision, not a rule, agent or self-approved waiver",
+            "the closure gate carries no human approval decision; by default, until the tenant \
+             setting exists, the process records the owner or SRO decision, not a rule, agent or \
+             self-approved waiver",
         ));
     }
     // conveyor#4608: the decision must be about the current scope. A terminal project is already

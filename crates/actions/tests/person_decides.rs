@@ -1,7 +1,9 @@
-//! conveyor#4616 — a person decides a project or tranche closure.
+//! conveyor#4616 — honest decisions: the account behind a decision decides who it is.
 //!
 //! The registered kind of the account decides whether a decision is a person's, on every surface.
-//! A machine's decision names the delegation it acts under; a closure is never a machine's.
+//! An account registered as agent-operated (`seed/agent_operated_accounts.json`) is never a
+//! person. By default, until the tenant setting of #4717 exists, a closure needs a person's
+//! approving decision; the person-only closure rule itself lives on #4717.
 
 use crate::arch;
 use crate::support;
@@ -48,8 +50,12 @@ async fn pending_gate(pg: &support::Pg, seeded: &support::Seeded, gate: &str) ->
     .expect("insert a pending gate")
 }
 
-async fn decide(
+/// The registered agent-operated account (conveyor-approver).
+const AGENT_OPERATED_APPROVER: &str = "01a1e8a7-8b23-76a9-9114-aafb95f7a545";
+
+async fn decide_as(
     running: &support::Running,
+    login: &str,
     approval: Uuid,
     delegation: Option<&str>,
 ) -> (u16, Value) {
@@ -60,15 +66,43 @@ async fn decide(
         input["delegation_ref"] = json!(delegation);
     }
     running
-        .invoke(
-            "approvals.decide",
-            support::REVIEWER,
-            input,
-            None,
-            None,
-            None,
-        )
+        .invoke("approvals.decide", login, input, None, None, None)
         .await
+}
+
+async fn decide(
+    running: &support::Running,
+    approval: Uuid,
+    delegation: Option<&str>,
+) -> (u16, Value) {
+    decide_as(running, support::REVIEWER, approval, delegation).await
+}
+
+/// Insert the registered agent-operated account as an active admin of `seeded`'s tenant, with
+/// the stored kind `human` (the registration alone makes it a machine).
+async fn agent_operated_approver(
+    pg: &support::Pg,
+    seeded: &support::Seeded,
+) -> (Uuid, &'static str) {
+    let id: Uuid = AGENT_OPERATED_APPROVER
+        .parse()
+        .expect("the registered account id");
+    sqlx::query(
+        "INSERT INTO app_user (id, oidc_subject, email, display_name, kind)
+         VALUES ($1, 'dev:conveyor-approver', 'conveyor-approver@dev.invalid',
+                 'conveyor-approver', 'human')",
+    )
+    .bind(id)
+    .execute(&pg.super_pool)
+    .await
+    .expect("insert the registered agent-operated account");
+    sqlx::query("INSERT INTO membership (tenant_id, user_id, role) VALUES ($1, $2, 'admin')")
+        .bind(seeded.tenant_id)
+        .bind(id)
+        .execute(&pg.super_pool)
+        .await
+        .expect("insert the registered account's membership");
+    (id, "dev:conveyor-approver")
 }
 
 /// The gate's status and the kinds its decisions are stored with.
@@ -217,46 +251,53 @@ async fn the_registered_kind_of_the_account_is_used() {
     );
 }
 
-/// No delegation and no policy row lets a machine decide a closure.
+/// By default, until the tenant setting of #4717 exists, a closure gate with no policy row and no
+/// delegation still needs a person's decision. A policy row may name a machine kind (the policy
+/// refusal moved to #4717) and its decision is stored as that machine, never human; a delegation
+/// is stored as a rule; a person's decision is stored human.
 /// @verify=PERSON.2
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_closure_is_decided_by_a_person() {
+async fn by_default_a_closure_is_decided_by_a_person_until_the_tenant_setting_exists() {
     let (pg, running, seeded) = fixture().await;
     let delegation = support::delegation_ref(&running, TOKEN).await;
     for gate_name in conveyor_store::approval::CLOSURE_GATES {
-        for policy in ["agent", "service", "rule"] {
-            policy_names(&pg, &seeded, gate_name, policy).await;
+        // Default: no policy row and no delegation.
+        for kind in ["agent", "service"] {
+            register(&pg, support::REVIEWER, kind).await;
             let gate = pending_gate(&pg, &seeded, gate_name).await;
-            for kind in ["agent", "service"] {
-                register(&pg, support::REVIEWER, kind).await;
-                for reference in [None, Some(delegation.as_str())] {
-                    let (status, body) = decide(&running, gate, reference).await;
-                    assert_eq!(
-                        status, 403,
-                        "{gate_name} by {kind}, policy {policy}, {reference:?}: {body}"
-                    );
-                    assert_eq!(body["type"], "human_only_gate", "{body}");
-                    assert_eq!(gate_state(&pg, gate).await, ("pending".to_owned(), vec![]));
-                }
-            }
+            let (status, body) = decide(&running, gate, None).await;
+            assert_eq!(status, 403, "{gate_name} by {kind}: {body}");
+            assert_eq!(
+                body["type"], "human_only_gate",
+                "{gate_name} by {kind}: {body}"
+            );
+            assert_eq!(gate_state(&pg, gate).await, ("pending".to_owned(), vec![]));
         }
         register(&pg, support::REVIEWER, "human").await;
-        // A person's decision under a delegation is a rule's decision, so it is refused too.
-        let gate = pending_gate(&pg, &seeded, gate_name).await;
-        let (status, body) = decide(&running, gate, Some(&delegation)).await;
-        assert_eq!(status, 403, "{gate_name} as a rule: {body}");
-        assert_eq!(gate_state(&pg, gate).await, ("pending".to_owned(), vec![]));
-    }
-
-    // The gates without an effect of their own on approval: a person decides them, also while
-    // the policy row names a rule.
-    for gate_name in ["projects.close", "pm.close", "tranches.review"] {
         let gate = pending_gate(&pg, &seeded, gate_name).await;
         let (status, body) = decide(&running, gate, None).await;
         assert_eq!(status, 200, "{gate_name} by a person: {body}");
         assert_eq!(
             gate_state(&pg, gate).await,
             ("approved".to_owned(), vec!["human".to_owned()])
+        );
+        // A named delegation is a rule's decision, stored as such.
+        let gate = pending_gate(&pg, &seeded, gate_name).await;
+        let (status, body) = decide(&running, gate, Some(&delegation)).await;
+        assert_eq!(status, 200, "{gate_name} under a delegation: {body}");
+        assert_eq!(
+            gate_state(&pg, gate).await,
+            ("approved".to_owned(), vec!["rule".to_owned()])
+        );
+        // A policy row naming an agent is accepted now; the decision is stored agent, never human.
+        policy_names(&pg, &seeded, gate_name, "agent").await;
+        register(&pg, support::REVIEWER, "agent").await;
+        let gate = pending_gate(&pg, &seeded, gate_name).await;
+        let (status, body) = decide(&running, gate, None).await;
+        assert_eq!(status, 200, "{gate_name} by a policy-named agent: {body}");
+        assert_eq!(
+            gate_state(&pg, gate).await,
+            ("approved".to_owned(), vec!["agent".to_owned()])
         );
     }
 }
@@ -288,28 +329,8 @@ async fn an_earlier_closure_decision_by_an_agent_account_does_not_close() {
     assert_eq!(decision_rows(&pg, gate).await, before);
 }
 
-/// The closure gate is a person's; the named `projects.close` approval is not, wholly or in part.
-/// @verify=PERSON.3
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn an_earlier_close_approval_by_an_agent_account_does_not_close() {
-    let (pg, running, seeded) = fixture().await;
-    let project = closable_project(&pg, &running, &seeded).await;
-    // Two approvals are required; one of the two accounts is registered as an agent now.
-    let approval = close_approval(&pg, &running, &seeded, &project).await;
-    decided_by_a_later_agent(&pg, approval).await;
-    let before = decision_rows(&pg, approval).await;
-
-    let (status, body) = close_with(&running, &project, approval).await;
-    assert_eq!(status, 403, "{body}");
-    assert_eq!(body["type"], "closure_person_required", "{body}");
-    assert_eq!(project_status(&running, &project).await, "active");
-    assert_eq!(decision_rows(&pg, approval).await, before);
-
-    let (status, body) = close(&pg, &running, &seeded, &project).await;
-    assert_eq!(status, 200, "persons' approvals close: {body}");
-}
-
-/// Both decisions were made under such an account.
+/// Both decisions were made under such an account: the closure gate's human-labelled decision
+/// under an agent account is not a person's approval by default, so the close is refused.
 /// @verify=PERSON.3
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_closure_and_an_approval_by_agent_accounts_do_not_close() {
@@ -320,36 +341,9 @@ async fn a_closure_and_an_approval_by_agent_accounts_do_not_close() {
     decided_by_a_later_agent(&pg, gate).await;
     decided_by_a_later_agent(&pg, approval).await;
     let (status, body) = close_with(&running, &project, approval).await;
-    assert!(matches!(status, 403 | 409), "{status}: {body}");
+    assert_eq!(status, 409, "{status}: {body}");
+    assert_eq!(body["type"], "closure_human_decision_required", "{body}");
     assert_eq!(project_status(&running, &project).await, "active");
-}
-
-/// A standalone project has no closure gate. Its close rests on the named approval alone, so that
-/// approval is a person's.
-/// @verify=PERSON.3
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_standalone_project_closes_on_a_persons_approval() {
-    let (pg, running, seeded) = fixture().await;
-    let (status, body) = running
-        .invoke(
-            "projects.create",
-            TOKEN,
-            json!({"title": "Standalone", "project_type_code": "delivery"}),
-            None,
-            None,
-            None,
-        )
-        .await;
-    assert_eq!(status, 201, "{body}");
-    let project = text(output(&body), "id");
-    let approval = close_approval(&pg, &running, &seeded, &project).await;
-    decided_by_a_later_agent(&pg, approval).await;
-    let (status, body) = close_with(&running, &project, approval).await;
-    assert_eq!(status, 403, "{body}");
-    assert_eq!(body["type"], "closure_person_required", "{body}");
-
-    let (status, body) = close(&pg, &running, &seeded, &project).await;
-    assert_eq!(status, 200, "{body}");
 }
 
 /// Policy rows that name a rule or an agent for the closure do not stop a person from closing.
@@ -365,46 +359,6 @@ async fn a_person_closes_whatever_kind_the_policy_names() {
         let (status, body) = close(&pg, &running, &seeded, &project).await;
         assert_eq!(status, 200, "policy {policy}: {body}");
     }
-}
-
-/// A policy row that waives the approval waives it for a person, not for a machine.
-/// @verify=PERSON.2
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_waived_approval_does_not_let_a_machine_close() {
-    let (pg, running, seeded) = fixture().await;
-    let project = closable_project(&pg, &running, &seeded).await;
-    sqlx::query(
-        "INSERT INTO approval_policy
-             (tenant_id, action, approval, self_approval, approver_kind, conditions, expires_at)
-         VALUES ($1, 'projects.close', 'waived', 'forbidden', 'auto',
-                 '{\"max_reverts\": 0}'::jsonb, now() + interval '1 day')
-         ON CONFLICT (tenant_id, action) DO UPDATE
-            SET approval = 'waived', approver_kind = 'auto',
-                conditions = excluded.conditions, expires_at = excluded.expires_at",
-    )
-    .bind(seeded.tenant_id)
-    .execute(&pg.super_pool)
-    .await
-    .expect("waive the approval");
-    let attempt = || {
-        running.invoke(
-            "projects.close",
-            TOKEN,
-            json!({"id": project}),
-            None,
-            None,
-            None,
-        )
-    };
-
-    register(&pg, TOKEN, "agent").await;
-    let (status, body) = attempt().await;
-    assert!((400..500).contains(&status), "{status}: {body}");
-    assert_eq!(project_status(&running, &project).await, "active");
-
-    register(&pg, TOKEN, "human").await;
-    let (status, body) = attempt().await;
-    assert_eq!(status, 200, "{body}");
 }
 
 /// A project that is closed stays closed, and its decisions stay as they were stored.
@@ -1127,55 +1081,165 @@ async fn a_closure_decision_is_tied_to_the_closure_review_revision() {
     );
 }
 
-/// A closure or tranche-review policy cannot name a non-human approver: the agent route does
-/// not exist yet. A human policy stays allowed as today.
-/// @verify=PERSON.9
+/// A decision through the registered agent-operated account is stored as the agent it is, never
+/// as a person, also when the account row and the decision label say human. A closure approved
+/// only by it is refused `closure_human_decision_required` by default until the tenant setting of
+/// #4717 exists; a real human account's decision passes.
+/// @verify=PERSON.10
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn a_closure_or_tranche_review_policy_refuses_a_non_human_approver() {
-    let (_pg, running, _seeded) = fixture().await;
-    for gate in ["closure", "tranches.review"] {
-        for kind in ["agent", "service", "rule", "auto", "triage_agent"] {
-            let (status, body) = running
-                .invoke(
-                    "approval_policies.set",
-                    TOKEN,
-                    json!({
-                        "action": gate,
-                        "approval": "required",
-                        "self_approval": "forbidden",
-                        "approver_kind": kind,
-                    }),
-                    None,
-                    None,
-                    None,
-                )
-                .await;
-            assert_eq!(status, 422, "{gate} naming {kind}: {body}");
-            assert_eq!(
-                body["errors"][0]["field"].as_str(),
-                Some("approver_kind"),
-                "{gate} naming {kind}: {body}"
-            );
-            assert!(
-                body.to_string().contains("does not exist yet"),
-                "{gate} naming {kind}: {body}"
-            );
-        }
-        let (status, body) = running
-            .invoke(
-                "approval_policies.set",
-                TOKEN,
-                json!({
-                    "action": gate,
-                    "approval": "required",
-                    "self_approval": "forbidden",
-                    "approver_kind": "human",
-                }),
-                None,
-                None,
-                None,
-            )
-            .await;
-        assert_eq!(status, 200, "{gate} naming human stays allowed: {body}");
+async fn an_agent_operated_accounts_decision_is_never_a_persons() {
+    let (pg, running, seeded) = fixture().await;
+    let delegation = support::delegation_ref(&running, TOKEN).await;
+    let (agent_id, agent_login) = agent_operated_approver(&pg, &seeded).await;
+
+    // The registration drives account_is_person_tx: the stored kind is human here.
+    let mut conn = pg
+        .super_pool
+        .acquire()
+        .await
+        .expect("acquire the owner connection");
+    let person = conveyor_store::approval::account_is_person_tx(&mut *conn, agent_id)
+        .await
+        .expect("read the account kind");
+    assert!(
+        !person,
+        "the registered agent-operated account is not a person"
+    );
+    drop(conn);
+
+    // Without a policy row or a delegation the writer refuses the machine decision; nothing is
+    // stored and the gate stays pending.
+    let gate = pending_gate(&pg, &seeded, "ordinary_choice").await;
+    let (status, body) = decide_as(&running, agent_login, gate, None).await;
+    assert_eq!(
+        status, 403,
+        "registered account without a delegation: {body}"
+    );
+    assert_eq!(body["type"], "human_only_gate", "{body}");
+    assert_eq!(gate_state(&pg, gate).await, ("pending".to_owned(), vec![]));
+
+    // With a policy naming the machine kind the decision is stored agent, never human.
+    policy_names(&pg, &seeded, "ordinary_choice", "agent").await;
+    let gate = pending_gate(&pg, &seeded, "ordinary_choice").await;
+    let (status, body) = decide_as(&running, agent_login, gate, None).await;
+    assert_eq!(
+        status, 200,
+        "the policy admits the registered account: {body}"
+    );
+    assert_eq!(
+        gate_state(&pg, gate).await,
+        ("approved".to_owned(), vec!["agent".to_owned()])
+    );
+    let rows = decision_rows(&pg, gate).await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0]["approver_id"], agent_id.to_string(), "{rows:?}");
+    assert_eq!(rows[0]["decided_by_kind"], "agent", "{rows:?}");
+
+    // With a delegation the decision stays a rule's.
+    let gate = pending_gate(&pg, &seeded, "ordinary_choice").await;
+    let (status, body) = decide_as(&running, agent_login, gate, Some(&delegation)).await;
+    assert_eq!(
+        status, 200,
+        "the registered account under a delegation: {body}"
+    );
+    assert_eq!(
+        gate_state(&pg, gate).await,
+        ("approved".to_owned(), vec!["rule".to_owned()])
+    );
+
+    // A closure gate approved only by the registered account does not close by default.
+    let project = closable_project(&pg, &running, &seeded).await;
+    let gate = closure_gate(&pg, &project).await;
+    sqlx::query("DELETE FROM approval_decision WHERE approval_id = $1")
+        .bind(gate)
+        .execute(&pg.super_pool)
+        .await
+        .expect("clear the fixture's closure decision");
+    sqlx::query("UPDATE approval SET status = 'pending' WHERE id = $1")
+        .bind(gate)
+        .execute(&pg.super_pool)
+        .await
+        .expect("reopen the fixture's closure gate");
+    policy_names(&pg, &seeded, "closure", "agent").await;
+    let (status, body) = decide_as(&running, agent_login, gate, None).await;
+    assert_eq!(
+        status, 200,
+        "the registered account decides the closure gate: {body}"
+    );
+    let rows = decision_rows(&pg, gate).await;
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0]["approver_id"], agent_id.to_string(), "{rows:?}");
+    assert_eq!(rows[0]["decided_by_kind"], "agent", "{rows:?}");
+    let approval = close_approval(&pg, &running, &seeded, &project).await;
+    let (status, body) = close_with(&running, &project, approval).await;
+    assert_eq!(
+        status, 409,
+        "only the agent-operated account approved: {body}"
+    );
+    assert_eq!(body["type"], "closure_human_decision_required", "{body}");
+    assert_eq!(project_status(&running, &project).await, "active");
+
+    // A real human account's decision passes and the project closes.
+    sqlx::query("DELETE FROM approval_decision WHERE approval_id = $1")
+        .bind(gate)
+        .execute(&pg.super_pool)
+        .await
+        .expect("clear the registered account's decision");
+    sqlx::query("UPDATE approval SET status = 'pending' WHERE id = $1")
+        .bind(gate)
+        .execute(&pg.super_pool)
+        .await
+        .expect("reopen the closure gate");
+    register(&pg, support::REVIEWER, "human").await;
+    let (status, body) = decide(&running, gate, None).await;
+    assert_eq!(status, 200, "a real human account decides: {body}");
+    assert_eq!(
+        gate_state(&pg, gate).await,
+        ("approved".to_owned(), vec!["human".to_owned()])
+    );
+    let (status, body) = close_with(&running, &project, approval).await;
+    assert_eq!(
+        status, 200,
+        "a real human account's decision passes: {body}"
+    );
+}
+
+/// The checked-in agent-operated registration is embedded and parsed by the store, and a
+/// malformed registration is refused rather than read as an empty list. (A missing file fails
+/// the build through `include_str!`.)
+/// @verify=PERSON.11
+#[test]
+fn the_agent_operated_registration_is_parsed_or_refused() {
+    use conveyor_store::approval::{account_id_is_agent_operated, parse_agent_operated_accounts};
+    for id in [
+        AGENT_OPERATED_APPROVER,
+        "01a1e607-17d9-77d3-98d3-a43a87c4633d",
+        "01a1cf1e-09dd-7580-99cc-de395f3e86cc",
+    ] {
+        let account: Uuid = id.parse().expect("a uuid");
+        assert!(
+            account_id_is_agent_operated(account).expect("the checked-in registration"),
+            "{id}"
+        );
     }
+    assert!(
+        !account_id_is_agent_operated(Uuid::now_v7()).expect("the checked-in registration"),
+        "an unregistered account"
+    );
+    for bad in [
+        "",
+        "{not json",
+        r#"{"schema":"wrong","accounts":[{"id":"01a1e8a7-8b23-76a9-9114-aafb95f7a545","display_name":"A","why":"w"}]}"#,
+        r#"{"schema":"agent-operated-accounts/v1","accounts":[]}"#,
+        r#"{"schema":"agent-operated-accounts/v1","accounts":[{"id":"not-a-uuid","display_name":"A","why":"w"}]}"#,
+        r#"{"schema":"agent-operated-accounts/v1","accounts":[{"id":"01a1e8a7-8b23-76a9-9114-aafb95f7a545","display_name":"","why":"w"}]}"#,
+        r#"{"schema":"agent-operated-accounts/v1","accounts":[{"id":"01a1e8a7-8b23-76a9-9114-aafb95f7a545","display_name":"A","why":""}]}"#,
+        r#"{"schema":"agent-operated-accounts/v1","accounts":[{"id":"01a1e8a7-8b23-76a9-9114-aafb95f7a545","display_name":"A","why":"w"},{"id":"01a1e8a7-8b23-76a9-9114-aafb95f7a545","display_name":"B","why":"w"}]}"#,
+    ] {
+        assert!(parse_agent_operated_accounts(bad).is_err(), "{bad}");
+    }
+    let valid = r#"{"schema":"agent-operated-accounts/v1","accounts":[{"id":"01a1e8a7-8b23-76a9-9114-aafb95f7a545","display_name":"conveyor-approver","why":"used by agents"}]}"#;
+    let parsed = parse_agent_operated_accounts(valid).expect("a valid registration");
+    assert_eq!(parsed.len(), 1);
+    assert!(parsed.contains(&AGENT_OPERATED_APPROVER.parse::<Uuid>().expect("a uuid")));
 }

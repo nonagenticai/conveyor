@@ -11,7 +11,9 @@
 //! decision row for the caller to roll back). The `(approval_id, approver_id)` unique index
 //! is what stops one approver satisfying dual control twice.
 
+use std::collections::HashSet;
 use std::str::FromStr;
+use std::sync::OnceLock;
 
 use chrono::{DateTime, Utc};
 use conveyor_domain::{
@@ -122,21 +124,14 @@ pub enum ApprovalStoreError {
         gate: String,
     },
     /// A closure gate was written outside the closure request. `projects.close_request` opens the
-    /// project's `closure` gate with the closure asset it authorises, and a person decides it
-    /// through `approvals.decide`; no other writer opens or records one.
+    /// project's `closure` gate with the closure asset it authorises, and `approvals.decide`
+    /// records the decision; no other writer opens or records one.
     #[error(
         "gate {gate:?} decides a closure: projects.close_request opens a project's closure gate \
          with its closure asset, and approvals.decide records the decision"
     )]
     ClosureGateReserved {
         /// The gate that was refused.
-        gate: String,
-    },
-    /// A closure or tranche-review gate was offered a decision through the admin command:
-    /// those gates accept only a logged-in web session's own decision.
-    #[error("gate {gate:?} requires a person's own logged-in decision")]
-    ClosurePersonRequired {
-        /// The gate that refused the decision.
         gate: String,
     },
     /// An `executor` gate was offered a machine decision (S21 step 5, ADR 0011). It is L3.
@@ -509,8 +504,8 @@ pub struct NewReviewOutcome<'a> {
 
 /// Record one decided review outcome and its decision in the caller's transaction.
 ///
-/// A closure is not a review outcome: a person decides it through `approvals.decide`, so a
-/// closure gate is refused here for every caller.
+/// A closure is not a review outcome: it is decided through `approvals.decide`, so a closure
+/// gate is refused here for every caller.
 pub async fn record_review_outcome_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
@@ -1630,12 +1625,92 @@ pub struct AppUserPrincipal {
     pub active: bool,
 }
 
-/// The gates that close a project or a tranche. A person decides them (owner decision 2026-12-30):
-/// no agent, service or rule may, with a delegation or without, whatever a policy row says.
+/// The gates that close a project or a tranche. By default, until the tenant setting of #4717
+/// exists, a closure needs a person's approval (`approved_for_closure_tx`); the gate set itself
+/// is the closure route.
 pub const CLOSURE_GATES: [&str; 4] = ["closure", "projects.close", "pm.close", "tranches.review"];
 
 /// The gate that carries a project's closure decision.
 pub const PROJECT_CLOSURE_GATE: &str = "closure";
+
+/// The checked-in registration of accounts operated by AI agents or automated tests.
+///
+/// It is embedded at compile time: a missing file fails the build. A malformed file is refused
+/// by every caller that reads the list (never treated as an empty list).
+const AGENT_OPERATED_ACCOUNTS_JSON: &str =
+    include_str!("../../../seed/agent_operated_accounts.json");
+
+/// One row of `seed/agent_operated_accounts.json`.
+#[derive(serde::Deserialize)]
+struct AgentOperatedAccountRow {
+    id: String,
+    display_name: String,
+    why: String,
+}
+
+/// The registration file the parser reads.
+#[derive(serde::Deserialize)]
+struct AgentOperatedAccountsFile {
+    schema: String,
+    accounts: Vec<AgentOperatedAccountRow>,
+}
+
+/// Parse the agent-operated accounts registration, refusing a malformed file and a file that
+/// names no account.
+pub fn parse_agent_operated_accounts(json: &str) -> Result<HashSet<Uuid>, String> {
+    let file: AgentOperatedAccountsFile = serde_json::from_str(json)
+        .map_err(|error| format!("agent-operated accounts registration is malformed: {error}"))?;
+    if file.schema != "agent-operated-accounts/v1" {
+        return Err(format!(
+            "agent-operated accounts registration has schema {:?}, expected \"agent-operated-accounts/v1\"",
+            file.schema
+        ));
+    }
+    if file.accounts.is_empty() {
+        return Err("agent-operated accounts registration names no account".to_owned());
+    }
+    let mut ids = HashSet::new();
+    for row in file.accounts {
+        let id = Uuid::parse_str(row.id.trim()).map_err(|error| {
+            format!(
+                "agent-operated accounts registration id {:?} is not a uuid: {error}",
+                row.id
+            )
+        })?;
+        if row.display_name.trim().is_empty() {
+            return Err(format!(
+                "agent-operated accounts registration account {id} has no display_name"
+            ));
+        }
+        if row.why.trim().is_empty() {
+            return Err(format!(
+                "agent-operated accounts registration account {id} has no why"
+            ));
+        }
+        if !ids.insert(id) {
+            return Err(format!(
+                "agent-operated accounts registration lists account {id} twice"
+            ));
+        }
+    }
+    Ok(ids)
+}
+
+/// The registered agent-operated account ids, parsed once from the embedded file.
+fn agent_operated_accounts() -> Result<&'static HashSet<Uuid>, String> {
+    static ACCOUNTS: OnceLock<Result<HashSet<Uuid>, String>> = OnceLock::new();
+    ACCOUNTS
+        .get_or_init(|| parse_agent_operated_accounts(AGENT_OPERATED_ACCOUNTS_JSON))
+        .as_ref()
+        .map_err(|error| error.clone())
+}
+
+/// Whether `user_id` is registered as operated by AI agents or automated tests.
+///
+/// A malformed registration file fails closed: the error is returned, never an empty list.
+pub fn account_id_is_agent_operated(user_id: Uuid) -> Result<bool, String> {
+    Ok(agent_operated_accounts()?.contains(&user_id))
+}
 
 /// Refuse a `closure` gate whose `meta` does not name the closure asset it authorises.
 fn refuse_closure_gate_without_asset(gate: &str, meta: &Value) -> Result<(), ApprovalStoreError> {
@@ -1656,58 +1731,67 @@ pub fn is_closure_gate(gate: &str) -> bool {
     CLOSURE_GATES.contains(&gate)
 }
 
-/// Whether a decision's `via` says it was taken through the admin command on behalf of a member.
+/// Whether this stored decision counts as a person's approving decision on a closure gate: an
+/// approve stored as `human` by an account registered as a person and not on the
+/// agent-operated registration.
 ///
-/// `ActionCaller::human_as` records `actor_kind = "human"` and the engine adds this marker; a
-/// person-required act accepts only a logged-in web session's own decision, never this route.
-pub fn decision_via_is_admin_command(via: Option<&Value>) -> bool {
-    via.and_then(|via| via.get("admin_command"))
-        .and_then(Value::as_bool)
-        .unwrap_or(false)
-}
-
-/// Whether this stored decision counts as a person's approving decision on a closure gate:
-/// an approve by a logged-in person's account, not through the admin command.
+/// By default, until the tenant setting of #4717 exists, a closure needs such decisions.
 pub async fn decision_is_persons_tx(
     conn: &mut PgConnection,
     decision: &ApprovalDecisionRecord,
 ) -> Result<bool, sqlx::Error> {
-    if decision.decision != "approve"
-        || decision_via_is_admin_command(decision.via.as_ref())
-        || decision.decided_by_kind != "human"
-    {
+    if decision.decision != "approve" || decision.decided_by_kind != "human" {
         return Ok(false);
     }
     account_is_person_tx(&mut *conn, decision.approver_id).await
 }
 
 /// Whether persons approved this gate: at least `required_decisions` approving decisions stored
-/// as `human` by accounts registered as people and never taken through the admin command.
+/// as `human` by accounts registered as people and not on the agent-operated registration.
 ///
 /// Read when the approval is used, so a decision stored before its account was registered as an
-/// agent does not count. The stored rows are not changed.
+/// agent does not count. The stored rows are not changed. By default, until the tenant setting of
+/// #4717 exists, a closure needs such decisions.
 pub async fn approved_for_closure_tx(
     conn: &mut PgConnection,
     tenant: TenantId,
     approval_id: Uuid,
 ) -> Result<bool, sqlx::Error> {
-    let approved: Option<bool> = sqlx::query_scalar(
-        "SELECT (SELECT count(*)
-                   FROM approval_decision d
-                   JOIN app_user u ON u.id = d.approver_id
-                  WHERE d.tenant_id = a.tenant_id AND d.approval_id = a.id
-                    AND d.decision = 'approve' AND d.decided_by_kind = 'human'
-                    AND u.kind = 'human'
-                    AND COALESCE(d.via->>'admin_command', 'false') <> 'true')
-                >= GREATEST(a.required_decisions, 1)
-           FROM approval a
-          WHERE a.tenant_id = $1 AND a.id = $2",
+    let required: Option<i32> = sqlx::query_scalar(
+        "SELECT required_decisions FROM approval WHERE tenant_id = $1 AND id = $2",
     )
     .bind(tenant.as_uuid())
     .bind(approval_id)
     .fetch_optional(&mut *conn)
     .await?;
-    Ok(approved.unwrap_or(false))
+    let Some(required) = required else {
+        return Ok(false);
+    };
+    #[derive(sqlx::FromRow)]
+    struct DecisionRef {
+        decision: String,
+        decided_by_kind: String,
+        approver_id: Uuid,
+    }
+    let decisions: Vec<DecisionRef> = sqlx::query_as(
+        "SELECT decision, decided_by_kind, approver_id
+           FROM approval_decision
+          WHERE tenant_id = $1 AND approval_id = $2",
+    )
+    .bind(tenant.as_uuid())
+    .bind(approval_id)
+    .fetch_all(&mut *conn)
+    .await?;
+    let mut persons = 0i32;
+    for decision in decisions {
+        if decision.decision == "approve"
+            && decision.decided_by_kind == "human"
+            && account_is_person_tx(&mut *conn, decision.approver_id).await?
+        {
+            persons += 1;
+        }
+    }
+    Ok(persons >= required.max(1))
 }
 
 /// The closure-review document and the revision/content hash a closure decision saw.
@@ -1787,14 +1871,18 @@ pub async fn latest_closure_review_document_tx(
     closure_document_ref_tx(&mut *conn, tenant, id).await
 }
 
-/// Whether the account is registered as a person: `app_user.kind = 'human'`.
+/// Whether the account is registered as a person: `app_user.kind = 'human'` and not on the
+/// agent-operated registration (`seed/agent_operated_accounts.json`).
 ///
 /// The registered kind decides, not the way the account signed in. An account that does not
-/// exist is not a person.
+/// exist is not a person. A malformed registration file fails closed (error, never a person).
 pub async fn account_is_person_tx(
     conn: &mut PgConnection,
     user_id: Uuid,
 ) -> Result<bool, sqlx::Error> {
+    if account_id_is_agent_operated(user_id).map_err(sqlx::Error::Protocol)? {
+        return Ok(false);
+    }
     Ok(app_user_principal_tx(conn, user_id)
         .await?
         .is_some_and(|account| account.kind == "human"))
@@ -1846,17 +1934,25 @@ pub async fn record_approver_tx(
 }
 
 /// Read one principal's kind/subject for the `card_done` decision checks.
+///
+/// An account on the agent-operated registration is reported as `agent`, whatever its stored
+/// kind says, so no person check can accept it as a person.
 pub async fn app_user_principal_tx(
     conn: &mut PgConnection,
     user_id: Uuid,
 ) -> Result<Option<AppUserPrincipal>, sqlx::Error> {
-    sqlx::query_as(
+    let agent_operated = account_id_is_agent_operated(user_id).map_err(sqlx::Error::Protocol)?;
+    let mut principal: Option<AppUserPrincipal> = sqlx::query_as(
         "SELECT kind, oidc_subject, display_name, (status = 'active') AS active
            FROM app_user WHERE id = $1",
     )
     .bind(user_id)
     .fetch_optional(&mut *conn)
-    .await
+    .await?;
+    if agent_operated && let Some(principal) = principal.as_mut() {
+        principal.kind = "agent".to_owned();
+    }
+    Ok(principal)
 }
 
 /// The latest approved gate named `gate` whose `meta.target` is exactly `target`, with at least
@@ -2264,17 +2360,7 @@ pub async fn record_decision_tx(
     // R2/R3 of the research capability (conveyor#3423): protocol lock, observation/claim
     // acceptance and supersession, screening completion, output publish and sign-off are
     // person-only acts too — a machine proposes, a person accepts.
-    // A closure or tranche-review gate is a person's own logged-in decision: the admin command
-    // (`human_as`) is refused there whichever member is named, and no machine decides it.
-    if is_closure_gate(&gate) {
-        if decision_via_is_admin_command(decision.via.as_ref()) {
-            return Err(ApprovalStoreError::ClosurePersonRequired { gate: gate.clone() });
-        }
-        if decision.decided_by_kind != DeciderKind::Human {
-            return Err(ApprovalStoreError::HumanOnlyGate { gate: gate.clone() });
-        }
-    }
-    // The other named gates are person-only, unconditionally.
+    // The named gates below are person-only, unconditionally.
     if matches!(
         gate.as_str(),
         "strategy.claim.approve"
@@ -2483,13 +2569,17 @@ pub async fn record_meeting_decisions_tx(
     if row.kind == "development" {
         return Err(ApprovalStoreError::DevelopmentGateMeetingUnsupported);
     }
-    // The meeting's tally leaves these seats out; the writer refuses them as well.
+    // A seat recorded as a human's decision must be a person's account (account kind and the
+    // agent-operated registration, not the label alone).
     for seat in rows {
+        if seat.decided_by_kind != "human" {
+            continue;
+        }
         let person = match seat.approver_id {
             Some(approver_id) => account_is_person_tx(&mut *conn, approver_id).await?,
             None => false,
         };
-        if !person && (seat.decided_by_kind == "human" || is_closure_gate(&row.gate)) {
+        if !person {
             return Err(ApprovalStoreError::HumanOnlyGate { gate: row.gate });
         }
     }

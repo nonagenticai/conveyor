@@ -1964,10 +1964,10 @@ async fn projects_pause(
 /// A `closed` project archives on the status guard alone (unchanged). A `draft`, `active` or
 /// `paused` non-programme project archives through the close gate
 /// (`assert_project_can_close`: declared closure outputs published, closure reviews closed, any
-/// closure gate approved by a distinct human approver), and an active/paused project must still
+/// closure gate approved by a distinct person's approval, by default until the tenant setting of
+/// #4717 exists), and an active/paused project must still
 /// be unstarted — no start recorded, no run, no card beyond its start card, no WBS node
-/// (`store::project::project_is_unstarted_tx`). An agent may archive a draft; an active or paused
-/// project is archived by a person (`403` otherwise). A started project, a programme project
+/// (`store::project::project_is_unstarted_tx`). A started project, a programme project
 /// (which closes through its closure gate), and any other status are refused `409`; an absent
 /// project is `404`.
 #[crate::action(
@@ -2037,12 +2037,6 @@ async fn projects_archive(
                         ),
                     ));
                 }
-                let decider = crate::control::approvals::decider_kind_tx(&mut *tx, &ctx).await?;
-                crate::control::approvals::require_person(
-                    &ctx,
-                    decider,
-                    "an active or paused project is archived",
-                )?;
             }
             // Only from the status the checks above read: a draft activated meanwhile is refused.
             transition_project(

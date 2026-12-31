@@ -151,11 +151,11 @@ async fn a_named_actor_creates_as_itself_and_a_stranger_is_refused() {
     }
 }
 
-/// The admin command (`human_as`) is never a person's own decision on a closure gate: it is
-/// refused whichever member is named and nothing is recorded as human. On an ordinary gate it
-/// still works and records its real route "through the admin command, on behalf of <member>".
+/// The admin command (`human_as`) still decides a closure gate for a real person member (the
+/// closure door rule is on #4717) and records its real route "through the admin command, on
+/// behalf of <member>" so the decision is never read as that member's own web-session click.
 #[tokio::test]
-async fn human_as_is_refused_on_a_closure_gate_and_records_its_route_elsewhere() {
+async fn human_as_decides_a_closure_gate_and_records_its_route() {
     let db = common::TestDb::fresh().await;
     let pool = &db.super_pool;
     run(
@@ -209,37 +209,34 @@ async fn human_as_is_refused_on_a_closure_gate_and_records_its_route_elsewhere()
     let caller = ActionCaller::human_as(pool, tenant, "conveyor", Some(member))
         .await
         .expect("a registered person member is accepted as an actor");
-    let refused = caller
+    caller
         .call(
             "approvals.decide",
             serde_json::json!({"approval_id": closure, "decision": "approve",
                                "note": "close it from the admin command"}),
             None,
         )
-        .await;
-    match refused {
-        Err(CallError::Action { status, detail, .. }) => {
-            assert_eq!(status, 403, "{detail}");
-            assert!(
-                detail.contains("requires a person's own logged-in decision"),
-                "{detail}"
-            );
-        }
-        other => panic!("the admin command must not decide a closure: {other:?}"),
-    }
-    let recorded: i64 =
-        sqlx::query_scalar("SELECT count(*) FROM approval_decision WHERE approval_id = $1")
+        .await
+        .expect("the admin command decides a closure gate for a real person member");
+    let (kind, via): (String, serde_json::Value) =
+        sqlx::query_as("SELECT decided_by_kind, via FROM approval_decision WHERE approval_id = $1")
             .bind(closure)
             .fetch_one(pool)
             .await
-            .expect("count the closure decisions");
-    assert_eq!(recorded, 0, "nothing is recorded as a person's decision");
+            .expect("read the closure decision");
+    assert_eq!(kind, "human");
+    assert_eq!(
+        via["route"], "through the admin command, on behalf of Door Member",
+        "{via}"
+    );
+    assert_eq!(via["admin_command"], true, "{via}");
+    assert_eq!(via["on_behalf_of"], member.to_string(), "{via}");
     let status: String = sqlx::query_scalar("SELECT status FROM approval WHERE id = $1")
         .bind(closure)
         .fetch_one(pool)
         .await
         .expect("read the closure gate");
-    assert_eq!(status, "pending");
+    assert_eq!(status, "approved");
 
     // An ordinary gate still works under the admin command, and records its real route.
     let ordinary: uuid::Uuid = sqlx::query_scalar(
@@ -272,4 +269,5 @@ async fn human_as_is_refused_on_a_closure_gate_and_records_its_route_elsewhere()
         "{via}"
     );
     assert_eq!(via["admin_command"], true, "{via}");
+    assert_eq!(via["on_behalf_of"], member.to_string(), "{via}");
 }
