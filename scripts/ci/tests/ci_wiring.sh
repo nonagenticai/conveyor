@@ -63,6 +63,7 @@ bash scripts/ci/tests/nine_gate_evaluator.sh || fail=1
 bash scripts/ci/tests/dod_evidence_shape.sh || fail=1
 # #4515: the owner decisions of 2026-12-29 record and its offline harness (ODR29.1–ODR29.4).
 bash scripts/ci/tests/owner_decisions_2026_12_29.sh || fail=1
+bash scripts/ci/tests/process_flow_probe.sh || fail=1
 bash scripts/ci/tests/work_package_ci_budget.sh || fail=1
 grep -q 'python3 -I scripts/check-skills.py --check' .github/workflows/ci-public.yml \
   || { echo "FAIL: ci-public.yml does not run check-skills in a CI step"; fail=1; }
