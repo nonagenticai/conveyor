@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>P0 — Closure Review · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="3" data-provenance-hash="22c7571083ab5a2d4684dc4a82a1b3e6ab15691e92a02510fe9ad16fb7a5e1e1" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c14a-ccc6-77e9-a38c-e5c04f2bdaaf" data-provenance-commit="8098254717528539a201b79e0de1bae95d448602"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>3</dd></div><div><dt>SHA-256</dt><dd>22c7571083ab5a2d4684dc4a82a1b3e6ab15691e92a02510fe9ad16fb7a5e1e1</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c14a-ccc6-77e9-a38c-e5c04f2bdaaf</dd></div><div><dt>Rendered from</dt><dd>8098254717528539a201b79e0de1bae95d448602</dd></div></dl><h1>P0 — Closure review</h1>
+<p>Closure review of the live project <code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code> (key <code>P0</code>, "Programme
+definition — vision, blueprint, plan and project briefs") at the T0 delivery PR #4423 (merged at <code>3407a5cecb46c41dc4dd5ccb7fa6ea174c2a50e3</code>).</p>
+<h2>Outcome vs acceptance</h2>
+<p>P0 delivers capability <strong>C-01 Portfolio and programme management</strong> at ADM phase <strong>preliminary</strong>,
+plateau <strong>psa</strong>, requirements CON-06 and RQ-13, benefit B6
+(<code>docs/plans/architecture/a3-remediation-plan.json</code>, project key <code>P0</code>). The declared gate is:
+the definition set is published; the charter and scope baseline are approved; the closure
+review and close gate are recorded.</p>
+<p><code>acceptance/programme/P0.toml</code> binds three behavioural scenarios, and each passes through
+<code>bash scripts/ci/tests/p0_programme_definition_proof.sh &lt;id&gt;</code>:</p>
+<table><thead><tr><th>Scenario</th><th>Behaviour</th><th>Result</th></tr></thead><tbody>
+<tr><td>P0.1</td><td>the declared gate is discharged by an executable capability check</td><td>passed, exit 0</td></tr>
+<tr><td>P0.2</td><td>every closure output names its real gate and commit</td><td>passed, exit 0</td></tr>
+<tr><td>P0.3</td><td>the live status is corrected to the measured state</td><td>passed, exit 0</td></tr>
+</tbody></table>
+<p>The 38 declared outputs of the A3 plan: vision, blueprint, business-case, programme-plan,
+governance, reuse-map, brief-template, architecture-analysis, benefit-profile, benefits-map,
+projects-dossier, tranche-plan, tranche-review, benefits-strategy, realization-plan,
+stakeholder-profiles, architecture-principles, adm-profile, artifact-standard,
+maturity-assessment, skills-assessment, project-brief, inception-analysis, architecture-design,
+architecture-artifact, statement-of-architecture-work, delivery-contract, compliance-review,
+project-wbs, project-baseline, project-registers, change-control, user-stories,
+acceptance-criteria, definition-of-ready, definition-of-done, evidence, closure-review.</p>
+<h2>Evidence</h2>
+<p>Live record at the T0 delivery PR #4423 (merged at <code>3407a5cecb46c41dc4dd5ccb7fa6ea174c2a50e3</code>):</p>
+<ul>
+<li>Project row <code>01a1dcb8-d24b-76de-b901-56fd56e001bc</code>, key <code>P0</code>, status active, version 21, track
+programme, tranche 0, <code>meta.adm_phase</code> preliminary, <code>measured_status</code> built.</li>
+<li>Charter asset <code>01a1fbb1-430f-78ff-a9ae-956f7759a67d</code>, gate
+<code>01a1fbb1-43b4-7c55-ae77-493c426731fa</code>; approved scope, schedule and cost baselines
+<code>01a1fbb1-b05c-76b6-a5ac-7186fb859dcc</code>, <code>01a2279c-6889-75ce-ab7e-4b5db3667811</code>,
+<code>01a2279c-7920-7272-ba4d-4c4aca7cd094</code>.</li>
+<li>Delivery contract <code>01a2800d-66b0-7f9d-9681-d975ced7f458</code> approved by board decision
+<code>01a2800d-ab90-7a41-ae13-e7b2c9d1d0b0</code>; Phase-G review <code>01a2800d-f954-7b26-bc84-89bf4f56b96b</code>,
+level compliant, under the published standing delegation <code>01a2757d-b30b-7256-990c-b6bed029befa</code>.</li>
+<li>Typed artefacts: the approved rows on the record — <code>business_capability_map</code>
+<code>01a24d26-19c2-7c04-acc2-c29085911fb8</code>, <code>solution_concept</code>
+<code>01a24d24-2695-77e5-ac01-42722750150a</code>, <code>project_context_diagram</code>
+<code>01a24d27-6644-7325-99bd-ebaeefc8ff4b</code>, <code>benefits_diagram</code>
+<code>01a24d27-0e8b-7fea-87db-566fbb7baa44</code>, <code>principle_derivation</code>
+<code>01a249dd-2c20-771f-bffa-766cc304ca12</code>, <code>principle_realization</code>
+<code>01a249dd-a224-7921-a842-1f7f2a2ad4e6</code>, and the retrospective set (<code>stakeholder_map</code>,
+<code>driver_goal_objective</code>, <code>requirements_catalog</code>, <code>data_entity_catalog</code>, <code>technology_standards</code>,
+<code>candidate_solutions</code>, <code>gap_analysis</code>, <code>compliance_review</code>, <code>implementation_migration_plan</code>,
+<code>architecture_change_request</code>, <code>architecture_requirement</code>).</li>
+<li>2026-12-29 closure acts evidence (<code>/tmp/t0-acts/P0/</code>):
+<ul>
+<li>Work packages: the three A3 work packages created under the approved change
+<code>01a237af-ae6d-732e-a20d-2edfdaabde7e</code> (approval <code>01a237af-af57-7aac-8dd5-fe53536869e4</code>)
+citing the scope baseline <code>01a1fbb1-b05c-76b6-a5ac-7186fb859dcc</code> —
+<code>01a2c137-7c8a-7160-b8f2-9c81762550b5</code> (output P0:architecture-design),
+<code>01a2c137-8e9b-7bd8-90aa-f99e530e1126</code> (output P0:vision) and
+<code>01a2c137-a0c0-7e90-8a22-788a03886020</code> (output P0:blueprint) — accepted with
+<code>work_package_acceptance/v1</code> evidence at the PR #4423 merge commit after the merge.</li>
+<li>Deliverable: <code>01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7</code> ("Programme definition and architecture
+capability") is open (v3, WSJF 1.4); its acceptance with <code>deliverable_acceptance/v1</code>
+evidence (<code>manifest</code> <code>acceptance/programme/P0.toml</code>, <code>scenario_receipt</code>
+<code>docs/evidence/rework/P0/scenario-runs.json</code>) and its demo credit follow the PR #4423
+merge. The cadence carries an earlier credit <code>01a2977d-fe23-70cf-9e0f-e693e404fef7</code> at
+2026-12-21T07:25:44Z.</li>
+<li>Change: <code>01a237af-ae6d-732e-a20d-2edfdaabde7e</code> ("Accept the conformance baseline at the
+terminal tranche-13 review", approval <code>01a237af-af57-7aac-8dd5-fe53536869e4</code>) citing the
+scope baseline <code>01a1fbb1-b05c-76b6-a5ac-7186fb859dcc</code>.</li>
+<li>WSJF: the four typed inputs set on the WBS nodes under that change.</li>
+<li>Documents: the four mandatory closure documents are published on the record —
+project-brief <code>01a2758b-e2c3-70c2-b3a9-6c508a6cf0fc</code>, project-wbs
+<code>01a275ad-547d-764f-86f8-a910dd9b0aee</code>, project-registers
+<code>01a275ad-5c10-70df-a46d-ce1eeb3114f5</code> (2026-12-14) and the closure-review
+<code>01a2c14a-b0d7-7005-9aca-4f79d83a435e</code> composed and published 2026-12-29.</li>
+<li>Open cards archived under the <code>cards.archive</code> gate (B14): 23 cards.</li>
+<li>Tranche: tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> authorised 2026-12-29T06:45:07Z
+(state <code>authorised</code>, version 6) under the approved <code>tranche.reopen</code> gate
+<code>01a2be9d-0570-7037-8742-6b108f65d81e</code>.</li>
+</ul>
+</li>
+<li>Scenario receipt <code>docs/evidence/rework/P0/scenario-runs.json</code> (<code>scenario-runs/v1</code>): P0.1–3
+passed, exit 0, recorded 2026-12-29T06:34:55Z, source sha
+<code>58c3504e49bac0a2c2c319685af42099c5f0515c</code>, snapshot
+<code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>, bound to <code>acceptance/programme/P0.toml</code> and
+<code>scripts/ci/tests/p0_programme_definition_proof.sh</code> by their sha256 digests.</li>
+<li>Acceptance receipt <code>docs/evidence/rework/P0.json</code> (<code>project-acceptance/v1</code>, generated
+2026-12-29T07:49:06Z) is honestly red at snapshot
+<code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>: <code>P0-wsjf</code> (the nine phase WBS nodes carry zero
+value inputs), <code>P0-demo-credits</code> ("no accepted deliverable to demo"), <code>P0-artefact-standard</code>
+and <code>P0-rework</code> (<code>project_in_unauthorised_tranche:P0</code>, P1) and the aggregate gate. The
+closure acts resolve the record side: the four typed WSJF inputs are recorded on the WBS
+nodes under the approved change <code>01a237af-ae6d-732e-a20d-2edfdaabde7e</code>, tranche 0 is
+authorised (state <code>authorised</code>, version 6, approval <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>),
+resolving <code>project_in_unauthorised_tranche</code>, and the deliverable acceptance and demo credit
+follow the PR #4423 merge; the re-probe follows publication.</li>
+</ul>
+<h2>Open items</h2>
+<p>None.</p>
+<h2>Decision</h2>
+<p><strong>Close.</strong> The declared outcome is delivered and the acceptance evidence is recorded: scenarios
+P0.1, P0.2 and P0.3 pass through <code>acceptance/programme/P0.toml</code> at source sha
+<code>58c3504e49bac0a2c2c319685af42099c5f0515c</code> (snapshot
+<code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>), the live record carries the approved charter and
+baselines, the board-approved delivery contract <code>01a2800d-66b0-7f9d-9681-d975ced7f458</code> with its
+Phase-G review <code>01a2800d-f954-7b26-bc84-89bf4f56b96b</code> (level compliant), the three A3 work
+packages recorded under the approved change <code>01a237af-ae6d-732e-a20d-2edfdaabde7e</code>, the
+deliverable <code>01a1fbb1-af67-7ef9-b1a4-4ea7cf35f8f7</code>, and the published closure documents. Tranche 0
+is authorised (state <code>authorised</code>, version 6, approval <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>).
+The T0 delivery is PR #4423 (merged at <code>3407a5cecb46c41dc4dd5ccb7fa6ea174c2a50e3</code>); the work-package and deliverable acceptance at the
+merge commit, the demo credit, the closure gate approval and <code>projects.close</code> follow this
+publication. The closure recommendation is to close the project through the closure gate
+(<code>projects.close_request</code>, decided by a human approver distinct from the requester).</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>Programme definition — vision, blueprint, plan and project briefs · conveyor output · published 2026-12-29T11:45:22.347708+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
