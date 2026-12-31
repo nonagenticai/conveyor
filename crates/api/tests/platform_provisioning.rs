@@ -215,6 +215,7 @@ async fn pending_signup(pg: &support::Pg, email: &str, name: &str) -> signup::Si
     .expect("a new pending signup row")
 }
 
+// @verify=T11-CON05.1
 #[tokio::test]
 async fn super_admin_only_and_the_create_sequence_writes_the_local_rows() {
     let pg = support::Pg::fresh().await;
@@ -368,6 +369,7 @@ async fn super_admin_only_and_the_create_sequence_writes_the_local_rows() {
     assert_eq!((role.as_str(), status_text.as_str()), ("admin", "pending"));
 }
 
+// @verify=T11-CON05.2
 #[tokio::test]
 async fn a_provisioning_failure_writes_no_tenant_row() {
     let pg = support::Pg::fresh().await;
