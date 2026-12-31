@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>ARCH-PRINCIPLES — Project Registers · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-registers" data-provenance-version="1" data-provenance-hash="b88672b1a33c20836c7ead4bae0326ab635fa0f91acc73fc57882eb200fb6c1d" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c0af-85b4-722f-be00-57f5d84a1d51" data-provenance-commit="8098254717528539a201b79e0de1bae95d448602"><div><dt>Kind</dt><dd>project-registers</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>b88672b1a33c20836c7ead4bae0326ab635fa0f91acc73fc57882eb200fb6c1d</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c0af-85b4-722f-be00-57f5d84a1d51</dd></div><div><dt>Rendered from</dt><dd>8098254717528539a201b79e0de1bae95d448602</dd></div></dl><h1>ARCH-PRINCIPLES — Project registers</h1>
+<p>The registers of the live project <code>01a29282-42d1-725f-b781-b520b50b6b6b</code> (key <code>ARCH-PRINCIPLES</code>).
+The 2026-12-29 closure acts recorded one live row of each kind — risk <code>ARCH-PRINCIPLES-R1</code>, issue
+<code>ARCH-PRINCIPLES-I1</code>, assumption <code>ARCH-PRINCIPLES-A1</code>, dependency <code>ARCH-PRINCIPLES-D1</code> — and the
+approved change <code>01a2c08e-6d9c-7a3e-9573-46358f567a4f</code>.</p>
+<h2>Risks</h2>
+<p>Pack risk register (<code>docs/plans/ARCH-PRINCIPLES/project-wbs-baseline-registers.md</code> §5):</p>
+<table><thead><tr><th>ID</th><th>Risk</th><th>Control</th></tr></thead><tbody>
+<tr><td>R-AP-1</td><td>Legacy <code>P#</code> citation survives</td><td><code>scripts/ci/check-principles.py</code> lint; PU1.5</td></tr>
+<tr><td>R-AP-2</td><td>A principle lacks derivation/realization</td><td>PU3.1/PU3.2 refuse; <code>arch_principles_derivation.sh</code></td></tr>
+<tr><td>R-AP-3</td><td>Requester approves its own artefact</td><td><code>409 requester_is_approver</code>; <code>a_distinct_approver_approves_the_artefact</code></td></tr>
+<tr><td>R-AP-4</td><td>Compliance review cites a retired id</td><td>R-03 refactor (#3299–#3316 under #3120); no waiver</td></tr>
+<tr><td>R-AP-5</td><td>Delivery record not closed</td><td>anchors #3873, #3874, #3875; closed by the 2026-12-29 acceptance of the work packages at the PR #4338 merge commit <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code></td></tr>
+</tbody></table>
+<p>Live risk row recorded by the closure acts: <strong><code>ARCH-PRINCIPLES-R1</code></strong> (<code>01a2c08d-c7bc-7654-b969-c02fcba454f1</code>)
+— "ARCH-PRINCIPLES T0 delivery risk: the WBS work packages wait on the merged PR and the closure
+gate on tranche 0 authorisation" (<code>status: open</code>, <code>severity: medium</code>, <code>probability: medium</code>,
+<code>impact: 3</code>, owner <code>programme-manager</code>, review date 2027-01-15, requirement RQ-02).</p>
+<h2>Issues</h2>
+<p>Live issue row recorded by the closure acts: <strong><code>ARCH-PRINCIPLES-I1</code></strong> (<code>01a2c08d-cf7b-7000-8077-448438763c88</code>)
+— "ARCH-PRINCIPLES live record: the WBS work packages and deliverable are open until PR #4338
+merges" (<code>status: open</code>, owner <code>programme-manager</code>, review date 2027-01-15). Before PR #4338
+merged, the WBS work packages carried no accepted evidence; the acceptance is recorded with
+<code>work_package_acceptance/v1</code> evidence (<code>pr_number</code> 4338, <code>merge_sha</code>
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>, per-scenario results) after the merge.</p>
+<p>The tracked work-package anchors are <strong>#3873</strong> (WP0 architecture contract and scope baseline,
+<code>wp:71698e8a-99bd-5a04-bd9b-f84d7def3e99</code>), <strong>#3874</strong> (WP1 Requirements Catalog types and trace
+links, RQ-04, <code>wp:3c1bb130-52d0-52fc-949e-c2232956ec78</code>), <strong>#3875</strong> (WP2 Dual control on gates,
+RQ-06, <code>wp:1676f572-7613-55ae-8a13-6ee9cf522c5a</code>). The live WBS work packages <code>P2.M1.1</code>,
+<code>P2.M2.1</code>, <code>P2.M1.2</code> are accepted at <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>.</p>
+<h2>Assumptions</h2>
+<p>Pack assumption register (<code>docs/plans/ARCH-PRINCIPLES/project-wbs-baseline-registers.md</code> §5):</p>
+<table><thead><tr><th>ID</th><th>Assumption</th><th>If false</th></tr></thead><tbody>
+<tr><td>A-AP-1</td><td>the snapshot <code>catalogue.v5.json</code> stays the governed mirror of the approved catalogue</td><td><code>docs/SPEC_V2.md</code> §3 and the lint change by change request</td></tr>
+<tr><td>A-AP-2</td><td>the approved catalogue <code>01a29265-…</code> is owned by project PLATFORM <code>01a1d039-0d39-79ce-84b6-1173b94bc67f</code></td><td>a scope-baseline change names the owner</td></tr>
+<tr><td>A-AP-3</td><td>the acceptance receipt binds the manifest and proof harness digests at HEAD</td><td>re-record the receipt before closure</td></tr>
+</tbody></table>
+<p>Live assumption row recorded by the closure acts: <strong><code>ARCH-PRINCIPLES-A1</code></strong> (<code>01a2c08d-d6f1-7310-94b5-b1cf722ce3db</code>)
+— "ARCH-PRINCIPLES delivery assumption: the approved scope baseline covers the T0 work packages
+and the deliverable" (<code>status: open</code>, owner <code>programme-manager</code>): the approved frozen scope
+baseline <code>01a2bbb7-fc26-7930-a601-bf5c3e547851</code> covers the T0 work packages and the deliverable
+delivered by PR #4338; the T0 acceptance amends no baseline scope beyond it.</p>
+<h2>Dependencies</h2>
+<p>Pack dependency register (<code>docs/plans/ARCH-PRINCIPLES/project-wbs-baseline-registers.md</code> §5):</p>
+<table><thead><tr><th>ID</th><th>Dependency</th><th>What the project consumes</th></tr></thead><tbody>
+<tr><td>D-AP-1</td><td>RQ-04</td><td>Requirements Catalog types and trace links (WP1 #3874)</td></tr>
+<tr><td>D-AP-2</td><td>RQ-06</td><td>Dual control on gates (WP2 #3875)</td></tr>
+<tr><td>D-AP-3</td><td>Capability C-19</td><td>Architecture governance and compliance</td></tr>
+<tr><td>D-AP-4</td><td>A3 remediation plan</td><td>the project's declared outputs and WBS skeleton</td></tr>
+</tbody></table>
+<p>Live dependency row recorded by the closure acts: <strong><code>ARCH-PRINCIPLES-D1</code></strong> (<code>01a2c08d-debc-7ed5-b057-e85526a4ad52</code>)
+— "ARCH-PRINCIPLES delivery dependency: the programme tranche 0 authorisation (U2 reset)" (<code>status: open</code>, owner <code>programme-manager</code>). The project row's <code>meta.depends_on</code> is empty. Tranche 0
+<code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> was <code>planned</code> at the 2026-12-28 read and is <code>authorised</code>
+(version 6) from 2026-12-29T06:45:07Z under the approved gate <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>;
+owner decision OD-27 confirms the five ARCH-* projects in tranche 0.</p>
+<h2>Benefits</h2>
+<p>No benefit is declared for this project: the A3 plan's <code>benefits</code> list is empty and the delivery
+contract body's <code>benefits</code> is empty. No benefit register row is recorded and no benefit
+realisation increment is claimed. The outcome is the single governed principles catalogue and its
+evidence chain, not a measured benefit.</p>
+<h2>Changes</h2>
+<p>Rule (<code>docs/plans/ARCH-PRINCIPLES/change-control.md</code>): once the scope baseline is approved, a
+change to the WBS, the scope in/out lists, an approved artefact or the dependency typing is a
+change request, never an edit in place; an approved artefact is superseded (version +1), never
+rewritten. A decision is recorded through <code>changes.request</code> against the current <code>baseline_ref</code>
+and re-baselined through <code>projects.baseline</code> with that <code>change_id</code>; the decision is taken by a
+seat other than the requester.</p>
+<table><thead><tr><th>Change</th><th>Baseline</th><th>State</th></tr></thead><tbody>
+<tr><td><code>01a2c08e-6d9c-7a3e-9573-46358f567a4f</code> — "Accept the ARCH-PRINCIPLES T0 work packages and record the deliverable (PR #4338)"</td><td>scope <code>01a2bbb7-fc26-7930-a601-bf5c3e547851</code></td><td>approved through the <code>change</code> gate (approval <code>01a2c08e-6e85-7f3c-a52d-1ad4e760658b</code>, version 2); the distinct approver <code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code> under the standing delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></td></tr>
+</tbody></table>
+<p>The approved change is the change under which the WBS update guard admitted the WSJF inputs, the
+work-package acceptances and the deliverable. No other change is open.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-PRINCIPLES — PF-1 v5 principles &amp; citation truth · conveyor output · published 2026-12-29T11:45:22.347708+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

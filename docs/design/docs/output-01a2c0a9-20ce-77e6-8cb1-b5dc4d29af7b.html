@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>ARCH-DATA — Project Wbs · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-wbs" data-provenance-version="1" data-provenance-hash="92026b5821323aa72e829a3bb74690c791c61c04d8dbc6c8cffcf4238bd682c4" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c0ac-a3d1-746c-91ba-55472b97f227" data-provenance-commit="8098254717528539a201b79e0de1bae95d448602"><div><dt>Kind</dt><dd>project-wbs</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>92026b5821323aa72e829a3bb74690c791c61c04d8dbc6c8cffcf4238bd682c4</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c0ac-a3d1-746c-91ba-55472b97f227</dd></div><div><dt>Rendered from</dt><dd>8098254717528539a201b79e0de1bae95d448602</dd></div></dl><h1>ARCH-DATA — Work breakdown structure</h1>
+<p>Project row <code>01a29282-637c-76e6-8ce2-c2f8c39a71f4</code> (<code>ARCH-DATA</code>, active, version 4, tranche 0, ADM
+phase c). This is the WBS the live record carries plus the A3 re-baselined skeleton; the closure acts
+of 2026-12-29 record the acceptance at the PR #4338 merge commit
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>.</p>
+<h2>Work packages</h2>
+<p><code>wbs.list</code> for project <code>01a29282-637c-76e6-8ce2-c2f8c39a71f4</code> returns <strong>16 nodes</strong>:
+9 phases, 2 milestones and 5 work packages. All five work packages are <code>status: accepted</code> at
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code> with <code>work_package_acceptance/v1</code> evidence; the four
+WSJF inputs are set on all 16 nodes under the approved change <code>01a2c08e-1233-7900-8dc6-98b7ef2357e7</code>.
+The frozen scope baseline <code>01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2</code> freezes the same 16 nodes with an
+empty register insert.</p>
+<p><strong>Phases (9):</strong> <code>01a2b630-e0a6-7dd1-b079-6556f482f641</code> preliminary; <code>01a2b630-e0c0-7909-9f9c-b355fecf3bd4</code> a;
+<code>01a2b630-e0dc-784a-8166-236a0564a34c</code> b; <code>01a2b630-e0f7-74d9-87ce-864561d8a900</code> c;
+<code>01a2b630-e111-7398-a9be-92763d604aac</code> d; <code>01a2b630-e12b-706e-8747-89e153319b97</code> e;
+<code>01a2b630-e144-793c-8c47-9477d6947b5d</code> f; <code>01a2b630-e15d-7e42-b18b-22ba7d879014</code> g;
+<code>01a2b630-e177-7294-bbb7-df0520b1fb17</code> h.</p>
+<p><strong>Milestones (2):</strong> <code>01a29284-5131-7813-a75e-aaac584b8498</code> — M1 — Capability catalogue and data
+truth live (#3147, #3117, #3150); <code>01a29284-78d2-73d6-b727-2a622a92045f</code> — M2 — Strategy anchors
+and legacy contract convergence (#3159, #3165).</p>
+<p><strong>Live work packages (5), all accepted:</strong></p>
+<table><thead><tr><th>Node id</th><th>WP</th><th>Unit</th><th>Wave</th><th>Issue</th><th>Title</th><th>Status</th></tr></thead><tbody>
+<tr><td><code>01a29285-c3d5-7bb4-bd5c-80ade6d877a4</code></td><td>P3.M1.1</td><td>C-U1</td><td>1</td><td>#3147</td><td>domain vocabulary 9→7 and DB-truth 21-capability catalogue (0232)</td><td>accepted</td></tr>
+<tr><td><code>01a29285-cd84-7454-a61c-e1862ba04dd7</code></td><td>P3.M1.2</td><td>DB-TRUTH</td><td>1</td><td>#3117</td><td>database-is-the-truth refactor, trace meta column, drop business_capability</td><td>accepted</td></tr>
+<tr><td><code>01a29285-d715-7adf-8335-b14811d6fd6d</code></td><td>P3.M1.3</td><td>C-U0</td><td>2</td><td>#3150</td><td>capability definition reconciliation docs, SPEC §8.2/D79, framework map re-point</td><td>accepted</td></tr>
+<tr><td><code>01a29285-e0cc-769d-b293-afe50696f170</code></td><td>P3.M2.1</td><td>C-U4</td><td>2</td><td>#3159</td><td>0226 join anchors, strict campaign.create and campaign.get|list</td><td>accepted</td></tr>
+<tr><td><code>01a29285-ea4c-785b-9895-03addbc3d138</code></td><td>P3.M2.2</td><td>DU4</td><td>4</td><td>#3165</td><td>contract migration 0228 drop business_capability</td><td>accepted</td></tr>
+</tbody></table>
+<p><strong>A3 re-baselined skeleton</strong> (<code>docs/plans/architecture/a3-remediation-plan.json</code>, measured
+2026-12-27): 2 phases — <code>93be593b-cb6c-51d4-adf9-88abd4933e99</code> (architecture and contract) and
+<code>432d7fd3-7a8b-5c4d-9f17-98f173ce64e7</code> (delivery and closure) — 5 work packages and 1 deliverable
+<code>13af8357-c5cb-5701-b0c5-b7235a466da5</code> (18 declared outputs). The five GitHub work-package anchor
+issues carry <code>work-package</code>, <code>ARCH-DATA</code> and <code>wp:&lt;uuid&gt;</code>:</p>
+<table><thead><tr><th>Anchor</th><th>WP</th><th>Skeleton node id</th><th>Requirement</th></tr></thead><tbody>
+<tr><td>#3863</td><td>WP0 — architecture contract and scope baseline</td><td><code>1836d29b-7d81-5ad6-8ba6-e1a16bbdaded</code></td><td>CON-05</td></tr>
+<tr><td>#3864</td><td>WP1 — Tenant provisioning outside conveyor (CON-05)</td><td><code>02dad2e7-fabe-58f9-91e9-58fa3b59842b</code></td><td>CON-05</td></tr>
+<tr><td>#3865</td><td>WP2 — One service = one database = one database user (CON-07)</td><td><code>e82596a8-89aa-5e6e-badd-ffc4e30465b7</code></td><td>CON-07</td></tr>
+<tr><td>#3866</td><td>WP3 — Tenant policy rows over code (RQ-10)</td><td><code>195a158a-bec8-5a58-bb4b-8bb57b78bbd6</code></td><td>RQ-10</td></tr>
+<tr><td>#3867</td><td>WP4 — Tenant isolation structural (RQ-14)</td><td><code>004a6bf0-9401-5193-81e5-c2bd4757830c</code></td><td>RQ-14</td></tr>
+</tbody></table>
+<p>The skeleton's <code>scenarios</code> field still names the 31 prior <code>ARCH-CU*</code> ids; the canonical manifest
+uses <code>ARCHDATA.1</code>–<code>ARCHDATA.5</code>.</p>
+<h2>Acceptance</h2>
+<p>Manifest <code>acceptance/programme/ARCH-DATA.toml</code> declares 5 behavioural scenarios and 12 checks
+(<code>ARCH-DATA-project</code>, <code>-baseline</code>, <code>-contract</code>, <code>-review</code>, <code>-waivers</code>, <code>-pi-cadence</code>, <code>-wsjf</code>,
+<code>-demo-credits</code>, <code>-product</code>, <code>-artefact-standard</code>, <code>-rework</code>, <code>-scope-coverage</code>). Each scenario runs
+<code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh &lt;id&gt;</code>:</p>
+<table><thead><tr><th>Scenario</th><th>Harness</th><th>Result in the recorded receipt</th></tr></thead><tbody>
+<tr><td><code>ARCHDATA.1</code></td><td><code>data_architecture_review.sh DATA-REV.1</code></td><td>passed, exit 0</td></tr>
+<tr><td><code>ARCHDATA.2</code></td><td><code>data_governance.sh DATA-GOV.1</code></td><td>passed, exit 0</td></tr>
+<tr><td><code>ARCHDATA.3</code></td><td><code>arch_capability_catalogue.sh CU1.2</code></td><td>passed, exit 0</td></tr>
+<tr><td><code>ARCHDATA.4</code></td><td><code>tenant_rollup.sh RUP-TENANT.4</code></td><td>passed, exit 0</td></tr>
+<tr><td><code>ARCHDATA.5</code></td><td><code>c1_baseline_model_decision.sh C1BL.1</code></td><td>passed, exit 0</td></tr>
+</tbody></table>
+<p>The receipt <code>docs/evidence/rework/ARCH-DATA/scenario-runs.json</code> (<code>scenario-runs/v1</code>, recorded
+2026-12-28T07:19:13Z) pins the manifest (<code>sha256:8f6900ea…57c8a</code>) and the proof script
+(<code>sha256:e3b82b06…184b0</code>) at snapshot <code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code> (source
+<code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>).</p>
+<p>Work-package acceptance is recorded through <code>wbs.update</code> with typed <code>work_package_acceptance/v1</code>
+evidence — <code>{work_package_id, status: accepted, evidence: {pr_number: 4338, merge_sha, scenarios}}</code> —
+and deliverable acceptance through <code>deliverable_acceptance/v1</code> evidence naming the manifest and the
+receipt. The change that cites the approved scope baseline is requested through <code>changes.request</code>
+and approved through the <code>change</code> gate: change <code>01a2c08e-1233-7900-8dc6-98b7ef2357e7</code> (approval
+<code>01a2c08e-1327-705c-998c-c92695ac8721</code>). Definition of Done per scenario:
+<code>docs/plans/ARCH-DATA/definition-of-done.md</code>.</p>
+<h2>Status</h2>
+<p>Final state recorded by the 2026-12-29 closure acts:</p>
+<ul>
+<li>The 16 WBS nodes (9 phase, 2 milestone, 5 work_package): the five work packages are accepted at
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code> with <code>work_package_acceptance/v1</code> evidence
+(<code>pr_number</code> 4338, per-scenario results).</li>
+<li>WSJF: the four typed inputs are set on all 16 WBS nodes under the approved change
+<code>01a2c08e-1233-7900-8dc6-98b7ef2357e7</code> (approval <code>01a2c08e-1327-705c-998c-c92695ac8721</code>).</li>
+<li>Deliverable: <code>01a2c09b-7ef4-761c-8ab0-9acbc552bcac</code> ("ARCH-DATA T0 delivery — the T0 work packages
+delivered and validated (PR #4338)") is created and accepted at
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code> with <code>deliverable_acceptance/v1</code> evidence; the A3 plan
+declares deliverable <code>13af8357-c5cb-5701-b0c5-b7235a466da5</code>.</li>
+<li>Demo credit: recorded on cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code> at 2026-12-29T07:05:43Z for
+the accepted deliverable.</li>
+<li>Change: <code>01a2c08e-1233-7900-8dc6-98b7ef2357e7</code> — "Accept the ARCH-DATA T0 work packages and record
+the deliverable (PR #4338)" — is approved against scope baseline <code>01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2</code>.</li>
+<li>Registers: risk <code>ARCH-DATA-R1</code>, issue <code>ARCH-DATA-I1</code>, assumption <code>ARCH-DATA-A1</code>, dependency
+<code>ARCH-DATA-D1</code> are recorded on the live record.</li>
+<li>Mandatory profile artefacts: <code>requirements_catalog</code>, <code>driver_goal_objective</code>, <code>stakeholder_map</code>,
+<code>solution_concept</code> and <code>business_capability_map</code> are created and approved for the project.</li>
+<li>Governance: charter <code>01a2bbb4-cb86-7d8a-b0c0-78854340dc06</code>, baselines scope
+<code>01a2bbb4-f7db-79a6-9f2e-493b0dc2f7e2</code>, schedule <code>01a2bbb5-24e4-764a-a875-81902e24433f</code>, cost
+<code>01a2bbb5-388a-7802-b4f5-0a801d5c84bd</code>, delivery contract <code>01a2bdce-8687-7886-86ef-08d6220d688d</code>
+(v2, board decision <code>01a2bdce-948c-74ac-b72a-ee6975a8f48f</code>), Phase-G review
+<code>01a2bdce-bfbb-7091-8a3b-33a792a6b840</code> (level <code>consistent</code>) are approved/recorded.</li>
+<li>Tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> is <code>authorised</code> (version 6) from
+2026-12-29T06:45:07Z under the approved <code>tranche.reopen</code> gate <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>.</li>
+<li>The closure gate approval and <code>projects.close</code> follow this publication.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-DATA — Capability catalogue, data truth &amp; portfolio · conveyor output · published 2026-12-29T11:45:22.347708+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

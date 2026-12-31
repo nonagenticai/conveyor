@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>ARCH-PRINCIPLES — Closure Review · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="closure-review" data-provenance-version="1" data-provenance-hash="345d809c08f55628578256e2674e8029d9f8435784c3ab763e4681ff19a0db60" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c0af-bb30-72fe-9699-aa21495e190a" data-provenance-commit="8098254717528539a201b79e0de1bae95d448602"><div><dt>Kind</dt><dd>closure-review</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>345d809c08f55628578256e2674e8029d9f8435784c3ab763e4681ff19a0db60</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c0af-bb30-72fe-9699-aa21495e190a</dd></div><div><dt>Rendered from</dt><dd>8098254717528539a201b79e0de1bae95d448602</dd></div></dl><h1>ARCH-PRINCIPLES — Closure review</h1>
+<p>Closure review of the ARCH-PRINCIPLES project (<code>development_projects</code>
+<code>01a29282-42d1-725f-b781-b520b50b6b6b</code> — PF-1 v5 principles &amp; citation truth), recorded from the
+live record and the committed closure package <code>docs/plans/ARCH-PRINCIPLES/</code> once the live closure
+acts were complete. The preparer records the evidence and the recommendation; the closure gate is
+decided by a distinct human approver under the standing delegation
+<code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>, never by the preparer.</p>
+<h2>Outcome vs acceptance</h2>
+<p>Manifest gate (<code>acceptance/programme/ARCH-PRINCIPLES.toml</code>): "PF-1 v5 is the adopted principles
+catalogue (AP-01…AP-33) with a derivation and a realization for every principle, and a gate cannot
+be decided by the principal that requested it".</p>
+<table><thead><tr><th>Acceptance criterion</th><th>Evidence</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>ARCHPRINCIPLES.1</code> — the adopted principles catalogue is PF-1 v5 (AP-01…AP-33); snapshot, SPEC §3 and the artefact agree</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.1</code> (<code>arch_pf1_v5.sh PU1.1</code>); receipt <code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code> at 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</td><td>pass</td></tr>
+<tr><td><code>ARCHPRINCIPLES.2</code> — every AP-01…AP-33 entry has a derivation edge and an existing realization path</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.2</code> (<code>arch_principles_derivation.sh PU3.1</code>); receipt at 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</td><td>pass</td></tr>
+<tr><td><code>ARCHPRINCIPLES.3</code> — dual control: a distinct approver decides the artefact gate the requester opened</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.3</code>; <code>crates/actions/tests/architecture_artifact_approval.rs::a_distinct_approver_approves_the_artefact</code> (defined, not ignored)</td><td>pass</td></tr>
+<tr><td><code>ARCHPRINCIPLES.4</code> — a model element carries a validated trace link to the operational record it governs</td><td><code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHPRINCIPLES.4</code> (<code>arch_trace_ends.sh CU2.1</code>); <code>crates/actions/tests/trace_link_ends.rs</code></td><td>pass</td></tr>
+</tbody></table>
+<p>All four scenarios pass through <code>acceptance/programme/ARCH-PRINCIPLES.toml</code> at the merge commit
+5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5. Scope map: RQ-04 → <code>ARCHPRINCIPLES.2</code>,
+<code>ARCHPRINCIPLES.4</code>; RQ-06 → <code>ARCHPRINCIPLES.3</code>, <code>ARCHPRINCIPLES.1</code>; the 18 declared outputs, the A3
+deliverable <code>39642203-164f-5576-a858-63353598c1b3</code> and the 14 live WBS nodes map to all four
+scenarios.</p>
+<p>Manifest gate checks — the 2026-12-28 re-probe (<code>docs/evidence/rework/ARCH-PRINCIPLES.json</code>,
+snapshot <code>01b1dd7993fc49a4d125b12f2fc19f737469fded</code>, generated 2026-12-28T11:13:06Z) recorded
+<code>verdict: red</code> with six failures; the 2026-12-29 closure acts recorded the live facts that answer
+each:</p>
+<table><thead><tr><th>Check</th><th>Re-probe 2026-12-28</th><th>Live record at closure</th></tr></thead><tbody>
+<tr><td><code>ARCH-PRINCIPLES-project</code></td><td>pass</td><td>project row <code>01a29282-42d1-725f-b781-b520b50b6b6b</code>, <code>active</code></td></tr>
+<tr><td><code>ARCH-PRINCIPLES-baseline</code></td><td>pass</td><td>scope baseline <code>01a2bbb7-fc26-7930-a601-bf5c3e547851</code> approved 2026-12-28, snapshot frozen</td></tr>
+<tr><td><code>ARCH-PRINCIPLES-contract</code></td><td>pass</td><td>delivery contract <code>01a2bdcf-21a3-783b-9ab5-6234bb79332d</code> v2, board decision <code>01a2bdcf-30ed-7617-aebc-db19fd78ed1f</code>, approver distinct from requester <code>01a1cf1e-09dd-7580-99cc-de395f3e86cc</code></td></tr>
+<tr><td><code>ARCH-PRINCIPLES-review</code></td><td>pass</td><td>Phase-G review <code>01a2bdcf-5e1f-7d6f-aee4-50588f4698ad</code>, level <code>consistent</code>, delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code></td></tr>
+<tr><td><code>ARCH-PRINCIPLES-waivers</code></td><td>pass</td><td>0 active waivers</td></tr>
+<tr><td><code>ARCH-PRINCIPLES-pi-cadence</code></td><td>pass</td><td>cadence <code>01a1ff21-33f0-7e5a-bafc-b09b6fc73c13</code> and refinement <code>01a1ff21-547f-73e8-b256-4bee7fdc9c70</code> for tranche-0</td></tr>
+<tr><td><code>ARCH-PRINCIPLES-wsjf</code></td><td>fail — 14 nodes with zero value inputs</td><td>the four typed WSJF inputs set on all 14 WBS nodes under the approved change <code>01a2c08e-6d9c-7a3e-9573-46358f567a4f</code></td></tr>
+<tr><td><code>ARCH-PRINCIPLES-demo-credits</code></td><td>fail — no accepted deliverable to demo</td><td>demo credit recorded at cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code> at 2026-12-29T07:06:02Z on the accepted deliverable <code>01a2c09e-3016-7a6e-9997-5e5af66c1107</code></td></tr>
+<tr><td><code>ARCH-PRINCIPLES-product</code></td><td>pass</td><td>no open P0 product finding</td></tr>
+<tr><td><code>ARCH-PRINCIPLES-artefact-standard</code></td><td>fail — 7 mandatory artefact packages open</td><td>mandatory artefacts approved: <code>principles_catalog</code> <code>01a29265-dc42-7a32-9421-fda93f18518e</code>, <code>principle_derivation</code> <code>01a2ab50-41e3-7fe5-a97d-e6d6b4cdfa86</code>, <code>principle_realization</code> <code>01a2ab50-8e67-7ca7-8439-1eedcecf84ec</code>; the project needs no new profile artefacts</td></tr>
+<tr><td><code>ARCH-PRINCIPLES-rework</code></td><td>fail — 5 unresolved P0/P1 packages</td><td>tranche 0 authorised (<code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code>); the three WBS work packages and the deliverable accepted at 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</td></tr>
+<tr><td><code>ARCH-PRINCIPLES-scope-coverage</code></td><td>fail — receipt stale for the snapshot</td><td>scenario receipt regenerated at the merge commit 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</td></tr>
+</tbody></table>
+<p>The re-probed receipts and claims are recorded after this publication.</p>
+<h2>Evidence</h2>
+<ul>
+<li>Acceptance manifest <code>acceptance/programme/ARCH-PRINCIPLES.toml</code>; receipt
+<code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code> (<code>scenario-runs/v1</code>; its own
+<code>source_sha</code>, snapshot and <code>recorded_at</code> fields; all four <code>status: passed</code>, <code>exit: 0</code>), regenerated
+at 5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5; re-probe <code>docs/evidence/rework/ARCH-PRINCIPLES.json</code>.</li>
+<li>Proof harnesses <code>scripts/ci/tests/arch_projects_acceptance_proof.sh</code>, <code>arch_pf1_v5.sh PU1.1</code>,
+<code>arch_principles_derivation.sh PU3.1</code>, <code>arch_trace_ends.sh CU2.1</code>; Rust tests
+<code>crates/actions/tests/architecture_artifact_approval.rs</code>,
+<code>crates/actions/tests/trace_link_ends.rs</code>.</li>
+<li>Committed closure package <code>docs/plans/ARCH-PRINCIPLES/</code> — 16 documents covering the 18 declared
+outputs (<code>artifact-register.md</code>), the evidence register (<code>evidence.md</code>) and the per-scenario
+Definition of Done (<code>definition-of-done.md</code>).</li>
+<li>Principles catalogue <code>01a29265-dc42-7a32-9421-fda93f18518e</code> (approved 2026-12-20, supersedes v4
+<code>01a26a20-e88e-71d6-87b4-8aaacace8015</code>); snapshot
+<code>docs/architecture/principles/catalogue.v5.json</code> (sha256
+<code>fa01db2eb8efc0519da27ffe33fe43989f9bb67c1b88aadeaf1b202885bde238</code>); <code>docs/SPEC_V2.md</code> §3;
+derivation link <code>01a29266-239f-7392-a020-3f4e66ee4d76</code>.</li>
+<li>Approved architecture artefacts (2): <code>01a2ab50-41e3-7fe5-a97d-e6d6b4cdfa86</code> (derivation),
+<code>01a2ab50-8e67-7ca7-8439-1eedcecf84ec</code> (realization), both approved 2026-12-25; published
+documents <code>01a2ab50-2a98-7636-a8f9-bd530949c1f2</code> and <code>01a2ab50-7b27-72cc-a981-ebaa054d61b4</code>.</li>
+<li>Live record: charter asset <code>01a2bbb7-c28a-7424-8506-02f34b1adbff</code> (gate
+<code>01a2bbb7-c3a5-7f68-8047-374f7adbca5f</code> approved); baselines scope
+<code>01a2bbb7-fc26-7930-a601-bf5c3e547851</code>, schedule <code>01a2bbb8-100b-7bf0-a9d0-9c427a59b3cf</code>, cost
+<code>01a2bbb8-2512-7cf4-a91c-627c2bb6b697</code>; delivery contract <code>01a2bdcf-21a3-783b-9ab5-6234bb79332d</code>
+v2; board decision <code>01a2bdcf-30ed-7617-aebc-db19fd78ed1f</code>; Phase-G review
+<code>01a2bdcf-5e1f-7d6f-aee4-50588f4698ad</code>; draft SoAW <code>01a2b65a-cf52-71c9-8c50-31e84489f43a</code>.</li>
+<li>2026-12-29 closure acts evidence (<code>/tmp/arch-live/acts-close-2026-12-29/ARCH-PRINCIPLES/</code>):
+<ul>
+<li>Registers: risk <code>ARCH-PRINCIPLES-R1</code> (<code>01a2c08d-c7bc-7654-b969-c02fcba454f1</code>), issue
+<code>ARCH-PRINCIPLES-I1</code> (<code>01a2c08d-cf7b-7000-8077-448438763c88</code>), assumption
+<code>ARCH-PRINCIPLES-A1</code> (<code>01a2c08d-d6f1-7310-94b5-b1cf722ce3db</code>), dependency
+<code>ARCH-PRINCIPLES-D1</code> (<code>01a2c08d-debc-7ed5-b057-e85526a4ad52</code>).</li>
+<li>Change: <code>01a2c08e-6d9c-7a3e-9573-46358f567a4f</code> ("Accept the ARCH-PRINCIPLES T0 work packages
+and record the deliverable (PR #4338)"), citing scope baseline
+<code>01a2bbb7-fc26-7930-a601-bf5c3e547851</code>, approved under the <code>change</code> gate (approval
+<code>01a2c08e-6e85-7f3c-a52d-1ad4e760658b</code>, version 2).</li>
+<li>WSJF: the four typed inputs set on all 14 WBS nodes under that change.</li>
+<li>Work packages: <code>01a29285-a3a2-75b5-9ef4-319f28a55b44</code> (P2.M1.1),
+<code>01a29285-aed5-7357-bf53-3bd7321e4864</code> (P2.M1.2) and <code>01a29285-ba79-71f6-bf67-2b16f1f39799</code>
+(P2.M2.1) accepted with <code>work_package_acceptance/v1</code> evidence (<code>pr_number</code> 4338, <code>merge_sha</code>
+5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5, scenarios ARCHPRINCIPLES.1–4).</li>
+<li>Deliverable: <code>01a2c09e-3016-7a6e-9997-5e5af66c1107</code> created and accepted with
+<code>deliverable_acceptance/v1</code> evidence (<code>manifest</code> <code>acceptance/programme/ARCH-PRINCIPLES.toml</code>,
+<code>scenario_receipt</code> <code>docs/evidence/rework/ARCH-PRINCIPLES/scenario-runs.json</code>, <code>merge_sha</code>
+5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5).</li>
+<li>Demo credit: recorded on cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code> at
+2026-12-29T07:06:02Z for the accepted deliverable.</li>
+<li>Artefacts: no new profile artefact is required for this project; its mandatory artefacts are
+approved.</li>
+<li>Documents: <code>project-brief</code>, <code>project-wbs</code>, <code>project-registers</code> and <code>closure-review</code> published
+for the project.</li>
+<li>Open cards archived under the <code>cards.archive</code> gate (B14): 4 cards.</li>
+<li>Tranche: tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> authorised 2026-12-29T06:45:07Z
+(state <code>authorised</code>, version 6) under the approved <code>tranche.reopen</code> gate
+<code>01a2be9d-0570-7037-8742-6b108f65d81e</code>; PR facts synced on the programme record (100 pull
+requests, 23 merges).</li>
+</ul>
+</li>
+<li>Evidence directory <code>docs/evidence/architecture-buildout/arch-closure-2026-12-28/ARCH-PRINCIPLES/</code>
+(read-backs <code>99-readback-*.json</code>) and <code>SUMMARY-followup-contracts-reviews.json</code>.</li>
+</ul>
+<p>Tranche 0 is authorised, so the closure gate's tranche-authorisation prerequisite is met; the
+closure gate approval and <code>projects.close</code> follow this publication.</p>
+<h2>Open items</h2>
+<p>None.</p>
+<h2>Decision</h2>
+<p><strong>Close ARCH-PRINCIPLES.</strong> The recommendation rests on the acceptance evidence: the four
+behavioural scenarios <code>ARCHPRINCIPLES.1</code>–<code>ARCHPRINCIPLES.4</code> pass through
+<code>acceptance/programme/ARCH-PRINCIPLES.toml</code> at the merge commit
+5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5, the manifest gate holds, and the live record carries the
+approved charter, the three approved baselines, the approved delivery contract (v2) and its Phase-G
+review at level <code>consistent</code>, the accepted WBS work packages and the deliverable
+<code>01a2c09e-3016-7a6e-9997-5e5af66c1107</code> with typed evidence at
+5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5, the approved change <code>01a2c08e-6d9c-7a3e-9573-46358f567a4f</code>
+with WSJF inputs on all 14 WBS nodes, the demo credit, the four register rows, the approved
+mandatory artefacts, the four published documents and the authorised tranche 0.</p>
+<p>The committed <code>docs/plans/ARCH-PRINCIPLES/closure-review.md</code> (prepared 2026-12-28) recommended
+holding the project open because no baseline, contract, review or accepted WBS was recorded then;
+that state is superseded by the live closure chain. Closure is recorded through
+<code>projects.close_request</code> and the <code>closure</code> gate (decided by the distinct human approver under
+delegation <code>01a2757d-d272-74c5-ba5e-0c063c799f5b</code>), then <code>projects.close</code>; the preparer claims no
+approval of its own.</p>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-PRINCIPLES — PF-1 v5 principles &amp; citation truth · conveyor output · published 2026-12-29T11:45:22.347708+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>

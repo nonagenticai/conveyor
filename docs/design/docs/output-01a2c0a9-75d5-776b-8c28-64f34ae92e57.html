@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="generator" content="conveyor publish (apps/server/src/publish_outputs.rs)" />
+    <meta name="description" content="A conveyor platform output, rendered at publish time." />
+    <title>ARCH-MODEL — Project Wbs · conveyor documents</title>
+    <link rel="icon" href="../assets/conveyor.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../assets/plex-sans.css" />
+    <link rel="stylesheet" href="../assets/plex-mono.css" />
+    <link rel="stylesheet" href="../docs.css" />
+  </head>
+  <body>
+    <header class="doc-topbar">
+      <a class="doc-brand" href="../studio.html"
+        ><span class="doc-mark">C</span> conveyor</a
+      >
+      <span class="doc-sep">/</span>
+      <a href="../studio.html#documents">Documents</a>
+      <span class="doc-grow"></span>
+      <a class="doc-source" href="https://conveyor.nonagentic.ai/design/" target="_blank" rel="noopener"
+        >source ↗</a
+      >
+    </header>
+    <main class="doc-body"><dl class="output-provenance" data-provenance-kind="project-wbs" data-provenance-version="1" data-provenance-hash="78a99725435ae84814edff173a9d2b979a532912526ac74829edc1cde7c46e75" data-provenance-status="active" data-provenance-owner="conveyor-approver" data-provenance-gate="01a2c0ad-72e7-79be-8298-0e9bda5745ec" data-provenance-commit="8098254717528539a201b79e0de1bae95d448602"><div><dt>Kind</dt><dd>project-wbs</dd></div><div><dt>Version</dt><dd>1</dd></div><div><dt>SHA-256</dt><dd>78a99725435ae84814edff173a9d2b979a532912526ac74829edc1cde7c46e75</dd></div><div><dt>Status</dt><dd>active</dd></div><div><dt>Owner</dt><dd>conveyor-approver</dd></div><div><dt>Gate</dt><dd>01a2c0ad-72e7-79be-8298-0e9bda5745ec</dd></div><div><dt>Rendered from</dt><dd>8098254717528539a201b79e0de1bae95d448602</dd></div></dl><h1>ARCH-MODEL — Project WBS</h1>
+<p>The WBS of ARCH-MODEL (<code>01a29282-86e1-788b-8aaf-0b0dae1aa37d</code>), read from the live record
+(<code>wbs.list</code>) and from the A3 re-baseline <code>docs/plans/architecture/a3-remediation-plan.json</code>
+(measured 2026-12-27; disposition <code>re-baselined</code>, tranche 17 → 0). The 2026-12-29 closure acts
+record the acceptance of all seven live work packages and the deliverable at the PR #4338 merge
+commit <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>.</p>
+<h2>Work packages</h2>
+<h3>A3 re-baseline WBS (the delivery WBS)</h3>
+<table><thead><tr><th>Node</th><th>Kind</th><th>id</th><th>Title / output</th><th>Requirement</th><th>Anchor</th></tr></thead><tbody>
+<tr><td>Phase</td><td>phase</td><td><code>d900aeca-a176-5b57-b154-70248c9d98ce</code></td><td>ARCH-MODEL — Architecture and contract (ADM a, psa)</td><td>—</td><td>—</td></tr>
+<tr><td>WP0</td><td>work_package</td><td><code>d0cac381-d29d-5c8a-b1d8-5ec11fb91223</code></td><td>architecture contract and scope baseline — output <code>ARCH-MODEL:architecture-design</code></td><td>RQ-04</td><td>#3868</td></tr>
+<tr><td>Phase</td><td>phase</td><td><code>e5304885-9720-5ffa-818e-6d7fe66cd46a</code></td><td>ARCH-MODEL — Delivery and closure</td><td>—</td><td>—</td></tr>
+<tr><td>WP1</td><td>work_package</td><td><code>37224e68-b927-58c9-aa46-c726de7e23c8</code></td><td>Requirements Catalog types and trace links (RQ-04) — output <code>ARCH-MODEL:project-brief</code></td><td>RQ-04</td><td>#3869</td></tr>
+<tr><td>WP2</td><td>work_package</td><td><code>14c49271-ff54-580b-bff4-5e7418191ee1</code></td><td>Strategy claim evidence and person approval (M8) (RQ-12) — output <code>ARCH-MODEL:inception-analysis</code></td><td>RQ-12</td><td>#3870</td></tr>
+<tr><td>Deliverable</td><td>deliverable</td><td><code>79198578-f2af-5831-a039-df8ef37feeb4</code></td><td>carries all 18 declared outputs</td><td>RQ-04, RQ-12</td><td>—</td></tr>
+</tbody></table>
+<p>The three work packages carry no <code>needs</code> prerequisite in the A3 plan; the three anchors are #3868,
+#3869 and #3870.</p>
+<h3>Live WBS (<code>wbs.list</code>)</h3>
+<p>19 nodes: 9 phase nodes, 3 milestones and 7 work packages. All seven work packages are accepted at
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code> with <code>work_package_acceptance/v1</code> evidence.</p>
+<table><thead><tr><th>Node</th><th>Kind</th><th>id</th><th>Title</th><th>Status</th></tr></thead><tbody>
+<tr><td>M1</td><td>milestone</td><td><code>01a29284-93c6-735c-b5cb-c2459e1dd554</code></td><td>M1 — Model-backed ADM artefacts and trace bridge</td><td>—</td></tr>
+<tr><td>P4.M1.1</td><td>work_package</td><td><code>01a29285-f697-74db-8ee7-ab502082c3df</code></td><td>trace_link END_TYPES 10→18 and trace meta column (0233) (#3148)</td><td>accepted</td></tr>
+<tr><td>P4.M1.2</td><td>work_package</td><td><code>01a29285-ffca-78c9-b9b5-2f20145c8c58</code></td><td>model-backed ADM artefacts, phase-gate staleness and Board subject_kind=model (#3149)</td><td>accepted</td></tr>
+<tr><td>M2</td><td>milestone</td><td><code>01a29284-aefa-78ec-bf45-0937b4422a88</code></td><td>M2 — Programme Motivation/Strategy model core and benefit trace</td><td>—</td></tr>
+<tr><td>P4.M2.1</td><td>work_package</td><td><code>01a29286-0896-7bee-9824-e7213c6365d2</code></td><td>publish the programme Motivation/Strategy model core (#3151)</td><td>accepted</td></tr>
+<tr><td>P4.M2.2</td><td>work_package</td><td><code>01a29286-111d-79d1-ac9c-b85a11a7746c</code></td><td>benefits.trace read and benefit_link text-ref resolution (#3160)</td><td>accepted</td></tr>
+<tr><td>M3</td><td>milestone</td><td><code>01a29284-cac9-70b7-a2ee-aef6ec089127</code></td><td>M3 — Strategy skill, console and model binding</td><td>—</td></tr>
+<tr><td>P4.M3.1</td><td>work_package</td><td><code>01a29286-19b2-78a6-a668-8caa5d7ac047</code></td><td>strategy-architect skill, viewpoints and allowlist tests (#3162)</td><td>accepted</td></tr>
+<tr><td>P4.M3.2</td><td>work_package</td><td><code>01a29286-225f-7b5a-8844-acd37b120b75</code></td><td>console Motivation &amp; Strategy tab, benefit rail and Playwright (#3163)</td><td>accepted</td></tr>
+<tr><td>P4.M3.3</td><td>work_package</td><td><code>01a29286-2ad6-7b9b-9a90-900a405105ac</code></td><td>bind published model to campaigns, benefits and strategy sets (#3164)</td><td>accepted</td></tr>
+</tbody></table>
+<p>The 9 phase nodes are <code>01a2b631-035c-7946-abfa-a6c99611268b</code> (preliminary),
+<code>01a2b631-0376-7d30-bb2a-0bbe8243c8f4</code> (a), <code>01a2b631-0390-7d64-a272-96ee1c0e36c7</code> (b),
+<code>01a2b631-03aa-79c0-8c53-cfe99779a819</code> (c), <code>01a2b631-03c3-7790-9351-cf67b5897b43</code> (d),
+<code>01a2b631-03dd-7472-8869-95e245f4aef1</code> (e), <code>01a2b631-03f6-7ea0-b117-b035d2abf664</code> (f),
+<code>01a2b631-0411-7094-a57d-f5174065b6f5</code> (g), <code>01a2b631-042a-7d65-a6e3-981f0aa1be5d</code> (h).</p>
+<p><strong>Two inventories are not reconciled:</strong> the A3 re-baseline ids (<code>d900aeca-…</code>, <code>e5304885-…</code>,
+<code>d0cac381-…</code>, <code>37224e68-…</code>, <code>14c49271-…</code>, <code>79198578-…</code>) are not in the live <code>wbs.list</code> (0 of 6
+found, checked 2026-12-28); the live WBS returns the buildout nodes above.</p>
+<h2>Acceptance</h2>
+<p>The acceptance manifest <code>acceptance/programme/ARCH-MODEL.toml</code> (evidence_class <code>behavioural</code>) binds
+six behavioural scenarios ARCHMODEL.1–6, each run as
+<code>bash scripts/ci/tests/arch_projects_acceptance_proof.sh ARCHMODEL.&lt;n&gt;</code>:</p>
+<table><thead><tr><th>Scenario</th><th>Proves</th></tr></thead><tbody>
+<tr><td>ARCHMODEL.1</td><td>the programme Motivation/Strategy model core validates structurally</td></tr>
+<tr><td>ARCHMODEL.2</td><td>the published mirror binds the model revision by content hash</td></tr>
+<tr><td>ARCHMODEL.3</td><td>strategy sets and campaigns join the programme and project by tenant-composite keys</td></tr>
+<tr><td>ARCHMODEL.4</td><td><code>benefits.trace</code> reads the motivation-to-benefit path as a tenant read</td></tr>
+<tr><td>ARCHMODEL.5</td><td>the <code>strategy-architect</code> allowlist holds the machine-grantable actions incl. <code>strategy.claim.approve</code></td></tr>
+<tr><td>ARCHMODEL.6</td><td>a model element traces to the operational record it governs</td></tr>
+</tbody></table>
+<p>Scope map: RQ-04 → ARCHMODEL.1, ARCHMODEL.2, ARCHMODEL.6; RQ-12 → ARCHMODEL.3, ARCHMODEL.4,
+ARCHMODEL.5; deliverable <code>79198578-f2af-5831-a039-df8ef37feeb4</code> and the 18 declared outputs
+(<code>ARCH-MODEL:project-brief</code> … <code>ARCH-MODEL:closure-review</code>) → ARCHMODEL.1–6.</p>
+<p>Work-package acceptance carries the typed <code>work_package_acceptance/v1</code> evidence (<code>pr_number</code> 4338,
+<code>merge_sha</code> <code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code>, per-scenario results); the deliverable
+acceptance carries the <code>deliverable_acceptance/v1</code> evidence. The scenario receipt
+<code>docs/evidence/rework/ARCH-MODEL/scenario-runs.json</code> records all six passed, exit 0 (recorded_at
+2026-12-28T07:19:18Z, source_sha <code>843619a91a910b3b93a50eab876e2c3a9826dd12</code>, snapshot
+<code>0233ef455da561b144e34d4ec137709d4d5d0cf8</code>).</p>
+<h2>Status</h2>
+<p>Final state recorded by the 2026-12-29 closure acts:</p>
+<ul>
+<li>WBS: 19 nodes (9 phase, 3 milestone, 7 work_package). All seven work packages P4.M1.1, P4.M1.2,
+P4.M2.1, P4.M2.2, P4.M3.1, P4.M3.2 and P4.M3.3 are accepted at
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code> with <code>work_package_acceptance/v1</code> evidence.</li>
+<li>Deliverable: <code>01a2c09d-82b3-74f6-8797-ed1927d6a7a9</code> ("ARCH-MODEL T0 delivery — the T0 work
+packages delivered and validated (PR #4338)") is created and accepted at
+<code>5271e6eaa0fe7e0dcdc8d9f02dfcdbdf705279c5</code> with <code>deliverable_acceptance/v1</code> evidence; the A3 plan
+declares deliverable <code>79198578-f2af-5831-a039-df8ef37feeb4</code>.</li>
+<li>WSJF: the four typed inputs are set on all 19 WBS nodes under the approved change
+<code>01a2c08e-31a9-7075-a799-256d3264855f</code> (approval <code>01a2c08e-3293-7ee4-9f2c-d216a4c44f27</code>).</li>
+<li>Change: <code>01a2c08e-31a9-7075-a799-256d3264855f</code> — "Accept the ARCH-MODEL T0 work packages and
+record the deliverable (PR #4338)" — is approved against scope baseline
+<code>01a2bbb5-e770-776e-acc0-33ba7eff8c23</code>.</li>
+<li>Demo credit: recorded on cadence <code>01a1ff21-7354-7777-996b-4c8cb12f25e9</code> at 2026-12-29T07:05:48Z
+for the accepted deliverable.</li>
+<li>Registers: risk <code>ARCH-MODEL-R1</code>, issue <code>ARCH-MODEL-I1</code>, assumption <code>ARCH-MODEL-A1</code> and dependency
+<code>ARCH-MODEL-D1</code> are recorded on the live record.</li>
+<li>Mandatory profile artefacts: <code>requirements_catalog</code>, <code>driver_goal_objective</code>, <code>stakeholder_map</code>
+and <code>solution_concept</code> are created and approved for the project.</li>
+<li>Baselines approved 2026-12-28: scope <code>01a2bbb5-e770-776e-acc0-33ba7eff8c23</code>, schedule
+<code>01a2bbb5-fc48-796c-8353-45a651b88e70</code>, cost <code>01a2bbb6-1051-7ef1-84ae-46d1d2779f4e</code> (approved by
+<code>01a1e8a7-8b23-76a9-9114-aafb95f7a545</code>; the frozen snapshot holds the 19 live nodes).</li>
+<li>Governance: charter asset <code>01a2bbb5-b11d-7c4f-b062-f7bb9ec28667</code>, gate
+<code>01a2bbb5-b233-71f4-9c2a-7edf9caa4ac6</code>; delivery contract <code>01a2bdce-d5a1-78f8-9833-0d2bd545c344</code>
+(v2, Board approval <code>01a2bdce-e4ac-77cd-b6d3-e533754150fb</code>); Phase-G review
+<code>01a2bdcf-0dff-7726-a3ec-945f831d1cb5</code> level <code>consistent</code>.</li>
+<li>Tranche 0 <code>01a1e9e0-ced2-7769-b12f-f6fba0997914</code> is <code>authorised</code> (version 6) from
+2026-12-29T06:45:07Z under the approved <code>tranche.reopen</code> gate <code>01a2be9d-0570-7037-8742-6b108f65d81e</code>.</li>
+<li>The closure gate approval and <code>projects.close</code> follow this publication.</li>
+</ul>
+<p class="output-feedback"><a href="https://github.com/nonagenticai/conveyor/discussions">Discuss this output ↗</a></p></main>
+    <footer class="doc-footer">
+      <span>Rendered from <code>ARCH-MODEL — Motivation &amp; Strategy model core and trace · conveyor output · published 2026-12-29T11:45:22.347708+00:00 · conveyor-approver</code> at publish time.</span>
+      <a href="../studio.html#documents">All documents</a>
+    </footer>
+  </body>
+</html>
