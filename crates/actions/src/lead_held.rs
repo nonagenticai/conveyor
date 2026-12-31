@@ -1040,6 +1040,9 @@ mod tests {
             Some("no"),
             Some("off"),
             Some("enabled"),
+            Some("ture"),
+            Some("aply"),
+            Some("yes1"),
             Some("2"),
         ] {
             assert!(!parse_retention_apply(off), "{off:?} should leave it off");

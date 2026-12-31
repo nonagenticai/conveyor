@@ -890,6 +890,33 @@ mod tests {
     }
 
     #[test]
+    fn the_lead_retention_switch_is_off_unless_exactly_truthy() {
+        assert!(!cfg(&[]).unwrap().lead_retention_apply, "absent is off");
+        assert!(
+            !cfg(&[("CONVEYOR_LEAD_RETENTION_APPLY", "")])
+                .unwrap()
+                .lead_retention_apply,
+            "empty is off"
+        );
+        for bad in [" ", "0", "false", "no", "off", "ture", "aply", "yes1", "2"] {
+            assert!(
+                !cfg(&[("CONVEYOR_LEAD_RETENTION_APPLY", bad)])
+                    .unwrap()
+                    .lead_retention_apply,
+                "{bad:?} must leave the switch off"
+            );
+        }
+        for good in ["1", "true", "TRUE", " yes ", " on "] {
+            assert!(
+                cfg(&[("CONVEYOR_LEAD_RETENTION_APPLY", good)])
+                    .unwrap()
+                    .lead_retention_apply,
+                "{good:?} must switch it on"
+            );
+        }
+    }
+
+    #[test]
     fn runner_images_select_one_image_per_kind() {
         let c = cfg(&[(
             "CONVEYOR_RUNNER_IMAGES",

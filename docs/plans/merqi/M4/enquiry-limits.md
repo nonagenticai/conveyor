@@ -91,8 +91,9 @@ decision deletes the tenant's stored replies of that list.
 **Retention.** Owner decision, 2026-12-30: an undecided enquiry is deleted automatically after 90
 days of 24 hours from the time of receipt, announced from day 60 (#4618). The job `lead.held.sweep`
 runs every five minutes and does both. **Automatic deletion is behind an off-by-default switch:**
-`CONVEYOR_LEAD_RETENTION_APPLY`. Only a deliberately set truthy value (`1`, `true`, `yes` or `on`,
-any case) turns it on; unset, empty, `0`, `false` or anything else leaves it off.
+`CONVEYOR_LEAD_RETENTION_APPLY`. Only a deliberately set truthy value (`1`, `true`, `yes` or `on`, trimmed, any case) turns it
+on; unset, empty, `0`, `false`, `off` or anything else (including a misspelled value) leaves it
+off.
 
 - **While the switch is off (the default) nothing is deleted.** The sweep only counts and logs
   what it would delete (a count, never personal data: `lead: retention off, nothing deleted`) and

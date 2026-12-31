@@ -1161,6 +1161,94 @@ async fn lead_held_sweep_off_then_on_deletes_nothing_until_a_dated_notice_is_a_w
     assert!(notice.is_some(), "the row keeps its notice time");
 }
 
+/// #4618: only an explicit exact truthy `CONVEYOR_LEAD_RETENTION_APPLY` deletes. With the
+/// variable absent, empty or a misspelled/unknown value the sweep deletes nothing and logs the
+/// would-delete count only; `1` and `true` (trimmed, case-insensitive) delete as before.
+///
+/// @verify=LEADRET.22
+#[tokio::test]
+async fn lead_held_sweep_deletes_only_for_an_explicitly_truthy_switch() {
+    let db = common::TestDb::fresh().await;
+    let cases: [(&str, Option<&str>, bool); 13] = [
+        ("absent", None, false),
+        ("empty", Some(""), false),
+        ("blank", Some("   "), false),
+        ("ture", Some("ture"), false),
+        ("aply", Some("aply"), false),
+        ("yes1", Some("yes1"), false),
+        ("off", Some("off"), false),
+        ("0", Some("0"), false),
+        ("false", Some("false"), false),
+        ("no", Some("no"), false),
+        ("1", Some("1"), true),
+        ("true", Some("true"), true),
+        (" TRUE ", Some(" TRUE "), true),
+    ];
+    for (index, (label, value, deletes)) in cases.iter().enumerate() {
+        let value = *value;
+        let deletes = *deletes;
+        let tenant: Uuid =
+            sqlx::query_scalar("INSERT INTO tenant (slug, name) VALUES ($1, $2) RETURNING id")
+                .bind(format!("retention-{index}"))
+                .bind(format!("Retention {label}"))
+                .fetch_one(&db.super_pool)
+                .await
+                .expect("seed a tenant");
+        let tenant = TenantId::from_uuid(tenant).expect("non-nil");
+        let id = seed_held_sweep_row(&db, tenant, 92, Some(8)).await;
+        let config = Config::from_lookup(|key| {
+            if key == "CONVEYOR_LEAD_RETENTION_APPLY" {
+                value.map(str::to_owned)
+            } else {
+                None
+            }
+        })
+        .expect("a config");
+        let log = LogBuffer::default();
+        let writer = log.clone();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(move || writer.clone())
+            .with_ansi(false)
+            .finish();
+        let guard = tracing::subscriber::set_default(subscriber);
+        worker::run_kind(
+            &db.runtime,
+            &config,
+            None,
+            tenant,
+            "lead.held.sweep",
+            &json!({}),
+        )
+        .await
+        .expect("lead.held.sweep");
+        drop(guard);
+        let (status, address): (String, Option<String>) =
+            sqlx::query_as("SELECT status, address FROM lead_held_enquiry WHERE id = $1")
+                .bind(id)
+                .fetch_one(&db.super_pool)
+                .await
+                .expect("read the enquiry");
+        let log = String::from_utf8(log.0.lock().expect("log buffer").clone()).expect("utf-8");
+        if deletes {
+            assert_eq!(
+                status, "expired",
+                "{label}: an explicit truthy value deletes"
+            );
+            assert_eq!(address, None, "{label}");
+            assert!(log.contains("erased after 90 days"), "{label}: {log}");
+        } else {
+            assert_eq!(status, "held", "{label}: nothing is deleted while off");
+            assert_eq!(address.as_deref(), Some("ada@example.com"), "{label}");
+            assert!(
+                log.contains("lead: retention off, nothing deleted"),
+                "{label}: {log}"
+            );
+            assert!(log.contains("would_expire=1"), "{label}: {log}");
+            assert!(!log.contains("erased after 90 days"), "{label}: {log}");
+        }
+    }
+}
+
 /// `JobFailure` must be displayable: the worker logs it into `last_error`.
 #[test]
 fn job_failure_messages_are_stable() {
