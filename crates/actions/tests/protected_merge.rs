@@ -51,6 +51,12 @@ pub(crate) struct GithubState {
     /// The branches GitHub itself protects, and the status of reading a branch.
     pub(crate) protected_branches: Vec<String>,
     pub(crate) branch_status: u16,
+    /// The author and the message of each commit of the pull request.
+    pub(crate) commits: Vec<(String, String)>,
+    /// The public e-mail address of the account that opened it; empty when it shows none.
+    pub(crate) opener: String,
+    /// The status of the commit list read.
+    pub(crate) commits_status: u16,
     /// How many GitHub reads were made.
     pub(crate) reads: usize,
     /// Every write that left the server: its method and path, and its body.
@@ -123,7 +129,34 @@ async fn answer(
                 "head": {"sha": state.head, "ref": state.head_ref},
                 "base": {"sha": MERGE_SHA, "ref": state.base_ref},
                 "changed_files": state.changed_files.unwrap_or(state.files.len()),
+                "commits": state.commits.len(),
+                "user": {"login": "Opener[bot]"},
             }),
+        ),
+        ["repos", _, _, "pulls", _, "commits"] => {
+            // GitHub lists 250 commits in all, a hundred to a page.
+            let page = uri.query().unwrap_or_default();
+            let page = page.rsplit("page=").next().unwrap_or("1");
+            let skip = 100 * (page.parse::<usize>().expect("a page") - 1);
+            let rows: Vec<Value> = state
+                .commits
+                .iter()
+                .take(250)
+                .skip(skip)
+                .take(100)
+                .map(|(email, message)| {
+                    json!({"commit": {
+                        "author": {"email": email},
+                        "committer": {"email": "noreply@github.com"},
+                        "message": message,
+                    }})
+                })
+                .collect();
+            (state.commits_status, Value::Array(rows))
+        }
+        ["users", "opener%5Bbot%5D"] => (
+            200,
+            json!({"login": "Opener[bot]", "email": Some(&state.opener).filter(|email| !email.is_empty())}),
         ),
         ["repos", _, _, "pulls", _, "files"] => {
             let query = uri.query().unwrap_or_default();
@@ -169,6 +202,9 @@ impl GithubStub {
             repository_status: Vec::new(),
             protected_branches: Vec::new(),
             branch_status: 200,
+            commits: vec![("lane@dev.invalid".to_owned(), "a change".to_owned())],
+            opener: String::new(),
+            commits_status: 200,
             reads: 0,
             writes: Vec::new(),
         }));
@@ -1238,4 +1274,87 @@ async fn a_write_to_a_protected_branch_is_refused() {
     assert_eq!(status, 503, "{refused}");
     assert_eq!(refused["type"], json!("dev_gate_unreadable"), "{refused}");
     assert_eq!(f.stub.take_writes(), vec![]);
+}
+
+/// @verify=PROTMERGE.28 — whoever made the commits or opened the pull request cannot approve it, and
+/// somebody else can.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn the_authors_of_a_change_cannot_approve_it() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(vec![file("migrations/9.sql")]).await;
+    sqlx::query("UPDATE app_user SET email = 'Reviewer@Dev.invalid' WHERE id = $1")
+        .bind(support::reviewer_id(&f.pg).await)
+        .execute(&f.pg.super_pool)
+        .await
+        .expect("give the reviewer an address");
+    f.approve_as(support::REVIEWER, &target(HEAD)).await;
+    let by = |email: &str, message: &str| vec![(email.to_owned(), message.to_owned())];
+    let lane = || by("lane@dev.invalid", "a change");
+    let coauthored = "a change\n\nCo-authored-by: R. Viewer <reviewer@dev.invalid>";
+    for (what, commits, opener) in [
+        ("author", by("reviewer@dev.invalid", "a change"), ""),
+        ("co-author", by("lane@dev.invalid", coauthored), ""),
+        (
+            "author of the last of many",
+            [lane().repeat(120), by("REVIEWER@dev.invalid", "last")].concat(),
+            "",
+        ),
+        ("opener", lane(), "reviewer@dev.invalid"),
+    ] {
+        f.stub.set(|state| {
+            state.commits = commits;
+            state.opener = opener.to_owned();
+        });
+        let (status, refused) = f.merge_as(ALICE, Some(HEAD)).await;
+        assert_eq!(status, 409, "{what}: {refused}");
+        f.expect_protected(&(status, refused), &["migrations/9.sql", "an author"]);
+    }
+
+    // A list that is not whole, or cannot be read, proves nothing.
+    f.stub.set(|state| {
+        state.commits = lane().repeat(251);
+        state.opener = String::new();
+    });
+    let (status, refused) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 409, "{refused}");
+    assert_eq!(refused["type"], json!("dev_gate_unreadable"), "{refused}");
+    f.stub.set(|state| {
+        state.commits = lane();
+        state.commits_status = 500;
+    });
+    let (status, refused) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 503, "{refused}");
+    assert_eq!(f.stub.take_writes(), vec![]);
+
+    // The same approval admits a change that somebody else made.
+    f.stub.set(|state| state.commits_status = 200);
+    let (status, merged) = f.merge_as(ALICE, Some(HEAD)).await;
+    assert_eq!(status, 200, "{merged}");
+    assert_eq!(f.stub.take_writes().len(), 1);
+}
+
+/// @verify=PROTMERGE.25 — the coding gateway's commit is judged the same way.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_gateway_commit_to_a_protected_branch_is_refused() {
+    let _serial = SERIAL.lock().await;
+    let f = Fixture::new(Vec::new()).await;
+    f.stub
+        .set(|state| state.protected_branches = vec!["release/1".to_owned()]);
+    let commit = |branch: &str, path: &str| {
+        f.call(
+            ALICE,
+            "github.commits_create_file_changes",
+            json!({
+                "op": "commits_create_file_changes", "repo": SITE, "branch": branch,
+                "message": "a change", "changes": [{"path": path, "content": "x"}],
+            }),
+        )
+    };
+    let refused = commit("release/1", "migrations/9.sql").await;
+    f.expect_protected(&refused, &["pull request"]);
+    for (branch, path) in [(LANE, "migrations/9.sql"), ("release/1", "guides/a.md")] {
+        let (status, written) = commit(branch, path).await;
+        assert_eq!(status, 200, "{path} on {branch}: {written}");
+        assert_eq!(f.stub.take_writes().len(), 1);
+    }
 }

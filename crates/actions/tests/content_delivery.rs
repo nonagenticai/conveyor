@@ -371,6 +371,9 @@ fn route(state: &mut StubState, method: &str, path: &str, body: &Value) -> Optio
         });
         return Some((201, json!({"number": number, "html_url": html_url})));
     }
+    if rest.len() == 3 && rest[0] == "pulls" && rest[2] == "commits" && method == "GET" {
+        return Some((200, json!([])));
+    }
     if rest.len() == 3 && rest[0] == "pulls" && rest[2] == "files" && method == "GET" {
         return Some((200, json!(state.files)));
     }

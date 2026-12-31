@@ -365,6 +365,9 @@ fn route(
         pull.state = "closed".to_owned();
         return Some((200, json!({"sha": "merge-sha", "merged": true})));
     }
+    if method == "GET" && rest.len() == 3 && rest[0] == "pulls" && rest[2] == "commits" {
+        return Some((200, json!([])));
+    }
     if method == "GET" && rest.len() == 3 && rest[0] == "pulls" && rest[2] == "files" {
         return Some((200, json!(state.files)));
     }
